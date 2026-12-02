@@ -36,9 +36,10 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 /**
  * 剩余能力门面：把 7 个「零实现者 / 顺序受限」窄接口的实现统一收口为对战斗根对象的单行委托。
  *
- * <p>阶段 C 4.0 批 1（design D23 方案 A）。本类无运行态字段，只持有 {@link BattleSession}
- * 引用；所有方法逐字委托回根对象，保持门禁、覆写与自调用重载语义不变。
- * 由 {@code BattleAssembler} 装配、不入编译期 Dagger 图。
+ * <p>阶段 C 4.0 批 1（design D23 方案 A）。本类仅持有 {@link BattleContextView} 聚合契约视图
+ * （构造器接收 {@link BattleSession}，运行时即根对象），无其它运行态字段；所有方法逐字委托回
+ * 该视图，保持门禁、覆写与自调用重载语义不变。由 {@code BattleAssembler} 装配、不入编译期
+ * Dagger 图。
  */
 public class BattleResidualCapabilityFacade implements BattleEffectChainAccess,
     BattleUnitSpaceLookup, BattlePlayerIntentLookup, BattleGuideAccess,

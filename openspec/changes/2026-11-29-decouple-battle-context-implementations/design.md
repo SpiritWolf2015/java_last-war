@@ -1523,3 +1523,77 @@ D23 批 2 预估改参后降到约 5 处。实测因上述 8 处硬保留，改�
 4.0 前置结构批次仍未整体完成：`session` 仍有 17 处，批 3（4.0g）才补验收测试；
 单位链（4.1c / 路径 B）、4.2 聚合契约退化、4.3 / 4.4 验收均未做。
 **阶段 C SHALL NOT 宣告完成。**
+
+## D26 阶段 C 4.0 方案 A 批 3：门面委托纯粹性验收（2026-12-02）
+
+### 范围
+
+承 D24 / D25：批 1 建门面、批 2 接线。本批补验收测试与源码锁真红，
+并修正批 1 遗留的类 Javadoc 与字段类型不一致（规则 29）。不改 service 签名、不改图绑定。
+
+### D23 批 3 规划的三处订正
+
+**订正 1 · `SightSystemConstructorNarrowingTest` 已在批 2 演进**：
+D23 把它列在批 3，但该源码锁断言 `BattleAssembler` 里 `new SightSystem(...)` 的实参形态
+（D22 真红基于此），批 2 改参后 MUST 同批改锁 `residualFacade` 形态，否则批 2 验证即红
+（见 D25）。本批不重复演进。
+
+**订正 2 · `RuntimeObjectContextNarrowingTest`（4.3 完整 7 对象断言）本批不做**：
+D19 依赖面表实测，运行时对象中仅 `SightContext`（4.0a）与 `SightSystem`（4.0b）
+已收窄为窄接口；`GameUnit` / `Hero` / `NPC` / `BattleNpc` / `BattleUnitFactory` /
+`GameUnitUtils` / `SkillEffect` / `BattleUnitCombatService` / `BattleUnitMovementService` /
+`RobotBtUtil` 仍持有 `BattleContextView` 静态类型，属 4.1a~4.1c 范围（D19 订正 4 明确
+单位链需路径 B 单独决策）。此时写「7 对象 SHALL NOT 声明 BattleContextView」必 FAIL，
+SHALL NOT 用豁免或缩小清单制造假绿。**tasks 4.3 保持未勾选**，留到 4.1 完成后单独批次。
+已收窄的 2 个对象由 `SightContextNarrowingTest`（5 用例）与
+`SightSystemConstructorNarrowingTest`（5 用例）覆盖。
+
+**订正 3 · `BattleResidualFacadeDelegationOnlyTest` 断言口径**：
+D23 写「零运行态字段」，但门面按 D24 因层次契约必须持有 1 个 `BattleContextView` 委托目标
+字段，且门面**不是** `BattleContextView` 的实现者（唯一聚合实现者仍是 `BattleSession`，
+3.4 源码锁锁定）。故断言订正为「除不可变委托目标引用外零运行态字段」；
+spec scenario「聚合契约退化为纯委托门面」的 4.4 完整验收（针对聚合契约实现者）
+仍留到 4.2 聚合契约退化后，**tasks 4.4 保持未勾选**。
+
+### 实施形态
+
+- 新增 `BattleResidualFacadeDelegationOnlyTest.java`（6 用例，方法名带
+  `contextViewDelegationOnly` 场景引用）：
+  1. 反射断言门面仅 1 个字段、类型 `BattleContextView`（非 `BattleSession`）、private final；
+  2. 99 个方法全部单行委托（99 `getDeclaredMethods()` / 99 `@Override` / 99 `session.` /
+     38 `return session.`，按 `@Override` 切分逐方法体正则 `(return )?session\.\w+\(.*\);`）；
+  3. 零门禁模板 / 热更敏感形态 / 业务逻辑关键字（13 个禁止模式）+ 一文件一主体；
+  4. 门面不 implements `BattleContextView`、直接接口恰好 8 个、对称断言唯一聚合实现者
+     仍是 `BattleSession`；
+  5. `BattleComponent` / `BattleContextModule` 不含门面（不入编译期图），装配器在
+     `new BattleLookupGatewayImpl(` 之前创建门面；
+  6. 装配器接线形态锁定（37 `residualFacade` / 3 类名 / 17 `session` 单词 / SightSystem
+     门面实参），防回退。
+- 修正 `BattleResidualCapabilityFacade` 类 Javadoc：批 1 把字段静态类型收窄为
+  `BattleContextView` 后，类注释仍写「只持有 {@link BattleSession} 引用」，按规则 29
+  （改代码同步改注释）订正为「仅持有聚合契约视图、构造器接收 {@link BattleSession}」。
+- 纯 CRLF、无 >120 行、无行尾空白；`mvn spotless:apply` 后格式稳定。
+
+### 真红（tasks 明确要求）
+
+临时在门面注入 `private int extraState;` 与首个方法体内 `int injected = 1;`，
+跑 `-Dtest=BattleResidualFacadeDelegationOnlyTest`：
+`Tests run: 6, Failures: 2`（`ninetyNineMethodsArePureDelegation` /
+`facadeHoldsOnlyImmutableContractView`）、`BUILD FAILURE`；
+`finally` 恢复文件后 `RESTORED=True`。证明测试不是空转绿灯。
+
+### 验证（D9 三件套 + 门禁）
+
+- 编译期 0 环 / Dagger 真红沿用批 2 基线（本批只新增 src/test 验收 + 改类注释，不改生产逻辑
+  与图绑定，D9 / 3.4 先例）。
+- 定向回归 5 类 64 用例全绿（`BattleResidualFacadeDelegationOnlyTest` 6 /
+  `SightSystemConstructorNarrowingTest` 5 / `SightContextNarrowingTest` 5 /
+  `BattleFacadeBehaviorParityTest` 8 / `BattleLayerContractTest` 40）。
+- 全量 `mvn test` / `check_all.py` 12 步 / `openspec validate --changes` 结果见本批提交记录。
+
+### 状态
+
+4.0 前置结构批次（4.0a~4.0g）至此全部完成，但阶段 C 未整体完成：
+`session` 仍有 17 处（8 处 `BattleConfigLookup` 硬保留 + 4 处具体类型 + 5 处装配期），
+单位链（4.1c / 路径 B）、4.2 聚合契约退化、4.3 / 4.4 完整验收、阶段 D / E 均待办。
+**阶段 C SHALL NOT 宣告完成。**

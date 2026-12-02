@@ -256,10 +256,14 @@
             逗号后断行折行。同步演进 `SightSystemConstructorNarrowingTest` 第 4 用例（源码锁 MUST
             与改参同批，否则验证即红）。`session` 65 → 17 处，D23「约 5 处」目标按实证订正。
             编译期 0 环 / 全量 `mvn test` / `check_all.py` 12 步 / openspec validate 通过。
-      - [ ] 4.0g **批 3（验收，待办）**：演进 `SightSystemConstructorNarrowingTest`、新建
-            `RuntimeObjectContextNarrowingTest`（4.3 的 7 对象断言）与
-            `BattleResidualFacadeDelegationOnlyTest`（零额外运行态字段、方法体仅单行委托、
-            编译期图仍为 DAG），源码锁真红 + 全量 `mvn test` + `check_all.py` + openspec validate。
+      - [x] 4.0g **批 3（本轮完成，见 design D26）**：新建 `BattleResidualFacadeDelegationOnlyTest`
+            （6 用例，锁定 99 方法单行委托 / 1 个不可变契约视图字段 / 零门禁与热更形态 /
+            不入编译期图 / 装配器接线形态）；源码锁真红（注入额外字段与非委托语句 →
+            2 用例 FAIL，恢复后绿）；修正门面类 Javadoc 按规则 29 同步字段类型。
+            定向 5 类 64 用例 / 全量 `mvn test` / `check_all.py` 12 步 / openspec validate 通过。
+            订正：`RuntimeObjectContextNarrowingTest`（4.3 完整 7 对象断言）依赖 4.1a~4.1c
+            未完成、本批不做，tasks 4.3 / 4.4 保持未勾选；`SightSystemConstructorNarrowingTest`
+            已在批 2 同步演进（源码锁 MUST 与改参同批）。
             单位链（4.1c / 路径 B）与 4.2 聚合契约退化另开批次。
 - [ ] 4.1 按 D19 子批收窄 7 个运行时对象 + 5 处消费端的 `BattleContextView` 静态类型
       （D1 清单订正：第 7 个是 `SkillEffect` 而非 `PassiveSkillInstance`；4.3 断言按订正后清单）：
