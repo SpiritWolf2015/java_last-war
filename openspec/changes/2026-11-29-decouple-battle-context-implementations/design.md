@@ -1247,3 +1247,113 @@ new SightSystem(session, lookupGateway, lookupGateway, configLookup, session, ..
 中除本行外的 24 行 + `attachServices` 2 处 + `BattleUnitFactory` 等）；其中 6 个无承载者接口
 与 `notifyGateway` 的顺序环需路径 B / 4.1c 才能彻底消除。单位链与 `SkillEffect` 线未动。
 阶段 C 不得宣告完成。
+
+## D23 阶段 C 4.0 收尾规划：剩余 session 参数的承载者方案（2026-12-01，本轮仅规划、不改代码）
+
+### Context 与目标
+
+用户要求「规划剩余参数承载者方案」。承 D20~D22：4.0 三个子批已把 `SightContext` /
+`SightSystem` / 装配器 `SightSystem` 注入点的静态类型收窄，但 `BattleAssembler` 里 `session`
+仍有 65 处。本轮**只产出方案与分批计划，不改 Java 代码**，方案确认后再逐批实施。
+
+### 现状实测（全库 `src/main/java`）
+
+**接口 / 实现者矩阵**（方法数为接口自身声明数，`extends` 另计）：
+
+| 接口 | 声明方法 | 独立实现者 | 状态 |
+|---|---|---|---|
+| `BattleConfigLookup` | 10 | `BattleConfigLookupImpl` | 已用（`configLookup`） |
+| `BattleUnitLookup` | 4 | `BattleLookupGatewayImpl` / `UnitRegistry` | 已用（`lookupGateway`） |
+| `BattlePlayerLookup` | 4 | `BattleLookupGatewayImpl` / `PlayerRegistry` | 已用（`lookupGateway`） |
+| `BattleIdentityAccess` | 9 | `BattleLookupGatewayImpl` / `BattleIdentityAccessImpl` | 已用（`lookupGateway`） |
+| `BattleRobotSkillMemoryAccess` | 1 | `BattleLookupGatewayImpl` / `...Impl` | 已用 |
+| `BattleCombatAccess` / `BattleMovementAccess` / `BattleUnitBehaviorAccess` | 43 / 12 / 39 | `BattleUnitCapabilityGatewayImpl` | 已用（service 构造参数未声明这 3 个） |
+| `BattleEffectChainAccess` | 15 | **无** | 待建 |
+| `BattleUnitSpaceLookup`（extends `BattleUnitLookup`） | 12 | **无** | 待建 |
+| `BattlePlayerIntentLookup`（extends `BattlePlayerLookup`） | 8 | **无** | 待建 |
+| `BattleGuideAccess` | 7 | **无** | 待建 |
+| `BattleLifecycleAccess` | 9 | **无** | 待建 |
+| `BattleOutboundGateway` | 20 | 仅 `BattleNotifyGatewayImpl` 间接（implements 子接口 `BattleNotifyGateway`） | 顺序环 |
+| `BattleNotifyGateway`（extends `BattleOutboundGateway`） | 18 | `BattleNotifyGatewayImpl` | 顺序环 |
+| `BattleMessageGateway` | 2 | `BattleMessageGatewayImpl` | 顺序环 |
+| `BattleContextView` | 0（extends 13） | 仅 `BattleSession` | 聚合契约 |
+
+- 5 个「零实现者」接口合计 **51 方法**，正是 3.3e 的「5 接口 51 方法」；其中 **18 个**纯委托
+  方法已迁到 `BattlePartialCapabilityGatewayImpl`，**33 个**按规则级硬约束必须留在
+  `BattleSession`（11 个 `gateHelper` 门禁、12 个测试子类 / `GuideBattleSession` 覆写、
+  9 个传 `this` / 调私有方法 / 写字段 / 静态常量、1 个 `getFinishRules()` setter 陷阱，见 D15/D16）。
+- `BattleContextView` 的 13 个父接口声明方法合计 185，加上 3 个父契约
+  （`BattleUnitLookup` 4 + `BattlePlayerLookup` 4 + `BattleOutboundGateway` 20）合计 **213**
+  ——与 3.4 `BattleFacadeBehaviorParityTest` 锁定值一致。
+- **装配顺序环**：`BattleNotifyGatewayImpl` 构造依赖 `SightSystem`(:197) /
+  `ActionStateSyncSystem`(:199) / `SkillStateSyncSystem`(:202) / `BattleNotifyService`(:218) /
+  `BattleUnitEventBridgeService`(:221)，故只能在 :232 创建；`BattleMessageGatewayImpl` 依赖
+  `BattleActorRuntime`(:229)，故 :230 创建。二者都晚于需要它们的 service（如
+  `BattleUnitTickSystem`(:211) 声明 `BattleMessageGateway` 参数）。且
+  `BattleNotifyGatewayImpl` 的广播方法委托回 `SightSystem`，`SightSystem` 的 `outbound`
+  字段又是 `BattleOutboundGateway` ⇒ **天然互相依赖**，不能靠单纯调整创建顺序解环。
+
+### 硬约束（方案必须同时满足）
+
+1. **33 个保留方法**（D15/D16）SHALL 留在 `BattleSession`：线程门禁由 facade 收口、
+   测试子类 / `GuideBattleSession` 覆写按 LSP 保留、传 `this` / 调私有方法 / 写字段 /
+   静态常量不得下沉。⇒ 承载者若要 implements 完整窄接口，只能**单行委托回根对象**。
+2. **3.4 / 2.x 源码锁**：`BattleFacadeBehaviorParityTest` 锁定 14 直接接口集合、
+   `VIEW_PARENTS` 13 个、`DECLARED_METHOD_COUNTS` 17 接口 / 213 方法、
+   `BattleContextView.class.isAssignableFrom(BattleSession.class)`；
+   `BattleContextViewContractTest` 锁定 13 窄接口覆盖全部方法、`BattleSession` 实现全部 13 个。
+   ⇒ 方案 SHALL NOT 改 `BattleSession` 的 implements 列表、SHALL NOT 改 `BattleContextView`
+   的父接口集合。
+3. **规模门禁**：单类 ≤2000 有效行、单方法 ≤200 有效行；`check_java_size.py` 第 12 步全量硬门禁。
+4. **热更形态**：一文件一主体、禁 lambda / 方法引用 / 匿名类 / `switch`；新增类各自独立文件。
+5. **编译期图**：承载者由 `BattleAssembler` 装配、不入 Dagger 图（D8 / D13），运行态循环引用
+   在 Java 运行时允许，但 SHALL NOT 反向注入图内 L0 provider。
+
+### 候选方案对比
+
+| 方案 | 做法 | 新增类方法数 | 改动面 | 撞源码锁 | 评价 |
+|---|---|---|---|---|---|
+| **A 剩余能力门面（推荐）** | 新建 `BattleResidualCapabilityFacade`，implements 7 个「零实现者 + 顺序受限」接口（`BattleEffectChainAccess` / `BattleUnitSpaceLookup` / `BattlePlayerIntentLookup` / `BattleGuideAccess` / `BattleLifecycleAccess` / `BattleNotifyGateway` / `BattleMessageGateway`），**全部方法单行委托回 `BattleSession`**；由 `BattleAssembler` 在 :163 前创建，25 行构造调用中对应参数改传该门面 | 约 **99**（71 声明 + 28 继承自父契约 / 父接口） | 1 新类 + `BattleAssembler` 25 行 | 否 | 改动集中、风险最低；`session` 可降到约 5 处；单位链（`BattleUnitFactory` / `GameUnit`）仍需后续批次 |
+| B 全量聚合门面 | 新建 `BattleContextViewFacade implements BattleContextView`，213 方法全量单行委托；同时替换 `BattleUnitFactory(session)` | 213 | 1 新类 + `BattleAssembler` 25 行 + 单位链 | 否（约束 2 仍满足） | 一步到位消除绝大多数 `session`，但类更大、单位链与 60+ 消费点风险集中 |
+| C 分组承载者 + 改 service 签名 | 把 5 个零实现者接口按可迁方法拆成新窄接口，建多个承载者；25 行 service 构造器签名同步改 | 51（拆散） | 36 个 service 文件 + 25 行构造 | 是（改接口集合） | 真正 ISP，但撞约束 1 的 33 个保留方法与约束 2，工作量最大 |
+| D 仅解顺序环 | 把 `notifyGateway` / `messageGateway` 提前创建、其依赖的 service 改 setter 注入 | 0 | `BattleAssembler` 顺序 + 2 个承载者 | 否 | 只能解决 3 个顺序受限接口，5 个零实现者接口仍需门面；且引入 setter / 可变字段 |
+
+### 推荐方案 A 的分批计划
+
+- **批 1（4.0d）**：新建 `BattleResidualCapabilityFacade`（约 99 个单行委托方法，独立文件、
+  纯委托无运行态字段，仅持有 `BattleSession` 引用）。方法体 SHALL 逐字保持 `BattleSession`
+  的现有语义（含 `gateHelper` 门禁方法的转发）。用脚本按接口方法签名生成，生成后
+  `mvn -pl scene-server -am clean compile` 验编译期 0 环。
+- **批 2（4.0e）**：`BattleAssembler` 25 行构造调用中，声明为上述 7 个接口（含
+  `BattleOutboundGateway` 间接）的 `session` 实参改传 `residualFacade`；已有承载者的
+  5 类参数继续用 `configLookup` / `lookupGateway`。**保留** `session` 的约 5 处：
+  `attachServices(this)` ×2、`BattleUnitFactory(session)`、`BattleLifecycleCoordinator(session, ...)`、
+  `SessionHeartbeatDelegate(session)`（需具体类型或聚合契约）。
+- **批 3（验收）**：演进 `SightSystemConstructorNarrowingTest` / 新建
+  `RuntimeObjectContextNarrowingTest`（4.3 的完整 7 对象断言），新增
+  `BattleResidualFacadeDelegationOnlyTest`（零运行态字段、方法体仅单行委托、编译期图仍为 DAG），
+  源码锁真红 + 全量 `mvn test` + `check_all.py` + `openspec validate`。
+- **批 4（4.1c / 路径 B）**：单位链 `BattleUnitFactory` / `GameUnit.battleSession` /
+  `GameUnitUtils.getSession()` 的 60+ 消费点——按 D19 订正 4，纯分别注入无法闭环，
+  SHALL 在方案 B（全量门面）或「消费方逐个按能力注入」之间单独决策，不在 4.0 范围内。
+- **批 5（4.2 / 4.4）**：聚合契约退化 / 删除 + 3.4 / 2.x 源码锁同步演进，最后做阶段 D / E。
+
+### 方案 A 的关键风险
+
+1. **委托回根对象不构成「解环」**：facade → `BattleSession` → gateway 仍是运行时环，
+   只是把「service 直接持有根对象」改成「service 持有门面」。按 D8，门面由装配器 new、
+   不入编译期图，故编译期 0 环不变；但 SHALL NOT 在文档里宣称「环已消除」，
+   只能说「运行时对象的静态依赖面从聚合契约收窄到门面」。
+2. **99 个委托方法的等价性**：`submitMessage` / `processBattleMessage` 等含自调用重载、
+   动态分派与线程门禁，SHALL 逐字复制 `BattleSession` 的委托语句（D9 / D11 教训），
+   不得改成「直接调 `messageGateway`」而绕过子类覆写。
+3. **规模 / 形态**：99 方法约 350 有效行，远低于 2000；但 SHALL 用 `implements` 单一类、
+   不在类内声明嵌套类型 / lambda / `switch`（约束 4）。
+4. **源码锁**：新增类不 implements `BattleContextView` / 不改 `BattleSession` 的 implements，
+   3.4 的 `DIRECT_INTERFACES` / `VIEW_PARENTS` / 213 方法数与 `isAssignableFrom` 全部不变，
+   `BattleContextViewContractTest` 的 13 接口覆盖判定也不变。
+
+### 本轮范围
+
+仅规划：D23 方案 + tasks 4.0d~4.0e 的待确认批次登记。**不改 Java 代码、不勾选任务**。
+方案（A / B / C / D）由用户确认后，再从批 1 开始逐批实施，每批独立本地 commit。

@@ -239,6 +239,15 @@
             源码锁真红、编译期 0 环 / 定向 / 全量 / `check_all.py` / openspec validate 通过。
             注意：`outbound`（`notifyGateway` 有环）与 `effectChain`（无承载者）仍传
             `session`，4.0 未整体完成。
+      - [ ] 4.0d **方案待确认（本轮仅规划，见 design D23）**：全库实测 14 个接口的方法数 /
+            实现者矩阵、装配顺序环、5 个「零实现者」接口的 51 方法（= 3.3e 的
+            18 可迁 + 33 硬约束保留）、3.4 / 2.x 源码锁与规模 / 热更 / 编译期图约束；
+            产出 A 剩余能力门面 / B 全量聚合门面 / C 分组承载者改 service 签名 /
+            D 仅解顺序环 四方案对比，推荐 A。用户确认方案前 SHALL NOT 开工。
+      - [ ] 4.0e **批 1~3（依赖 4.0d 方案确认）**：建 `BattleResidualCapabilityFacade`
+            （约 99 个单行委托方法）→ `BattleAssembler` 25 行对应参数改传门面 →
+            演进 / 新增 4.3 与 4.4 验收测试 + 源码锁真红 + 全量验证。
+            单位链（4.1c / 路径 B）与 4.2 聚合契约退化另开批次。
 - [ ] 4.1 按 D19 子批收窄 7 个运行时对象 + 5 处消费端的 `BattleContextView` 静态类型
       （D1 清单订正：第 7 个是 `SkillEffect` 而非 `PassiveSkillInstance`；4.3 断言按订正后清单）：
       - [ ] 4.1a **C2（受 4.0 阻断）**：`SkillEffect.boundSession` / `bindBattleSession` /
