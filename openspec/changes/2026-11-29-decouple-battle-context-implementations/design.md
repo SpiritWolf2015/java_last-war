@@ -1357,3 +1357,84 @@ new SightSystem(session, lookupGateway, lookupGateway, configLookup, session, ..
 
 仅规划：D23 方案 + tasks 4.0d~4.0e 的待确认批次登记。**不改 Java 代码、不勾选任务**。
 方案（A / B / C / D）由用户确认后，再从批 1 开始逐批实施，每批独立本地 commit。
+
+## D24 阶段 C 4.0 方案 A 批 1：新建 BattleResidualCapabilityFacade（2026-12-02）
+
+### 范围与编号订正
+
+用户经 AskUserQuestion 确认「方案 A 剩余能力门面（推荐）」。本批按 D23 分批计划只做批 1：
+新建门面类，**不改 `BattleAssembler`（批 2 才接线）、不写验收测试（批 3）**。
+
+D23 把「批 1」记作 4.0d、「批 2」记作 4.0e，与 tasks.md 里 4.0d = 方案确认、
+4.0e = 批 1~3 的登记错位。本轮按 tasks 实际编号订正：
+
+| tasks 项 | 含义 | 本轮状态 |
+|---|---|---|
+| 4.0d | 方案确认（A / B / C / D） | 已确认 A，勾选 |
+| 4.0e | 批 1：建门面类 | 本轮完成，勾选 |
+| 4.0f | 批 2：`BattleAssembler` 25 行改参 | 待办（新增） |
+| 4.0g | 批 3：验收测试 + 源码锁真红 + 全量验证 | 待办（新增） |
+
+### 实施形态
+
+- 新增 `scene-server/.../battle/world/BattleResidualCapabilityFacade.java`（567 行，纯 CRLF、
+  UTF-8 无 BOM、无行尾空白、无 >120 字符行）。
+- `implements` 7 个「零实现者 / 顺序受限」窄接口 + `InBattleController`：
+  `BattleEffectChainAccess`(15) / `BattleUnitSpaceLookup`(12) / `BattlePlayerIntentLookup`(8) /
+  `BattleGuideAccess`(7) / `BattleLifecycleAccess`(9) / `BattleNotifyGateway`(18) /
+  `BattleMessageGateway`(2)；3 个父契约 `BattleUnitLookup`(4) / `BattlePlayerLookup`(4) /
+  `BattleOutboundGateway`(20) 经 extends 纳入，合计 **99** 个 `@Override` 方法。
+- 99 个方法全部单行委托（99 处 `session.`）：`return session.xxx(args);` 或 `session.xxx(args);`，
+  4 处长调用按 120 行宽折行，无一处复制实现体。类内仅 1 个委托目标引用字段，
+  无其它运行态字段、零门禁模板、零 `gateHelper`、零 lambda / 方法引用 / 匿名类 /
+  `switch` / 嵌套类型。
+- 由 `BattleAssembler` 装配、不入编译期 Dagger 图（D8 / D13）。**本批门面尚无调用点**，
+  是批 2 接线前的中间态；SHALL NOT 宣称运行时环已消除（D23 关键风险 1）。
+
+### 实证订正 · 层次契约拦截（D23 约束表遗漏）
+
+首版字段为 `private final BattleSession session;`，`check_all.py` 第 9 步
+`BattleLayerContractTest.upperLayersDoNotBypassServiceBoundary`（:303-311）报：
+
+> `BattleResidualCapabilityFacade field session must not hold a battle state container`
+
+判据是**精确类型比较**——`InBattleController` 实现类的字段 SHALL NOT 是
+`UnitRegistry.class` 或 `BattleSession.class`。这与 3.3d 同类拦截（把
+`BattleLookupGatewayImpl` 字段类型由 `UnitRegistry` 改为 `BattleUnitLookup` 窄接口）
+完全同构，D23 的 5 条硬约束未把该门禁列入。
+
+修复：字段静态类型由具体根类 `BattleSession` 收窄为聚合契约 `BattleContextView`；
+构造器参数仍为 `BattleSession`（`BattleSession implements BattleContextView`，由 3.4
+`BattleContextView.class.isAssignableFrom(BattleSession.class)` 锁定），运行时是同一个
+根对象 ⇒ 99 个委托方法的动态分派、线程门禁、测试子类 / `GuideBattleSession` 覆写与
+`submitMessage` 自调用重载语义全部不变。这同时是阶段 C 要的「类型从具体战斗根类
+收成契约」的一次收窄，比 D23 原描述（仅持有 `BattleSession` 引用）更贴合目标。
+
+`BattleContextView` 覆盖 99 个方法的实证：13 个父接口含本批 7 个主接口；3 个父契约经
+`BattleUnitSpaceLookup extends BattleUnitLookup` / `BattlePlayerIntentLookup extends
+BattlePlayerLookup` / `BattleNotifyGateway extends BattleOutboundGateway` 间接纳入。
+`mvn -pl scene-server -am clean compile` 编译成功即证明 99 处 `session.xxx()` 均可解析。
+
+### 硬约束复核（D23 硬约束）
+
+1. 33 个保留方法（D15/D16）仍留在 `BattleSession`，门面只做委托 ✓
+2. `BattleSession` implements 列表与 `BattleContextView` 父接口集合均未改；
+   3.4 的 17 接口 / 213 方法、`VIEW_PARENTS` 13 个与 `isAssignableFrom` 全部不变 ✓
+3. 规模：567 行 / 有效行远低于 2000，单方法最长 3 行 ✓
+4. 热更形态：一文件一主体，无 lambda / 方法引用 / 匿名类 / `switch` / 嵌套类型 ✓
+5. 编译期图：门面不入图，图仍为 DAG ✓
+
+### 验证（D9 三件套 + 门禁）
+
+- 编译期 0 环：`mvn -pl scene-server -am clean compile -DskipTests` BUILD SUCCESS。
+- Dagger 真红沿用 3.3e 基线：本批只新增非图内类、不改图绑定，空验证无意义
+  （D9 / 4.0b 先例）。
+- 行为等价性测试按 D23 分批计划放在批 3（`BattleResidualFacadeDelegationOnlyTest`），
+  本批验收口径为「99 处单行委托 + 编译解析 + 全量回归 + 12 步门禁」。
+- 全量 `mvn test` / `check_all.py` 12 步 / `openspec validate --changes` 结果见本批提交记录。
+
+### 状态
+
+4.0 前置结构批次仍未整体完成：`BattleAssembler` 里 `session` 仍有 **65 处**，批 2（4.0f）
+才把 25 行构造调用中对应参数改传门面；单位链（4.1c / 路径 B）、4.2 聚合契约退化、
+4.3 / 4.4 验收均未做。**阶段 C SHALL NOT 宣告完成。**

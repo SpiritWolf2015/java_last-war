@@ -239,14 +239,25 @@
             源码锁真红、编译期 0 环 / 定向 / 全量 / `check_all.py` / openspec validate 通过。
             注意：`outbound`（`notifyGateway` 有环）与 `effectChain`（无承载者）仍传
             `session`，4.0 未整体完成。
-      - [ ] 4.0d **方案待确认（本轮仅规划，见 design D23）**：全库实测 14 个接口的方法数 /
-            实现者矩阵、装配顺序环、5 个「零实现者」接口的 51 方法（= 3.3e 的
+      - [x] 4.0d **方案已确认：A 剩余能力门面（见 design D23 / D24）**：全库实测 14 个接口的
+            方法数 / 实现者矩阵、装配顺序环、5 个「零实现者」接口的 51 方法（= 3.3e 的
             18 可迁 + 33 硬约束保留）、3.4 / 2.x 源码锁与规模 / 热更 / 编译期图约束；
             产出 A 剩余能力门面 / B 全量聚合门面 / C 分组承载者改 service 签名 /
-            D 仅解顺序环 四方案对比，推荐 A。用户确认方案前 SHALL NOT 开工。
-      - [ ] 4.0e **批 1~3（依赖 4.0d 方案确认）**：建 `BattleResidualCapabilityFacade`
-            （约 99 个单行委托方法）→ `BattleAssembler` 25 行对应参数改传门面 →
-            演进 / 新增 4.3 与 4.4 验收测试 + 源码锁真红 + 全量验证。
+            D 仅解顺序环 四方案对比，用户经 AskUserQuestion 确认推荐方案 A。
+      - [x] 4.0e **批 1（本轮完成，见 design D24）**：新建 `BattleResidualCapabilityFacade`
+            （implements 7 个零实现者 / 顺序受限接口 + `InBattleController`，99 个单行委托方法）；
+            字段静态类型按 `BattleLayerContractTest` 判据收窄为 `BattleContextView`（构造器仍接收
+            `BattleSession`，运行时同一根对象）；编译期 0 环 / 全量 `mvn test` /
+            `check_all.py` 12 步 / openspec validate 通过。本批门面尚无调用点，属批 2 接线前中间态。
+      - [ ] 4.0f **批 2（待办）**：`BattleAssembler` 25 行构造调用中，声明为上述 7 个接口
+            （含 `BattleOutboundGateway` 间接）的 `session` 实参改传 `residualFacade`；已有承载者的
+            5 类参数继续用 `configLookup` / `lookupGateway`。**保留** `session` 的约 5 处：
+            `attachServices(this)` ×2、`BattleUnitFactory(session)`、
+            `BattleLifecycleCoordinator(session, ...)`、`SessionHeartbeatDelegate(session)`。
+      - [ ] 4.0g **批 3（验收，待办）**：演进 `SightSystemConstructorNarrowingTest`、新建
+            `RuntimeObjectContextNarrowingTest`（4.3 的 7 对象断言）与
+            `BattleResidualFacadeDelegationOnlyTest`（零额外运行态字段、方法体仅单行委托、
+            编译期图仍为 DAG），源码锁真红 + 全量 `mvn test` + `check_all.py` + openspec validate。
             单位链（4.1c / 路径 B）与 4.2 聚合契约退化另开批次。
 - [ ] 4.1 按 D19 子批收窄 7 个运行时对象 + 5 处消费端的 `BattleContextView` 静态类型
       （D1 清单订正：第 7 个是 `SkillEffect` 而非 `PassiveSkillInstance`；4.3 断言按订正后清单）：
