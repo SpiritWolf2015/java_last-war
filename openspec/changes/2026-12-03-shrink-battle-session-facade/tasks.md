@@ -66,12 +66,21 @@
 - [x] 4.4 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
       `openspec validate --changes` 1 passed, 0 failed；本地 commit（不 push）。
 
-## 5. B4：GET/QUERY plain 拆分（74 plain 方法 / 2627 调用点）
+## 5. B4：普通查询 getter 迁移（17 委托壳，排除 getPlayerRegistry）
 
-- [ ] 5.1 开工前实测清单与调用点（调用面最广）。
-- [ ] 5.2 承载对象 + 迁方法 + 改调用点。
-- [ ] 5.3 源码锁演进 + 真红。
-- [ ] 5.4 全套验证 + 本地 commit（不 push）。
+开工前实测订正（见 design D5）：79 个 GET/QUERY 中 45 个被契约锁定，34 个自由 plain
+（8 字段 getter + 17 委托壳 + 6 AI 链 + 3 根核心状态）；`getPlayerRegistry` 134 测试调用排除。
+
+- [x] 5.1 开工前实测清单与调用点：精确统计 `session.<method>(` 形态，识别 5 个零调用点死代码
+      与 4 个 mock 场景兼容壳。
+- [x] 5.2 删 5 个零调用点 getter + 8 个委托 getter，新增 6 个承载者 accessor，
+      调用方改 `session.<承载者>().<方法>()`；实例化订正：4 个 mock 场景 getter
+      （getRandomSeed/getQueueSize/isRunning/getProcessingThread）保留兼容壳。
+      物理行 2740 → 2728（-12）、方法 308 → 305。
+- [x] 5.3 新增 `QueryGetterMigrationTest`（4 用例），回添 `isPlayerAi` 真红 RED=1 /
+      恢复 GREEN=0；清理悬空 Javadoc 与 4 处 LineLength，Checkstyle 0 违规。
+- [x] 5.4 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
+      `openspec validate --changes` 1 passed, 0 failed；本地 commit（不 push）。
 
 ## 6. B5：LIFECYCLE + OTHER plain 拆分（46 plain 方法 / 1095 调用点）
 

@@ -29,7 +29,9 @@ class EnhancedBattleSessionManagerDuplicateBattleTest {
     void duplicateCreateBattleShouldKeepExistingRuntime() {
         BattleSessionRuntimeFactory runtimeFactory = mock(BattleSessionRuntimeFactory.class);
         BattleSession session = mock(BattleSession.class);
-        when(session.getProcessingThread()).thenReturn(Thread.currentThread());
+        BattleActorRuntime actorRuntime = mock(BattleActorRuntime.class);
+        when(actorRuntime.getProcessingThread()).thenReturn(Thread.currentThread());
+        when(session.actorRuntime()).thenReturn(actorRuntime);
         BattleInfo firstBattle = new BattleInfo();
         firstBattle.setBattleId(9601L);
         BattleInfoUtils.setMapId(firstBattle, 1001);

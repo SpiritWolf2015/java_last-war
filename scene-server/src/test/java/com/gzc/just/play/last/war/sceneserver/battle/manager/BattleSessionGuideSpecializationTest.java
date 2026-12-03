@@ -34,7 +34,8 @@ class BattleSessionGuideSpecializationTest {
         session.handleGuideStepComp(1L, guideStep(GCToSS.AskSSGuideStepComp.edotype.ebornhero, 1001));
 
         assertFalse(session.supportsGuideBattleSpecialization());
-        assertNull(session.getGuideBattleEventRuleIfPresent(), "普通 runtime 不应因 guide step 隐式启用 guide rule");
+        assertNull(session.hurtRuleService().getGuideBattleEventRuleIfPresent(),
+            "普通 runtime 不应因 guide step 隐式启用 guide rule");
         assertEquals(BattleState.SELECTING_HERO, session.getBattleState());
     }
 
@@ -50,7 +51,7 @@ class BattleSessionGuideSpecializationTest {
 
         session.handleGuideStepComp(1L, guideStep(GCToSS.AskSSGuideStepComp.edotype.ebornhero, 1001));
 
-        GuideBattleEventRule rule = session.getGuideBattleEventRuleIfPresent();
+        GuideBattleEventRule rule = session.hurtRuleService().getGuideBattleEventRuleIfPresent();
         assertTrue(session.supportsGuideBattleSpecialization());
         assertNotNull(rule);
         assertFalse(rule.test(hero(1001L), mock(GameUnit.class)), "ebornhero 后应将玩家英雄置为不可受击");

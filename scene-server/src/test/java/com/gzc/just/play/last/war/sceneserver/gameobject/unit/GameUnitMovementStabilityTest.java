@@ -124,11 +124,11 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         Position desired = new Position(5.5, 0, 5.5);
-        assertTrue(session.isStaticBlockedAt(desired.getX(), desired.getZ()));
+        assertTrue(session.spaceService().isStaticBlockedAt(desired.getX(), desired.getZ()));
 
         Position fixed = session.resetPos(desired, 9999L, true, false, 6);
         assertNotNull(fixed);
-        assertFalse(session.isStaticBlockedAt(fixed.getX(), fixed.getZ()), "修正后落点应为静态可走");
+        assertFalse(session.spaceService().isStaticBlockedAt(fixed.getX(), fixed.getZ()), "修正后落点应为静态可走");
     }
 
     @Test
@@ -145,11 +145,11 @@ class GameUnitMovementStabilityTest {
 
         Position desired = new Position(6, 0, 6);
         long ignoreId = 9999L;
-        assertTrue(session.isDynamicBlockedAt(desired.getX(), desired.getZ(), ignoreId));
+        assertTrue(session.spaceService().isDynamicBlockedAt(desired.getX(), desired.getZ(), ignoreId));
 
         Position fixed = session.resetPos(desired, ignoreId, true, true, 6);
         assertNotNull(fixed);
-        assertFalse(session.isDynamicBlockedAt(fixed.getX(), fixed.getZ(), ignoreId), "修正后落点不应与站立单位重叠");
+        assertFalse(session.spaceService().isDynamicBlockedAt(fixed.getX(), fixed.getZ(), ignoreId), "修正后落点不应与站立单位重叠");
     }
 
     @Test
@@ -168,7 +168,7 @@ class GameUnitMovementStabilityTest {
         Position fixed = session.getLastFreePosByPath(start, end, 9999L, true, false);
 
         assertNotNull(fixed);
-        assertFalse(session.isStaticBlockedAt(fixed.getX(), fixed.getZ()));
+        assertFalse(session.spaceService().isStaticBlockedAt(fixed.getX(), fixed.getZ()));
         assertTrue(fixed.getX() < 2.0, "最后可落点应停在阻挡边界之前");
         assertTrue(fixed.getX() > 1.8, "最后可落点应贴近阻挡边界，而不是跳到更远位置");
         assertEquals(0.5, fixed.getZ(), 1e-6);
@@ -187,12 +187,12 @@ class GameUnitMovementStabilityTest {
 
         Position blockedTarget = new Position(2.5, 0, 0.5);
         Position current = new Position(0.5, 0, 0.5);
-        assertTrue(session.isStaticBlockedAt(blockedTarget.getX(), blockedTarget.getZ()));
+        assertTrue(session.spaceService().isStaticBlockedAt(blockedTarget.getX(), blockedTarget.getZ()));
 
         Position fixed = session.getFirstFreePosByPath(blockedTarget, current, 9999L, true, false);
 
         assertNotNull(fixed);
-        assertFalse(session.isStaticBlockedAt(fixed.getX(), fixed.getZ()));
+        assertFalse(session.spaceService().isStaticBlockedAt(fixed.getX(), fixed.getZ()));
         assertTrue(fixed.getX() < 2.0, "首个可落点应沿原路径退回到阻挡边界之前");
         assertTrue(fixed.getX() > 1.8, "首个可落点应贴近阻挡边界，而不是横向跳到其他格");
         assertEquals(0.5, fixed.getZ(), 1e-6);
@@ -217,11 +217,11 @@ class GameUnitMovementStabilityTest {
         session.registerUnit(mover);
 
         Position desired = new Position(5.5, 0, 5.5);
-        assertTrue(session.isStaticBlockedAt(desired.getX(), desired.getZ()));
+        assertTrue(session.spaceService().isStaticBlockedAt(desired.getX(), desired.getZ()));
 
         GameUnitUtils.getMovementAccess(mover).teleportTo(mover, desired);
 
-        assertFalse(session.isStaticBlockedAt(mover.getPosX(), mover.getPosZ()), "Teleport 后落点应为静态可走");
+        assertFalse(session.spaceService().isStaticBlockedAt(mover.getPosX(), mover.getPosZ()), "Teleport 后落点应为静态可走");
     }
 
     @Test
@@ -253,7 +253,7 @@ class GameUnitMovementStabilityTest {
         }
 
         assertFalse(GameUnitUtils.isMoving(mover), "期望 FORCE 位移到期后停止");
-        assertFalse(session.isStaticBlockedAt(mover.getPosX(), mover.getPosZ()), "结束落点不应在静态阻挡格");
+        assertFalse(session.spaceService().isStaticBlockedAt(mover.getPosX(), mover.getPosZ()), "结束落点不应在静态阻挡格");
     }
 
     @Test
@@ -306,11 +306,13 @@ class GameUnitMovementStabilityTest {
         session.registerUnit(soldier);
 
         // HERO(GROUP) 与 SOLDIER(GROUP) 不同组：不应认为阻挡。
-        assertFalse(session.isDynamicBlockedAt(soldier.getPosX(), soldier.getPosZ(), mover.getObjectId()));
+        assertFalse(session.spaceService().isDynamicBlockedAt(
+            soldier.getPosX(), soldier.getPosZ(), mover.getObjectId()));
 
         // BUILDING(ALL) 属于 ALL 组：应始终作为阻挡。
         session.registerUnit(building);
-        assertTrue(session.isDynamicBlockedAt(building.getPosX(), building.getPosZ(), mover.getObjectId()));
+        assertTrue(session.spaceService().isDynamicBlockedAt(
+            building.getPosX(), building.getPosZ(), mover.getObjectId()));
     }
 
     @Test
@@ -331,7 +333,8 @@ class GameUnitMovementStabilityTest {
         session.registerUnit(mover);
         session.registerUnit(blocker);
 
-        assertFalse(session.isDynamicBlockedAt(blocker.getPosX(), blocker.getPosZ(), mover.getObjectId()));
+        assertFalse(session.spaceService().isDynamicBlockedAt(
+            blocker.getPosX(), blocker.getPosZ(), mover.getObjectId()));
     }
 
     @Test

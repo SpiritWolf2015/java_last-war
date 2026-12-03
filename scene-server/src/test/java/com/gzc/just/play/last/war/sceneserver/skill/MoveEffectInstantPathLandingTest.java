@@ -65,7 +65,7 @@ class MoveEffectInstantPathLandingTest {
             assertNotNull(effect);
             effect.begin();
 
-            assertFalse(session.isStaticBlockedAt(caster.getPosX(), caster.getPosZ()));
+            assertFalse(session.spaceService().isStaticBlockedAt(caster.getPosX(), caster.getPosZ()));
             assertTrue(caster.getPosX() < 2.0, "瞬时 MOVE 应停在阻挡边界之前");
             assertTrue(caster.getPosX() > 1.8, "瞬时 MOVE 应沿原路径贴近边界，而不是横向跳格");
             assertEquals(0.5, caster.getPosZ(), 1e-6);

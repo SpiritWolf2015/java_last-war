@@ -53,11 +53,11 @@ class DynamicCollisionConfigDrivenTest {
         session.registerUnit(obstacleOtherGroup);
 
         // mover=GROUP(HERO)，遇到 SOLDIER 组不应碰撞
-        assertFalse(session.isDynamicBlockedAt(0, 0, mover.getObjectId()));
+        assertFalse(session.spaceService().isDynamicBlockedAt(0, 0, mover.getObjectId()));
 
         // 把 ALL 组障碍也加入：mover=GROUP 应与 ALL 组碰撞
         session.registerUnit(obstacleAll);
-        assertTrue(session.isDynamicBlockedAt(0, 0, mover.getObjectId()));
+        assertTrue(session.spaceService().isDynamicBlockedAt(0, 0, mover.getObjectId()));
 
         session.unregisterUnit(mover.getObjectId(), "test-end");
         session.unregisterUnit(obstacleOtherGroup.getObjectId(), "test-end");
@@ -86,7 +86,7 @@ class DynamicCollisionConfigDrivenTest {
         session.registerUnit(mover);
         session.registerUnit(obstacle);
 
-        assertTrue(session.isDynamicBlockedAt(0, 0, mover.getObjectId()));
+        assertTrue(session.spaceService().isDynamicBlockedAt(0, 0, mover.getObjectId()));
 
         session.unregisterUnit(mover.getObjectId(), "test-end");
         session.unregisterUnit(obstacle.getObjectId(), "test-end");
@@ -115,11 +115,11 @@ class DynamicCollisionConfigDrivenTest {
         session.registerUnit(obstacle);
 
         // r=0.10+0.10=0.20，距离=0.25 => 不碰撞
-        assertFalse(session.isDynamicBlockedAt(0, 0, mover.getObjectId()));
+        assertFalse(session.spaceService().isDynamicBlockedAt(0, 0, mover.getObjectId()));
 
         // 增大 mover 半径：r=0.20+0.10=0.30，距离=0.25 => 碰撞
         GameUnitUtils.setCollisionRadius(mover, 0.20);
-        assertTrue(session.isDynamicBlockedAt(0, 0, mover.getObjectId()));
+        assertTrue(session.spaceService().isDynamicBlockedAt(0, 0, mover.getObjectId()));
 
         session.unregisterUnit(mover.getObjectId(), "test-end");
         session.unregisterUnit(obstacle.getObjectId(), "test-end");

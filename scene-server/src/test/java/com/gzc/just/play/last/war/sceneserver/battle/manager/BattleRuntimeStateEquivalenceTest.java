@@ -41,7 +41,7 @@ class BattleRuntimeStateEquivalenceTest {
         long creation = session.getCreationTime();
         assertTrue(creation > 0L && creation <= System.currentTimeMillis(), "创建时间 SHALL 为有效时间戳");
         assertEquals(creation, session.getCreationTime(), "创建时间 SHALL 固化不变");
-        assertEquals(creation, session.getCreateTime(), "两个创建时间 getter SHALL 返回同一值");
+        assertEquals(creation, session.runtimeState().getCreationTime(), "两个创建时间 getter SHALL 返回同一值");
     }
 
     @Test

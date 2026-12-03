@@ -56,7 +56,7 @@ class BattleIdentityAccessGraphTest {
         session.setCurrentBattleTimeMillis(1234L);
         assertEquals(1234L, identity.getCurrentBattleTimeMillis(), "actor 时钟 SHALL 共享同一容器");
         assertEquals(session.getCreationTime(), identity.getCreationTime());
-        assertEquals(session.getCreateTime(), identity.getCreationTime());
+        assertEquals(session.runtimeState().getCreationTime(), identity.getCreationTime());
     }
 
     @Test

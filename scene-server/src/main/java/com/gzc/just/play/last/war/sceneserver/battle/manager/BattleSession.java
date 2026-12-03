@@ -32,7 +32,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesSer
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishSink;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -697,10 +696,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         playerMembershipService.setPlayerIsAi(playerGuid, isAi);
     }
 
-    public boolean isPlayerAi(long playerGuid) {
-        return playerMembershipService.isPlayerAi(playerGuid);
-    }
-
     // Getter 方法
     public long getBattleId() {
         return lookupGateway.getBattleId();
@@ -773,14 +768,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     // ==================== battle 级位置/碰撞工具（对齐 C++ MoveMgr/ResetPos/GetAroundFreePos/IfPosImpact） ====================
 
-    public boolean isStaticBlockedAt(double worldX, double worldZ) {
-        return spaceService.isStaticBlockedAt(worldX, worldZ);
-    }
-
-    public boolean isDynamicBlockedAt(double worldX, double worldZ, long ignoreObjGuid) {
-        return spaceService.isDynamicBlockedAt(worldX, worldZ, ignoreObjGuid);
-    }
-
     public boolean ifPosImpact(double worldX, double worldZ, long ignoreObjGuid, boolean checkStatic,
         boolean checkDynamic) {
         return spaceService.ifPosImpact(worldX, worldZ, ignoreObjGuid, checkStatic, checkDynamic);
@@ -822,10 +809,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         boolean checkStatic,
         boolean checkDynamic) {
         return partialGateway.getFirstFreePosByPath(start, end, ignoreObjGuid, checkStatic, checkDynamic);
-    }
-
-    public Position getAroundFreePos(Position desired, long ignoreObjGuid, int maxRadiusCells, boolean checkDynamic) {
-        return spaceService.getAroundFreePos(desired, ignoreObjGuid, maxRadiusCells, checkDynamic);
     }
 
     // ==================== SendMsgToAllWatcher（对齐 C++ CSSBattle::SendMsgToAllWatcher） ====================
@@ -1611,10 +1594,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         return lookupGateway.getCreationTime();
     }
 
-    public long getCreateTime() {
-        return runtimeState.getCreationTime();
-    }
-
     public long getCurrentBattleTimeMillis() {
         return lookupGateway.getCurrentBattleTimeMillis();
     }
@@ -1655,10 +1634,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     public HeroRuntime getHeroRuntime(long heroObjGuid) {
         return partialGateway.getHeroRuntime(heroObjGuid);
-    }
-
-    public java.util.Collection<HeroRuntime> getAllHeroRuntimes() {
-        return playerRuntimeService.getAllHeroRuntimes();
     }
 
     public void setWantUseSkill(long playerId,
@@ -1784,11 +1759,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         }
     }
 
-    public int getPlayerCount() {
-
-        return playerMembershipService.getPlayerCount();
-    }
-
     // ==================== 战斗世界对象管理（正式开打后） ====================
 
     /** 对齐 C++ `EAltarBornNpcType`：祭坛 icon 添加。 */
@@ -1866,10 +1836,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         return notifyGateway.createUnitBroadcastListener(objGuid);
     }
 
-    public GuideBattleEventRule getGuideBattleEventRuleIfPresent() {
-        return hurtRuleService.getGuideBattleEventRuleIfPresent();
-    }
-
     /** battle 内统一随机源（用于概率触发/暴击/闪避等）。 */
     public Random getRandom() {
         return lookupGateway.getRandom();
@@ -1882,10 +1848,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      */
     public int nextRandomInt(int bound) {
         return lookupGateway.nextRandomInt(bound);
-    }
-
-    public long getRandomSeed() {
-        return runtimeContext.getRandomSeed();
     }
 
     /**
@@ -2456,22 +2418,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         return maxPlayers;
     }
 
-    public List<BattlePlayer> getPlayers() {
-        return playerMembershipService.getPlayers();
-    }
-
-    public int getQueueSize() {
-        return actorRuntime.getQueueSize();
-    }
-
-    public boolean isRunning() {
-        return actorRuntime.isRunning();
-    }
-
-    public Thread getProcessingThread() {
-        return actorRuntime.getProcessingThread();
-    }
-
     @Override
     public void activate(GameUnit unit) {
         unitCapabilityGateway.activate(unit);
@@ -2687,7 +2633,49 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     public BattleNotifyService notifyService() {
         return notifyService;
     }
-    @Override
+    /** B4 暴露 playerMembershipService 供调用方直接使用（委托壳已迁出）。 */
+    public BattlePlayerMembershipService playerMembershipService() {
+        return playerMembershipService;
+    }
+
+    /** B4 暴露 spaceService 供调用方直接使用（委托壳已迁出）。 */
+    public BattleSpaceService spaceService() {
+        return spaceService;
+    }
+
+    /** B4 暴露 hurtRuleService 供调用方直接使用（委托壳已迁出）。 */
+    public BattleHurtRuleService hurtRuleService() {
+        return hurtRuleService;
+    }
+
+    /** B4 暴露 runtimeContext 供调用方直接使用（委托壳已迁出）。 */
+    public BattleRuntimeContext runtimeContext() {
+        return runtimeContext;
+    }
+
+    /** B4 暴露 runtimeState 供调用方直接使用（getCreateTime 委托壳已迁出）。 */
+    public BattleRuntimeState runtimeState() {
+        return runtimeState;
+    }
+
+    public long getRandomSeed() {
+        return runtimeContext.getRandomSeed();
+    }
+
+    public int getQueueSize() {
+        return actorRuntime.getQueueSize();
+    }
+
+    public boolean isRunning() {
+        return actorRuntime.isRunning();
+    }
+
+    public Thread getProcessingThread() {
+        return actorRuntime.getProcessingThread();
+    }    /** B4 暴露 actorRuntime 供调用方直接使用（委托壳已迁出）。 */
+    public BattleActorRuntime actorRuntime() {
+        return actorRuntime;
+    }
     public GuideHurtBuildConfigManager getGuideHurtBuildConfig() {
         return configLookup.getGuideHurtBuildConfig();
     }

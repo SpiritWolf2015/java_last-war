@@ -53,11 +53,11 @@ class TriBlockResetPosPrecisionTest {
         try {
             // 该点落在 RIGHT_BELOW 的阻挡三角内（x+z < 1）
             Position desired = new Position(0.2, 0.0, 0.2);
-            assertTrue(session.isStaticBlockedAt(desired.getX(), desired.getZ()));
+            assertTrue(session.spaceService().isStaticBlockedAt(desired.getX(), desired.getZ()));
 
             Position fixed = session.resetPos(desired, u.getObjectId(), true, false, 2);
             assertNotNull(fixed);
-            assertFalse(session.isStaticBlockedAt(fixed.getX(), fixed.getZ()));
+            assertFalse(session.spaceService().isStaticBlockedAt(fixed.getX(), fixed.getZ()));
 
             // 应该仍在同一格范围内
             assertTrue(fixed.getX() >= 0.0 && fixed.getX() <= 1.0);

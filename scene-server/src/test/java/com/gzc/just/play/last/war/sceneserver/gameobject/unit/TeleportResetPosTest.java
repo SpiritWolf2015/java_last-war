@@ -53,7 +53,7 @@ class TeleportResetPosTest {
         try {
             // 目标点落在阻挡格中心
             Position desired = new Position(2.5, 0.0, 2.5);
-            assertTrue(session.isStaticBlockedAt(desired.getX(), desired.getZ()));
+            assertTrue(session.spaceService().isStaticBlockedAt(desired.getX(), desired.getZ()));
 
             GameUnitUtils.getMovementAccess(u).teleportTo(u, desired);
 
@@ -61,7 +61,7 @@ class TeleportResetPosTest {
             assertNotNull(actual);
 
             // 不能仍在阻挡格
-            assertFalse(session.isStaticBlockedAt(actual.getX(), actual.getZ()));
+            assertFalse(session.spaceService().isStaticBlockedAt(actual.getX(), actual.getZ()));
 
             int cx = (int) Math.floor((actual.getX() - map.getOriginX()) / map.getCellSize());
             int cy = (int) Math.floor((actual.getZ() - map.getOriginZ()) / map.getCellSize());

@@ -234,3 +234,51 @@ delay/span 快照按解锁状态分别下发，逐字保持原逻辑。
 
 - 3 个 public 门禁快照方法（`sendReconnectWorldSnapshots` / `HeroPrivate` / `HeroFury`）
   门壳体须留根对象，方法体委托已在承载者或 notifyService，待 B6 契约终态一并评估。
+
+## D5 · B4 普通查询 getter 迁移实施记录（2026-12-03）
+
+### 开工前实测订正
+
+原 tasks 写「B4 = 74 plain / 2627 调用点」。递归解析 `BattleContextView`（188 方法）后实测：
+79 个 GET/QUERY 中 **45 个被聚合契约锁定**（不可删），34 个自由 plain：
+8 字段 getter + 17 委托壳 + 6 AI 查询链 + 3 根对象核心状态。
+用户裁定：迁 17 个委托壳；实测发现 `getPlayerRegistry` 有 134 处测试调用（20 处 mockSession），
+排除后本批迁 16 个。
+
+### 实施结果
+
+| 指标 | B3 后 | B4 后 |
+|---|---|---|
+| 物理行 | 2740 | 2728（-12） |
+| 方法数 | 308 | 305 |
+
+- 删除 5 个零调用点死代码 getter（`isPlayerAi` / `getAroundFreePos` / `getAllHeroRuntimes` /
+  `getPlayerCount` / `getPlayers`）——仅自身声明 + 委托，无任何调用方；
+- 删除 8 个有调用点的委托 getter（`isStaticBlockedAt` / `isDynamicBlockedAt` / `getCreateTime` /
+  `getGuideBattleEventRuleIfPresent` 等），为承载者新增 6 个 accessor
+  （`spaceService()` / `hurtRuleService()` / `runtimeState()` / `playerMembershipService()` /
+  `actorRuntime()` / `playerMembershipService()` 等），调用方改 `session.<承载者>().<方法>()`；
+- `BattleSession` 物理行 2740→2728。
+
+### 关键订正：4 个 getter 保留为兼容壳
+
+实施中发现 `getRandomSeed` / `getQueueSize` / `isRunning` / `getProcessingThread` 的调用点
+牵涉生产代码的 null 判断语义（`BattleService:946` 的 `session != null` 分支）与多处
+`mock(BattleSession.class)` 默认返回值依赖；改走 accessor 会让 mock 的 `runtimeContext()` /
+`actorRuntime()` 返回 null 触发 NPE。按实证订正：**这 4 个 getter 保留为兼容桥接**，
+本批不迁，留待专门批次连同 mock 测试一起改造。
+
+### 源码锁与验证
+
+- 新增 `QueryGetterMigrationTest`（4 用例 `queryGetterMigrated`）：
+  ① 9 个已迁 getter 零声明残留；② 4 个 mock 场景 getter 保留；③ 承载者 accessor 暴露；
+  ④ 生产调用方零 `session.<已迁 getter>(` 直调。
+- 真红：回添 `isPlayerAi` getter → 新增锁 FAIL（RED=1），恢复 GREEN=0。
+- 清理悬空 Javadoc 与 4 处测试调用点折行（LineLength），Checkstyle 0 违规。
+- 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
+  `openspec validate --changes` 1 passed, 0 failed。
+
+### 遗留（后续批次）
+
+- `getPlayerRegistry`（134 测试调用）、4 个 mock 场景兼容壳、8 字段 getter、
+  6 AI 查询链、3 根对象核心状态，待 B5/B6 评估。
