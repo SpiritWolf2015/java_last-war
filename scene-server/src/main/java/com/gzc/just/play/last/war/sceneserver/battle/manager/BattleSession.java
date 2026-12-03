@@ -49,6 +49,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventServ
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleReconnectSnapshotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
@@ -218,18 +219,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     /** playerGuid -> BattleUserInfo 查询入口（用于重连补包和战斗内统计）。 */
     private LongFunction<BattleUserInfo> playerBattleStatsProvider = new NullPlayerBattleStatsProvider();
 
-    /** 对齐 C++ `eDelay_Solder/BatmanDelay`：正式开打后的冲线解锁延时。 */
-    private long battleRushDelayMillis;
-
-    /** 对齐 C++ `GetBattleStateStartTime()`：正式开打时间。 */
-    private long battleInProgressStartTimeMillis;
-
-    /** 对齐 C++ `m_bIsCanRushNpc`：是否已解锁冲线/出兵。 */
-    private boolean battleRushNpcUnlocked;
-
-    /** 对齐 C++ `m_BattleRushNpcTime`：解锁瞬间固化给客户端的时间戳。 */
-    private long battleRushNpcTimeMillis;
-
     /** 对齐 C++ `m_eBattleState`：战斗业务状态，与 C++ `ESSBattleState` 对应。 */
     private BattleState battleState = BattleState.SELECTING_HERO;
 
@@ -280,6 +269,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     /** 战斗协议通知服务。 */
     private BattleNotifyService notifyService;
+    private BattleReconnectSnapshotService reconnectSnapshotService;
 
     /** 战斗单位逻辑服务（无状态，本场一份）：由装配器注入，承载者持有同一实例。 */
     private BattleUnitCombatService combatService;
@@ -383,6 +373,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         this.sightTickSystem = assembler.sightTickSystem;
         this.robotAiTickSystem = assembler.robotAiTickSystem;
         this.notifyService = assembler.notifyService;
+        this.reconnectSnapshotService = assembler.reconnectSnapshotService;
         this.hurtRuleService = assembler.hurtRuleService;
         this.unitEventBridgeService = assembler.unitEventBridgeService;
         this.guideEventService = assembler.guideEventService;
@@ -609,9 +600,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         // 对齐 C++：当会话生命周期进入 IN_PROGRESS 时，更新战斗业务状态
         if (enteringInProgress && lifecycleCoordinator.getBattleState() == SessionLifecycleState.IN_PROGRESS) {
             this.battleState = BattleState.IN_PROGRESS;
-            battleInProgressStartTimeMillis = System.currentTimeMillis();
-            battleRushNpcUnlocked = battleRushDelayMillis <= 0;
-            battleRushNpcTimeMillis = battleRushNpcUnlocked ? battleInProgressStartTimeMillis : 0L;
+        reconnectSnapshotService.initializeRushTiming(System.currentTimeMillis());
 
             // 对齐 C++ CSSBattle::SetBattleState：循环所有玩家，调用 addUserToSight
             addAllPlayersToSight();
@@ -1117,6 +1106,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         this.playerBattleStatsProvider = playerBattleStatsProvider != null ? playerBattleStatsProvider
             : new NullPlayerBattleStatsProvider();
         unitEventBridgeService.setPlayerBattleStatsProvider(this.playerBattleStatsProvider);
+        reconnectSnapshotService.setPlayerBattleStatsProvider(this.playerBattleStatsProvider);
     }
 
     /**
@@ -1156,7 +1146,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 对齐 C++ `GetSSMapFuncDelayTimeCfg(eDelay_Solder)`：配置 battle 内冲线解锁延时。
      */
     public void setBattleRushDelayMillis(long battleRushDelayMillis) {
-        this.battleRushDelayMillis = Math.max(0L, battleRushDelayMillis);
+        reconnectSnapshotService.setBattleRushDelayMillis(battleRushDelayMillis);
     }
 
     /**
@@ -1182,14 +1172,14 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         // 对齐 C++ CSSBattle::UserReconnectToBattleSS：调用 AddISSUserToSight(piUser, pHero->GetCampID())
         addUserToSightForReconnect(playerGuid);
 
-        sendReconnectBattleTimingSnapshots(playerGuid);
+        reconnectSnapshotService.sendReconnectBattleTimingSnapshots(playerGuid);
 
         sightSystem.rebuildWatcherVisibilityForReconnect(
             playerGuid,
             playerRuntimeService.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             unitRegistry.getUnitsMap());
 
-        broadcastBattleHeroInfoSnapshot();
+        reconnectSnapshotService.broadcastBattleHeroInfoSnapshot();
 
         if (heroObjGuid != null && heroObjGuid > 0) {
             GameUnit unit = getUnit(heroObjGuid);
@@ -1202,73 +1192,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         }
 
         sendReconnectHeroPrivateSnapshots(playerGuid);
-    }
-
-    private void sendReconnectBattleTimingSnapshots(long playerGuid) {
-        if (playerGuid <= 0 || battleUnicastOutbound == null) {
-            return;
-        }
-
-        long nowMillis = System.currentTimeMillis();
-        refreshBattleRushTimingState(nowMillis);
-        sendBattleDelayTimeSnapshotToUser(playerGuid, nowMillis);
-        sendBattleSpanTimeSnapshotToUser(playerGuid);
-    }
-
-    private void refreshBattleRushTimingState(long nowMillis) {
-        if (battleInProgressStartTimeMillis <= 0 || battleRushNpcUnlocked) {
-            return;
-        }
-        if (battleRushDelayMillis <= 0) {
-            battleRushNpcUnlocked = true;
-            battleRushNpcTimeMillis = battleInProgressStartTimeMillis;
-            return;
-        }
-
-        long elapsedMillis = Math.max(0L, nowMillis - battleInProgressStartTimeMillis);
-        if (elapsedMillis >= battleRushDelayMillis) {
-            battleRushNpcUnlocked = true;
-            battleRushNpcTimeMillis = nowMillis;
-        }
-    }
-
-    private void sendBattleDelayTimeSnapshotToUser(long playerGuid, long nowMillis) {
-        if (battleUnicastOutbound == null
-            || battleInProgressStartTimeMillis <= 0
-            || battleRushNpcUnlocked
-            || battleRushDelayMillis <= 0) {
-            return;
-        }
-
-        long elapsedMillis = Math.max(0L, nowMillis - battleInProgressStartTimeMillis);
-        long delayMillis = battleRushDelayMillis - elapsedMillis;
-        if (delayMillis <= 0) {
-            return;
-        }
-
-        GSToGC.BattleDelayTime msg = GSToGC.BattleDelayTime.newBuilder()
-            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleDelayTime)
-            .setDelayTime(delayMillis)
-            .build();
-        battleUnicastOutbound.sendToUser(
-            playerGuid,
-            GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleDelayTime_VALUE,
-            msg.toByteArray());
-    }
-
-    private void sendBattleSpanTimeSnapshotToUser(long playerGuid) {
-        if (battleUnicastOutbound == null || !battleRushNpcUnlocked || battleRushNpcTimeMillis <= 0) {
-            return;
-        }
-
-        GSToGC.BattleSpanTime msg = GSToGC.BattleSpanTime.newBuilder()
-            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSpanTime)
-            .setSpanTime(battleRushNpcTimeMillis)
-            .build();
-        battleUnicastOutbound.sendToUser(
-            playerGuid,
-            GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSpanTime_VALUE,
-            msg.toByteArray());
     }
 
     @Override
@@ -1610,68 +1533,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
             playerGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroAssist_VALUE,
             msg.toByteArray());
-    }
-
-    private void broadcastBattleHeroInfoSnapshot() {
-
-        if (battleOutbound == null) {
-            return;
-        }
-
-        GSToGC.BroadcastBattleHeroInfo.Builder msg = GSToGC.BroadcastBattleHeroInfo.newBuilder()
-            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_BroadcastBattleHeroInfo);
-
-        for (var entry : playerRuntimeService.getPlayerRegistry().getPlayerToHeroObjGuidMap().entrySet()) {
-            Long playerGuid = entry.getKey();
-            Long heroObjGuid = entry.getValue();
-            if (playerGuid == null || playerGuid <= 0 || heroObjGuid == null || heroObjGuid <= 0) {
-                continue;
-            }
-
-            GameUnit unit = getUnit(heroObjGuid);
-            if (!(unit instanceof Hero hero)) {
-                continue;
-            }
-
-            BattleUserInfo playerStats =
-                playerBattleStatsProvider != null ? playerBattleStatsProvider.apply(playerGuid) : null;
-            String nickname =
-                playerStats != null && playerStats.getNickname() != null && !playerStats.getNickname().isBlank()
-                    ? playerStats.getNickname()
-                    : hero.getNickname();
-            int heroTypeId =
-                playerStats != null && playerStats.getCharacterTypeId() != null && playerStats.getCharacterTypeId() > 0
-                    ? playerStats.getCharacterTypeId()
-                    : hero.getHeroTypeId();
-            int assist = playerStats != null
-                ? Math.max(0, playerStats.getAssists())
-                : Math.max(0, hero.getAssistCount());
-
-            msg.addHeroinfo(GSToGC.BroadcastBattleHeroInfo.HeroInfo.newBuilder()
-                .setGuid(hero.getObjectId())
-                .setMasterguid(playerGuid)
-                .setNickname(nickname != null ? nickname : "")
-                .setLevel(Math.max(1, hero.getLevel()))
-                .setCampid(hero.getCamp() != null ? hero.getCamp().getCode() : 0)
-                .setKills(playerStats != null ? Math.max(0, playerStats.getKills()) : 0)
-                .setDeadtimes(playerStats != null ? Math.max(0, playerStats.getDeaths()) : 0)
-                .setHp(Math.max(0, hero.getCurrentHealth()))
-                .setMp(Math.max(0, hero.getCurrentMana()))
-                .setHeroid(Math.max(0, heroTypeId))
-                .setHeadid(Math.max(0, heroTypeId))
-                .setPos(playerStats != null ? Math.max(0, playerStats.getPosition()) : 0)
-                .setAssist(Math.max(0, assist))
-                .build());
-        }
-
-        if (msg.getHeroinfoCount() <= 0) {
-            return;
-        }
-
-        battleOutbound.broadcast(
-            battleId,
-            msg.build(),
-            GSToGC.MsgID.eMsgToGCFromGS_BroadcastBattleHeroInfo_VALUE);
     }
 
     /**

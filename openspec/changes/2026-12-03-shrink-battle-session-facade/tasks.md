@@ -49,12 +49,22 @@
 - [x] 3.4 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
       `openspec validate --changes` 1 passed, 0 failed；本地 commit（不 push）。
 
-## 4. B3：MUTATE plain 拆分（19 plain 方法 / 1641 调用点）
+## 4. B3：重连快照整组迁移（4 个私有快照 + rush timing 状态机）
 
-- [ ] 4.1 开工前实测清单与调用点，核对注册/注销与 `UnitRegistry` 交互。
-- [ ] 4.2 承载对象 + 迁方法 + 改调用点。
-- [ ] 4.3 源码锁演进 + 真红。
-- [ ] 4.4 全套验证 + 本地 commit（不 push）。
+开工前实测订正（见 design D4）：B2 遗留 7 个快照方法中 3 个 public 门禁方法门壳体须留根对象、
+迁出收益极小；4 个私有方法构成内聚 rush timing 状态机组。用户裁定整组迁 4 个。
+
+- [x] 4.1 开工前实测：4 私有方法零外部调用、依赖 4 rush 状态字段 + `refreshBattleRushTimingState`，
+      状态写入点在 `startBattle` / `refreshBattleRushTimingState` / `setBattleRushDelayMillis`。
+- [x] 4.2 新建 `BattleReconnectSnapshotService`（implements InBattleService，持有 rush 状态机），
+      `BattleSession` 删 4 私有方法 + `refreshBattleRushTimingState` + 4 rush 字段，
+      3 处状态写入与 2 处快照调用改单行委托；`BattleAssembler` 创建承载者。
+      物理行 2879 → 2740（-139）、方法 313 → 308。
+- [x] 4.3 新增 `ReconnectSnapshotMigrationTest`（4 用例），演进
+      `BattleResidualFacadeDelegationOnlyTest`（装配器计数 37→38 / session 词数 17→18）；
+      回添 rush 字段真红 RED=1、恢复 GREEN=0；清理 4 处悬空 Javadoc，Checkstyle 0 违规。
+- [x] 4.4 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
+      `openspec validate --changes` 1 passed, 0 failed；本地 commit（不 push）。
 
 ## 5. B4：GET/QUERY plain 拆分（74 plain 方法 / 2627 调用点）
 

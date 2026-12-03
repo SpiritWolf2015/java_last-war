@@ -180,3 +180,57 @@ BattleSession（仅保留：线程边界 / 系统装配 / phase 编排 facade / 
 
 - 4 个私有内部快照方法（零外部调用）与 3 个带 `gateHelper` 门禁的快照方法未迁，
   属 B2 后续子批；31 个聚合契约 NOTIFY/SEND 方法须留到 B6 契约终态批次。
+
+## D4 · B3 重连快照整组迁移实施记录（2026-12-03）
+
+### 开工前实测与裁定
+
+B2 遗留 7 个快照方法：3 个 public 门禁方法（`sendReconnectWorldSnapshots` / `HeroPrivate` /
+`HeroFury`）的门壳体 `gateHelper.guardVoid` 按线程归属规则必须留根对象，方法体已是委托、
+迁出收益极小；4 个私有快照方法（`sendReconnectBattleTimingSnapshots` /
+`sendBattleDelayTimeSnapshotToUser` / `sendBattleSpanTimeSnapshotToUser` /
+`broadcastBattleHeroInfoSnapshot`）构成内聚的 rush timing 状态机组（约 108 行），
+依赖 4 个 rush 状态字段 + `refreshBattleRushTimingState`（仅根对象持有）。
+用户裁定：整组迁移 4 个私有快照方法，门禁方法留后续批次。
+
+### 实施结果
+
+| 指标 | B2 后 | B3 后 |
+|---|---|---|
+| 物理行 | 2879 | 2740（-139） |
+| 方法数 | 313 | 308 |
+
+- 新建 `BattleReconnectSnapshotService`（`battle/system/`，implements `InBattleService`）：
+  持有 4 个 rush 状态字段 + `playerBattleStatsProvider`，提供 `initializeRushTiming` /
+  `refreshBattleRushTimingState` / `setBattleRushDelayMillis` / `sendReconnectBattleTimingSnapshots` /
+  `broadcastBattleHeroInfoSnapshot`；依赖 `BattleOutboundGateway` / `BattlePlayerRuntimeService` /
+  `BattleUnitLookup`（只读），不反向依赖根对象。
+- `BattleSession` 删除 4 私有方法 + `refreshBattleRushTimingState` + 4 rush 字段；
+  `startBattle` 的三处状态写入收敛为 `reconnectSnapshotService.initializeRushTiming(...)`；
+  `setBattleRushDelayMillis` / `setPlayerBattleStatsProvider` 改单行委托；
+  `sendReconnectWorldSnapshots` 内两处快照调用改委托承载者。
+- `BattleAssembler` 新增承载者字段与创建（每战斗一个，状态不跨战斗共享）。
+
+### C++ 时区语义保持
+
+`initializeRushTiming(now)` 对齐 C++ `CSSBattle::SetBattleState`：
+开局时点固化 + `delay<=0 ? 已解锁 : 未解锁` + 解锁瞬间时点。
+`refreshBattleRushTimingState(now)` 对齐单一 CD 标量推进；
+delay/span 快照按解锁状态分别下发，逐字保持原逻辑。
+
+### 源码锁与验证
+
+- 新增 `ReconnectSnapshotMigrationTest`（4 用例 `reconnectSnapshotMigrated`）：
+  ① 根对象零残留 rush 状态与私有快照方法；② 承载者持有状态机与时区语义；
+  ③ 根对象改单行委托；④ 装配器唯一创建。
+- 演进 `BattleResidualFacadeDelegationOnlyTest`：装配器 `residualFacade` 计数 37→38
+  （承载者新增 1 处 outboundGateway 实参）、`session` 词数 17→18（承载者创建取 provider）。
+- 真红：回添 `battleRushDelayMillis` 字段 → 新增锁 FAIL（RED=1），恢复 GREEN=0。
+- 清理 4 处悬空 Javadoc，Checkstyle 0 违规。
+- 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
+  `openspec validate --changes` 1 passed, 0 failed。
+
+### 遗留（后续批次）
+
+- 3 个 public 门禁快照方法（`sendReconnectWorldSnapshots` / `HeroPrivate` / `HeroFury`）
+  门壳体须留根对象，方法体委托已在承载者或 notifyService，待 B6 契约终态一并评估。
