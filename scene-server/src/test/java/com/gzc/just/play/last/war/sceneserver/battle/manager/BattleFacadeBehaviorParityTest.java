@@ -61,10 +61,15 @@ class BattleFacadeBehaviorParityTest {
     private static final String SESSION_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java";
 
-    /** {@code BattleSession} 直接 implements 的 14 个窄接口（含聚合契约 BattleContextView）。 */
+    /**
+     * {@code BattleSession} 直接 implements 的 13 个窄接口（含聚合契约 BattleContextView）。
+     * B1 配置能力迁移后不再直接 implements {@code BattleConfigLookup}：该类仍由
+     * {@code BattleContextView → BattleUnitContext} 间接继承，getter 保留并委托给
+     * {@code BattleConfigLookupImpl}，故「对外方法集合」未变、仅直接声明面收窄。
+     */
     private static final Set<String> DIRECT_INTERFACES = Set.of(
         "BattleUnitLookup", "BattlePlayerLookup", "BattleOutboundGateway", "BattleContextView",
-        "BattleConfigLookup", "BattleNotifyGateway", "BattleUnitSpaceLookup", "BattlePlayerIntentLookup",
+        "BattleNotifyGateway", "BattleUnitSpaceLookup", "BattlePlayerIntentLookup",
         "BattleEffectChainAccess", "BattleIdentityAccess", "BattleMessageGateway", "BattleGuideAccess",
         "BattleLifecycleAccess", "BattleRobotSkillMemoryAccess");
 
@@ -112,14 +117,14 @@ class BattleFacadeBehaviorParityTest {
         Pattern.compile("^(?:return )?\\w+Gateway\\.\\w+\\(.*\\);$");
 
     @Test
-    @DisplayName("facadeBehaviorParity：14 个直接接口与 2 个聚合父接口集合逐字未变")
+    @DisplayName("facadeBehaviorParity：13 个直接接口与 2 个聚合父接口集合逐字未变")
     void facadeBehaviorParity_contractInterfaceSetUnchanged() {
         Set<String> actual = new HashSet<>();
         for (Class<?> iface : BattleSession.class.getInterfaces()) {
             actual.add(iface.getSimpleName());
         }
         assertEquals(DIRECT_INTERFACES, actual,
-            "BattleSession 直接实现的窄接口集合 SHALL 逐字保持，调用方零改动");
+            "BattleSession 直接实现的窄接口集合 SHALL 锁定为 B1 后的 13 个（配置能力已由承载者提供）");
 
         Set<String> parents = new HashSet<>();
         for (Class<?> iface : BattleContextView.class.getInterfaces()) {

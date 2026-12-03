@@ -61,7 +61,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleThreadGateHelper;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
@@ -123,12 +123,14 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  */
 public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     BattleOutboundGateway, BattleContextView,
-    BattleConfigLookup, BattleNotifyGateway, BattleUnitSpaceLookup, BattlePlayerIntentLookup,
+    BattleNotifyGateway, BattleUnitSpaceLookup, BattlePlayerIntentLookup,
     BattleEffectChainAccess, BattleIdentityAccess, BattleMessageGateway, BattleGuideAccess,
     BattleLifecycleAccess, BattleRobotSkillMemoryAccess {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSession.class);
 
+    /** 配置查询能力：由装配器注入，替代原先散落的 10 个配置字段。 */
+    private BattleConfigLookupImpl configLookup;
     private static final GridNavMap DEFAULT_NAV_MAP = new GridNavMapFactory().createDefaultBattleMap();
 
     /** 本场战斗的机器人行为树运行时状态容器，由图提供、随战斗对象图创建与释放。 */
@@ -165,9 +167,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     /** 玩家运行态 / 英雄运行态服务。 */
     private BattlePlayerRuntimeService playerRuntimeService;
 
-    /** 进程级单例：技能配置（SkillConfigManager）。声明在 unitRegistry 之前，供装配期注入。 */
-    private SkillConfigManager skillConfig;
-
     /** 效果运行时工厂：承接各 effect 与 PassiveSkillInstance 的创建。 */
     private BattleEffectFactory effectFactory;
 
@@ -183,9 +182,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     /** 战斗内系统：效果调度器（EffectMgr）。 */
     private BattleEffectManager effectManager;
 
-    /** 进程级单例：单位/英雄配置（UnitConfigManager）。声明在 passiveSkillManager 之前。 */
-    private UnitConfigManager unitConfig;
-
     /** 战斗结束规则判定（per-battle 实例，由 factory 每场 new 后注入）。 */
     private BattleFinishRulesService finishRules;
 
@@ -197,15 +193,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     /** 战斗结束出口（由 BattleService 注册）。 */
     private BattleFinishSink battleFinishSink;
-
-    /**
-     * 进程级单例：Robot AI 配置。声明在 passiveSkillManager 之前，
-     * 保证 PassiveSkillManager 构造时就能拿到（字段按声明顺序初始化）。
-     */
-    private RobotAiConfigManager robotAiConfig;
-
-    /** 进程级单例：被动技能配置。 */
-    private PassiveSkillConfigManager passiveSkillConfig;
 
     /** 战斗内系统：被动技能管理器（对齐 C++ CSSPassiveSkillMgr）。 */
     private PassiveSkillManager passiveSkillManager;
@@ -316,29 +303,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     /** 单位事件桥：承接 unit listener 与死亡回写。 */
     private BattleUnitEventBridgeService unitEventBridgeService;
 
-    /**
-     * 进程级单例（Guide 建筑可受击配置）：由 BattleSessionRuntimeFactory 注入进程级实例。
-     *
-     * 缺省值是 new，只用于单测直接 new BattleSession 的场景；
-     * 正式装配一定是 factory 通过 setGuideHurtBuildConfig 覆盖进来的那一份。
-     */
-    private GuideHurtBuildConfigManager guideHurtBuildConfig;
-
-    /** 进程级单例：地图静态 NPC 配置（MapObjCfg）。 */
-    private MapObjConfigManager mapObjConfig;
-
-    /** 进程级单例：祭坛出兵配置。 */
-    private AltarBornNpcConfigManager altarBornNpcConfig;
-
-    /** 进程级单例：通用野怪配置。 */
-    private CommonWildMonsterConfigManager commonWildMonsterConfig;
-
-    /** 进程级单例：Guide 出兵配置。 */
-    private GuideBornNpcConfigManager guideBornNpcConfig;
-
-    /** 进程级单例：基地/兵线出兵配置（MapBaseConfig）。 */
-    private MapBaseConfigManager mapBaseConfig;
-
     /** 引导事件服务：承接 guide step -> rule/spawn 的事件编排。 */
     private BattleGuideEventService guideEventService;
 
@@ -382,6 +346,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
     /** 由 BattleComponent 的装配器一次性注入全部战斗级对象与进程级配置。 */
     public void attachServices(BattleAssembler assembler) {
+        this.configLookup = (BattleConfigLookupImpl) assembler.configLookup;
         this.playerRuntimeService = assembler.playerRuntimeService;
         this.runtimeState = assembler.runtimeState;
         this.robotSkillMemory = assembler.robotSkillMemory;
@@ -393,16 +358,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         this.unitCapabilityGateway = assembler.unitCapabilityGateway;
         this.lookupGateway = assembler.lookupGateway;
         this.partialGateway = assembler.partialGateway;
-        this.skillConfig = assembler.skillConfig;
-        this.unitConfig = assembler.unitConfig;
-        this.robotAiConfig = assembler.robotAiConfig;
-        this.passiveSkillConfig = assembler.passiveSkillConfig;
-        this.guideHurtBuildConfig = assembler.guideHurtBuildConfig;
-        this.mapObjConfig = assembler.mapObjConfig;
-        this.altarBornNpcConfig = assembler.altarBornNpcConfig;
-        this.commonWildMonsterConfig = assembler.commonWildMonsterConfig;
-        this.guideBornNpcConfig = assembler.guideBornNpcConfig;
-        this.mapBaseConfig = assembler.mapBaseConfig;
         this.effectFactory = assembler.effectFactory;
         this.aiFactory = assembler.aiFactory;
         this.unitFactory = assembler.unitFactory;
@@ -442,19 +397,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
             new EnqueueWritePredicate(this), new EnqueueWriteWithResultFunction(this));
     }
 
-    public GuideHurtBuildConfigManager getGuideHurtBuildConfig() {
-        return guideHurtBuildConfig;
-    }
-
-    /**
-     * 注入容器里的进程级单例（由 BattleSessionRuntimeFactory 调用）。
-     */
-    public void setGuideHurtBuildConfig(GuideHurtBuildConfigManager guideHurtBuildConfig) {
-        if (guideHurtBuildConfig != null) {
-            this.guideHurtBuildConfig = guideHurtBuildConfig;
-        }
-    }
-
     /**
      * 战斗结束规则判定（对齐 C++ CSSBattle::CheckBattleFinish / CheckPlayTimeout）。
      *
@@ -471,11 +413,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         }
     }
 
-    /**
-     * 移动拒绝状态回显服务（per-battle 实例）。
-     *
-     * @return 本场的回显服务；未装配时为 null
-     */
     /** 战斗级线程上下文（供装配期注入 per-battle service）。 */
     public BattleThreadContext getThreadContext() {
         return threadContext;
@@ -539,99 +476,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         }
     }
 
-    public UnitConfigManager getUnitConfig() {
-        return unitConfig;
-    }
-
-    public void setUnitConfig(UnitConfigManager unitConfig) {
-        if (unitConfig != null) {
-            this.unitConfig = unitConfig;
-        }
-    }
-
-    public SkillConfigManager getSkillConfig() {
-        return skillConfig;
-    }
-
-    public void setSkillConfig(SkillConfigManager skillConfig) {
-        if (skillConfig != null) {
-            this.skillConfig = skillConfig;
-        }
-    }
-
-    public RobotAiConfigManager getRobotAiConfig() {
-        return robotAiConfig;
-    }
-
     @Override
     public RobotSkillMemory robotSkillMemoryStore() {
         return lookupGateway.robotSkillMemoryStore();
-    }
-
-    public void setRobotAiConfig(RobotAiConfigManager robotAiConfig) {
-        if (robotAiConfig != null) {
-            this.robotAiConfig = robotAiConfig;
-        }
-    }
-
-    public PassiveSkillConfigManager getPassiveSkillConfig() {
-        return passiveSkillConfig;
-    }
-
-    public void setPassiveSkillConfig(PassiveSkillConfigManager passiveSkillConfig) {
-        if (passiveSkillConfig != null) {
-            this.passiveSkillConfig = passiveSkillConfig;
-        }
-    }
-
-    public MapObjConfigManager getMapObjConfig() {
-        return mapObjConfig;
-    }
-
-    public void setMapObjConfig(MapObjConfigManager mapObjConfig) {
-        if (mapObjConfig != null) {
-            this.mapObjConfig = mapObjConfig;
-        }
-    }
-
-    public AltarBornNpcConfigManager getAltarBornNpcConfig() {
-        return altarBornNpcConfig;
-    }
-
-    public void setAltarBornNpcConfig(AltarBornNpcConfigManager altarBornNpcConfig) {
-        if (altarBornNpcConfig != null) {
-            this.altarBornNpcConfig = altarBornNpcConfig;
-        }
-    }
-
-    public CommonWildMonsterConfigManager getCommonWildMonsterConfig() {
-        return commonWildMonsterConfig;
-    }
-
-    public void setCommonWildMonsterConfig(CommonWildMonsterConfigManager commonWildMonsterConfig) {
-        if (commonWildMonsterConfig != null) {
-            this.commonWildMonsterConfig = commonWildMonsterConfig;
-        }
-    }
-
-    public GuideBornNpcConfigManager getGuideBornNpcConfig() {
-        return guideBornNpcConfig;
-    }
-
-    public void setGuideBornNpcConfig(GuideBornNpcConfigManager guideBornNpcConfig) {
-        if (guideBornNpcConfig != null) {
-            this.guideBornNpcConfig = guideBornNpcConfig;
-        }
-    }
-
-    public MapBaseConfigManager getMapBaseConfig() {
-        return mapBaseConfig;
-    }
-
-    public void setMapBaseConfig(MapBaseConfigManager mapBaseConfig) {
-        if (mapBaseConfig != null) {
-            this.mapBaseConfig = mapBaseConfig;
-        }
     }
 
     /**
@@ -2661,11 +2508,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     /**
-     * 对齐 C++ `GetFatherHeroGUID`：把召唤物/士兵的 master 重映射到父英雄。
-     * <p>
-     * 说明：该方法仅做对象链路解析，不修改战斗状态。
-     */
-    /**
      * 兼容历史测试/扩展：判断子类是否覆写了 4 参 addEffectsFromCfg。
      *
      * @return 子类覆写时返回 true
@@ -3021,5 +2863,62 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     Boolean runRemovePlayerSync(long playerId) {
         return playerMembershipService.removePlayer(battleId, playerId);
+    }
+
+    // ===== 配置查询 getter（委托给 BattleConfigLookup，对齐聚合契约 BattleConfigLookup） =====
+
+    /** 暴露可替换的配置承载者（测试注入与装配期覆盖用）。 */
+    public BattleConfigLookupImpl configLookup() {
+        return configLookup;
+    }
+
+    @Override
+    public GuideHurtBuildConfigManager getGuideHurtBuildConfig() {
+        return configLookup.getGuideHurtBuildConfig();
+    }
+
+    @Override
+    public UnitConfigManager getUnitConfig() {
+        return configLookup.getUnitConfig();
+    }
+
+    @Override
+    public SkillConfigManager getSkillConfig() {
+        return configLookup.getSkillConfig();
+    }
+
+    @Override
+    public RobotAiConfigManager getRobotAiConfig() {
+        return configLookup.getRobotAiConfig();
+    }
+
+    @Override
+    public PassiveSkillConfigManager getPassiveSkillConfig() {
+        return configLookup.getPassiveSkillConfig();
+    }
+
+    @Override
+    public MapObjConfigManager getMapObjConfig() {
+        return configLookup.getMapObjConfig();
+    }
+
+    @Override
+    public AltarBornNpcConfigManager getAltarBornNpcConfig() {
+        return configLookup.getAltarBornNpcConfig();
+    }
+
+    @Override
+    public CommonWildMonsterConfigManager getCommonWildMonsterConfig() {
+        return configLookup.getCommonWildMonsterConfig();
+    }
+
+    @Override
+    public GuideBornNpcConfigManager getGuideBornNpcConfig() {
+        return configLookup.getGuideBornNpcConfig();
+    }
+
+    @Override
+    public MapBaseConfigManager getMapBaseConfig() {
+        return configLookup.getMapBaseConfig();
     }
 }

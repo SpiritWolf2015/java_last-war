@@ -37,8 +37,8 @@ class StaticBuildingSpawnTest {
     void loadMapConfigNpc_shouldCreateBuildingsAndRegisterBasesOnly() {
         BattleSession session = BattleSessions.create(BATTLE_ID, "static-building");
         session.setMapId(MAP_ID);
-        session.setUnitConfig(npcConfigWithBuildingCates());
-        session.setMapObjConfig(new MapObjConfigManager());
+        session.configLookup().setUnitConfig(npcConfigWithBuildingCates());
+        session.configLookup().setMapObjConfig(new MapObjConfigManager());
 
         BattleMapNpcManager manager = new BattleMapNpcManager(session, session, session, session, session,
             session, mock(BattleWorldLifecycleService.class), mock(BattleSpawnSystem.class), null);
@@ -63,8 +63,8 @@ class StaticBuildingSpawnTest {
     void findLoserBaseObjGuid_shouldPickOppositeCampBase() {
         BattleSession session = BattleSessions.create(BATTLE_ID, "static-building-loser");
         session.setMapId(MAP_ID);
-        session.setUnitConfig(npcConfigWithBuildingCates());
-        session.setMapObjConfig(new MapObjConfigManager());
+        session.configLookup().setUnitConfig(npcConfigWithBuildingCates());
+        session.configLookup().setMapObjConfig(new MapObjConfigManager());
 
         BattleMapNpcManager manager = new BattleMapNpcManager(session, session, session, session, session,
             session, mock(BattleWorldLifecycleService.class), mock(BattleSpawnSystem.class), null);

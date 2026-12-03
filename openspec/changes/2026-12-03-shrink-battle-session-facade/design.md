@@ -1,0 +1,141 @@
+# D1 · 立项实测与目标态
+
+## 实测基线（2026-12-03）
+
+| 指标 | 实测值 |
+|---|---|
+| `BattleSession.java` 物理行 | 3025（代码 1999 / 注释 536 / 空行 490） |
+| `implements` 接口数 | 14（13 窄接口 + 聚合契约 `BattleContextView`） |
+| 可识别方法数 | 308（`@Override` 89 / plain 219） |
+| 调用点总量 | 8063（生产 3622 / 测试 4441），零死代码方法 |
+| 规模门禁 | `check_java_size.py --all` violations=0（有效行 1999，卡阈值） |
+
+方法按能力域分类（方法数 / 生产调用 / 测试调用）：
+
+| 类别 | 方法数 | override | plain | 生产 | 测试 |
+|---|---|---|---|---|---|
+| GET/QUERY | 79 | 5 | 74 | 1169 | 1458 |
+| SET | 34 | 0 | 34 | 136 | 331 |
+| NOTIFY/SEND | 47 | 1 | 46 | 662 | 326 |
+| MUTATE | 39 | 20 | 19 | 410 | 1231 |
+| LIFECYCLE | 29 | 6 | 23 | 369 | 424 |
+| OTHER | 80 | 57 | 23 | 876 | 671 |
+
+## 关键复用：消费点声明已收窄
+
+前一个 change `decouple-battle-context-implementations` 已把主要消费点
+（`BattleUnitCombatService` / `BattleUnitMovementService` / `GameUnitUtils` typed getter /
+`RobotBtUtil` 等）的**静态声明**收窄为能力域窄接口
+（`BattleUnitLookup` / `BattleNotifyGateway` / `BattleEffectChainAccess` 等），
+只是当前运行时注入的实例仍是 `BattleSession`。
+
+因此本 change 的核心动作是 **「换注入源」而非「改声明」**：
+
+1. 把 `BattleSession` 上的接口实现拆到按能力域分组的具名对象；
+2. 让编译期 Dagger 图把对应能力对象注入消费点（替换原先注入的 `session`）；
+3. `BattleSession` 上的 facade 方法随调用点迁移完成而逐步删除，物理行数随之下降。
+
+这使 8063 个调用点的改造不必逐处改类型声明，只需把注入源从 `session` 换成能力对象。
+
+## 目标态
+
+```
+BattleSession（仅保留：线程边界 / 系统装配 / phase 编排 facade / 少量兼容桥接）
+├── BattleUnitRegistry      implements BattleUnitLookup, BattleUnitSpaceLookup
+├── BattlePlayerView        implements BattlePlayerLookup, BattlePlayerIntentLookup
+├── BattleNotifyFacade      implements BattleNotifyGateway, BattleMessageGateway, BattleOutboundGateway
+├── BattleEffectBridge      implements BattleEffectChainAccess
+├── BattleGuideBridge       implements BattleGuideAccess
+├── BattleIdentityView      implements BattleIdentityAccess, BattleConfigLookup
+├── BattleLifecycleView     implements BattleLifecycleAccess
+└── BattleRobotSkillBridge  implements BattleRobotSkillMemoryAccess
+```
+
+每个能力对象由 Dagger `@BattleScope` 提供，消费点按已有窄接口声明注入。
+`BattleContextView` 聚合契约随最后一批接口迁移完成后评估删除或保留为纯门面。
+
+## 分批方案（SHALL 一次一批，每批独立 commit）
+
+| 批次 | 范围 | 方法数 | 调用点 | 风险 |
+|---|---|---|---|---|
+| B1 | 配置能力迁移（复用已有 `BattleConfigLookupImpl`：删 10 字段 + 10 getter + 10 setter + `implements BattleConfigLookup`） | 30 | ~350 | 中（调用点较多但注入源已就绪，Dagger 绑定无需改） |
+| B2 | NOTIFY/SEND 拆分 | 46 plain | 988 | 中（广播链与线程门禁相邻） |
+| B3 | MUTATE plain 拆分 | 19 plain | 1641 | 中高（注册/注销牵涉 UnitRegistry） |
+| B4 | GET/QUERY plain 拆分 | 74 plain | 2627 | 高（调用面最广） |
+| B5 | LIFECYCLE + OTHER plain 拆分 | 46 plain | 1095 | 高（phase 编排边界） |
+| B6 | `@Override` 接口实现迁移 + 聚合契约终态 | 89 override | — | 最高（Dagger 图与继承链） |
+| B7 | 源码锁演进 + 全量验收 + 归档 | — | — | 收口 |
+
+每批固定 SOP：
+1. 开工前全库实测该批方法清单、调用点、源码锁约束；
+2. 建承载对象 / 扩展已有承载者，方法体迁入（保持行为等价）；
+3. 改注入源与调用点（必要处改声明），编译期 0 环；
+4. 演进 / 新建源码锁测试并做真红验证；
+5. 定向回归 + 全量 `mvn test` + `check_all.py` 12 步 + `openspec validate --changes`；
+6. 本地 commit（不 push），tasks 勾选对应批次。
+
+## 约束（强制）
+
+- **行为等价**：语义 / 协议 / 数值 / C++ 对齐结论零变更，每批用现有等价性测试与源码锁验证；
+- **编译期 0 环**：承载对象不得反向依赖消费它的 service；Dagger 图保持 DAG；
+- **四层契约**：新增能力对象 SHALL 实现且只实现一个 `InBattle*` 契约，按目录落点
+  （`battle/world/*` / `battle/system/*`），遵守 J1~J4 卫生判据；
+- **线程归属**：能力对象不引入锁 / 并发容器 / volatile / Atomic*，跨线程写仍走
+  `BattleThreadGateHelper` command 通道；
+- **热更形态**：一文件一主体、禁 lambda / 匿名类 / 任何 switch；
+- **规模**：`BattleSession` 有效行逐批下降，SHALL NOT 把方法体挪到新类后原类仍留副本；
+- **行尾 / 编码**：Java 文件纯 CRLF、UTF-8 无 BOM；
+- **Git**：仅本地 commit，不 push。
+
+## 验收口径
+
+- `BattleSession` 物理行与有效行逐批下降，最终只保留 A1 白名单职责；
+- 方法迁出后原类零残留（源码锁断言），消费点零回退到 `session` 具体类型；
+- 全套门禁与验证见 B7。
+
+## D2 · B1 配置能力迁移实施记录（2026-12-03）
+
+### 实施结果
+
+复用已有的 `BattleConfigLookupImpl`（阶段 A 第三批承载者，Dagger 已绑定），
+`BattleSession` 完成配置能力迁移：
+
+| 指标 | 迁移前 | 迁移后 |
+|---|---|---|
+| 物理行 | 3025 | 2924（-101） |
+| 方法数 | 330 | 321（-9） |
+| 直接 implements | 14 | 13（移除 `BattleConfigLookup`） |
+| 配置字段 | 10 | 0（收敛到 `configLookup` 单字段） |
+| config setter | 10 | 0（改由 `BattleConfigLookupImpl` Lombok `@Setter`） |
+| config getter | 10（读字段） | 10（委托 `configLookup.getXxx()`，签名不变） |
+
+### 关键决策与约束
+
+- `BattleUnitContext extends BattleConfigLookup`，故 10 个 getter **须保留**以维持聚合契约
+  对外方法集合；本批只删字段与 setter，getter 改为单行委托（对外签名零变化）。
+- `BattleConfigLookupImpl` 由 `@Getter` 升级为 `@Getter @Setter`、字段去 final：
+  测试原本用 `session.setUnitConfig(cfg)` 注入测试配置（45 处 / 13 文件），
+  改为 `session.configLookup().setXxxConfig(cfg)` 注入承载者；生产注入仍走 Dagger 一次性构造。
+- `BattleSessionRuntimeFactory` 删除 10 行配置 setter 透传（配置已由承载者提供）；
+  4 个 per-battle service/sink（finishRules / moveRejectStateSyncService /
+  movementAppService / battleFinishSink）保留，属 B5 范围。
+- 装配器新增 `BattleAssembler.configLookup` 字段并在两处构造路径赋值，
+  `BattleSession.attachServices` 强转为 `BattleConfigLookupImpl` 持有。
+
+### 源码锁演进
+
+- `BattleFacadeBehaviorParityTest`：DIRECT_INTERFACES 14 → 13（移除 BattleConfigLookup），
+  断言文案同步；聚合契约方法集合仍由 `BattleContextViewContractTest` 锁定不变。
+- `BattleLookupGatewayParityTest`：2 处断言从「getter 读根对象字段」改为「getter 委托承载者」，
+  保留 setter 注入等价性断言（经 `configLookup()` 注入）。
+- `RuntimeObjectContextNarrowingTest`：直接接口数 14 → 13。
+
+### 真红与验证
+
+- 真红：注入 `// RED PROBE: return unitConfig;` 注释到 `getUnitConfig()`，
+  `BattleLookupGatewayParityTest` + `RuntimeObjectContextNarrowingTest` 报 FAIL（RED=1）；
+  `finally` 恢复后 GREEN=0。
+- 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
+  `openspec validate --changes` 1 passed, 0 failed。
+- 过程修正：批量删除留下 15 条 Checkstyle 违规（悬空 Javadoc + 连续空行），
+  已清理至 0；`-DskipTests` 会跳过测试编译、`test-compile` 假绿，故以全量 `mvn test` 为准。

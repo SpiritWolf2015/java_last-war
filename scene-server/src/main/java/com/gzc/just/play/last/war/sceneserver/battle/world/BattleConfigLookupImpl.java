@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import lombok.Getter;
+import lombok.Setter;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
@@ -26,27 +27,28 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
  * 不产生状态分裂。
  */
 @Getter
+@Setter
 public class BattleConfigLookupImpl implements BattleConfigLookup, InBattleService {
 
-    private final UnitConfigManager unitConfig;
+    private UnitConfigManager unitConfig;
 
-    private final SkillConfigManager skillConfig;
+    private SkillConfigManager skillConfig;
 
-    private final RobotAiConfigManager robotAiConfig;
+    private RobotAiConfigManager robotAiConfig;
 
-    private final PassiveSkillConfigManager passiveSkillConfig;
+    private PassiveSkillConfigManager passiveSkillConfig;
 
-    private final MapObjConfigManager mapObjConfig;
+    private MapObjConfigManager mapObjConfig;
 
-    private final AltarBornNpcConfigManager altarBornNpcConfig;
+    private AltarBornNpcConfigManager altarBornNpcConfig;
 
-    private final CommonWildMonsterConfigManager commonWildMonsterConfig;
+    private CommonWildMonsterConfigManager commonWildMonsterConfig;
 
-    private final GuideHurtBuildConfigManager guideHurtBuildConfig;
+    private GuideHurtBuildConfigManager guideHurtBuildConfig;
 
-    private final GuideBornNpcConfigManager guideBornNpcConfig;
+    private GuideBornNpcConfigManager guideBornNpcConfig;
 
-    private final MapBaseConfigManager mapBaseConfig;
+    private MapBaseConfigManager mapBaseConfig;
 
     /**
      * 由编译期图一次性注入全部进程级配置管理器。

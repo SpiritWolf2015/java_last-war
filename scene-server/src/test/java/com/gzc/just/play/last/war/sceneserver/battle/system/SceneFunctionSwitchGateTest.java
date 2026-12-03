@@ -117,8 +117,8 @@ class SceneFunctionSwitchGateTest {
     private static BattleSession newSession(long battleId) {
         BattleSession session = BattleSessions.create(battleId, "func-switch-gate-test");
         session.setMapId(MAP_ID);
-        session.setMapBaseConfig(new MapBaseConfigManager());
-        session.setAltarBornNpcConfig(new AltarBornNpcConfigManager());
+        session.configLookup().setMapBaseConfig(new MapBaseConfigManager());
+        session.configLookup().setAltarBornNpcConfig(new AltarBornNpcConfigManager());
         return session;
     }
 

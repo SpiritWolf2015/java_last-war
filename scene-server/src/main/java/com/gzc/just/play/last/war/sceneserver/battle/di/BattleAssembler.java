@@ -74,6 +74,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 public class BattleAssembler {
 
     public BattlePlayerRuntimeService playerRuntimeService;
+    public BattleConfigLookup configLookup;
     public SkillConfigManager skillConfig;
     public UnitConfigManager unitConfig;
     public RobotAiConfigManager robotAiConfig;
@@ -170,6 +171,7 @@ public class BattleAssembler {
         behaviorService = new BattleUnitBehaviorService();
         unitCapabilityGateway = new BattleUnitCapabilityGatewayImpl(combatService, movementService,
             behaviorService);
+        this.configLookup = configLookup;
         this.skillConfig = configLookup.getSkillConfig();
         this.unitConfig = configLookup.getUnitConfig();
         this.robotAiConfig = configLookup.getRobotAiConfig();

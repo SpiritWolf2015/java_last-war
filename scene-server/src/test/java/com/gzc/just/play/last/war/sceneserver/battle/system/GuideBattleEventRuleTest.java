@@ -54,7 +54,7 @@ class GuideBattleEventRuleTest {
 
     private static BattleSession newConfiguredSession(long battleId, String name) {
         BattleSession session = BattleSessions.create(battleId, name);
-        session.setUnitConfig(NPC_CFG);
+        session.configLookup().setUnitConfig(NPC_CFG);
         return session;
     }
 

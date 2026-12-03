@@ -47,8 +47,8 @@ class SolderBornHpAndMoveTest {
     private static BattleSession newSession(long battleId) {
         BattleSession session = BattleSessions.create(battleId, "solder-hp-move-test");
         session.setMapId(MAP_ID);
-        session.setMapBaseConfig(new MapBaseConfigManager());
-        session.setAltarBornNpcConfig(new AltarBornNpcConfigManager());
+        session.configLookup().setMapBaseConfig(new MapBaseConfigManager());
+        session.configLookup().setAltarBornNpcConfig(new AltarBornNpcConfigManager());
         registerSolderNpcCfg(session, 20010);
         registerSolderNpcCfg(session, 20011);
         registerSolderNpcCfg(session, 20012);

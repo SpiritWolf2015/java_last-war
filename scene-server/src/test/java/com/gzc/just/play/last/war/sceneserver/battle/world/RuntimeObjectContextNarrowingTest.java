@@ -101,10 +101,10 @@ class RuntimeObjectContextNarrowingTest {
     }
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：根对象 14 个直接接口集合不变（对称防假绿）")
+    @DisplayName("runtimeObjectNarrowed：根对象 13 个直接接口集合不变（B1 配置能力迁移后）")
     void runtimeObjectNarrowed_rootContractSetUnchanged() {
-        assertEquals(14, BattleSession.class.getInterfaces().length,
-            "BattleSession 直接 implements 集合 SHALL 逐字保持");
+        assertEquals(13, BattleSession.class.getInterfaces().length,
+            "BattleSession 直接 implements 集合 SHALL 锁定为 B1 后的 13 个（BattleConfigLookup 已由承载者提供）");
         assertTrue(BattleContextView.class.getMethods().length > 0,
             "聚合契约 SHALL 仍发布全量能力方法（逐签名由 BattleFacadeBehaviorParityTest 锁定）");
     }

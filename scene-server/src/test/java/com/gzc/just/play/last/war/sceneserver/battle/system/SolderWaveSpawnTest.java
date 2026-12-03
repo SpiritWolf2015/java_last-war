@@ -31,8 +31,8 @@ class SolderWaveSpawnTest {
     private static BattleSession newSession(long battleId) {
         BattleSession session = BattleSessions.create(battleId, "solder-wave-test");
         session.setMapId(MAP_ID);
-        session.setMapBaseConfig(new MapBaseConfigManager());
-        session.setAltarBornNpcConfig(new AltarBornNpcConfigManager());
+        session.configLookup().setMapBaseConfig(new MapBaseConfigManager());
+        session.configLookup().setAltarBornNpcConfig(new AltarBornNpcConfigManager());
         return session;
     }
 
@@ -195,8 +195,8 @@ class SolderWaveSpawnTest {
     void guideBattleShouldNotSpawnLaneSolders() {
         GuideBattleSession session = BattleSessions.createGuide(9104L, "guide-solder-wave");
         session.setMapId(MAP_ID);
-        session.setMapBaseConfig(new MapBaseConfigManager());
-        session.setAltarBornNpcConfig(new AltarBornNpcConfigManager());
+        session.configLookup().setMapBaseConfig(new MapBaseConfigManager());
+        session.configLookup().setAltarBornNpcConfig(new AltarBornNpcConfigManager());
         BattleSpawnSystem system = new BattleSpawnSystem(session, session, session, session, session, session,
             session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
 

@@ -768,7 +768,7 @@ class SkillManagerTest {
     void testGasSkillRejectsWhenHeroNotInFuryRunState() {
         BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         UnitConfigManager unitCfg = new UnitConfigManager();
-        session.setUnitConfig(unitCfg);
+        session.configLookup().setUnitConfig(unitCfg);
 
         UnitConfig heroCfg = new UnitConfig();
         heroCfg.heroSkillList = new int[]{301, 302, 216, 217, 0, 0, 0};
@@ -804,7 +804,7 @@ class SkillManagerTest {
     void testGasSkillAllowsWhenHeroInFuryRunState() {
         BattleSession session = BattleSessions.create(98202L, "gas-skill-in-fury");
         UnitConfigManager unitCfg = new UnitConfigManager();
-        session.setUnitConfig(unitCfg);
+        session.configLookup().setUnitConfig(unitCfg);
 
         UnitConfig heroCfg = new UnitConfig();
         heroCfg.heroSkillList = new int[]{301, 302, 216, 217, 0, 0, 0};

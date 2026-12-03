@@ -142,8 +142,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         aiCfg.loadRobotAICfgList(cfg);
 
         RecordingSession session = new RecordingSession(20001L, "buy-item");
-        session.setRobotAiConfig(aiCfg);
-        session.setUnitConfig(unitCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
+        session.configLookup().setUnitConfig(unitCfg);
 
         long playerGuid = 101L;
         long heroGuid = 1101L;
@@ -179,7 +179,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         aiCfg.loadRobotAICfgList(cfg);
 
         RecordingSession session = new RecordingSession(20002L, "absorb");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
 
         long playerGuid = 201L;
         long heroGuid = 2101L;
@@ -225,7 +225,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
             mockHeroCfgList(heroTypeId, new int[]{0, 0, 0, 0}, new int[]{555, 666, 0}));
 
         RecordingSession session = new RecordingSession(20003L, "has-item-to-buy");
-        session.setUnitConfig(unitCfg);
+        session.configLookup().setUnitConfig(unitCfg);
 
         long heroGuid = 91031L;
         Hero hero = new Hero(heroGuid, 901L, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
@@ -278,7 +278,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     void useSkillShouldTemporarilyLockSelfWhenParam0Is1() throws Exception {
 
         RecordingSession session = new RecordingSession(20004L, "use-skill-self");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
 
         long playerGuid = 401L;
         long heroGuid = 4101L;
@@ -328,7 +328,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @DisplayName("UseSkill(90003)：物品技能应走 AskUseGoods(16390)")
     void useSkillShouldSendAskUseGoodsWhenSkillIsFromGoodsSlot() throws Exception {
         RecordingSession session = new RecordingSession(20005L, "use-goods");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
 
         long playerGuid = 501L;
         long heroGuid = 5101L;
@@ -380,7 +380,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @DisplayName("PrepareSkill(80034)：按 Fury 槽位过滤英雄技能")
     void prepareSkillShouldRespectFurySlotsFromHeroCfg() {
         RecordingSession session = new RecordingSession(20003L, "prepare-skill");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
         var cfgMgr = session.getSkillConfig();
 
         int skillA = cfgMgr.getAllSkillConfigs().values().stream()
@@ -441,7 +441,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @DisplayName("PrepareSkill(80034)：SkillManager 非空时仍应合并 HeroCfg/物品/吸附候选并按 skillId 去重")
     void prepareSkillShouldMergeRuntimeHeroGoodsAndAbsorbCandidates() {
         RecordingSession session = new RecordingSession(20007L, "prepare-skill-merged");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
         var cfgMgr = session.getSkillConfig();
 
         int runtimeSkillId = 934101;
@@ -497,7 +497,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @DisplayName("PrepareSkill(80034)：脚本化回城技能(100001)不应进入通用候选")
     void prepareSkillShouldExcludeTransHomeScriptSkill() {
         RecordingSession session = new RecordingSession(20004L, "prepare-skill-transhome");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
         var cfgMgr = session.getSkillConfig();
 
         int transHomeSkillId = 100001;
@@ -550,7 +550,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @DisplayName("SkillNotCD(80015)+SkillHasCost(80016)：应先按冷却过滤，再按消耗过滤")
     void skillHasCostShouldFilterCandidatesAfterCooldownCheck() {
         RecordingSession session = new RecordingSession(20006L, "skill-has-cost");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
         var cfgMgr = session.getSkillConfig();
 
         int expensiveSkillId = 931601;
@@ -618,7 +618,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @DisplayName("SkillHasCost(80016)：currentHealth 等于 healthCost 时仍应保留技能候选")
     void skillHasCostShouldAllowHealthCostEqualCurrentHealth() {
         RecordingSession session = new RecordingSession(20007L, "skill-has-cost-health-equal");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
         var cfgMgr = session.getSkillConfig();
 
         int healthCostSkillId = 931603;
@@ -672,7 +672,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
     void useSkillShouldClearTemporarySelfLockWhenNoPreviousTarget() {
         RecordingSession session = new RecordingSession(20008L, "use-skill-self-no-old-lock");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
 
         long playerGuid = 801L;
         long heroGuid = 8101L;

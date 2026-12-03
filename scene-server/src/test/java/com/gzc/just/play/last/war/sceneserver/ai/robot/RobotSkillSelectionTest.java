@@ -78,7 +78,7 @@ class RobotSkillSelectionTest {
     void shouldSendAskUseSkillWhenHasEnemyAndSkillAvailable() {
         aiCfg.clear();
         RecordingSession session = new RecordingSession(991L, "robot-skill");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
 
         long playerGuid = 101L;
         long heroGuid = 1101L;
@@ -132,7 +132,7 @@ class RobotSkillSelectionTest {
     void fallbackTreeShouldTransHomeBeforeOtherCombatBranchesWhenLowHpAndNoEnemy() throws Exception {
         aiCfg.clear();
         RecordingSession session = new RecordingSession(994L, "robot-fallback-trans-home");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
 
         long playerGuid = 201L;
         long heroGuid = 2101L;
@@ -161,7 +161,7 @@ class RobotSkillSelectionTest {
     void fallbackTreeShouldRetreatByPathBeforeCastingWhenLowHpAndEnemyStillNearby() throws Exception {
         loadRetreatPathCfg();
         RecordingSession session = new RecordingSession(995L, "robot-fallback-retreat-path");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
         session.setMapId(1);
 
         long playerGuid = 202L;
@@ -201,7 +201,7 @@ class RobotSkillSelectionTest {
     void fallbackTreeShouldChaseLockedTargetWhenPreparedSkillIsOutOfRange() throws Exception {
         aiCfg.clear();
         RecordingSession session = new RecordingSession(996L, "robot-fallback-skill-chase");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
 
         long playerGuid = 203L;
         long heroGuid = 2103L;
@@ -241,7 +241,7 @@ class RobotSkillSelectionTest {
     void fallbackTreeShouldContinueAutoAttackBeforeChasingLockedTarget() {
         aiCfg.clear();
         RecordingSession session = new RecordingSession(997L, "robot-fallback-auto-attack");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
 
         long playerGuid = 204L;
         long heroGuid = 2104L;

@@ -81,7 +81,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         robotAiCfg.loadRobotAICfgList(msg);
 
         RecordingSession session = new RecordingSession(992L, "robot-cfg");
-        session.setRobotAiConfig(robotAiCfg);
+        session.configLookup().setRobotAiConfig(robotAiCfg);
 
         long playerGuid = 101L;
         long heroGuid = 1101L;
@@ -148,7 +148,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         robotAiCfg.loadRobotAIPathCfgList(pathCfg);
 
         RecordingSession session = new RecordingSession(993L, "robot-path");
-        session.setRobotAiConfig(robotAiCfg);
+        session.configLookup().setRobotAiConfig(robotAiCfg);
         session.setMapId(1);
 
         long playerGuid = 111L;
@@ -200,7 +200,7 @@ class RobotConfigDrivenBehaviorTreeTest {
     /** 起一棵配置树并 tick 一次，返回该 AI 玩家最终的锁定目标（0 表示未锁定）。 */
     private long lockedTargetAfterFirstTickAtEnemyDistance(float enemyDistance) {
         RecordingSession session = new RecordingSession(994L, "robot-scan-radius");
-        session.setRobotAiConfig(robotAiCfg);
+        session.configLookup().setRobotAiConfig(robotAiCfg);
 
         long playerGuid = 121L;
         long heroGuid = 1221L;

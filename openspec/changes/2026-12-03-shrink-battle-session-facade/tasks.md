@@ -1,0 +1,78 @@
+## 1. 立项实测
+
+- [x] 1.1 全库实测 `BattleSession`：3025 物理行（代码 1999 / 注释 536 / 空行 490）、
+      14 implements、308 可识别方法（89 override / 219 plain）、8063 调用点（生产 3622 / 测试 4441）；
+      零死代码方法。
+- [x] 1.2 按能力域分类 6 组（GET/QUERY、SET、NOTIFY/SEND、MUTATE、LIFECYCLE、OTHER），
+      量化每组方法数与调用点，作为分批依据。
+- [x] 1.3 实证前一 change 的 Non-Goal 原文（`proposal.md:8`）：不拆分 `BattleSession` 自身体积，
+      门面方法只增不减（2523 → 3007 行）；本 change 明确打破该承诺。
+- [x] 1.4 识别关键复用：消费点静态声明已收窄为能力域窄接口，改造核心是「换注入源」而非「改声明」。
+- [x] 1.5 建 change 产物 `.openspec.yaml` / `proposal.md` / `design.md` / `tasks.md` / spec delta。
+
+## 2. B1：配置能力迁移（复用已有 BattleConfigLookupImpl）
+
+开工前实测订正（2026-12-03）：34 个 setter 中 19 个与 getter/字段配对、7 个带线程门禁、
+仅 8 个纯委托壳；按 SET 类别单独拆不自包含。改为**按能力域整体迁移配置能力**：
+`BattleConfigLookupImpl` 已存在并已绑定 Dagger（`BattleContextModule:112`），
+消费点声明 `BattleConfigLookup` 的已自动指向它，只需处理直接调用 `session.getXxx()` 的遗留点。
+
+- [x] 2.1 开工前实测：14 个配置 setter 中 10 个为 `BattleConfigLookup` 接口方法
+      （全部 plain 但实为接口实现），已由 `BattleConfigLookupImpl` 承载；其余 4 个为 per-battle
+      service/sink，留待 B5。
+- [x] 2.2 `BattleSession` 删除 10 个配置字段 + 10 setter + `implements BattleConfigLookup`，
+      改为持有 `BattleConfigLookupImpl configLookup`，10 个 getter 保留但改单行委托
+      （`BattleUnitContext extends BattleConfigLookup`，getter 须维持聚合契约对外集合）。
+      物理行 3025 → 2924（-101）、方法 330 → 321、直接接口 14 → 13。
+- [x] 2.3 `BattleAssembler` 新增 `configLookup` 字段与两处构造赋值；
+      `BattleSessionRuntimeFactory` 删 10 行配置 setter 透传；`BattleConfigLookupImpl`
+      升级 `@Getter @Setter`；45 处测试 setter 注入改走 `session.configLookup().setXxx(...)`（13 文件）。
+- [x] 2.4 演进 3 处源码锁（接口集合 14→13、getter 读字段→委托），真红注入旧写法
+      `RED=1`、恢复 `GREEN=0`。
+- [x] 2.5 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
+      `openspec validate --changes` 1 passed, 0 failed；Checkstyle 15 条空行/Javadoc 违规清理至 0。
+- [x] 2.6 写 design D2 批次结论，本地 commit（不 push）。
+
+## 3. B2：NOTIFY/SEND 拆分（46 plain 方法 / 988 调用点）
+
+- [ ] 3.1 开工前实测清单与调用点，核对广播链与线程门禁边界。
+- [ ] 3.2 建承载对象、迁方法体、改注入源与调用点。
+- [ ] 3.3 源码锁演进 + 真红。
+- [ ] 3.4 全套验证 + 本地 commit（不 push）。
+
+## 4. B3：MUTATE plain 拆分（19 plain 方法 / 1641 调用点）
+
+- [ ] 4.1 开工前实测清单与调用点，核对注册/注销与 `UnitRegistry` 交互。
+- [ ] 4.2 承载对象 + 迁方法 + 改调用点。
+- [ ] 4.3 源码锁演进 + 真红。
+- [ ] 4.4 全套验证 + 本地 commit（不 push）。
+
+## 5. B4：GET/QUERY plain 拆分（74 plain 方法 / 2627 调用点）
+
+- [ ] 5.1 开工前实测清单与调用点（调用面最广）。
+- [ ] 5.2 承载对象 + 迁方法 + 改调用点。
+- [ ] 5.3 源码锁演进 + 真红。
+- [ ] 5.4 全套验证 + 本地 commit（不 push）。
+
+## 6. B5：LIFECYCLE + OTHER plain 拆分（46 plain 方法 / 1095 调用点）
+
+- [ ] 6.1 开工前实测清单与调用点，核对 phase 编排边界。
+- [ ] 6.2 承载对象 + 迁方法 + 改调用点。
+- [ ] 6.3 源码锁演进 + 真红。
+- [ ] 6.4 全套验证 + 本地 commit（不 push）。
+
+## 7. B6：`@Override` 接口实现迁移与聚合契约终态（89 override）
+
+- [ ] 7.1 开工前实测 14 接口实现者与 Dagger 绑定，核对继承链（含 `GuideBattleSession`）。
+- [ ] 7.2 接口实现迁移到能力对象，Dagger 图改绑定，编译期 0 环。
+- [ ] 7.3 评估 `BattleContextView` 终态（删除 / 保留纯门面），同步源码锁。
+- [ ] 7.4 全套验证 + 本地 commit（不 push）。
+
+## 8. B7：源码锁演进、验收与归档
+
+- [ ] 8.1 六处源码锁按终态演进（`BattleFacadeBehaviorParityTest` / `BattleContextViewContractTest`
+      / `ConsumerSiteNarrowingTest` / `RuntimeObjectContextNarrowingTest` / 新增瘦身源码锁等）。
+- [ ] 8.2 复核 `BattleSession` 有效行与物理行下降、只剩 A1 白名单职责。
+- [ ] 8.3 全量 `mvn test` + `check_all.py` 12 步 + `openspec validate --changes`。
+- [ ] 8.4 按 `移植文档沉淀规则.md` 判断是否涉及 C++ 语义（预计纯重构、不涉及）。
+- [ ] 8.5 `openspec archive` 并同步 delta spec，所有 commit 注明「留在本地，未推送」。

@@ -170,7 +170,7 @@ class RobotHighFreqNodesSemanticTest {
     @DisplayName("AutoAttack：不应额外叠加 850ms 节点节流，且应建立自动普攻运行态")
     void autoAttackShouldNotAddNodeCooldown() {
         RecordingSession session = new RecordingSession(20017L, "robot-auto-attack-no-node-cooldown");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
 
         long playerGuid = 931L;
         long heroGuid = 1931L;
@@ -351,7 +351,7 @@ class RobotHighFreqNodesSemanticTest {
     @DisplayName("AcquireTarget：应复用共享 TargetSelectionService 按仇恨规则锁定目标")
     void acquireTargetShouldUseSharedTargetSelectionService() throws Exception {
         RecordingSession session = new RecordingSession(20004L, "robot-acquire-target");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
 
         long playerGuid = 902L;
         long heroGuid = 1902L;
@@ -1187,7 +1187,7 @@ class RobotHighFreqNodesSemanticTest {
     @DisplayName("MoveToTarget：应向 LockedTarget 当前位置发送 AskMovePos")
     void moveToLockedTargetShouldSendAskMovePosToLockedTargetPosition() throws Exception {
         RecordingSession session = new RecordingSession(20020L, "robot-move-to-target");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
 
         long playerGuid = 934L;
         long heroGuid = 1934L;
@@ -1219,7 +1219,7 @@ class RobotHighFreqNodesSemanticTest {
     @DisplayName("TransHome(80010/90004)：应固定使用脚本常量技能")
     void transHomeNodesShouldUseFixedScriptSkillId() throws Exception {
         RecordingSession session = new RecordingSession(20021L, "robot-trans-home");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
 
         long playerGuid = 935L;
         long heroGuid = 1935L;
@@ -1257,7 +1257,7 @@ class RobotHighFreqNodesSemanticTest {
             .build());
 
         RecordingSession session = new RecordingSession(20023L, "robot-move-by-path-heartbeat");
-        session.setRobotAiConfig(aiCfg);
+        session.configLookup().setRobotAiConfig(aiCfg);
         session.setMapId(1);
 
         long playerGuid = 937L;

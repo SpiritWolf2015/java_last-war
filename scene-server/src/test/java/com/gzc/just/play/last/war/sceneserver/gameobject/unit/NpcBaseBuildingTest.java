@@ -56,7 +56,7 @@ class NpcBaseBuildingTest {
         cfg.npcCate = 1;
         cfg.npcCateChild = UnitCfgConsts.NPC_CATE_CHILD_BASE;
         cfgMgr.registerNpcConfig(20001, cfg);
-        session.setUnitConfig(cfgMgr);
+        session.configLookup().setUnitConfig(cfgMgr);
 
         // 野怪的 objectType 不是 BUILDING，注册与否都不应被判成基地
 
@@ -76,7 +76,7 @@ class NpcBaseBuildingTest {
         cfg.npcCate = npcCate;
         cfg.npcCateChild = npcCateChild;
         cfgMgr.registerNpcConfig(npcTypeId, cfg);
-        session.setUnitConfig(cfgMgr);
+        session.configLookup().setUnitConfig(cfgMgr);
 
         NPC npc = newNpc(npcTypeId, GameObjectCamp.CAMP_1, session);
         // 注册后 NPC 才会被装配配置（isBaseBuilding 依赖 UnitConfig 取配置）

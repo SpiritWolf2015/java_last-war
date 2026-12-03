@@ -93,17 +93,7 @@ public class BattleSessionRuntimeFactory {
         // 每场战斗持有自己的消息路由器（@BattleScope），不再有进程级 processor 广播。
         battleSession.setBattleMessageRouter(battleComponent.battleMessageRouter());
         battleSession.setBattleInfo(battleInfo); // 对齐 C++ CSSBattle 持有 BattleInfo 元数据
-        // 进程级单例由图入口一次性传入，战斗级实例不走容器
-        battleSession.setGuideHurtBuildConfig(currentSeed.getGuideHurtBuildConfig());
-        battleSession.setMapObjConfig(currentSeed.getMapObjConfig());
-        battleSession.setAltarBornNpcConfig(currentSeed.getAltarBornNpcConfig());
-        battleSession.setCommonWildMonsterConfig(currentSeed.getCommonWildMonsterConfig());
-        battleSession.setGuideBornNpcConfig(currentSeed.getGuideBornNpcConfig());
-        battleSession.setRobotAiConfig(currentSeed.getRobotAiConfig());
-        battleSession.setPassiveSkillConfig(currentSeed.getPassiveSkillConfig());
-        battleSession.setSkillConfig(currentSeed.getSkillConfig());
-        battleSession.setUnitConfig(currentSeed.getUnitConfig());
-        battleSession.setMapBaseConfig(currentSeed.getMapBaseConfig());
+        // 进程级配置已由 BattleConfigLookupImpl 承载并经 BattleAssembler 注入，不再逐个 setter 透传
         // per-battle 业务 service：随战斗创建，状态不跨战斗共享（对齐 C++ 里 CSSBattle 的成员语义）
         battleSession.setFinishRules(new BattleFinishRulesService(currentSeed.getMapBaseConfig(),
             currentSeed.getProtectConfig()));

@@ -181,18 +181,19 @@ class BattleLookupGatewayParityTest {
     }
 
     @Test
-    @DisplayName("BattleConfigLookup 10 个 getter 保留根对象字段（setter 注入等价性）")
+    @DisplayName("BattleConfigLookup 10 个 getter 委托承载者（B1 配置能力迁移，注入等价性）")
     void configGettersStayInRoot() throws IOException {
         String source = Files.readString(repoRoot().resolve(SESSION_REL), StandardCharsets.UTF_8);
 
-        assertTrue(source.contains("return unitConfig;"));
-        assertTrue(source.contains("return skillConfig;"));
-        assertTrue(source.contains("return mapBaseConfig;"));
-        assertFalse(source.contains("lookupGateway.getUnitConfig("));
+        assertTrue(source.contains("return configLookup.getUnitConfig();"));
+        assertTrue(source.contains("return configLookup.getSkillConfig();"));
+        assertTrue(source.contains("return configLookup.getMapBaseConfig();"));
+        assertFalse(source.contains("return unitConfig;"),
+            "B1 后根对象 SHALL NOT 再持有配置字段，全部委托给 BattleConfigLookupImpl");
 
         BattleSession session = BattleSessions.create(9805L, "Battle-9805");
         UnitConfigManager injected = mock(UnitConfigManager.class);
-        session.setUnitConfig(injected);
+        session.configLookup().setUnitConfig(injected);
         assertSame(injected, session.getUnitConfig(),
             "config getter SHALL 返回 setter 注入实例，避免 8 个 config setter 陷阱");
     }
@@ -209,8 +210,8 @@ class BattleLookupGatewayParityTest {
             "18 个接口方法 SHALL 全部改单行委托到承载者");
         assertTrue(session.contains("private BattleLookupGatewayImpl lookupGateway;"));
         assertTrue(session.contains("this.lookupGateway = assembler.lookupGateway;"));
-        assertTrue(session.contains("return unitConfig;"),
-            "10 个 config getter SHALL 保留根对象字段，本批 SHALL NOT 迁移");
+        assertTrue(session.contains("return configLookup.getUnitConfig();"),
+            "10 个 config getter SHALL 委托给 BattleConfigLookupImpl（B1 已迁移）");
 
         assertEquals(18, count(gatewaySource, "    @Override"));
         assertTrue(gatewaySource.contains("implements BattleUnitLookup, BattlePlayerLookup,"));
