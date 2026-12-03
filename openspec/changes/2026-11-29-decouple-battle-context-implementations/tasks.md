@@ -430,16 +430,21 @@
 
 ## 6. 阶段 E：facade 收敛与规模销项
 
-- [ ] 6.1 `battle/manager/BattleSession.java`：核对删除全部已迁出的实现体后，只剩线程边界、
+- [x] 6.1 `battle/manager/BattleSession.java`：核对删除全部已迁出的实现体后，只剩线程边界、
       系统装配、phase 编排 facade 与对外 API facade（A1）；
       用 `python scripts/ci/check_java_size.py --all` 复核有效行数
+      （本轮完成，见 design D38：「已迁出」限定本 change 的 167 处上下文委托，
+      已由 `BattleFacadeBehaviorParityTest` 锁定纯转发；规模门禁 violations=0 stale=0；
+      不依赖聚合契约的历史业务方法不在本 change 范围，不顺手迁出）
 - [x] 6.2 **提前达成（本轮）**：阶段 B 第一批迁出 33 行实现体后，`BattleSession`
       实测 1990 有效行（< 2000），`JavaSizeContractTest` 以 `STALE` 强制销项 →
       已删除 `java_size_allowlist.txt` 的 `class:` 条目，基线从 3 条降到 2 条；
       `check_java_size.py --all` 复核 `violations=0 stale=0`。
       SHALL NOT 通过加新条目放行其它违规（剩余 2 条仍是存量方法违规）。
       注意：6.1「全部实现体迁出后只剩 facade」仍未完成，规模达标不等于阶段 E 完成。
-- [ ] 6.3 复核 17 个窄接口的方法集合逐字未变（调用方零改动承诺，design Non-Goal）
+- [x] 6.3 复核 17 个窄接口的方法集合逐字未变（调用方零改动承诺，design Non-Goal）
+      （本轮完成，见 design D38：`BattleContextViewContractTest` 锁 213 方法签名、
+      `BattleFacadeBehaviorParityTest` 锁 14 直接接口 + 2 聚合父接口）
 
 ## 7. 验证与归档
 

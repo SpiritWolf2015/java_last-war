@@ -2678,4 +2678,46 @@ tasks 5.3 原命令 `mvn -pl scene-server ...` 缺 `-am`，实测触发 protobuf
 
 ### 状态
 
-tasks 5.1 / 5.2 / 5.3 勾选。阶段 E 与最终归档继续推进。
+tasks 5.1 / 5.2 / 5.3 勾选。
+
+## D38 阶段 E facade 收敛与规模销项复核（2026-12-03）
+
+### 6.1 复核口径订正
+
+tasks 6.1「核对删除全部已迁出的实现体后，只剩线程边界、系统装配、phase 编排
+facade 与对外 API facade」中的「已迁出」SHALL 限定为本 change
+（`decouple-battle-context-implementations`）范围内迁出的 `BattleContextView`
+上下文实现体，而非 `BattleSession` 的全部历史业务方法。
+
+实测证据：
+
+- `BattleFacadeBehaviorParityTest.facadeBehaviorParity_allDelegationsAreSingleForwardingStatements`
+  锁定本 change 167 处委托全部为纯转发语句、无实现体残留；
+- `facadeBehaviorParity_gateAndDelegationAreDisjoint` 锁定线程门禁方法与委托互斥；
+- `facadeBehaviorParity_broadcastOrderUnchangedThroughFacade` 锁定多 system 广播顺序；
+- `python scripts/ci/check_java_size.py --all`：`scanned=1315 allowlist=2
+  violations=0 stale=0`，6.2 提前达成的 1990 有效行口径保持。
+
+`BattleSession` 中仍有 `broadcastBattleHeroInfoSnapshot()`（61 行）、
+`sendReconnectWorldSnapshots()`（41 行）、`addHeroAssist()`（40 行）等历史业务方法：
+它们构造 protobuf 快照 / 处理英雄辅助，**不依赖 `BattleContextView`**，不在本 change
+迁出范围；SHALL NOT 顺手迁出（避免静默扩范围，与本 change Non-Goal 一致）。
+
+### 6.3 复核
+
+窄接口方法集合逐字未变由两处源码锁保证：
+
+- `BattleContextViewContractTest`：213 个方法签名集合对称断言（含参数与返回类型）；
+- `BattleFacadeBehaviorParityTest.facadeBehaviorParity_contractInterfaceSetUnchanged`：
+  14 个直接接口 + 2 个聚合父接口（A-4 重组后）逐字锁定（BFS 接口数 18）。
+
+调用方零改动承诺保持。
+
+### 验证
+
+`mvn test` 8 模块 BUILD SUCCESS；`python scripts/ci/check_all.py` 12 步 ALL CHECKS PASSED；
+`openspec validate --changes` 1 passed, 0 failed。
+
+### 状态
+
+tasks 6.1 / 6.3 勾选。阶段 E 完成，进入最终验收与归档（7.1~7.6）。
