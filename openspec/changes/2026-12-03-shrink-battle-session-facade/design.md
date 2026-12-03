@@ -326,3 +326,46 @@ delay/span 快照按解锁状态分别下发，逐字保持原逻辑。
 - 4 字段 getter（`getEffectManager` / `getUnitRegistry` / `getPlayerRegistry` / `getGoodsRuleService`）、
   3 public 门禁快照壳、8 字段 getter 中的其余项、3 根对象核心状态；
   剩余 94 自由 plain 多数属 A1 白名单，不可迁，需在 B6 契约终态中逐条判定。
+
+## D7 · B6 契约终态实施记录（2026-12-03）
+
+### 开工前实测订正
+
+原 tasks 写「B6 = @Override 接口实现迁移 + 聚合契约终态」。实测发现：
+- BattleSession 直接 implements 13 接口，其中 12 个的 188 个方法全部由
+  `BattleContextView → BattleUnitContext` 间接继承覆盖（逐接口验证 missing=0）；
+- 这 12 个接口的方法均已有承载者完整实现（unitCapabilityGateway 85 个、
+  configLookup 9 个、其余 gateway/facade 若干）；
+- 真正的接口删除需改 GameUnit/Hero/NPC 的对象图（GameUnitUtils 把
+  `unit.getBattleSession()` 当能力接口用），属另一个大工程，SHALL NOT 在本 change 顺手做。
+用户裁定 B6 为「收敛直接 implements 至 BattleContextView，保留单位能力访问链」。
+
+### 实施结果
+
+| 指标 | B5 后 | B6 后 |
+|---|---|---|
+| 物理行 | 2670 | 2655（-15） |
+| 直接 implements | 13 | 1（仅 BattleContextView） |
+| 对外方法集合 | 188 | 188（逐字不变） |
+
+- `BattleSession` 声明从 13 个接口收敛为 `implements BattleContextView`；
+  其余 12 接口由聚合契约间接继承，方法集合零变化、行为零变化、编译期 0 环。
+- 演进 2 处源码锁：`BattleFacadeBehaviorParityTest` DIRECT_INTERFACES 13→1、
+  `RuntimeObjectContextNarrowingTest` 直接接口数 13→1。
+
+### 源码锁与验证
+
+- 新增 `ContractTerminalStateTest`（3 用例 `contractTerminal`）：
+  ① 唯一直接接口是 BattleContextView；② 聚合契约仍发布 213 个反射方法（≥188）；
+  ③ 12 个窄接口全部由聚合契约间接覆盖（父接口.isAssignableFrom 方向）。
+- 真红：回添 `BattleUnitLookup` 直接 implements → 新增锁 FAIL（RED=1），恢复 GREEN=0。
+- 过程订正：源码锁初版两处断言口径错误（188 vs 反射 213、isAssignableFrom 方向），
+  同批修正，未污染提交。
+- 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
+  `openspec validate --changes` 1 passed, 0 failed。
+
+### 遗留（B7 收尾）
+
+- 本 change 目标态：3025→2655 行（-370）、330→299 方法（-31）、13→1 直接接口；
+  剩余自由 plain 中 4 字段 getter / 3 门禁快照壳 / 8 字段 getter 属 A1 白名单或需独立 change，
+  在 B7 归档说明中登记为后续。

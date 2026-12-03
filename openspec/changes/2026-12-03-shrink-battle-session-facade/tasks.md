@@ -96,12 +96,19 @@
 - [x] 6.4 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
       `openspec validate --changes` 1 passed, 0 failed；本地 commit（不 push）。
 
-## 7. B6：`@Override` 接口实现迁移与聚合契约终态（89 override）
+## 7. B6：契约终态（收敛直接 implements 至 BattleContextView）
 
-- [ ] 7.1 开工前实测 14 接口实现者与 Dagger 绑定，核对继承链（含 `GuideBattleSession`）。
-- [ ] 7.2 接口实现迁移到能力对象，Dagger 图改绑定，编译期 0 环。
-- [ ] 7.3 评估 `BattleContextView` 终态（删除 / 保留纯门面），同步源码锁。
-- [ ] 7.4 全套验证 + 本地 commit（不 push）。
+开工前实测订正（见 design D7）：12/13 接口方法全由 BattleContextView 间接继承覆盖，
+且已有承载者实现；真接口删除需改单位对象图（独立工程），用户裁定收敛直接声明面。
+
+- [x] 7.1 开工前实测：逐接口验证 12 接口方法在 BattleContextView 中 missing=0；
+      确认 85 个 unitCapabilityGateway 委托 + 9 个 configLookup 委托已有承载者。
+- [x] 7.2 `BattleSession` 直接 implements 从 13 收敛为 1（`BattleContextView`），
+      对外方法集合 188 逐字不变、行为零变化、编译期 0 环；物理行 2670 → 2655（-15）。
+- [x] 7.3 演进 2 处源码锁（接口集合 13→1）；新增 `ContractTerminalStateTest`（3 用例），
+      回添接口真红 RED=1 / 恢复 GREEN=0；修正源码锁初版断言口径错误。
+- [x] 7.4 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
+      `openspec validate --changes` 1 passed, 0 failed；本地 commit（不 push）。
 
 ## 8. B7：源码锁演进、验收与归档
 

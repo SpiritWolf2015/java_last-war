@@ -64,25 +64,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleThreadGateHelper;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePartialCapabilityGatewayImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
@@ -122,11 +111,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 战斗会话类，封装一个战斗的游戏逻辑处理
  * 每个战斗会话对应一个虚拟线程
  */
-public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
-    BattleOutboundGateway, BattleContextView,
-    BattleNotifyGateway, BattleUnitSpaceLookup, BattlePlayerIntentLookup,
-    BattleEffectChainAccess, BattleIdentityAccess, BattleMessageGateway, BattleGuideAccess,
-    BattleLifecycleAccess, BattleRobotSkillMemoryAccess {
+public class BattleSession implements BattleContextView {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSession.class);
 

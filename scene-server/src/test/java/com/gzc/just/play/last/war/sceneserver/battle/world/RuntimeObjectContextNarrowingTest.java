@@ -101,10 +101,11 @@ class RuntimeObjectContextNarrowingTest {
     }
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：根对象 13 个直接接口集合不变（B1 配置能力迁移后）")
+    @DisplayName("runtimeObjectNarrowed：根对象 1 个直接接口（B6 契约终态）")
     void runtimeObjectNarrowed_rootContractSetUnchanged() {
-        assertEquals(13, BattleSession.class.getInterfaces().length,
-            "BattleSession 直接 implements 集合 SHALL 锁定为 B1 后的 13 个（BattleConfigLookup 已由承载者提供）");
+        assertEquals(1, BattleSession.class.getInterfaces().length,
+            "B6 契约终态：BattleSession SHALL 只直接 implements BattleContextView，"
+                + "其余 12 接口方法由 BattleUnitContext 间接继承（188 方法全覆盖）");
         assertTrue(BattleContextView.class.getMethods().length > 0,
             "聚合契约 SHALL 仍发布全量能力方法（逐签名由 BattleFacadeBehaviorParityTest 锁定）");
     }
