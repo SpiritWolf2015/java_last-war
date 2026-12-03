@@ -60,7 +60,7 @@ public class BattleRecoveryAppUtils implements InBattleService {
         }
 
         // 对齐 C++ SendMsgToSelfAndOB：复活消息只发给英雄主人和OB观众
-        session.notifyHeroReborn(heroObjGuid);
+        session.notifyService().notifyHeroReborn(heroObjGuid);
         hero.setCurrentHealth(hero.getMaxHealth());
         hero.setCurrentMana(hero.getMaxMana());
         GameUnitUtils.getCombatAccess(hero).revive(hero, 100);
@@ -103,7 +103,7 @@ public class BattleRecoveryAppUtils implements InBattleService {
         }
 
         // 对齐 C++ SendMsgToSelfAndOB：复活消息只发给英雄主人和OB观众
-        session.notifyHeroReborn(heroObjGuid);
+        session.notifyService().notifyHeroReborn(heroObjGuid);
         GameUnitUtils.getCombatAccess(hero).revive(hero, 100);
         GameUnitUtils.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, rebornCost);
 
@@ -111,12 +111,12 @@ public class BattleRecoveryAppUtils implements InBattleService {
         int posZ = (int) Math.round(hero.getPosZ());
         session.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
         session.notifyHeroInfoChanged(heroObjGuid);
-        session.notifyHeroRebornTimes(userId, hero, 0, true);
+        session.notifyService().notifyHeroRebornTimes(userId, hero, 0, true);
         if (freeStateSyncBridge != null) {
             freeStateSyncBridge.syncFreeState(session, heroObjGuid, hero);
         }
         // 对齐 C++ SendMsgToSelfAndOB：复活成功消息只发给英雄主人和OB观众
-        session.notifyBuyRebornSuccess(heroObjGuid);
+        session.notifyService().notifyBuyRebornSuccess(heroObjGuid);
     }
 
     private static Hero resolveHero(BattleSession session, long heroObjGuid) {

@@ -206,7 +206,7 @@ public class BattleSpecialActionAppUtils implements InBattleService {
             return;
         }
         session.notifyFuryStateChanged(heroObjGuid);
-        session.notifyFuryValueChanged(heroObjGuid);
+        session.notifyService().notifyFuryValueChanged(heroObjGuid);
         session.notifySkillInfoChanged(heroObjGuid);
         session.notifyHeroInfoChanged(heroObjGuid);
 

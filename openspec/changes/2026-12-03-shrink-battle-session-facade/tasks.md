@@ -33,12 +33,21 @@
       `openspec validate --changes` 1 passed, 0 failed；Checkstyle 15 条空行/Javadoc 违规清理至 0。
 - [x] 2.6 写 design D2 批次结论，本地 commit（不 push）。
 
-## 3. B2：NOTIFY/SEND 拆分（46 plain 方法 / 988 调用点）
+## 3. B2：通知发送壳迁移（首轮：9 个 notifyService 单行委托壳）
 
-- [ ] 3.1 开工前实测清单与调用点，核对广播链与线程门禁边界。
-- [ ] 3.2 建承载对象、迁方法体、改注入源与调用点。
-- [ ] 3.3 源码锁演进 + 真红。
-- [ ] 3.4 全套验证 + 本地 commit（不 push）。
+开工前实测订正（见 design D3）：47 个 NOTIFY/SEND 方法中 31 个被聚合契约锁定不可删，
+16 个自由 plain（9 壳 + 4 私有内部 + 3 带门禁）。本轮按用户裁定只迁 9 个壳。
+
+- [x] 3.1 开工前实测清单与调用点：递归解析 `BattleContextView` 188 方法，
+      判定 9 个 delta 壳可迁、31 个契约方法不可删。
+- [x] 3.2 `BattleSession` 删 9 个委托壳 + 新增 `notifyService()` accessor；
+      3 个生产调用方 + 2 个 sight 测试改走 `session.notifyService().xxx(...)`；
+      根对象内部自调用改走承载者；2 个 mock 测试补 `@Mock BattleNotifyService` + stub/verify。
+      物理行 2924 → 2879（-45）。
+- [x] 3.3 新增 `NotifyShellMigrationTest`（3 用例 `notifyShellMigrated`）；
+      回添旧壳真红 RED=1、恢复 GREEN=0；清理 3 处悬空 Javadoc，Checkstyle 0 违规。
+- [x] 3.4 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
+      `openspec validate --changes` 1 passed, 0 failed；本地 commit（不 push）。
 
 ## 4. B3：MUTATE plain 拆分（19 plain 方法 / 1641 调用点）
 

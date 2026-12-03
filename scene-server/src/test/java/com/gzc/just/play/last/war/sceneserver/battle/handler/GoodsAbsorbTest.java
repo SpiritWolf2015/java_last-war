@@ -31,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsComposeUpConfig;
@@ -67,6 +68,9 @@ class GoodsAbsorbTest {
     @Mock
     private BattleSession battleSession;
 
+    @Mock
+    private BattleNotifyService notifyService;
+
     /** 批 1 迁出的道具消息服务。 */
     private BattleGoodsMessageService goodsHandler;
 
@@ -81,6 +85,7 @@ class GoodsAbsorbTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(battleSession.notifyService()).thenReturn(notifyService);
 
         BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
         ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
@@ -142,7 +147,7 @@ class GoodsAbsorbTest {
 
         assertEquals(1, hero.getPersonalCp());
         verify(battleSession).notifyCurCp(1001L, 1, 0);
-        verify(battleSession).notifyGoodsInfoChanged(1001L);
+        verify(notifyService).notifyGoodsInfoChanged(1001L);
         verify(battleSession).notifyHeroInfoChanged(1001L);
 
     }
@@ -364,7 +369,7 @@ class GoodsAbsorbTest {
         assertEquals(0, HeroUtils.getGoodsCountAt(hero, 2));
         assertEquals(0, hero.getPersonalCp(), "应按补差价 3 点扣个人 CP");
         verify(battleSession).notifyCurCp(1001L, 0, 0);
-        verify(battleSession).notifyGoodsInfoChanged(1001L);
+        verify(notifyService).notifyGoodsInfoChanged(1001L);
         verify(battleSession).notifyHeroInfoChanged(1001L);
     }
 
@@ -407,7 +412,7 @@ class GoodsAbsorbTest {
 
         assertEquals(5, hero.getPersonalCp(), "唯一类型冲突时不应扣 CP");
         verify(battleSession, never()).notifyCurCp(1001L, 3, 0);
-        verify(battleSession, never()).notifyGoodsInfoChanged(1001L);
+        verify(notifyService, never()).notifyGoodsInfoChanged(1001L);
         verify(battleSession, never()).notifyHeroInfoChanged(1001L);
     }
 
@@ -437,7 +442,7 @@ class GoodsAbsorbTest {
             9001);
 
         assertEquals(1, HeroUtils.getGoodsCountAt(hero, 2));
-        verify(battleSession).notifyGoodsInfoChanged(1001L);
+        verify(notifyService).notifyGoodsInfoChanged(1001L);
         verify(battleSession).notifyHeroInfoChanged(1001L);
 
     }
@@ -469,7 +474,7 @@ class GoodsAbsorbTest {
         assertEquals(HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE, HeroUtils.getGoodsSpecialFlagAt(hero, 2));
         assertFalse(HeroUtils.isGoodsComposedAt(hero, 2));
         assertEquals(HeroConsts.GOODS_STATE_FREE, HeroUtils.getGoodsStateAt(hero, 2));
-        verify(battleSession).notifyGoodsInfoChanged(1001L);
+        verify(notifyService).notifyGoodsInfoChanged(1001L);
         verify(battleSession).notifyHeroInfoChanged(1001L);
     }
 
@@ -497,7 +502,7 @@ class GoodsAbsorbTest {
 
         assertEquals(1, HeroUtils.getGoodsCountAt(hero, 2));
         assertEquals(HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY, HeroUtils.getGoodsSpecialFlagAt(hero, 2));
-        verify(battleSession, never()).notifyGoodsInfoChanged(1001L);
+        verify(notifyService, never()).notifyGoodsInfoChanged(1001L);
         verify(battleSession, never()).notifyHeroInfoChanged(1001L);
     }
 
@@ -533,7 +538,7 @@ class GoodsAbsorbTest {
         assertFalse(HeroUtils.isGoodsComposedAt(hero, 3), "卖出后保留的同槽物品不应继续带 composed 展示态");
         assertEquals(HeroConsts.GOODS_STATE_FREE, HeroUtils.getGoodsStateAt(hero, 3));
         verify(battleSession).notifyCurCp(1001L, 3, 0);
-        verify(battleSession).notifyGoodsInfoChanged(1001L);
+        verify(notifyService).notifyGoodsInfoChanged(1001L);
         verify(battleSession).notifyHeroInfoChanged(1001L);
     }
 
@@ -573,7 +578,7 @@ class GoodsAbsorbTest {
         assertEquals(SkillState.USING.getValue(), HeroUtils.getGoodsStateAt(hero, 4));
         assertEquals(1111L, HeroUtils.getGoodsStateBeginTimeMillisAt(hero, 4));
 
-        verify(battleSession).notifyGoodsInfoChanged(1001L);
+        verify(notifyService).notifyGoodsInfoChanged(1001L);
         verify(battleSession, never()).notifyHeroInfoChanged(1001L);
     }
 
@@ -699,7 +704,7 @@ class GoodsAbsorbTest {
         assertEquals(SkillState.USING, hero.getSkillSyncState());
         assertEquals(false, HeroUtils.isFuryRunState(hero));
         verify(battleSession, never()).notifyFuryStateChanged(1001L);
-        verify(battleSession, never()).notifyFuryValueChanged(1001L);
+        verify(notifyService, never()).notifyFuryValueChanged(1001L);
         verify(battleSession, never()).notifySkillInfoChanged(1001L);
         verify(battleSession, never()).notifyHeroInfoChanged(1001L);
 

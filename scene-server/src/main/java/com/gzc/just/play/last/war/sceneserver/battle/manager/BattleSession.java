@@ -985,19 +985,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         notifyService.notifySkillModelEmit(guid, effectId, uniqueId, dir, targetGuid, targetPos, ifAbsorbSkill);
     }
 
-    public void notifySkillModelEmitDestroy(long anchorGuid, int uniqueId) {
-        notifyService.notifySkillModelEmitDestroy(anchorGuid, uniqueId);
-    }
-
-    /**
-     * 回旋镖飞行道具转向（对齐 C++ `NotifyTurnEmitObjectToGC` / `GSToGC.NotifySkillModelEmitTurn`）。
-     * <p>
-     * C++ 侧实际只填了 guid + progectid；这里补齐 effectid，便于客户端侧定位资源。
-     */
-    public void notifySkillModelEmitTurn(long guid, int effectId, int projectileId) {
-        notifyService.notifySkillModelEmitTurn(guid, effectId, projectileId);
-    }
-
     public void notifySkillModelHitTarget(long casterGuid, int effectId, long targetGuid) {
         notifyGateway.notifySkillModelHitTarget(casterGuid, effectId, targetGuid);
     }
@@ -1016,10 +1003,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         Vector3 dir,
         Position pos) {
         return notifyService.notifySkillModelRangeInSpecialSight(specialGroup, guid, effectId, uniqueId, dir, pos);
-    }
-
-    public void notifySkillModelRangeEndInSpecialSight(int specialGroup, long guid, int uniqueId) {
-        notifyService.notifySkillModelRangeEndInSpecialSight(specialGroup, guid, uniqueId);
     }
 
     public void notifySkillModelRangeEnd(long guid, int uniqueId) {
@@ -1047,10 +1030,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         long targetGuid,
         int state) {
         notifyService.notifySkillModelLeadingByAnchor(anchorGuid, guid, effectId, uniqueId, targetGuid, state);
-    }
-
-    public void notifySkillModelSummonEffect(long casterGuid, int effectId, long npcGuid) {
-        notifyService.notifySkillModelSummonEffect(casterGuid, effectId, npcGuid);
     }
 
     public void notifySummonLifeTime(long anchorGuid,
@@ -1169,14 +1148,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         notifyGateway.notifySkillInfoChanged(heroObjGuid);
     }
 
-    public void notifyGoodsInfoChanged(long heroObjGuid) {
-        notifyService.notifyGoodsInfoChanged(heroObjGuid);
-    }
-
-    public void notifyFuryValueChanged(long heroObjGuid) {
-        notifyService.notifyFuryValueChanged(heroObjGuid);
-    }
-
     public void notifyFuryStateChanged(long heroObjGuid) {
         notifyGateway.notifyFuryStateChanged(heroObjGuid);
     }
@@ -1226,7 +1197,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
                 long nowMillis = System.currentTimeMillis();
                 long remainMillis = Math.max(0L, hero.getReliveEndTimeMillis() - nowMillis);
                 int remainTimes = (int) Math.min(Integer.MAX_VALUE, remainMillis);
-                notifyHeroRebornTimes(playerGuid, hero, remainTimes, false);
+                notifyService.notifyHeroRebornTimes(playerGuid, hero, remainTimes, false);
             }
         }
 
@@ -1740,27 +1711,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         GameUnit unit = getUnit(heroObjGuid);
         notifyService.sendFuryValueSnapshotToWatcher(playerGuid, unit);
         notifyService.sendFuryStateSnapshotToWatcher(playerGuid, unit);
-    }
-
-    public void notifyHeroRebornTimes(long userId, Hero hero, int remainTimes, boolean includeGold) {
-
-        notifyService.notifyHeroRebornTimes(userId, hero, remainTimes, includeGold);
-    }
-
-    /**
-     * 对齐 C++ `CSSBattle::PostMsgToGC_NotifyHeroReborn()`：通知英雄复活
-     * 使用 SendMsgToSelfAndOB 发送，只发给英雄主人和OB观众
-     */
-    public void notifyHeroReborn(long heroObjGuid) {
-        notifyService.notifyHeroReborn(heroObjGuid);
-    }
-
-    /**
-     * 对齐 C++ 复活成功消息：通知购买复活成功
-     * 使用 SendMsgToSelfAndOB 发送，只发给英雄主人和OB观众
-     */
-    public void notifyBuyRebornSuccess(long heroObjGuid) {
-        notifyService.notifyBuyRebornSuccess(heroObjGuid);
     }
 
     /**
@@ -2872,6 +2822,10 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         return configLookup;
     }
 
+    /** 暴露notify承载者（B2 通知壳迁移后由调用方直接使用）。 */
+    public BattleNotifyService notifyService() {
+        return notifyService;
+    }
     @Override
     public GuideHurtBuildConfigManager getGuideHurtBuildConfig() {
         return configLookup.getGuideHurtBuildConfig();

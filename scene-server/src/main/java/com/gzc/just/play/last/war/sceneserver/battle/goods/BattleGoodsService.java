@@ -111,7 +111,7 @@ public class BattleGoodsService implements InBattleService {
             session.notifyCurCp(heroObjGuid, hero.getPersonalCp(), hero.getTeamCp());
         }
         if (result.goodsChanged()) {
-            session.notifyGoodsInfoChanged(heroObjGuid);
+            session.notifyService().notifyGoodsInfoChanged(heroObjGuid);
         }
         if (result.heroChanged()) {
             session.notifyHeroInfoChanged(heroObjGuid);
@@ -131,7 +131,7 @@ public class BattleGoodsService implements InBattleService {
         }
 
         if (result.goodsChanged()) {
-            session.notifyGoodsInfoChanged(heroObjGuid);
+            session.notifyService().notifyGoodsInfoChanged(heroObjGuid);
         }
         if (result.heroChanged()) {
             session.notifyHeroInfoChanged(heroObjGuid);

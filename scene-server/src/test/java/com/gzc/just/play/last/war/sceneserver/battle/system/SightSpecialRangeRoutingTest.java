@@ -132,7 +132,7 @@ class SightSpecialRangeRoutingTest {
 
         assertTrue(leadingReceivers.contains(p2), "新绑定到 SPECIAL 分组的 watcher 应收到锚定在 Range 上的 Leading 广播");
 
-        session.notifySkillModelRangeEndInSpecialSight(specialGroup, h2, uniqueId2);
+        session.notifyService().notifySkillModelRangeEndInSpecialSight(specialGroup, h2, uniqueId2);
         assertTrue(rangeEndReceivers.contains(p2), "SPECIAL 分组 watcher 应收到 RangeEnd");
 
         session.unregisterUnit(h1, "end");

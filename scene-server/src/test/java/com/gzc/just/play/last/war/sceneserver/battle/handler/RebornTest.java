@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncSer
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -51,11 +52,15 @@ class RebornTest {
     @Mock
     private BattleSession battleSession;
 
+    @Mock
+    private BattleNotifyService notifyService;
+
     /** 批 4 迁出的回生消息服务。 */
     private BattleRecoveryMessageService recoveryHandler;
 
     @BeforeEach
     void setUp() {
+        lenient().when(battleSession.notifyService()).thenReturn(notifyService);
 
         BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
         ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
@@ -118,8 +123,8 @@ class RebornTest {
 
         verify(battleSession).updateHeroPos(1001L, 10, 20, 45);
         verify(battleSession).notifyHeroInfoChanged(1001L);
-        verify(battleSession).notifyHeroReborn(1001L);
-        verify(battleSession).notifyBuyRebornSuccess(1001L);
+        verify(notifyService).notifyHeroReborn(1001L);
+        verify(notifyService).notifyBuyRebornSuccess(1001L);
     }
 
     @Test
@@ -149,7 +154,7 @@ class RebornTest {
 
         verify(battleSession, never()).updateHeroPos(anyLong(), anyInt(), anyInt(), anyInt());
         verify(battleSession, never()).notifyHeroInfoChanged(1001L);
-        verify(battleSession, never()).notifyHeroReborn(1001L);
-        verify(battleSession, never()).notifyBuyRebornSuccess(1001L);
+        verify(notifyService, never()).notifyHeroReborn(1001L);
+        verify(notifyService, never()).notifyBuyRebornSuccess(1001L);
     }
 }

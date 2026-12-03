@@ -139,3 +139,44 @@ BattleSession（仅保留：线程边界 / 系统装配 / phase 编排 facade / 
   `openspec validate --changes` 1 passed, 0 failed。
 - 过程修正：批量删除留下 15 条 Checkstyle 违规（悬空 Javadoc + 连续空行），
   已清理至 0；`-DskipTests` 会跳过测试编译、`test-compile` 假绿，故以全量 `mvn test` 为准。
+
+## D3 · B2 通知发送壳迁移实施记录（2026-12-03）
+
+### 开工前实测订正
+
+原 tasks 写「B2 = 46 plain 方法 / 988 调用点」。递归解析 `BattleContextView` 聚合契约
+（188 个传递方法）后实测：47 个 NOTIFY/SEND 方法中 **31 个是聚合契约方法**（不可删，
+和 B1 getter 同理），仅 **16 个自由 plain**：9 个 `notifyService` 单行委托壳 +
+4 个私有内部快照方法 + 3 个带 `gateHelper` 门禁的快照方法。按用户裁定本轮只迁 9 个壳。
+
+### 实施结果
+
+| 指标 | B1 后 | B2 后 |
+|---|---|---|
+| 物理行 | 2924 | 2879（-45） |
+| 方法数 | 321 | 313（-8，另新增 1 accessor、删 9 壳） |
+
+- `BattleSession` 删除 9 个 `notifyService.xxx(...)` 单行委托壳：
+  `notifySkillModelEmitDestroy` / `EmitTurn` / `RangeEndInSpecialSight` / `SummonEffect` /
+  `GoodsInfoChanged` / `FuryValueChanged` / `HeroRebornTimes` / `HeroReborn` / `BuyRebornSuccess`；
+- 新增 `notifyService()` accessor 暴露承载者，调用方改 `session.notifyService().xxx(...)`；
+- 3 个生产调用方（`BattleSpecialActionAppUtils` / `BattleGoodsService` /
+  `BattleRecoveryAppUtils`）与 2 个 sight 测试改造；根对象内部自调用
+  `notifyHeroRebornTimes` 改走承载者；
+- `RebornTest` / `GoodsAbsorbTest` 为 mock session 场景补 `@Mock BattleNotifyService`
+  + stub `notifyService()`，verify 目标从根对象改为承载者。
+
+### 源码锁与验证
+
+- 新增 `NotifyShellMigrationTest`（3 用例，方法名前缀 `notifyShellMigrated`）：
+  ① 根对象零残留 9 壳（反射 + 源码双重断言）；② accessor 暴露且内部自调用改走承载者；
+  ③ 3 个生产调用方零 `session.<已迁方法>(` 直调。
+- 真红：回添 `notifyHeroReborn` 壳 → 新增锁 FAIL（RED=1），恢复 GREEN=0。
+- 修复删除残留的 3 处悬空 Javadoc / 空行，Checkstyle 0 违规。
+- 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
+  `openspec validate --changes` 1 passed, 0 failed。
+
+### 遗留（后续批次）
+
+- 4 个私有内部快照方法（零外部调用）与 3 个带 `gateHelper` 门禁的快照方法未迁，
+  属 B2 后续子批；31 个聚合契约 NOTIFY/SEND 方法须留到 B6 契约终态批次。
