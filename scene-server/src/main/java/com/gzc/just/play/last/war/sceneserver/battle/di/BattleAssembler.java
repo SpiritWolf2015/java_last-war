@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAiQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
@@ -128,6 +129,7 @@ public class BattleAssembler {
     public BattleRobotAiTickSystem robotAiTickSystem;
     public BattleNotifyService notifyService;
     public BattleReconnectSnapshotService reconnectSnapshotService;
+    public BattleHeroAiQueryService heroAiQueryService;
     public BattleHurtRuleService hurtRuleService;
     public BattleUnitEventBridgeService unitEventBridgeService;
     public BattleGuideEventService guideEventService;
@@ -226,6 +228,8 @@ public class BattleAssembler {
             playerRuntimeService.getPlayerRegistry());
         reconnectSnapshotService = new BattleReconnectSnapshotService(seed.getBattleId(),
             residualFacade, playerRuntimeService, lookupGateway, session.getPlayerBattleStatsProvider());
+        heroAiQueryService = new BattleHeroAiQueryService(
+            playerRuntimeService, lookupGateway);
         hurtRuleService = new BattleHurtRuleService(lookupGateway);
         unitEventBridgeService = new BattleUnitEventBridgeService(residualFacade, residualFacade, residualFacade,
             residualFacade, residualFacade, lookupGateway, notifyService, spawnSystem);

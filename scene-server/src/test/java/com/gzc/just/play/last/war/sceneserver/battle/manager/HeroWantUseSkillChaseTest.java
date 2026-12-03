@@ -64,7 +64,7 @@ class HeroWantUseSkillChaseTest {
 
         session.getLifecycleCoordinator().processActorTick(1050L);
         assertTrue(GameUnitUtils.isMoving(hero), "距离不足时应进入持续追击移动");
-        assertTrue(session.isChasingSkill(playerGuid), "追击施法运行态应保留");
+        assertTrue(session.heroAiQueryService().isChasingSkill(playerGuid), "追击施法运行态应保留");
 
         GameObjectUtils.setPosition(hero, new Position(enemy.getPosX() - Math.max(1.0, castRange / 2.0), 0, 0));
         GameUnitUtils.getMovementAccess(hero).stopMove(hero, false);
@@ -74,6 +74,6 @@ class HeroWantUseSkillChaseTest {
         Skill skill = skillManager.getSkill(cfg.getSkillId());
         assertNotNull(skill);
         assertTrue(skill.getLastCastTime() > 0, "进入施法距离后应自动起手技能");
-        assertFalse(session.isChasingSkill(playerGuid), "技能成功起手后应清空追击施法运行态");
+        assertFalse(session.heroAiQueryService().isChasingSkill(playerGuid), "技能成功起手后应清空追击施法运行态");
     }
 }

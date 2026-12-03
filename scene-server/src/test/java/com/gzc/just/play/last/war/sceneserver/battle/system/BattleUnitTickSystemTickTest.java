@@ -265,7 +265,7 @@ class BattleUnitTickSystemTickTest {
 
         system.tick(1000L, 50L);
 
-        HeroAiState heroAi = session.getHeroAi(playerGuid);
+        HeroAiState heroAi = session.heroAiQueryService().getHeroAi(playerGuid);
         assertNotNull(heroAi);
         assertEquals(AttackState.PURSUE, heroAi.getAttackState());
         assertTrue(GameUnitUtils.isMoving(hero), "超距时自动普攻应驱动 Hero 进入追击移动");
@@ -315,7 +315,7 @@ class BattleUnitTickSystemTickTest {
         Skill normalAttack = session.getSkillManager(heroGuid).getSkill(1001);
         assertNotNull(normalAttack, "站立普攻兜底应确保普通攻击技能已加载");
         assertTrue(normalAttack.getLastCastTime() > 0L, "非 AI Hero 静止且目标在射程内时应直接起手普通攻击");
-        assertTrue(session.isStandAttacking(playerGuid), "起手后应建立 stand-attack 运行态");
+        assertTrue(session.heroAiQueryService().isStandAttacking(playerGuid), "起手后应建立 stand-attack 运行态");
         assertFalse(session.isAutoAttacking(playerGuid), "站立普攻兜底不应误建 auto-attack runtime");
         assertFalse(GameUnitUtils.isMoving(hero), "站立普攻兜底不应驱动 Hero 进入追击移动");
     }
@@ -356,7 +356,7 @@ class BattleUnitTickSystemTickTest {
         Skill normalAttack = session.getSkillManager(heroGuid).getSkill(1001);
         assertTrue(normalAttack == null || normalAttack.getLastCastTime() == 0L,
             "AI Hero 仍应由机器人 BT/auto-attack 主链驱动，不走 stand fallback");
-        assertFalse(session.isStandAttacking(playerGuid), "AI Hero 不应残留 stand-attack runtime");
+        assertFalse(session.heroAiQueryService().isStandAttacking(playerGuid), "AI Hero 不应残留 stand-attack runtime");
 
     }
 
@@ -385,7 +385,7 @@ class BattleUnitTickSystemTickTest {
         BattleUnitTickSystem system = createUnitTickSystem(session);
         system.tick(1901L, 50L);
 
-        assertFalse(session.isStandAttacking(playerGuid), "冷却尾窗进入 100ms 内后应清理 stand-attack 运行态");
+        assertFalse(session.heroAiQueryService().isStandAttacking(playerGuid), "冷却尾窗进入 100ms 内后应清理 stand-attack 运行态");
     }
 
     @Test

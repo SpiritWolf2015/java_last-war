@@ -282,3 +282,47 @@ delay/span 快照按解锁状态分别下发，逐字保持原逻辑。
 
 - `getPlayerRegistry`（134 测试调用）、4 个 mock 场景兼容壳、8 字段 getter、
   6 AI 查询链、3 根对象核心状态，待 B5/B6 评估。
+
+## D6 · B5 英雄 AI 查询链迁移实施记录（2026-12-03）
+
+### 开工前实测订正
+
+原 tasks 写「B5 = LIFECYCLE+OTHER plain / 1095 调用点」。递归解析 `BattleContextView`
+后实测：剩余 94 个自由 plain 中多数是根对象核心职责（构造器 / `start` / `stop` / tick 编排 /
+线程门禁 / set 注入），按 A1 白名单 SHALL NOT 迁。可迁候选为 6 组 AI 查询链 +
+4 字段 getter（400+ 测试调用）+ 3 public 门禁快照壳。用户裁定本轮迁 AI 查询链。
+
+### 实施结果
+
+| 指标 | B4 后 | B5 后 |
+|---|---|---|
+| 物理行 | 2728 | 2670（-58） |
+| 方法数 | 305 | 299 |
+
+- 新建 `BattleHeroAiQueryService`（`battle/system/`，implements `InBattleService`）：
+  持有 `BattlePlayerRuntimeService` + `BattleUnitLookup`，提供 7 个查询方法
+  （`resolveHeroUnit` / `resolveHeroAi` / `resolveRobotAi` / `getHeroAi` /
+  `isChasingSkill` / `isMovingByPath` / `isStandAttacking`），不反向依赖根对象。
+- `BattleSession` 删 7 个方法，新增 `heroAiQueryService()` accessor；
+  根对象内部对 `resolveHeroAi` / `resolveRobotAi` 的调用改走承载者；
+  `BattleAssembler` 创建唯一承载者实例（每战斗一个）。
+
+### 过程订正
+
+- accessor 首次插入位置错误（插进 `getGuideHurtBuildConfig()` 签名与方法体之间）
+  导致 Spotless 格式化失败；已在同批重排修复，未污染提交。
+- 清理 4 处悬空 Javadoc（AI 方法迁出后残留），Checkstyle 0 违规。
+
+### 源码锁与验证
+
+- 新增 `HeroAiQueryMigrationTest`（4 用例 `heroAiQueryMigrated`）：
+  ① 根对象零残留 7 方法声明；② 承载者持有完整链；③ accessor 与内部委托；④ 装配器单实例。
+- 真红：回添 `getHeroAi` getter → 新增锁 FAIL（RED=1），恢复 GREEN=0。
+- 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
+  `openspec validate --changes` 1 passed, 0 failed。
+
+### 遗留（后续批次）
+
+- 4 字段 getter（`getEffectManager` / `getUnitRegistry` / `getPlayerRegistry` / `getGoodsRuleService`）、
+  3 public 门禁快照壳、8 字段 getter 中的其余项、3 根对象核心状态；
+  剩余 94 自由 plain 多数属 A1 白名单，不可迁，需在 B6 契约终态中逐条判定。

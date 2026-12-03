@@ -45,6 +45,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAiQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
@@ -269,6 +270,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     /** 战斗协议通知服务。 */
     private BattleNotifyService notifyService;
     private BattleReconnectSnapshotService reconnectSnapshotService;
+    private BattleHeroAiQueryService heroAiQueryService;
 
     /** 战斗单位逻辑服务（无状态，本场一份）：由装配器注入，承载者持有同一实例。 */
     private BattleUnitCombatService combatService;
@@ -373,6 +375,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         this.robotAiTickSystem = assembler.robotAiTickSystem;
         this.notifyService = assembler.notifyService;
         this.reconnectSnapshotService = assembler.reconnectSnapshotService;
+        this.heroAiQueryService = assembler.heroAiQueryService;
         this.hurtRuleService = assembler.hurtRuleService;
         this.unitEventBridgeService = assembler.unitEventBridgeService;
         this.guideEventService = assembler.guideEventService;
@@ -1646,15 +1649,10 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
             new SetWantUseSkillCommand(playerId, skillId, targetObjGuid, targetX, targetZ, nowMillis))) {
             return;
         }
-        HeroAiState heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = heroAiQueryService.resolveHeroAi(playerId);
         if (heroAi != null) {
             HeroAiStateUtils.startSkillChase(heroAi, skillId, targetObjGuid, targetX, targetZ, nowMillis);
         }
-    }
-
-    public boolean isChasingSkill(long playerId) {
-        HeroAiState heroAi = resolveHeroAi(playerId);
-        return heroAi != null && heroAi.isChasingSkill();
     }
 
     public void refreshWantUseSkillMoveTarget(long playerId, double targetX, double targetZ, long nowMillis) {
@@ -1662,7 +1660,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
             new RefreshWantUseSkillMoveTargetCommand(playerId, targetX, targetZ, nowMillis))) {
             return;
         }
-        HeroAiState heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = heroAiQueryService.resolveHeroAi(playerId);
         if (heroAi != null) {
             HeroAiStateUtils.refreshSkillChaseMoveTarget(heroAi, targetX, targetZ, nowMillis);
         }
@@ -1672,7 +1670,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         if (gateHelper.guardVoid(playerId <= 0, new ClearWantUseSkillCommand(playerId))) {
             return;
         }
-        HeroAiState heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = heroAiQueryService.resolveHeroAi(playerId);
         if (heroAi != null) {
             HeroAiStateUtils.stopSkillChase(heroAi);
         }
@@ -1687,22 +1685,17 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
             new SetMoveByPathCommand(playerId, pathIndex, nodeIndex, forward, nowMillis))) {
             return;
         }
-        HeroRobotAiState robotAi = resolveRobotAi(playerId);
+        HeroRobotAiState robotAi = heroAiQueryService.resolveRobotAi(playerId);
         if (robotAi != null) {
             HeroAiStateUtils.startMoveByPath(robotAi, pathIndex, nodeIndex, forward, nowMillis);
         }
-    }
-
-    public boolean isMovingByPath(long playerId) {
-        HeroRobotAiState robotAi = resolveRobotAi(playerId);
-        return robotAi != null && robotAi.isMovingByPath();
     }
 
     public void clearMoveByPath(long playerId) {
         if (gateHelper.guardVoid(playerId <= 0, new ClearMoveByPathCommand(playerId))) {
             return;
         }
-        HeroRobotAiState robotAi = resolveRobotAi(playerId);
+        HeroRobotAiState robotAi = heroAiQueryService.resolveRobotAi(playerId);
         if (robotAi != null) {
             HeroAiStateUtils.stopMoveByPath(robotAi);
         }
@@ -1713,14 +1706,14 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
             new SetAutoAttackCommand(playerId, targetObjGuid, nowMillis))) {
             return;
         }
-        HeroAiState heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = heroAiQueryService.resolveHeroAi(playerId);
         if (heroAi != null) {
             HeroAiStateUtils.startAutoAttack(heroAi, targetObjGuid, nowMillis);
         }
     }
 
     public boolean isAutoAttacking(long playerId) {
-        HeroAiState heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = heroAiQueryService.resolveHeroAi(playerId);
         return heroAi != null && heroAi.isAutoAttacking();
     }
 
@@ -1728,7 +1721,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         if (gateHelper.guardVoid(playerId <= 0, new ClearAutoAttackCommand(playerId))) {
             return;
         }
-        HeroAiState heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = heroAiQueryService.resolveHeroAi(playerId);
         if (heroAi != null) {
             HeroAiStateUtils.stopAutoAttack(heroAi);
         }
@@ -1738,22 +1731,17 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         if (gateHelper.guardVoid(playerId <= 0, new SetStandAttackCommand(playerId, nowMillis))) {
             return;
         }
-        HeroAiState heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = heroAiQueryService.resolveHeroAi(playerId);
         if (heroAi != null) {
             HeroAiStateUtils.enterStandAttack(heroAi, nowMillis);
         }
-    }
-
-    public boolean isStandAttacking(long playerId) {
-        HeroAiState heroAi = resolveHeroAi(playerId);
-        return heroAi != null && heroAi.isStandAttacking();
     }
 
     public void clearStandAttack(long playerId) {
         if (gateHelper.guardVoid(playerId <= 0, new ClearStandAttackCommand(playerId))) {
             return;
         }
-        HeroAiState heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = heroAiQueryService.resolveHeroAi(playerId);
         if (heroAi != null) {
             HeroAiStateUtils.stopStandAttack(heroAi);
         }
@@ -2336,7 +2324,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         }
 
         // 对齐 C++ CSSBattle::AskLockTar：无英雄时直接拒绝（eEC_NullHero），锁定目标落在单位上
-        GameUnit hero = resolveHeroUnit(playerGuid);
+        GameUnit hero = heroAiQueryService.resolveHeroUnit(playerGuid);
         if (hero == null) {
             return;
         }
@@ -2355,63 +2343,13 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public Long getLockedTarget(long playerGuid) {
-        GameUnit hero = resolveHeroUnit(playerGuid);
+        GameUnit hero = heroAiQueryService.resolveHeroUnit(playerGuid);
         if (hero == null) {
             return null;
         }
         // 对齐 C++ GetLockedTargetGUID() < 1 表示未锁定：对外仍以 null 表达，保持既有调用点判定不变
         long locked = hero.getLockedTargetObjGuid();
         return locked > 0 ? locked : null;
-    }
-
-    /**
-     * 解析玩家当前控制的英雄单位（对齐 C++ CSSUser::GetHero）。
-     *
-     * @param playerGuid 玩家 guid
-     * @return 英雄单位；玩家不存在、为 OB 或单位已移除时返回 null
-     */
-    private GameUnit resolveHeroUnit(long playerGuid) {
-        Long heroObjGuid = playerRuntimeService.getPlayerHeroObjGuid(playerGuid);
-        if (heroObjGuid == null || heroObjGuid <= 0) {
-            return null;
-        }
-        return unitRegistry.getUnit(heroObjGuid);
-    }
-
-    /**
-     * 解析玩家当前控制英雄的 AI 组件（对齐 C++ {@code CSSAI_Hero}）。
-     *
-     * @param playerGuid 玩家 guid
-     * @return 英雄 AI 组件；玩家不存在、为 OB、单位非英雄或已移除时返回 null
-     */
-    private HeroAiState resolveHeroAi(long playerGuid) {
-        GameUnit hero = resolveHeroUnit(playerGuid);
-        return hero instanceof Hero heroUnit ? heroUnit.getHeroAi() : null;
-    }
-
-    /**
-     * 解析玩家当前控制英雄的机器人 AI 组件（对齐 C++ {@code CSSAI_HeroRobot}）。
-     *
-     * @param playerGuid 玩家 guid
-     * @return 机器人 AI 组件；玩家不是 AI 机器人、无英雄或单位已移除时返回 null
-     */
-    private HeroRobotAiState resolveRobotAi(long playerGuid) {
-        HeroAiState heroAi = resolveHeroAi(playerGuid);
-        return heroAi instanceof HeroRobotAiState robotAi ? robotAi : null;
-    }
-
-    /**
-     * 返回玩家当前控制英雄的 AI 组件（对齐 C++ {@code CSSUser::GetHero()->GetAI()}）。
-     *
-     * <p>供需要读取 AI 运行态细节的调用方使用；只判定「是否处于某状态」时
-     * 优先用 {@link #isAutoAttacking} / {@link #isStandAttacking} / {@link #isChasingSkill} /
-     * {@link #isMovingByPath}，避免向调用方暴露整个组件。
-     *
-     * @param playerGuid 玩家 guid
-     * @return 英雄 AI 组件；玩家不存在、为 OB、单位非英雄或已移除时返回 null
-     */
-    public HeroAiState getHeroAi(long playerGuid) {
-        return resolveHeroAi(playerGuid);
     }
 
     public int getMaxPlayers() {
@@ -2678,6 +2616,11 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
     public GuideHurtBuildConfigManager getGuideHurtBuildConfig() {
         return configLookup.getGuideHurtBuildConfig();
+    }
+
+    /** B5 暴露英雄 AI 查询服务（AI 查询链已迁出）。 */
+    public BattleHeroAiQueryService heroAiQueryService() {
+        return heroAiQueryService;
     }
 
     @Override

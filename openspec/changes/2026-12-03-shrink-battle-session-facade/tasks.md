@@ -82,12 +82,19 @@
 - [x] 5.4 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
       `openspec validate --changes` 1 passed, 0 failed；本地 commit（不 push）。
 
-## 6. B5：LIFECYCLE + OTHER plain 拆分（46 plain 方法 / 1095 调用点）
+## 6. B5：英雄 AI 查询链迁移（7 个方法）
 
-- [ ] 6.1 开工前实测清单与调用点，核对 phase 编排边界。
-- [ ] 6.2 承载对象 + 迁方法 + 改调用点。
-- [ ] 6.3 源码锁演进 + 真红。
-- [ ] 6.4 全套验证 + 本地 commit（不 push）。
+开工前实测订正（见 design D6）：剩余 94 自由 plain 中多数是 A1 白名单核心职责不可迁，
+可迁候选为 AI 查询链 + 4 字段 getter + 3 门禁快照壳；用户裁定迁 AI 查询链。
+
+- [x] 6.1 开工前实测：94 自由 plain 按 A1 白名单过滤，识别 7 个 AI 查询方法为内聚可迁组。
+- [x] 6.2 新建 `BattleHeroAiQueryService`（InBattleService，持有 playerRuntimeService +
+      unitLookup），`BattleSession` 删 7 方法 + 新增 accessor，内部调用改走承载者，
+      `BattleAssembler` 创建单实例。物理行 2728 → 2670（-58）、方法 305 → 299。
+- [x] 6.3 新增 `HeroAiQueryMigrationTest`（4 用例），回添 getter 真红 RED=1 /
+      恢复 GREEN=0；修复 accessor 插入位置错误、清理 4 处悬空 Javadoc，Checkstyle 0 违规。
+- [x] 6.4 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED；
+      `openspec validate --changes` 1 passed, 0 failed；本地 commit（不 push）。
 
 ## 7. B6：`@Override` 接口实现迁移与聚合契约终态（89 override）
 

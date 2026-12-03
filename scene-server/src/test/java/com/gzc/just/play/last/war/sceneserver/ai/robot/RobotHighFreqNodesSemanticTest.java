@@ -187,7 +187,7 @@ class RobotHighFreqNodesSemanticTest {
         assertEquals(Result.RUNNING, action.tick(hero, 16));
         assertEquals(1, session.submitCount);
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, session.lastMessageId);
-        HeroAiState autoAi = session.getHeroAi(playerGuid);
+        HeroAiState autoAi = session.heroAiQueryService().getHeroAi(playerGuid);
         assertTrue(autoAi.isAutoAttacking(), "90006 起手后应建立自动普攻运行态");
         assertEquals(enemyGuid, autoAi.getAutoAttackTargetObjGuid());
 
@@ -1280,7 +1280,7 @@ class RobotHighFreqNodesSemanticTest {
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
         assertEquals(20f, move.getPos().getX());
         assertEquals(0f, move.getPos().getZ());
-HeroRobotAiState robotAi = (HeroRobotAiState) session.getHeroAi(playerGuid);
+HeroRobotAiState robotAi = (HeroRobotAiState) session.heroAiQueryService().getHeroAi(playerGuid);
         assertTrue(robotAi.isMovingByPath(), "推进后应保留新的 MoveByPath 运行态");
         assertEquals(1, robotAi.getNodeIndex(), "运行态应推进到下一路点");
         assertEquals(200L, robotAi.getPathMoveIssueMillis());
