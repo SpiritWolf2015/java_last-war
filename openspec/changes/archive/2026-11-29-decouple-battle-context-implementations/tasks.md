@@ -448,13 +448,19 @@
 
 ## 7. 验证与归档
 
-- [ ] 7.1 前置 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`，
+- [x] 7.1 前置 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`，
       每批命令均前置 JDK21 覆盖
-- [ ] 7.2 全量 `mvn test`（与定向回归同一 commit），记录退出码与各模块用例数
-- [ ] 7.3 `python scripts/ci/check_all.py` 全套 12 步 `ALL CHECKS PASSED`
+- [x] 7.2 全量 `mvn test`（与定向回归同一 commit），记录退出码与各模块用例数
+      （本轮完成：退出码 0 / BUILD SUCCESS；common 152、scene-server 1267、
+      gate-server 20、login-server 15、central-server 211、balance-server 13、
+      robot-client 18、all-in-one 16，合计 1712 用例，0 Failure / 0 Error）
+- [x] 7.3 `python scripts/ci/check_all.py` 全套 12 步 `ALL CHECKS PASSED`
       （含第 3 步线程归属、第 5 步热更形态、第 11 步四层卫生、第 12 步规模门禁）
-- [ ] 7.4 `openspec validate --changes` 通过
-- [ ] 7.5 归档前确认：不涉及 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节
+- [x] 7.4 `openspec validate --changes` 通过（1 passed, 0 failed）
+- [x] 7.5 归档前确认：本 change 为 Java 侧 facade/上下文解耦重构，
+      **不涉及 C++ 语义变更**，按 `移植文档沉淀规则.md` 第 4 节
       **不同步**对应服务器知识库，在归档说明中明确注明
-- [ ] 7.6 `openspec archive` 并同步 delta spec 到 `openspec/specs/`；每个本地 commit 注明
-      「留在本地，未推送」
+- [x] 7.6 `openspec archive` 并同步 delta spec 到 `openspec/specs/`；每个本地 commit 注明
+      「留在本地，未推送」（本轮完成：归档为 2026-11-29-decouple-battle-context-implementations，
+      新 spec `openspec/specs/battle-context-implementation-segregation/spec.md` +3 added；
+      本 change 全部本地 commit 均注明「留在本地，未推送」）
