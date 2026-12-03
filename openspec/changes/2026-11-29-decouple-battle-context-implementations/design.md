@@ -2580,7 +2580,63 @@ D34 实测后用户选择「方案 Z 收窄类型」：以「单位实际需要�
 
 ### 状态
 
-tasks `4.1c.4` 与 `4.3` 勾选；A-5（4.2 / 4.4 口径重定与源码锁最终演进）待办。
-6 个运行时对象（含 4.1a' 的 `SkillEffect`）现全部零 `BattleContextView` 声明，
+A-4 已完成；6 个运行时对象（含 4.1a' 的 `SkillEffect`）现全部零 `BattleContextView` 声明，
 `GameUnitUtils.getSession()` 已删除，typed getter 层成为唯一入口。
-**阶段 C SHALL NOT 宣告完成。**
+A-5 收口见 D36。
+
+## D36 阶段 C A-5 收口：4.2 / 4.4 口径重定与验收归并（2026-12-03）
+
+### 背景与决策
+
+A-4 方案 Z 已把 `BattleContextView` 重组为纯继承组合接口
+（`extends BattleUnitContext, BattleGuideAccess`，自身 0 方法 / 零运行态字段），
+6 个运行时对象（4.1a' 的 `SkillEffect` + 4.1c' 的 5 个）全部零 `BattleContextView` 声明。
+tasks 4.2「把聚合契约退化为无运行态字段、只做单行委托的门面，否则删除」在方案 Z 下
+已实质达成——聚合契约自身就是「零运行态字段、0 方法（无需委托体）」的终态。
+
+按 D27 订正 8 的实证结论：spec scenario「聚合契约退化为纯委托门面」中
+「实现者 SHALL 无运行态字段、只做单行委托」无法由 `BattleSession`（战斗根对象、69 字段）满足；
+真正满足该形态的是 `BattleResidualCapabilityFacade`（1 个不可变契约视图字段 + 99 个单行委托），
+但它刻意不 implements `BattleContextView` 以避免成为第二个聚合实现者（D2 环 B）。
+因此 4.2 / 4.4 重定为：
+
+1. 保留 `BattleContextView` 作为根对象对外 API 视图，SHALL NOT 删除
+   （删除会撞 3.4 / 2.x 源码锁与门面字段类型）；
+2. 4.4 验收归并到 D26 已有的 `BattleResidualFacadeDelegationOnlyTest`
+   （6 用例，方法名前缀 `contextViewDelegationOnly`），SHALL NOT 新建同义测试类；
+3. 「无运行时对象再依赖聚合契约」由 4.3 的 `RuntimeObjectContextNarrowingTest` 承担。
+
+### spec scenario 追溯映射
+
+| spec scenario「聚合契约退化为纯委托门面」 | 验收落点 |
+|---|---|
+| 实现者无运行态字段 | `contextViewDelegationOnly_facadeHoldsOnlyImmutableContractView`（1 个 private final 契约视图字段） |
+| 只做单行委托 | `contextViewDelegationOnly_ninetyNineMethodsArePureDelegation`（99 @Override / 99 session. / 38 return） |
+| 不被委托实现者反向依赖 | `contextViewDelegationOnly_facadeIsNotAggregateImplementor` + `_assemblerWiringIsLocked` |
+| 编译期图保持 DAG | `contextViewDelegationOnly_facadeStaysOutOfCompileTimeGraph` + `BattleFacadeBehaviorParityTest` |
+| 无运行时对象依赖聚合契约 | `RuntimeObjectContextNarrowingTest`（6 对象零声明） |
+
+### 六处源码锁终态复核
+
+| 源码锁 | 本轮状态 |
+|---|---|
+| `BattleFacadeBehaviorParityTest` | A-4 已演进：VIEW_PARENTS = `BattleUnitContext` + `BattleGuideAccess`、接口数 18；✅ |
+| `BattleContextViewContractTest` | 基于 213 方法签名断言，A-4 方法集合不变 → 零改动；✅ |
+| `ConsumerSiteNarrowingTest` | A-3 / A-4 已演进：零 `getSession` / `sessionOf` + 6 对象断言；✅ |
+| `SkillEffectChainNarrowingTest` | A-3 已演进：`getEffectChain` + 零 `BattleContextView`；✅ |
+| `SightContextNarrowingTest` / `SightSystemConstructorNarrowingTest` | 4.0 已收窄，零改动；✅ |
+| `BattleResidualFacadeDelegationOnlyTest` | 4.4 归并落点，形态未变 → 零改动；✅ |
+
+本轮 Java 源码零改动（仅 tasks / design 口径收口）。
+
+### 验证
+
+- `mvn test` 8 模块全绿；
+- `python scripts/ci/check_all.py` 12 步 `ALL CHECKS PASSED`；
+- `openspec validate --changes` 通过。
+
+### 状态
+
+tasks `3.6` / `4.0` / `4.1` / `4.1c.5` / `4.2` / `4.4` 勾选，阶段 C 全部子批完成。
+`ContextViewDelegationOnlyTest` 按订正 8 归并为 `BattleResidualFacadeDelegationOnlyTest`，未新建同义类。
+阶段 D / E 与最终归档继续推进。

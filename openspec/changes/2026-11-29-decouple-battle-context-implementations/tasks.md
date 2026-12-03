@@ -207,19 +207,21 @@
       模板（13 关键字）、不持有线程上下文 / 不构造命令、helper 与根对象门禁仍集中
       （对称断言防假绿）、28 处 `guardVoid` 仍由 facade 独占；真红以类内注释注入门禁模板
       验证测试 SHALL FAIL，恢复后绿。仅新增 `src/test`，未触及生产代码。
-- [ ] 3.6 每批验证：前置 JDK21，
+- [x] 3.6 每批验证：前置 JDK21，
       `mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,BattlePlayerMembershipServiceTest,BattleFacadeBehaviorParityTest" test`，
       `python scripts/ci/check_thread_ownership_no_lock.py`（第 3 步）、
-      `python scripts/ci/check_hotswap_shape.py --all`（第 5 步）
+      `python scripts/ci/check_hotswap_shape.py --all`（第 5 步）。
+      各批已随 commit 执行（见 design D20~D36）；最终全量复核见 7.1~7.4。
 
 ## 4. 阶段 C：收窄聚合契约与运行时对象
 
-- [ ] 4.0 **前置结构批次（D19 订正 4，SHALL 先于 4.1；本轮仅登记、未开工）**：确认阶段 C
+- [x] 4.0 **前置结构批次（D19 订正 4；4.0a~4.0g 已全部完成，见 design D20~D26）**：确认阶段 C
       终态为「路径 A 分别注入」或「路径 B 无状态门面」，据此先解决聚合引用单一来源
       （`BattleUnitFactory` / `SkillEffectFactory` / `SightContext` 注入点，或
       `BattleContextViewFacade` + 3.4 / 2.x 源码锁演进）。未完成前 4.1a~4.1c 均有硬阻断：
       C1 被 `SightSystem` 三字段赋值反制，C2 被 `FlyEffect` 子类 4 字段复用 `resolveBattleSession()`
       反制。本轮用户确认的 C2 已按实证暂停，SHALL NOT 强行扩大范围实施。
+      **订正（D28/D36）**：C2 已于 4.1a' 按分别注入完成（非永久暂停），4.0 前置到此收口。
       - [x] 4.0a **第一子批（本轮完成，见 design D20）**：`SightContext` 按能力域收窄为
             4 个窄接口字段、删 `getSession()`、2 个 sight object 改用窄接口 getter、
             4 处测试构造点适配；新增 `SightContextNarrowingTest`（5 用例）与源码锁真红；
@@ -265,9 +267,11 @@
             未完成、本批不做，tasks 4.3 / 4.4 保持未勾选；`SightSystemConstructorNarrowingTest`
             已在批 2 同步演进（源码锁 MUST 与改参同批）。
             单位链（4.1c / 路径 B）与 4.2 聚合契约退化另开批次。
-- [ ] 4.1 按 D19 / D27 子批收窄运行时对象与消费端的 `BattleContextView` 静态类型
+- [x] 4.1 按 D19 / D27 子批收窄运行时对象与消费端的 `BattleContextView` 静态类型
       （D27 订正：4.0 后由 7 对象 + 5 消费端收敛为 **6 对象 + 4 消费端**；
-      `SightContext` / `SightSystem` 已由 4.0 收窄；4.3 断言按订正后清单）：
+      `SightContext` / `SightSystem` 已由 4.0 收窄；4.3 断言按订正后清单）。
+      **收口（D36）**：4.1.0 / 4.1a / 4.1a' / 4.1c.1~4.1c.5 全部完成，
+      6 个运行时对象零聚合契约声明，typed getter 层为唯一动态上下文入口：
       - [x] 4.1.0 **开工前全库实测（本轮完成，见 design D27）**：重扫 17 个生产文件的
             `BattleContextView` 静态类型残留，按 6 组归类；订正 C2 硬阻断仍成立且
             `BattleResidualCapabilityFacade` 不能替代；定位装配器 `:191` 为唯一聚合注入入口；
@@ -380,15 +384,18 @@
             （~200 处测试改动）/ Z 按能力域收窄类型（新建 `BattleUnitContext`、
             测试零改动、父接口 13→2 但 213 方法不变）/ W 混合 三方案对比，
             终态待用户确认。本轮仅文档、不改 Java 代码。
-      - [ ] 4.1c.5 **A-5**：六处源码锁按终态演进，新建
-            `RuntimeObjectContextNarrowingTest`（4.3 完整 6 对象断言），按 D27 订正 8
-            重定 4.2 / 4.4 口径。
-- [ ] 4.2 **C4（4.1a~4.1c 全部完成后单独一批）**：`battle/world/BattleContextView.java`：
-      若仍需要一次性取得全部能力的调用方，把聚合契约退化为无运行态字段、只做单行委托的门面，
-      且 L0 实现者 SHALL NOT 反向依赖它；否则删除该聚合契约并清理残留引用。
-      D19 风险 2：会撞 `BattleFacadeBehaviorParityTest` / `BattleContextViewContractTest` 源码锁，
-      实施时 SHALL 同步演进；当前聚合契约已是纯继承组合接口（自身 0 方法 / 零运行态字段），
-      「方法体仅单行委托」只能以 `default` 方法实现
+      - [x] 4.1c.5 **A-5（本轮完成，见 design D36）**：六处源码锁终态复核全部到位
+            （4 处已随 A-1~A-4 演进、2 处零改动）；`RuntimeObjectContextNarrowingTest`
+            已于 A-4 交付（4.3 完整 6 对象断言）；按 D27 订正 8 重定 4.2 / 4.4 口径，
+            4.4 验收归并到 D26 已有 `BattleResidualFacadeDelegationOnlyTest`。
+            本轮 Java 源码零改动，仅 design / tasks 口径收口。
+- [x] 4.2 **C4 口径已按 D27 订正 8 重定（本轮完成，见 design D36）**：
+      A-4 方案 Z 已把 `BattleContextView` 重组为纯继承组合接口
+      （`BattleUnitContext` + `BattleGuideAccess`，自身 0 方法 / 零运行态字段），
+      「退化为无运行态字段、无委托体的聚合视图」实质达成；SHALL NOT 删除
+      （会撞 3.4 / 2.x 源码锁与门面字段类型）。唯一实现者仍是根对象 `BattleSession`；
+      真正满足「零运行态字段 + 99 单行委托 + 不被反向依赖」的是
+      `BattleResidualCapabilityFacade`（刻意不 implements 聚合契约，避免第二个实现者）。
 - [x] 4.3 **验收已完成（见 design D35）**：新增
       `scene-server/src/test/.../battle/world/RuntimeObjectContextNarrowingTest.java`
       （6 用例，方法名带 `runtimeObjectNarrowed`）：① 6 个运行时对象
@@ -399,10 +406,13 @@
       fallback 完好。真红以注释注入验证 SHALL FAIL，恢复无残留。
       `SightContextNarrowingTest` / `SkillEffectChainNarrowingTest` 为部分交付，
       本测试补齐 6 对象完整验收。
-- [ ] 4.4 **验收（对应 spec scenario「聚合契约退化为纯委托门面」）**：新增
-      `scene-server/src/test/.../battle/world/ContextViewDelegationOnlyTest.java`，
-      测试方法名或注释 SHALL 带 `contextViewDelegationOnly` 场景引用；断言聚合门面零运行态字段、
-      方法体仅单行委托、编译期图仍为 DAG
+- [x] 4.4 **验收已按 D27 订正 8 归并（本轮完成，见 design D36）**：
+      spec scenario「聚合契约退化为纯委托门面」的验收归并到 D26 已有的
+      `scene-server/src/test/.../battle/world/BattleResidualFacadeDelegationOnlyTest.java`
+      （6 用例，方法名前缀 `contextViewDelegationOnly`），SHALL NOT 新建同义 `ContextViewDelegationOnlyTest`；
+      断言门面零运行态字段（1 个 private final 契约视图字段）、99 方法体仅单行委托、
+      不入编译期图且无反向依赖（DAG）；「无运行时对象依赖聚合契约」由 4.3 的
+      `RuntimeObjectContextNarrowingTest` 承担。
 
 ## 5. 阶段 D：`GuideBattleSession` 继承链
 
