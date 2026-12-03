@@ -416,12 +416,17 @@
 
 ## 5. 阶段 D：`GuideBattleSession` 继承链
 
-- [ ] 5.1 `battle/manager/GuideBattleSession.java`：逐批复核全部 override，确保父类方法
+- [x] 5.1 `battle/manager/GuideBattleSession.java`：逐批复核全部 override，确保父类方法
       改为委托后子类语义不漂移；`supportsGuideBattleSpecialization()` /
-      `enableGuideBattleEventRule()` 行为不变
-- [ ] 5.2 `battle/di/BattleSessionModule.java`：确认 GUIDE1 分支的 `attachServices()` 与
-      guide rule 重触发时序不因 L0 装配顺序改变
-- [ ] 5.3 验证：`mvn -pl scene-server "-Dtest=GuideBornSoldierSpawnTest,AltarBornSoldierSpawnTest,CommonWildMonsterConfigApplyTest,BattleFacadeBehaviorParityTest" test`
+      `enableGuideBattleEventRule()` 行为不变（本轮完成，见 design D37；4 个 override
+      语义未漂移，无需改 Java 代码）
+- [x] 5.2 `battle/di/BattleSessionModule.java`：确认 GUIDE1 分支的 `attachServices()` 与
+      guide rule 重触发时序不因 L0 装配顺序改变（本轮完成，见 design D37；
+      构造器 standalone 装配保证 `partialGateway` 非空，重复启用规则幂等）
+- [x] 5.3 验证：`mvn -pl scene-server "-Dtest=GuideBornSoldierSpawnTest,AltarBornSoldierSpawnTest,CommonWildMonsterConfigApplyTest,BattleFacadeBehaviorParityTest" test`
+      （本轮完成，见 design D37：原命令缺 `-am`，实测用
+      `mvn -pl scene-server -am "-Dtest=..." -Dsurefire.failIfNoSpecifiedTests=false test`；
+      定向 7 类 25 用例全绿）
 
 ## 6. 阶段 E：facade 收敛与规模销项
 

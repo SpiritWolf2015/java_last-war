@@ -2639,4 +2639,43 @@ tasks 4.2「把聚合契约退化为无运行态字段、只做单行委托的�
 
 tasks `3.6` / `4.0` / `4.1` / `4.1c.5` / `4.2` / `4.4` 勾选，阶段 C 全部子批完成。
 `ContextViewDelegationOnlyTest` 按订正 8 归并为 `BattleResidualFacadeDelegationOnlyTest`，未新建同义类。
-阶段 D / E 与最终归档继续推进。
+
+## D37 阶段 D GuideBattleSession 继承链复核（2026-12-03）
+
+### 复核范围与结论
+
+5.1 `GuideBattleSession`（59 行）4 个 override 逐条核对：
+
+- `supportsGuideBattleSpecialization()` 恒返回 `true`，父类默认 `false`，未被本轮任何委托改造触及；
+- `processSpecializedHeartbeat` / `processSpecializedTimeout` / `onBattleFinished`
+  仅写入 guide 专属字段，父类为默认空实现，LSP 成立、无语义漂移。
+
+5.2 `BattleSessionModule.provideBattleSession` GUIDE1 分支时序：
+
+- `new GuideBattleSession(...)` → `BattleSession` 构造器先
+  `attachServices(BattleAssembler.forStandalone(...))`，故构造器中
+  `enableGuideBattleEventRule()` 委托的 `partialGateway` 已非空，无 NPE；
+- DI 装配器随后 `attachServices` 重新注入全部 service，模块再次
+  `enableGuideBattleEventRule()`：`BattleHurtRuleService` 实现为
+  `if (guideBattleEventRule == null) new GuideBattleEventRule()` 后重赋
+  `objCanBeHurtChecker`，重复调用仅重设同一实例，幂等无副作用。C++
+  `CSSGuideBattle` 构造器（`SSGuideBattle.cpp:31-42`）亦只初始化字段，
+  受击规则由 `CheckObjCanBeHurt` 动态启用——Java 双重调用是幂等表达，非语义漂移；
+- guide step 重触发时序由 `handleGuideStepComp` 的
+  `supportsGuideBattleSpecialization() && battleType == GUIDE1` 双门禁锁定，
+  与装配顺序无关。
+
+结论：阶段 D 无需改 Java 代码，现有 `BattleSessionGuideSpecializationTest` /
+`BattleDiSmokeTest` / `BattleSessionRuntimeFactoryTest` 已覆盖 5.1 / 5.2 关键语义。
+
+### 验证
+
+tasks 5.3 原命令 `mvn -pl scene-server ...` 缺 `-am`，实测触发 protobuf 依赖缺失的编译失败；
+正确命令为 `mvn -pl scene-server -am "-Dtest=..." -Dsurefire.failIfNoSpecifiedTests=false test`
+（common 模块无匹配用例须用 `-Dsurefire.failIfNoSpecifiedTests=false`，
+`-DfailIfNoTests=false` 无效）。定向 7 类 25 用例：
+`Tests run: 25, Failures: 0, Errors: 0` / `BUILD SUCCESS`。
+
+### 状态
+
+tasks 5.1 / 5.2 / 5.3 勾选。阶段 E 与最终归档继续推进。
