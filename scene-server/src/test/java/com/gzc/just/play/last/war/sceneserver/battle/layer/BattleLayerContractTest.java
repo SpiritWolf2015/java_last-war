@@ -1246,14 +1246,14 @@ class BattleLayerContractTest {
         Set<String> serviceMethods = Arrays.stream(GameUnitUtils.class.getDeclaredMethods())
             .map(Method::getName)
             .collect(Collectors.toSet());
-        for (String name : List.of("getSession", "isHero", "isNPC", "isSoldier", "isCasting",
+        for (String name : List.of("getUnitLookup", "isHero", "isNPC", "isSoldier", "isCasting",
             "getMovement", "getShieldValueRaw", "hasBuffType", "canAttemptPathFind",
             "canRevealInvisibleForSight", "setCollisionRadius", "setImpactType", "setImpactGroupId")) {
             assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
         }
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：别名 / 字段判断 / 裸访问器收口
-        GameUnitUtils.getSession(unit);
+        GameUnitUtils.getUnitLookup(unit);
         verify(unit).getBattleSession();
         assertFalse(GameUnitUtils.isHero(unit));
         assertFalse(GameUnitUtils.isNPC(unit));

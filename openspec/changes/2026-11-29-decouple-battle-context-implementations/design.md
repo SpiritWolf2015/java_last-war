@@ -2494,3 +2494,93 @@ implements 集合逐字不变，只是父接口重组，故 facade 行为与 3.4
 验证：`openspec validate --changes`、`python scripts/ci/check_all.py` 全套 12 步。
 后续按用户确认的方案实施 A-4，沿用 D9 三件套并跑全量 `mvn test`。
 **阶段 C SHALL NOT 宣告完成。**
+
+## D35 阶段 C 4.1c' 方案 A 第四子批 A-4 实施（2026-12-02）
+
+### Context 与目标
+
+D34 实测后用户选择「方案 Z 收窄类型」：以「单位实际需要的那组能力」替换
+运行时对象对全量聚合契约的静态依赖，而非把 `GameUnit` 拆成 14 个字段。
+
+### 实施形态
+
+1. **新建 `battle/world/BattleUnitContext.java`**：`extends` 14 个能力域窄接口
+   （11 个 typed getter + 3 个 `getXxxAccess` fallback 所需的全部接口）、自身 0 方法；
+   中文 Javadoc 说明它是「单位实际需要的那组能力」并点明 SHALL NOT 成为第二套方法来源。
+2. **`BattleContextView` 父接口重组**：`extends BattleUnitContext, BattleGuideAccess`
+   （13 → 2 个直接父接口），**方法集合 213 逐字不变**；类 Javadoc 按规则 29 同步。
+   `BattleSession` 直接 implements 集合（14 个）不变。
+3. **5 个运行时对象类型替换**：`GameUnit` / `Hero` / `NPC` / `BattleNpc` /
+   `BattleUnitFactory` 的 `BattleContextView` 字段 / 构造参数 / import / Javadoc
+   共 14 处改为 `BattleUnitContext`。
+4. **`GameUnitUtils` 删 `getSession()`** 与对应 import；11 个 typed getter 与 3 个
+   `getXxxAccess` fallback 保持 `unit.getBattleSession()` 不动（Lombok getter 现返回
+   `BattleUnitContext`，可向上转型赋给各窄接口）。
+5. **`BattleAssembler:191` / 测试构造点 / 测试 mock 注入零改动**：`BattleSession`
+   与 `mock(BattleContextView.class)` 均 IS-A `BattleUnitContext`。
+
+### 实证订正：A-3 全库扫描遗漏测试侧 3 处调用
+
+删 `getSession` 后 `test-compile` 暴露 **3 处测试代码**仍调
+`GameUnitUtils.getSession(...)`（A-3 的零残留断言只扫 `src/main/java`）：
+
+| 位置 | 修正 |
+|---|---|
+| `BattleLayerContractTest:1256` | `getUnitLookup(unit)`，`verify(unit).getBattleSession()` 保持；方法清单 `getSession` → `getUnitLookup` |
+| `BattleWorldLifecycleServiceTest:76,98` | `getUnitLookup(npc)` / `getUnitLookup(target)` |
+
+⇒ A-3 的「全库零残留」口径订正为「生产侧零残留 + 测试侧 3 处由 A-4 收口」。
+
+### 源码锁同批演进
+
+| 文件 | 演进 |
+|---|---|
+| `BattleFacadeBehaviorParityTest` | `VIEW_PARENTS` 13→2（`BattleUnitContext`/`BattleGuideAccess`）；Javadoc 13/17→2/18；BFS 接口总数 17→18（新接口进入遍历）；`DECLARED_METHOD_COUNTS` 加 `BattleUnitContext: 0`；**213 方法总数与 14 直接接口集合不变** |
+| `BattleContextViewContractTest` | 断言基于方法签名而非直接父接口集合 ⇒ **零改动** |
+| `ConsumerSiteNarrowingTest` | 用例 4 的 `getSession` 存在断言改「已删除」、裸 `return unit.getBattleSession()` 计数 1→0；用例 7 的 `GameUnit` 字段断言改 `BattleUnitContext` + 零聚合契约 |
+| `SkillEffectChainNarrowingTest` | 零改动（`mock(BattleContextView.class)` 仍合法） |
+| `RuntimeObjectContextNarrowingTest`（新增，tasks 4.3） | 6 用例：6 个运行时对象零 `BattleContextView` 声明、`BattleUnitContext` 14 父接口 / 0 方法、`BattleContextView` 2 父接口、根对象 14 直接接口对称断言、`getSession` 已删除 |
+
+### 行为等价实证
+
+- `BattleContextView` 的 213 方法签名与 `BattleSession` 的 14 个直接 implements
+  集合逐字不变；父接口重组只改静态结构，`BattleFacadeBehaviorParityTest`
+  的 `assertEquals(213, checked)` 仍通过。
+- `GameUnit.getBattleSession()` 由 Lombok 生成、返回 `BattleUnitContext`，
+  `BattleSession` IS-A 它 ⇒ 157 处 9 参 `new Hero(...)`、20 处 10 参 `new NPC(...)`、
+  18 个测试文件的 `when(unit.getBattleSession()).thenReturn(...)` 全部零改动。
+- 11 个 typed getter / 3 个 fallback 仍返回同一运行时对象，零语义变化。
+- `BattleResidualCapabilityFacade` 字段仍为 `BattleContextView`（D24 / D26 硬约束），
+  `BattleAssembler:191` 仍是唯一注入入口，工厂 `createHero` / `createNpc` 非对称不变。
+
+### 硬约束复核（D34 硬约束表）
+
+| # | 结果 |
+|---|---|
+| 1 17 接口 / 213 方法、`BattleSession` 直接接口集合 | ✅ 逐字不变 |
+| 2 门面字段静态类型 | ✅ 未动 |
+| 3 `GameUnit` 是 `InBattlePojo`，无手写方法 | ✅ 仅换字段类型，Lombok 生成 getter |
+| 4 3 个 `getXxxAccess` fallback 逐字保持 | ✅ 仅字段返回类型变化 |
+| 5 `createHero` / `createNpc` 非对称 | ✅ 未动 |
+| 6 `BattleAssembler:191` | ✅ 未动 |
+| 7 一文件一主体 / 无 lambda·switch / CRLF | ✅ 新接口与验收测试均纯 CRLF |
+| 8 六处源码锁 + 新增 4.3 验收 | ✅ 4 处演进、2 处零改动、定向全绿 |
+
+### 真红与验证
+
+- `mvn -pl scene-server -am test-compile -DskipTests` 与 `clean compile` 均
+  BUILD SUCCESS（编译期 0 环，含测试代码编译）。
+- 定向回归 12 类 **112 用例**：`Tests run: 112, Failures: 0, Errors: 0`。
+- 真红：临时在 `GameUnit.java` 注入 `// RED PROBE: BattleContextView` 注释，
+  `-Dtest=RuntimeObjectContextNarrowingTest` 报
+  `Tests run: 6, Failures: 1` / `BUILD FAILURE`，`RED OK`；`finally` 恢复，
+  `RESTORED=True` 且恢复后零 `BattleContextView`。
+- 全量 `mvn test` 8 模块、`python scripts/ci/check_all.py` 12 步、
+  `openspec validate --changes` 均通过（见提交记录）。
+
+### 状态
+
+tasks `4.1c.4` 与 `4.3` 勾选；A-5（4.2 / 4.4 口径重定与源码锁最终演进）待办。
+6 个运行时对象（含 4.1a' 的 `SkillEffect`）现全部零 `BattleContextView` 声明，
+`GameUnitUtils.getSession()` 已删除，typed getter 层成为唯一入口。
+**阶段 C SHALL NOT 宣告完成。**

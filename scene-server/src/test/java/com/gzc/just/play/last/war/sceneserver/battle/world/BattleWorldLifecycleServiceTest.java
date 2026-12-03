@@ -73,7 +73,7 @@ class BattleWorldLifecycleServiceTest {
 
         session.registerUnit(npc);
 
-        assertEquals(session, GameUnitUtils.getSession(npc));
+        assertEquals(session, GameUnitUtils.getUnitLookup(npc));
         assertNotNull(session.getUnit(npc.getObjectId()));
         assertNotNull(npc.getAiController());
 
@@ -95,7 +95,7 @@ class BattleWorldLifecycleServiceTest {
         session.setLockedTarget(playerGuid, target.getObjectId());
 
         assertEquals(target.getObjectId(), session.getLockedTarget(playerGuid));
-        assertEquals(session, GameUnitUtils.getSession(target));
+        assertEquals(session, GameUnitUtils.getUnitLookup(target));
 
         session.unregisterUnit(target.getObjectId(), "test-remove");
 

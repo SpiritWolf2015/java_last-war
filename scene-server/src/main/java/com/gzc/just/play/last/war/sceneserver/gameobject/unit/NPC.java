@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -72,7 +72,7 @@ public abstract class NPC extends GameUnit implements InBattlePojo {
 
     public NPC(long objectId, int npcTypeId, String npcName, GameObjectCamp camp,
         int maxHealth, int maxMana, double attack, double defense, double speed,
-        BattleContextView battleSession) {
+        BattleUnitContext battleSession) {
         super(objectId, GameObjectType.NPC, camp, maxHealth, maxMana, attack, defense, speed,
             battleSession);
 

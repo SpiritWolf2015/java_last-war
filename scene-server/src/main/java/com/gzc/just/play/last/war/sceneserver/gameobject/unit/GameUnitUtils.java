@@ -12,7 +12,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorSe
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
@@ -618,11 +617,6 @@ public final class GameUnitUtils {
     public static BattleCombatAccess getCombatAccess(GameUnit unit) {
         BattleCombatAccess session = unit.getBattleSession();
         return session != null ? session : new BattleUnitCombatService();
-    }
-
-    /** 读取getSession，按迁出前语义委托 POJO 方法。 */
-    public static BattleContextView getSession(GameUnit unit) {
-        return unit.getBattleSession();
     }
 
     // ====== 按能力域取用战斗上下文（阶段 C 4.1c' A-2 typed getter 层） ======

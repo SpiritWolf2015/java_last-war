@@ -50,7 +50,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 阶段 B 3.4 验收：对应 spec scenario「拆分前后行为等价」（facadeBehaviorParity）。
  *
  * <p>前 5 批 ParityTest 逐批验证「承载者 → 委托目标」与「根对象 → 承载者」；本类做跨批次的
- * 总体不变量验收：① 对外契约签名集合逐字未变（14 个直接接口 + 13 个聚合父接口 + 17 个
+ * 总体不变量验收：① 对外契约签名集合逐字未变（14 个直接接口 + 2 个聚合父接口 + 18 个
  * 接口的方法声明数 + 每个接口方法在 {@code BattleSession} 有同签名 public 实现）；
  * ② 167 处委托全部是纯转发语句，线程门禁与委托互斥；③ 端到端经根对象 facade 的返回值、
  * 参数、异常路径、广播调用顺序逐字保持；④ 5 个承载者装配完整且战斗作用域隔离。
@@ -68,14 +68,11 @@ class BattleFacadeBehaviorParityTest {
         "BattleEffectChainAccess", "BattleIdentityAccess", "BattleMessageGateway", "BattleGuideAccess",
         "BattleLifecycleAccess", "BattleRobotSkillMemoryAccess");
 
-    /** {@code BattleContextView} 聚合的 13 个父接口。 */
+    /** {@code BattleContextView} 重组后的 2 个父接口（阶段 C A-4 方案 Z，方法集合不变）。 */
     private static final Set<String> VIEW_PARENTS = Set.of(
-        "BattleConfigLookup", "BattleNotifyGateway", "BattleUnitSpaceLookup", "BattlePlayerIntentLookup",
-        "BattleEffectChainAccess", "BattleIdentityAccess", "BattleMessageGateway", "BattleGuideAccess",
-        "BattleLifecycleAccess", "BattleCombatAccess", "BattleMovementAccess",
-        "BattleUnitBehaviorAccess", "BattleRobotSkillMemoryAccess");
+        "BattleUnitContext", "BattleGuideAccess");
 
-    /** 17 个接口各自声明的方法数：锁定「方法集合逐字未变」，防止擅自增删或改签名。 */
+    /** 18 个接口各自声明的方法数：锁定「方法集合逐字未变」，防止擅自增删或改签名。 */
     private static final Map<String, Integer> DECLARED_METHOD_COUNTS = Map.ofEntries(
         Map.entry("BattleCombatAccess", 43),
         Map.entry("BattleConfigLookup", 10),
@@ -92,6 +89,7 @@ class BattleFacadeBehaviorParityTest {
         Map.entry("BattlePlayerLookup", 4),
         Map.entry("BattleRobotSkillMemoryAccess", 1),
         Map.entry("BattleUnitBehaviorAccess", 39),
+        Map.entry("BattleUnitContext", 0),
         Map.entry("BattleUnitLookup", 4),
         Map.entry("BattleUnitSpaceLookup", 12));
 
@@ -114,7 +112,7 @@ class BattleFacadeBehaviorParityTest {
         Pattern.compile("^(?:return )?\\w+Gateway\\.\\w+\\(.*\\);$");
 
     @Test
-    @DisplayName("facadeBehaviorParity：14 个直接接口与 13 个聚合父接口集合逐字未变")
+    @DisplayName("facadeBehaviorParity：14 个直接接口与 2 个聚合父接口集合逐字未变")
     void facadeBehaviorParity_contractInterfaceSetUnchanged() {
         Set<String> actual = new HashSet<>();
         for (Class<?> iface : BattleSession.class.getInterfaces()) {
@@ -127,7 +125,7 @@ class BattleFacadeBehaviorParityTest {
         for (Class<?> iface : BattleContextView.class.getInterfaces()) {
             parents.add(iface.getSimpleName());
         }
-        assertEquals(VIEW_PARENTS, parents, "BattleContextView 聚合的 13 个窄接口 SHALL 逐字保持");
+        assertEquals(VIEW_PARENTS, parents, "BattleContextView 重组后的 2 个父接口 SHALL 逐字保持");
         assertTrue(BattleContextView.class.isAssignableFrom(BattleSession.class),
             "BattleSession SHALL 仍是聚合契约的实现者");
     }
@@ -160,8 +158,8 @@ class BattleFacadeBehaviorParityTest {
                 checked++;
             }
         }
-        assertEquals(17, all.size(), "14 个直接接口 + 3 个经聚合契约引入的接口 SHALL 全部覆盖");
-        assertEquals(213, checked, "17 个接口声明的方法总数 SHALL 逐字未变");
+        assertEquals(18, all.size(), "14 个直接接口 + 4 个经聚合契约引入的接口 SHALL 全部覆盖");
+        assertEquals(213, checked, "18 个接口声明的方法总数 SHALL 逐字未变");
     }
 
     @Test

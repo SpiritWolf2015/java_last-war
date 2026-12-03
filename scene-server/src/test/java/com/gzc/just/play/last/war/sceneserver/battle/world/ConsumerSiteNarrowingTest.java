@@ -130,10 +130,10 @@ class ConsumerSiteNarrowingTest {
         }
         assertEquals(11, count(source, "return unit == null ? null : unit.getBattleSession();"),
             "A-3 判空订正：11 个 typed getter SHALL 保留 sessionOf 的 unit == null 语义");
-        assertEquals(1, count(source, "return unit.getBattleSession();"),
-            "getSession SHALL 保持原样（D4），不随 typed getter 补判空");
-        assertTrue(source.contains("public static BattleContextView getSession(GameUnit unit)"),
-            "getSession 对外返回类型 SHALL 由 A-4 收敛，A-3 保持（D4）");
+        assertEquals(0, count(source, "return unit.getBattleSession();"),
+            "A-4 SHALL 删除 getSession，不再有裸返回聚合契约的入口");
+        assertFalse(source.contains("getSession(GameUnit unit)"),
+            "A-4 SHALL 删除 getSession，typed getter 层成为唯一入口");
     }
 
     @Test
@@ -166,10 +166,12 @@ class ConsumerSiteNarrowingTest {
     @Test
     @DisplayName("runtimeObjectNarrowed：本批只动消费端与 getter 层，上游单位链与装配入口未改")
     void runtimeObjectNarrowed_upstreamChainRemainsUnchanged() throws IOException {
-        assertTrue(read(GAME_UNIT).contains("private final BattleContextView battleSession;"),
-            "GameUnit 根字段 SHALL 由 A-4 拆分，本批不动");
+        assertTrue(read(GAME_UNIT).contains("private final BattleUnitContext battleSession;"),
+            "A-4 方案 Z：GameUnit 根字段静态类型 SHALL 收窄为单位能力上下文");
+        assertFalse(read(GAME_UNIT).contains("BattleContextView"),
+            "GameUnit SHALL 零聚合契约声明");
         assertTrue(read(ASSEMBLER).contains("unitFactory = new BattleUnitFactory(session);"),
-            "BattleAssembler:191 唯一聚合注入入口 SHALL 由 A-4 处理，本批不动");
+            "BattleAssembler:191 SHALL 保持不变（BattleSession IS-A BattleUnitContext）");
     }
 
     @Test

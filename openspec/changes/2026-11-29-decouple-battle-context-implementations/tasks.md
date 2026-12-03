@@ -353,10 +353,24 @@
             `sessionOf` 对 `unit == null` 返回 null，typed getter 会 NPE，
             推荐给 11 个 getter 补判空；43 处非赋值型需逐处判定，SHALL NOT 整库 sed。
             产出 A-3a / A-3b / A-3c 分批建议，范围待用户确认。本轮仅文档、不改 Java。
-      - [ ] 4.1c.4 **A-4**：`GameUnit` 字段拆为 N 个窄接口（由 `BattleAssembler:191`
-            分别注入）、`Hero`/`NPC`/`BattleNpc`/`BattleUnitFactory` 双构造器链、约 180
-            处测试构造点适配、删 `getBattleSession()`、保持 `createHero`/`createNpc`
-            注入非对称。
+      - [x] 4.1c.4 **A-4 已完成（方案 Z，见 design D35）**：用户经 AskUserQuestion
+            确认「按能力域收窄类型」而非彻底拆 14 字段。新建
+            `BattleUnitContext`（14 窄接口 / 0 方法），`BattleContextView` 父接口
+            13→2（`BattleUnitContext` + `BattleGuideAccess`，213 方法逐字不变）；
+            5 个运行时对象的字段/参数/import/Javadoc 共 14 处 `BattleContextView`
+            → `BattleUnitContext`；`GameUnitUtils` 删 `getSession()` 与 import，
+            11 个 typed getter 与 3 个 fallback 零改动；`BattleAssembler:191` /
+            测试构造点 / 测试 mock 注入**零改动**（`BattleSession` 与
+            `mock(BattleContextView.class)` 均 IS-A `BattleUnitContext`）。
+            **实证订正**：A-3 零残留断言只扫生产侧，测试侧还有 3 处
+            `GameUnitUtils.getSession(...)` 由本批改 `getUnitLookup` 收口。
+            演进 `BattleFacadeBehaviorParityTest`（VIEW_PARENTS 13→2、
+            接口总数 17→18、DECLARED_METHOD_COUNTS 加 `BattleUnitContext:0`）、
+            `BattleLayerContractTest`（方法清单 getSession→getUnitLookup）、
+            `ConsumerSiteNarrowingTest`（getSession 已删除、GameUnit 字段断言）；
+            `BattleContextViewContractTest` / `SkillEffectChainNarrowingTest` 零改动。
+            编译期 0 环（含 test-compile）、定向 12 类 112 用例、真红、
+            全量 `mvn test`、`check_all.py` 12 步、openspec validate 均通过。
       - [x] 4.1c.4.0 **开工前全库实测（本轮完成，见 design D34）**：实测
             `getBattleSession()` 是 Lombok 生成，删除会牵动生产 16 处 +
             测试 18 个文件（多为 `when(unit.getBattleSession()).thenReturn(...)`）；
@@ -375,12 +389,16 @@
       D19 风险 2：会撞 `BattleFacadeBehaviorParityTest` / `BattleContextViewContractTest` 源码锁，
       实施时 SHALL 同步演进；当前聚合契约已是纯继承组合接口（自身 0 方法 / 零运行态字段），
       「方法体仅单行委托」只能以 `default` 方法实现
-- [ ] 4.3 **验收（对应 spec scenario「运行时对象按能力收窄」）**：新增
-      `scene-server/src/test/.../battle/world/RuntimeObjectContextNarrowingTest.java`，
-      测试方法名或注释 SHALL 带 `runtimeObjectNarrowed` 场景引用；按 D27 订正后的
-      **6 个运行时对象**（`GameUnit` / `Hero` / `NPC` / `BattleNpc` / `BattleUnitFactory` /
-      `SkillEffect`）断言 SHALL NOT 声明 `BattleContextView` 类型字段 / 参数；
-      `SightContextNarrowingTest` 已部分交付该场景，本测试补齐其余对象
+- [x] 4.3 **验收已完成（见 design D35）**：新增
+      `scene-server/src/test/.../battle/world/RuntimeObjectContextNarrowingTest.java`
+      （6 用例，方法名带 `runtimeObjectNarrowed`）：① 6 个运行时对象
+      （`GameUnit` / `Hero` / `NPC` / `BattleNpc` / `BattleUnitFactory` / `SkillEffect`）
+      零 `BattleContextView` 声明；② `BattleUnitContext` 14 父接口 / 0 方法；
+      ③ `BattleContextView` 2 父接口；④ 向上转型合法性；⑤ 根对象 14 直接
+      接口集合对称断言；⑥ `getSession` 已删除、11 个 typed getter 与 3 个
+      fallback 完好。真红以注释注入验证 SHALL FAIL，恢复无残留。
+      `SightContextNarrowingTest` / `SkillEffectChainNarrowingTest` 为部分交付，
+      本测试补齐 6 对象完整验收。
 - [ ] 4.4 **验收（对应 spec scenario「聚合契约退化为纯委托门面」）**：新增
       `scene-server/src/test/.../battle/world/ContextViewDelegationOnlyTest.java`，
       测试方法名或注释 SHALL 带 `contextViewDelegationOnly` 场景引用；断言聚合门面零运行态字段、
