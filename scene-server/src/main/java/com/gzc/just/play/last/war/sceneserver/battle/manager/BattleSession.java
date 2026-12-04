@@ -46,11 +46,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSyste
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAiQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAssistService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleReconnectSnapshotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightRegistrationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
@@ -256,6 +258,8 @@ public class BattleSession implements BattleContextView {
     private BattleNotifyService notifyService;
     private BattleReconnectSnapshotService reconnectSnapshotService;
     private BattleHeroAiQueryService heroAiQueryService;
+    private BattleSightRegistrationService sightRegistrationService;
+    private BattleHeroAssistService heroAssistService;
 
     /** 战斗单位逻辑服务（无状态，本场一份）：由装配器注入，承载者持有同一实例。 */
     private BattleUnitCombatService combatService;
@@ -361,6 +365,8 @@ public class BattleSession implements BattleContextView {
         this.notifyService = assembler.notifyService;
         this.reconnectSnapshotService = assembler.reconnectSnapshotService;
         this.heroAiQueryService = assembler.heroAiQueryService;
+        this.sightRegistrationService = assembler.sightRegistrationService;
+        this.heroAssistService = assembler.heroAssistService;
         this.hurtRuleService = assembler.hurtRuleService;
         this.unitEventBridgeService = assembler.unitEventBridgeService;
         this.guideEventService = assembler.guideEventService;
@@ -587,72 +593,11 @@ public class BattleSession implements BattleContextView {
         // 对齐 C++：当会话生命周期进入 IN_PROGRESS 时，更新战斗业务状态
         if (enteringInProgress && lifecycleCoordinator.getBattleState() == SessionLifecycleState.IN_PROGRESS) {
             this.battleState = BattleState.IN_PROGRESS;
-        reconnectSnapshotService.initializeRushTiming(System.currentTimeMillis());
+            reconnectSnapshotService.initializeRushTiming(System.currentTimeMillis());
 
             // 对齐 C++ CSSBattle::SetBattleState：循环所有玩家，调用 addUserToSight
-            addAllPlayersToSight();
+            sightRegistrationService.addAllPlayersToSight();
         }
-    }
-
-    /**
-     * 对齐 C++ CSSBattle::SetBattleState 中的调用逻辑：
-     * 循环所有玩家，调用 addUserToSight(playerGuid, camp, false)。
-     */
-    public void addAllPlayersToSight() {
-        var playerToHeroObjGuidMap = playerRuntimeService.getPlayerRegistry().getPlayerToHeroObjGuidMap();
-        for (Long playerGuid : playerToHeroObjGuidMap.keySet()) {
-            if (playerGuid == null || playerGuid <= 0) {
-                continue;
-            }
-
-            // 获取玩家阵营
-            Long heroObjGuid = playerToHeroObjGuidMap.get(playerGuid);
-            if (heroObjGuid == null || heroObjGuid <= 0) {
-                continue;
-            }
-
-            GameUnit unit = unitRegistry.getUnit(heroObjGuid);
-            if (unit == null) {
-                continue;
-            }
-
-            GameObjectCamp camp = unit.getCamp();
-            if (camp == null) {
-                continue;
-            }
-
-            // 调用 addUserToSight（非 OB 观众，ifOBSight=false）
-            sightSystem.addUserToSight(playerGuid, camp, false);
-        }
-    }
-
-    /**
-     * 对齐 C++ CSSBattle::UserReconnectToBattleSS：
-     * 玩家重连时，调用 addUserToSight(piUser, pHero->GetCampID())。
-     */
-    public void addUserToSightForReconnect(long playerGuid) {
-        if (playerGuid <= 0) {
-            return;
-        }
-
-        // 获取玩家阵营
-        Long heroObjGuid = getPlayerHeroObjGuid(playerGuid);
-        if (heroObjGuid == null || heroObjGuid <= 0) {
-            return;
-        }
-
-        GameUnit unit = getUnit(heroObjGuid);
-        if (unit == null) {
-            return;
-        }
-
-        GameObjectCamp camp = unit.getCamp();
-        if (camp == null) {
-            return;
-        }
-
-        // 调用 addUserToSight（非 OB 观众，ifOBSight=false）
-        sightSystem.addUserToSight(playerGuid, camp, false);
     }
 
     /**
@@ -1077,6 +1022,7 @@ public class BattleSession implements BattleContextView {
         this.playerBattleStatsProvider = playerBattleStatsProvider != null ? playerBattleStatsProvider
             : new NullPlayerBattleStatsProvider();
         unitEventBridgeService.setPlayerBattleStatsProvider(this.playerBattleStatsProvider);
+        heroAssistService.setPlayerBattleStatsProvider(this.playerBattleStatsProvider);
         reconnectSnapshotService.setPlayerBattleStatsProvider(this.playerBattleStatsProvider);
     }
 
@@ -1141,7 +1087,7 @@ public class BattleSession implements BattleContextView {
         }
 
         // 对齐 C++ CSSBattle::UserReconnectToBattleSS：调用 AddISSUserToSight(piUser, pHero->GetCampID())
-        addUserToSightForReconnect(playerGuid);
+        sightRegistrationService.addUserToSightForReconnect(playerGuid);
 
         reconnectSnapshotService.sendReconnectBattleTimingSnapshots(playerGuid);
 
@@ -1466,44 +1412,7 @@ public class BattleSession implements BattleContextView {
      * 对齐 C++ `CSSHero::CalculateAssit`：累计助攻并单播 `HeroAssist(131)`。
      */
     public void addHeroAssist(long heroObjGuid) {
-        if (heroObjGuid <= 0) {
-            return;
-        }
-
-        Long playerGuid = resolvePlayerGuidByHeroObjGuid(heroObjGuid);
-        GameUnit unit = getUnit(heroObjGuid);
-        Hero hero = unit instanceof Hero h ? h : null;
-        BattleUserInfo playerStats = playerGuid != null && playerGuid > 0 && playerBattleStatsProvider != null
-            ? playerBattleStatsProvider.apply(playerGuid)
-            : null;
-
-        int assistCount;
-        if (playerStats != null) {
-            unitEventBridgeService.recordAssist(playerStats);
-            assistCount = Math.max(0, playerStats.getAssists());
-            if (hero != null) {
-                hero.setAssistCount(assistCount);
-            }
-        } else if (hero != null) {
-            GameUnitUtils.getBehaviorAccess(hero).addAssist(hero);
-            assistCount = Math.max(0, hero.getAssistCount());
-        } else {
-            return;
-        }
-
-        if (playerGuid == null || playerGuid <= 0 || battleUnicastOutbound == null) {
-            return;
-        }
-
-        GSToGC.HeroAssist msg = GSToGC.HeroAssist.newBuilder()
-            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroAssist)
-            .setGuid(heroObjGuid)
-            .setAssist(assistCount)
-            .build();
-        battleUnicastOutbound.sendToUser(
-            playerGuid,
-            GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroAssist_VALUE,
-            msg.toByteArray());
+        heroAssistService.addHeroAssist(heroObjGuid);
     }
 
     /**
@@ -2608,7 +2517,14 @@ public class BattleSession implements BattleContextView {
         return heroAiQueryService;
     }
 
-    @Override
+    /** 暴露视野注册服务（视野注册业务方法已迁出）。 */
+    public BattleSightRegistrationService sightRegistrationService() {
+        return sightRegistrationService;
+    }
+    /** 暴露英雄助攻服务（addHeroAssist 实现体已迁出）。 */
+    public BattleHeroAssistService heroAssistService() {
+        return heroAssistService;
+    }
     public UnitConfigManager getUnitConfig() {
         return configLookup.getUnitConfig();
     }

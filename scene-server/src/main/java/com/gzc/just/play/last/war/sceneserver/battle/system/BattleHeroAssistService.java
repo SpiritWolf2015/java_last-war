@@ -1,0 +1,92 @@
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import java.util.function.LongFunction;
+
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbound;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+
+/**
+ * 英雄助攻能力承载者：从 {@code BattleSession} 迁出 {@code addHeroAssist} 业务实现体。
+ *
+ * <p>对齐 C++ 助攻统计与 {@code GSToGC.HeroAssist} 单播：计算助攻数、写战绩、
+ * 构造协议并下发给英雄主人。依赖均走窄接口，不反向依赖战斗根对象。
+ */
+public class BattleHeroAssistService implements InBattleService {
+
+    private final BattlePlayerLookup playerLookup;
+
+    private final BattleUnitLookup unitLookup;
+
+    private final BattleUnitEventBridgeService unitEventBridgeService;
+
+    private final BattleUnicastOutbound unicastOutbound;
+
+    private LongFunction<BattleUserInfo> playerBattleStatsProvider;
+
+    /**
+     * 构造承载者。
+     *
+     * @param playerLookup 玩家查询（按英雄 objGuid 反查 playerGuid）
+     * @param unitLookup 单位只读查询
+     * @param unitEventBridgeService 单位事件桥接（记录助攻）
+     * @param unicastOutbound 单播出口
+     */
+    public BattleHeroAssistService(BattlePlayerLookup playerLookup, BattleUnitLookup unitLookup,
+        BattleUnitEventBridgeService unitEventBridgeService, BattleUnicastOutbound unicastOutbound) {
+        this.playerLookup = playerLookup;
+        this.unitLookup = unitLookup;
+        this.unitEventBridgeService = unitEventBridgeService;
+        this.unicastOutbound = unicastOutbound;
+    }
+
+    /** 同步玩家战绩提供者（装配期由根对象 setter 委托）。 */
+    public void setPlayerBattleStatsProvider(LongFunction<BattleUserInfo> provider) {
+        this.playerBattleStatsProvider = provider;
+    }
+
+    /** 记录英雄助攻并单播 HeroAssist 协议。 */
+    public void addHeroAssist(long heroObjGuid) {
+        if (heroObjGuid <= 0) {
+            return;
+        }
+        Long playerGuid = playerLookup.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
+        GameUnit unit = unitLookup.getUnit(heroObjGuid);
+        Hero hero = unit instanceof Hero h ? h : null;
+        BattleUserInfo playerStats = playerGuid != null && playerGuid > 0 && playerBattleStatsProvider != null
+            ? playerBattleStatsProvider.apply(playerGuid) : null;
+
+        int assistCount;
+        if (playerStats != null) {
+            unitEventBridgeService.recordAssist(playerStats);
+            assistCount = Math.max(0, playerStats.getAssists());
+            if (hero != null) {
+                hero.setAssistCount(assistCount);
+            }
+        } else if (hero != null) {
+            GameUnitUtils.getBehaviorAccess(hero).addAssist(hero);
+            assistCount = Math.max(0, hero.getAssistCount());
+        } else {
+            return;
+        }
+
+        if (playerGuid == null || playerGuid <= 0 || unicastOutbound == null) {
+            return;
+        }
+        GSToGC.HeroAssist msg = GSToGC.HeroAssist.newBuilder()
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroAssist)
+            .setGuid(heroObjGuid)
+            .setAssist(assistCount)
+            .build();
+        unicastOutbound.sendToUser(
+            playerGuid,
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroAssist_VALUE,
+            msg.toByteArray());
+    }
+}

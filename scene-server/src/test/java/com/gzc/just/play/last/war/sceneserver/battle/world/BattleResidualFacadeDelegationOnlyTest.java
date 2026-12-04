@@ -126,8 +126,8 @@ class BattleResidualFacadeDelegationOnlyTest {
     @DisplayName("contextViewDelegationOnly：装配器接线形态锁定，防 session 回退")
     void contextViewDelegationOnly_assemblerWiringIsLocked() throws IOException {
         String assembler = read(ASSEMBLER);
-        assertEquals(38, count(assembler, "residualFacade"),
-            "36 处实参（B3 BattleReconnectSnapshotService 新增 1 处 outboundGateway）+ 字段声明 1 + 创建 1");
+        assertEquals(39, count(assembler, "residualFacade"),
+            "37 处实参（B3 快照 + 新 change BattleHeroAssistService 各新增 1 处 outboundGateway）+ 字段声明 1 + 创建 1");
         assertEquals(3, count(assembler, "BattleResidualCapabilityFacade"),
             "import 1 + 字段类型 1 + new 1");
         assertEquals(18, countWord(assembler, "session"),

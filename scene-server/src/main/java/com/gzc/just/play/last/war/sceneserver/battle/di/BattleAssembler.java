@@ -23,11 +23,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSyste
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAiQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAssistService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleReconnectSnapshotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightRegistrationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
@@ -130,6 +132,8 @@ public class BattleAssembler {
     public BattleNotifyService notifyService;
     public BattleReconnectSnapshotService reconnectSnapshotService;
     public BattleHeroAiQueryService heroAiQueryService;
+    public BattleSightRegistrationService sightRegistrationService;
+    public BattleHeroAssistService heroAssistService;
     public BattleHurtRuleService hurtRuleService;
     public BattleUnitEventBridgeService unitEventBridgeService;
     public BattleGuideEventService guideEventService;
@@ -230,9 +234,13 @@ public class BattleAssembler {
             residualFacade, playerRuntimeService, lookupGateway, session.getPlayerBattleStatsProvider());
         heroAiQueryService = new BattleHeroAiQueryService(
             playerRuntimeService, lookupGateway);
+        sightRegistrationService = new BattleSightRegistrationService(
+            playerRuntimeService, lookupGateway, sightSystem);
         hurtRuleService = new BattleHurtRuleService(lookupGateway);
         unitEventBridgeService = new BattleUnitEventBridgeService(residualFacade, residualFacade, residualFacade,
             residualFacade, residualFacade, lookupGateway, notifyService, spawnSystem);
+        heroAssistService = new BattleHeroAssistService(lookupGateway, lookupGateway,
+            unitEventBridgeService, residualFacade.getBattleUnicastOutboundInternal());
         guideEventService = new BattleGuideEventService(residualFacade, lookupGateway, residualFacade, session);
         effectChainService = new BattleEffectChainService(session, residualFacade, residualFacade);
         mapNpcManager = new BattleMapNpcManager(lookupGateway, residualFacade, residualFacade, session,
