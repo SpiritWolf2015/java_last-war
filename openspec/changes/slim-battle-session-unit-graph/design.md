@@ -26,6 +26,49 @@
 `notifyGateway` / `partialGateway`。A 用「万能转发类 + 回根对象委托」打破构造环；B 要删掉这个
 万能类，必须保留「早构造 + 运行期延迟解引用」的性质，但把职责按能力域拆开。
 
+## 实施前实证订正（2026-12-04 · B1 动手前）
+
+> 立项时的 D1/D2 为规划口径；B1 动手前对现行代码逐项实测后按本节订正落地路径，
+> 目标与用户裁定不变（真正瘦身 / 彻底拆分 / 接受行为等价性风险）。本节为实施事实留档。
+
+### 实测与偏差
+
+| 项 | 立项口径 | 实测 | 影响 |
+|---|---|---|---|
+| 能力域承载者 | 复用 3 + 新建 7 | **复用 8 个现成 `*Impl`**：`BattleUnitCapabilityGatewayImpl`(3 接口/94 方法)、`BattleLookupGatewayImpl`(4 接口)、`BattleConfigLookupImpl`、`BattleIdentityAccessImpl`、`BattleRobotSkillMemoryAccessImpl`、`BattleMessageGatewayImpl`、`BattleNotifyGatewayImpl`、`BattlePartialCapabilityGatewayImpl`(18 纯委托、不 implements 任何窄接口) | D1 表格按实测重列，新建数收敛 |
+| `BattleOutboundGateway` | 并入 `BattleNotifyGatewayHandle` | 20 方法**无任何 `*Impl` 实现**（`BattleNotifyGatewayImpl` 只 implements `BattleNotifyGateway`），由 `BattleSession` 契约方法委托到 notifyService / sightSystem / outbound | 须单列一个早构造 Handle implements 该 20 方法 |
+| `BattleSession` 装配 getter | 新增约 25 个 | 已有 `attachServices(BattleAssembler)` 注入 60+ 字段与 `getThreadContext` / `getPlayerRuntimeService` / `getFinishRules` 等 getter | B1 只补缺口 getter，不新建 25 个 |
+| 运行期委托链 | 承载者经 getter 取 service | 现状是**两层**：`service → unitCapabilitySource(早构造万能转发) → session 契约方法 → *Impl/service` | B1 换源即把 service 实参按窄接口换成具名承载者/Handle，B3 再删 session 契约壳 |
+| 5 个 GAP 接口 | 新建 5 承载者逐字生成方法 | 51 方法里 **18 个已在 `BattlePartialCapabilityGatewayImpl`**，余 33 个在 `BattleSession` 且含 11 门禁 / 12 覆写 / 9 传 `this`·写字段·私有依赖（该类注释「阶段 B 3.3e / D15」既有实证） | 用户放宽约束后须**逐个改写**（去门禁、`addEffectsFromCfg` 反射覆写检测改 guide 标志、传 `this` 改 bundle、写字段改 service），SHALL NOT 逐字生成 |
+| `BattleUnitContext` 生产引用 | 单位对象图 14 处 | 实测 **6 处**，全在 `GameUnit`/`Hero`/`NPC`/`BattleNpc`/`BattleUnitFactory` 构造链；无任何 service 以它为构造参数 | B2 改对象图即可，service 参数无需改类型 |
+| `GameUnitUtils` | 12 个 typed getter | 实测 **15 个**，全部 `unit.getBattleSession()` 转型；1410 调用点调用的是 getter 本身 | 改 getter 实现从 bundle 取字段，**1410 调用点签名零改动** |
+| `BattleSession` public 方法 | 289（正则口径） | 291；委托目标分布：`unitCapabilityGateway` 94、`notifyGateway` 34、`lookupGateway` 18、`partialGateway` 18、`configLookup` 10、`this` 自调用 9、复杂体/门禁/覆写/装配 82+ | 179 纯委托壳 + 82 复杂体 + 9 自调用的删法与迁移量按此分布执行 |
+
+### 换源映射（B1 · 按 service 构造参数窄接口 → 承载者）
+
+| 窄接口参数 | 承载者 | 构造时机 |
+|---|---|---|
+| `BattleCombatAccess` / `BattleMovementAccess` / `BattleUnitBehaviorAccess` | `BattleUnitCapabilityGatewayImpl` | 早构造（现状 :180） |
+| `BattleUnitLookup` / `BattlePlayerLookup` / `BattleIdentityAccess` / `BattleRobotSkillMemoryAccess` | `BattleLookupGatewayImpl`（或对应独立 `*AccessImpl`） | 早构造（:175） |
+| `BattleConfigLookup` | `BattleConfigLookupImpl` | 早构造（:182） |
+| `BattleNotifyGateway` | `BattleNotifyGatewayHandle`（新建，延迟解引用 `BattleNotifyGatewayImpl`） | 早构造 |
+| `BattleOutboundGateway` | `BattleOutboundGatewayHandle`（新建，延迟解引用 notifyService / sightSystem / outbound getter） | 早构造 |
+| `BattleMessageGateway` | `BattleMessageGatewayHandle`（新建） | 早构造 |
+| `BattleEffectChainAccess` / `BattleUnitSpaceLookup` / `BattleGuideAccess` / `BattleLifecycleAccess` / `BattlePlayerIntentLookup` | 新建 5 个 GAP 承载者（委托到 `BattlePartialCapabilityGatewayImpl` + session 装配 getter） | 早构造 |
+
+service 构造参数窄接口实测命中：`BattleNotifyGateway`(8 处 service)、`BattleOutboundGateway`(4)、
+`BattleEffectChainAccess`(9)、`BattleUnitSpaceLookup`(8)、`BattleIdentityAccess`(10)、
+`BattleConfigLookup`(8)、`BattleUnitLookup`/`BattlePlayerLookup`(6)、`BattleGuideAccess`(3)、
+`BattleLifecycleAccess`(2)、`BattlePlayerIntentLookup`(2)、`BattleMessageGateway`(1)。
+
+### 订正结论
+
+- D1 的「复用 3 + 新建 7」改为「复用 8 + 新建 5 GAP 承载者 + 3 个 Handle + 1 个 Bundle」；
+  `BattleNotifyGatewayHandle` 不再承接 `BattleOutboundGateway`，后者单独一个 Handle。
+- D2 的「新增 25 个装配 getter」改为「补齐缺口 getter」。
+- D7 源码锁真红纪律、B1~B4 分批顺序、Goals / Non-Goals 与用户裁定均不变，
+  仅把实现清单对齐现行代码。
+
 ## Goals / Non-Goals
 
 **Goals**
