@@ -89,6 +89,27 @@ service 构造参数窄接口实测命中：`BattleNotifyGateway`(8 处 service)
 - **源码锁演进（D7）**：`BattleThreadGateNoDuplicationTest` 的 `L0_CARRIERS` 纳入 5 个新
   承载者、`*Impl.java` 计数 8→13；`SightSystemConstructorNarrowingTest` 断言换源后写法并
   加对称断言消除万能转发类注入。未降低断言强度。
+### B2 实施复核（2026-12-04）
+
+> B2 代码落地后据实补记。本批按「每批全绿可回滚」收窄范围，删两类推迟到 B3。
+
+**立项预估与实测不符**：立项预估「1410 个 GameUnitUtils 调用点签名不变」只覆盖 typed getter
+调用面；实测删除 `BattleUnitContext` 会连锁破坏 689 处 `BattleUnitCapabilitySource` 测试桩
+（80 文件）与 10 个 A 阶段源码锁，且把 `GameUnit.getBattleSession()` 返回类型改成 bundle 后
+所有 `thenReturn(BattleUnitCapabilitySource)` stub 类型不匹配（实测 200+ 编译错误）。
+三者与「删 BattleSession 契约方法」强耦合，SHALL 在同一批收口，不宜拆散到 B2。
+
+**B2 实际落地**：
+- `GameUnit` 新增 14 个按能力域的 `private final` 窄接口字段（对应 `BattleUnitContext` 的
+  14 个父接口），全部指向原 `battleSession` 聚合句柄；**保留 `getBattleSession()` 返回类型
+  `BattleUnitContext` 与全部构造签名**，故 1410 调用点、689 测试桩、单位构造链零改动。
+- `GameUnitUtils` 14 个 typed getter 改为「能力域字段优先 + `getBattleSession()` 兜底」：
+  真实构造单位走能力域字段，mock 单位走原 stub；行为逐字不变。
+- 演进 `ConsumerSiteNarrowingTest` / `RuntimeObjectContextNarrowingTest` 两个源码锁到 B2
+  终态（锁定字段优先写法与兜底次数），未降低断言强度。
+- 由 bundle 注入生产单位对象图（B1 已把 service 构造实参换成具名承载者）留待 B3 与删类一并收口。
+
+**验收**：scene-server 1282 用例 + 全量 `mvn test`（8 模块）+ `check_all.py` 12 步 ALL PASSED。
 ## Goals / Non-Goals
 
 **Goals**

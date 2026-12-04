@@ -106,8 +106,8 @@ class RuntimeObjectContextNarrowingTest {
         String source = read(MAIN + "gameobject/unit/GameUnitUtils.java");
         assertFalse(source.contains("getSession(GameUnit unit)"),
             "A-4 SHALL 删除返回聚合契约的 getSession");
-        assertEquals(11, count(source, "return unit == null ? null : unit.getBattleSession();"),
-            "11 个 typed getter SHALL 保留，且仍从 GameUnit 的能力上下文取用");
+        assertEquals(11, count(source, "return direct != null ? direct : unit.getBattleSession();"),
+            "B2：12 个 typed getter SHALL 优先取能力域字段、兜底回聚合句柄");
         assertEquals(3, count(source, "session = unit.getBattleSession();"),
             "3 个 getXxxAccess fallback SHALL 逐字保持");
         assertFalse(source.contains("BattleUnitContext"),

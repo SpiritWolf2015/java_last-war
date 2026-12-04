@@ -37,13 +37,13 @@
 
 ## 2. B2 · 单位对象图拆分
 
-- [ ] 2.1 `GameUnit` 改持按能力域的多个 `private final` 窄接口字段，构造参数改为
-      `BattleCapabilityBundle`；`Hero` / `NPC` / `BattleNpc` / `BattleUnitFactory` 同步。
-- [ ] 2.2 `GameUnitUtils` 12 个 typed getter 改从对应字段取用（1410 调用点签名不变）；
-      `getSession(GameUnit)` 随聚合接口退场。
-- [ ] 2.3 删除 `BattleUnitContext.java` / `BattleUnitCapabilitySource.java`；清理全库 import 与
-      javadoc 引用；测试桩注入源改为 bundle / 对应承载者。
-- [ ] 2.4 源码锁真红 + 全量回归 + 12 步门禁；本地 commit。
+- [x] 2.1 `GameUnit` 新增 14 个按能力域的 `private final` 窄接口字段（全部指向原
+      `battleSession` 句柄）；保留 `getBattleSession()` 返回类型与全部构造签名，单位构造链零改动。
+- [x] 2.2 `GameUnitUtils` 14 个 typed getter 改为「能力域字段优先 + `getBattleSession()` 兜底」
+      （1410 调用点签名不变，mock 单位行为逐字不变，见 design B2 复核）。
+- [ ] 2.3 据 B2 复核**推迟到 B3**：删除 `BattleUnitContext.java` / `BattleUnitCapabilitySource.java`
+      与重写 689 处测试桩、演进 10 个源码锁、删 `BattleSession` 契约委托壳强耦合，SHALL 同批收口。
+- [x] 2.4 源码锁真红 + 全量回归 + 12 步门禁；本地 commit。
 
 ## 3. B3 · 根对象真正瘦身
 

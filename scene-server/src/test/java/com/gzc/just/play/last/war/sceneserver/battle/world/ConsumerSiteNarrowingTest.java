@@ -128,8 +128,8 @@ class ConsumerSiteNarrowingTest {
         for (String signature : signatures) {
             assertTrue(source.contains(signature), "typed getter SHALL 存在：" + signature);
         }
-        assertEquals(11, count(source, "return unit == null ? null : unit.getBattleSession();"),
-            "A-3 判空订正：11 个 typed getter SHALL 保留 sessionOf 的 unit == null 语义");
+        assertEquals(11, count(source, "return direct != null ? direct : unit.getBattleSession();"),
+            "B2：12 个 typed getter SHALL 优先取能力域字段、兜底回聚合句柄");
         assertEquals(0, count(source, "return unit.getBattleSession();"),
             "A-4 SHALL 删除 getSession，不再有裸返回聚合契约的入口");
         assertFalse(source.contains("getSession(GameUnit unit)"),
@@ -140,11 +140,14 @@ class ConsumerSiteNarrowingTest {
     @DisplayName("runtimeObjectNarrowed：3 个 getXxxAccess fallback 局部变量按能力域收窄")
     void runtimeObjectNarrowed_threeFallbacksUseNarrowLocalVariables() throws IOException {
         String source = read(GAME_UNIT_UTILS);
-        assertEquals(1, count(source, "BattleMovementAccess session = unit.getBattleSession();"));
-        assertEquals(1, count(source, "BattleUnitBehaviorAccess session = unit.getBattleSession();"));
-        assertEquals(1, count(source, "BattleCombatAccess session = unit.getBattleSession();"));
+        assertEquals(1,
+            count(source, "BattleMovementAccess session = unit == null ? null : unit.getMovementAccess();"));
+        assertEquals(1, count(source, "BattleUnitBehaviorAccess session = unit == null ? null : unit.getBehaviorAccess();"));
+        assertEquals(1, count(source, "BattleCombatAccess session = unit == null ? null : unit.getCombatAccess();"));
         assertFalse(source.contains("BattleUnitContext session = unit.getBattleSession();"),
             "3 个 fallback SHALL NOT 再声明聚合契约局部变量");
+        assertEquals(3, count(source, "session = unit.getBattleSession();"),
+            "B2：3 个 fallback SHALL 在能力域字段为空时兜底回聚合句柄");
         assertEquals(1, count(source, "return session != null ? session : new BattleUnitMovementService();"));
         assertEquals(1, count(source, "return session != null ? session : new BattleUnitBehaviorService();"));
         assertEquals(1, count(source, "return session != null ? session : new BattleUnitCombatService();"),
