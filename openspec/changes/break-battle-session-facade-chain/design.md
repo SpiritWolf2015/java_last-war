@@ -1,214 +1,187 @@
-# Design（v2 · 2026-12-04 二次实测订正）
+# Design（v3 · 2026-12-04 二次证伪后收缩为声明层断链）
 
-> 本版取代 v1。v1 的 L1 方案（把出站消费点统一收窄为 2-getter 接口）经二次全库实测证伪，
-> 按 v1 `tasks.md` 1.3 动手第一处即编译失败。用户 2026-12-04 裁定「订正方案后连续做完」。
-> 本版据实重写分层，目标不变：`BattleSession` 脱身、删万能门面、行为逐字不变、编译期 DAG 无环。
+> 本版取代 v2 / v1。用户 2026-12-04 裁定「A：收缩目标连续做完声明层断链」。
+> v1 L1（2-getter 收窄）与 v2 L2~L5（5 个 GAP 承载者逐字迁移 → 删契约壳）均经全库实测证伪；
+> 本版据实把目标收缩为**声明层 / 注入源层断链**，并把「方法体瘦身不可达」作为实证结论留档。
+> 目标不变的部分：`BattleSession` 不再是能力接口的实现者与注入源、删万能门面、删冗余聚合层、
+> 编译期 DAG 零环、行为逐字不变。
 
 ## Context
 
 ### 立项依据与批次 0
 
-- 立项：`docs/topics/38-BattleSession断链重构实测报告.md`。目标态（用户裁定）：`BattleSession` 只承接
+- 立项：`docs/topics/38-BattleSession断链重构实测报告.md`。原始目标态：`BattleSession` 只承接
   DI 对象图根 + 生命周期 + 线程边界 + 装配，不再作为 209 方法的万能能力出口。
-- 批次 0（commit `7a229320`）：change 四件套 + 报告规范化 + 基线验证（全量 `mvn test` 8 模块
-  BUILD SUCCESS / `check_all.py` 12 步 ALL PASSED），未改任何 Java 源码。
-- 用户裁定：连续执行模式，一次做到底、不中途打断、仅本地 commit、不 push；报告文件规范化纳入 docs 体系。
+- 批次 0（commit `7a229320`）：change 四件套 + 报告规范化 + 基线验证（全量 `mvn test` /
+  `check_all.py` 12 步 ALL PASSED），0 行 Java 改动。
+- 方案订正（commit `0e7cbe98`）：v2「能力源换宿主」。
+- 用户裁定：连续执行模式，一次做到底、不中途打断、仅本地 commit、不 push。
 
-### 二次实测订正：原 L1 方案证伪（本版核心）
+### 一次证伪（v1 L1）
 
-| 项 | v1 假设（报告 / tasks 1.3 / design D2） | 二次实测结论 |
+报告称 `BattleOutboundGateway` 为 16 方法且可用「只包装两个 raw outbound」的纯承载者替换；
+实测为 20 方法（2 getter + 18 高层 send/notify），`BattleNotifyGatewayImpl` 的 38 方法全部委托
+`sightSystem` / `notifyService` / `actionStateSyncSystem` / `skillStateSyncSystem` /
+`unitEventBridgeService`（晚构造），`SightNotifyService` / `BattleNotifyService` / `BattleSpawnSystem`
+重依赖高层方法。按 v1 tasks 1.3 动手第一处即编译失败。v2 已订正。
+
+### 二次证伪（v2 L2~L5，本版核心，L1 前置实测）
+
+v2 假设「`BattleSession` 的契约方法都是失去调用点即可删的薄委托壳，可逐字迁入 5 个 GAP 具名承载者」。
+逐字核对 `BattleSession.java` 全文 / `BattleAssembler.java` 装配顺序 / 5 个 GAP 接口 /
+`GuideBattleSession.java` / `SkillEffect.bindBattleContext` 后证伪：
+
+| 证据 | 位置 | 结论 |
 |---|---|---|
-| `BattleOutboundGateway` | 16 方法，2 raw outbound 即可纯实现 | **20 方法**（`BattleOutboundGateway.java:20-61`）：2 getter + 18 高层 send/notify |
-| 出站消费点 | 5 个消费点只用 2 getter，可统一收窄 | 仅 `SightSystem` / `BattleReconnectSnapshotService` / `SkillStateSyncSystem` / `MovementSyncSystem` 是 getter + 底层 broadcast；`SightNotifyService`（20+ 处 `sendMsgToWatchers` / 快照 / `sendMsgToWatchersByType`）、`BattleNotifyService`（24+ 处 `sendMsgToAllWatcher`）、`BattleSpawnSystem`（3 处 notify）、各 effect/skill 均重依赖**高层方法** |
-| 高层方法实现位置 | 纯底层出口可实现 | `BattleNotifyGatewayImpl.java:88-274` 的 38 方法全委托 `sightSystem` / `notifyService` / `actionStateSyncSystem` / `skillStateSyncSystem` / `unitEventBridgeService`；它在 `BattleAssembler.java:254` 才构造（依赖 210 行 `sightSystem`、231 行 `notifyService`） |
-| 门面角色 | 可机械替换的万能适配器 | `BattleResidualCapabilityFacade.java:39-42` 注明是「阶段 C 4.0 批 1（design D23 方案 A）」刻意引入的**解环中介**：最早构造（`BattleAssembler.java:174`）、只依赖 `session`，运行期经 `BattleSession.attachServices`（`:334`）拿到晚构造的 `notifyGateway`。`SightNotifyService` 由 `SightSystem` 构造期 `new`（`SightNotifyService.java:42`），此刻 3 个快照 service 尚未构造，能力**只能**经此中介延迟解引用 |
+| 门面是刻意的语义中介 | `BattleResidualCapabilityFacade.java:39-42` | 注释明写「逐字委托回该视图，**保持门禁、覆写与自调用重载语义不变**」 |
+| 效果链入口把根对象自身当窄接口注入 | `BattleSession.java:2050`、`:2064` | 门禁 + `effect.bindBattleContext(this, this, this, this, this)`，去掉 `implements` 即编译失败 |
+| 效果链自调用与反射覆写检测 | `BattleSession.java:2072-2170` | `addEffectsFromCfg` / `addEffectsFromNextCfgs` 系列自调用重载 + `isAddEffectsFromCfg4ArgsOverridden()` 用 `getClass()` 反射检测子类覆写 |
+| 子类多态 | `BattleSession.java:656` / `GuideBattleSession.java:29` | `supportsGuideBattleSpecialization()` 基类 false、子类 true，迁移即失效 |
+| 真实实现 / 传 this / 带门禁 | `BattleSession.java:454`、`:1465-1466`、`:1524`、`:1655`、`:1912` | `requestBattleFinish` 真实实现、`autoRebornHero(this,...)`、`updateHeroPos` / `registerUnit` / `enableGuideBornSoldierByStep` 经 `gateHelper` 门禁 |
+| 构造顺序环 | `BattleAssembler.java:207-247` vs `:174` | B 类方法依赖 `gateHelper`（根对象私有）与 `effectChainFacade` / `spawnSystem` / `heroAiQueryService` / `worldLifecycleService`（晚构造），而 GAP 承载者必须早构造才能当这些 service 的注入源 |
+| 单字段句柄锁定 | `GameUnit.java:35`、`GameUnitUtils.java:605-676` | 12 个 typed getter 要求一个实现全部 14 窄接口的对象（D7） |
+| 具体类型直接调用 | `BattleService` / `BattleMessageRouter` / 各 Command / `GuideBattleSession` / 单测 | 删契约方法即编译失败 |
 
-**归档佐证**：`openspec/changes/archive/2026-12-03-shrink-battle-session-facade/design.md` 的 D3/D5/D7
-反复记录「188 个聚合契约方法被锁定不可删」；D7 `:339-341` 明写「真正的接口删除需改
-GameUnit/Hero/NPC 的对象图（GameUnitUtils 把 `unit.getBattleSession()` 当能力接口用），属另一个大工程」；
-B4 把 facade 注入点从 37 强化到 38。
+**决定性结论**：`BattleSession` 的 209 个方法不是「无调用点的薄委托壳」，而是被
+「单字段句柄 + 线程门禁 + 子类多态 + `bindBattleContext(this)` + 具体类型调用」共同锁定的
+**业务入口**。在「行为逐字不变」约束下，把它们迁到独立承载者或删除，在本 change 范围内不可达；
+真正瘦身须改 `GameUnit` / `Hero` / `NPC` 对象图并迁移门禁/覆写机制，正是归档 change
+`2026-12-03-shrink-battle-session-facade` D7 划到「另一个大工程，SHALL NOT 顺手做」的范围。
 
-**结论**：零中介在编译期 DAG 下不可达。必须保留**一个**「更窄的解环承载者」，但它只覆盖出站/通知
-能力域、委托到具名承载者 `BattleNotifyGatewayImpl`、不委托回根对象——这是 `BattleSession` 能脱身的关键。
+### 唯一行为等价的可达路径
 
-### 关键架构事实：8063 调用点 ≠ 8063 处改动
+新建一个**早构造、只依赖 `session`、实现全部 15 个窄接口、但逐字委托回 `BattleSession`**
+的 `BattleUnitCapabilitySource`，替代 `BattleResidualCapabilityFacade` 的能力源角色：
 
-归档 design `:24-38`：前一 change `decouple-battle-context-implementations` 已把主要消费点的**静态声明**
-收窄为能力域窄接口，只是运行时注入实例仍是 `BattleSession`。因此断链的核心动作是**换注入源**，不是改
-8063 个调用点的类型声明。实测 `BattleAssembler` 里 `residualFacade` 24 处、`session` 18 处，对应构造参数
-**全部是窄接口**（见下表），改成具名承载者实例即可，不改任何消费点源码。
-
-### 聚合契约引用面实测（生产极小 / 测试集中）
-
-- 生产：12 文件约 30 处。`BattleUnitContext` 被 `GameUnit`(`GameUnit.java:35`) / `Hero`(`:163`) /
-  `NPC`(`:75`) / `BattleNpc`(`:12`) / `BattleUnitFactory`(`:22`) 持有；`BattleContextView` 仅
-  `BattleSession`(`:116`) / `BattleResidualCapabilityFacade`(`:39,49`) 引用；`UnitRegistry` /
-  `BattleCombatAccess` / `BattleMovementAccess` 仅 javadoc 引用。
-- 测试：15 个源码锁约 120 处（`RuntimeObjectContextNarrowingTest` 37、`ContractTerminalStateTest` 13、
-  `BattleUnitEventBridgeServiceTest` 16、`ConsumerSiteNarrowingTest` 11 等）。
-- `GameUnitUtils.java:605-676` 有 12 个 typed getter（`getMovementAccess` / `getCombatAccess` /
-  `getUnitLookup` / `getMessageGateway` / `getPlayerIntent` / `getConfigLookup` / `getRobotSkillMemory` /
-  `getEffectChain` / `getLifecycle` / `getNotifyGateway` / `getOutbound` 等），全部把
-  `unit.getBattleSession()`（单字段 `BattleUnitContext`）转为窄接口。**单字段句柄模型要求必须有一个实现
-  全部 14 窄接口的对象**——这是 `BattleUnitContext` 不能物理删除、只能「换实现者」的架构原因（订正点 D7）。
-
-### 现有具名承载者清单（11 个已存在 / 5 个 GAP）
-
-| 窄接口 | 具名承载者 | 状态 |
-|---|---|---|
-| `BattleConfigLookup` | `BattleConfigLookupImpl` | 已存在 |
-| `BattleIdentityAccess` | `BattleIdentityAccessImpl` / `BattleLookupGatewayImpl` | 已存在 |
-| `BattleUnitLookup` / `BattlePlayerLookup` | `BattleLookupGatewayImpl` / `UnitRegistry` / `PlayerRegistry` | 已存在 |
-| `BattleRobotSkillMemoryAccess` | `BattleRobotSkillMemoryAccessImpl` / `BattleLookupGatewayImpl` | 已存在 |
-| `BattleMessageGateway` | `BattleMessageGatewayImpl` | 已存在 |
-| `BattleCombatAccess` / `BattleMovementAccess` / `BattleUnitBehaviorAccess` | `BattleUnitCapabilityGatewayImpl` | 已存在 |
-| `BattleNotifyGateway` / `BattleOutboundGateway` | `BattleNotifyGatewayImpl` | 已存在（晚构造，需解环句柄） |
-| `BattleEffectChainAccess` | — | **GAP，新建** |
-| `BattleUnitSpaceLookup` | — | **GAP，新建** |
-| `BattleGuideAccess` | — | **GAP，新建** |
-| `BattleLifecycleAccess` | — | **GAP，新建** |
-| `BattlePlayerIntentLookup` | — | **GAP，新建** |
-
-### residualFacade / session 注入点参数类型（换注入源不改参数类型）
-
-| 消费点（构造参数） | 期望窄接口 |
-|---|---|
-| `PassiveSkillManager` | `BattleIdentityAccess` / `BattleConfigLookup` / `BattleEffectChainAccess` / `BattleNotifyGateway` |
-| `SightSystem` | `BattleOutboundGateway` / `BattleIdentityAccess` / `BattlePlayerLookup` / `BattleConfigLookup` / `BattleEffectChainAccess` |
-| `ActionStateSyncSystem` / `SkillStateSyncSystem` / `MovementSyncSystem` | `BattleNotifyGateway` (+ `BattleUnitSpaceLookup`) |
-| `BattleSpawnSystem` | `BattleIdentityAccess` / `BattleConfigLookup` / `BattleUnitSpaceLookup` / `BattleEffectChainAccess` / `BattleOutboundGateway` / `BattleGuideAccess` |
-| `BattleSpaceService` / `BattleUnitTickSystem` / `BattleMapNpcManager` / `BattleUnitEventBridgeService` | `BattleUnitSpaceLookup` / `BattleEffectChainAccess` / `BattleGuideAccess` / `BattleNotifyGateway` / `BattleLifecycleAccess` / `BattlePlayerIntentLookup` |
-| `BattleNotifyService` / `BattleReconnectSnapshotService` | `BattleOutboundGateway` |
-| `BattleGoodsRuleUtils` / `BattleEffectChainService` / `BattleGuideEventService` | `BattleConfigLookup` / `BattleEffectChainAccess` / `BattleUnitSpaceLookup` / `BattleGuideAccess` / `BattlePlayerIntentLookup` |
-| `BattleWorldLifecycleService` | `BattleConfigLookup` / `BattleNotifyGateway` / `BattleEffectChainAccess` / `BattleIdentityAccess` |
+- 它与门面同构（唯一字段 = 根对象、早构造、运行期经 `attachServices` 拿晚构造 service），
+  因此**天然打破构造环**，无需 38 方法解环句柄、无需 5 个 GAP 承载者、无需改 8063 调用点声明。
+- 所有方法终点仍是 `session.xxx()`，门禁 / 覆写 / 自调用 / 传 this / 广播时机逐字不变。
+- `BattleSession` 去掉 `implements BattleContextView`、删冗余聚合层、不再是任何注入源。
 
 ## Goals / Non-Goals
 
 **Goals**
 
-- `BattleSession` 去掉 `implements BattleContextView`，不再是任何能力接口的注入源；契约方法壳随调用点
-  迁出而删除，收敛为 DI 根 + 生命周期 + 34 GATE + 装配 + 少量多态。
-- 删 `BattleResidualCapabilityFacade`；删 `BattleContextView`（冗余聚合层）。
-- 每个窄接口有且仅有一个具名承载者；装配层按窄接口直接注入具名承载者，行为逐字不变。
-- 引入**唯一**且极窄的解环承载者 `BattleNotifyGatewayHandle`（只 `implements BattleNotifyGateway`，
-  38 方法转发到 `BattleNotifyGatewayImpl`），替代 `session` 的中介角色；编译期 DAG 零环。
-- 全量用例 + `check_all.py` 12 步逐批全绿；仅本地 commit，不 push。
+- `BattleSession` 去掉 `implements BattleContextView`，**声明层脱身**；不再是任何能力接口的
+  实现者与注入源（A1 白名单用途：生命周期 / GATE / 装配 / 多态除外）。
+- 删 `BattleResidualCapabilityFacade`（99 委托）与 `BattleContextView`（冗余聚合层）。
+- 装配层 24 处 facade 注入点 + 窄接口 session 实参统一换为 `BattleUnitCapabilitySource`；
+  单位单字段句柄注入源由 `session` 换为 `BattleUnitCapabilitySource`。
+- 编译期 DAG 零环、行为逐字不变、全量用例 + `check_all.py` 12 步逐批全绿。
+- 「方法体瘦身不可达」作为实证结论写入本 design 与归档说明，供后续 change 复用。
 
-**Non-Goals**
+**Non-Goals（v3 明确交付边界）**
 
-- 不改 C++ 对齐语义 / 协议字段 / 线格式 / 战斗数值 / 线程模型。
-- 不改 8063 个窄接口调用点的类型声明（换注入源即可）。
+- **不删 `BattleSession` 的 209 个方法**：方法数 / 有效行不减是本版合法终态，不是遗漏。
+- 不物理删除 `BattleUnitContext`（单字段句柄模型需要，D7），但重新定位为单位能力源句柄接口。
+- 不改 8063 个窄接口调用点的类型声明；不新建 `BattleNotifyGatewayHandle` / 5 个 GAP 承载者。
+- 不改 C++ 对齐语义 / 协议字段 / 线格式 / 战斗数值 / 线程模型 / 门禁与子类覆写语义。
 - 不引入 Spring 注解 / 容器反查 / `getInstance()` / 裸虚拟线程 / lambda / 匿名类 / 任何 `switch` /
   锁 / 并发容器 / volatile / Atomic*。
-- 不物理删除 `BattleUnitContext`（单字段句柄模型需要，见 D7），但重新定位为「单位能力源句柄接口」，
-  由具名承载者实现、不再由 `BattleSession` 实现。
 - 不执行 `git push`。
 
 ## Decisions
 
-### D1 · 分层顺序（能力源换宿主，取代 v1 五层）
+### D1 · v3 分层（4 批，取代 v2 五层）
 
-1. **L1 出站解环**：新建 `BattleNotifyGatewayHandle`（早构造，`bind` 装配期一次性注入 delegate）。
-2. **L2 补 5 个 GAP 具名承载者**：方法体从 `BattleSession` / facade 逐字迁入，薄委托到已装配 service。
-3. **L3 换注入源**：`BattleAssembler` 把 24 处 `residualFacade` + `session` 能力源实参替换为对应窄接口
-   具名承载者实例；参数类型逐字不变。
-4. **L4 单位侧换源 + 根对象脱身**：新建 `BattleUnitCapabilitySource`（`implements BattleUnitContext`，
-   委托到 14 个窄接口承载者）作为单位单字段句柄；`BattleUnitFactory` / 各 service 不再拿到 `session`；
-   `BattleSession` 去掉 `implements BattleContextView`。
-5. **L5 删门面 + 收敛**：删 `BattleResidualCapabilityFacade` / `BattleContextView` / 绑定它们的源码锁；
-   `BattleSession` 删除无调用点的契约方法壳；全库复核 + validate + 同步主 spec + 归档。
+1. **L1 承载者**：新建 `BattleUnitCapabilitySource`（`battle/world/`，`implements BattleUnitContext,
+   BattleGuideAccess, InBattleController`），唯一字段 `final BattleSession session`，15 窄接口全部
+   方法逐字委托回 session；早构造（`BattleAssembler.java:174` 位置）。
+2. **L2 换注入源**：`BattleAssembler` 把 24 处 `residualFacade` 与窄接口 `session` 能力源实参替换为
+   `unitCapabilitySource`；`unitFactory` 注入源换为 capabilitySource；`BattleSession.addEffect` 的
+   `bindBattleContext(this,...)` 改传 capabilitySource（经 `attachServices` 注入）。**此批 `BattleSession`
+   仍保留 `implements`，保证逐批可编译**。
+3. **L3 脱身 + 删门面**：`BattleSession` 去掉 `implements BattleContextView` 与全部冗余 `@Override`；
+   删 `BattleContextView.java` / `BattleResidualCapabilityFacade.java`；清理生产与测试 import / 测试桩。
+4. **L4 源码锁演进 + L5 验证归档**：15 个源码锁改锁终态并真红；全量 `mvn test` + `check_all.py`
+   12 步 + `openspec validate --changes`；勾齐 tasks、同步主 spec、归档。
 
-### D2 · 解环句柄是唯一中介，且只覆盖出站能力域
+### D2 · capabilitySource 委托回 session 是唯一行为等价路径
 
-`BattleNotifyGatewayHandle implements BattleNotifyGateway, InBattleController`，38 方法全部转发到
-`delegate`（`BattleNotifyGatewayImpl`），`bind(delegate)` 在 `BattleAssembler` 装配末尾调用一次。理由：
-`BattleNotifyGatewayImpl` 依赖 `sightSystem` / `notifyService` 晚构造，而 `SightNotifyService` 等消费点在
-`SightSystem` 构造期就需要出站能力。句柄早构造、运行期解引用，零行为变化（转发目标就是当前
-`session → notifyGateway` 链的终点）。句柄**不**实现其它 7 个窄接口、不持有 `BattleSession`、不引入并发原语。
+不把 209 方法平移到另一个万能类（v2 D5 仍成立），也不新造 5 个承载者。capabilitySource
+**自身无业务实现体**，方法体全部是 `session.xxx()` 单行委托；它承担的是「对外发布能力」这一
+独立职责（SRP），`BattleSession` 承担「根 / 生命周期 / 门禁 / 编排」。行为等价性：
+`消费点.capabilitySource.xxx()` → `session.xxx()`，与换源前 `消费点.residualFacade.xxx()` →
+`session.xxx()` 终点相同、参数相同、线程归属相同，仅去掉一层间接。
 
-### D3 · GAP 承载者逐字迁移
+### D3 · 构造环解法
 
-5 个 GAP 各 1 个 `.java`、1 顶层类型、恰好 1 个 `InBattle*` 契约、满足 J1~J4、in-battle 作用域。
-方法体从 `BattleSession` / `BattleResidualCapabilityFacade` 的薄委托壳逐字迁入（参数校验 / 线程门禁 /
-单行委托），不改调用顺序与返回值。
+`BattleNotifyGatewayImpl`（`:254`）/ `partialGateway`（`:262`）/ `messageGateway`（`:252`）晚构造，
+而 `SightNotifyService` 等在 `SightSystem` 构造期（`:210`）就需要出站能力。capabilitySource 与
+原门面同构：最早构造、只依赖 `session`（构造参数已存在）、运行期由 `session.attachServices(this)`
+（`:205` / `:265`）解引用晚构造 service。**零中介在编译期 DAG 下不可达**，但中介从「万能门面」
+收敛为「单一能力发布者」，且 `BattleSession` 不再是注入源。
 
 ### D4 · 单位侧保留单字段句柄，换实现者
 
-`GameUnit.battleSession: BattleUnitContext` 由 `BattleUnitCapabilitySource` 提供（委托到 14 个窄接口
-承载者），`GameUnitUtils` 12 个 typed getter 零改动。`BattleUnitFactory` / `Hero` / `NPC` / `BattleNpc`
-的构造参数仍为 `BattleUnitContext`，只是注入源由 `session` 换成 `BattleUnitCapabilitySource`。
+`GameUnit.battleSession: BattleUnitContext` 由 `BattleUnitCapabilitySource` 提供，`GameUnitUtils`
+12 个 typed getter 零改动；`Hero` / `NPC` / `BattleNpc` 构造参数类型逐字不变。
 
-### D5 · BattleSession 脱身而非「搬万能类」
+### D5 · bindBattleContext 换源
 
-不把 209 方法平移到另一个万能类。消费点按窄接口注入具名承载者后，`BattleSession` 上为
-`implements BattleContextView` 而存在的薄委托壳失去调用点，逐批删除；保留 A1 白名单职责。
-`BattleUnitCapabilitySource` 只承接「单位单字段句柄」这一必要角色，方法全部委托到具名承载者，自身无业务实现体。
+`SkillEffect.bindBattleContext` 首参保存为 `effectChain`（`SkillEffect.java:158-161`），`FlyEffect`
+覆写保存另外 4 项。换源后 5 个参数由 `capabilitySource` 提供，最终仍委托回 `session`，
+`resolveEffectChain()` / 效果子类的战斗表现逐字不变。`BattleSession` 经 `attachServices` 持有
+capabilitySource 字段，不引入新的静态反查。
 
-### D6 · 源码锁真红纪律
+### D6 · 实证结论：方法体瘦身不可达（留档）
+
+见 Context「二次证伪」表。本 change 不尝试删除契约方法、不迁移门禁/覆写机制、不改 `GameUnit`
+对象图；`BattleSession` 方法数不减是**据实收缩后的合法终态**，SHALL NOT 记为「未完成」。
+后续若要真正瘦身，须另开 change 处理单字段句柄拆分与门禁迁移，并接受行为等价性风险。
+
+### D7 · BattleUnitContext 保留并重新定位
+
+`BattleUnitContext.java:13-17` 从「`BattleSession` 实现的聚合契约」变为「单位能力源句柄接口」，
+由 capabilitySource 实现；`BattleContextView.java:12` 作为冗余聚合层被删除。
+
+### D8 · 源码锁真红纪律
 
 每批改装配前注入旧写法使锁 FAIL（RED=1），完成后 GREEN=0；不降低断言强度。
 
-### D7 · 订正点：BattleUnitContext 不能物理删除
-
-报告要求「删聚合契约」。实测 `GameUnitUtils` 单字段句柄模型要求存在一个实现全部 14 窄接口的对象，否则
-12 个 typed getter 无法工作。订正为：**删 `BattleContextView`（冗余聚合层），保留 `BattleUnitContext`
-但重新定位**——从「`BattleSession` 实现的聚合契约」变为「单位能力源句柄接口」，由具名承载者
-`BattleUnitCapabilitySource` 实现。`BattleSession` 不再实现任何能力接口，报告核心目标达成。
-
-### D8 · 行为等价性论证
-
-当前链：`消费点.(residualFacade|session).xxx()` → `session.xxx()` → `notifyGateway / 承载者.xxx()`。
-订正后链：`消费点.(具名承载者|handle).xxx()` → `承载者 / notifyGatewayImpl.xxx()`。
-转发目标相同、参数相同、线程归属相同（同一 `BattleActorRuntime` 单虚拟线程），仅去掉一层间接跳转，
-语义 / 协议 / 数值 / 时序逐字不变。
-
 ## Architecture Principles Compliance
 
-逐条对照 `openspec/architecture-principles.md` 检查清单 1~20（v1 表大部分仍成立，本版更新触及项）：
+逐条对照 `openspec/architecture-principles.md` 检查清单 1~20；v1 表未触及项仍成立，本版更新触及项：
 
 | # | 检查项 | 如何满足 |
 |---|---|---|
-| 1 | SRP | 断链后 `BattleSession` 只做 DI 根 + 生命周期 + 线程边界 + 装配；5 个 GAP 承载者各只承接一个窄接口能力域；`BattleUnitCapabilitySource` 只承接单位句柄分派。 |
-| 2 | OCP | 新增能力通过新承载者类扩展，不改既有 service 方法体；对外签名逐字保持。 |
-| 3 | LSP | `GuideBattleSession extends BattleSession` 的覆写与 `getClass()` 多态自检测保持；去掉 `implements` 不改继承链行为。 |
-| 4 | DIP | 装配层按窄接口注入具名承载者，消费点静态声明全是窄接口，不依赖 `BattleSession` 具体类型。 |
-| 5 | ISP | 删 `BattleContextView`；新增 `BattleNotifyGatewayHandle` 只实现出站能力域；GAP 接口按能力域各自独立。 |
-| 6 | LoD | 单位侧经 `BattleUnitCapabilitySource` 按窄接口分派，依赖单向 controller→service→dao→pojo。 |
-| 8 | A1 BattleSession 边界 | 本轮不改 `BattleSession` 业务实现，只去掉 `implements` 与失去调用点的契约委托壳；门禁/装配/薄转发不变。 |
-| 9 | A2 编译期 DI 单一入口 | 承载者由 `BattleAssembler` 手工装配（既有先例，不进 Dagger provider）；无 `getInstance()` / 容器反查 / Spring 注解。 |
-| 13 | A6 完整复刻、无死代码 | 不借「删死代码」减行；只删换源后确无调用点的契约壳，逐批实证。纯结构重构，不涉 C++ 语义。 |
-| 17 | A10 一文件一主体 / 无语法糖 | 每个新承载者一个 `.java` 一个顶层类型，无嵌套/匿名类/lambda/方法引用/任何 `switch`；`check_hotswap_shape.py --all` 验证。 |
-| 18 | A10 P1/P5/P6 结构变更 | 删 `implements` / 接口 / 类是结构变更：本次为**停服更新**语义（正常重启，非 patch 发布）。 |
-| 19 | A10 J1~J4 | 新承载者恰好一个 `InBattle*` 契约、常量放 `BattleWorldConsts`、无无序列化语义 `transient`、类名后缀与层次一致；`check_layer_hygiene.py`（第 11 步）验证。 |
-| 20 | 规模 ≤2000/200 | 新承载者均远小于阈值；`BattleSession` 有效行应下降而非上升；`check_java_size.py --all`（第 12 步）验证，不进 allowlist。 |
+| 1 | SRP | `BattleSession` 只做根 / 生命周期 / 门禁 / 装配；capabilitySource 只做能力发布（自身无实现体）。 |
+| 3 | LSP | `GuideBattleSession` 覆写保留在 `BattleSession`；capabilitySource 委托回运行时的 session 实例，多态语义不变。 |
+| 4 | DIP | 消费点静态声明仍是窄接口，注入源为独立承载者，不依赖 `BattleSession` 具体类型。 |
+| 5 | ISP | 删 `BattleContextView`；保留 `BattleUnitContext` 作为单字段句柄（D7）；不新增万能接口。 |
+| 8 | A1 BattleSession 边界 | 只去掉 `implements` 与冗余 `@Override`、改 `bindBattleContext` 注入源；门禁 / 装配 / 薄转发不变，不删业务实现体。 |
+| 9 | A2 编译期 DI 单一入口 | capabilitySource 由 `BattleAssembler` 手工装配（既有先例）；无 Spring / `getInstance()` / 容器反查。 |
+| 13 | A6 完整复刻、无死代码 | 纯结构重构，不涉 C++ 语义；不借「删死代码」减行。 |
+| 17 | A10 一文件一主体 / 无语法糖 | 新承载者一个 `.java` 一个顶层类型，无嵌套 / 匿名类 / lambda / 方法引用 / 任何 `switch`。 |
+| 18 | A10 P1/P5/P6 | 删 `implements` / 接口 / 类是结构变更：本次为**停服更新**语义（非 patch 发布）。 |
+| 19 | A10 J1~J4 | 新承载者恰好一个 `InBattle*` 契约、无静态常量混入、无无序列化语义 `transient`；`check_layer_hygiene.py` 验证。 |
+| 20 | 规模 ≤2000/200 | capabilitySource 约 200 个单行委托方法，有效行须 <2000；`BattleSession` 有效行不增（删 `@Override` 略降）；`check_java_size.py --all` 验证，不进 allowlist。 |
 
-其余门禁：线程归属三作用域（第 3 步）——新增承载者是 in-battle 作用域、owner 为 `BattleActorRuntime`
-单虚拟线程，不引入锁/并发容器/volatile/Atomic*（`BattleNotifyGatewayHandle.delegate` 是装配期一次写入、
-运行期只读的普通字段）；docs-information-architecture（第 10 步）——报告文件已按 NN- 前缀 + front matter
-+ 索引登记规范化；DI 契约覆盖（第 4 步）——每个新承载者恰好实现一个 `InBattle*` 契约。
+其余门禁：线程归属三作用域——capabilitySource 是 in-battle 作用域、owner 为 `BattleActorRuntime`
+单虚拟线程，不引入锁 / 并发容器 / volatile / Atomic*（唯一字段是构造期一次写入、运行期只读的普通引用）；
+DI 契约覆盖——新承载者恰好实现一个 `InBattle*` 契约；docs——报告文件已规范化。
 
 ## Risks / Trade-offs
 
-- **[环风险]** 直接替换高层承载者会成环 → D1 顺序不可换；每批 `mvn -pl scene-server -am clean compile
-  -DskipTests` 验证编译期 DAG。
-- **[报告数据偏差]** 「16 方法纯实现」不成立 → 本版 D2 改为窄解环句柄，高层出站能力保持 `BattleNotifyGatewayImpl`。
-- **[调用点扩散]** 49 注入点 / 约 8000 关联调用点 / 15 个源码锁 → 换注入源而非改声明，按层分批，
-  每批独立定向 + 全量 `mvn test` + `check_all.py` 12 步 + 本地 commit，SHALL NOT 一次性全量改写。
-- **[单字段句柄]** `GameUnitUtils` 12 个 typed getter → D7 订正：`BattleUnitContext` 保留、换实现者。
-- **[测试桩]** 大量 `mock(BattleContextView.class)` → L4/L5 同步改测试桩为窄接口 mock 或新句柄，
-  删除 `BattleContextView` 前必须完成，否则编译失败。
-- **[多态语义]** `getClass()` 子类覆写自检测、引导步骤入口 → 保留在 `BattleSession`。
-- **[CRLF/编码]** 既有 Java 文件纯 CRLF → 改动前用 Python 实测行尾按原行尾构造追加；新文件 UTF-8 无 BOM + LF。
+- **[交付边界]** `BattleSession` 方法数不减，原始报告「不再是 209 方法万能出口」只达成
+  「声明层 / 注入源层」，未达成「方法数量瘦身」。已由用户裁定 A 接受，并写入 D6 留档。
+- **[新承载者规模]** capabilitySource 是 ~200 方法的委托类，形态接近万能门面；区别是它不持有
+  根对象以外的状态、自身无业务实现、职责单一（能力发布），且替换掉了原来的 99 委托门面 +
+  `BattleContextView` 两层结构。
+- **[环风险]** D3 顺序不可换；每批 `mvn -pl scene-server -am clean compile -DskipTests` 验证 DAG。
+- **[编译耦合]** L2（换源）与 L3（去 `implements`）可分开编译：L2 时保留 `implements`，
+  L3 再去声明，保证每批独立可编译、可回滚。
+- **[测试桩]** 15 个源码锁中的 `BattleContextView` / 门面引用须在 L4 同步演进，删类前必须完成。
+- **[CRLF/编码]** 既有 Java 文件纯 CRLF → 改动前用 Python 实测行尾按原行尾构造；新文件 UTF-8 无 BOM + LF。
 
 ## Migration Plan
 
-1. L1~L5 逐批：实测 → 建承载者 / 换注入源 → 源码锁真红 → 定向测试 → 全量 `mvn test` →
+1. L1~L5 逐批：实测 → 建承载者 / 换源 → 源码锁真红 → 定向测试 → 全量 `mvn test` →
    `python scripts/ci/check_all.py`（12 步）→ 本地 commit（不 push）。
-2. 每层独立可回滚（git revert 单个 commit）；任一环节 RED 即停在该批，不带病进入下一层。
+2. 每批独立可回滚；任一环节 RED 即停在该批。
 3. 全部完成、`openspec validate --changes` 通过后再同步主 spec 并归档。
 4. 部署为停服更新（结构变更，非 patch 热更）。
 
 ## Open Questions
 
-无。v1 的 L1 证伪已按二次实测裁决；`BattleUnitContext` 保留为句柄接口是 D7 的实证订正。
-执行期若发现新的构造实参偏差，在对应批次 tasks 备注中据实登记，不改变本版分层结构。
+无。两次证伪已按实测裁决；交付边界由用户裁定 A 固定。
