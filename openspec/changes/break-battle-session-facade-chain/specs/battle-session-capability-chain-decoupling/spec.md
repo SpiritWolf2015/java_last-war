@@ -2,7 +2,7 @@
 
 ## Purpose
 
-锁定「断链」重构的可回归契约：装配层以具名能力承载者为能力源、聚合战斗上下文契约退场、
+锁定「断链」重构的可回归契约：装配层以具名能力承载者为能力源、冗余聚合层退场、
 `BattleSession` 不再是全量能力出口，同时保证编译期 DI 图无环、战斗语义与线程模型逐字不变。
 
 ## ADDED Requirements
@@ -16,20 +16,23 @@ SHALL NOT 是委派回战斗根对象的万能门面实例。每个窄接口 SHA
 
 - **WHEN** 装配器构造以 `BattleNotifyGateway` / `BattleConfigLookup` / `BattleMessageGateway` /
   `BattleEffectChainAccess` 等窄接口为参数的 service
-- **THEN** 传入的实参 SHALL 是对应具名承载者（如 `BattleNotifyGatewayImpl`），
-  SHALL NOT 是 `BattleResidualCapabilityFacade` 实例
+- **THEN** 传入的实参 SHALL 是对应具名承载者（如 `BattleNotifyGatewayImpl` 或早构造的
+  `BattleNotifyGatewayHandle`），SHALL NOT 是 `BattleResidualCapabilityFacade` 实例
 - **AND THEN** 编译期 Dagger 图构建成功且保持 DAG，零环
 
 #### Scenario: 底层出口先解环
 
 - **WHEN** 存在 `X → SightSystem → BattleNotifyGatewayImpl → X` 形式的构造顺序环
-- **THEN** 底层出站消费点 SHALL 收窄为不依赖任何 service 的底层出口契约承载者
+- **THEN** SHALL 引入只实现出站/通知能力域、不依赖任何晚构造 service 的早构造解环句柄
+  （`BattleNotifyGatewayHandle`），由装配期一次性 bind 到具名承载者 `BattleNotifyGatewayImpl`
 - **AND THEN** 高层通知承载者可继续依赖 `SightSystem` / `BattleNotifyService`，图恢复为 DAG
 
 ### Requirement: 聚合战斗上下文契约 SHALL 退场
 
-`BattleContextView` 与 `BattleUnitContext` 聚合契约 SHALL 被删除；`BattleSession` SHALL NOT
-再 `implements BattleContextView`，SHALL 只承接 DI 对象图根、生命周期、线程边界与装配。
+冗余聚合层 `BattleContextView` SHALL 被删除；`BattleSession` SHALL NOT 再
+`implements BattleContextView`，SHALL 只承接 DI 对象图根、生命周期、线程边界与装配。
+`BattleUnitContext` 作为 `GameUnitUtils` 单字段句柄模型所必需的能力源接口 SHALL 保留，
+但由具名承载者 `BattleUnitCapabilitySource` 实现、SHALL NOT 再由 `BattleSession` 实现。
 
 #### Scenario: 根对象不再声明聚合契约
 
@@ -63,12 +66,13 @@ SHALL NOT 是委派回战斗根对象的万能门面实例。每个窄接口 SHA
 
 ### Requirement: 单位侧运行时对象 SHALL 只依赖所需窄接口
 
-`GameUnit` / `Hero` / `NPC` / `BattleNpc` / `BattleUnitFactory` / `SightContext` 等 SHALL 持有
-其实际需要的窄接口（或窄接口组合）而非聚合契约。
+`GameUnit` / `Hero` / `NPC` / `BattleNpc` / `BattleUnitFactory` 等 SHALL 继续以
+`BattleUnitContext` 单字段作为能力源句柄（供 `GameUnitUtils` typed getter 按窄接口取用），
+但该字段的运行时实例 SHALL 是具名承载者 `BattleUnitCapabilitySource`、SHALL NOT 是 `BattleSession`。
 
 #### Scenario: 单位侧收窄
 
-- **WHEN** 聚合契约被删除后编译 `gameobject/unit/` 与效果类
-- **THEN** 单位与效果的字段 / 构造参数 SHALL 声明为对应窄接口
-- **AND THEN** 原调用点的方法行为与调用顺序 SHALL 与收窄前一致
-- **AND THEN** 相关源码锁测试 SHALL 以真红验证「回添聚合契约声明即失败」
+- **WHEN** `BattleSession` 去掉 `implements BattleContextView` 后编译 `gameobject/unit/` 与效果类
+- **THEN** 单位字段类型保持 `BattleUnitContext`（单字段句柄），注入源改为 `BattleUnitCapabilitySource`
+- **AND THEN** 原调用点的方法行为与调用顺序 SHALL 与换源前一致
+- **AND THEN** 相关源码锁测试 SHALL 以真红验证「注入源回退到 `BattleSession` 即失败」
