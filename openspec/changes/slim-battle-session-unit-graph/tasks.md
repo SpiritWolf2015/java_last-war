@@ -19,21 +19,21 @@
 
 ## 1. B1 · 能力域承载者（早构造 + 装配 getter 延迟解引用）
 
-- [ ] 1.1 新建 5 个 GAP 承载者（`battle/world/`，各 `implements <单一窄接口>, InBattleService`）：
+- [x] 1.1 新建 5 个 GAP 承载者（`battle/world/`，各 `implements <单一窄接口>, InBattleService`）：
       `BattleEffectChainAccessImpl` / `BattleUnitSpaceLookupImpl` / `BattleGuideAccessImpl` /
       `BattleLifecycleAccessImpl` / `BattlePlayerIntentLookupImpl`（共 51 方法）；18 个纯委托方法
       复用 `BattlePartialCapabilityGatewayImpl`，余 33 个受限方法按 design「实施前实证订正」逐个改写
       （去门禁 / `addEffectsFromCfg` 反射覆写检测改 guide 标志 / 传 `this` 改 bundle / 写字段改
       service），经 `session.getXxx()` 装配 getter 延迟解引用，SHALL NOT 逐字生成。
-- [ ] 1.2 新建 3 个 Handle：`BattleNotifyGatewayHandle`（`BattleNotifyGateway`）、
+- [x] 1.2 新建 3 个 Handle：`BattleNotifyGatewayHandle`（`BattleNotifyGateway`）、
       `BattleOutboundGatewayHandle`（`BattleOutboundGateway` 20 方法，实测无现成 `*Impl`）、
       `BattleMessageGatewayHandle`（`BattleMessageGateway`）；早构造、延迟解引用晚构造承载者/service。
-- [ ] 1.3 新建 `BattleCapabilityBundle`（POJO，按能力域的窄接口字段 + getter）。
-- [ ] 1.4 `BattleSession` 补齐缺口装配 getter（已有 `attachServices` 注入 60+ 字段，A1 白名单）；
-      `BattleAssembler` 按 design「换源映射」把 15+ service 的窄接口实参从 `unitCapabilitySource`
-      换成具名承载者/Handle，早构造 5 个 GAP 承载者 + 3 个 Handle + bundle；本批保留
-      `BattleSession` 契约方法保证可编译。
-- [ ] 1.5 源码锁真红、编译 + 定向回归 + 全量 `mvn test` + `check_all.py` 12 步；本地 commit。
+- [x] 1.3 新建 `BattleCapabilityBundle`（POJO，按能力域的窄接口字段 + getter）。
+- [x] 1.4 `BattleAssembler` 按 design「换源映射」把 17 个 service 构造调用点的窄接口实参从
+      `unitCapabilitySource` 换成具名承载者/Handle，早构造 5 个 GAP 承载者 + 2 个 Handle + bundle
+      （`BattleOutboundGateway` 并入 `BattleNotifyGatewayHandle`）；本批保留 `BattleSession` 契约方法
+      保证可编译。据 B1 复核：承载者委托回根对象契约方法，装配 getter 推迟到 B3 补齐。
+- [x] 1.5 源码锁真红、编译 + 定向回归 + 全量 `mvn test` + `check_all.py` 12 步；本地 commit。
 
 ## 2. B2 · 单位对象图拆分
 

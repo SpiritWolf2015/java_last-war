@@ -62,9 +62,14 @@ class SightSystemConstructorNarrowingTest {
     void runtimeObjectNarrowed_assemblerInjectsSevenParameters() throws IOException {
         String source = read(ASSEMBLER);
         assertTrue(source.contains(
+            "new SightSystem(notifyHandle, lookupGateway, lookupGateway, configLookup,"),
+            "B1：outbound 由 BattleNotifyGatewayHandle 注入、effectChain 由 BattleEffectChainAccessImpl 注入，"
+                + "identity / playerView 由 lookupGateway 注入，configLookup 由独立承载者注入");
+        assertFalse(source.contains(
             "new SightSystem(unitCapabilitySource, lookupGateway, lookupGateway, configLookup,"),
-            "outbound / effectChain SHALL 由能力发布承载者注入，identity / playerView 由 lookupGateway 注入，"
-                + "configLookup 由独立承载者注入");
+            "B1 对称断言：换源后 SHALL NOT 再用万能转发类注入 outbound");
+        assertTrue(source.contains("effectChainAccess = new BattleEffectChainAccessImpl(session);"),
+            "B1：5 个 GAP 承载者 SHALL 在 service 创建前早构造");
         assertFalse(source.contains("new SightSystem(session, lookupGateway, lookupGateway, configLookup, session,"),
             "对称断言：4.0c 的 session 形态 SHALL 消除");
         assertFalse(source.contains("new SightSystem(session, session, session, configLookup, session,"),

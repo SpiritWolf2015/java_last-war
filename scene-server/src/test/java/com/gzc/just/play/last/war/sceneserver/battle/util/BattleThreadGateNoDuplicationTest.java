@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
  * {@code submitCommand(...)} 样板；{@code scripts/ci/check_thread_ownership_no_lock.py} 管并发
  * API 但不检查这些模板文本，本类补这个空白。
  *
- * <p>6 个用例：① 11 个 L0 载体与 8 个 {@code *Impl.java} 在位；② 11 个 L0 载体零门禁模板；
+ * <p>6 个用例：① 16 个 L0 载体与 13 个 {@code *Impl.java} 在位；② 16 个 L0 载体零门禁模板；
  * ③ {@code battle/world/} 全目录零门禁模板（目录级扫描自动覆盖新增载体）；④ L0 载体不持有
  * 线程上下文 / 不构造命令；⑤ 对称断言：门禁统一模板仍集中在 helper / 根对象 / 线程上下文，
  * 防止「删空门禁让测试假绿」；⑥ 根对象仍独占 28 处 {@code guardVoid} 与命令构造。
@@ -44,7 +44,7 @@ class BattleThreadGateNoDuplicationTest {
 
     private static final String CONTEXT_REL = MAIN + "/battle/manager/BattleThreadContext.java";
 
-    /** 阶段 A 的 3 个 L0 实现 + 阶段 B 的 5 个承载者 + 3 个 L0 共享状态容器。 */
+    /** 阶段 A 的 3 个 L0 实现 + 阶段 B 的 5 个承载者 + B1 的 5 个 GAP 承载者 + 3 个 L0 共享状态容器。 */
     private static final String[] L0_CARRIERS = {
         WORLD_REL + "/BattleConfigLookupImpl.java",
         WORLD_REL + "/BattleIdentityAccessImpl.java",
@@ -56,6 +56,11 @@ class BattleThreadGateNoDuplicationTest {
         WORLD_REL + "/BattlePartialCapabilityGatewayImpl.java",
         MAIN + "/battle/model/BattleRuntimeState.java",
         MAIN + "/battle/manager/BattleRuntimeContext.java",
+        WORLD_REL + "/BattleEffectChainAccessImpl.java",
+        WORLD_REL + "/BattleUnitSpaceLookupImpl.java",
+        WORLD_REL + "/BattleGuideAccessImpl.java",
+        WORLD_REL + "/BattleLifecycleAccessImpl.java",
+        WORLD_REL + "/BattlePlayerIntentLookupImpl.java",
         MAIN + "/ai/robot/RobotSkillMemory.java"};
 
     /** 门禁模板关键字：统一 helper 的 API、根对象门禁入口与命令投递样板。 */
@@ -70,7 +75,7 @@ class BattleThreadGateNoDuplicationTest {
         "BattleCommand", "Command(", "threadContext", "ActorCommandSink"};
 
     @Test
-    @DisplayName("threadGateNotDuplicated：11 个 L0 载体与 8 个 world 实现类均存在")
+    @DisplayName("threadGateNotDuplicated：16 个 L0 载体与 13 个 world 实现类均存在")
     void threadGateNotDuplicated_allL0CarriersExist() throws IOException {
         Path root = repoRoot();
         for (String rel : L0_CARRIERS) {
@@ -83,7 +88,7 @@ class BattleThreadGateNoDuplicationTest {
                 implCount++;
             }
         }
-        assertEquals(8, implCount, "8 个 *Impl.java L0 承载者 SHALL 全部在位");
+        assertEquals(13, implCount, "13 个 *Impl.java L0 承载者 SHALL 全部在位（含 B1 的 5 个 GAP 承载者）");
     }
 
     @Test
@@ -115,8 +120,8 @@ class BattleThreadGateNoDuplicationTest {
                 }
             }
         }
-        assertTrue(scanned >= 8,
-            "目录级扫描 SHALL 覆盖全部 8 个 *Impl.java，新增 L0 承载者自动纳入");
+        assertTrue(scanned >= 13,
+            "目录级扫描 SHALL 覆盖全部 13 个 *Impl.java，新增 L0 承载者自动纳入");
     }
 
     @Test

@@ -69,6 +69,26 @@ service 构造参数窄接口实测命中：`BattleNotifyGateway`(8 处 service)
 - D7 源码锁真红纪律、B1~B4 分批顺序、Goals / Non-Goals 与用户裁定均不变，
   仅把实现清单对齐现行代码。
 
+### B1 实施复核（2026-12-04）
+
+> B1 代码落地后据实补记，修正上文订正节的两处口径并锁定终态。
+
+- **订正节「`BattleOutboundGateway` 20 方法无任何 `*Impl` 实现」表述不准**：实测
+  `BattleNotifyGatewayImpl` 的 38 个方法里**包含该 20 个方法**（只是未声明 implements）。
+  故 `BattleNotifyGatewayHandle` 同时 implements `BattleNotifyGateway, BattleOutboundGateway`，
+  委托回根对象契约方法即可，无需独立实现 20 方法体。
+- **5 个 GAP 接口有 2 个继承父接口**：`BattleUnitSpaceLookup extends BattleUnitLookup`、
+  `BattlePlayerIntentLookup extends BattlePlayerLookup`，生成承载者时递归父接口方法
+  （16 / 12 方法），否则编译报未实现父接口抽象方法。
+- **B1 承载者委托回 `BattleSession` 契约方法**（行为逐字不变、零门禁改动），因此本批
+  **不动 `BattleSession`**；tasks 1.4 的「装配 getter」按实证推迟到 B3（删契约壳、把承载者
+  委托目标改为具名承载者/service 时一并补齐）。
+- **换源映射按 service 构造参数窄接口顺序精确落地**：17 个 `new Xxx(...)` 调用点按参数
+  类型换源；`unitCapabilitySource` 仅剩字段声明 / 赋值与 `BattleUnitFactory` 构造 3 处
+  （B2 删类时一并收口）。
+- **源码锁演进（D7）**：`BattleThreadGateNoDuplicationTest` 的 `L0_CARRIERS` 纳入 5 个新
+  承载者、`*Impl.java` 计数 8→13；`SightSystemConstructorNarrowingTest` 断言换源后写法并
+  加对称断言消除万能转发类注入。未降低断言强度。
 ## Goals / Non-Goals
 
 **Goals**
