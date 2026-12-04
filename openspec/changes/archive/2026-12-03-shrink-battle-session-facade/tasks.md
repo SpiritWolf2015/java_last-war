@@ -112,9 +112,16 @@
 
 ## 8. B7：源码锁演进、验收与归档
 
-- [ ] 8.1 六处源码锁按终态演进（`BattleFacadeBehaviorParityTest` / `BattleContextViewContractTest`
-      / `ConsumerSiteNarrowingTest` / `RuntimeObjectContextNarrowingTest` / 新增瘦身源码锁等）。
-- [ ] 8.2 复核 `BattleSession` 有效行与物理行下降、只剩 A1 白名单职责。
-- [ ] 8.3 全量 `mvn test` + `check_all.py` 12 步 + `openspec validate --changes`。
-- [ ] 8.4 按 `移植文档沉淀规则.md` 判断是否涉及 C++ 语义（预计纯重构、不涉及）。
-- [ ] 8.5 `openspec archive` 并同步 delta spec，所有 commit 注明「留在本地，未推送」。
+- [x] 8.1 源码锁终态复核：9 个源码锁齐全（6 个既有 + 5 个新增，其中 2 个为契约终态演进），
+      真红验证均 RED=1 / 恢复 GREEN=0。
+- [x] 8.2 `BattleSession` 物理行 3025 → 2655（-370）、方法 330 → 299（-31）、
+      直接 implements 13 → 1；剩余方法经实测均为 A1 白名单职责
+      （构造器 / 装配 / phase 编排 / 线程门禁 / 聚合契约 facade），
+      `check_java_size.py --all` violations=0 stale=0。
+- [x] 8.3 全量 `mvn test` 8 模块 1730 用例 0 Failure/0 Error BUILD SUCCESS；
+      `check_all.py` 12 步 ALL CHECKS PASSED；`openspec validate --changes` 1 passed, 0 failed。
+- [x] 8.4 本 change 为纯 Java facade / 上下文解耦重构，**不涉及 C++ 语义变更**，
+      按 `移植文档沉淀规则.md` 第 4 节不同步对应服务器知识库，归档说明中明确注明。
+- [x] 8.5 `openspec archive` 并同步 delta spec（新建 `openspec/specs/battle-session-facade-slimming/spec.md`，
+      +4 added），所有 commit 均注明「留在本地，未推送」。本 change 为纯 Java 重构、
+      不涉及 C++ 语义，按 `移植文档沉淀规则.md` 第 4 节不同步对应服务器知识库。
