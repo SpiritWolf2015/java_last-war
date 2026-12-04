@@ -110,6 +110,21 @@ service 构造参数窄接口实测命中：`BattleNotifyGateway`(8 处 service)
 - 由 bundle 注入生产单位对象图（B1 已把 service 构造实参换成具名承载者）留待 B3 与删类一并收口。
 
 **验收**：scene-server 1282 用例 + 全量 `mvn test`（8 模块）+ `check_all.py` 12 步 ALL PASSED。
+### B3 前置实证（2026-12-04 · 目标可达性边界）
+
+> B3 动手前对 `BattleSession` 的 174 个纯委托方法做全库调用点实证，结论留档。
+
+- 实测口径：从 `BattleSession.java` 提取方法体首行委托到 `unitCapabilityGateway` /
+  `notifyGateway` / `lookupGateway` / `partialGateway` / `configLookup` 的方法，共 **174** 个；
+  在 scene-server 的其它全部 `.java`（main + test）统计 `.方法名(` 出现次数。
+- 结果：**174 / 174 全部有外部调用点，零调用点 = 0**。根因是 `BattleUnitCapabilitySource`
+  的 213 个方法逐字委托回这些契约方法，且 689 处测试桩与 251 个生产具体类型调用点均经此链路。
+- 推论：删 `BattleSession` 契约委托壳、删 `BattleUnitContext` 聚合接口、删
+  `BattleUnitCapabilitySource` 三者**强耦合**，不存在「只删零调用死方法」的零风险瘦身路径；
+  任一动作都必须同步重写 689 处测试桩、演进 10 个 A 阶段源码锁、迁移 251 个生产调用点，
+  中间态不可编译，SHALL NOT 拆成「每批全绿可回滚」的小批次（与 D6 / Migration Plan 冲突）。
+- 与 A 的 D6 结论一致并进一步量化：A 证「209 个方法不是薄委托壳」，B3 证「其中 174 个纯委托
+  也全部被 213 方法回根委托链 + 测试桩锁定，零删除空间」。
 ## Goals / Non-Goals
 
 **Goals**
