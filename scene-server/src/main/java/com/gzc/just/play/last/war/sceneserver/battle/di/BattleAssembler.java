@@ -49,6 +49,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershi
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleResidualCapabilityFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
@@ -109,6 +110,7 @@ public class BattleAssembler {
     public BattleLookupGatewayImpl lookupGateway;
     public BattlePartialCapabilityGatewayImpl partialGateway;
     public BattleResidualCapabilityFacade residualFacade;
+    public BattleUnitCapabilitySource unitCapabilitySource;
     public BattleThreadContext threadContext;
     public BattleLifecycleState lifecycleState;
 
@@ -172,6 +174,7 @@ public class BattleAssembler {
         BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext,
         RobotSkillMemory robotSkillMemory) {
         residualFacade = new BattleResidualCapabilityFacade(session);
+        unitCapabilitySource = new BattleUnitCapabilitySource(session);
         lookupGateway = new BattleLookupGatewayImpl(unitRegistry, playerRuntimeService, runtimeState,
             runtimeContext, robotSkillMemory, seed.getBattleId());
         combatService = new BattleUnitCombatService();

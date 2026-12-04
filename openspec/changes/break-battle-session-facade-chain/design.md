@@ -85,8 +85,10 @@ v2 假设「`BattleSession` 的契约方法都是失去调用点即可删的薄�
 ### D1 · v3 分层（4 批，取代 v2 五层）
 
 1. **L1 承载者**：新建 `BattleUnitCapabilitySource`（`battle/world/`，`implements BattleUnitContext,
-   BattleGuideAccess, InBattleController`），唯一字段 `final BattleSession session`，15 窄接口全部
-   方法逐字委托回 session；早构造（`BattleAssembler.java:174` 位置）。
+   BattleGuideAccess, InBattleService`），唯一字段 `final BattleSession session`，15 窄接口全部
+   方法逐字委托回 session；早构造（`BattleAssembler.java:174` 位置）。契约取 `InBattleService` 而非
+   `InBattleController`：`BattleLayerContractTest.upperLayersDoNotBypassServiceBoundary`（:305-311）禁止
+   controller 层类持有 `BattleSession` 字段，L1 实测 RED 后按判据订正，12 步门禁全绿。
 2. **L2 换注入源**：`BattleAssembler` 把 24 处 `residualFacade` 与窄接口 `session` 能力源实参替换为
    `unitCapabilitySource`；`unitFactory` 注入源换为 capabilitySource；`BattleSession.addEffect` 的
    `bindBattleContext(this,...)` 改传 capabilitySource（经 `attachServices` 注入）。**此批 `BattleSession`

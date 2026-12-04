@@ -19,7 +19,7 @@
 ## What Changes
 
 - **L1 承载者**：新建 `BattleUnitCapabilitySource`（`implements BattleUnitContext, BattleGuideAccess,
-  InBattleController`），早构造、只依赖根对象、15 个窄接口全部方法逐字委托回 `BattleSession`，
+  InBattleService`），早构造、只依赖根对象、15 个窄接口全部方法逐字委托回 `BattleSession`，
   天然打破构造环（与门面同构），无需解环句柄 / GAP 承载者。
 - **L2 换注入源**：`BattleAssembler` 把 24 处 facade 注入点与窄接口 session 能力源实参统一换为
   capabilitySource；`unitFactory` 与 `addEffect` 的 `bindBattleContext` 注入源同步换源；

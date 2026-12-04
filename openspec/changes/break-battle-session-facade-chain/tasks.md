@@ -31,7 +31,7 @@
 ## 1. L1 · 能力发布承载者
 
 - [ ] 1.1 新建 `BattleUnitCapabilitySource`（`battle/world/`，`implements BattleUnitContext,
-      BattleGuideAccess, InBattleController`）：唯一字段 `final BattleSession session`；15 个窄接口
+      BattleGuideAccess, InBattleService`）：唯一字段 `final BattleSession session`；15 个窄接口
       全部方法逐字委托回 session（参数校验 / 线程门禁 / 单行委托 / 自调用重载语义由 session 保持）；
       单文件单顶层类型，A10 合规（无嵌套 / lambda / 方法引用 / switch / 匿名类）；J1~J4 合规；
       in-battle 作用域，不引入并发原语；有效行 <2000。
