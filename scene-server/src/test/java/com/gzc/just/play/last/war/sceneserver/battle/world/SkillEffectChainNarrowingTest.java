@@ -62,8 +62,8 @@ class SkillEffectChainNarrowingTest {
     void runtimeObjectNarrowed_effectClassesDeclareNoAggregateContract() throws IOException {
         for (String path : new String[] {SKILL_EFFECT, FLY_EFFECT}) {
             String source = read(path);
-            assertFalse(source.contains("BattleContextView"),
-                path + " SHALL NOT 声明或 import 聚合契约 BattleContextView");
+            assertFalse(source.contains("BattleUnitContext"),
+                path + " SHALL NOT 声明或 import 聚合契约 BattleUnitContext");
             assertFalse(source.contains("boundSession"), path + " 的聚合引用字段 SHALL 删除");
             assertFalse(source.contains("bindBattleSession"), path + " 的聚合绑定入口 SHALL 删除");
             assertFalse(source.contains("resolveBattleSession"), path + " 的聚合解析器 SHALL 删除");
@@ -84,7 +84,7 @@ class SkillEffectChainNarrowingTest {
             "triggerNextEffects 与 resolveEffectChain 的原有回退来源 SHALL 逐字保持（D4）");
         assertTrue(source.contains("return GameUnitUtils.getEffectChain(caster);"),
             "resolveEffectChain 的回退 SHALL 保留，返回值向上转型为效果链窄接口");
-        assertFalse(source.contains("BattleContextView session"),
+        assertFalse(source.contains("BattleUnitContext session"),
             "局部变量 SHALL NOT 声明为聚合契约");
         assertEquals(8, count(source, "BattleEffectChainAccess"),
             "import + 字段 + 绑定首参 + 解析器返回类型 + 4 处局部变量声明 SHALL 恰好按需出现");
@@ -152,13 +152,15 @@ class SkillEffectChainNarrowingTest {
     @DisplayName("runtimeObjectNarrowed：根对象与测试子类均按 5 窄接口绑定")
     void runtimeObjectNarrowed_bindingSitesUseFiveNarrowArguments() throws IOException {
         String session = read(BATTLE_SESSION);
-        assertTrue(session.contains("effect.bindBattleContext(this, this, this, this, this);"),
-            "addEffect SHALL 一次绑定 5 项能力视图");
+        assertTrue(session.contains("effect.bindBattleContext(capabilitySource, capabilitySource,"),
+            "v3：addEffect SHALL 经能力发布承载者绑定 5 项能力视图");
+        assertFalse(session.contains("bindBattleContext(this, this, this, this, this)"),
+            "v3：根对象 SHALL NOT 再以自身作为能力视图绑定");
         assertFalse(session.contains("bindBattleSession"),
             "对称断言：聚合绑定入口 SHALL 消除");
         String test = read(FLY_EFFECT_TEST);
-        assertEquals(2, count(test, "effect.bindBattleContext(this, this, this, this, this);"),
-            "RecordingSession 两个 addEffect 覆写 SHALL 同步演进");
+        assertEquals(2, count(test, "effect.bindBattleContext(capability, capability, capability,"),
+            "RecordingSession 两个 addEffect 覆写 SHALL 同步演进为局部能力句柄");
         assertFalse(test.contains("bindBattleSession"),
             "对称断言：测试子类 SHALL NOT 保留聚合绑定入口");
     }
@@ -177,7 +179,7 @@ class SkillEffectChainNarrowingTest {
         assertNull(resolve.invoke(unbound), "caster 为空时 SHALL 返回 null");
 
         GameUnit caster = mock(GameUnit.class);
-        BattleContextView view = mock(BattleContextView.class);
+        BattleUnitContext view = mock(BattleUnitContext.class);
         when(caster.getBattleSession()).thenReturn(view);
         FlyEffect fallback = new FlyEffect(null, caster, Collections.emptyList(), 0L);
         assertSame(view, resolve.invoke(fallback),

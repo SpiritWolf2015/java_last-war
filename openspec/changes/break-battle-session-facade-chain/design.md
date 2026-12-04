@@ -184,6 +184,41 @@ DI 契约覆盖——新承载者恰好实现一个 `InBattle*` 契约；docs—
 3. 全部完成、`openspec validate --changes` 通过后再同步主 spec 并归档。
 4. 部署为停服更新（结构变更，非 patch 热更）。
 
+## 批次执行记录（2026-12-04 实测）
+
+### 实施期合并与据实订正
+
+- **L1 单独落地**（commit `f59df6fe`）：新建 `BattleUnitCapabilitySource`，从 16 个窄接口提取
+  213 个方法（去重）逐字委托回 `BattleSession`；契约取 `InBattleService` 而非 `InBattleController`
+  ——`BattleLayerContractTest.upperLayersDoNotBypassServiceBoundary`（:305-311）禁止 controller 层类
+  持有 `BattleSession` 字段，L1 实测 RED 后按判据订正，12 步门禁全绿。
+- **L2 / L3 / L4 合并为一次实施**：三者因源码锁与编译强耦合，无法各自全绿。换注入源
+  （`BattleAssembler` 37 处 `residualFacade` + 9 处 `session` 能力源实参、运行期
+  `BattleCombatAppService` / `BattleSessionRuntimeFactory` 5 处调用点）、去 `implements`
+  （删 105 个冗余 `@Override`）、删 `BattleContextView` / `BattleResidualCapabilityFacade`、
+  清理 javadoc 引用。
+- **测试影响面实测远超规划**：去掉 `implements` 后，24+ 个测试文件、100+ 处把 `BattleSession`
+  实例当窄接口实参，需逐处换为 `new BattleUnitCapabilitySource(session)`（对 mock 委托回 mock，
+  原 stub 全生效）。这是声明层断链的固有成本；v3 Context 原先只登记 15 个源码锁，据实订正。
+- **8 个源码锁演进为 v3 终态**（真红：回添 `implements` / 门面 / 旧装配即失败），删除门面专属
+  `BattleResidualFacadeDelegationOnlyTest`；`BattleWorldLifecycleServiceTest` 2 处行为断言改为
+  验证单位句柄委托回 session。`BattleFacadeBehaviorParityTest` 8 个 Error 是批量替换造成
+  `Map.ofEntries` 重复 key 的类初始化失败，非行为回归，已修并改为 v3 终态断言。
+- **方法数实测**：`BattleSession` public 方法 293 → 294，新增 1 个 `getCapabilitySource()`
+  接线 getter（运行期调用点与测试需经它取能力源），契约方法一个未删，符合 D6 边界。
+- **checkstyle**：替换产生 271 处长行违规，用「只在顶层参数逗号 / 方法链 / `new Xxx(` 处折行、
+  避开字符串与泛型」的安全折行器清零，折后重跑全量测试确认语法与行为未变。
+
+### 验证证据
+
+- `mvn -pl scene-server -am test`：1282 用例 + common 152 全绿，BUILD SUCCESS。
+- `python scripts/ci/check_all.py`：12 步 ALL CHECKS PASSED（含 checkstyle、热更形态、
+  DI 契约覆盖、layer hygiene、java size、docs、线程归属）。
+- `openspec validate --changes` 通过。
+- 实证复核：生产代码 `BattleContextView` / `BattleResidualCapabilityFacade` 零命中；
+  `BattleSession implements` 为空；`unitCapabilitySource` 有生产构造点（`BattleAssembler.java:174`）。
+- 纯 Java 结构重构，不涉及 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节不同步服务器知识库。
+
 ## Open Questions
 
 无。两次证伪已按实测裁决；交付边界由用户裁定 A 固定。

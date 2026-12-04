@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -66,7 +67,8 @@ class RobotSelfNoTargetSkillChainTest {
         long playerGuid = 901L;
         long heroGuid = 9101L;
 
-        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
+            new BattleUnitCapabilitySource(session));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);

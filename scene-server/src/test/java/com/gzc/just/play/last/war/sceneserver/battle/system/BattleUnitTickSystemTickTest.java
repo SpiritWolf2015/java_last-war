@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.AttackState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -106,15 +107,18 @@ class BattleUnitTickSystemTickTest {
     @DisplayName("tick 应在 Fury 运行态超时后发送 FuryState 与实时 SkillInfo 并退出怒气态")
     void tickShouldNotifyFuryStateAndSkillInfoWhenFuryRunTimesOut() throws Exception {
         BattleSession session = BattleSessions.create(8806L, "unit-tick-fury-timeout");
-        ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
-        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session,
+        ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
+            new BattleUnitCapabilitySource(session), session.getSightSystem());
+        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
             session.getSightSystem());
-        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session, session.getSightSystem());
+        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
-            session,
-            session,
-            session,
-            session,
+            new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
             session.getUnitRegistry(),
             session.getPlayerRegistry(),
             session.getPassiveSkillManager(),
@@ -124,7 +128,9 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
             skillStateSyncSystem);
         BattleUnitTickSystem system = new BattleUnitTickSystem(
-            session, session, session, session, session, session,
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                    new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
             session.getUnitRegistry(),
             lifecycleService,
             skillStateSyncSystem,
@@ -216,15 +222,18 @@ class BattleUnitTickSystemTickTest {
     @DisplayName("tick 应驱动自动普攻从 Pursue 进入 UseSkill")
     void tickShouldDriveAutoAttackFromPursueToUseSkill() {
         BattleSession session = BattleSessions.create(8807L, "unit-tick-auto-attack");
-        ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
-        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session,
+        ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
+            new BattleUnitCapabilitySource(session), session.getSightSystem());
+        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
             session.getSightSystem());
-        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session, session.getSightSystem());
+        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
-            session,
-            session,
-            session,
-            session,
+            new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
             session.getUnitRegistry(),
             session.getPlayerRegistry(),
             session.getPassiveSkillManager(),
@@ -234,7 +243,9 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
             skillStateSyncSystem);
         BattleUnitTickSystem system = new BattleUnitTickSystem(
-            session, session, session, session, session, session,
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                    new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
             session.getUnitRegistry(),
             lifecycleService,
             skillStateSyncSystem,
@@ -393,15 +404,18 @@ class BattleUnitTickSystemTickTest {
     void tickShouldAutoRemoveDeadSummonByLifecycleRule() {
 
         BattleSession session = BattleSessions.create(8805L, "unit-tick-lifecycle");
-        ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
-        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session,
+        ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
+            new BattleUnitCapabilitySource(session), session.getSightSystem());
+        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
             session.getSightSystem());
-        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session, session.getSightSystem());
+        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
-            session,
-            session,
-            session,
-            session,
+            new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
             session.getUnitRegistry(),
             session.getPlayerRegistry(),
             session.getPassiveSkillManager(),
@@ -411,7 +425,9 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
             skillStateSyncSystem);
         BattleUnitTickSystem system = new BattleUnitTickSystem(
-            session, session, session, session, session, session,
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                    new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
             session.getUnitRegistry(),
             lifecycleService,
             skillStateSyncSystem,
@@ -435,15 +451,18 @@ class BattleUnitTickSystemTickTest {
     }
 
     private static BattleUnitTickSystem createUnitTickSystem(BattleSession session) {
-        ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
-        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session,
+        ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
+            new BattleUnitCapabilitySource(session), session.getSightSystem());
+        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
             session.getSightSystem());
-        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session, session.getSightSystem());
+        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
-            session,
-            session,
-            session,
-            session,
+            new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session),
             session.getUnitRegistry(),
             session.getPlayerRegistry(),
             session.getPassiveSkillManager(),
@@ -453,7 +472,9 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
             skillStateSyncSystem);
         return new BattleUnitTickSystem(
-            session, session, session, session, session, session,
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                    new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
             session.getUnitRegistry(),
             lifecycleService,
             skillStateSyncSystem,
@@ -499,7 +520,9 @@ class BattleUnitTickSystemTickTest {
 
         private RecordingBattleUnitTickSystem(BattleSession session, long autoRemoveObjGuid,
             boolean failFirstUnitSkill) {
-            super(session, session, session, session, session, session,
+            super(new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                    new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
                 session.getUnitRegistry(), null, null, null, null);
             this.autoRemoveObjGuid = autoRemoveObjGuid;
             this.failFirstUnitSkill = failFirstUnitSkill;

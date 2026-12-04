@@ -16,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -30,7 +31,7 @@ class BattleHurtRuleServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new BattleHurtRuleService(session);
+        service = new BattleHurtRuleService(new BattleUnitCapabilitySource(session));
     }
 
     @Test

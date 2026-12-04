@@ -41,6 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -126,7 +127,8 @@ class BattleServiceHeroAppearNotifyTest {
         setField(svc, "heroBirthConfig", new HeroBirthConfigManager());
 
         BattleSession session = mock(BattleSession.class);
-        lenient().when(session.getUnitFactory()).thenReturn(new BattleUnitFactory(session));
+        lenient().when(session.getUnitFactory())
+            .thenReturn(new BattleUnitFactory(new BattleUnitCapabilitySource(session)));
         when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
         when(mgr.getUserNetInfo(anyLong())).thenReturn(null);
         when(mgr.getUserNetInfo(eq(REAL_USER_ID))).thenReturn(new UserNetInfo(1, 1001));

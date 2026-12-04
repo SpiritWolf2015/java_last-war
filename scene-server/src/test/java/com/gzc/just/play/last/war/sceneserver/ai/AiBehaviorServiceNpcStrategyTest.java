@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -42,7 +43,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         private StateAwareNpc(long objectId, int npcTypeId, String name, GameObjectCamp camp,
             BattleSession session) {
-            super(objectId, npcTypeId, name, camp, 1000, 0, 30, 10, 4, session);
+            super(objectId, npcTypeId, name, camp, 1000, 0, 30, 10, 4, new BattleUnitCapabilitySource(session));
         }
 
         public boolean isCasting() {
@@ -149,7 +150,8 @@ class AiBehaviorServiceNpcStrategyTest {
         GameObjectUtils.setPosition(wild, new Position(0, 0, 0));
         NpcUtils.setWmBornPos(wild, new Position(0, 0, 0));
 
-        Hero enemy = new Hero(53002L, 2L, 901, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500, session);
+        Hero enemy = new Hero(53002L, 2L, 901, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
+            new BattleUnitCapabilitySource(session));
 
         GameObjectUtils.setPosition(enemy, new Position(20, 0, 0));
 
@@ -228,7 +230,8 @@ class AiBehaviorServiceNpcStrategyTest {
         building.setObjectType(GameObjectType.BUILDING);
         GameObjectUtils.setPosition(building, new Position(0, 0, 0));
 
-        Hero enemy = new Hero(55002L, 3L, 902, "enemy2", "enemy2", GameObjectCamp.CAMP_2, 1000, 500, session);
+        Hero enemy = new Hero(55002L, 3L, 902, "enemy2", "enemy2", GameObjectCamp.CAMP_2, 1000, 500,
+            new BattleUnitCapabilitySource(session));
         GameObjectUtils.setPosition(enemy, new Position(80, 0, 0));
 
         AIConfigUtils cfg = AIConfigUtils.createDefault();
@@ -291,7 +294,8 @@ class AiBehaviorServiceNpcStrategyTest {
     void summonedBuildingShouldAllowWildTarget() {
         BattleSession session = BattleSessions.create(21007L, "summoned-building-can-target-wild");
 
-        Hero ownerHero = new Hero(57000L, 10L, 903, "owner", "owner", GameObjectCamp.CAMP_1, 1000, 500, session);
+        Hero ownerHero = new Hero(57000L, 10L, 903, "owner", "owner", GameObjectCamp.CAMP_1, 1000, 500,
+            new BattleUnitCapabilitySource(session));
         GameObjectUtils.setPosition(ownerHero, new Position(0, 0, -5));
 
         NPC summonedBuilding = newNpc(57001L, 97011, GameObjectCamp.CAMP_1, session);
@@ -328,7 +332,8 @@ class AiBehaviorServiceNpcStrategyTest {
         NPC owner = newNpc(58001L, 98011, GameObjectCamp.CAMP_1, session);
         GameObjectUtils.setPosition(owner, new Position(0, 0, 0));
 
-        Hero enemy = new Hero(58002L, 20L, 904, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500, session);
+        Hero enemy = new Hero(58002L, 20L, 904, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
+            new BattleUnitCapabilitySource(session));
         GameObjectUtils.setPosition(enemy, new Position(6, 0, 0));
 
         AIConfigUtils cfg = AIConfigUtils.createDefault();
@@ -368,7 +373,8 @@ class AiBehaviorServiceNpcStrategyTest {
         NPC owner = newNpc(59001L, 99011, GameObjectCamp.CAMP_1, session);
         GameObjectUtils.setPosition(owner, new Position(0, 0, 0));
 
-        Hero enemy = new Hero(59002L, 21L, 905, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500, session);
+        Hero enemy = new Hero(59002L, 21L, 905, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
+            new BattleUnitCapabilitySource(session));
         GameObjectUtils.setPosition(enemy, new Position(5, 0, 0));
 
         AIConfigUtils cfg = AIConfigUtils.createDefault();
@@ -407,7 +413,8 @@ class AiBehaviorServiceNpcStrategyTest {
         StateAwareNpc owner = new StateAwareNpc(60001L, 100011, "state-aware", GameObjectCamp.CAMP_1, session);
         GameObjectUtils.setPosition(owner, new Position(0, 0, 0));
 
-        Hero enemy = new Hero(60002L, 22L, 906, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500, session);
+        Hero enemy = new Hero(60002L, 22L, 906, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
+            new BattleUnitCapabilitySource(session));
         GameObjectUtils.setPosition(enemy, new Position(5, 0, 0));
 
         AIConfigUtils cfg = AIConfigUtils.createDefault();
@@ -479,7 +486,8 @@ class AiBehaviorServiceNpcStrategyTest {
 
     private static NPC newNpc(long objectId, int npcTypeId, GameObjectCamp camp, BattleSession session) {
 
-        return new NPC(objectId, npcTypeId, "npc-" + npcTypeId, camp, 1000, 0, 30, 10, 4, session) {
+        return new NPC(objectId, npcTypeId, "npc-" + npcTypeId, camp, 1000, 0, 30, 10, 4,
+            new BattleUnitCapabilitySource(session)) {
             // 匿名内部类
         };
     }

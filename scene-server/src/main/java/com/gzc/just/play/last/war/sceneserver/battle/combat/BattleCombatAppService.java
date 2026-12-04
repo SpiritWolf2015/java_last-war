@@ -220,7 +220,8 @@ public class BattleCombatAppService implements InBattleService {
         SkillManager skillManager,
         Skill normalAttackSkill) {
         long targetObjGuid = targetSelectionService.resolveAttackTargetObjGuid(
-            session, session, session, attacker, userId);
+            session.getCapabilitySource(), session.getCapabilitySource(), session.getCapabilitySource(),
+                attacker, userId);
         if (targetObjGuid <= 0) {
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("[BATTLE_NORMAL_ATK] no attack target: battleId={} userId={} attacker={} lockedTarget={}",
@@ -260,7 +261,8 @@ public class BattleCombatAppService implements InBattleService {
         startAutoAttack(attacker, targetObjGuid, nowMillis);
         stopSkillChase(attacker);
 
-        HeroAutoAttackUtils.processAutoAttack(session, session, attacker, skillManager, normalAttackSkill, nowMillis);
+        HeroAutoAttackUtils.processAutoAttack(session.getCapabilitySource(),
+            session.getCapabilitySource(), attacker, skillManager, normalAttackSkill, nowMillis);
     }
 
     private SkillRequestResolution of(GameUnit target, long targetObjGuid, boolean enemyTarget) {
@@ -314,7 +316,8 @@ public class BattleCombatAppService implements InBattleService {
 
         if (shouldAutoResolveEnemyTarget(cfg, releaseWay)) {
             long enemyTargetObjGuid = targetSelectionService.resolveAttackTargetObjGuid(
-                session, session, session, attacker, userId);
+                session.getCapabilitySource(), session.getCapabilitySource(),
+                session.getCapabilitySource(), attacker, userId);
             GameUnit enemyTarget = enemyTargetObjGuid > 0L ? session.getUnit(enemyTargetObjGuid) : null;
             if (enemyTarget != null
                 && isAliveAndTargetAllowed(cfg, attacker, enemyTarget)

@@ -38,6 +38,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
@@ -210,7 +211,8 @@ class BattleServiceHeroVarietyBootstrapTest {
 
     private static BattleSession mockSession() {
         BattleSession session = mock(BattleSession.class);
-        lenient().when(session.getUnitFactory()).thenReturn(new BattleUnitFactory(session));
+        lenient().when(session.getUnitFactory())
+            .thenReturn(new BattleUnitFactory(new BattleUnitCapabilitySource(session)));
         when(session.getRandomSeed()).thenReturn(SESSION_SEED);
         return session;
     }

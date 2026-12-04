@@ -9,8 +9,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.LinkedHashSet;
-import java.util.Set;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,12 +39,12 @@ class RuntimeObjectContextNarrowingTest {
     };
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：6 个运行时对象零 BattleContextView 声明")
+    @DisplayName("runtimeObjectNarrowed：6 个运行时对象零 BattleUnitContext 声明")
     void runtimeObjectNarrowed_sixRuntimeObjectsDeclareNoAggregateContract() throws IOException {
         for (String relative : RUNTIME_OBJECTS) {
             String source = read(MAIN + relative);
             assertFalse(source.contains("BattleContextView"),
-                relative + " SHALL NOT 声明或 import 聚合契约 BattleContextView");
+                relative + " SHALL NOT 声明或 import 冗余聚合契约 BattleContextView");
         }
     }
 
@@ -74,28 +72,21 @@ class RuntimeObjectContextNarrowingTest {
     }
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：BattleContextView 重组为 2 个父接口")
+    @DisplayName("runtimeObjectNarrowed：BattleUnitContext 重组为 2 个父接口")
     void runtimeObjectNarrowed_contextViewReorganizedIntoTwoParents() {
-        Class<?>[] parents = BattleContextView.class.getInterfaces();
-        assertEquals(2, parents.length, "A-4 方案 Z：父接口 13 → 2");
-        Set<String> names = new LinkedHashSet<>();
-        for (Class<?> parent : parents) {
-            names.add(parent.getSimpleName());
-        }
-        assertTrue(names.contains("BattleUnitContext"));
-        assertTrue(names.contains("BattleGuideAccess"));
-        assertEquals(0, BattleContextView.class.getDeclaredMethods().length,
-            "BattleContextView 自身仍零方法");
-        assertTrue(BattleContextView.class.isAssignableFrom(BattleSession.class),
-            "BattleSession SHALL 仍是全量能力视图的实现者");
+        assertTrue(BattleUnitContext.class.isAssignableFrom(BattleUnitCapabilitySource.class),
+            "v3：单位能力源句柄 SHALL 由 BattleUnitCapabilitySource 实现");
+        assertTrue(BattleGuideAccess.class.isAssignableFrom(BattleUnitCapabilitySource.class),
+            "v3：引导能力 SHALL 由 BattleUnitCapabilitySource 实现");
+        assertEquals(0, BattleSession.class.getInterfaces().length,
+            "v3：根对象 SHALL NOT 声明任何能力接口");
     }
 
     @Test
     @DisplayName("runtimeObjectNarrowed：BattleUnitContext IS-A 全部窄接口，向上转型合法")
     void runtimeObjectNarrowed_unitContextCoversEveryCapability() {
-        assertTrue(BattleUnitContext.class.isAssignableFrom(BattleContextView.class));
-        assertTrue(BattleUnitContext.class.isAssignableFrom(BattleSession.class),
-            "BattleAssembler:191 传 BattleSession 给 BattleUnitFactory SHALL 合法");
+        assertTrue(BattleUnitContext.class.isAssignableFrom(BattleUnitCapabilitySource.class),
+            "BattleAssembler SHALL 注入 BattleUnitCapabilitySource 给 BattleUnitFactory");
         assertTrue(BattleMovementAccess.class.isAssignableFrom(BattleUnitContext.class),
             "3 个 getXxxAccess fallback SHALL 仍能取到对应能力");
     }
@@ -103,11 +94,10 @@ class RuntimeObjectContextNarrowingTest {
     @Test
     @DisplayName("runtimeObjectNarrowed：根对象 1 个直接接口（B6 契约终态）")
     void runtimeObjectNarrowed_rootContractSetUnchanged() {
-        assertEquals(1, BattleSession.class.getInterfaces().length,
-            "B6 契约终态：BattleSession SHALL 只直接 implements BattleContextView，"
-                + "其余 12 接口方法由 BattleUnitContext 间接继承（188 方法全覆盖）");
-        assertTrue(BattleContextView.class.getMethods().length > 0,
-            "聚合契约 SHALL 仍发布全量能力方法（逐签名由 BattleFacadeBehaviorParityTest 锁定）");
+        assertEquals(0, BattleSession.class.getInterfaces().length,
+            "v3 声明层断链：BattleSession SHALL NOT implements 任何能力接口");
+        assertTrue(BattleUnitContext.class.getMethods().length > 0,
+            "单位能力源句柄接口 SHALL 仍发布全量能力方法");
     }
 
     @Test
@@ -120,7 +110,7 @@ class RuntimeObjectContextNarrowingTest {
             "11 个 typed getter SHALL 保留，且仍从 GameUnit 的能力上下文取用");
         assertEquals(3, count(source, "session = unit.getBattleSession();"),
             "3 个 getXxxAccess fallback SHALL 逐字保持");
-        assertFalse(source.contains("BattleContextView"),
+        assertFalse(source.contains("BattleUnitContext"),
             "GameUnitUtils SHALL 零聚合契约引用");
     }
 

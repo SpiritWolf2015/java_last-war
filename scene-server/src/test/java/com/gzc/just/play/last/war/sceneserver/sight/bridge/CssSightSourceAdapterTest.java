@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
@@ -30,7 +31,9 @@ class CssSightSourceAdapterTest {
     @DisplayName("应优先走已注册的接口对象，并把未迁移对象回落到 legacy source/sink")
     void shouldPreferRegisteredSightContractsAndFallbackToLegacyDelegates() {
         BattleSession session = BattleSessions.create(1L, "sight-adapter-test");
-        SightContext ctx = new SightContext(session, session, session, session, () -> 1234L);
+        SightContext ctx = new SightContext(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), () -> 1234L);
         DefaultSightRegistryCenter registryCenter = new DefaultSightRegistryCenter();
 
         RecordingSightObject registeredObject = new RecordingSightObject(1001L, 12.5, 34.5);

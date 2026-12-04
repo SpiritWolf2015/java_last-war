@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -27,7 +28,7 @@ class EffectChainExpansionTest {
         BattleSession session = BattleSessions.create(1L, "chain-test");
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(session);
+        when(caster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
         when(caster.getObjectId()).thenReturn(10001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);

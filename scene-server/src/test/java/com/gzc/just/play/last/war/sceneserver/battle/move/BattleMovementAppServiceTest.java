@@ -30,8 +30,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -71,7 +71,7 @@ class BattleMovementAppServiceTest {
     private Hero unit;
 
     @Mock
-    private BattleContextView movementAccess;
+    private BattleUnitContext movementAccess;
 
     /** 真实运行态：状态变更已迁入 HeroAiStateUtils，SHALL 断言字段而非校验已迁走的方法。 */
     private HeroAiState heroAi;

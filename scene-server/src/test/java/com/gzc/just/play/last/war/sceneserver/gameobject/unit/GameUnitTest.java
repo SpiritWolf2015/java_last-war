@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -76,7 +77,8 @@ class GameUnitTest {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
             int maxHealth, int maxMana, double attack, double defense, double speed,
             BattleSession session) {
-            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed,
+                new BattleUnitCapabilitySource(session));
         }
 
     }
@@ -85,7 +87,8 @@ class GameUnitTest {
         private final List<PassiveSkillTriggerType> triggerOrder = new ArrayList<>();
 
         RecordingPassiveSkillManager(BattleSession session) {
-            super(session, session, session, session);
+            super(new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session));
         }
 
         @Override

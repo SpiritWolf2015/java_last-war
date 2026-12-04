@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 
 /**
@@ -82,13 +83,13 @@ class HeroAutoReliveTest {
     private static final class TestNpc extends NPC {
 
         private TestNpc(long objectId, int npcTypeId, GameObjectCamp camp, BattleSession session) {
-            super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10, session);
+            super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10, new BattleUnitCapabilitySource(session));
         }
     }
 
     private static Hero createHero(BattleSession session, long objGuid, long playerGuid) {
         Hero hero = new Hero(objGuid, playerGuid, 13001, "ReliveHero", "P1", GameObjectCamp.CAMP_1,
-            1000, 100, session);
+            1000, 100, new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);

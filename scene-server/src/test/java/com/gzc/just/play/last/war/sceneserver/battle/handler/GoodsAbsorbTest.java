@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsComposeUpConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsCostType;
@@ -113,7 +114,8 @@ class GoodsAbsorbTest {
         lenient().when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
         lenient().when(battleSession.getGoodsRuleService())
-            .thenReturn(new BattleGoodsRuleUtils(battleSession, battleSession, battleSession));
+            .thenReturn(new BattleGoodsRuleUtils(new BattleUnitCapabilitySource(battleSession),
+                new BattleUnitCapabilitySource(battleSession), new BattleUnitCapabilitySource(battleSession)));
     }
 
     @Test

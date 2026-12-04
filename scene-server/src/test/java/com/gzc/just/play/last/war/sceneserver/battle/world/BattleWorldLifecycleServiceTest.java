@@ -67,13 +67,15 @@ class BattleWorldLifecycleServiceTest {
     @DisplayName("registerUnit 应保留 unit->session 绑定并为 NPC 补齐 AiBehaviorService")
     void registerUnitShouldPreserveSessionBindingAndNpcAiController() {
         BattleSession session = BattleSessions.create(7901L, "lifecycle-register");
-        NPC npc = new NPC(7901001L, 21023, "npc", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, session) {
+        NPC npc = new NPC(7901001L, 21023, "npc", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4,
+            new BattleUnitCapabilitySource(session)) {
             // 匿名内部类
         };
 
         session.registerUnit(npc);
 
-        assertEquals(session, GameUnitUtils.getUnitLookup(npc));
+        assertEquals(session.getBattleId(), GameUnitUtils.getIdentity(npc).getBattleId(),
+            "单位能力句柄 SHALL 委托回所属战斗根对象");
         assertNotNull(session.getUnit(npc.getObjectId()));
         assertNotNull(npc.getAiController());
 
@@ -86,8 +88,10 @@ class BattleWorldLifecycleServiceTest {
         BattleSession session = BattleSessions.create(7902L, "lifecycle-unregister");
         long playerGuid = 501L;
 
-        Hero hero = new Hero(7902001L, playerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
-        Hero target = new Hero(7902002L, 502L, 13002, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 200, session);
+        Hero hero = new Hero(7902001L, playerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
+            new BattleUnitCapabilitySource(session));
+        Hero target = new Hero(7902002L, 502L, 13002, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 200,
+            new BattleUnitCapabilitySource(session));
 
         session.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
         session.registerUnit(hero);
@@ -95,7 +99,8 @@ class BattleWorldLifecycleServiceTest {
         session.setLockedTarget(playerGuid, target.getObjectId());
 
         assertEquals(target.getObjectId(), session.getLockedTarget(playerGuid));
-        assertEquals(session, GameUnitUtils.getUnitLookup(target));
+        assertEquals(session.getBattleId(), GameUnitUtils.getIdentity(target).getBattleId(),
+            "单位能力句柄 SHALL 委托回所属战斗根对象");
 
         session.unregisterUnit(target.getObjectId(), "test-remove");
 

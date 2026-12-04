@@ -14,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -72,7 +73,9 @@ class AddUserToSightImmediateCheckTest {
         lenient().when(heroUnit.getVisibilityRange()).thenReturn(35L);
 
         // 创建 SightSystem
-        sightSystem = new SightSystem(session, session, session, session, session,
+        sightSystem = new SightSystem(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
             session.getPlayerRegistry(), session.getUnitRegistry());
 
         // 模拟 session 的行为

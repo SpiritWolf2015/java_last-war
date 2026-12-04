@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
@@ -80,7 +81,10 @@ class SolderBornHpAndMoveTest {
     }
 
     private static List<NPC> spawnFirstWave(BattleSession session) {
-        BattleSpawnSystem system = new BattleSpawnSystem(session, session, session, session, session, session,
+        BattleSpawnSystem system = new BattleSpawnSystem(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                    new BattleUnitCapabilitySource(session),
             session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
         system.initSolderBorn(MAP_ID);
         // 首次 tick 只重挂首兵 CD（对齐 C++ m_bIsCanRushNpc），不出兵；第二次到点才出兵

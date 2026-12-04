@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 
 @DisplayName("通用野怪配置接入 battle 初始化")
@@ -18,7 +19,7 @@ class CommonWildMonsterConfigApplyTest {
         BattleSession session = BattleSessions.create(7801L, "common-wild-config-apply");
         session.setMapId(1001);
 
-        new CommonWildMonsterConfigManager().applyToSession(1001, session);
+        new CommonWildMonsterConfigManager().applyToSession(1001, new BattleUnitCapabilitySource(session));
 
         long t0 = System.currentTimeMillis();
         ReflectionTestUtils.invokeMethod(session, "processCommonWildMonsterBorn", t0);

@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
@@ -40,7 +41,7 @@ class BattleNotifyServiceTest {
         }
 
         public TestNpc(long objectId, int npcTypeId, GameObjectCamp camp, BattleSession session) {
-            super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10, session);
+            super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10, new BattleUnitCapabilitySource(session));
         }
     }
 
@@ -60,9 +61,10 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, null,
+        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(session), null,
                 session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
-        Hero hero = new Hero(8801L, 501L, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
+        Hero hero = new Hero(8801L, 501L, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
+            new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(hero).die(hero);
         hero.setGems(20);
 
@@ -106,7 +108,8 @@ class BattleNotifyServiceTest {
         });
 
         Hero ownerHero =
-            new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
+            new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 100,
+                new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(ownerHero).initialize(ownerHero);
         ownerHero.setVisible(true);
         ownerHero.setActive(true);
@@ -116,7 +119,7 @@ class BattleNotifyServiceTest {
         GameUnitUtils.getBehaviorAccess(ownerHero).tryEnterFuryRunState(ownerHero, 1000L);
 
         Hero visibleHero = new Hero(visibleHeroGuid, visiblePlayerGuid, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1,
-            1000, 100, session);
+            1000, 100, new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(visibleHero).initialize(visibleHero);
         visibleHero.setVisible(true);
         visibleHero.setActive(true);
@@ -136,7 +139,8 @@ class BattleNotifyServiceTest {
         furyVals.clear();
         furyStates.clear();
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(session),
+            session.getSightSystem(),
                 session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         notifyService.notifyFuryStateChanged(ownerHeroGuid);
         notifyService.notifyFuryValueChanged(ownerHeroGuid);
@@ -194,7 +198,7 @@ class BattleNotifyServiceTest {
         registerSkillConfig(session, 92003, 5000);
 
         Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, heroTypeId, "HeroSkill", "P5", GameObjectCamp.CAMP_1, 1000,
-            100, session);
+            100, new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
@@ -258,7 +262,8 @@ class BattleNotifyServiceTest {
         });
 
         Hero hero =
-            new Hero(ownerHeroGuid, ownerPlayerGuid, 13003, "HeroD", "P4", GameObjectCamp.CAMP_2, 1000, 100, session);
+            new Hero(ownerHeroGuid, ownerPlayerGuid, 13003, "HeroD", "P4", GameObjectCamp.CAMP_2, 1000, 100,
+                new BattleUnitCapabilitySource(session));
         HeroGoodsSlotUtils.setGoodsSlot(hero, 0, 93011, 93111, 2, false);
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6102L);
@@ -266,7 +271,8 @@ class BattleNotifyServiceTest {
         session.setPlayerObserver(observerPlayerGuid, true);
         session.registerUnit(hero);
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(session),
+            session.getSightSystem(),
                 session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         notifyService.notifyCurCp(ownerHeroGuid, 23, 45);
         notifyService.notifyGoodsInfoChanged(ownerHeroGuid);
@@ -308,12 +314,14 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 100, session);
+        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 100,
+            new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(hero).initialize(hero);
         HeroUtils.setCurrentFuryValue(hero, 77);
         HeroUtils.setFuryState(hero, HeroConsts.FURY_STATE_FULL);
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(session),
+            session.getSightSystem(),
                 session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         notifyService.sendFuryValueSnapshotToWatcher(playerGuid, hero);
         notifyService.sendFuryStateSnapshotToWatcher(playerGuid, hero);
@@ -367,7 +375,8 @@ class BattleNotifyServiceTest {
         registerSkillConfig(session, 93102, 3000);
 
         Hero hero =
-            new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.CAMP_1, 1000, 100, session);
+            new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.CAMP_1, 1000, 100,
+                new BattleUnitCapabilitySource(session));
         HeroGoodsSlotUtils.setGoodsSlot(hero, 0, 93001, 93101, 2, true);
         HeroUtils.setGoodsComposedAt(hero, 0, true);
         HeroUtils.setGoodsStateAt(hero, 0, 2, 1234L);
@@ -393,7 +402,8 @@ class BattleNotifyServiceTest {
         goodsInfos.clear();
         absorbInfos.clear();
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(session),
+            session.getSightSystem(),
                 session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
 
         notifyService.sendSkillInfoSnapshotToWatcher(playerGuid, hero);
@@ -466,7 +476,8 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
+        Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
+            new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
@@ -536,7 +547,8 @@ class BattleNotifyServiceTest {
         });
 
         Hero hero =
-            new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroExp", "P6", GameObjectCamp.CAMP_1, 1000, 100, session);
+            new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroExp", "P6", GameObjectCamp.CAMP_1, 1000, 100,
+                new BattleUnitCapabilitySource(session));
         hero.setExperience(500L);
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
@@ -545,7 +557,8 @@ class BattleNotifyServiceTest {
         session.setPlayerObserver(observerPlayerGuid, true);
         session.registerUnit(hero);
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(session),
+            session.getSightSystem(),
                 session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         notifyService.notifyExpChanged(ownerHeroGuid);
 
@@ -585,7 +598,7 @@ class BattleNotifyServiceTest {
         });
 
         Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroKillNPC", "P7", GameObjectCamp.CAMP_1, 1000,
-            100, session);
+            100, new BattleUnitCapabilitySource(session));
         GameUnitUtils.getBehaviorAccess(hero).addKillNPC(hero);
         GameUnitUtils.getBehaviorAccess(hero).addKillNPC(hero);
         GameUnitUtils.getBehaviorAccess(hero).addKillNPC(hero);
@@ -596,7 +609,8 @@ class BattleNotifyServiceTest {
         session.setPlayerObserver(observerPlayerGuid, true);
         session.registerUnit(hero);
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(session),
+            session.getSightSystem(),
                 session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         notifyService.notifyKillNPCChanged(ownerHeroGuid);
 
@@ -633,7 +647,7 @@ class BattleNotifyServiceTest {
         });
 
         Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroReborn", "P8", GameObjectCamp.CAMP_1, 1000,
-            100, session);
+            100, new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(hero).die(hero);
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
@@ -642,7 +656,8 @@ class BattleNotifyServiceTest {
         session.setPlayerObserver(observerPlayerGuid, true);
         session.registerUnit(hero);
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(session),
+            session.getSightSystem(),
                 session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         notifyService.notifyHeroReborn(ownerHeroGuid);
 
@@ -679,7 +694,7 @@ class BattleNotifyServiceTest {
         });
 
         Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroBuyReborn", "P9", GameObjectCamp.CAMP_1, 1000,
-            100, session);
+            100, new BattleUnitCapabilitySource(session));
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6602L);
@@ -687,7 +702,8 @@ class BattleNotifyServiceTest {
         session.setPlayerObserver(observerPlayerGuid, true);
         session.registerUnit(hero);
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(session),
+            session.getSightSystem(),
                 session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         notifyService.notifyBuyRebornSuccess(ownerHeroGuid);
 

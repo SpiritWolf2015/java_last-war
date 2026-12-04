@@ -16,6 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -62,14 +63,16 @@ class BattleObjectGuidExportTest {
         assertEquals(MINI_BATTLE_OBJ_NUM + 1, hero1Guid, "首个动态 objguid 应为 MiniBattleObjNum + 1");
         assertEquals(MINI_BATTLE_OBJ_NUM + 2, hero2Guid);
 
-        Hero hero1 = new Hero(hero1Guid, player1, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
+        Hero hero1 = new Hero(hero1Guid, player1, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
+            new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
-        Hero hero2 = new Hero(hero2Guid, player2, 13002, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 200, session);
+        Hero hero2 = new Hero(hero2Guid, player2, 13002, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 200,
+            new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
@@ -78,7 +81,7 @@ class BattleObjectGuidExportTest {
 
         // 1001 图：objIdx 1 = 基地（21006），objIdx 4 = 炮塔（21004）
         NPC base = new NPC(session.nextStaticNpcObjGuid(1), 21006, "base", GameObjectCamp.CAMP_1, 5000, 0, 30, 10, 4,
-            session) {
+            new BattleUnitCapabilitySource(session)) {
             // 匿名实现（NPC 是抽象类，与 BattleMapNpcManager#createStaticNpc 一致）
         };
         GameUnitUtils.getCombatAccess(base).initialize(base);
@@ -88,7 +91,7 @@ class BattleObjectGuidExportTest {
         base.setPosZ(0);
 
         NPC tower = new NPC(session.nextStaticNpcObjGuid(4), 21004, "tower", GameObjectCamp.CAMP_1, 3000, 0, 30, 10, 4,
-            session) {
+            new BattleUnitCapabilitySource(session)) {
         };
         GameUnitUtils.getCombatAccess(tower).initialize(tower);
         tower.setVisible(true);

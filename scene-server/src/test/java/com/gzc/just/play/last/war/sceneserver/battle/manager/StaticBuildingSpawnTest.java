@@ -11,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
@@ -40,8 +41,11 @@ class StaticBuildingSpawnTest {
         session.configLookup().setUnitConfig(npcConfigWithBuildingCates());
         session.configLookup().setMapObjConfig(new MapObjConfigManager());
 
-        BattleMapNpcManager manager = new BattleMapNpcManager(session, session, session, session, session,
-            session, mock(BattleWorldLifecycleService.class), mock(BattleSpawnSystem.class), null);
+        BattleMapNpcManager manager = new BattleMapNpcManager(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), mock(BattleWorldLifecycleService.class),
+                mock(BattleSpawnSystem.class), null);
 
         int created = manager.loadMapConfigNpc();
 
@@ -66,8 +70,11 @@ class StaticBuildingSpawnTest {
         session.configLookup().setUnitConfig(npcConfigWithBuildingCates());
         session.configLookup().setMapObjConfig(new MapObjConfigManager());
 
-        BattleMapNpcManager manager = new BattleMapNpcManager(session, session, session, session, session,
-            session, mock(BattleWorldLifecycleService.class), mock(BattleSpawnSystem.class), null);
+        BattleMapNpcManager manager = new BattleMapNpcManager(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), mock(BattleWorldLifecycleService.class),
+                mock(BattleSpawnSystem.class), null);
         manager.loadMapConfigNpc();
 
         // 阵营 2 获胜时，败方基地是阵营 1 的基地（objIdx 1）

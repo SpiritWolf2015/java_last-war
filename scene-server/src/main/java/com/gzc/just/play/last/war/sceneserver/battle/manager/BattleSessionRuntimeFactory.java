@@ -102,7 +102,7 @@ public class BattleSessionRuntimeFactory {
         battleSession.setMoveRejectStateSyncService(rejectSync);
         battleSession.setMovementAppService(new BattleMovementAppUtils(
             battleSession.getThreadContext(),
-            battleSession,
+            battleSession.getCapabilitySource(),
             battleSession.getPlayerRuntimeService(),
             rejectSync,
             new NavigationService(new BattlePathCacheService()),
@@ -158,7 +158,8 @@ public class BattleSessionRuntimeFactory {
             if (mapNpcMgr != null) {
                 mapNpcMgr.ensureNavMapLoaded(effectiveMapId, battleSession.getNavMap());
             }
-            seed.getCommonWildMonsterConfig().applyToSession(effectiveMapId, battleSession);
+            seed.getCommonWildMonsterConfig().applyToSession(effectiveMapId,
+                battleSession.getCapabilitySource());
             // 对齐 C++ InitBattleParamCfg()：设置兵线小兵首次出兵 CD（BatmanDelay）。
             // 兵线出兵只是战斗的一项可选能力，任何异常都不能中断战斗装配（否则英雄/建筑都建不出来）。
             try {

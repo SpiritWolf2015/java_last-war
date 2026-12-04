@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -68,7 +69,8 @@ class BattleMapNpcManagerTest {
     @BeforeEach
     void setUp() {
         mockSession = mock(BattleSession.class);
-        lenient().when(mockSession.getUnitFactory()).thenReturn(new BattleUnitFactory(mockSession));
+        lenient().when(mockSession.getUnitFactory())
+            .thenReturn(new BattleUnitFactory(new BattleUnitCapabilitySource(mockSession)));
         mockWorldLifecycleService = mock(BattleWorldLifecycleService.class);
         mockSpawnSystem = mock(BattleSpawnSystem.class);
         mockNotifyService = mock(BattleNotifyService.class);
@@ -85,8 +87,10 @@ class BattleMapNpcManagerTest {
         lenient().when(mockSession.getMapObjConfig()).thenReturn(new MapObjConfigManager());
         lenient().when(mockSession.getAltarBornNpcConfig()).thenReturn(new AltarBornNpcConfigManager());
         lenient().when(mockSession.getCommonWildMonsterConfig()).thenReturn(new CommonWildMonsterConfigManager());
-        manager = new BattleMapNpcManager(mockSession, mockSession, mockSession, mockSession, mockSession,
-            mockSession, mockWorldLifecycleService, mockSpawnSystem, null);
+        manager = new BattleMapNpcManager(new BattleUnitCapabilitySource(mockSession),
+            new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
+                new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
+            new BattleUnitCapabilitySource(mockSession), mockWorldLifecycleService, mockSpawnSystem, null);
     }
 
     // ------------------------------------------------------------------------
@@ -490,7 +494,7 @@ class BattleMapNpcManagerTest {
     void broadcastGameTips_superNpcBorn_sendsCorrectProto() {
         // 直接测试 BattleNotifyService.broadcastGameTips()
         // 需要创建真实的 BattleNotifyService（或 mock session.sendMsgToAllWatcher）
-        BattleNotifyService notifyService = new BattleNotifyService(mockSession, null,
+        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(mockSession), null,
                 mockSession.getUnitRegistry(), mockSession.getUnitConfig(), mockSession.getPlayerRegistry());
 
         // mock sendMsgToAllWatcher 以捕获发送的消息
@@ -517,7 +521,7 @@ class BattleMapNpcManagerTest {
     @Test
     @DisplayName("broadcastGameTips: 发送 TIPS_NPC_BORN 应构造正确 proto 消息")
     void broadcastGameTips_npcBorn_sendsCorrectProto() {
-        BattleNotifyService notifyService = new BattleNotifyService(mockSession, null,
+        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(mockSession), null,
                 mockSession.getUnitRegistry(), mockSession.getUnitConfig(), mockSession.getPlayerRegistry());
 
         doAnswer(inv -> {
@@ -570,8 +574,10 @@ class BattleMapNpcManagerTest {
         GridNavMap expected = new GridNavMapFactory().createDefaultBattleMap();
         NavMapManager navMapManager = mock(NavMapManager.class);
         when(navMapManager.getNavMap(1001)).thenReturn(expected);
-        BattleMapNpcManager injected = new BattleMapNpcManager(mockSession, mockSession, mockSession,
-            mockSession, mockSession, mockSession, mockWorldLifecycleService, mockSpawnSystem, navMapManager);
+        BattleMapNpcManager injected = new BattleMapNpcManager(new BattleUnitCapabilitySource(mockSession),
+            new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
+            new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
+                new BattleUnitCapabilitySource(mockSession), mockWorldLifecycleService, mockSpawnSystem, navMapManager);
 
         assertTrue(injected.loadMapData(1001));
 

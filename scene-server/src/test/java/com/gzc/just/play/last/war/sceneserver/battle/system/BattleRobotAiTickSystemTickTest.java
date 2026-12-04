@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 
 @DisplayName("BattleRobotAiTickSystem tick 编排拆分回归")
 class BattleRobotAiTickSystemTickTest {
@@ -39,7 +40,7 @@ class BattleRobotAiTickSystemTickTest {
         private final boolean failRobotAiStage;
 
         private RecordingBattleRobotAiTickSystem(boolean failRobotAiStage) {
-            super(BattleSessions.create(8812L, "robot-ai-tick-test"), null);
+            super(new BattleUnitCapabilitySource(BattleSessions.create(8812L, "robot-ai-tick-test")), null);
             this.failRobotAiStage = failRobotAiStage;
         }
 

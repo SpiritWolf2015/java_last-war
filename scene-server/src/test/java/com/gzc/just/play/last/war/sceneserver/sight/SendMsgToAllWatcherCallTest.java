@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 
 /**
@@ -66,7 +67,9 @@ class SendMsgToAllWatcherCallTest {
 
         // 使用 spy 允许部分真实行为，同时 mock 内部依赖
         // SightSystem 只有一个带 BattleSession 参数的构造函数
-        sightSystem = spy(new SightSystem(mockSession, mockSession, mockSession, mockSession, mockSession,
+        sightSystem = spy(new SightSystem(new BattleUnitCapabilitySource(mockSession),
+            new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
+                new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry()));
         // 通过反射注入其他 mock 字段（session 已通过构造函数设置）
         setField(sightSystem, "cssSightMgr", mockCssSightMgr);

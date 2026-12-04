@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -28,7 +29,8 @@ class PassiveSkillSystemTest {
     static final class TestNpc extends com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC {
 
         TestNpc(long objectId, BattleSession session) {
-            super(objectId, 21001, "test-npc", GameObjectCamp.CAMP_1, 1000, 200, 100, 50, 100, session);
+            super(objectId, 21001, "test-npc", GameObjectCamp.CAMP_1, 1000, 200, 100, 50, 100,
+                new BattleUnitCapabilitySource(session));
         }
     }
 
@@ -41,7 +43,8 @@ class PassiveSkillSystemTest {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
             int maxHealth, int maxMana, double attack, double defense, double speed,
             BattleSession session) {
-            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed,
+                new BattleUnitCapabilitySource(session));
         }
 
         public boolean isHero() {

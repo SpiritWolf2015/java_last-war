@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 
@@ -24,7 +25,9 @@ class BattleSpawnSystemDependencyTest {
         BattleSession session = mock(BattleSession.class);
         BattlePlayerLookup playerLookup = mock(BattlePlayerLookup.class);
         BattleUnitLookup unitLookup = mock(BattleUnitLookup.class);
-        new BattleSpawnSystem(session, session, session, session, session, session,
+        new BattleSpawnSystem(new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
             playerLookup, unitLookup, SceneFunctionSwitchManager.allEnabled());
         verify(session, never()).getPlayerRegistry();
         verify(session, never()).getUnitRegistry();

@@ -31,8 +31,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageS
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -66,7 +67,7 @@ class MoveGateTest {
     private GameUnit unit;
 
     @Mock
-    private BattleContextView movementAccess;
+    private BattleUnitContext movementAccess;
 
     @Mock
     private SkillManager skillManager;
@@ -85,7 +86,8 @@ class MoveGateTest {
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);
         BattleMovementAppUtils battleMovementAppService = new BattleMovementAppUtils(
-            threadContext, battleSession, playerRuntimeService, moveRejectStateSyncService,
+            threadContext, new BattleUnitCapabilitySource(battleSession), playerRuntimeService,
+                moveRejectStateSyncService,
             navigationService, guid -> battleUserInfo);
         lenient().when(battleSession.getMovementAppService()).thenReturn(battleMovementAppService);
 

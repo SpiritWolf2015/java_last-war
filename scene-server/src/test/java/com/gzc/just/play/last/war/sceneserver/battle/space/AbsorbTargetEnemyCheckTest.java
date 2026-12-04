@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAbsorbingCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasCpForAbsorbCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMonsterTypeCondition;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -53,11 +54,12 @@ class AbsorbTargetEnemyCheckTest {
     }
 
     private static Hero newHero(TestSession session) {
-        return new Hero(HERO_GUID, PLAYER_GUID, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0, session);
+        return new Hero(HERO_GUID, PLAYER_GUID, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
+            new BattleUnitCapabilitySource(session));
     }
 
     private static NPC newNpc(TestSession session, long guid, int typeId, GameObjectCamp camp) {
-        return new NPC(guid, typeId, "M", camp, 500, 0, 10, 0, 1, session) {
+        return new NPC(guid, typeId, "M", camp, 500, 0, 10, 0, 1, new BattleUnitCapabilitySource(session)) {
             // 匿名内部类
         };
     }

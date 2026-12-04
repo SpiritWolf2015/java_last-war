@@ -36,7 +36,8 @@
 `implements BattleContextView`，SHALL 只承接 DI 对象图根、生命周期、线程边界与装配。
 `BattleUnitContext` 作为 `GameUnitUtils` 单字段句柄模型所必需的能力源接口 SHALL 保留，
 但由 `BattleUnitCapabilitySource` 实现、SHALL NOT 再由 `BattleSession` 实现。
-`BattleSession` 的 209 个 public 方法 SHALL 逐字保留（方法数不减为本 change 合法终态）。
+`BattleSession` 的 209 个 public 方法 SHALL 逐字保留（方法数不减为本 change 合法终态；新增 1 个
+`getCapabilitySource()` 接线 getter 属装配成本，SHALL NOT 记为契约方法增删）。
 
 #### Scenario: 根对象不再声明聚合契约
 
@@ -61,7 +62,7 @@ C++ 对齐结论。`BattleSession` 的 public 方法集与有效行 SHALL 与基
 - **WHEN** 任一批次完成装配切换或契约删除
 - **THEN** 既有等价性测试（`BattleFacadeBehaviorParityTest` 等）SHALL 全绿
 - **AND THEN** 全量 `mvn test` 与 `check_all.py` 12 步 SHALL 通过
-- **AND THEN** `BattleSession` 的 public 方法集 SHALL 与基线逐字一致，方法数不减为合法终态（D6）
+- **AND THEN** `BattleSession` 的 public 契约方法集 SHALL 与基线逐字一致，方法数不减为合法终态（D6）
 
 #### Scenario: 零额外加锁
 

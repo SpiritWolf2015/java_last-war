@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -23,7 +24,8 @@ class BattleRandomInjectionTest {
     void skillEffectFactory_triggerChance_shouldUseBattleSessionRandomSeed() {
         BattleSession session = BattleSessions.create(777L, "rng-test");
 
-        Hero caster = new Hero(770001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100, session);
+        Hero caster = new Hero(770001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100,
+            new BattleUnitCapabilitySource(session));
         session.registerUnit(caster);
 
         EffectConfig cfg = new EffectConfig();

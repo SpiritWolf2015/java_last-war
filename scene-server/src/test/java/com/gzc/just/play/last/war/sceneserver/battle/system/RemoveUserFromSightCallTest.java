@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -29,7 +30,9 @@ class RemoveUserFromSightCallTest {
     @DisplayName("玩家断线时，onPlayerDisconnected 应调用 removeUserFromSight")
     void testRemoveUserFromSightCalledWhenPlayerDisconnects() {
         BattleSession session = mock(BattleSession.class);
-        SightSystem sightSystem = new SightSystem(session, session, session, session, session,
+        SightSystem sightSystem = new SightSystem(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
             session.getPlayerRegistry(), session.getUnitRegistry());
 
         long playerGuid = 1001L;
@@ -62,7 +65,9 @@ class RemoveUserFromSightCallTest {
     @DisplayName("玩家重连前，sendReconnectWorldSnapshots 应先调用 removeUserFromSight")
     void testRemoveUserFromSightCalledBeforeReconnect() {
         BattleSession session = mock(BattleSession.class);
-        SightSystem sightSystem = new SightSystem(session, session, session, session, session,
+        SightSystem sightSystem = new SightSystem(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
             session.getPlayerRegistry(), session.getUnitRegistry());
 
         long playerGuid = 1001L;
@@ -94,7 +99,9 @@ class RemoveUserFromSightCallTest {
     @DisplayName("战场销毁时，destroy 应循环调用 removeUserFromSight")
     void testRemoveUserFromSightCalledWhenBattleDestroy() {
         BattleSession session = mock(BattleSession.class);
-        SightSystem sightSystem = new SightSystem(session, session, session, session, session,
+        SightSystem sightSystem = new SightSystem(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
             session.getPlayerRegistry(), session.getUnitRegistry());
 
         // 添加多个玩家到视野
@@ -114,7 +121,9 @@ class RemoveUserFromSightCallTest {
     @DisplayName("当阵营为 null 时，onPlayerDisconnected 不应调用 removeUserFromSight")
     void testRemoveUserFromSightNotCalledWhenCampNull() {
         BattleSession session = mock(BattleSession.class);
-        SightSystem sightSystem = new SightSystem(session, session, session, session, session,
+        SightSystem sightSystem = new SightSystem(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
             session.getPlayerRegistry(), session.getUnitRegistry());
 
         long playerGuid = 1001L;
@@ -131,7 +140,9 @@ class RemoveUserFromSightCallTest {
     @DisplayName("testRemoveUserFromSightCalledWhenPlayerDisconnects 的边界情况：playerGuid <= 0")
     void testRemoveUserFromSightNotCalledWhenPlayerGuidInvalid() {
         BattleSession session = mock(BattleSession.class);
-        SightSystem sightSystem = new SightSystem(session, session, session, session, session,
+        SightSystem sightSystem = new SightSystem(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
             session.getPlayerRegistry(), session.getUnitRegistry());
 
         // playerGuid <= 0（无效玩家）

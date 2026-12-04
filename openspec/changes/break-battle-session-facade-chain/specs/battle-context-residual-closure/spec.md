@@ -9,7 +9,8 @@
 能力源接口 SHALL 保留并改由 `BattleUnitCapabilitySource` 实现。战斗级 service 的构造参数 SHALL
 声明为其实际使用的能力域窄接口，注入源 SHALL 是 `BattleUnitCapabilitySource`，SHALL NOT 是委派回
 根对象的万能门面或 `BattleSession` 本身。`BattleSession` 的 209 个 public 方法 SHALL 逐字保留
-（方法体瘦身在行为等价约束下不可达，见 design v3 D6）。换源 SHALL 按批逐段验证，
+（方法体瘦身在行为等价约束下不可达，见 design v3 D6；新增 1 个 `getCapabilitySource()` 接线 getter
+属装配成本，SHALL NOT 记为契约方法增删）。换源 SHALL 按批逐段验证，
 SHALL NOT 改变战斗语义、协议、数值与 C++ 对齐结论。
 
 #### Scenario: 消费方声明依赖

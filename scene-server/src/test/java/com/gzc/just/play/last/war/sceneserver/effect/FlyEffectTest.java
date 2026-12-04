@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.FlyEmitType;
@@ -67,7 +68,9 @@ class FlyEffectTest {
         public void addEffect(com.gzc.just.play.last.war.sceneserver.skill.SkillEffect effect, long nowMillis) {
 
             if (effect != null) {
-                effect.bindBattleContext(this, this, this, this, this);
+                BattleUnitCapabilitySource capability =
+                    new BattleUnitCapabilitySource(this);
+                effect.bindBattleContext(capability, capability, capability, capability, capability);
             }
             super.addEffect(effect, nowMillis);
         }
@@ -77,7 +80,9 @@ class FlyEffectTest {
             long nowMillis,
             int triggerDelayOverrideMs) {
             if (effect != null) {
-                effect.bindBattleContext(this, this, this, this, this);
+                BattleUnitCapabilitySource capability =
+                    new BattleUnitCapabilitySource(this);
+                effect.bindBattleContext(capability, capability, capability, capability, capability);
             }
             super.addEffect(effect, nowMillis, triggerDelayOverrideMs);
         }

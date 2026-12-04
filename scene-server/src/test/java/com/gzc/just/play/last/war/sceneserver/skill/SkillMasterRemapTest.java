@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -236,7 +237,7 @@ class SkillMasterRemapTest {
 
     private static GameUnit mockUnit(long objGuid, boolean hero, long masterGuid, BattleSession session) {
         GameUnit unit = mock(GameUnit.class);
-        when(unit.getBattleSession()).thenReturn(session);
+        when(unit.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
         when(unit.getObjectId()).thenReturn(objGuid);
         when(unit.getMasterGuid()).thenReturn(masterGuid);
         when(unit.getObjectType()).thenReturn(hero ? GameObjectType.HERO : GameObjectType.NPC);

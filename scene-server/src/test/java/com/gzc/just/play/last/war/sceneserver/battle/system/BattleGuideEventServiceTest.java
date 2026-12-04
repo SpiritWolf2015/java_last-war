@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 
 @ExtendWith(MockitoExtension.class)
@@ -26,7 +27,9 @@ class BattleGuideEventServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new BattleGuideEventService(session, session, session, session);
+        service = new BattleGuideEventService(new BattleUnitCapabilitySource(session),
+            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+                new BattleUnitCapabilitySource(session));
         when(session.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(session.getMapId()).thenReturn(1000);
     }

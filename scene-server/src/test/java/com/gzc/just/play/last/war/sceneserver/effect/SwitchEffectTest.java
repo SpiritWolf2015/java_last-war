@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -53,7 +54,7 @@ class SwitchEffectTest {
 
     private static GameUnit mockUnit(long id, BattleSession session) {
         GameUnit u = mock(GameUnit.class);
-        when(u.getBattleSession()).thenReturn(session);
+        when(u.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
         when(u.getObjectId()).thenReturn(id);
         when(u.isDead()).thenReturn(false);
         when(u.isDestroyed()).thenReturn(false);

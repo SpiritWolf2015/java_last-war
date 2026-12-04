@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 
 @DisplayName("BattleSightTickSystem tick 编排拆分回归")
 class BattleSightTickSystemTickTest {
@@ -39,7 +40,7 @@ class BattleSightTickSystemTickTest {
         private final boolean failSightStage;
 
         private RecordingBattleSightTickSystem(boolean failSightStage) {
-            super(BattleSessions.create(8811L, "sight-tick-test"), null, null, null);
+            super(new BattleUnitCapabilitySource(BattleSessions.create(8811L, "sight-tick-test")), null, null, null);
             this.failSightStage = failSightStage;
         }
 

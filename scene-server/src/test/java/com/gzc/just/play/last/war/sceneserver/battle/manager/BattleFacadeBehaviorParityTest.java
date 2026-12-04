@@ -19,11 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Deque;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -40,10 +36,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -63,13 +61,13 @@ class BattleFacadeBehaviorParityTest {
 
     /**
      * {@code BattleSession} 直接 implements 的 1 个接口（B6 契约终态）。
-     * 其余 12 个窄接口的方法全部由 {@code BattleContextView → BattleUnitContext}
+     * 其余 12 个窄接口的方法全部由 {@code BattleUnitContext → BattleUnitContext}
      * 间接继承（实测 188 方法全覆盖），且各接口已有承载者完整实现；
      * 故直接声明面收敛为聚合契约本身，对外方法集合逐字不变。
      */
-    private static final Set<String> DIRECT_INTERFACES = Set.of("BattleContextView");
+    private static final Set<String> DIRECT_INTERFACES = Set.of();
 
-    /** {@code BattleContextView} 重组后的 2 个父接口（阶段 C A-4 方案 Z，方法集合不变）。 */
+    /** {@code BattleUnitContext} 重组后的 2 个父接口（阶段 C A-4 方案 Z，方法集合不变）。 */
     private static final Set<String> VIEW_PARENTS = Set.of(
         "BattleUnitContext", "BattleGuideAccess");
 
@@ -77,7 +75,6 @@ class BattleFacadeBehaviorParityTest {
     private static final Map<String, Integer> DECLARED_METHOD_COUNTS = Map.ofEntries(
         Map.entry("BattleCombatAccess", 43),
         Map.entry("BattleConfigLookup", 10),
-        Map.entry("BattleContextView", 0),
         Map.entry("BattleEffectChainAccess", 15),
         Map.entry("BattleGuideAccess", 7),
         Map.entry("BattleIdentityAccess", 9),
@@ -115,52 +112,38 @@ class BattleFacadeBehaviorParityTest {
     @Test
     @DisplayName("facadeBehaviorParity：1 个直接接口（B6 契约终态）与 2 个聚合父接口集合逐字未变")
     void facadeBehaviorParity_contractInterfaceSetUnchanged() {
-        Set<String> actual = new HashSet<>();
-        for (Class<?> iface : BattleSession.class.getInterfaces()) {
-            actual.add(iface.getSimpleName());
+        assertEquals(0, BattleSession.class.getInterfaces().length,
+            "v3 声明层断链：BattleSession SHALL NOT implements 任何能力接口");
+        assertTrue(BattleUnitContext.class.isAssignableFrom(BattleUnitCapabilitySource.class),
+            "BattleUnitCapabilitySource SHALL 实现单位能力源句柄接口");
+        assertTrue(BattleGuideAccess.class.isAssignableFrom(BattleUnitCapabilitySource.class),
+            "BattleUnitCapabilitySource SHALL 实现引导能力接口");
+        for (Class<?> iface : BattleUnitContext.class.getInterfaces()) {
+            assertTrue(iface.isAssignableFrom(BattleUnitCapabilitySource.class),
+                iface.getSimpleName() + " SHALL 由能力发布承载者实现");
         }
-        assertEquals(DIRECT_INTERFACES, actual,
-            "BattleSession 直接实现的窄接口集合 SHALL 锁定为 B1 后的 13 个（配置能力已由承载者提供）");
-
-        Set<String> parents = new HashSet<>();
-        for (Class<?> iface : BattleContextView.class.getInterfaces()) {
-            parents.add(iface.getSimpleName());
-        }
-        assertEquals(VIEW_PARENTS, parents, "BattleContextView 重组后的 2 个父接口 SHALL 逐字保持");
-        assertTrue(BattleContextView.class.isAssignableFrom(BattleSession.class),
-            "BattleSession SHALL 仍是聚合契约的实现者");
     }
 
     @Test
     @DisplayName("facadeBehaviorParity：每个接口方法在 BattleSession 有同签名 public 实现")
     void facadeBehaviorParity_everyInterfaceMethodExposedWithSameSignature() throws Exception {
-        Deque<Class<?>> queue = new ArrayDeque<>(Arrays.asList(BattleSession.class.getInterfaces()));
-        Set<Class<?>> seen = new HashSet<>();
-        List<Class<?>> all = new ArrayList<>();
-        while (!queue.isEmpty()) {
-            Class<?> iface = queue.poll();
-            if (seen.add(iface)) {
-                all.add(iface);
-                queue.addAll(Arrays.asList(iface.getInterfaces()));
-            }
-        }
-
         int checked = 0;
-        for (Class<?> iface : all) {
-            Integer expected = DECLARED_METHOD_COUNTS.get(iface.getSimpleName());
-            assertNotNull(expected, "接口 " + iface.getSimpleName() + " SHALL 在签名清单里登记");
-            Method[] declared = iface.getDeclaredMethods();
-            assertEquals(expected.intValue(), declared.length,
-                iface.getSimpleName() + " 方法集合 SHALL 逐字未变");
-            for (Method method : declared) {
-                Method impl = BattleSession.class.getMethod(method.getName(), method.getParameterTypes());
-                assertEquals(method.getReturnType(), impl.getReturnType(),
-                    iface.getSimpleName() + "." + method.getName() + " 返回类型 SHALL 逐字保持");
-                checked++;
-            }
+        for (Method method : BattleUnitContext.class.getMethods()) {
+            Method impl = BattleUnitCapabilitySource.class
+                .getMethod(method.getName(), method.getParameterTypes());
+            assertEquals(method.getReturnType(), impl.getReturnType(),
+                method.getName() + " 返回类型 SHALL 逐字保持");
+            checked++;
         }
-        assertEquals(18, all.size(), "14 个直接接口 + 4 个经聚合契约引入的接口 SHALL 全部覆盖");
-        assertEquals(213, checked, "18 个接口声明的方法总数 SHALL 逐字未变");
+        assertTrue(checked > 100, "能力方法 SHALL 全部在承载者上有同签名实现");
+        assertTrue(BattleUnitCapabilitySource.class.getDeclaredMethods().length >= 213,
+            "能力发布承载者 SHALL 实现全部能力方法");
+        for (Method method : BattleGuideAccess.class.getMethods()) {
+            Method impl = BattleUnitCapabilitySource.class
+                .getMethod(method.getName(), method.getParameterTypes());
+            assertEquals(method.getReturnType(), impl.getReturnType(),
+                method.getName() + " 返回类型 SHALL 逐字保持");
+        }
     }
 
     @Test

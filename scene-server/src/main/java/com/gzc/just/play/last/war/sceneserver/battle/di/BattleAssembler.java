@@ -47,7 +47,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayIm
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePartialCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleResidualCapabilityFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
@@ -109,7 +108,6 @@ public class BattleAssembler {
     public BattleUnitCapabilityGatewayImpl unitCapabilityGateway;
     public BattleLookupGatewayImpl lookupGateway;
     public BattlePartialCapabilityGatewayImpl partialGateway;
-    public BattleResidualCapabilityFacade residualFacade;
     public BattleUnitCapabilitySource unitCapabilitySource;
     public BattleThreadContext threadContext;
     public BattleLifecycleState lifecycleState;
@@ -173,7 +171,6 @@ public class BattleAssembler {
         UnitRegistry unitRegistry, BattlePlayerRuntimeService playerRuntimeService,
         BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext,
         RobotSkillMemory robotSkillMemory) {
-        residualFacade = new BattleResidualCapabilityFacade(session);
         unitCapabilitySource = new BattleUnitCapabilitySource(session);
         lookupGateway = new BattleLookupGatewayImpl(unitRegistry, playerRuntimeService, runtimeState,
             runtimeContext, robotSkillMemory, seed.getBattleId());
@@ -201,53 +198,62 @@ public class BattleAssembler {
         effectFactory = new BattleEffectFactory();
         skillFactory = new BattleSkillFactory(effectFactory);
         aiFactory = new BattleAiFactory();
-        unitFactory = new BattleUnitFactory(session);
+        unitFactory = new BattleUnitFactory(unitCapabilitySource);
         this.unitRegistry = unitRegistry;
         threadContext = new BattleThreadContext(seed.getBattleId(), seed.getBattleName());
         lifecycleState = new BattleLifecycleState();
         session.attachServices(this);
 
         effectManager = new BattleEffectManager(lookupGateway);
-        passiveSkillManager = new PassiveSkillManager(lookupGateway, session, residualFacade, residualFacade);
+        passiveSkillManager = new PassiveSkillManager(lookupGateway, unitCapabilitySource, unitCapabilitySource,
+            unitCapabilitySource);
         robotAiSystem = new RobotAiSystem(playerRuntimeService.getPlayerRegistry(), unitRegistry);
-        sightSystem = new SightSystem(residualFacade, lookupGateway, lookupGateway, configLookup, residualFacade,
+        sightSystem = new SightSystem(unitCapabilitySource, lookupGateway, lookupGateway, configLookup,
+            unitCapabilitySource,
             playerRuntimeService.getPlayerRegistry(), unitRegistry);
         playerMembershipService = new BattlePlayerMembershipService(playerRuntimeService, sightSystem, robotAiSystem);
-        actionStateSyncSystem = new ActionStateSyncSystem(residualFacade, sightSystem);
+        actionStateSyncSystem = new ActionStateSyncSystem(unitCapabilitySource, sightSystem);
         passiveTickSystem = new BattlePassiveTickSystem(lookupGateway, passiveSkillManager, unitRegistry,
             actionStateSyncSystem);
-        skillStateSyncSystem = new SkillStateSyncSystem(residualFacade, lookupGateway, sightSystem);
-        movementSyncSystem = new MovementSyncSystem(residualFacade, residualFacade, sightSystem);
-        spawnSystem = new BattleSpawnSystem(lookupGateway, session, residualFacade, residualFacade, residualFacade,
-            residualFacade, playerRuntimeService.getPlayerRegistry(), unitRegistry, functionSwitch);
-        spaceService = new BattleSpaceService(residualFacade, unitRegistry);
-        goodsRuleService = new BattleGoodsRuleUtils(session, residualFacade, residualFacade);
-        worldLifecycleService = new BattleWorldLifecycleService(session, residualFacade, residualFacade, lookupGateway,
+        skillStateSyncSystem = new SkillStateSyncSystem(unitCapabilitySource, lookupGateway, sightSystem);
+        movementSyncSystem = new MovementSyncSystem(unitCapabilitySource, unitCapabilitySource, sightSystem);
+        spawnSystem = new BattleSpawnSystem(lookupGateway, unitCapabilitySource, unitCapabilitySource,
+            unitCapabilitySource, unitCapabilitySource,
+            unitCapabilitySource, playerRuntimeService.getPlayerRegistry(), unitRegistry, functionSwitch);
+        spaceService = new BattleSpaceService(unitCapabilitySource, unitRegistry);
+        goodsRuleService = new BattleGoodsRuleUtils(unitCapabilitySource, unitCapabilitySource, unitCapabilitySource);
+        worldLifecycleService = new BattleWorldLifecycleService(unitCapabilitySource, unitCapabilitySource,
+            unitCapabilitySource, lookupGateway,
             unitRegistry, playerRuntimeService.getPlayerRegistry(), passiveSkillManager, robotAiSystem, sightSystem,
             movementSyncSystem, actionStateSyncSystem, skillStateSyncSystem);
-        unitTickSystem = new BattleUnitTickSystem(lookupGateway, residualFacade, residualFacade, session,
-            residualFacade, residualFacade, unitRegistry, worldLifecycleService, skillStateSyncSystem,
+        unitTickSystem = new BattleUnitTickSystem(lookupGateway, unitCapabilitySource, unitCapabilitySource,
+            unitCapabilitySource,
+            unitCapabilitySource, unitCapabilitySource, unitRegistry, worldLifecycleService, skillStateSyncSystem,
             actionStateSyncSystem, movementSyncSystem);
         effectTickSystem = new BattleEffectTickSystem(lookupGateway, effectManager);
         sightTickSystem = new BattleSightTickSystem(lookupGateway, sightSystem, playerRuntimeService, unitRegistry);
         robotAiTickSystem = new BattleRobotAiTickSystem(lookupGateway, robotAiSystem);
-        notifyService = new BattleNotifyService(residualFacade, sightSystem, unitRegistry, unitConfig,
+        notifyService = new BattleNotifyService(unitCapabilitySource, sightSystem, unitRegistry, unitConfig,
             playerRuntimeService.getPlayerRegistry());
         reconnectSnapshotService = new BattleReconnectSnapshotService(seed.getBattleId(),
-            residualFacade, playerRuntimeService, lookupGateway, session.getPlayerBattleStatsProvider());
+            unitCapabilitySource, playerRuntimeService, lookupGateway, session.getPlayerBattleStatsProvider());
         heroAiQueryService = new BattleHeroAiQueryService(
             playerRuntimeService, lookupGateway);
         sightRegistrationService = new BattleSightRegistrationService(
             playerRuntimeService, lookupGateway, sightSystem);
         hurtRuleService = new BattleHurtRuleService(lookupGateway);
-        unitEventBridgeService = new BattleUnitEventBridgeService(residualFacade, residualFacade, residualFacade,
-            residualFacade, residualFacade, lookupGateway, notifyService, spawnSystem);
+        unitEventBridgeService = new BattleUnitEventBridgeService(unitCapabilitySource, unitCapabilitySource,
+            unitCapabilitySource,
+            unitCapabilitySource, unitCapabilitySource, lookupGateway, notifyService, spawnSystem);
         heroAssistService = new BattleHeroAssistService(lookupGateway, lookupGateway,
-            unitEventBridgeService, residualFacade.getBattleUnicastOutboundInternal());
-        guideEventService = new BattleGuideEventService(residualFacade, lookupGateway, residualFacade, session);
-        effectChainService = new BattleEffectChainService(session, residualFacade, residualFacade);
-        mapNpcManager = new BattleMapNpcManager(lookupGateway, residualFacade, residualFacade, session,
-            residualFacade, residualFacade, worldLifecycleService, spawnSystem, navMapManager);
+            unitEventBridgeService, unitCapabilitySource.getBattleUnicastOutboundInternal());
+        guideEventService = new BattleGuideEventService(unitCapabilitySource, lookupGateway, unitCapabilitySource,
+            unitCapabilitySource);
+        effectChainService = new BattleEffectChainService(unitCapabilitySource, unitCapabilitySource,
+            unitCapabilitySource);
+        mapNpcManager = new BattleMapNpcManager(lookupGateway, unitCapabilitySource, unitCapabilitySource,
+            unitCapabilitySource,
+            unitCapabilitySource, unitCapabilitySource, worldLifecycleService, spawnSystem, navMapManager);
 
         tickDispatcher = new BattleTickDispatcher(robotAiTickSystem, unitTickSystem, effectTickSystem,
             passiveTickSystem, spawnSystem, sightTickSystem);

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -32,13 +33,14 @@ class WildMonsterAppearVisibilityTest {
 
     static class TestNpc extends NPC {
         TestNpc(long objectId, int npcTypeId, GameObjectCamp camp, BattleSession session) {
-            super(objectId, npcTypeId, "wild-monster", camp, 1000, 0, 10, 10, 10, session);
+            super(objectId, npcTypeId, "wild-monster", camp, 1000, 0, 10, 10, 10,
+                new BattleUnitCapabilitySource(session));
         }
     }
 
     static class TestHero extends GameUnit {
         TestHero(long objectId, GameObjectCamp camp, BattleSession session) {
-            super(objectId, GameObjectType.HERO, camp, 1000, 200, 10, 10, 10, session);
+            super(objectId, GameObjectType.HERO, camp, 1000, 200, 10, 10, 10, new BattleUnitCapabilitySource(session));
         }
 
     }

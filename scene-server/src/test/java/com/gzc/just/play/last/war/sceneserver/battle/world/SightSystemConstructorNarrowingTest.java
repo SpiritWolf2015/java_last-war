@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
  * 阶段 C 4.0 第二子批源码锁：SightSystem 构造参数从聚合契约拆为窄接口。
  *
  * <p>对应 spec scenario「运行时对象按能力收窄」。构造签名 SHALL NOT 再声明
- * BattleContextView，5 个能力域各由独立窄接口参数注入。
+ * BattleUnitContext，5 个能力域各由独立窄接口参数注入。
  */
 @DisplayName("SightSystem 构造参数按能力域拆分")
 class SightSystemConstructorNarrowingTest {
@@ -29,11 +29,11 @@ class SightSystemConstructorNarrowingTest {
     private static final String ASSEMBLER = MAIN + "battle/di/BattleAssembler.java";
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：SightSystem 不再声明 BattleContextView")
+    @DisplayName("runtimeObjectNarrowed：SightSystem 不再声明 BattleUnitContext")
     void runtimeObjectNarrowed_sightSystemDeclaresNoAggregateContract() throws IOException {
         String source = read(SIGHT_SYSTEM);
-        assertFalse(source.contains("BattleContextView"),
-            "SightSystem SHALL NOT 声明或 import 聚合契约 BattleContextView");
+        assertFalse(source.contains("BattleUnitContext"),
+            "SightSystem SHALL NOT 声明或 import 聚合契约 BattleUnitContext");
     }
 
     @Test
@@ -62,15 +62,17 @@ class SightSystemConstructorNarrowingTest {
     void runtimeObjectNarrowed_assemblerInjectsSevenParameters() throws IOException {
         String source = read(ASSEMBLER);
         assertTrue(source.contains(
-            "new SightSystem(residualFacade, lookupGateway, lookupGateway, configLookup, residualFacade,"),
-            "outbound / effectChain SHALL 由门面注入，identity / playerView 由 lookupGateway 注入，"
+            "new SightSystem(unitCapabilitySource, lookupGateway, lookupGateway, configLookup,"),
+            "outbound / effectChain SHALL 由能力发布承载者注入，identity / playerView 由 lookupGateway 注入，"
                 + "configLookup 由独立承载者注入");
         assertFalse(source.contains("new SightSystem(session, lookupGateway, lookupGateway, configLookup, session,"),
             "对称断言：4.0c 的 session 形态 SHALL 消除");
         assertFalse(source.contains("new SightSystem(session, session, session, configLookup, session,"),
             "对称断言：4.0b 的 4 个 session 旧形态 SHALL 消除");
-        assertTrue(source.contains("residualFacade = new BattleResidualCapabilityFacade(session);"),
-            "门面 SHALL 由装配器在 service 创建前构造");
+        assertFalse(source.contains("BattleResidualCapabilityFacade"),
+            "v3：万能门面 SHALL 被删除");
+        assertTrue(source.contains("unitCapabilitySource = new BattleUnitCapabilitySource(session);"),
+            "v3：能力发布承载者 SHALL 由装配器在 service 创建前构造");
         assertTrue(source.contains("playerRuntimeService.getPlayerRegistry(), unitRegistry);"),
             "playerLookup / unitRegistry 参数 SHALL 保持不变");
     }

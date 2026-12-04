@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -38,7 +39,8 @@ class SightNewWatcherSnapshotTest {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
             int maxHealth, int maxMana, double attack, double defense, double speed,
             BattleSession session) {
-            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed,
+                new BattleUnitCapabilitySource(session));
         }
 
     }
@@ -49,7 +51,7 @@ class SightNewWatcherSnapshotTest {
         }
 
         public TestNpc(long objectId, int npcTypeId, GameObjectCamp camp, BattleSession session) {
-            super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10, session);
+            super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10, new BattleUnitCapabilitySource(session));
         }
     }
 
@@ -172,7 +174,8 @@ class SightNewWatcherSnapshotTest {
             return true;
         });
 
-        Hero hero1 = new Hero(h1, p1, 11001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
+        Hero hero1 = new Hero(h1, p1, 11001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
+            new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
@@ -184,7 +187,8 @@ class SightNewWatcherSnapshotTest {
         HeroUtils.setAbsorbSlot(hero1, 0, 501, 0);
         HeroUtils.setAbsorbSlot(hero1, 1, 502, 0);
 
-        Hero hero2 = new Hero(h2, p2, 11002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200, session);
+        Hero hero2 = new Hero(h2, p2, 11002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200,
+            new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
@@ -271,14 +275,16 @@ class SightNewWatcherSnapshotTest {
             return true;
         });
 
-        Hero hero1 = new Hero(h1, p1, 12001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
+        Hero hero1 = new Hero(h1, p1, 12001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
+            new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
-        Hero hero2 = new Hero(h2, p2, 12002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200, session);
+        Hero hero2 = new Hero(h2, p2, 12002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200,
+            new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
@@ -382,14 +388,16 @@ class SightNewWatcherSnapshotTest {
             return true;
         });
 
-        Hero hero1 = new Hero(h1, p1, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
+        Hero hero1 = new Hero(h1, p1, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
+            new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
-        Hero hero2 = new Hero(h2, p2, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200, session);
+        Hero hero2 = new Hero(h2, p2, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200,
+            new BattleUnitCapabilitySource(session));
         GameUnitUtils.getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);

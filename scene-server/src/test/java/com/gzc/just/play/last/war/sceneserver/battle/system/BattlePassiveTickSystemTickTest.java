@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -60,9 +61,10 @@ class BattlePassiveTickSystemTickTest {
             }
         });
 
-        ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
+        ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
+            new BattleUnitCapabilitySource(session), session.getSightSystem());
         BattlePassiveTickSystem system = new BattlePassiveTickSystem(
-            session,
+            new BattleUnitCapabilitySource(session),
             session.getPassiveSkillManager(),
             session.getUnitRegistry(),
             actionStateSyncSystem);
@@ -127,7 +129,7 @@ class BattlePassiveTickSystemTickTest {
         private final boolean failPassiveStage;
 
         private RecordingBattlePassiveTickSystem(boolean failPassiveStage) {
-            super(BattleSessions.create(8802L, "passive-tick-test"), null, null, null);
+            super(new BattleUnitCapabilitySource(BattleSessions.create(8802L, "passive-tick-test")), null, null, null);
             this.failPassiveStage = failPassiveStage;
         }
 
@@ -153,7 +155,8 @@ class BattlePassiveTickSystemTickTest {
     private static final class TestNpc extends com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC {
 
         private TestNpc(long objectId, BattleSession session) {
-            super(objectId, 21001, "test-npc", GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
+            super(objectId, 21001, "test-npc", GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10,
+                new BattleUnitCapabilitySource(session));
         }
     }
 

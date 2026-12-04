@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -69,14 +70,15 @@ class AltarBornSoldierSpawnTest {
             }
         });
 
-        Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
+        Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
+            new BattleUnitCapabilitySource(session));
         hero.setPosX(0);
         hero.setPosZ(0);
         HeroUtils.setAbsorbSlot(hero, 0, ALTAR_SOLDIER_TYPE, 91001);
 
         // 静态建筑按 objIdx 生成 objguid（对齐 C++ AddNPC）；上报侧传的是裸 objIdx（ALTAR_GUID）
         NPC altar = new NPC(session.nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",
-            GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, session) {
+            GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, new BattleUnitCapabilitySource(session)) {
             // 匿名内部类
         };
         altar.setPosX(10);
@@ -120,14 +122,15 @@ class AltarBornSoldierSpawnTest {
             }
         });
 
-        Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
+        Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
+            new BattleUnitCapabilitySource(session));
         hero.setPosX(0);
         hero.setPosZ(0);
         HeroUtils.setAbsorbSlot(hero, 0, ALTAR_SOLDIER_TYPE, 91001);
 
         // 静态建筑按 objIdx 生成 objguid（对齐 C++ AddNPC）；上报侧传的是裸 objIdx（ALTAR_GUID）
         NPC altar = new NPC(session.nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",
-            GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, session) {
+            GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, new BattleUnitCapabilitySource(session)) {
             // 匿名内部类
         };
         altar.setPosX(10);

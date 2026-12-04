@@ -65,7 +65,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleThreadGateHelper;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
@@ -74,6 +73,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
@@ -113,12 +113,15 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 战斗会话类，封装一个战斗的游戏逻辑处理
  * 每个战斗会话对应一个虚拟线程
  */
-public class BattleSession implements BattleContextView {
+public class BattleSession {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSession.class);
 
     /** 配置查询能力：由装配器注入，替代原先散落的 10 个配置字段。 */
     private BattleConfigLookupImpl configLookup;
+
+    /** 单位能力发布承载者：由装配器早构造，作为效果 bindBattleContext 的能力视图。 */
+    private BattleUnitCapabilitySource capabilitySource;
     private static final GridNavMap DEFAULT_NAV_MAP = new GridNavMapFactory().createDefaultBattleMap();
 
     /** 本场战斗的机器人行为树运行时状态容器，由图提供、随战斗对象图创建与释放。 */
@@ -376,9 +379,19 @@ public class BattleSession implements BattleContextView {
         this.actorRuntime = assembler.actorRuntime;
         this.effectChainFacade = assembler.effectChainFacade;
         this.lifecycleCoordinator = assembler.lifecycleCoordinator;
+        this.capabilitySource = assembler.unitCapabilitySource;
         threadContext.bindCommandExecutor(new DirectCommandExecutor(this));
         gateHelper = new BattleThreadGateHelper(threadContext,
             new EnqueueWritePredicate(this), new EnqueueWriteWithResultFunction(this));
+    }
+
+    /**
+     * 返回单位能力发布承载者，供运行期把根对象当作窄接口能力源使用的调用点取用。
+     *
+     * @return 本场战斗的单位能力源句柄
+     */
+    public BattleUnitCapabilitySource getCapabilitySource() {
+        return capabilitySource;
     }
 
     /**
@@ -460,7 +473,6 @@ public class BattleSession implements BattleContextView {
         }
     }
 
-    @Override
     public RobotSkillMemory robotSkillMemoryStore() {
         return lookupGateway.robotSkillMemoryStore();
     }
@@ -1111,299 +1123,242 @@ public class BattleSession implements BattleContextView {
         sendReconnectHeroPrivateSnapshots(playerGuid);
     }
 
-    @Override
     public void takeDamage(GameUnit unit, int damage) {
         unitCapabilityGateway.takeDamage(unit, damage);
     }
 
-    @Override
     public void takeDamage(GameUnit unit, int damage, GameUnit attacker) {
         unitCapabilityGateway.takeDamage(unit, damage, attacker);
     }
 
-    @Override
     public void takeFinalDamage(GameUnit unit, int damage, GameUnit attacker) {
         unitCapabilityGateway.takeFinalDamage(unit, damage, attacker);
     }
 
-    @Override
     public void takeFinalDamage(GameUnit unit, int damage) {
         unitCapabilityGateway.takeFinalDamage(unit, damage);
     }
 
-    @Override
     public int takeFinalDamageWithPassive(GameUnit unit, int damage, GameUnit attacker,
         boolean normalAttack, boolean critical, int rawHurtValue, long currentTimeMillis) {
         return unitCapabilityGateway.takeFinalDamageWithPassive(unit, damage, attacker, normalAttack,
             critical, rawHurtValue, currentTimeMillis);
     }
 
-    @Override
     public int takeFinalDamageWithPassive(GameUnit unit, int damage, GameUnit attacker,
         boolean normalAttack, int rawHurtValue) {
         return unitCapabilityGateway.takeFinalDamageWithPassive(unit, damage, attacker, normalAttack,
             rawHurtValue);
     }
 
-    @Override
     public int takeFinalDamageWithPassive(GameUnit unit, int damage, GameUnit attacker,
         boolean normalAttack, boolean critical, int rawHurtValue) {
         return unitCapabilityGateway.takeFinalDamageWithPassive(unit, damage, attacker, normalAttack,
             critical, rawHurtValue);
     }
 
-    @Override
     public void die(GameUnit unit) {
         unitCapabilityGateway.die(unit);
     }
 
-    @Override
     public void die(GameUnit unit, GameUnit killer) {
         unitCapabilityGateway.die(unit, killer);
     }
 
-    @Override
     public void revive(GameUnit unit, int healthPercent) {
         unitCapabilityGateway.revive(unit, healthPercent);
     }
 
-    @Override
     public void reviveTo(GameUnit unit, int targetHp, int targetMp) {
         unitCapabilityGateway.reviveTo(unit, targetHp, targetMp);
     }
 
-    @Override
     public void clearShield(GameUnit unit) {
         unitCapabilityGateway.clearShield(unit);
     }
 
-    @Override
     public void applyShield(GameUnit unit, int amount, long currentTimeMillis,
         long durationMillis, boolean stackable) {
         unitCapabilityGateway.applyShield(unit, amount, currentTimeMillis, durationMillis, stackable);
     }
 
-    @Override
     public void restoreHealth(GameUnit unit, int amount) {
         unitCapabilityGateway.restoreHealth(unit, amount);
     }
 
-    @Override
     public void restoreHealth(GameUnit unit, int amount, GSToGC.HPMPChangeReason reason) {
         unitCapabilityGateway.restoreHealth(unit, amount, reason);
     }
 
-    @Override
     public boolean consumeHealth(GameUnit unit, int amount, GSToGC.HPMPChangeReason reason) {
         return unitCapabilityGateway.consumeHealth(unit, amount, reason);
     }
 
-    @Override
     public void restoreMana(GameUnit unit, int amount) {
         unitCapabilityGateway.restoreMana(unit, amount);
     }
 
-    @Override
     public void checkDeadState(GameUnit unit) {
         unitCapabilityGateway.checkDeadState(unit);
     }
 
-    @Override
     public void startMove(GameUnit unit, Vector3 direction, double speed) {
         unitCapabilityGateway.startMove(unit, direction, speed);
     }
 
-    @Override
     public void moveToPosition(GameUnit unit, double targetX, double targetZ, double speed) {
         unitCapabilityGateway.moveToPosition(unit, targetX, targetZ, speed);
     }
 
-    @Override
     public void moveToPositionWithPath(GameUnit unit, List<WorldPoint> path,
         double targetX, double targetZ, double speed) {
         unitCapabilityGateway.moveToPositionWithPath(unit, path, targetX, targetZ, speed);
     }
 
-    @Override
     public void startForceMove(GameUnit unit, Vector3 direction, double speed, long durationMillis) {
         unitCapabilityGateway.startForceMove(unit, direction, speed, durationMillis);
     }
 
-    @Override
     public void startForceMove(GameUnit unit, Vector3 direction, double speed,
         long durationMillis, boolean ifImpact) {
         unitCapabilityGateway.startForceMove(unit, direction, speed, durationMillis, ifImpact);
     }
 
-    @Override
     public void startForceMove(GameUnit unit, int effectId, Vector3 direction, double speed,
         long durationMillis, boolean ifImpact, MoveHolder holder) {
         unitCapabilityGateway.startForceMove(unit, effectId, direction, speed, durationMillis, ifImpact, holder);
     }
 
-    @Override
     public boolean tryStartForceMove(GameUnit unit, int effectId, Vector3 direction, double speed,
         long durationMillis, boolean ifImpact, MoveHolder holder) {
         return unitCapabilityGateway.tryStartForceMove(unit, effectId, direction, speed, durationMillis,
             ifImpact, holder);
     }
 
-    @Override
     public void updateMove(GameUnit unit, long currentTime, long deltaTime) {
         unitCapabilityGateway.updateMove(unit, currentTime, deltaTime);
     }
 
-    @Override
     public void stopMove(GameUnit unit) {
         unitCapabilityGateway.stopMove(unit);
     }
 
-    @Override
     public void stopMove(GameUnit unit, boolean finished) {
         unitCapabilityGateway.stopMove(unit, finished);
     }
 
-    @Override
     public void teleportTo(GameUnit unit, Position dst) {
         unitCapabilityGateway.teleportTo(unit, dst);
     }
 
-    @Override
     public void markPathFindFailed(GameUnit unit, long nowMillis) {
         unitCapabilityGateway.markPathFindFailed(unit, nowMillis);
     }
 
-    @Override
     public void heal(GameUnit unit, int amount) {
         unitCapabilityGateway.heal(unit, amount);
     }
 
-    @Override
     public void modifyAttribute(GameUnit unit, AttributeType type, double delta) {
         unitCapabilityGateway.modifyAttribute(unit, type, delta);
     }
 
-    @Override
     public void addPhysicalAttack(GameUnit unit, int value) {
         unitCapabilityGateway.addPhysicalAttack(unit, value);
     }
 
-    @Override
     public void multiplyPhysicalAttack(GameUnit unit, float multiplier) {
         unitCapabilityGateway.multiplyPhysicalAttack(unit, multiplier);
     }
 
-    @Override
     public void addMagicAttack(GameUnit unit, int value) {
         unitCapabilityGateway.addMagicAttack(unit, value);
     }
 
-    @Override
     public void multiplyMagicAttack(GameUnit unit, float multiplier) {
         unitCapabilityGateway.multiplyMagicAttack(unit, multiplier);
     }
 
-    @Override
     public void addPhysicalDefense(GameUnit unit, int value) {
         unitCapabilityGateway.addPhysicalDefense(unit, value);
     }
 
-    @Override
     public void multiplyPhysicalDefense(GameUnit unit, float multiplier) {
         unitCapabilityGateway.multiplyPhysicalDefense(unit, multiplier);
     }
 
-    @Override
     public void addMagicDefense(GameUnit unit, int value) {
         unitCapabilityGateway.addMagicDefense(unit, value);
     }
 
-    @Override
     public void multiplyMagicDefense(GameUnit unit, float multiplier) {
         unitCapabilityGateway.multiplyMagicDefense(unit, multiplier);
     }
 
-    @Override
     public void addMoveSpeed(GameUnit unit, int value) {
         unitCapabilityGateway.addMoveSpeed(unit, value);
     }
 
-    @Override
     public void multiplyMoveSpeed(GameUnit unit, float multiplier) {
         unitCapabilityGateway.multiplyMoveSpeed(unit, multiplier);
     }
 
-    @Override
     public void addAttackSpeed(GameUnit unit, int value) {
         unitCapabilityGateway.addAttackSpeed(unit, value);
     }
 
-    @Override
     public void multiplyAttackSpeed(GameUnit unit, float multiplier) {
         unitCapabilityGateway.multiplyAttackSpeed(unit, multiplier);
     }
 
-    @Override
     public boolean changePersonalCp(GameUnit unit, int delta) {
         return unitCapabilityGateway.changePersonalCp(unit, delta);
     }
 
-    @Override
     public boolean changeTeamCp(GameUnit unit, int delta) {
         return unitCapabilityGateway.changeTeamCp(unit, delta);
     }
 
-    @Override
     public void addKill(GameUnit unit, GameUnit victim) {
         unitCapabilityGateway.addKill(unit, victim);
     }
 
-    @Override
     public void recordKillIfNeeded(GameUnit unit, GameUnit attacker, int beforeHp, boolean died) {
         unitCapabilityGateway.recordKillIfNeeded(unit, attacker, beforeHp, died);
     }
 
-    @Override
     public void notifyAttackSpeedChanged(GameUnit unit, int oldAttackSpeed, int newAttackSpeed) {
         unitCapabilityGateway.notifyAttackSpeedChanged(unit, oldAttackSpeed, newAttackSpeed);
     }
 
-    @Override
     public void recoverHealth(GameUnit unit, long currentTime, long deltaTime) {
         unitCapabilityGateway.recoverHealth(unit, currentTime, deltaTime);
     }
 
-    @Override
     public void recoverMana(GameUnit unit, long currentTime, long deltaTime) {
         unitCapabilityGateway.recoverMana(unit, currentTime, deltaTime);
     }
 
-    @Override
     public void heartBeat(GameUnit unit, long currentTime, int tickSpan) {
         unitCapabilityGateway.heartBeat(unit, currentTime, tickSpan);
     }
 
-    @Override
     public void initialize(GameUnit unit) {
         unitCapabilityGateway.initialize(unit);
     }
 
-    @Override
     public void destroy(GameUnit unit) {
         unitCapabilityGateway.destroy(unit);
     }
 
-    @Override
     public void onHeartBeat(GameUnit unit, long currentTime, long deltaTime) {
         unitCapabilityGateway.onHeartBeat(unit, currentTime, deltaTime);
     }
 
-    @Override
     public void beginReliving(GameUnit unit, long reliveEndTimeMillis) {
         partialGateway.beginReliving(unit, reliveEndTimeMillis);
     }
 
-    @Override
     public void endReliving(GameUnit unit) {
         partialGateway.endReliving(unit);
     }
@@ -2012,17 +1967,17 @@ public class BattleSession implements BattleContextView {
         return partialGateway.getSightSystem();
     }
 
-    /** 效果运行时工厂（由 BattleContextView 契约暴露）。 */
+    /** 效果运行时工厂（由 BattleUnitContext 契约暴露）。 */
     public BattleEffectFactory getEffectFactory() {
         return partialGateway.getEffectFactory();
     }
 
-    /** AI 运行时工厂（由 BattleContextView 契约暴露给运行时对象）。 */
+    /** AI 运行时工厂（由 BattleUnitContext 契约暴露给运行时对象）。 */
     public BattleAiFactory getAiFactory() {
         return partialGateway.getAiFactory();
     }
 
-    /** 单位运行时工厂（由 BattleContextView 契约暴露给运行时对象）。 */
+    /** 单位运行时工厂（由 BattleUnitContext 契约暴露给运行时对象）。 */
     public BattleUnitFactory getUnitFactory() {
         return partialGateway.getUnitFactory();
     }
@@ -2058,10 +2013,11 @@ public class BattleSession implements BattleContextView {
         if (gateHelper.guardVoid(effect == null, new AddEffectCommand(effect, nowMillis, triggerDelayOverrideMs))) {
             return;
         }
-        // 显式绑定本场战斗的 5 项能力视图：效果链式展开与飞行效果下行均经窄接口取用，
-        // 优先于 caster.getSession() 回退；绑定职责上移，使 BattleEffectManager 不依赖聚合契约。
+        // 显式绑定本场战斗的 5 项能力视图（经 BattleUnitCapabilitySource 发布）：效果链式展开与
+        // 飞行效果下行均经窄接口取用，优先于 caster.getSession() 回退；绑定职责上移，使 EffectMgr 不依赖聚合契约。
         if (effect != null) {
-            effect.bindBattleContext(this, this, this, this, this);
+            effect.bindBattleContext(capabilitySource, capabilitySource, capabilitySource,
+                capabilitySource, capabilitySource);
         }
         effectManager.addEffect(effect, nowMillis, triggerDelayOverrideMs);
     }
@@ -2250,197 +2206,158 @@ public class BattleSession implements BattleContextView {
         return maxPlayers;
     }
 
-    @Override
     public void activate(GameUnit unit) {
         unitCapabilityGateway.activate(unit);
     }
 
-    @Override
     public void deactivate(GameUnit unit) {
         unitCapabilityGateway.deactivate(unit);
     }
 
-    @Override
     public void recordDamageTakenForRobotAi(GameUnit unit, int actualDamage, GameUnit attacker, long nowMillis) {
         unitCapabilityGateway.recordDamageTakenForRobotAi(unit, actualDamage, attacker, nowMillis);
     }
 
-    @Override
     public int classifyHurtSourceType(GameUnit attacker) {
         return unitCapabilityGateway.classifyHurtSourceType(attacker);
     }
 
-    @Override
     public int sumDamageTakenForRobotAi(GameUnit unit, long windowMs, int sourceFilter, long nowMillis) {
         return unitCapabilityGateway.sumDamageTakenForRobotAi(unit, windowMs, sourceFilter, nowMillis);
     }
 
-    @Override
     public Set<Long> getRecentHeroAttackerObjGuidsForRobotAi(GameUnit unit, long windowMs, long nowMillis) {
         return unitCapabilityGateway.getRecentHeroAttackerObjGuidsForRobotAi(unit, windowMs, nowMillis);
     }
 
-    @Override
     public Set<Long> getRecentAttackerObjGuidsForAssist(GameUnit unit, long windowMs, long nowMillis) {
         return unitCapabilityGateway.getRecentAttackerObjGuidsForAssist(unit, windowMs, nowMillis);
     }
 
-    @Override
     public void clearRecentDamageTakenRecords(GameUnit unit) {
         unitCapabilityGateway.clearRecentDamageTakenRecords(unit);
     }
 
-    @Override
     public void clearSkillSyncState(GameUnit unit) {
         unitCapabilityGateway.clearSkillSyncState(unit);
     }
 
-    @Override
     public void gainExperience(GameUnit unit, long amount) {
         unitCapabilityGateway.gainExperience(unit, amount);
     }
 
-    @Override
     public void levelUp(GameUnit unit) {
         unitCapabilityGateway.levelUp(unit);
     }
 
-    @Override
     public void gainGold(GameUnit unit, int amount) {
         unitCapabilityGateway.gainGold(unit, amount);
     }
 
-    @Override
     public boolean spendGold(GameUnit unit, int amount) {
         return unitCapabilityGateway.spendGold(unit, amount);
     }
 
-    @Override
     public void applyBuyRebornSuccess(GameUnit unit, int cost) {
         unitCapabilityGateway.applyBuyRebornSuccess(unit, cost);
     }
 
-    @Override
     public void addKillNPC(GameUnit unit) {
         unitCapabilityGateway.addKillNPC(unit);
     }
 
-    @Override
     public void addKillStreak(GameUnit unit) {
         unitCapabilityGateway.addKillStreak(unit);
     }
 
-    @Override
     public void resetKillStreak(GameUnit unit) {
         unitCapabilityGateway.resetKillStreak(unit);
     }
 
-    @Override
     public void addAssist(GameUnit unit) {
         unitCapabilityGateway.addAssist(unit);
     }
 
-    @Override
     public void selectHero(GameUnit unit) {
         unitCapabilityGateway.selectHero(unit);
     }
 
-    @Override
     public void completeLoading(GameUnit unit) {
         unitCapabilityGateway.completeLoading(unit);
     }
 
-    @Override
     public double calculateBattlePower(GameUnit unit) {
         return unitCapabilityGateway.calculateBattlePower(unit);
     }
 
-    @Override
     public void reviveHero(GameUnit unit, int healthPercent) {
         unitCapabilityGateway.reviveHero(unit, healthPercent);
     }
 
-    @Override
     public void clearGoodsSlot(GameUnit unit, int pos) {
         unitCapabilityGateway.clearGoodsSlot(unit, pos);
     }
 
-    @Override
     public void bindGoodsPassiveUniqueId(GameUnit unit, int passiveSkillId, long uniqueId) {
         unitCapabilityGateway.bindGoodsPassiveUniqueId(unit, passiveSkillId, uniqueId);
     }
 
-    @Override
     public long unbindGoodsPassiveUniqueId(GameUnit unit, int passiveSkillId) {
         return unitCapabilityGateway.unbindGoodsPassiveUniqueId(unit, passiveSkillId);
     }
 
-    @Override
     public void resetGoodsStateAt(GameUnit unit, int pos) {
         unitCapabilityGateway.resetGoodsStateAt(unit, pos);
     }
 
-    @Override
     public void swapGoodsSlots(GameUnit unit, int fromPos, int toPos) {
         unitCapabilityGateway.swapGoodsSlots(unit, fromPos, toPos);
     }
 
-    @Override
     public void resetFuryOnEnterBattle(GameUnit unit) {
         unitCapabilityGateway.resetFuryOnEnterBattle(unit);
     }
 
-    @Override
     public boolean tryEnterFuryRunState(GameUnit unit) {
         return unitCapabilityGateway.tryEnterFuryRunState(unit);
     }
 
-    @Override
     public boolean tryEnterFuryRunState(GameUnit unit, long currentTime) {
         return unitCapabilityGateway.tryEnterFuryRunState(unit, currentTime);
     }
 
-    @Override
     public boolean checkFuryRunTimeout(GameUnit unit, long currentTime) {
         return unitCapabilityGateway.checkFuryRunTimeout(unit, currentTime);
     }
 
-    @Override
     public void demoteRobotAi(GameUnit unit) {
         unitCapabilityGateway.demoteRobotAi(unit);
     }
 
-    @Override
     public HeroRobotAiState ensureRobotAi(GameUnit unit) {
         return unitCapabilityGateway.ensureRobotAi(unit);
     }
 
-    @Override
     public void clearHoldNpcState(GameUnit unit) {
         unitCapabilityGateway.clearHoldNpcState(unit);
     }
 
-    @Override
     public void applyOccupyPathMoveIfNeeded(GameUnit unit) {
         unitCapabilityGateway.applyOccupyPathMoveIfNeeded(unit);
     }
 
-    @Override
     public void onDeath(GameUnit unit) {
         unitCapabilityGateway.onDeath(unit);
     }
 
-    @Override
     public NpcAiKind resolveAiKind(GameUnit unit) {
         return unitCapabilityGateway.resolveAiKind(unit);
     }
 
-    @Override
     public void enableAI(GameUnit unit) {
         unitCapabilityGateway.enableAI(unit);
     }
 
-    @Override
     public void disableAI(GameUnit unit) {
         unitCapabilityGateway.disableAI(unit);
     }
@@ -2529,42 +2446,34 @@ public class BattleSession implements BattleContextView {
         return configLookup.getUnitConfig();
     }
 
-    @Override
     public SkillConfigManager getSkillConfig() {
         return configLookup.getSkillConfig();
     }
 
-    @Override
     public RobotAiConfigManager getRobotAiConfig() {
         return configLookup.getRobotAiConfig();
     }
 
-    @Override
     public PassiveSkillConfigManager getPassiveSkillConfig() {
         return configLookup.getPassiveSkillConfig();
     }
 
-    @Override
     public MapObjConfigManager getMapObjConfig() {
         return configLookup.getMapObjConfig();
     }
 
-    @Override
     public AltarBornNpcConfigManager getAltarBornNpcConfig() {
         return configLookup.getAltarBornNpcConfig();
     }
 
-    @Override
     public CommonWildMonsterConfigManager getCommonWildMonsterConfig() {
         return configLookup.getCommonWildMonsterConfig();
     }
 
-    @Override
     public GuideBornNpcConfigManager getGuideBornNpcConfig() {
         return configLookup.getGuideBornNpcConfig();
     }
 
-    @Override
     public MapBaseConfigManager getMapBaseConfig() {
         return configLookup.getMapBaseConfig();
     }

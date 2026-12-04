@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -31,7 +32,7 @@ public class CxxDamageConsistencyTest {
         }
 
         public TestUnit(long objectId, GameObjectType objectType, GameObjectCamp camp, BattleSession session) {
-            super(objectId, objectType, camp, 1000, 1000, 0, 0, 0, session);
+            super(objectId, objectType, camp, 1000, 1000, 0, 0, 0, new BattleUnitCapabilitySource(session));
         }
 
     }
