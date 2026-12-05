@@ -12,6 +12,8 @@
 `BattleSession` SHALL 删除 209 个契约委托方法，SHALL 只承接 DI 对象图根、生命周期、线程边界、
 装配 getter 与少量多态钩子；public 方法数与有效行 SHALL 显著下降（289 → 白名单集合）。
 `BattleUnitCapabilitySource`（213 方法万能转发类）SHALL 被删除，SHALL NOT 以改名方式保留。
+引导战特化判定 SHALL 由 `BattleGuideAccessImpl` 的构造期标志承接，SHALL NOT 以
+`GuideBattleSession` 覆写入口保留。
 
 #### Scenario: 契约方法退场
 
@@ -24,7 +26,7 @@
 
 - **WHEN** 检查 `BattleSession` 的方法集合
 - **THEN** 生命周期（`start` / `startBattle` / `addPlayer` …）、线程边界、装配 getter 与
-  `GuideBattleSession` 生命周期钩子 SHALL 保留
+  `GuideBattleSession` 生命周期钩子 SHALL 保留，特化判定改由 `BattleGuideAccessImpl` 标志承接
 - **AND THEN** `attachServices` SHALL 继续由装配器驱动，装配 getter 返回具名承载者实例
 
 ### Requirement: 单位对象图 SHALL 按能力域拆分
