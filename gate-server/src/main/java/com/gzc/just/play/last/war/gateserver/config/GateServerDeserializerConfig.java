@@ -248,5 +248,17 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
     messageType = GCToCS.AskCSCreateGuideBattle.class,
     module = "gate-server",
     name = "AskCSCreateGuideBattleDeserializer")
+@MessageDeserializer(
+    // 改名（GC->GS->CS）：CS 侧 ReportGCMsgHandler 按 GCToCS.ChangeNickName 解析
+    messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskChangeNickName_VALUE,
+    messageType = GCToCS.ChangeNickName.class,
+    module = "gate-server",
+    name = "ChangeNickNameDeserializer")
+@MessageDeserializer(
+    // 改头像（GC->GS->CS）：CS 侧 ReportGCMsgHandler 按 GCToCS.AskChangeheaderId 解析
+    messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskChangeheaderId_VALUE,
+    messageType = GCToCS.AskChangeheaderId.class,
+    module = "gate-server",
+    name = "AskChangeheaderIdDeserializer")
 public class GateServerDeserializerConfig implements DeserializerConfigSource {
 }
