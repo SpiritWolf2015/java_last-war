@@ -35,5 +35,5 @@
       `python scripts/ci/check_all.py` 12 步、`openspec validate --changes` 全绿。
 - [x] 3.2 按 `cs` token 派 `doc-syncer` 回写 `docs/cppToJava/servers/central/`，
       主 agent 复核后提交；据实补记 design 实施复核、勾齐 tasks、本地 commit（不 push）。
-- [ ] 3.3 `openspec archive port-ai-robot-name-and-head -y` 同步主 spec，
+- [x] 3.3 `openspec archive port-ai-robot-name-and-head -y` 同步主 spec，
       归档产物本地 commit（不 push）。
