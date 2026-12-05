@@ -9,11 +9,10 @@
 
 ### Requirement: 战斗根对象 SHALL 真正瘦身
 
-`BattleSession` SHALL 删除 209 个契约委托方法，SHALL 只承接 DI 对象图根、生命周期、线程边界、
-装配 getter 与少量多态钩子；public 方法数与有效行 SHALL 显著下降（289 → 白名单集合）。
-`BattleUnitCapabilitySource`（213 方法万能转发类）SHALL 被删除，SHALL NOT 以改名方式保留。
-引导战特化判定 SHALL 由 `BattleGuideAccessImpl` 的构造期标志承接，SHALL NOT 以
-`GuideBattleSession` 覆写入口保留。
+`BattleSession` SHALL 删除 209 个契约委托方法与 28 个命令入口 facade，SHALL 只承接
+DI 对象图根、生命周期、线程边界、装配 getter 与少量多态钩子；public 方法数与有效行
+SHALL 显著下降。`BattleUnitCapabilitySource`（213 方法万能转发类）SHALL 被删除，
+SHALL NOT 以改名方式保留。引导战特化判定 SHALL 由 `BattleGuideAccessImpl` 的构造期标志承接。
 
 #### Scenario: 契约方法退场
 
@@ -26,7 +25,8 @@
 
 - **WHEN** 检查 `BattleSession` 的方法集合
 - **THEN** 生命周期（`start` / `startBattle` / `addPlayer` …）、线程边界、装配 getter 与
-  `GuideBattleSession` 生命周期钩子 SHALL 保留，特化判定改由 `BattleGuideAccessImpl` 标志承接
+  `GuideBattleSession` 生命周期钩子 SHALL 保留；28 个命令入口已迁出到
+  `BattleCommandAccessImpl`，特化判定由 `BattleGuideAccessImpl` 标志承接
 - **AND THEN** `attachServices` SHALL 继续由装配器驱动，装配 getter 返回具名承载者实例
 
 ### Requirement: 单位对象图 SHALL 按能力域拆分
@@ -66,19 +66,3 @@
 - **WHEN** 新增能力域承载者持有战斗级运行态
 - **THEN** 该承载者 SHALL 属 in-battle 作用域、owner 为 `BattleActorRuntime` 单虚拟线程
 - **AND THEN** SHALL NOT 引入锁 / 并发容器 / volatile / Atomic* / lambda / 匿名类 / `switch`
-
-### Requirement: 线程门禁 SHALL 保留在根对象白名单职责
-
-B3 实施实证：28 处 `guardVoid` 门禁方法与 33 处 `gateHelper.` 属于 `BattleSession` 的
-A1 白名单生命周期 / 线程边界职责，不在 198 个契约委托壳的删除集合内；立项时「接受风险去掉门禁」
-的裁定据实订正为保留，避免破坏 `线程归属与零额外加锁规则.md` 的线程边界收口。
-能力域承载者 SHALL NOT 复制 `shouldEnqueueToBattleThread` 判定模板。battle 逻辑层保持
-单虚拟线程 actor 归属。
-
-#### Scenario: 门禁退场与回归兜底
-
-- **WHEN** B3 删除契约委托壳并迁移 198 个调用点后
-- **THEN** 保留的门禁方法 SHALL 仍在根对象，能力域承载者 SHALL NOT 复制门禁模板
-- **AND THEN** 既有等价性测试与全量 `mvn test` SHALL 全绿
-- **AND THEN** `python scripts/ci/check_all.py` 12 步 SHALL 通过
-- **AND THEN** 协议字段 / 线格式 / 战斗数值 / C++ 对齐结论 SHALL 逐字不变

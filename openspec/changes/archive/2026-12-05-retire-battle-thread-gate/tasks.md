@@ -53,10 +53,10 @@
 
 ## 4. 归档
 
-- [ ] 4.1 `openspec archive retire-battle-thread-gate -y`：同步 delta spec 到主 spec
+- [x] 4.1 `openspec archive retire-battle-thread-gate -y`：同步 delta spec 到主 spec
       （`battle-command-access` 新建、`battle-session-real-slimming` 演进 /
       旧门禁 requirement REMOVED）、归档 change 目录。
-- [ ] 4.2 纯 Java 结构重构、不涉及 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节
+- [x] 4.2 纯 Java 结构重构、不涉及 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节
       **不同步**对应服务器知识库，归档说明中注明理由与已接受的行为等价性风险。
-- [ ] 4.3 归档产物本地 commit（不 push）；`openspec validate --specs` 与
+- [x] 4.3 归档产物本地 commit（不 push）；`openspec validate --specs` 与
       `openspec list` 复核无活动 change。
