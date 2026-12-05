@@ -69,8 +69,8 @@ class SkillMasterRemapTest {
         when(summon.getDirectionY()).thenReturn((float) (0));
         when(summon.getDirectionZ()).thenReturn((float) (0));
 
-        session.registerUnit(hero);
-        session.registerUnit(summon);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(summon);
 
         int passiveEffectId = 98111;
         EffectConfig passiveEffectCfg = healEffect(passiveEffectId, "use-skill-passive-heal");
@@ -102,8 +102,8 @@ class SkillMasterRemapTest {
             assertSame(hero, mainEffect.getCaster(), "主技能效果施法者应重映射到父英雄");
             assertSame(skill, mainEffect.getSourceSkill(), "主技能效果应保留源技能上下文");
         } finally {
-            session.unregisterUnit(summon.getObjectId(), "test-end");
-            session.unregisterUnit(hero.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(summon.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(hero.getObjectId(), "test-end");
         }
     }
 
@@ -128,8 +128,8 @@ class SkillMasterRemapTest {
         when(summon.getDirectionY()).thenReturn((float) (0));
         when(summon.getDirectionZ()).thenReturn((float) (0));
 
-        session.registerUnit(hero);
-        session.registerUnit(summon);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(summon);
 
         int intervalEffectId = 98211;
         SkillConfig cfg = new SkillConfig(98231, "channel-interval-remap");
@@ -162,8 +162,8 @@ class SkillMasterRemapTest {
             assertSame(hero, intervalEffect.getCaster(), "间隔效果施法者也应重映射到父英雄");
             assertSame(skill, intervalEffect.getSourceSkill(), "间隔效果应保留源技能上下文");
         } finally {
-            session.unregisterUnit(summon.getObjectId(), "test-end");
-            session.unregisterUnit(hero.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(summon.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(hero.getObjectId(), "test-end");
         }
     }
 
@@ -181,7 +181,7 @@ class SkillMasterRemapTest {
         when(caster.getDirectionZ()).thenReturn((float) (1));
         when(caster.isSilenced()).thenReturn(true);
 
-        session.registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(caster);
 
         int effectId = 98311;
         Skill skill = new Skill(
@@ -191,7 +191,7 @@ class SkillMasterRemapTest {
             assertFalse(skill.startCast(3000L, null, 0, 0, 0), "活跃沉默应阻止非普攻技能起手");
             assertTrue(session.recordedEffects.isEmpty(), "活跃沉默场景下不应创建主效果");
         } finally {
-            session.unregisterUnit(caster.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "test-end");
         }
     }
 

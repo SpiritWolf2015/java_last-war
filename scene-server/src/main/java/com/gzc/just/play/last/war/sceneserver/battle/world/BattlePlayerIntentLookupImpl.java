@@ -25,22 +25,22 @@ public class BattlePlayerIntentLookupImpl implements BattlePlayerIntentLookup, I
 
     @Override
     public void clearWantUseSkill(long playerId) {
-        session.clearWantUseSkill(playerId);
+        session.getCapabilityBundle().clearWantUseSkill(playerId);
     }
 
     @Override
     public void setMoveByPath(long playerId, int pathIndex, int nodeIndex, boolean forward, long nowMillis) {
-        session.setMoveByPath(playerId, pathIndex, nodeIndex, forward, nowMillis);
+        session.getCapabilityBundle().setMoveByPath(playerId, pathIndex, nodeIndex, forward, nowMillis);
     }
 
     @Override
     public void clearMoveByPath(long playerId) {
-        session.clearMoveByPath(playerId);
+        session.getCapabilityBundle().clearMoveByPath(playerId);
     }
 
     @Override
     public void setAutoAttack(long playerId, long targetObjGuid, long nowMillis) {
-        session.setAutoAttack(playerId, targetObjGuid, nowMillis);
+        session.getCapabilityBundle().setAutoAttack(playerId, targetObjGuid, nowMillis);
     }
 
     @Override
@@ -50,7 +50,7 @@ public class BattlePlayerIntentLookupImpl implements BattlePlayerIntentLookup, I
 
     @Override
     public void clearAutoAttack(long playerId) {
-        session.clearAutoAttack(playerId);
+        session.getCapabilityBundle().clearAutoAttack(playerId);
     }
 
     @Override

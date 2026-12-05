@@ -68,8 +68,9 @@ GUID 与线格式、JVM 热更友好结构）。
 
 **项目级约束（8-19）**
 
-8. A1：BattleSession 是否只加了参数校验 + 线程门禁 + 单行委托？是否混入业务状态容器、
-   大段算法、长链路分支、或重复的 shouldEnqueueToBattleThread()+submitCommand() 模板？
+8. A1：BattleSession 是否只保留 DI 根 / 生命周期 / 线程边界 / 装配 getter / 兼容桥接？
+   战斗命令入口是否落在 BattleCommandAccessImpl 与 BattleCapabilityBundle 窄接口，
+   根对象是否回添了门禁 helper、门禁 *Command 类或 shouldEnqueueToBattleThread() 模板？
 9. A2：业务单例是否由编译期 DI 图单一入口持有？是否新增 private static final X INSTANCE /
    getInstance() / 容器反查桥接，或残留 Spring 容器注解（@Autowired / @Bean / @Value /
    @Component / @PostConstruct 等）与 Spring Boot 启动壳 / SpringApplication.run？

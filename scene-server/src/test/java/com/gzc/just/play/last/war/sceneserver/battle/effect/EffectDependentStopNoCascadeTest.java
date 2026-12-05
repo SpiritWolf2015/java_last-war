@@ -43,7 +43,7 @@ class EffectDependentStopNoCascadeTest {
         when(caster.getDirectionY()).thenReturn((float) (0));
         when(caster.getDirectionZ()).thenReturn((float) (0));
 
-        session.registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(caster);
 
         SkillConfigManager mgr = session.getCapabilityBundle().getSkillConfig();
 
@@ -91,6 +91,6 @@ class EffectDependentStopNoCascadeTest {
         assertEquals(92003, last.getConfig().getEffectId());
         assertFalse(last.isForceStop());
 
-        session.unregisterUnit(caster.getObjectId(), "test-end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "test-end");
     }
 }

@@ -60,8 +60,8 @@ class SightSpecialRangeRoutingTest {
             return true;
         });
 
-        session.bindPlayerHeroObjGuid(p1, h1);
-        session.bindPlayerHeroObjGuid(p2, h2);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, h2);
 
         TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
@@ -77,8 +77,8 @@ class SightSpecialRangeRoutingTest {
         hero2.setPosX(0);
         hero2.setPosZ(0);
 
-        session.registerUnit(hero1);
-        session.registerUnit(hero2);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(hero2);
 
         session.getCapabilityBundle().getSightSystem().bindWatcherToSpecialSight(p1, specialGroup);
 
@@ -135,7 +135,7 @@ class SightSpecialRangeRoutingTest {
         session.notifyService().notifySkillModelRangeEndInSpecialSight(specialGroup, h2, uniqueId2);
         assertTrue(rangeEndReceivers.contains(p2), "SPECIAL 分组 watcher 应收到 RangeEnd");
 
-        session.unregisterUnit(h1, "end");
-        session.unregisterUnit(h2, "end");
+        session.getCapabilityBundle().unregisterUnit(h1, "end");
+        session.getCapabilityBundle().unregisterUnit(h2, "end");
     }
 }

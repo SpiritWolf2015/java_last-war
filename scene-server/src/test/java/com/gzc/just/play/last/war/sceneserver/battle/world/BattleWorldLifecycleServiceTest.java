@@ -72,14 +72,14 @@ class BattleWorldLifecycleServiceTest {
             // 匿名内部类
         };
 
-        session.registerUnit(npc);
+        session.getCapabilityBundle().registerUnit(npc);
 
         assertEquals(session.getCapabilityBundle().getBattleId(), GameUnitUtils.getIdentity(npc).getBattleId(),
             "单位能力句柄 SHALL 委托回所属战斗根对象");
         assertNotNull(session.getCapabilityBundle().getUnit(npc.getObjectId()));
         assertNotNull(npc.getAiController());
 
-        session.unregisterUnit(npc.getObjectId(), "cleanup");
+        session.getCapabilityBundle().unregisterUnit(npc.getObjectId(), "cleanup");
     }
 
     @Test
@@ -93,22 +93,22 @@ class BattleWorldLifecycleServiceTest {
         Hero target = new Hero(7902002L, 502L, 13002, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 200,
             TestBundles.from(new TestCapabilitySource(session)));
 
-        session.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
-        session.registerUnit(hero);
-        session.registerUnit(target);
-        session.setLockedTarget(playerGuid, target.getObjectId());
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(target);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, target.getObjectId());
 
         assertEquals(target.getObjectId(), session.getLockedTarget(playerGuid));
         assertEquals(session.getCapabilityBundle().getBattleId(), GameUnitUtils.getIdentity(target).getBattleId(),
             "单位能力句柄 SHALL 委托回所属战斗根对象");
 
-        session.unregisterUnit(target.getObjectId(), "test-remove");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "test-remove");
 
         assertNull(session.getLockedTarget(playerGuid));
         // 构造注入后 unit 始终持有所属 session，注销只清理战斗内注册表
         assertNull(session.getCapabilityBundle().getUnit(target.getObjectId()));
 
-        session.unregisterUnit(hero.getObjectId(), "cleanup");
+        session.getCapabilityBundle().unregisterUnit(hero.getObjectId(), "cleanup");
     }
 
     @Test
@@ -179,11 +179,11 @@ class BattleWorldLifecycleServiceTest {
         enemy.setPosX(10_000);
         enemy.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(p1, h1);
-        session.bindPlayerHeroObjGuid(p2, h2);
-        session.registerUnit(hero1);
-        session.registerUnit(hero2);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, h2);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(hero2);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         long t0 = 1000L;
         session.getCapabilityBundle().getSightSystem().tick(t0,
@@ -220,7 +220,7 @@ class BattleWorldLifecycleServiceTest {
         leadingReceivers.clear();
         appears.clear();
         disappears.clear();
-        session.unregisterUnit(h1, "remove-owner");
+        session.getCapabilityBundle().unregisterUnit(h1, "remove-owner");
 
         assertTrue(rangeEndReceivers.contains(p2), "owner 删除时应回收其 Range 并给可见 watcher 发送 RangeEnd");
 
@@ -237,7 +237,7 @@ class BattleWorldLifecycleServiceTest {
             session.getUnitRegistry().getUnitsMap());
         assertTrue(containsDisappear(disappears.get(p2), enemyGuid), "owner 删除后，其额外 Light 应被回收，远端敌人应从队友视野中消失");
 
-        session.unregisterUnit(h2, "cleanup");
-        session.unregisterUnit(enemyGuid, "cleanup");
+        session.getCapabilityBundle().unregisterUnit(h2, "cleanup");
+        session.getCapabilityBundle().unregisterUnit(enemyGuid, "cleanup");
     }
 }

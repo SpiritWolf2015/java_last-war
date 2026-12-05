@@ -58,7 +58,7 @@ class SightVirtualObjectNewWatcherTest {
             return true;
         });
 
-        session.bindPlayerHeroObjGuid(p1, h1);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
 
         TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
@@ -66,7 +66,7 @@ class SightVirtualObjectNewWatcherTest {
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
-        session.registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(hero1);
 
         // 先创建一个 LEVEL_OBJECT（不依赖 seed，只用 tick 做可见性补齐）
         Position far = new Position(10_000, 0, 0);
@@ -81,14 +81,14 @@ class SightVirtualObjectNewWatcherTest {
             session.getUnitRegistry().getUnitsMap());
 
         // 再加入新 watcher
-        session.bindPlayerHeroObjGuid(p2, h2);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, h2);
         TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         GameUnitUtils.getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
         hero2.setPosZ(0);
-        session.registerUnit(hero2);
+        session.getCapabilityBundle().registerUnit(hero2);
 
         long t1 = 1200;
         session.getCapabilityBundle().getSightSystem().tick(t1,
@@ -117,8 +117,8 @@ class SightVirtualObjectNewWatcherTest {
         assertFalse(received.contains(p1));
         assertFalse(received.contains(p2));
 
-        session.unregisterUnit(h1, "end");
-        session.unregisterUnit(h2, "end");
+        session.getCapabilityBundle().unregisterUnit(h1, "end");
+        session.getCapabilityBundle().unregisterUnit(h2, "end");
     }
 
     @Test
@@ -131,7 +131,7 @@ class SightVirtualObjectNewWatcherTest {
         long otherPlayer = 502L;
         long otherHero = 5002L;
 
-        session.bindPlayerHeroObjGuid(ownerPlayer, ownerHero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayer, ownerHero);
 
         TestGameUnit ownerUnit =
             new TestGameUnit(ownerHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
@@ -140,10 +140,10 @@ class SightVirtualObjectNewWatcherTest {
         ownerUnit.setActive(true);
         ownerUnit.setPosX(0);
         ownerUnit.setPosZ(0);
-        session.registerUnit(ownerUnit);
+        session.getCapabilityBundle().registerUnit(ownerUnit);
 
         // 同阵营其他玩家
-        session.bindPlayerHeroObjGuid(otherPlayer, otherHero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(otherPlayer, otherHero);
         TestGameUnit otherUnit =
             new TestGameUnit(otherHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         GameUnitUtils.getCombatAccess(otherUnit).initialize(otherUnit);
@@ -151,7 +151,7 @@ class SightVirtualObjectNewWatcherTest {
         otherUnit.setActive(true);
         otherUnit.setPosX(0);
         otherUnit.setPosZ(0);
-        session.registerUnit(otherUnit);
+        session.getCapabilityBundle().registerUnit(otherUnit);
 
         session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
@@ -189,8 +189,8 @@ class SightVirtualObjectNewWatcherTest {
         assertTrue(ownerReceived.contains(ownerPlayer), "owner 应能看到自己的 trap");
         assertFalse(otherReceived.contains(otherPlayer), "同阵营其他玩家不应看到 trap");
 
-        session.unregisterUnit(ownerHero, "end");
-        session.unregisterUnit(otherHero, "end");
+        session.getCapabilityBundle().unregisterUnit(ownerHero, "end");
+        session.getCapabilityBundle().unregisterUnit(otherHero, "end");
     }
 
     @Test
@@ -203,7 +203,7 @@ class SightVirtualObjectNewWatcherTest {
         long enemyPlayer = 502L;
         long enemyHero = 5002L;
 
-        session.bindPlayerHeroObjGuid(ownerPlayer, ownerHero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayer, ownerHero);
 
         TestGameUnit ownerUnit =
             new TestGameUnit(ownerHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
@@ -212,10 +212,10 @@ class SightVirtualObjectNewWatcherTest {
         ownerUnit.setActive(true);
         ownerUnit.setPosX(0);
         ownerUnit.setPosZ(0);
-        session.registerUnit(ownerUnit);
+        session.getCapabilityBundle().registerUnit(ownerUnit);
 
         // 不同阵营玩家
-        session.bindPlayerHeroObjGuid(enemyPlayer, enemyHero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(enemyPlayer, enemyHero);
         TestGameUnit enemyUnit =
             new TestGameUnit(enemyHero, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         GameUnitUtils.getCombatAccess(enemyUnit).initialize(enemyUnit);
@@ -223,7 +223,7 @@ class SightVirtualObjectNewWatcherTest {
         enemyUnit.setActive(true);
         enemyUnit.setPosX(0);
         enemyUnit.setPosZ(0);
-        session.registerUnit(enemyUnit);
+        session.getCapabilityBundle().registerUnit(enemyUnit);
 
         session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
@@ -260,8 +260,8 @@ class SightVirtualObjectNewWatcherTest {
         assertTrue(ownerReceived.contains(ownerPlayer), "owner 应能看到自己的 trap");
         assertFalse(enemyReceived.contains(enemyPlayer), "不同阵营玩家不应看到 trap");
 
-        session.unregisterUnit(ownerHero, "end");
-        session.unregisterUnit(enemyHero, "end");
+        session.getCapabilityBundle().unregisterUnit(ownerHero, "end");
+        session.getCapabilityBundle().unregisterUnit(enemyHero, "end");
     }
 
     @Test
@@ -274,7 +274,7 @@ class SightVirtualObjectNewWatcherTest {
         long otherPlayer = 502L;
         long otherHero = 5002L;
 
-        session.bindPlayerHeroObjGuid(ownerPlayer, ownerHero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayer, ownerHero);
 
         TestGameUnit ownerUnit =
             new TestGameUnit(ownerHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
@@ -283,10 +283,10 @@ class SightVirtualObjectNewWatcherTest {
         ownerUnit.setActive(true);
         ownerUnit.setPosX(0);
         ownerUnit.setPosZ(0);
-        session.registerUnit(ownerUnit);
+        session.getCapabilityBundle().registerUnit(ownerUnit);
 
         // 同阵营其他玩家
-        session.bindPlayerHeroObjGuid(otherPlayer, otherHero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(otherPlayer, otherHero);
         TestGameUnit otherUnit =
             new TestGameUnit(otherHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         GameUnitUtils.getCombatAccess(otherUnit).initialize(otherUnit);
@@ -294,7 +294,7 @@ class SightVirtualObjectNewWatcherTest {
         otherUnit.setActive(true);
         otherUnit.setPosX(0);
         otherUnit.setPosZ(0);
-        session.registerUnit(otherUnit);
+        session.getCapabilityBundle().registerUnit(otherUnit);
 
         session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
@@ -331,7 +331,7 @@ class SightVirtualObjectNewWatcherTest {
         assertTrue(ownerReceived.contains(ownerPlayer), "owner 应能看到自己的 private effect");
         assertFalse(otherReceived.contains(otherPlayer), "其他玩家不应看到 private effect");
 
-        session.unregisterUnit(ownerHero, "end");
-        session.unregisterUnit(otherHero, "end");
+        session.getCapabilityBundle().unregisterUnit(ownerHero, "end");
+        session.getCapabilityBundle().unregisterUnit(otherHero, "end");
     }
 }

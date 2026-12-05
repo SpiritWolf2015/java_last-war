@@ -95,7 +95,7 @@ public class BattlePhaseAppService implements InBattleService {
             boolean battleAlreadyPlaying = session.getBattleState() == BattleState.IN_PROGRESS
                 || (currentBattle != null && BattleInfoUtils.getStatus(currentBattle) == BattleState.IN_PROGRESS);
             if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
-                session.sendReconnectWorldSnapshots(uid);
+                session.getCapabilityBundle().sendReconnectWorldSnapshots(uid);
                 if (userInfo != null) {
                     userInfo.setReconnected(false);
                 }

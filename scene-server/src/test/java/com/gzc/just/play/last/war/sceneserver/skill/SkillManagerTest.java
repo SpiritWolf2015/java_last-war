@@ -784,7 +784,7 @@ class SkillManagerTest {
         when(heroCaster.getFuryState()).thenReturn(HeroConsts.FURY_STATE_NULL);
         when(heroCaster.getCurrentMana()).thenReturn(1000);
         when(heroCaster.getCurrentHealth()).thenReturn(1000);
-        session.registerUnit(heroCaster);
+        session.getCapabilityBundle().registerUnit(heroCaster);
 
         SkillConfig cfg = new SkillConfig(216, "怒气技能1");
         cfg.setSkillType(SkillType.SINGLE_TARGET);
@@ -820,7 +820,7 @@ class SkillManagerTest {
         when(heroCaster.getFuryState()).thenReturn(HeroConsts.FURY_STATE_RUN);
         when(heroCaster.getCurrentMana()).thenReturn(1000);
         when(heroCaster.getCurrentHealth()).thenReturn(1000);
-        session.registerUnit(heroCaster);
+        session.getCapabilityBundle().registerUnit(heroCaster);
 
         SkillConfig cfg = new SkillConfig(217, "怒气技能2");
         cfg.setSkillType(SkillType.SINGLE_TARGET);
@@ -927,7 +927,7 @@ class SkillManagerTest {
     void testEffectCreationWaitsUntilReleaseFinishes() {
         BattleSession session = BattleSessions.create(98001L, "skill-release-timing");
         Hero hero = createBattleHero(98002L, 18002L, session);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(hero);
 
         Skill skill = new Skill(buildSelfSkillWithTimings(
             98011,
@@ -954,7 +954,7 @@ class SkillManagerTest {
                 "release 完成后才应把 effect 交给 EffectMgr begin");
             assertEquals(1000L, skill.getRemainingCooldown(1500L), "effect begin 后才应进入冷却");
         } finally {
-            session.unregisterUnit(hero.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(hero.getObjectId(), "test-end");
         }
     }
 
@@ -978,10 +978,10 @@ class SkillManagerTest {
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
         GameObjectUtils.setPosition(target, new Position(10, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
-        session.registerUnit(hero);
-        session.registerUnit(target);
-        session.setLockedTarget(playerGuid, target.getObjectId());
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(target);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, target.getObjectId());
 
         SkillConfig cfg = new SkillConfig(98111, "leading-target-death-skill");
         cfg.setSkillType(SkillType.SINGLE_TARGET);
@@ -1018,8 +1018,8 @@ class SkillManagerTest {
             assertEquals(Result.FAILURE, usingSkill.tick(hero, 16),
                 "技能同步态退出后 RobotUsingSkillCondition 应失败");
         } finally {
-            session.unregisterUnit(target.getObjectId(), "test-end");
-            session.unregisterUnit(hero.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(hero.getObjectId(), "test-end");
         }
     }
 
@@ -1051,11 +1051,11 @@ class SkillManagerTest {
         GameObjectUtils.setPosition(target, new Position(10, 0, 0));
         GameObjectUtils.setPosition(otherTarget, new Position(12, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
-        session.registerUnit(hero);
-        session.registerUnit(target);
-        session.registerUnit(otherTarget);
-        session.setLockedTarget(playerGuid, target.getObjectId());
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(target);
+        session.getCapabilityBundle().registerUnit(otherTarget);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, target.getObjectId());
 
         SkillConfig cfg = new SkillConfig(98112, "leading-locked-target-skill");
         cfg.setSkillType(SkillType.SINGLE_TARGET);
@@ -1083,7 +1083,7 @@ class SkillManagerTest {
             assertEquals(SkillState.USING, skill.getState());
             assertEquals(Result.SUCCESS, usingSkill.tick(hero, 16), "引导中 RobotUsingSkillCondition 应成功");
 
-            session.setLockedTarget(playerGuid, otherTarget.getObjectId());
+            session.getCapabilityBundle().setLockedTarget(playerGuid, otherTarget.getObjectId());
             session.getEffectManager().tick(2300L, 100);
             skill.heartBeat(2300L, 100);
 
@@ -1092,9 +1092,9 @@ class SkillManagerTest {
             assertEquals(Result.FAILURE, usingSkill.tick(hero, 16),
                 "技能同步态退出后 RobotUsingSkillCondition 应失败");
         } finally {
-            session.unregisterUnit(otherTarget.getObjectId(), "test-end");
-            session.unregisterUnit(target.getObjectId(), "test-end");
-            session.unregisterUnit(hero.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(otherTarget.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(hero.getObjectId(), "test-end");
         }
     }
 
@@ -1174,7 +1174,7 @@ class SkillManagerTest {
         Hero hero = createBattleHero(98222L, 18222L, session);
         GameUnitUtils.setPersonalCp(hero, 25);
         GameUnitUtils.setTeamCp(hero, 8);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(hero);
 
         SkillConfig cfg = new SkillConfig(98223, "release-cp-skill");
         cfg.setSkillType(SkillType.SINGLE_TARGET);
@@ -1210,7 +1210,7 @@ class SkillManagerTest {
                 "release 完成后应补发一次 NotifyCurCp");
             assertEquals(SkillState.END, skill.getState());
         } finally {
-            session.unregisterUnit(hero.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(hero.getObjectId(), "test-end");
         }
     }
 
@@ -1315,7 +1315,7 @@ class SkillManagerTest {
 
         BattleSession session = BattleSessions.create(98101L, "skill-using-effect-driven");
         Hero hero = createBattleHero(98102L, 18102L, session);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(hero);
 
         Skill skill = new Skill(buildSelfSkillWithTimings(
             98111,
@@ -1342,7 +1342,7 @@ class SkillManagerTest {
             assertEquals(SkillState.LASTING, skill.getState(), "leading effect 结束后才应从 USING 进入 LASTING");
             assertTrue(skill.isRunning());
         } finally {
-            session.unregisterUnit(hero.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(hero.getObjectId(), "test-end");
         }
     }
 }

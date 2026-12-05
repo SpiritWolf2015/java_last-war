@@ -154,9 +154,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.setPlayerIsAi(playerGuid, true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
 
         BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
         tree.tick(System.currentTimeMillis());
@@ -168,7 +168,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         GCToSS.BuyGoods buy = GCToSS.BuyGoods.parseFrom(payload);
         assertEquals(itemId1, buy.getTypeid(), "typeid 应来自 HeroCfg 购买序列");
 
-        session.unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
     }
 
     @Test
@@ -200,11 +200,11 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         };
         GameObjectUtils.setPosition(monster, new Position(5, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.setPlayerIsAi(playerGuid, true);
-        session.registerUnit(hero);
-        session.registerUnit(monster);
-        session.setLockedTarget(playerGuid, monsterGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(monster);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, monsterGuid);
 
         BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
         tree.tick(System.currentTimeMillis());
@@ -217,8 +217,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         GCToSS.Absorb absorb = GCToSS.Absorb.parseFrom(payload);
         assertEquals(1, absorb.getRemoveid(), "removeid 应选择最后一个非空槽位（对齐 C++）");
 
-        session.unregisterUnit(heroGuid, "end");
-        session.unregisterUnit(monsterGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(monsterGuid, "end");
     }
 
     @Test
@@ -235,7 +235,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long heroGuid = 91031L;
         Hero hero = new Hero(heroGuid, 901L, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        session.registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(hero);
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 
         RobotHasItemToBuyCondition cond = new RobotHasItemToBuyCondition("HasItemToBuy");
@@ -250,7 +250,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         assertEquals(Result.FAILURE, cond.tick(hero, 0), "推进到 0 终止位后应判定无物品可买");
 
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
-        session.unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
     }
 
     @Test
@@ -299,12 +299,12 @@ class RobotBuyItemAbsorbPrepareSkillTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(10, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.setPlayerIsAi(playerGuid, true);
-        session.registerUnit(hero);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemy);
 
-        session.setLockedTarget(playerGuid, enemyGuid);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
         // 选一个“可对自己释放/或不需要目标”的技能ID（UseSkill(parameters[0]=1) 需要该前置）
         var cfgMgr = session.getCapabilityBundle().getSkillConfig();
@@ -329,8 +329,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         assertEquals(heroGuid, session.getLockedTargetAtUseSkill(), "释放瞬间锁定目标应为自己（对齐 C++）");
         assertEquals(enemyGuid, session.getLockedTarget(playerGuid), "释放后应恢复旧锁定目标（对齐 C++）");
 
-        session.unregisterUnit(heroGuid, "end");
-        session.unregisterUnit(enemyGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(enemyGuid, "end");
     }
 
     @Test
@@ -351,11 +351,11 @@ class RobotBuyItemAbsorbPrepareSkillTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(10, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.setPlayerIsAi(playerGuid, true);
-        session.registerUnit(hero);
-        session.registerUnit(enemy);
-        session.setLockedTarget(playerGuid, enemyGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemy);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
         var cfgMgr = session.getCapabilityBundle().getSkillConfig();
         int goodsSkillId = cfgMgr.getAllSkillConfigs().values().stream()
@@ -383,8 +383,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         assertEquals(goodsPos, ug.getGoodspos(), "goodspos 应等于技能所在的物品槽位");
         assertEquals(enemyGuid, session.getLockedTargetAtUseGoods(), "物品技能对敌释放时应保留敌方锁定目标");
 
-        session.unregisterUnit(heroGuid, "end");
-        session.unregisterUnit(enemyGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(enemyGuid, "end");
     }
 
     @Test
@@ -423,9 +423,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long heroGuid = 3101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.setPlayerIsAi(playerGuid, true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
 
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
 
@@ -446,7 +446,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         assertNotNull(mem);
         assertTrue(mem.getCandidates().contains(skillB), "fury 时应包含 slot2/3 的技能");
 
-        session.unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
     }
 
     @Test
@@ -479,9 +479,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         HeroGoodsSlotUtils.setGoodsSlot(hero, 0, goodsTypeId, goodsSkillId, 1);
         HeroUtils.setAbsorbSlot(hero, 0, 30001, absorbSkillId);
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.setPlayerIsAi(playerGuid, true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
 
         var skillManager = session.getCapabilityBundle().getSkillManager(heroGuid);
         assertNotNull(skillManager, "注册 Hero 后应初始化 SkillManager");
@@ -503,7 +503,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         assertEquals(1L, mem.getCandidates().stream().filter(id -> id == runtimeSkillId).count(),
             "SkillManager 与 HeroCfg 的重复技能只应保留一份");
 
-        session.unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
     }
 
     @Test
@@ -542,9 +542,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long heroGuid = 4101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.setPlayerIsAi(playerGuid, true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
 
         HeroUtils.setFuryRunState(hero, false);
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
@@ -557,7 +557,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         assertFalse(mem.getCandidates().contains(transHomeSkillId), "回城脚本技能不应进入通用候选");
         assertTrue(mem.getCandidates().contains(normalSkillId), "普通英雄技能仍应保留在候选中");
 
-        session.unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
     }
 
     @Test
@@ -600,9 +600,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long heroGuid = 6101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.setPlayerIsAi(playerGuid, true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
         hero.setCurrentMana(60);
 
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
@@ -626,7 +626,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         assertTrue(mem.getCandidates().contains(affordableSkillId), "SkillHasCost 应保留可支付消耗的技能");
         assertEquals(affordableSkillId, mem.getSelectedSkillId(), "应选中通过消耗过滤后的技能");
 
-        session.unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
     }
 
     @Test
@@ -657,9 +657,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long heroGuid = 7101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.setPlayerIsAi(playerGuid, true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
         hero.setCurrentMana(60);
         hero.setCurrentHealth(40);
 
@@ -680,7 +680,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         assertTrue(mem.getCandidates().contains(healthCostSkillId), "对齐 C++：currentHealth == healthCost 时技能仍应保留");
         assertEquals(healthCostSkillId, mem.getSelectedSkillId(), "应选中通过等血量边界校验的技能");
 
-        session.unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
     }
 
     @Test
@@ -697,9 +697,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.setPlayerIsAi(playerGuid, true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
 
         var cfgMgr = session.getCapabilityBundle().getSkillConfig();
         int skillId = cfgMgr.getAllSkillConfigs().values().stream()
@@ -725,7 +725,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         assertEquals(heroGuid, session.getLockedTargetAtUseSkill(), "释放瞬间应临时锁定自己");
         assertNull(session.getLockedTarget(playerGuid), "无旧锁定时，释放后不应残留 self-lock");
 
-        session.unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
     }
 
     private static com.gzc.just.play.last.war.sceneserver.config.SkillConfig mockPrepareSkillConfig(int skillId,

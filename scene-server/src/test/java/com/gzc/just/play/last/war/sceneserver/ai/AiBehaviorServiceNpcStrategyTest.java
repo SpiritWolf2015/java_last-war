@@ -96,9 +96,9 @@ class AiBehaviorServiceNpcStrategyTest {
         GameObjectUtils.setPosition(building, new Position(5, 0, 0));
         GameObjectUtils.setPosition(altarWild, new Position(10, 0, 0));
 
-        session.registerUnit(soldier);
-        session.registerUnit(building);
-        session.registerUnit(altarWild);
+        session.getCapabilityBundle().registerUnit(soldier);
+        session.getCapabilityBundle().registerUnit(building);
+        session.getCapabilityBundle().registerUnit(altarWild);
 
         assertEquals(GameObjectType.SOLDIER, soldier.getObjectType());
         assertEquals(NpcStrategyType.SOLDIER, soldier.getAiController().getNpcStrategyType());
@@ -130,7 +130,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         AiBehaviorService controller = new AiBehaviorService(soldier, cfg);
         soldier.setAiController(controller);
-        session.registerUnit(soldier);
+        session.getCapabilityBundle().registerUnit(soldier);
 
         // 第一次心跳：AI 决策沿 occupyPath 巡逻，设置 moving=true 和 moveTarget
         GameUnitUtils.getCombatAccess(soldier).onHeartBeat(soldier, 1000L, 1000L);
@@ -167,8 +167,8 @@ class AiBehaviorServiceNpcStrategyTest {
         AiBehaviorService controller = new AiBehaviorService(wild, cfg);
         wild.setAiController(controller);
 
-        session.registerUnit(wild);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().registerUnit(wild);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         GameUnitUtils.getCombatAccess(wild).onHeartBeat(wild, 1000L, 1000L);
         assertNull(controller.getCurrentTarget(), "未受击前 Wild 不应主动开怪");
@@ -211,8 +211,8 @@ class AiBehaviorServiceNpcStrategyTest {
         AiBehaviorService controller = new AiBehaviorService(wild, cfg);
         wild.setAiController(controller);
 
-        session.registerUnit(wild);
-        session.registerUnit(attackerNpc);
+        session.getCapabilityBundle().registerUnit(wild);
+        session.getCapabilityBundle().registerUnit(attackerNpc);
 
         GameUnitUtils.getCombatAccess(wild).takeFinalDamage(wild, 10, attackerNpc);
         assertEquals(attackerNpc.getObjectId(), wild.getCurrentEnemyObjGuid(), "受击瞬间会记录来源 GUID");
@@ -249,8 +249,8 @@ class AiBehaviorServiceNpcStrategyTest {
         AiBehaviorService controller = new AiBehaviorService(building, cfg);
         building.setAiController(controller);
 
-        session.registerUnit(building);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().registerUnit(building);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         for (int i = 0; i < 8; i++) {
             GameUnitUtils.getCombatAccess(building).onHeartBeat(building, 1000L + i * 1000L, 1000L);
@@ -282,8 +282,8 @@ class AiBehaviorServiceNpcStrategyTest {
         AiBehaviorService controller = new AiBehaviorService(building, cfg);
         building.setAiController(controller);
 
-        session.registerUnit(building);
-        session.registerUnit(wildEnemy);
+        session.getCapabilityBundle().registerUnit(building);
+        session.getCapabilityBundle().registerUnit(wildEnemy);
 
         controller.addThreat(wildEnemy, 999f);
         GameUnitUtils.getCombatAccess(building).onHeartBeat(building, 1000L, 1000L);
@@ -317,9 +317,9 @@ class AiBehaviorServiceNpcStrategyTest {
         AiBehaviorService controller = new AiBehaviorService(summonedBuilding, cfg);
         summonedBuilding.setAiController(controller);
 
-        session.registerUnit(ownerHero);
-        session.registerUnit(summonedBuilding);
-        session.registerUnit(wildEnemy);
+        session.getCapabilityBundle().registerUnit(ownerHero);
+        session.getCapabilityBundle().registerUnit(summonedBuilding);
+        session.getCapabilityBundle().registerUnit(wildEnemy);
 
         GameUnitUtils.getCombatAccess(summonedBuilding).onHeartBeat(summonedBuilding, 1000L, 1000L);
 
@@ -349,8 +349,8 @@ class AiBehaviorServiceNpcStrategyTest {
         AiBehaviorService controller = new AiBehaviorService(owner, cfg);
         owner.setAiController(controller);
 
-        session.registerUnit(owner);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().registerUnit(owner);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         GameUnitUtils.getCombatAccess(owner).onHeartBeat(owner, 1000L, 100L);
         Float visibleThreat = controller.getThreatTable().get(enemy);
@@ -392,8 +392,8 @@ class AiBehaviorServiceNpcStrategyTest {
         AiBehaviorService controller = new AiBehaviorService(owner, cfg);
         owner.setAiController(controller);
 
-        session.registerUnit(owner);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().registerUnit(owner);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         var skillManager = session.getCapabilityBundle().getSkillManager(owner.getObjectId());
         assertNotNull(skillManager, "注册 NPC 后应初始化 SkillManager");
@@ -430,8 +430,8 @@ class AiBehaviorServiceNpcStrategyTest {
         AiBehaviorService controller = new AiBehaviorService(owner, cfg);
         owner.setAiController(controller);
 
-        session.registerUnit(owner);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().registerUnit(owner);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         GameUnitUtils.getCombatAccess(owner).onHeartBeat(owner, 100L, 50L);
         assertEquals(AIState.COMBAT, controller.getCurrentState(), "进入攻击距离后应先进入 COMBAT");

@@ -96,8 +96,8 @@ class PassiveSkillChildSightTest {
         owner.setPosZ(0);
 
         // owner 绑定 playerGuid：aoiSendToVisibleWatchers 兜底逻辑会确保 owner 的 player 能收到
-        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerGuid);
-        session.registerUnit(owner);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayerGuid, ownerGuid);
+        session.getCapabilityBundle().registerUnit(owner);
 
         // 创建 hasStartEffect=true 的被动配置并注册到 ConfigManager
         PassiveSkillConfig cfg = new PassiveSkillConfig();
@@ -156,7 +156,7 @@ class PassiveSkillChildSightTest {
         assertEquals(5001, unloadMsg.getSkillid());
         assertEquals((int) uid, unloadMsg.getUniqueid());
 
-        session.unregisterUnit(ownerGuid, "test");
+        session.getCapabilityBundle().unregisterUnit(ownerGuid, "test");
     }
 
     @Test
@@ -193,8 +193,8 @@ class PassiveSkillChildSightTest {
         owner.setPosX(10);
         owner.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerGuid);
-        session.registerUnit(owner);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayerGuid, ownerGuid);
+        session.getCapabilityBundle().registerUnit(owner);
 
         // 创建 hasStartEffect=false 的被动配置并注册到 ConfigManager
         PassiveSkillConfig cfg = new PassiveSkillConfig();
@@ -212,6 +212,6 @@ class PassiveSkillChildSightTest {
         assertNull(loads.get(ownerPlayerGuid), "hasStartEffect=false 时不应发送 NotifyPassitiveSkillLoad");
         assertNull(unloads.get(ownerPlayerGuid), "hasStartEffect=false 时不应发送 NotifyPassitiveSkillUnLoad");
 
-        session.unregisterUnit(ownerGuid, "test");
+        session.getCapabilityBundle().unregisterUnit(ownerGuid, "test");
     }
 }

@@ -102,12 +102,12 @@ class BattleObjectGuidExportTest {
         tower.setPosX(8);
         tower.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(player1, hero1Guid);
-        session.bindPlayerHeroObjGuid(player2, hero2Guid);
-        session.registerUnit(hero1);
-        session.registerUnit(hero2);
-        session.registerUnit(base);
-        session.registerUnit(tower);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(player1, hero1Guid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(player2, hero2Guid);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(hero2);
+        session.getCapabilityBundle().registerUnit(base);
+        session.getCapabilityBundle().registerUnit(tower);
 
         session.getCapabilityBundle().getSightSystem().tick(1000L,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),

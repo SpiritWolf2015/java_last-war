@@ -22,10 +22,10 @@ import org.junit.jupiter.api.Test;
  * {@code submitCommand(...)} 样板；{@code scripts/ci/check_thread_ownership_no_lock.py} 管并发
  * API 但不检查这些模板文本，本类补这个空白。
  *
- * <p>6 个用例：① 16 个 L0 载体与 13 个 {@code *Impl.java} 在位；② 16 个 L0 载体零门禁模板；
- * ③ {@code battle/world/} 全目录零门禁模板（目录级扫描自动覆盖新增载体）；④ L0 载体不持有
- * 线程上下文 / 不构造命令；⑤ 对称断言：门禁统一模板仍集中在 helper / 根对象 / 线程上下文，
- * 防止「删空门禁让测试假绿」；⑥ 根对象仍独占 28 处 {@code guardVoid} 与命令构造。
+ * <p>6 个用例（B4 门禁退场终态）：① 17 个 L0 载体与 14 个 {@code *Impl.java} 在位；
+ * ② L0 载体零门禁模板；③ {@code battle/world/} 全目录零门禁模板；④ L0 载体不持有
+ * 线程上下文 / 不构造命令；⑤ 对称断言：helper 已退场、根对象零门禁，仅线程上下文保留
+ * actor 命令通道；⑥ 根对象零门禁、manager 只剩 3 个命令类、28 个入口由承载者持有。
  *
  * <p>扫描包含注释与 Javadoc：门禁模板的复制往往先在注释 / 示例里出现，且真红验证以注释
  * 形式注入模板，故按全文文本判定，SHALL NOT 跳过注释。
@@ -41,6 +41,10 @@ class BattleThreadGateNoDuplicationTest {
     private static final String SESSION_REL = MAIN + "/battle/manager/BattleSession.java";
 
     private static final String HELPER_REL = MAIN + "/battle/util/BattleThreadGateHelper.java";
+
+    private static final String MANAGER_REL = MAIN + "/battle/manager";
+
+    private static final String COMMAND_ACCESS_REL = MAIN + "/battle/world/BattleCommandAccessImpl.java";
 
     private static final String CONTEXT_REL = MAIN + "/battle/manager/BattleThreadContext.java";
 
@@ -61,6 +65,7 @@ class BattleThreadGateNoDuplicationTest {
         WORLD_REL + "/BattleGuideAccessImpl.java",
         WORLD_REL + "/BattleLifecycleAccessImpl.java",
         WORLD_REL + "/BattlePlayerIntentLookupImpl.java",
+        WORLD_REL + "/BattleCommandAccessImpl.java",
         MAIN + "/ai/robot/RobotSkillMemory.java"};
 
     /** 门禁模板关键字：统一 helper 的 API、根对象门禁入口与命令投递样板。 */
@@ -72,10 +77,10 @@ class BattleThreadGateNoDuplicationTest {
 
     /** 跨线程写归属关键字：L0 载体 SHALL NOT 自行构造命令或持有线程上下文。 */
     private static final String[] THREADING_OWNERSHIP = {
-        "BattleCommand", "Command(", "threadContext", "ActorCommandSink"};
+        "implements BattleCommand ", "Command(", "threadContext", "ActorCommandSink"};
 
     @Test
-    @DisplayName("threadGateNotDuplicated：16 个 L0 载体与 13 个 world 实现类均存在")
+    @DisplayName("threadGateNotDuplicated：17 个 L0 载体与 14 个 world 实现类均存在")
     void threadGateNotDuplicated_allL0CarriersExist() throws IOException {
         Path root = repoRoot();
         for (String rel : L0_CARRIERS) {
@@ -88,7 +93,7 @@ class BattleThreadGateNoDuplicationTest {
                 implCount++;
             }
         }
-        assertEquals(13, implCount, "13 个 *Impl.java L0 承载者 SHALL 全部在位（含 B1 的 5 个 GAP 承载者）");
+        assertEquals(14, implCount, "14 个 *Impl.java L0 承载者 SHALL 全部在位（含 B4 的命令入口承载者）");
     }
 
     @Test
@@ -120,8 +125,8 @@ class BattleThreadGateNoDuplicationTest {
                 }
             }
         }
-        assertTrue(scanned >= 13,
-            "目录级扫描 SHALL 覆盖全部 13 个 *Impl.java，新增 L0 承载者自动纳入");
+        assertTrue(scanned >= 14,
+            "目录级扫描 SHALL 覆盖全部 14 个 *Impl.java，新增 L0 承载者自动纳入");
     }
 
     @Test
@@ -138,37 +143,60 @@ class BattleThreadGateNoDuplicationTest {
     }
 
     @Test
-    @DisplayName("threadGateNotDuplicated：门禁统一模板仍集中在 helper / 根对象 / 线程上下文")
+    @DisplayName("threadGateNotDuplicated：门禁 helper 已退场，根对象零门禁模板")
     void threadGateNotDuplicated_gateStillCentralizedInAllowedPoints() throws IOException {
         Path root = repoRoot();
-        String helper = Files.readString(root.resolve(HELPER_REL), StandardCharsets.UTF_8);
-        assertTrue(helper.contains("shouldEnqueueToBattleThread()"),
-            "统一 helper SHALL 仍是线程判定的唯一调用方");
-        assertTrue(helper.contains("guardVoid(boolean shouldSkip"));
-        assertTrue(helper.contains("runVoid(BattleCommand"));
-        assertTrue(helper.contains("runBooleanWithResult(BattleCommand"));
+        assertFalse(Files.isRegularFile(root.resolve(HELPER_REL)),
+            "B4：BattleThreadGateHelper SHALL 退场，回添即 FAIL");
 
         String context = Files.readString(root.resolve(CONTEXT_REL), StandardCharsets.UTF_8);
         assertTrue(context.contains("public boolean shouldEnqueueToBattleThread()"));
-        assertTrue(context.contains("public boolean submitCommand(BattleCommand command)"));
+        assertTrue(context.contains("public boolean submitCommand(BattleCommand command)"),
+            "actor 命令通道 SHALL 保留在线程上下文");
 
         String session = Files.readString(root.resolve(SESSION_REL), StandardCharsets.UTF_8);
-        assertTrue(session.contains("private boolean shouldEnqueueToBattleThread()"));
-        assertTrue(session.contains("public boolean submitCommand(BattleCommand cmd)"));
-        assertTrue(session.contains("boolean enqueueWriteIfNeeded(BattleCommand command)"));
-        assertTrue(session.contains("Boolean enqueueWriteIfNeededWithResult(BattleCommand command)"));
+        for (String keyword : new String[] {"shouldEnqueueToBattleThread", "enqueueWriteIfNeeded",
+            "enqueueWriteWithResult", "guardVoid(", "guardBoolean(", "runVoid(",
+            "runBooleanWithResult(", "BattleThreadGateHelper", "EnqueueWritePredicate",
+            "EnqueueWriteWithResultFunction", "gateHelper."}) {
+            assertFalse(session.contains(keyword),
+                "B4：根对象 SHALL NOT 回添门禁模板 " + keyword);
+        }
+        assertTrue(session.contains("public boolean submitCommand(BattleCommand cmd)"),
+            "根对象 SHALL 只保留 actor 命令通道入口");
     }
 
     @Test
-    @DisplayName("threadGateNotDuplicated：根对象仍独占 28 处门禁与命令构造")
+    @DisplayName("threadGateNotDuplicated：根对象零门禁、命令类退场、承载者持有 28 个入口")
     void threadGateNotDuplicated_rootFacadeStillOwnsAllGuards() throws IOException {
-        String session = Files.readString(repoRoot().resolve(SESSION_REL), StandardCharsets.UTF_8);
-        assertEquals(28, count(session, "gateHelper.guardVoid("),
-            "28 个 guardVoid SHALL 由 facade 收口，SHALL NOT 下沉到 L0 载体");
-        assertEquals(33, count(session, "gateHelper."),
-            "线程门禁 helper 调用总数 SHALL 逐字保持");
-        assertTrue(session.contains("new SetPlayerIsAiCommand("), "门禁命令构造 SHALL 保留在根对象");
-        assertTrue(session.contains("new AddEffectCommand("), "门禁命令构造 SHALL 保留在根对象");
+        Path root = repoRoot();
+        String session = Files.readString(root.resolve(SESSION_REL), StandardCharsets.UTF_8);
+        assertEquals(0, count(session, "gateHelper.guardVoid("),
+            "B4：28 个 guardVoid SHALL 随门禁退场，回添即 FAIL");
+        assertEquals(0, count(session, "gateHelper."), "B4：线程门禁 helper 调用 SHALL 清零");
+        assertFalse(session.contains("new SetPlayerIsAiCommand("), "B4：门禁命令构造 SHALL 退场");
+        assertFalse(session.contains("new AddEffectCommand("), "B4：门禁命令构造 SHALL 退场");
+
+        int commandClasses = 0;
+        try (DirectoryStream<Path> stream =
+            Files.newDirectoryStream(root.resolve(MANAGER_REL), "*Command.java")) {
+            for (Path path : stream) {
+                commandClasses++;
+            }
+        }
+        assertEquals(3, commandClasses,
+            "B4：manager 下 SHALL 只保留 BattleCommand 基类与 actor 命令通道的 2 个命令类");
+
+        String carrier = Files.readString(root.resolve(COMMAND_ACCESS_REL), StandardCharsets.UTF_8);
+        assertTrue(carrier.contains("implements BattleCommandAccess, InBattleService"));
+        assertEquals(28, count(carrier, "@Override"),
+            "28 个战斗命令入口 SHALL 由单一承载者持有");
+        for (String keyword : new String[] {"shouldEnqueueToBattleThread", "enqueueWriteIfNeeded",
+            "guardVoid(", "guardBoolean(", "runVoid(", "runBooleanWithResult(",
+            "BattleThreadGateHelper", "gateHelper."}) {
+            assertFalse(carrier.contains(keyword),
+                "承载者 SHALL NOT 回添门禁模板 " + keyword);
+        }
     }
 
     /** 统计子串出现次数。 */

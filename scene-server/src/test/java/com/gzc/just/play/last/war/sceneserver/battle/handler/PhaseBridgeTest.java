@@ -36,7 +36,7 @@ class PhaseBridgeTest {
     @Mock
     private BattleInfo battleInfo;
 
-    @Mock
+    @Mock(answer = org.mockito.Answers.RETURNS_DEEP_STUBS)
     private BattleSession battleSession;
 
     /** 批 7 迁出的玩家状态消息服务。 */
@@ -98,7 +98,7 @@ class PhaseBridgeTest {
         cmd.execute(battleSession);
 
         verify(battleService).markPlayerLoadComplete(1L);
-        verify(battleSession).sendReconnectWorldSnapshots(1L);
+        verify(battleSession.getCapabilityBundle()).sendReconnectWorldSnapshots(1L);
         assertFalse(BattleUserInfoUtils.getReconnected(userInfo));
     }
 }

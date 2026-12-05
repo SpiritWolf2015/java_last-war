@@ -965,8 +965,8 @@ public class BattleService implements InBattleService {
                 // Java 侧约定：OB 绑定 heroObjGuid=0，仅作为 watcher（上帝视角）。
                 if (Boolean.TRUE.equals(BattleUserInfoUtils.getIsObserver(u))) {
                     if (session != null) {
-                        session.bindPlayerHeroObjGuid(playerGuid, 0L);
-                        session.setPlayerObserver(playerGuid, true);
+                        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, 0L);
+                        session.getCapabilityBundle().setPlayerObserver(playerGuid, true);
                     }
                     continue;
                 }
@@ -1046,9 +1046,9 @@ public class BattleService implements InBattleService {
 
                 // 绑定玩家对应的英雄 objguid（供后续 move/skill/tick 使用）
                 if (session != null) {
-                    session.bindPlayerHeroObjGuid(playerGuid, objGuid);
-                    session.setPlayerObserver(playerGuid, false);
-                    session.initHeroRuntime(objGuid, camp, heroTypeId, x, z, angle);
+                    session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, objGuid);
+                    session.getCapabilityBundle().setPlayerObserver(playerGuid, false);
+                    session.getCapabilityBundle().initHeroRuntime(objGuid, camp, heroTypeId, x, z, angle);
 
                     // 创建战斗世界里的 Hero 对象（正式开打后逻辑基于 GameUnit/伤害计算）
                     // 对齐 C++：teamId == 2 对应 CAMP_2，teamId == 1 对应 CAMP_1
@@ -1084,7 +1084,7 @@ public class BattleService implements InBattleService {
                     HeroUtils.setBornPos(heroUnit, x, y, z, angle);
                     GameUnitUtils.getBehaviorAccess(heroUnit).resetFuryOnEnterBattle(heroUnit);
 
-                    if (!session.registerUnit(heroUnit)) {
+                    if (!session.getCapabilityBundle().registerUnit(heroUnit)) {
                         LOGGER.error(
                             "[BATTLE_BOOTSTRAP] register hero failed (duplicate objGuid): battleId={}, objGuid={}, playerGuid={}",
                             battleId, objGuid, playerGuid);

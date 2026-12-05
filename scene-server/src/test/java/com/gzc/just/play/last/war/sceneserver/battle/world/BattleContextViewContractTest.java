@@ -37,7 +37,8 @@ class BattleContextViewContractTest {
         BattleRobotSkillMemoryAccess.class);
 
     private static final List<Class<?>> PARENT_CONTRACTS = List.of(
-        BattleUnitLookup.class, BattlePlayerLookup.class, BattleOutboundGateway.class);
+        BattleUnitLookup.class, BattlePlayerLookup.class, BattleOutboundGateway.class,
+        BattleCommandAccess.class);
 
     @Test
     @DisplayName("v3：能力域窄接口 SHALL 由 TestCapabilitySource 实现，根对象零声明")
@@ -82,15 +83,16 @@ class BattleContextViewContractTest {
         orphan.removeAll(Set.of("getCombatAccess[]", "getMovementAccess[]", "getBehaviorAccess[]",
             "getUnitLookup[]", "getUnitSpace[]", "getMessageGateway[]", "getPlayerIntent[]",
             "getIdentity[]", "getConfigLookup[]", "getRobotSkillMemory[]", "getEffectChain[]",
-            "getLifecycle[]", "getNotifyGateway[]", "getOutbound[]", "getGuideAccess[]"));
-        assertTrue(orphan.isEmpty(), "B3：能力域集合的委托方法 SHALL 全部来自窄接口: " + orphan);
+            "getLifecycle[]", "getNotifyGateway[]", "getOutbound[]", "getGuideAccess[]",
+            "getCommandAccess[]"));
+        assertTrue(orphan.isEmpty(), "B4：能力域集合的委托方法 SHALL 全部来自窄接口: " + orphan);
     }
 
     @Test
     @DisplayName("聚合契约 SHALL NOT 重复声明 3 个父契约的方法")
     void contextShouldNotRedeclareParentMethods() {
-        assertEquals(228, BattleCapabilityBundle.class.getDeclaredMethods().length,
-            "B3：能力域集合 SHALL 逐字发布 213 个委托方法 + 15 个能力域 getter，不重复声明父契约方法");
+        assertEquals(245, BattleCapabilityBundle.class.getDeclaredMethods().length,
+            "B4：能力域集合 SHALL 逐字发布 229 个委托方法 + 16 个能力域 getter，不重复声明父契约方法");
     }
 
     @Test

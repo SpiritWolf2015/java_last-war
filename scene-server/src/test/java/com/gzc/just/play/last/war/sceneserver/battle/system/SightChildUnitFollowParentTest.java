@@ -92,10 +92,10 @@ class SightChildUnitFollowParentTest {
         child.setPosX(10_000);
         child.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(playerGuid, watcherHeroGuid);
-        session.registerUnit(watcherHero);
-        session.registerUnit(parent);
-        session.registerUnit(child);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, watcherHeroGuid);
+        session.getCapabilityBundle().registerUnit(watcherHero);
+        session.getCapabilityBundle().registerUnit(parent);
+        session.getCapabilityBundle().registerUnit(child);
 
         // 1) tick 建立可见性：应看到 parent，但不应看到 child
         long t0 = 1000;
@@ -120,7 +120,7 @@ class SightChildUnitFollowParentTest {
         disappears.clear();
 
         // 2) 绑定：若 parent 当前可见，则 child 应立即对该 watcher Appear（不等 tick）
-        session.bindChildSightObject(parentGuid, childGuid);
+        session.getCapabilityBundle().bindChildSightObject(parentGuid, childGuid);
 
         HashSet<Long> appeared1 = new HashSet<>();
         List<GSToGC.GOAppear> a1 = appears.get(playerGuid);
@@ -154,7 +154,7 @@ class SightChildUnitFollowParentTest {
         disappears.clear();
 
         // 4) 解绑：若 parent 当前可见，则 child 应立即对该 watcher Disappear（不等 tick）
-        session.unbindChildSightObject(parentGuid, childGuid);
+        session.getCapabilityBundle().unbindChildSightObject(parentGuid, childGuid);
 
         List<GSToGC.DisappearInfo> d2 = disappears.get(playerGuid);
         assertNotNull(d2, "解绑后应立即收到 Disappear");

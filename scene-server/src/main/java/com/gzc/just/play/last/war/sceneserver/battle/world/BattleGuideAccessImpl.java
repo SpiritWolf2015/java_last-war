@@ -49,11 +49,11 @@ public class BattleGuideAccessImpl implements BattleGuideAccess, InBattleService
 
     @Override
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
-        session.enableGuideBornSoldierByStep(mapId, stepId);
+        session.getCapabilityBundle().enableGuideBornSoldierByStep(mapId, stepId);
     }
 
     @Override
     public void disableGuideBornSoldierByCloseStep(int closeStepId) {
-        session.disableGuideBornSoldierByCloseStep(closeStepId);
+        session.getCapabilityBundle().disableGuideBornSoldierByCloseStep(closeStepId);
     }
 }

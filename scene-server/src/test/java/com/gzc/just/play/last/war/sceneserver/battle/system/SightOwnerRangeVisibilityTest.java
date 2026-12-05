@@ -83,11 +83,11 @@ class SightOwnerRangeVisibilityTest {
         heroBlue.setPosX(0);
         heroBlue.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(pRed, hRed);
-        session.bindPlayerHeroObjGuid(pBlue, hBlue);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(pRed, hRed);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(pBlue, hBlue);
 
-        session.registerUnit(heroRed);
-        session.registerUnit(heroBlue);
+        session.getCapabilityBundle().registerUnit(heroRed);
+        session.getCapabilityBundle().registerUnit(heroBlue);
 
         // 把 Range 放在极远处：按距离应当对所有人都不可见。
         Position farAway = new Position(10_000, 0, 0);
@@ -118,7 +118,7 @@ class SightOwnerRangeVisibilityTest {
         assertTrue(endToBlue.stream().anyMatch(m -> m.getGuid() == hBlue && m.getUniqueid() == uniqueId),
             "施法者应收到自己 Range 的 End");
 
-        session.unregisterUnit(hRed, "end");
-        session.unregisterUnit(hBlue, "end");
+        session.getCapabilityBundle().unregisterUnit(hRed, "end");
+        session.getCapabilityBundle().unregisterUnit(hBlue, "end");
     }
 }

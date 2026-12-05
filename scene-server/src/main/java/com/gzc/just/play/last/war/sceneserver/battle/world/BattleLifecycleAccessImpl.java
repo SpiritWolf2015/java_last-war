@@ -57,7 +57,7 @@ public class BattleLifecycleAccessImpl implements BattleLifecycleAccess, InBattl
         Position bornPos,
         Vector3 bornDir,
         long refreshTimeMillis) {
-        session.registerCommonWildMonsterSpawnPoint(pointId,
+        session.getCapabilityBundle().registerCommonWildMonsterSpawnPoint(pointId,
             level,
             npcTypeIds,
             num,
@@ -69,7 +69,7 @@ public class BattleLifecycleAccessImpl implements BattleLifecycleAccess, InBattl
 
     @Override
     public void setCommonWildMonsterLevelDelay(int level, long delayMillis) {
-        session.setCommonWildMonsterLevelDelay(level, delayMillis);
+        session.getCapabilityBundle().setCommonWildMonsterLevelDelay(level, delayMillis);
     }
 
     @Override

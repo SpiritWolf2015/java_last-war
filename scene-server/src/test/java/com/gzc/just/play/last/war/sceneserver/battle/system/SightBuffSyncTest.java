@@ -73,8 +73,8 @@ class SightBuffSyncTest {
         owner.setPosX(0);
         owner.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerGuid);
-        session.registerUnit(owner);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayerGuid, ownerGuid);
+        session.getCapabilityBundle().registerUnit(owner);
 
         EffectConfig buffCfg = newBuffCfg(7011, 10_000);
         long nowMillis = 1000L;
@@ -104,7 +104,7 @@ class SightBuffSyncTest {
 
         assertFalse(stillRegistered, "Buff 移除后对应的 BuffSightObject 也应从 registry 清理");
 
-        session.unregisterUnit(ownerGuid, "test");
+        session.getCapabilityBundle().unregisterUnit(ownerGuid, "test");
     }
 
     @Test
@@ -148,9 +148,9 @@ class SightBuffSyncTest {
         target.setPosX(10);
         target.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(target);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(target);
 
         // 先给 target 挂一个 buff（此时还没跑视野 tick，玩家“尚未 Appear 到该单位”）
         EffectConfig buffCfg = newBuffCfg(7001, 10_000);

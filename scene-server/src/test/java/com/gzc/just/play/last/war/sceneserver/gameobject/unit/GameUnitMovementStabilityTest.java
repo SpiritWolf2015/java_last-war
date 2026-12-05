@@ -48,8 +48,8 @@ class GameUnitMovementStabilityTest {
         GameObjectUtils.setPosition(mover, new Position(2, 0, 2));
         GameObjectUtils.setPosition(blocker, new Position(4, 0, 2));
 
-        session.registerUnit(mover);
-        session.registerUnit(blocker);
+        session.getCapabilityBundle().registerUnit(mover);
+        session.getCapabilityBundle().registerUnit(blocker);
 
         GameUnitUtils.setNavMap(mover, map);
         GameUnitUtils.setNavMap(blocker, map);
@@ -90,8 +90,8 @@ class GameUnitMovementStabilityTest {
         GameObjectUtils.setPosition(mover, new Position(2, 0, 2));
         GameObjectUtils.setPosition(blocker, new Position(4, 0, 2));
 
-        session.registerUnit(mover);
-        session.registerUnit(blocker);
+        session.getCapabilityBundle().registerUnit(mover);
+        session.getCapabilityBundle().registerUnit(blocker);
 
         GameUnitUtils.setNavMap(mover, map);
         GameUnitUtils.setNavMap(blocker, map);
@@ -148,7 +148,7 @@ class GameUnitMovementStabilityTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(blocker, new Position(6, 0, 6));
         GameUnitUtils.setNavMap(blocker, map);
-        session.registerUnit(blocker);
+        session.getCapabilityBundle().registerUnit(blocker);
 
         Position desired = new Position(6, 0, 6);
         long ignoreId = 9999L;
@@ -223,7 +223,7 @@ class GameUnitMovementStabilityTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.setNavMap(mover, map);
         GameObjectUtils.setPosition(mover, new Position(2.5, 0, 2.5));
-        session.registerUnit(mover);
+        session.getCapabilityBundle().registerUnit(mover);
 
         Position desired = new Position(5.5, 0, 5.5);
         assertTrue(session.spaceService().isStaticBlockedAt(desired.getX(), desired.getZ()));
@@ -250,7 +250,7 @@ class GameUnitMovementStabilityTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.setNavMap(mover, map);
         GameObjectUtils.setPosition(mover, new Position(2.5, 0, 2.5));
-        session.registerUnit(mover);
+        session.getCapabilityBundle().registerUnit(mover);
 
         // 让 FORCE 位移在 300ms 时落到 (5.5, 2.5)（阻挡格中心）。
         long start = System.currentTimeMillis();
@@ -313,15 +313,15 @@ class GameUnitMovementStabilityTest {
         GameObjectUtils.setPosition(building, new Position(2.6, 0, 2));
         GameUnitUtils.setNavMap(building, map);
 
-        session.registerUnit(mover);
-        session.registerUnit(soldier);
+        session.getCapabilityBundle().registerUnit(mover);
+        session.getCapabilityBundle().registerUnit(soldier);
 
         // HERO(GROUP) 与 SOLDIER(GROUP) 不同组：不应认为阻挡。
         assertFalse(session.spaceService().isDynamicBlockedAt(
             soldier.getPosX(), soldier.getPosZ(), mover.getObjectId()));
 
         // BUILDING(ALL) 属于 ALL 组：应始终作为阻挡。
-        session.registerUnit(building);
+        session.getCapabilityBundle().registerUnit(building);
         assertTrue(session.spaceService().isDynamicBlockedAt(
             building.getPosX(), building.getPosZ(), mover.getObjectId()));
     }
@@ -342,8 +342,8 @@ class GameUnitMovementStabilityTest {
         GameObjectUtils.setPosition(blocker, new Position(2.2, 0, 2));
         GameUnitUtils.setNavMap(blocker, map);
 
-        session.registerUnit(mover);
-        session.registerUnit(blocker);
+        session.getCapabilityBundle().registerUnit(mover);
+        session.getCapabilityBundle().registerUnit(blocker);
 
         assertFalse(session.spaceService().isDynamicBlockedAt(
             blocker.getPosX(), blocker.getPosZ(), mover.getObjectId()));
@@ -366,8 +366,8 @@ class GameUnitMovementStabilityTest {
         GameObjectUtils.setPosition(soldier, new Position(4, 0, 2));
         GameUnitUtils.setNavMap(soldier, map);
 
-        session.registerUnit(mover);
-        session.registerUnit(soldier);
+        session.getCapabilityBundle().registerUnit(mover);
+        session.getCapabilityBundle().registerUnit(soldier);
 
         GameUnitUtils.getMovementAccess(mover).startMove(mover, new Vector3(1, 0, 0), 2.0);
 

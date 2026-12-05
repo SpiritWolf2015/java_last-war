@@ -85,9 +85,9 @@ class AltarBornSoldierSpawnTest {
         altar.setPosX(10);
         altar.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(PLAYER_GUID, HERO_GUID);
-        session.registerUnit(hero);
-        session.registerUnit(altar);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(PLAYER_GUID, HERO_GUID);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(altar);
 
         assertTrue(session.reportAltarStrawSolder(PLAYER_GUID, ALTAR_GUID, ALTAR_SOLDIER_TYPE));
         assertEquals(0, HeroUtils.getAbsorbMonsterTypeId(hero, 0));
@@ -137,9 +137,9 @@ class AltarBornSoldierSpawnTest {
         altar.setPosX(10);
         altar.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(PLAYER_GUID, HERO_GUID);
-        session.registerUnit(hero);
-        session.registerUnit(altar);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(PLAYER_GUID, HERO_GUID);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(altar);
         assertTrue(session.reportAltarStrawSolder(PLAYER_GUID, ALTAR_GUID, ALTAR_SOLDIER_TYPE));
 
         long dueTime = session.getAltarBornNextBornTimeMillis(ALTAR_GUID);

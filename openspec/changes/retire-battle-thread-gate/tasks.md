@@ -16,38 +16,40 @@
 
 ## 1. 承载者先行（保证可编译）
 
-- [ ] 1.1 新建 `BattleCommandAccess` 窄接口（28 方法）与 `BattleCommandAccessImpl`
+- [x] 1.1 新建 `BattleCommandAccess` 窄接口（28 方法）与 `BattleCommandAccessImpl`
       （`implements BattleCommandAccess, InBattleService`，唯一字段 `final BattleSession session`），
       方法体 = 原根对象同步执行体 + 保留 `shouldSkip` 参数校验，委托到 `session.getXxx()`
       装配 getter；SHALL NOT 出现 `gateHelper` / `guardVoid` / `new XxxCommand`。
-- [ ] 1.2 `BattleSession` 补所需装配 getter；`BattleAssembler` 早构造 `commandAccess`
+- [x] 1.2 `BattleSession` 补所需装配 getter；`BattleAssembler` 早构造 `commandAccess`
       并作为第 16 个实参注入 `BattleCapabilityBundle`；bundle 增字段 / implements /
       28 个单行委托；`TestCapabilitySource` / `TestBundles` 同步补接口与委托。
-- [ ] 1.3 编译通过，定向回归基线不回归。
+- [x] 1.3 编译通过，定向回归基线不回归。
 
 ## 2. 根对象收敛与调用点迁移
 
-- [ ] 2.1 删除 `BattleSession` 的 28 个 facade 方法、`gateHelper` 字段与构造、
+- [x] 2.1 删除 `BattleSession` 的 28 个 facade 方法、`gateHelper` 字段与构造、
       `BattleThreadGateHelper` 依赖；保留 `BattleCommand` 基类与 actor 命令通道。
-- [ ] 2.2 按编译日志驱动把 `session.xxx(...)` 调用点迁移到
+- [x] 2.2 按编译日志驱动把 `session.xxx(...)` 调用点迁移到
       `session.getCapabilityBundle().xxx(...)`；`TestCapabilitySource` 的 `session.xxx`
       桥接改到 `bundle().xxx`；SHALL NOT 误伤 `service.` / `space.` 等同名接收者。
-- [ ] 2.3 删除 36 个门禁 `*Command` 类与 `BattleThreadGateHelper.java`；
+- [x] 2.3 删除 33 个门禁 `*Command` 类（保留 `BattleCommand` / `FinishBattleCommand` /
+      `StopInBattleThreadCommand`）、`BattleThreadGateHelper.java` 与 4 个门禁辅助类；
       `BattleThreadContext` 的 `shouldEnqueueToBattleThread` / `submitCommand` 保留
       供 actor 命令通道使用。
-- [ ] 2.4 场景-server 全量 1282 用例全绿（含此前依赖门禁行为的测试按 B4 终态演进断言）。
+- [x] 2.4 场景-server 全量 1282 用例全绿（含此前依赖门禁行为的测试按 B4 终态演进断言）。
 
 ## 3. 规则、agent、源码锁与收尾
 
-- [ ] 3.1 修订 `.codebuddy/rules/BattleSession拆分开发规则.md` 第 5 节与
+- [x] 3.1 修订 `.codebuddy/rules/BattleSession拆分开发规则.md` 第 5 节与
       `.codebuddy/agents/{architecture-reviewer,java-implementer}.md` 的门禁检查项，
       SHALL NOT 留下「所有 battle 写操作必须由 BattleSession 线程门禁收口」旧口径。
-- [ ] 3.2 演进 3 个源码锁为真红终态：`BattleThreadGateNoDuplicationTest` /
-      `BattleFacadeBehaviorParityTest` / `BattlePartialCapabilityGatewayParityTest`
-      断言根对象零门禁、命令类不在位、承载者零门禁模板；回添即 FAIL。
-- [ ] 3.3 `mvn test`（8 模块）+ `python scripts/ci/check_all.py` 12 步 +
+- [x] 3.2 演进 3 个强门禁锁（`BattleThreadGateNoDuplicationTest` /
+      `BattleFacadeBehaviorParityTest` / `BattlePartialCapabilityGatewayParityTest`）与
+      8 个 B3 结构终态锁到 B4 终态：根对象零门禁、命令类不在位、承载者零门禁模板、
+      16 接口 / 17 parents / 245 方法计数；回添即 FAIL。
+- [x] 3.3 `mvn test`（8 模块）+ `python scripts/ci/check_all.py` 12 步 +
       `openspec validate --changes` 全绿；记录命令 / exit code / 用例数 / commit hash。
-- [ ] 3.4 据实补记 design 实施复核、勾齐本 tasks.md、本地 commit（不 push）。
+- [x] 3.4 据实补记 design 实施复核、勾齐本 tasks.md、本地 commit（不 push）。
 
 ## 4. 归档
 

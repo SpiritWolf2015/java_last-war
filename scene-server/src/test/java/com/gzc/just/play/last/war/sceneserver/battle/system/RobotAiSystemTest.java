@@ -25,7 +25,7 @@ class RobotAiSystemTest {
             new RobotAiSystem(session.getPlayerRegistry(), session.getUnitRegistry());
 
         Hero hero = new Hero(18001L, 901L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(hero);
 
         CountingBehaviorTree tree = new CountingBehaviorTree(hero);
         GameUnitUtils.getBehaviorAccess(hero).ensureRobotAi(hero).setBehaviorTree(tree);

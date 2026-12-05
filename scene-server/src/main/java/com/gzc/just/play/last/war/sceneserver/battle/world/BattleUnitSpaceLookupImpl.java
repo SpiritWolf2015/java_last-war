@@ -61,7 +61,7 @@ public class BattleUnitSpaceLookupImpl implements BattleUnitSpaceLookup, InBattl
 
     @Override
     public boolean registerUnit(GameUnit unit) {
-        return session.registerUnit(unit);
+        return session.getCapabilityBundle().registerUnit(unit);
     }
 
     @Override
@@ -76,7 +76,7 @@ public class BattleUnitSpaceLookupImpl implements BattleUnitSpaceLookup, InBattl
 
     @Override
     public void updateHeroPos(long heroObjGuid, int x, int z, int angle) {
-        session.updateHeroPos(heroObjGuid, x, z, angle);
+        session.getCapabilityBundle().updateHeroPos(heroObjGuid, x, z, angle);
     }
 
     @Override

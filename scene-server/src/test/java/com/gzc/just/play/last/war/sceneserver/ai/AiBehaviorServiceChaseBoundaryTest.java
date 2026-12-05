@@ -42,8 +42,8 @@ class AiBehaviorServiceChaseBoundaryTest {
         AiBehaviorService ai = new AiBehaviorService(owner, cfg);
         owner.setAiController(ai);
 
-        session.registerUnit(owner);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().registerUnit(owner);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         long now = 1000L;
         ai.heartBeat(now, 50);
@@ -51,7 +51,7 @@ class AiBehaviorServiceChaseBoundaryTest {
         assertNull(ai.getCurrentTarget(), "canChase=false 时不应锁定 attackRange 外目标");
         assertFalse(GameUnitUtils.isMoving(owner), "canChase=false 时不应追击移动");
 
-        session.unregisterUnit(ownerGuid, "end");
-        session.unregisterUnit(enemyGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(ownerGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(enemyGuid, "end");
     }
 }

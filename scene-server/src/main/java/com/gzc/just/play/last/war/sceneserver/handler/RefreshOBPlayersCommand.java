@@ -32,7 +32,7 @@ public class RefreshOBPlayersCommand implements BattleCommand {
                 continue;
             }
             if (session.getCapabilityBundle().isPlayerObserver(p) && !obPlayers.contains(p)) {
-                session.setPlayerObserver(p, false);
+                session.getCapabilityBundle().setPlayerObserver(p, false);
             }
         }
 
@@ -41,8 +41,8 @@ public class RefreshOBPlayersCommand implements BattleCommand {
             if (p == null || p <= 0) {
                 continue;
             }
-            session.bindPlayerHeroObjGuid(p, 0L);
-            session.setPlayerObserver(p, true);
+            session.getCapabilityBundle().bindPlayerHeroObjGuid(p, 0L);
+            session.getCapabilityBundle().setPlayerObserver(p, true);
 
             // 对齐 C++ CSSBattle::SyncOBSystems：调用 AddISSUserToSight(piUser, eGOCamp_AllPeace, TRUE)
             session.getCapabilityBundle().getSightSystem().addUserToSight(p, GameObjectCamp.ALL_PEACE, true);

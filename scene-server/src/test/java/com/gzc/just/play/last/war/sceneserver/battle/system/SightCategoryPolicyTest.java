@@ -50,8 +50,8 @@ class SightCategoryPolicyTest {
         long pOther = 102L;
         long hOther = 1002L;
 
-        session.bindPlayerHeroObjGuid(pOwner, hOwner);
-        session.bindPlayerHeroObjGuid(pOther, hOther);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(pOwner, hOwner);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(pOther, hOther);
 
         TestGameUnit heroOwner =
             new TestGameUnit(hOwner, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
@@ -69,8 +69,8 @@ class SightCategoryPolicyTest {
         heroOther.setPosX(0);
         heroOther.setPosZ(0);
 
-        session.registerUnit(heroOwner);
-        session.registerUnit(heroOther);
+        session.getCapabilityBundle().registerUnit(heroOwner);
+        session.getCapabilityBundle().registerUnit(heroOther);
 
         Set<Long> received = new HashSet<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
@@ -118,8 +118,8 @@ class SightCategoryPolicyTest {
         assertFalse(received.contains(pOther));
 
         session.getCapabilityBundle().getSightSystem().unregisterTrapModel(hOwner, 5001);
-        session.unregisterUnit(hOwner, "end");
-        session.unregisterUnit(hOther, "end");
+        session.getCapabilityBundle().unregisterUnit(hOwner, "end");
+        session.getCapabilityBundle().unregisterUnit(hOther, "end");
     }
 
     @Test
@@ -133,8 +133,8 @@ class SightCategoryPolicyTest {
         long pOther = 202L;
         long hOther = 2002L;
 
-        session.bindPlayerHeroObjGuid(pOwner, hOwner);
-        session.bindPlayerHeroObjGuid(pOther, hOther);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(pOwner, hOwner);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(pOther, hOther);
 
         TestGameUnit heroOwner =
             new TestGameUnit(hOwner, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
@@ -152,8 +152,8 @@ class SightCategoryPolicyTest {
         heroOther.setPosX(0);
         heroOther.setPosZ(0);
 
-        session.registerUnit(heroOwner);
-        session.registerUnit(heroOther);
+        session.getCapabilityBundle().registerUnit(heroOwner);
+        session.getCapabilityBundle().registerUnit(heroOther);
 
         Set<Long> received = new HashSet<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
@@ -183,8 +183,8 @@ class SightCategoryPolicyTest {
         assertFalse(received.contains(pOther));
 
         session.getCapabilityBundle().getSightSystem().unregisterPrivateEffectModel(hOwner, 6001);
-        session.unregisterUnit(hOwner, "end");
-        session.unregisterUnit(hOther, "end");
+        session.getCapabilityBundle().unregisterUnit(hOwner, "end");
+        session.getCapabilityBundle().unregisterUnit(hOther, "end");
     }
 
     @Test
@@ -198,8 +198,8 @@ class SightCategoryPolicyTest {
         long p2 = 302L;
         long h2 = 3002L;
 
-        session.bindPlayerHeroObjGuid(p1, h1);
-        session.bindPlayerHeroObjGuid(p2, h2);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, h2);
 
         TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
@@ -215,8 +215,8 @@ class SightCategoryPolicyTest {
         hero2.setPosX(0);
         hero2.setPosZ(0);
 
-        session.registerUnit(hero1);
-        session.registerUnit(hero2);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(hero2);
 
         Set<Long> received = new HashSet<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
@@ -245,7 +245,7 @@ class SightCategoryPolicyTest {
         assertTrue(received.contains(p2));
 
         session.getCapabilityBundle().getSightSystem().unregisterLevelObjectModel(7001);
-        session.unregisterUnit(h1, "end");
-        session.unregisterUnit(h2, "end");
+        session.getCapabilityBundle().unregisterUnit(h1, "end");
+        session.getCapabilityBundle().unregisterUnit(h2, "end");
     }
 }

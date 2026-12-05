@@ -423,8 +423,8 @@ class GameUnitTest {
         enemy = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, 800, 400, 80, 40, 80, session);
         GameUnitUtils.getCombatAccess(gameUnit).initialize(gameUnit);
         GameUnitUtils.getCombatAccess(enemy).initialize(enemy);
-        session.registerUnit(gameUnit);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().registerUnit(gameUnit);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         GameUnitUtils.getCombatAccess(gameUnit)
             .takeFinalDamageWithPassive(gameUnit, 5000, enemy, true, false, 5000, 1000L);
@@ -607,7 +607,7 @@ class GameUnitTest {
         TestGameUnit staleUnit = new TestGameUnit(unit.getObjectId(), GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000,
             500, 100, 50, 100, staleSession);
         GameUnitUtils.getCombatAccess(staleUnit).initialize(staleUnit);
-        staleSession.registerUnit(staleUnit);
+        staleSession.getCapabilityBundle().registerUnit(staleUnit);
 
         try {
             boolean[] blocked = new boolean[10 * 10];
@@ -654,8 +654,8 @@ class GameUnitTest {
         target.setPosY(0);
         target.setPosZ(0);
 
-        session.registerUnit(ai);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(ai);
+        session.getCapabilityBundle().registerUnit(target);
 
         AIConfigUtils cfg = AIConfigUtils.createDefault();
         cfg.setDetectionRange(1000);
@@ -707,7 +707,7 @@ class GameUnitTest {
             new TestGameUnit(300L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
         GameUnitUtils.getCombatAccess(unit).initialize(unit);
         GameUnitUtils.getCombatAccess(unit).addAttackSpeed(unit, 100 - unit.getAttackSpeed());
-        session.registerUnit(unit);
+        session.getCapabilityBundle().registerUnit(unit);
 
         SkillManager skillManager = session.getCapabilityBundle().getSkillManager(unit.getObjectId());
         assertNotNull(skillManager);
@@ -743,7 +743,7 @@ class GameUnitTest {
             assertEquals(2200L, skill.getRemainingCooldown(1300L),
                 "真实属性入口改攻速后，后续普攻冷却也应按新攻速回写");
         } finally {
-            session.unregisterUnit(unit.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(unit.getObjectId(), "test-end");
         }
     }
 

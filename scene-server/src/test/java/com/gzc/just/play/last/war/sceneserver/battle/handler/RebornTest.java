@@ -121,7 +121,7 @@ class RebornTest {
         assertEquals(HeroConsts.BASE_REBORN_TIMES - 1, hero.getHeroRebornTimes());
         assertEquals(2, hero.getBuyRebornTimes());
 
-        verify(battleSession).updateHeroPos(1001L, 10, 20, 45);
+        verify(battleSession.getCapabilityBundle()).updateHeroPos(1001L, 10, 20, 45);
         verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
         verify(notifyService).notifyHeroReborn(1001L);
         verify(notifyService).notifyBuyRebornSuccess(1001L);
@@ -152,7 +152,7 @@ class RebornTest {
         assertEquals(HeroConsts.BASE_REBORN_TIMES, hero.getHeroRebornTimes());
         assertEquals(1, hero.getBuyRebornTimes());
 
-        verify(battleSession, never()).updateHeroPos(anyLong(), anyInt(), anyInt(), anyInt());
+        verify(battleSession.getCapabilityBundle(), never()).updateHeroPos(anyLong(), anyInt(), anyInt(), anyInt());
         verify(battleSession.getCapabilityBundle(), never()).notifyHeroInfoChanged(1001L);
         verify(notifyService, never()).notifyHeroReborn(1001L);
         verify(notifyService, never()).notifyBuyRebornSuccess(1001L);

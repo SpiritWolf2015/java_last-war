@@ -69,8 +69,8 @@ class LinkEffectTest {
         when(target.isDestroyed()).thenReturn(false);
         when(target.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(94001);
@@ -89,8 +89,8 @@ class LinkEffectTest {
         session.getEffectManager().tick(1100, 100);
         assertEquals(List.of(List.of(90011)), session.triggeredEffectIds);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
     @Test
@@ -125,8 +125,8 @@ class LinkEffectTest {
         when(target.isDestroyed()).thenReturn(false);
         when(target.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(94002);
@@ -149,8 +149,8 @@ class LinkEffectTest {
         session.getEffectManager().tick(2000, 500);
         assertEquals(List.of(List.of(90022)), session.triggeredEffectIds);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
     @Test
@@ -188,8 +188,8 @@ class LinkEffectTest {
         when(target.isDestroyed()).thenReturn(false);
         when(target.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(94003);
@@ -207,8 +207,8 @@ class LinkEffectTest {
         session.getEffectManager().tick(1100, 100);
         assertEquals(List.of(List.of(90011)), session.triggeredEffectIds);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
     @Test
@@ -243,8 +243,8 @@ class LinkEffectTest {
         when(target.isDestroyed()).thenReturn(false);
         when(target.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(94004);
@@ -266,8 +266,8 @@ class LinkEffectTest {
         session.getEffectManager().tick(2000, 900);
         assertEquals(List.of(List.of(90022)), session.triggeredEffectIds, "链路应在持续时间结束后按 finish 路径收尾");
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
     @Test
@@ -302,8 +302,8 @@ class LinkEffectTest {
         when(target.isDestroyed()).thenReturn(false);
         when(target.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(94005);
@@ -322,8 +322,8 @@ class LinkEffectTest {
         assertFalse(link.isActive(), "活跃沉默应触发 link break");
         assertEquals(List.of(List.of(90011)), session.triggeredEffectIds, "活跃沉默应走 break 后继链");
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
 }

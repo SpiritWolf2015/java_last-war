@@ -204,7 +204,7 @@ class BattlePartialCapabilityGatewayParityTest {
     void constrainedMethodsStayInRoot() throws IOException {
         String source = Files.readString(repoRoot().resolve(SESSION_REL), StandardCharsets.UTF_8);
 
-        assertTrue(source.contains("gateHelper.guardVoid("), "11 个线程门禁 SHALL 由 facade 收口");
+        assertFalse(source.contains("gateHelper.guardVoid("), "B4：门禁 SHALL 退场，根对象零 guardVoid");
         assertFalse(source.contains("public boolean supportsGuideBattleSpecialization()"),
             "D5：GuideBattleSession 覆写入口 SHALL 由 BattleGuideAccessImpl 标志承接");
         assertTrue(Files.readString(repoRoot().resolve(GUIDE_ACCESS_REL), StandardCharsets.UTF_8)

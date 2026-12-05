@@ -104,3 +104,52 @@ MODIFIED `battle-session-real-slimming` 的「线程门禁」requirement 为
 1. 逐批实施，每批编译 + 定向回归；任一环节 RED 即停在该批定位根因。
 2. 全部完成、`openspec validate --changes` 通过后再同步主 spec 并归档。
 3. 仅本地 commit，不 push。
+
+## 实施复核（2026-12-05 · 连续执行到底后）
+
+### 实测与方案订正
+
+| 项 | 实施结果 |
+|---|---|
+| 命令类退场 | 实际删 33 个门禁 `*Command.java`（`battle/manager/` 下 36 个减去 `BattleCommand` 基类与 actor 命令通道的 `FinishBattleCommand` / `StopInBattleThreadCommand`），另删 `BattleThreadGateHelper.java` 与 4 个门禁辅助类（`EnqueueWritePredicate` / `EnqueueWriteWithResultFunction` / `AddPlayerSyncSupplier` / `RemovePlayerSyncSupplier`）；`battle/service/ReportAltarStrawSolderCommand` 是同名异包、走 actor 命令通道，保留 |
+| 新增承载者 | `BattleCommandAccess`（28 方法）+ `BattleCommandAccessImpl`（`implements BattleCommandAccess, InBattleService`，唯一 `final BattleSession session`，28 个 `@Override`）；`guardVoid` 的 `shouldSkip` 参数校验逐字保留为 `if (shouldSkip) { return ...; }` |
+| bundle 扩域 | 第 16 个能力域 `BattleCommandAccess commandAccess`，28 个单行委托；`getDeclaredMethods()` 228 → 245（229 委托 + 16 getter，含 Lombok 生成的 getter） |
+| 根对象 | 删 28 个 facade 方法、`gateHelper` 字段/构造、`shouldEnqueueToBattleThread` / `enqueueWriteIfNeeded` / `enqueueWriteIfNeededWithResult` 三个门禁模板方法；补 8 个装配 getter（含 `getCommandAccess()`）；5 个 A1 白名单生命周期方法（`addPlayer` / `removePlayer` / `startBattle` / `setBattleState` / `reportAltarStrawSolder`）改为直接委托 service；`attachServices` 补 `this.commandAccess = assembler.commandAccess` |
+| 测试能力源 | `TestCapabilitySource` 追加 `BattleCommandAccess` 与 16 个委托（共 16 接口），`TestBundles.from` 补第 16 个实参 |
+| 调用点迁移 | 编译日志驱动 12 轮循环收敛：约 589 处 `session.<28 方法>(` → `session.getCapabilityBundle().<方法>(`；Mockito `verify(session).xxx` → `verify(session.getCapabilityBundle()).xxx`；`PhaseBridgeTest` 的 `@Mock` 补 `RETURNS_DEEP_STUBS` |
+
+### 两处实施期实证（推翻骨架阶段的两个隐含假设）
+
+1. **承载者环**：`BattleCapabilityBundle` 里 12 个已存在方法（如 `registerUnit` / `clearWantUseSkill` /
+   `enableGuideBornSoldierByStep` / 3 参 `addEffect`）原本委托 `unitSpace` / `playerIntent` /
+   `lifecycle` / `guideAccess` / `effectChain` 字段；这些字段的 `*Impl` 已被迁移为
+   `session.getCapabilityBundle().xxx(...)`，形成 265 处 `StackOverflowError`。修正为全部改委托
+   `commandAccess.<同名方法>(...)`，28 个命令入口在 bundle 内只有一个出口，环消失。
+2. **测试子类覆写桥接**：`FlyEffectTest` / `SkillMasterRemapTest` / `BattleEffectChainServiceTest`
+   的 `RecordingSession` 覆写 3 参 `addEffect`，D4 删方法后 `@Override` 失效、`super.addEffect`
+   编译失败。按 B3 既有「测试子类覆写桥接入口」模式在根对象恢复一个薄桥接（仅参数校验 +
+   `bindBattleContext` + `getEffectManager().addEffect`），`BattleCommandAccessImpl.addEffect`
+   单行委托回它；`TestCapabilitySource` 的 3 参 `addEffect` 亦委托 `session.addEffect(...)`，
+   避免经 `getCommandAccess()` 指向装配器复制出来的另一份对象图而丢失覆写。
+
+### 源码锁、规则与执行点
+
+- 3 个强门禁锁演进为 B4 真红终态：helper 文件不存在、根对象零 `gateHelper.` / 零门禁模板、
+  `manager/*Command.java` 只剩 3 个、承载者 28 个 `@Override` 且零门禁模板；`L0_CARRIERS`
+  纳入 `BattleCommandAccessImpl.java`，`*Impl.java` 计数 13 → 14。
+- 8 个 B3 结构终态锁同步演进：`TestCapabilitySource` 15 → 16 接口、bundle parents 16 → 17、
+  `getDeclaredMethods()` 228 → 245、`orphan` 白名单补 `getCommandAccess[]`；三个迁移锁
+  （`NotifyShellMigrationTest` / `ReconnectSnapshotMigrationTest` / `ResidualBusinessMigrationTest`）
+  的自调用断言改为锁定 `BattleCommandAccessImpl` 持有实现体。
+- `.codebuddy/rules/BattleSession拆分开发规则.md` 第 5 节改为「单虚拟线程 actor 独占 +
+  承载者直接委托 service + 跨线程只经并发队列投递命令」，并同步 2 个 agent 检查表
+  与规则内另外 3 处旧门禁口径。
+
+### 验证
+
+- `mvn -pl scene-server test`：1282 用例全绿。
+- `mvn test`（8 模块）全绿；`python scripts/ci/check_all.py` 12 步 `ALL CHECKS PASSED`
+  （含 hotswap shape 全量、DI contract、layer hygiene、java size）；`openspec validate --changes` 通过。
+- 10 处 Checkstyle `LineLength` 由定向折行清零；临时生成脚本 / 映射 / 编译日志已清理。
+- 行为等价性风险按用户裁定接受：单 actor 归属下 `shouldEnqueueToBattleThread()` 本不触发，
+  去掉异步投递不改变 owner 线程内的执行顺序；协议 / 战斗数值 / C++ 对齐结论逐字不变。

@@ -56,7 +56,7 @@ class ForceMoveStopOnBlockedTest {
         u.setPosZ(0.5);
         GameUnitUtils.setNavMap(u, map);
 
-        session.registerUnit(u);
+        session.getCapabilityBundle().registerUnit(u);
         try {
             int effectId = 91002;
             GameUnitUtils.getMovementAccess(u)
@@ -67,7 +67,7 @@ class ForceMoveStopOnBlockedTest {
             assertFalse(GameUnitUtils.isMoving(u));
 
         } finally {
-            session.unregisterUnit(u.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(u.getObjectId(), "test-cleanup");
         }
     }
 }

@@ -46,7 +46,7 @@ public class BattleEffectChainAccessImpl implements BattleEffectChainAccess, InB
 
     @Override
     public void addEffect(SkillEffect effect, long nowMillis, int triggerDelayOverrideMs) {
-        session.addEffect(effect, nowMillis, triggerDelayOverrideMs);
+        session.getCapabilityBundle().addEffect(effect, nowMillis, triggerDelayOverrideMs);
     }
 
     @Override

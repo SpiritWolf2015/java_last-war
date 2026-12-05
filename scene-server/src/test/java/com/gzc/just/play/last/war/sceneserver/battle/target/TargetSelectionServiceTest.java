@@ -76,12 +76,12 @@ class TargetSelectionServiceTest {
             new TestUnit(2801L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2, 1000, false, true, false);
         GameObjectUtils.setPosition(nearSoldier, new Position(5, 0, 0));
 
-        session.registerUnit(attacker);
-        session.registerUnit(lockedHero);
-        session.registerUnit(nearSoldier);
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(lockedHero);
+        session.getCapabilityBundle().registerUnit(nearSoldier);
         // 锁定目标已随单位存储：需先绑定玩家与英雄，对齐 C++ AskLockTar 的 eEC_NullHero 前置校验
-        session.bindPlayerHeroObjGuid(playerGuid, attacker.getObjectId());
-        session.setLockedTarget(playerGuid, lockedHero.getObjectId());
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, attacker.getObjectId());
+        session.getCapabilityBundle().setLockedTarget(playerGuid, lockedHero.getObjectId());
 
         long resolved = targetSelectionService.resolveAttackTargetObjGuid(
             TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
@@ -105,9 +105,9 @@ class TargetSelectionServiceTest {
             new TestUnit(2802L, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
         GameObjectUtils.setPosition(nearBuilding, new Position(5, 0, 0));
 
-        session.registerUnit(attacker);
-        session.registerUnit(engagedEnemyHero);
-        session.registerUnit(nearBuilding);
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(engagedEnemyHero);
+        session.getCapabilityBundle().registerUnit(nearBuilding);
 
         long resolved = targetSelectionService.resolveAttackTargetObjGuid(
             TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
@@ -126,9 +126,9 @@ class TargetSelectionServiceTest {
         Hero lockedHero = new Hero(2703L, 9003L, 2, "EH", "e", GameObjectCamp.CAMP_2, 1000, 0);
         GameObjectUtils.setPosition(lockedHero, new Position(30, 0, 0));
 
-        session.registerUnit(attacker);
-        session.registerUnit(lockedHero);
-        session.setLockedTarget(playerGuid, lockedHero.getObjectId());
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(lockedHero);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, lockedHero.getObjectId());
 
         GameUnitUtils.getCombatAccess(lockedHero).die(lockedHero);
 
@@ -148,9 +148,9 @@ class TargetSelectionServiceTest {
         Hero allyHero = new Hero(2704L, 9004L, 5, "AH", "a", GameObjectCamp.CAMP_1, 1000, 0);
         GameObjectUtils.setPosition(allyHero, new Position(20, 0, 0));
 
-        session.registerUnit(attacker);
-        session.registerUnit(allyHero);
-        session.setLockedTarget(playerGuid, allyHero.getObjectId());
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(allyHero);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, allyHero.getObjectId());
 
         assertEquals(0L, targetSelectionService.resolveAttackTargetObjGuid(
             TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
@@ -165,8 +165,8 @@ class TargetSelectionServiceTest {
         Hero attacker = new Hero(1705L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         GameObjectUtils.setPosition(attacker, new Position(0, 0, 0));
 
-        session.registerUnit(attacker);
-        session.setLockedTarget(playerGuid, 990705L);
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, 990705L);
 
         assertEquals(0L, targetSelectionService.resolveAttackTargetObjGuid(
             TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
@@ -189,9 +189,9 @@ class TargetSelectionServiceTest {
             new TestUnit(2806L, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
         GameObjectUtils.setPosition(nearBuilding, new Position(5, 0, 0));
 
-        session.registerUnit(attacker);
-        session.registerUnit(engagedEnemyHero);
-        session.registerUnit(nearBuilding);
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(engagedEnemyHero);
+        session.getCapabilityBundle().registerUnit(nearBuilding);
 
         long resolved = targetSelectionService.findNearestEnemyByHate(TestBundles
             .from(new TestCapabilitySource(session)),
@@ -210,8 +210,8 @@ class TargetSelectionServiceTest {
         Hero farEnemyHero = new Hero(2707L, 9007L, 2, "EH", "e", GameObjectCamp.CAMP_2, 1000, 0);
         GameObjectUtils.setPosition(farEnemyHero, new Position(500, 0, 0));
 
-        session.registerUnit(attacker);
-        session.registerUnit(farEnemyHero);
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(farEnemyHero);
 
         assertEquals(0L,
             targetSelectionService.findNearestEnemyByHate(TestBundles.from(new TestCapabilitySource(session)),

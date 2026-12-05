@@ -67,7 +67,7 @@ class SummonEffectNotifyTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(caster);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(93001);
@@ -104,8 +104,8 @@ class SummonEffectNotifyTest {
 
         // 清理 unit->session 绑定，避免污染其他测试
         for (GSToGC.SummonEffect se : summonEffects) {
-            session.unregisterUnit(se.getNpcguid(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(se.getNpcguid(), "test-end");
         }
-        session.unregisterUnit(caster.getObjectId(), "test-end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "test-end");
     }
 }

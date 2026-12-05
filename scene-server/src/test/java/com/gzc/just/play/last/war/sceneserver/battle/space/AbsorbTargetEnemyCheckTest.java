@@ -66,10 +66,10 @@ class AbsorbTargetEnemyCheckTest {
     }
 
     private static void lock(TestSession session, Hero hero, NPC target) {
-        session.bindPlayerHeroObjGuid(PLAYER_GUID, HERO_GUID);
-        session.registerUnit(hero);
-        session.registerUnit(target);
-        session.setLockedTarget(PLAYER_GUID, target.getObjectId());
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(PLAYER_GUID, HERO_GUID);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(target);
+        session.getCapabilityBundle().setLockedTarget(PLAYER_GUID, target.getObjectId());
     }
 
     @Test
@@ -133,8 +133,8 @@ class AbsorbTargetEnemyCheckTest {
         for (GameObjectCamp camp : new GameObjectCamp[]{
             GameObjectCamp.CAMP_2, GameObjectCamp.CAMP_4, GameObjectCamp.CAMP_6}) {
             NPC enemyNpc = newNpc(session, 2960L + camp.getCode(), 30010, camp);
-            session.registerUnit(enemyNpc);
-            session.setLockedTarget(PLAYER_GUID, enemyNpc.getObjectId());
+            session.getCapabilityBundle().registerUnit(enemyNpc);
+            session.getCapabilityBundle().setLockedTarget(PLAYER_GUID, enemyNpc.getObjectId());
             assertTrue(CampRelationUtils.isEnemy(enemyNpc, hero), camp + " 应与 CAMP_1 英雄敌对");
             assertEquals(Result.FAILURE, cond.tick(hero, 16),
                 camp + " 敌对但非野怪标记，仍应被野怪标记层拒绝");
@@ -160,8 +160,8 @@ class AbsorbTargetEnemyCheckTest {
             "野怪两层齐备且 CP 充足应放行");
 
         NPC enemyNpc = newNpc(session, 2971L, typeId, GameObjectCamp.CAMP_2);
-        session.registerUnit(enemyNpc);
-        session.setLockedTarget(PLAYER_GUID, enemyNpc.getObjectId());
+        session.getCapabilityBundle().registerUnit(enemyNpc);
+        session.getCapabilityBundle().setLockedTarget(PLAYER_GUID, enemyNpc.getObjectId());
         assertTrue(CampRelationUtils.isEnemy(enemyNpc, hero), "CAMP_2 目标应与 CAMP_1 英雄敌对");
         assertEquals(Result.FAILURE, cond.tick(hero, 16),
             "CP 充足但非野怪标记，仍应被野怪标记层拒绝");
@@ -186,8 +186,8 @@ class AbsorbTargetEnemyCheckTest {
             "small 野怪两层齐备应放行");
 
         NPC enemyNpc = newNpc(session, 2981L, typeId, GameObjectCamp.CAMP_2);
-        session.registerUnit(enemyNpc);
-        session.setLockedTarget(PLAYER_GUID, enemyNpc.getObjectId());
+        session.getCapabilityBundle().registerUnit(enemyNpc);
+        session.getCapabilityBundle().setLockedTarget(PLAYER_GUID, enemyNpc.getObjectId());
         assertTrue(CampRelationUtils.isEnemy(enemyNpc, hero), "CAMP_2 目标应与 CAMP_1 英雄敌对");
         assertEquals(Result.FAILURE, cond.tick(hero, 16),
             "体型匹配但非野怪标记，仍应被野怪标记层拒绝");

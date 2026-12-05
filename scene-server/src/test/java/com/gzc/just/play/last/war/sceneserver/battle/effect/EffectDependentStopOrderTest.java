@@ -32,7 +32,7 @@ class EffectDependentStopOrderTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(caster);
 
         SkillConfigManager mgr = session.getCapabilityBundle().getSkillConfig();
 
@@ -64,7 +64,7 @@ class EffectDependentStopOrderTest {
         session.getEffectManager().tick(now + 100, 50);
         assertEquals(0, session.getEffectManager().getActiveEffectCount());
 
-        session.unregisterUnit(caster.getObjectId(), "test-end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "test-end");
     }
 
     @Test
@@ -79,7 +79,7 @@ class EffectDependentStopOrderTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(caster);
 
         SkillConfigManager mgr = session.getCapabilityBundle().getSkillConfig();
 
@@ -109,6 +109,6 @@ class EffectDependentStopOrderTest {
         // owner(SWITCH) 应结束并被回收；dependent(LEADING) 应继续存在
         assertEquals(1, session.getEffectManager().getActiveEffectCount());
 
-        session.unregisterUnit(caster.getObjectId(), "test-end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "test-end");
     }
 }

@@ -61,8 +61,8 @@ class LeadingEffectTest {
         when(target.isDestroyed()).thenReturn(false);
         when(target.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(93001);
@@ -81,8 +81,8 @@ class LeadingEffectTest {
         session.getEffectManager().tick(2000, 500);
         assertEquals(List.of(List.of(90001)), session.triggeredEffectIds);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
     @Test
@@ -110,8 +110,8 @@ class LeadingEffectTest {
         when(target.isDestroyed()).thenReturn(false);
         when(target.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(93002);
@@ -126,8 +126,8 @@ class LeadingEffectTest {
         session.getEffectManager().tick(1100, 100);
         assertEquals(List.of(), session.triggeredEffectIds);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
     @Test
@@ -155,8 +155,8 @@ class LeadingEffectTest {
         when(target.isDestroyed()).thenReturn(false);
         when(target.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(93003);
@@ -170,8 +170,8 @@ class LeadingEffectTest {
         session.getEffectManager().tick(1100, 100);
         assertEquals(List.of(), session.triggeredEffectIds);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
     @Test
@@ -199,8 +199,8 @@ class LeadingEffectTest {
         when(target.isDestroyed()).thenReturn(false);
         when(target.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(93004);
@@ -226,8 +226,8 @@ class LeadingEffectTest {
         session.getEffectManager().tick(2000, 500);
         assertFalse(leading.isUsingSkillEffect(), "结束后应返回 false（对齐 C++ End 设 FALSE）");
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
     @Test
@@ -255,8 +255,8 @@ class LeadingEffectTest {
         when(target.isDestroyed()).thenReturn(false);
         when(target.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(93005);
@@ -276,8 +276,8 @@ class LeadingEffectTest {
         session.getEffectManager().tick(2000, 500);
         assertFalse(leading.isUsingSkillEffect(), "被中断后应返回 false");
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
     // ── P0 回归：引导中断时依赖效果必须被 stopDependentEffects 停止 ──
@@ -307,8 +307,8 @@ class LeadingEffectTest {
         when(target.isDestroyed()).thenReturn(false);
         when(target.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         // Leading 效果（5s 引导）
         EffectConfig leadCfg = new EffectConfig();
@@ -352,8 +352,8 @@ class LeadingEffectTest {
         // 中断时不应触发 endNext
         assertEquals(List.of(), session.triggeredEffectIds, "中断不应触发 endNextEffectIds");
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
     // ── P1 回归：目标丢失直接中断，不惰性重选 ──
@@ -374,7 +374,7 @@ class LeadingEffectTest {
         when(caster.isSilenced()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
 
-        session.registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(caster);
 
         // 配置：启用 checkTargetState，无目标传入（targets 为空列表）
         EffectConfig cfg = new EffectConfig();
@@ -395,7 +395,7 @@ class LeadingEffectTest {
         assertFalse(leading.isUsingSkillEffect(), "中断后 isUsingSkillEffect 应为 false");
         assertEquals(List.of(), session.triggeredEffectIds, "失败中断不触发 endNext");
 
-        session.unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
     }
 
     @Test
@@ -423,8 +423,8 @@ class LeadingEffectTest {
         when(target.isDestroyed()).thenReturn(false);
         when(target.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(93021);
@@ -439,8 +439,8 @@ class LeadingEffectTest {
         assertFalse(leading.isUsingSkillEffect(), "活跃沉默应结束引导生命周期");
         assertEquals(List.of(), session.triggeredEffectIds, "活跃沉默中断不应触发额外后继链");
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
 }

@@ -181,7 +181,7 @@ public class BattleSpecialActionAppUtils implements InBattleService {
         UnitConfig npcCfg = session.getCapabilityBundle().getUnitConfig().getNpcConfigByTypeId(npc.getNpcTypeId());
         applyAbsorbFpChanges(hero, npcCfg != null ? npcCfg.absorbFpEntries : null, true);
 
-        session.unregisterUnit(npc.getObjectId(), "ask-absorb-monster");
+        session.getCapabilityBundle().unregisterUnit(npc.getObjectId(), "ask-absorb-monster");
         if (absorbCost > 0) {
             session.notifyCurCp(heroObjGuid, hero.getPersonalCp(), hero.getTeamCp());
         }

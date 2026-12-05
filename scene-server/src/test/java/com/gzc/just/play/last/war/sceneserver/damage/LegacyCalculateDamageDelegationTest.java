@@ -37,8 +37,8 @@ class LegacyCalculateDamageDelegationTest {
         def.setDodgeRate(0);
         def.setPhysicalDefense(0);
 
-        session.registerUnit(atk);
-        session.registerUnit(def);
+        session.getCapabilityBundle().registerUnit(atk);
+        session.getCapabilityBundle().registerUnit(def);
         session.setRandomSeed(12345L);
 
         try {
@@ -60,8 +60,8 @@ class LegacyCalculateDamageDelegationTest {
             assertThat(legacy.isDodged()).isEqualTo(expected.isDodged());
             assertThat(legacy.isCritical()).isEqualTo(expected.isCritical());
         } finally {
-            session.unregisterUnit(atk.getObjectId(), "test-cleanup");
-            session.unregisterUnit(def.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(atk.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(def.getObjectId(), "test-cleanup");
         }
     }
 }

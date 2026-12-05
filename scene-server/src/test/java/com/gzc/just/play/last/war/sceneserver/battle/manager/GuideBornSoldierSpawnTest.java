@@ -27,7 +27,7 @@ class GuideBornSoldierSpawnTest {
     void shouldSpawnByBornSpaceTime() {
         BattleSession session = BattleSessions.create(7701L, "guide-born-cycle");
         session.setMapId(1000);
-        session.enableGuideBornSoldierByStep(1000, 15002);
+        session.getCapabilityBundle().enableGuideBornSoldierByStep(1000, 15002);
 
         long t0 = System.currentTimeMillis();
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0);
@@ -50,7 +50,7 @@ class GuideBornSoldierSpawnTest {
     void wildMonsterShouldSetBornPointAndBelongPoint() {
         BattleSession session = BattleSessions.create(7703L, "guide-born-wild");
         session.setMapId(1000);
-        session.enableGuideBornSoldierByStep(1000, 15001);
+        session.getCapabilityBundle().enableGuideBornSoldierByStep(1000, 15001);
 
         long t0 = System.currentTimeMillis();
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0);
@@ -88,7 +88,7 @@ class GuideBornSoldierSpawnTest {
     void commonWildMonsterShouldReuseUnifiedRuntime() {
         BattleSession session = BattleSessions.create(7704L, "common-wild");
         session.setMapId(1000);
-        session.registerCommonWildMonsterSpawnPoint(
+        session.getCapabilityBundle().registerCommonWildMonsterSpawnPoint(
             31001,
             1,
             List.of(21027),
@@ -97,7 +97,7 @@ class GuideBornSoldierSpawnTest {
             new Position(2000, 0, 2000),
             new Vector3(1, 0, 0),
             2000);
-        session.setCommonWildMonsterLevelDelay(1, 0);
+        session.getCapabilityBundle().setCommonWildMonsterLevelDelay(1, 0);
 
         long t0 = System.currentTimeMillis();
         ReflectionTestUtils.invokeMethod(session, "processCommonWildMonsterBorn", t0);
@@ -129,13 +129,13 @@ class GuideBornSoldierSpawnTest {
 
         BattleSession session = BattleSessions.create(7702L, "guide-born-stop");
         session.setMapId(1000);
-        session.enableGuideBornSoldierByStep(1000, 15001);
+        session.getCapabilityBundle().enableGuideBornSoldierByStep(1000, 15001);
 
         long t0 = System.currentTimeMillis();
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0);
         assertEquals(1, session.getCapabilityBundle().getAllUnits().size());
 
-        session.disableGuideBornSoldierByCloseStep(90013);
+        session.getCapabilityBundle().disableGuideBornSoldierByCloseStep(90013);
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 1001);
         assertEquals(1, session.getCapabilityBundle().getAllUnits().size());
     }

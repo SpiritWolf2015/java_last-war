@@ -45,7 +45,7 @@ class SkillEffectCooldownTimingTest {
     void delayedEffectShouldApplyCooldownAndNotifySkillInfoWhenEffectBegins() {
         RecordingSession session = new RecordingSession(97101L, "effect-cooldown-delay");
         Hero hero = createHero(97102L, 101L, session);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(hero);
 
         Skill skill = new Skill(buildSelfSkill(97111, 1000, List.of(buildDelayedHealEffect(97121, 500, true))), hero);
         try {
@@ -62,7 +62,7 @@ class SkillEffectCooldownTimingTest {
             assertEquals(List.of(hero.getObjectId()), session.notifySkillInfoHeroGuids,
                 "effect begin 时应补发一次实时 NotifySkillInfo");
         } finally {
-            session.unregisterUnit(hero.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(hero.getObjectId(), "test-end");
         }
     }
 
@@ -71,7 +71,7 @@ class SkillEffectCooldownTimingTest {
     void switchEffectShouldDisableCooldownForCurrentCast() {
         RecordingSession session = new RecordingSession(97201L, "effect-cooldown-switch");
         Hero hero = createHero(97202L, 102L, session);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(hero);
 
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(97231);
@@ -92,7 +92,7 @@ class SkillEffectCooldownTimingTest {
             assertTrue(session.notifySkillInfoHeroGuids.isEmpty(),
                 "Switch effect 不应触发冷却型 NotifySkillInfo");
         } finally {
-            session.unregisterUnit(hero.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(hero.getObjectId(), "test-end");
         }
     }
 

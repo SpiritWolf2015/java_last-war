@@ -80,9 +80,9 @@ class SightBlastHurtSyncTest {
         target.setPosX(10);
         target.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(target);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(target);
 
         // tick 建立可见性
         long t0 = 1000;

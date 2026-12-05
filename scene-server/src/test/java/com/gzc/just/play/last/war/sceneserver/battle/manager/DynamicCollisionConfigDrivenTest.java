@@ -49,19 +49,19 @@ class DynamicCollisionConfigDrivenTest {
         GameUnitUtils.setImpactType(obstacleAll, ImpactType.ALL);
         GameUnitUtils.setImpactGroupId(obstacleAll, ImpactGroup.ALL);
 
-        session.registerUnit(mover);
-        session.registerUnit(obstacleOtherGroup);
+        session.getCapabilityBundle().registerUnit(mover);
+        session.getCapabilityBundle().registerUnit(obstacleOtherGroup);
 
         // mover=GROUP(HERO)，遇到 SOLDIER 组不应碰撞
         assertFalse(session.spaceService().isDynamicBlockedAt(0, 0, mover.getObjectId()));
 
         // 把 ALL 组障碍也加入：mover=GROUP 应与 ALL 组碰撞
-        session.registerUnit(obstacleAll);
+        session.getCapabilityBundle().registerUnit(obstacleAll);
         assertTrue(session.spaceService().isDynamicBlockedAt(0, 0, mover.getObjectId()));
 
-        session.unregisterUnit(mover.getObjectId(), "test-end");
-        session.unregisterUnit(obstacleOtherGroup.getObjectId(), "test-end");
-        session.unregisterUnit(obstacleAll.getObjectId(), "test-end");
+        session.getCapabilityBundle().unregisterUnit(mover.getObjectId(), "test-end");
+        session.getCapabilityBundle().unregisterUnit(obstacleOtherGroup.getObjectId(), "test-end");
+        session.getCapabilityBundle().unregisterUnit(obstacleAll.getObjectId(), "test-end");
     }
 
     @Test
@@ -83,13 +83,13 @@ class DynamicCollisionConfigDrivenTest {
         GameUnitUtils.setImpactType(obstacle, ImpactType.GROUP);
         GameUnitUtils.setImpactGroupId(obstacle, ImpactGroup.SOLDIER);
 
-        session.registerUnit(mover);
-        session.registerUnit(obstacle);
+        session.getCapabilityBundle().registerUnit(mover);
+        session.getCapabilityBundle().registerUnit(obstacle);
 
         assertTrue(session.spaceService().isDynamicBlockedAt(0, 0, mover.getObjectId()));
 
-        session.unregisterUnit(mover.getObjectId(), "test-end");
-        session.unregisterUnit(obstacle.getObjectId(), "test-end");
+        session.getCapabilityBundle().unregisterUnit(mover.getObjectId(), "test-end");
+        session.getCapabilityBundle().unregisterUnit(obstacle.getObjectId(), "test-end");
     }
 
     @Test
@@ -111,8 +111,8 @@ class DynamicCollisionConfigDrivenTest {
         GameUnitUtils.setImpactType(obstacle, ImpactType.ALL);
         GameUnitUtils.setImpactGroupId(obstacle, ImpactGroup.SOLDIER);
 
-        session.registerUnit(mover);
-        session.registerUnit(obstacle);
+        session.getCapabilityBundle().registerUnit(mover);
+        session.getCapabilityBundle().registerUnit(obstacle);
 
         // r=0.10+0.10=0.20，距离=0.25 => 不碰撞
         assertFalse(session.spaceService().isDynamicBlockedAt(0, 0, mover.getObjectId()));
@@ -121,7 +121,7 @@ class DynamicCollisionConfigDrivenTest {
         GameUnitUtils.setCollisionRadius(mover, 0.20);
         assertTrue(session.spaceService().isDynamicBlockedAt(0, 0, mover.getObjectId()));
 
-        session.unregisterUnit(mover.getObjectId(), "test-end");
-        session.unregisterUnit(obstacle.getObjectId(), "test-end");
+        session.getCapabilityBundle().unregisterUnit(mover.getObjectId(), "test-end");
+        session.getCapabilityBundle().unregisterUnit(obstacle.getObjectId(), "test-end");
     }
 }

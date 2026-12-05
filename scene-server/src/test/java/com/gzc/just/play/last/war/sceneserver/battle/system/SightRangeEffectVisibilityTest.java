@@ -74,9 +74,9 @@ class SightRangeEffectVisibilityTest {
         caster.setPosX(10000);
         caster.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(playerGuid, watcherHeroGuid);
-        session.registerUnit(watcherHero);
-        session.registerUnit(caster);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, watcherHeroGuid);
+        session.getCapabilityBundle().registerUnit(watcherHero);
+        session.getCapabilityBundle().registerUnit(caster);
 
         received.clear();
 
@@ -130,9 +130,9 @@ class SightRangeEffectVisibilityTest {
         caster.setPosX(10000);
         caster.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(playerGuid, watcherHeroGuid);
-        session.registerUnit(watcherHero);
-        session.registerUnit(caster);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, watcherHeroGuid);
+        session.getCapabilityBundle().registerUnit(watcherHero);
+        session.getCapabilityBundle().registerUnit(caster);
 
         received.clear();
 
@@ -208,12 +208,12 @@ class SightRangeEffectVisibilityTest {
         caster.setPosX(10000);
         caster.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(nearPlayer, nearHeroGuid);
-        session.bindPlayerHeroObjGuid(farPlayer, farHeroGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(nearPlayer, nearHeroGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(farPlayer, farHeroGuid);
 
-        session.registerUnit(nearHero);
-        session.registerUnit(farHero);
-        session.registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(nearHero);
+        session.getCapabilityBundle().registerUnit(farHero);
+        session.getCapabilityBundle().registerUnit(caster);
 
         ends.clear();
 
@@ -273,12 +273,12 @@ class SightRangeEffectVisibilityTest {
         enemy.setPosX(10000);
         enemy.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(normalPlayer, normalHeroGuid);
-        session.bindPlayerHeroObjGuid(obPlayer, 0L);
-        session.setPlayerObserver(obPlayer, true);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(normalPlayer, normalHeroGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(obPlayer, 0L);
+        session.getCapabilityBundle().setPlayerObserver(obPlayer, true);
 
-        session.registerUnit(normalHero);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().registerUnit(normalHero);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         long t0 = 1000;
         session.getCapabilityBundle().getSightSystem().tick(t0,
@@ -351,12 +351,12 @@ class SightRangeEffectVisibilityTest {
         enemy.setPosX(100);
         enemy.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(p1, hero1Guid);
-        session.bindPlayerHeroObjGuid(p2, hero2Guid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, hero1Guid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, hero2Guid);
 
-        session.registerUnit(hero1);
-        session.registerUnit(hero2);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(hero2);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         long t0 = 1000;
         session.getCapabilityBundle().getSightSystem().tick(t0,

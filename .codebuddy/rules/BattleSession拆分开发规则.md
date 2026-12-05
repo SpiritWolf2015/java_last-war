@@ -21,7 +21,7 @@
 - **业务状态容器新增**：禁止新增复杂运行态 Map/List/状态机字段（应下沉到 `world/service/system/model`）。
 - **大段业务算法**：禁止直接实现出生、伤害、技能链、AOI、引导规则等核心算法。
 - **跨模块流程编排细节**：禁止在 `BattleSession` 写长链路 switch/if 分支承载业务策略。
-- **重复线程门禁模板**：禁止新增 `shouldEnqueueToBattleThread()+submitCommand(...)` 重复样板，必须走统一 helper。
+- **重复线程门禁模板**：禁止新增 `shouldEnqueueToBattleThread()+submitCommand(...)` 重复样板，跨线程只走 actor 命令通道。
 
 ---
 
@@ -133,10 +133,15 @@ How to apply：
 ---
 
 ### 5. 线程边界规则（强制）
-- 所有 battle 写操作必须由 `BattleSession` 线程门禁收口。
-- 需要“返回 submit 成功/失败语义”的入口，使用 `enqueueWriteIfNeededWithResult(...)`。
-- 只需要“是否异步转发”的入口，使用 `enqueueWriteIfNeeded(...)`。
-- 禁止在新业务类中直接复制 battle 线程判定逻辑。
+- battle 逻辑层由每场战斗的单虚拟线程 actor 独占运行态；能力域承载者直接委托 service，
+  SHALL NOT 在 `BattleSession` 内复制线程门禁模板或 `shouldEnqueueToBattleThread()` 判定。
+- 跨线程 SHALL 只经并发队列投递命令（`BattleThreadContext.submitCommand` /
+  `BattleActorRuntime` 的 actor 命令通道），SHALL NOT 共享可变对象、加锁或用并发容器兜底。
+- 战斗命令入口 SHALL 由 `battle/world/BattleCommandAccessImpl` 单一承载者承接，经
+  `BattleCapabilityBundle` 的 `BattleCommandAccess` 窄接口发布；根对象只保留 DI 根、
+  生命周期、线程边界、装配 getter 与少量兼容桥接。
+- 门禁 helper（`BattleThreadGateHelper`）与 33 个门禁 `*Command` 类已退场，
+  SHALL NOT 回添；`guardVoid` 的 `shouldSkip` 参数校验仍须逐字保留在承载者方法体内。
 
 ---
 
@@ -153,7 +158,7 @@ How to apply：
 每次涉及 `BattleSession` 的提交，必须同时满足：
 - **门禁 1**：`BattleSession` 新增代码以 facade/bridge 为主，不新增大段业务实现。
 - **门禁 2**：新增业务逻辑必须存在对应 service/system/model 文件变更。
-- **门禁 3**：不得新增重复线程门禁模板。
+- **门禁 3**：不得回添线程门禁 helper / 门禁命令类 / 重复线程判定模板。
 - **门禁 4**：相关定向测试通过（至少覆盖本次触达模块）。
 
 建议把以下命令作为最小回归集：
@@ -168,7 +173,7 @@ How to apply：
 ### 8. C++ 移植落地流程（标准 SOP）
 1. **先定职责**：确认该 C++ 逻辑属于 state / tick phase / service / facade 哪一层。
 2. **先建承载类**：在目标目录创建或扩展对应 service/system/model。
-3. **再接 facade**：`BattleSession` 只加参数校验、线程门禁和单行委托。
+3. **再接 facade**：`BattleSession` 只加参数校验、线程边界与单行委托；命令入口落在承载者。
 4. **补兼容桥接**：若存在反射或旧入口依赖，增加最薄桥接壳。
 5. **跑定向回归**：按触达模块执行最小测试集。
 6. **最后审查**：按“变更门禁”四条逐项打勾。

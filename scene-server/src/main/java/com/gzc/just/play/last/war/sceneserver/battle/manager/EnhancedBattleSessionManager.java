@@ -168,7 +168,8 @@ public class EnhancedBattleSessionManager implements InBattleService {
 
         // 添加到BattleSession
         session.addPlayer(userInfo.getUserId(), userInfo.getNickname());
-        session.setPlayerIsAi(userInfo.getUserId(), Boolean.TRUE.equals(BattleUserInfoUtils.getIsAI(userInfo)));
+        session.getCapabilityBundle().setPlayerIsAi(userInfo.getUserId(),
+            Boolean.TRUE.equals(BattleUserInfoUtils.getIsAI(userInfo)));
 
         LOGGER.info("Player joined battle session: userId={}, battleId={}, playerCount={}, thread={}",
             userInfo.getUserId(), battleId, BattleInfoUtils.getPlayerCount(battle),

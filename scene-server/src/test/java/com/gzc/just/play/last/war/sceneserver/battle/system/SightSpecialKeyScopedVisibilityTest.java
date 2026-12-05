@@ -61,8 +61,8 @@ class SightSpecialKeyScopedVisibilityTest {
             return true;
         });
 
-        session.bindPlayerHeroObjGuid(p1, h1);
-        session.bindPlayerHeroObjGuid(p2, h2);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, h2);
 
         TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
@@ -78,8 +78,8 @@ class SightSpecialKeyScopedVisibilityTest {
         hero2.setPosX(0);
         hero2.setPosZ(0);
 
-        session.registerUnit(hero1);
-        session.registerUnit(hero2);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(hero2);
 
         // 仅 p1 绑定到 SPECIAL 分组。
         session.getCapabilityBundle().getSightSystem().bindWatcherToSpecialSight(p1, specialGroup);
@@ -140,8 +140,8 @@ class SightSpecialKeyScopedVisibilityTest {
         assertFalse(received.contains(p1), "解绑后 watcher 不应继续可见");
 
         session.getCapabilityBundle().getSightSystem().unregisterSpecialLevelObjectModel(specialGroup, uniqueId);
-        session.unregisterUnit(h1, "end");
-        session.unregisterUnit(h2, "end");
+        session.getCapabilityBundle().unregisterUnit(h1, "end");
+        session.getCapabilityBundle().unregisterUnit(h2, "end");
     }
 
     @Test
@@ -166,8 +166,8 @@ class SightSpecialKeyScopedVisibilityTest {
             return true;
         });
 
-        session.bindPlayerHeroObjGuid(p1, h1);
-        session.bindPlayerHeroObjGuid(p2, h2);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, h2);
 
         TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
@@ -183,8 +183,8 @@ class SightSpecialKeyScopedVisibilityTest {
         hero2.setPosX(0);
         hero2.setPosZ(0);
 
-        session.registerUnit(hero1);
-        session.registerUnit(hero2);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(hero2);
 
         // 创建绑定到 SPECIAL 分组的 LEVEL_OBJECT
         long specialObjGuid = session.getCapabilityBundle().getSightSystem().registerOrUpdateSpecialLevelObjectModel(
@@ -228,7 +228,7 @@ class SightSpecialKeyScopedVisibilityTest {
         assertTrue(received.contains(p2));
 
         session.getCapabilityBundle().getSightSystem().unregisterSpecialLevelObjectModel(specialGroup, uniqueId);
-        session.unregisterUnit(h1, "end");
-        session.unregisterUnit(h2, "end");
+        session.getCapabilityBundle().unregisterUnit(h1, "end");
+        session.getCapabilityBundle().unregisterUnit(h2, "end");
     }
 }

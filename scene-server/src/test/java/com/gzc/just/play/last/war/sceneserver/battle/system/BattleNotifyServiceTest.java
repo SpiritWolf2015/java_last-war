@@ -129,12 +129,12 @@ class BattleNotifyServiceTest {
         visibleHero.setPosX(20);
         visibleHero.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
-        session.bindPlayerHeroObjGuid(visiblePlayerGuid, visibleHeroGuid);
-        session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
-        session.setPlayerObserver(observerPlayerGuid, true);
-        session.registerUnit(ownerHero);
-        session.registerUnit(visibleHero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(visiblePlayerGuid, visibleHeroGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
+        session.getCapabilityBundle().setPlayerObserver(observerPlayerGuid, true);
+        session.getCapabilityBundle().registerUnit(ownerHero);
+        session.getCapabilityBundle().registerUnit(visibleHero);
         session.getCapabilityBundle().getSightSystem().tick(1000L,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
@@ -209,11 +209,11 @@ class BattleNotifyServiceTest {
         HeroUtils.setCurrentFuryValue(hero, HeroUtils.getMaxFuryValue(hero));
         assertTrue(GameUnitUtils.getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1000L));
 
-        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
-        session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6202L);
-        session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
-        session.setPlayerObserver(observerPlayerGuid, true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(visiblePlayerGuid, 6202L);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
+        session.getCapabilityBundle().setPlayerObserver(observerPlayerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
 
         SkillManager skillManager = session.getCapabilityBundle().getSkillManager(ownerHeroGuid);
         assertNotNull(skillManager);
@@ -268,11 +268,11 @@ class BattleNotifyServiceTest {
             new Hero(ownerHeroGuid, ownerPlayerGuid, 13003, "HeroD", "P4", GameObjectCamp.CAMP_2, 1000, 100,
                 TestBundles.from(new TestCapabilitySource(session)));
         HeroGoodsSlotUtils.setGoodsSlot(hero, 0, 93011, 93111, 2, false);
-        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
-        session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6102L);
-        session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
-        session.setPlayerObserver(observerPlayerGuid, true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(visiblePlayerGuid, 6102L);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
+        session.getCapabilityBundle().setPlayerObserver(observerPlayerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
 
         BattleNotifyService notifyService = new BattleNotifyService(TestBundles.from(new TestCapabilitySource(session)),
             session.getCapabilityBundle().getSightSystem(),
@@ -389,7 +389,7 @@ class BattleNotifyServiceTest {
         HeroUtils.setAbsorbSlot(hero, 1, 30002, 94002);
         HeroUtils.setCurrentFuryValue(hero, HeroUtils.getMaxFuryValue(hero));
         assertTrue(GameUnitUtils.getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1000L));
-        session.registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(hero);
 
         Skill skillSlot1 = session.getCapabilityBundle().getSkillManager(heroGuid).ensureSkill(91001);
         Skill goodsSkill2 = session.getCapabilityBundle().getSkillManager(heroGuid).ensureSkill(93102);
@@ -494,9 +494,9 @@ class BattleNotifyServiceTest {
         altar.setPosX(15);
         altar.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(altar);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(altar);
 
         long nowMillis = 1000L;
         session.getCapabilityBundle().getSightSystem().tick(nowMillis,
@@ -504,7 +504,7 @@ class BattleNotifyServiceTest {
             session.getUnitRegistry().getUnitsMap());
 
         altarIcons.clear();
-        session.updateAltarHeldNpcIcon(altarGuid, holdNpcType, heroGuid, true);
+        session.getCapabilityBundle().updateAltarHeldNpcIcon(altarGuid, holdNpcType, heroGuid, true);
 
         assertTrue(NpcUtils.hasHoldNpcState(altar), "启用后应写入祭坛持有图标状态");
         assertEquals(holdNpcType, altar.getHoldNpcObjectType());
@@ -516,7 +516,7 @@ class BattleNotifyServiceTest {
         assertEquals(BattleSession.ALTAR_ICON_OP_ADD, addMsg.getOptype());
 
         altarIcons.clear();
-        session.updateAltarHeldNpcIcon(altarGuid, 0, 0, false);
+        session.getCapabilityBundle().updateAltarHeldNpcIcon(altarGuid, 0, 0, false);
 
         assertFalse(NpcUtils.hasHoldNpcState(altar), "关闭后应清空祭坛持有图标状态");
         List<GSToGC.NotifyAltarBSIco> delMsgs = altarIcons.get(playerGuid);
@@ -554,11 +554,11 @@ class BattleNotifyServiceTest {
                 TestBundles.from(new TestCapabilitySource(session)));
         hero.setExperience(500L);
 
-        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
-        session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6302L);
-        session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
-        session.setPlayerObserver(observerPlayerGuid, true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(visiblePlayerGuid, 6302L);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
+        session.getCapabilityBundle().setPlayerObserver(observerPlayerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
 
         BattleNotifyService notifyService = new BattleNotifyService(TestBundles.from(new TestCapabilitySource(session)),
             session.getCapabilityBundle().getSightSystem(),
@@ -606,11 +606,11 @@ class BattleNotifyServiceTest {
         GameUnitUtils.getBehaviorAccess(hero).addKillNPC(hero);
         GameUnitUtils.getBehaviorAccess(hero).addKillNPC(hero);
 
-        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
-        session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6402L);
-        session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
-        session.setPlayerObserver(observerPlayerGuid, true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(visiblePlayerGuid, 6402L);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
+        session.getCapabilityBundle().setPlayerObserver(observerPlayerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
 
         BattleNotifyService notifyService = new BattleNotifyService(TestBundles.from(new TestCapabilitySource(session)),
             session.getCapabilityBundle().getSightSystem(),
@@ -653,11 +653,11 @@ class BattleNotifyServiceTest {
             100, TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.getCombatAccess(hero).die(hero);
 
-        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
-        session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6502L);
-        session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
-        session.setPlayerObserver(observerPlayerGuid, true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(visiblePlayerGuid, 6502L);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
+        session.getCapabilityBundle().setPlayerObserver(observerPlayerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
 
         BattleNotifyService notifyService = new BattleNotifyService(TestBundles.from(new TestCapabilitySource(session)),
             session.getCapabilityBundle().getSightSystem(),
@@ -699,11 +699,11 @@ class BattleNotifyServiceTest {
         Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroBuyReborn", "P9", GameObjectCamp.CAMP_1, 1000,
             100, TestBundles.from(new TestCapabilitySource(session)));
 
-        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
-        session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6602L);
-        session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
-        session.setPlayerObserver(observerPlayerGuid, true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(visiblePlayerGuid, 6602L);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
+        session.getCapabilityBundle().setPlayerObserver(observerPlayerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
 
         BattleNotifyService notifyService = new BattleNotifyService(TestBundles.from(new TestCapabilitySource(session)),
             session.getCapabilityBundle().getSightSystem(),

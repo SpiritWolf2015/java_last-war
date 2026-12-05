@@ -27,10 +27,10 @@ class BattleUnitRegistrationConflictTest {
         BattleSession session = BattleSessions.create(9901L, "register-conflict");
 
         NPC first = newNpc(session, 1L, 21006);
-        assertTrue(session.registerUnit(first), "首次注册应成功");
+        assertTrue(session.getCapabilityBundle().registerUnit(first), "首次注册应成功");
 
         NPC second = newNpc(session, 1L, 21006);
-        assertFalse(session.registerUnit(second), "撞号时 SHALL 拒绝注册（C++ 直接失败）");
+        assertFalse(session.getCapabilityBundle().registerUnit(second), "撞号时 SHALL 拒绝注册（C++ 直接失败）");
         assertSame(first, session.getCapabilityBundle().getUnit(1L), "原有单位 SHALL 保留，不得被新单位顶掉");
         assertFalse(session.getCapabilityBundle().getAllUnits().contains(second), "被拒绝的单位 SHALL NOT 进入战斗世界");
     }
@@ -41,8 +41,8 @@ class BattleUnitRegistrationConflictTest {
         BattleSession session = BattleSessions.create(9902L, "register-idempotent");
 
         NPC npc = newNpc(session, 2L, 21006);
-        assertTrue(session.registerUnit(npc));
-        assertTrue(session.registerUnit(npc), "同一对象重复注册 SHALL 幂等成功（C++ 不会出现二次注册）");
+        assertTrue(session.getCapabilityBundle().registerUnit(npc));
+        assertTrue(session.getCapabilityBundle().registerUnit(npc), "同一对象重复注册 SHALL 幂等成功（C++ 不会出现二次注册）");
         assertSame(npc, session.getCapabilityBundle().getUnit(2L));
     }
 

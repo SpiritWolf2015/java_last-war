@@ -97,10 +97,10 @@ class RobotConfigDrivenBehaviorTreeTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(10, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.setPlayerIsAi(playerGuid, true);
-        session.registerUnit(hero);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         // 注入一个可对敌释放且距离足够的技能（复用已有测试筛选逻辑）
         var cfgMgr = session.getCapabilityBundle().getSkillConfig();
@@ -121,7 +121,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         sm.ensureSkill(injectedSkillId);
 
         // 测试环境不消费 LockTar 输入消息，因此直接设置锁定目标
-        session.setLockedTarget(playerGuid, enemyGuid);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
         BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
         tree.tick(System.currentTimeMillis());
@@ -130,8 +130,8 @@ class RobotConfigDrivenBehaviorTreeTest {
         assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE),
             "配置树不应额外发送 AskStopMove（用于区分硬编码树）");
 
-        session.unregisterUnit(heroGuid, "end");
-        session.unregisterUnit(enemyGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(enemyGuid, "end");
     }
 
     @Test
@@ -162,12 +162,12 @@ class RobotConfigDrivenBehaviorTreeTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.setPlayerIsAi(playerGuid, true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
         // 对齐线上：HeroRuntime 通常由 EnterBattle/初始化阶段注入；测试里手动初始化出生点。
 
-        session.initHeroRuntime(heroGuid, GameObjectCamp.CAMP_1.getCode(), 1, 0, 0, 0);
+        session.getCapabilityBundle().initHeroRuntime(heroGuid, GameObjectCamp.CAMP_1.getCode(), 1, 0, 0, 0);
 
         BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
 
@@ -181,7 +181,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(payload);
         assertTrue(Math.abs(move.getPos().getX() - 20f) < 1e-3, "出生点内起手时应跳过 0 号路点并朝下一个节点移动");
 
-        session.unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
     }
 
     @Test
@@ -219,10 +219,10 @@ class RobotConfigDrivenBehaviorTreeTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(enemyDistance, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.setPlayerIsAi(playerGuid, true);
-        session.registerUnit(hero);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
         tree.tick(System.currentTimeMillis());
@@ -230,8 +230,8 @@ class RobotConfigDrivenBehaviorTreeTest {
         Long locked = session.getLockedTarget(playerGuid);
         long result = locked != null ? locked : 0L;
 
-        session.unregisterUnit(heroGuid, "end");
-        session.unregisterUnit(enemyGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(enemyGuid, "end");
         return result;
     }
 

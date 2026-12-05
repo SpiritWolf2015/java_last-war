@@ -144,8 +144,8 @@ class PassiveSkillSightSnapshotTest {
         unitOwner.setPosX(10);
         unitOwner.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(unitOwnerPlayerGuid, unitOwnerGuid);
-        session.registerUnit(unitOwner);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(unitOwnerPlayerGuid, unitOwnerGuid);
+        session.getCapabilityBundle().registerUnit(unitOwner);
 
         // 给 unitOwner 挂载 hasStartEffect=true 的被动技能
         PassiveSkillManager pm = session.getPassiveSkillManager();
@@ -165,8 +165,8 @@ class PassiveSkillSightSnapshotTest {
         watcherHero.setPosX(10); // 与 unitOwner 位置接近，能看到
         watcherHero.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(watcherPlayerGuid, watcherHeroGuid);
-        session.registerUnit(watcherHero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(watcherPlayerGuid, watcherHeroGuid);
+        session.getCapabilityBundle().registerUnit(watcherHero);
 
         // tick 触发视野计算：新 watcher 应看到 unitOwner，并通过 sendAppear 补发被动技能快照
         session.getCapabilityBundle().getSightSystem().tick(1000,
@@ -183,8 +183,8 @@ class PassiveSkillSightSnapshotTest {
         assertEquals(PASSIVE_ID_WITH_START_EFFECT, msg.getSkillid(), "Load 消息的 skillId 应匹配");
         assertEquals((int) uid, msg.getUniqueid(), "Load 消息的 uniqueId 应匹配");
 
-        session.unregisterUnit(watcherHeroGuid, "test");
-        session.unregisterUnit(unitOwnerGuid, "test");
+        session.getCapabilityBundle().unregisterUnit(watcherHeroGuid, "test");
+        session.getCapabilityBundle().unregisterUnit(unitOwnerGuid, "test");
     }
 
     @Test
@@ -234,10 +234,10 @@ class PassiveSkillSightSnapshotTest {
         unitOwner.setPosX(10);
         unitOwner.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(watcherPlayerGuid, watcherHeroGuid);
-        session.bindPlayerHeroObjGuid(unitOwnerPlayerGuid, unitOwnerGuid);
-        session.registerUnit(watcherHero);
-        session.registerUnit(unitOwner);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(watcherPlayerGuid, watcherHeroGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(unitOwnerPlayerGuid, unitOwnerGuid);
+        session.getCapabilityBundle().registerUnit(watcherHero);
+        session.getCapabilityBundle().registerUnit(unitOwner);
 
         // 挂载被动技能
         PassiveSkillManager pm = session.getPassiveSkillManager();
@@ -271,8 +271,8 @@ class PassiveSkillSightSnapshotTest {
         assertEquals(PASSIVE_ID_WITH_START_EFFECT, unloadMsg.getSkillid(), "UnLoad 消息的 skillId 应匹配");
         assertEquals((int) uid, unloadMsg.getUniqueid(), "UnLoad 消息的 uniqueId 应匹配");
 
-        session.unregisterUnit(watcherHeroGuid, "test");
-        session.unregisterUnit(unitOwnerGuid, "test");
+        session.getCapabilityBundle().unregisterUnit(watcherHeroGuid, "test");
+        session.getCapabilityBundle().unregisterUnit(unitOwnerGuid, "test");
     }
 
     @Test
@@ -310,8 +310,8 @@ class PassiveSkillSightSnapshotTest {
         unitOwner.setPosX(10);
         unitOwner.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(unitOwnerPlayerGuid, unitOwnerGuid);
-        session.registerUnit(unitOwner);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(unitOwnerPlayerGuid, unitOwnerGuid);
+        session.getCapabilityBundle().registerUnit(unitOwner);
 
         PassiveSkillManager pm = session.getPassiveSkillManager();
         pm.addPassiveSkill(unitOwner, PASSIVE_ID_WITHOUT_START_EFFECT);
@@ -327,8 +327,8 @@ class PassiveSkillSightSnapshotTest {
         watcherHero.setPosX(10);
         watcherHero.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(watcherPlayerGuid, watcherHeroGuid);
-        session.registerUnit(watcherHero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(watcherPlayerGuid, watcherHeroGuid);
+        session.getCapabilityBundle().registerUnit(watcherHero);
 
         // tick 触发视野计算
         session.getCapabilityBundle().getSightSystem().tick(1000,
@@ -339,8 +339,8 @@ class PassiveSkillSightSnapshotTest {
         List<GSToGC.NotifyPassitiveSkillLoad> receivedLoads = loads.get(watcherPlayerGuid);
         assertNull(receivedLoads, "hasStartEffect=false 的被动技能不应参与视野快照补发");
 
-        session.unregisterUnit(watcherHeroGuid, "test");
-        session.unregisterUnit(unitOwnerGuid, "test");
+        session.getCapabilityBundle().unregisterUnit(watcherHeroGuid, "test");
+        session.getCapabilityBundle().unregisterUnit(unitOwnerGuid, "test");
     }
 
     @Test
@@ -378,8 +378,8 @@ class PassiveSkillSightSnapshotTest {
         unitOwner.setPosX(10);
         unitOwner.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(unitOwnerPlayerGuid, unitOwnerGuid);
-        session.registerUnit(unitOwner);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(unitOwnerPlayerGuid, unitOwnerGuid);
+        session.getCapabilityBundle().registerUnit(unitOwner);
 
         // 挂载 2 个 hasStartEffect=true 的被动
         PassiveSkillManager pm = session.getPassiveSkillManager();
@@ -398,8 +398,8 @@ class PassiveSkillSightSnapshotTest {
         watcherHero.setPosX(10);
         watcherHero.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(watcherPlayerGuid, watcherHeroGuid);
-        session.registerUnit(watcherHero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(watcherPlayerGuid, watcherHeroGuid);
+        session.getCapabilityBundle().registerUnit(watcherHero);
 
         session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
@@ -419,8 +419,8 @@ class PassiveSkillSightSnapshotTest {
         assertTrue(skillIds.contains(PASSIVE_ID_WITH_START_EFFECT), "应包含第一个被动的 skillId");
         assertTrue(skillIds.contains(PASSIVE_ID_WITH_START_EFFECT_2), "应包含第二个被动的 skillId");
 
-        session.unregisterUnit(watcherHeroGuid, "test");
-        session.unregisterUnit(unitOwnerGuid, "test");
+        session.getCapabilityBundle().unregisterUnit(watcherHeroGuid, "test");
+        session.getCapabilityBundle().unregisterUnit(unitOwnerGuid, "test");
     }
 
     // ==================== PassiveSightObject registry 单元测试 ====================
@@ -443,8 +443,8 @@ class PassiveSkillSightSnapshotTest {
         owner.setVisible(true);
         owner.setActive(true);
 
-        session.bindPlayerHeroObjGuid(701L, ownerGuid);
-        session.registerUnit(owner);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(701L, ownerGuid);
+        session.getCapabilityBundle().registerUnit(owner);
 
         PassiveSkillManager pm = session.getPassiveSkillManager();
         long uid1 = pm.addPassiveSkill(owner, PASSIVE_ID_WITH_START_EFFECT);
@@ -464,7 +464,7 @@ class PassiveSkillSightSnapshotTest {
         List<PassiveSightObject> invalidOwner = snapshotPassiveSightObjects(session, 0L);
         assertTrue(invalidOwner.isEmpty(), "ownerObjGuid=0 应返回空列表");
 
-        session.unregisterUnit(ownerGuid, "test");
+        session.getCapabilityBundle().unregisterUnit(ownerGuid, "test");
     }
 
     @Test
@@ -484,8 +484,8 @@ class PassiveSkillSightSnapshotTest {
         owner.setVisible(true);
         owner.setActive(true);
 
-        session.bindPlayerHeroObjGuid(801L, ownerGuid);
-        session.registerUnit(owner);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(801L, ownerGuid);
+        session.getCapabilityBundle().registerUnit(owner);
 
         PassiveSkillManager pm = session.getPassiveSkillManager();
         long uid = pm.addPassiveSkill(owner, PASSIVE_ID_WITH_START_EFFECT);
@@ -499,6 +499,6 @@ class PassiveSkillSightSnapshotTest {
         List<PassiveSightObject> afterRemove = snapshotPassiveSightObjects(session, ownerGuid);
         assertTrue(afterRemove.isEmpty(), "被动删除后，对应 PassiveSightObject 应从 registry 移除");
 
-        session.unregisterUnit(ownerGuid, "test");
+        session.getCapabilityBundle().unregisterUnit(ownerGuid, "test");
     }
 }

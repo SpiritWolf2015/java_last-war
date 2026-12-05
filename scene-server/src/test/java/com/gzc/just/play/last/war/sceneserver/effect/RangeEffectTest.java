@@ -157,9 +157,9 @@ class RangeEffectTest {
         markEnemies(caster, inRange);
         markEnemies(caster, outRange);
 
-        session.registerUnit(caster);
-        session.registerUnit(inRange);
-        session.registerUnit(outRange);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(inRange);
+        session.getCapabilityBundle().registerUnit(outRange);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91001);
@@ -181,9 +181,9 @@ class RangeEffectTest {
         session.getEffectManager().tick(2000, 1000);
         assertEquals(List.of(20002L, 20002L), session.triggeredTargets);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(inRange.getObjectId(), "end");
-        session.unregisterUnit(outRange.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(inRange.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(outRange.getObjectId(), "end");
     }
 
     @Test
@@ -213,8 +213,8 @@ class RangeEffectTest {
 
         markEnemies(caster, inRange);
 
-        session.registerUnit(caster);
-        session.registerUnit(inRange);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(inRange);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91002);
@@ -237,8 +237,8 @@ class RangeEffectTest {
         session.getEffectManager().tick(3000, 1000);
         assertEquals(List.of(30002L), session.triggeredTargets);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(inRange.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(inRange.getObjectId(), "end");
     }
 
     @Test
@@ -268,8 +268,8 @@ class RangeEffectTest {
 
         markEnemies(caster, inRange);
 
-        session.registerUnit(caster);
-        session.registerUnit(inRange);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(inRange);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91003);
@@ -295,8 +295,8 @@ class RangeEffectTest {
         session.getEffectManager().tick(3000, 2000);
         assertEquals(List.of(), session.rangeModelEnds);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(inRange.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(inRange.getObjectId(), "end");
     }
 
     @Test
@@ -325,8 +325,8 @@ class RangeEffectTest {
         when(inRange.getPosZ()).thenReturn((double) (0));
         markEnemies(caster, inRange);
 
-        session.registerUnit(caster);
-        session.registerUnit(inRange);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(inRange);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91004);
@@ -346,8 +346,8 @@ class RangeEffectTest {
 
         assertEquals(List.of(), session.triggeredTargets);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(inRange.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(inRange.getObjectId(), "end");
     }
 
     @Test
@@ -376,8 +376,8 @@ class RangeEffectTest {
         when(inRange.getPosZ()).thenReturn((double) (0));
         markEnemies(caster, inRange);
 
-        session.registerUnit(caster);
-        session.registerUnit(inRange);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(inRange);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91005);
@@ -396,8 +396,8 @@ class RangeEffectTest {
         assertEquals(List.of(60002L), session.triggeredTargetsByStructuredNext);
         assertEquals(List.of(), session.triggeredTargets);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(inRange.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(inRange.getObjectId(), "end");
     }
 
     @Test
@@ -426,8 +426,8 @@ class RangeEffectTest {
         when(inRange.getPosZ()).thenReturn((double) (0));
         markEnemies(caster, inRange);
 
-        session.registerUnit(caster);
-        session.registerUnit(inRange);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(inRange);
 
         PassiveSkillConfig passive = new PassiveSkillConfig();
         passive.setPassiveSkillId(97001);
@@ -453,8 +453,8 @@ class RangeEffectTest {
 
         assertTrue(session.triggeredEffectIds.contains(99001));
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(inRange.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(inRange.getObjectId(), "end");
     }
 
     @Test
@@ -487,8 +487,8 @@ class RangeEffectTest {
         when(targetAtCenter.getPosZ()).thenReturn((double) (5));
         markEnemies(caster, targetAtCenter);
 
-        session.registerUnit(caster);
-        session.registerUnit(targetAtCenter);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(targetAtCenter);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91010);
@@ -509,8 +509,8 @@ class RangeEffectTest {
         assertEquals(List.of(80002L), session.triggeredTargets,
             "Target at AOE center should be hit in SECTOR shape (C++ center-overlap special case)");
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(targetAtCenter.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(targetAtCenter.getObjectId(), "end");
     }
 
     @Test
@@ -539,8 +539,8 @@ class RangeEffectTest {
         when(inRange.getPosZ()).thenReturn((double) (0));
         markEnemies(caster, inRange);
 
-        session.registerUnit(caster);
-        session.registerUnit(inRange);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(inRange);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91011);
@@ -577,8 +577,8 @@ class RangeEffectTest {
         assertEquals(List.of(90002L), session.triggeredTargets,
             "Should trigger first interval immediately after releaseTimeDelay expires");
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(inRange.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(inRange.getObjectId(), "end");
     }
 
     @Test
@@ -607,8 +607,8 @@ class RangeEffectTest {
         when(inRange.getPosZ()).thenReturn((double) (0));
         markEnemies(caster, inRange);
 
-        session.registerUnit(caster);
-        session.registerUnit(inRange);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(inRange);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91012);
@@ -647,8 +647,8 @@ class RangeEffectTest {
         assertTrue(session.rangeModelEnds.size() > 0,
             "Should emit RangeEffectEnd when rangeHasEffect=true and lifeTime expires");
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(inRange.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(inRange.getObjectId(), "end");
     }
 
     @Test
@@ -691,9 +691,9 @@ class RangeEffectTest {
         markEnemies(caster, building);
         markEnemies(caster, monster);
 
-        session.registerUnit(caster);
-        session.registerUnit(building);
-        session.registerUnit(monster);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(building);
+        session.getCapabilityBundle().registerUnit(monster);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91013);
@@ -714,8 +714,8 @@ class RangeEffectTest {
         assertEquals(List.of(110003L), session.triggeredTargets,
             "Range 应跳过建筑目标，只命中仍被允许的怪物/NPC 目标");
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(building.getObjectId(), "end");
-        session.unregisterUnit(monster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(building.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(monster.getObjectId(), "end");
     }
 }

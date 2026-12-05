@@ -31,6 +31,9 @@ class NotifyShellMigrationTest {
     private static final String SESSION_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java";
 
+    private static final String COMMAND_ACCESS_REL =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCommandAccessImpl.java";
+
     private static final Set<String> MIGRATED = Set.of(
         "notifySkillModelEmitDestroy", "notifySkillModelEmitTurn",
         "notifySkillModelRangeEndInSpecialSight", "notifySkillModelSummonEffect",
@@ -58,8 +61,9 @@ class NotifyShellMigrationTest {
         String source = Files.readString(repoRoot().resolve(SESSION_REL), StandardCharsets.UTF_8);
         assertTrue(source.contains("public BattleNotifyService notifyService() {"),
             "SHALL 暴露 notifyService() 供调用方直接调用承载者");
-        assertTrue(source.contains("notifyService.notifyHeroRebornTimes(playerGuid,"),
-            "根对象内部自调用 SHALL 改走承载者");
+        String carrier = Files.readString(repoRoot().resolve(COMMAND_ACCESS_REL), StandardCharsets.UTF_8);
+        assertTrue(carrier.contains("getNotifyService().notifyHeroRebornTimes("),
+            "B4：通知发送实现 SHALL 由战斗命令入口承载者持有");
     }
 
     @Test

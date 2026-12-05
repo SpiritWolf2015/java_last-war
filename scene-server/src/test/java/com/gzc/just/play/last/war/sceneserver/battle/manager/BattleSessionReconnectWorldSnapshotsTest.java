@@ -65,15 +65,15 @@ class BattleSessionReconnectWorldSnapshotsTest {
         GameUnitUtils.getCombatAccess(hero).die(hero);
         session.getCapabilityBundle().beginReliving(hero, System.currentTimeMillis() + 5_000L);
 
-        session.registerUnit(hero);
-        session.bindPlayerHeroObjGuid(playerGuid, heroObjGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroObjGuid);
 
-        session.sendReconnectWorldSnapshots(playerGuid);
+        session.getCapabilityBundle().sendReconnectWorldSnapshots(playerGuid);
         unicastMsgIds.clear();
         broadcastMsgIds.clear();
         heroBroadcasts.clear();
 
-        session.sendReconnectWorldSnapshots(playerGuid);
+        session.getCapabilityBundle().sendReconnectWorldSnapshots(playerGuid);
 
         assertTrue(unicastMsgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSpanTime_VALUE));
         assertTrue(unicastMsgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE));
@@ -111,10 +111,10 @@ class BattleSessionReconnectWorldSnapshotsTest {
 
         Hero hero = new Hero(heroObjGuid, playerGuid, 10002, "hero", "alice", GameObjectCamp.CAMP_1, 1000, 100);
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
-        session.registerUnit(hero);
-        session.bindPlayerHeroObjGuid(playerGuid, heroObjGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroObjGuid);
 
-        session.sendReconnectWorldSnapshots(playerGuid);
+        session.getCapabilityBundle().sendReconnectWorldSnapshots(playerGuid);
 
         assertTrue(unicastMsgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleDelayTime_VALUE));
         assertFalse(unicastMsgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSpanTime_VALUE));

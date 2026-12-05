@@ -47,7 +47,7 @@ class MoveEffectInstantPathLandingTest {
         GameUnitUtils.setNavMap(caster, map);
         GameObjectUtils.setPosition(caster, new Position(0.5, 0, 0.5));
         GameObjectUtils.setDirection(caster, new Vector3(1, 0, 0));
-        session.registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(caster);
 
         Hero target = new Hero(9400102L, 2L, 1, "Target", "target", GameObjectCamp.CAMP_2, 1000, 100,
             TestBundles.from(new TestCapabilitySource(session)));
@@ -74,7 +74,7 @@ class MoveEffectInstantPathLandingTest {
             assertTrue(caster.getPosX() > 1.8, "瞬时 MOVE 应沿原路径贴近边界，而不是横向跳格");
             assertEquals(0.5, caster.getPosZ(), 1e-6);
         } finally {
-            session.unregisterUnit(caster.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "test-cleanup");
         }
     }
 }

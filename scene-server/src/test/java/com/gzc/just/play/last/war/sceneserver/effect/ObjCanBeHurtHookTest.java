@@ -59,8 +59,8 @@ class ObjCanBeHurtHookTest {
             TestBundles.from(new TestCapabilitySource(session)));
         Hero defender = new Hero(310002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100,
             TestBundles.from(new TestCapabilitySource(session)));
-        session.registerUnit(attacker);
-        session.registerUnit(defender);
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(defender);
 
         int before = defender.getCurrentHealth();
 
@@ -71,8 +71,8 @@ class ObjCanBeHurtHookTest {
 
         assertEquals(before, defender.getCurrentHealth());
 
-        session.unregisterUnit(attacker.getObjectId(), "end");
-        session.unregisterUnit(defender.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(attacker.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(defender.getObjectId(), "end");
     }
 
     @Test
@@ -87,8 +87,8 @@ class ObjCanBeHurtHookTest {
             TestBundles.from(new TestCapabilitySource(session)));
         target.setCurrentHealth(500);
 
-        session.registerUnit(healer);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(healer);
+        session.getCapabilityBundle().registerUnit(target);
 
         int before = target.getCurrentHealth();
 
@@ -98,8 +98,8 @@ class ObjCanBeHurtHookTest {
 
         assertEquals(before, target.getCurrentHealth());
 
-        session.unregisterUnit(healer.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(healer.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
     @Test

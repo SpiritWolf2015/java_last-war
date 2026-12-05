@@ -107,7 +107,7 @@ class GuideBattleEventRuleTest {
         GuideBattleEventRule rule = new GuideBattleEventRule();
 
         TestNpc building = new TestNpc(90002L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
-        session.registerUnit(building);
+        session.getCapabilityBundle().registerUnit(building);
 
         GameUnitUtils.setImpactGroupId(building, ImpactGroup.ALL);
 
@@ -132,12 +132,12 @@ class GuideBattleEventRuleTest {
         GuideBattleEventRule rule = new GuideBattleEventRule();
 
         TestNpc building = new TestNpc(90003L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
-        session.registerUnit(building);
+        session.getCapabilityBundle().registerUnit(building);
 
         GameUnitUtils.setImpactGroupId(building, ImpactGroup.ALL);
 
         TestNpc soldier = new TestNpc(90004L, TEST_SOLDIER_TYPE, GameObjectCamp.CAMP_1);
-        session.registerUnit(soldier);
+        session.getCapabilityBundle().registerUnit(soldier);
 
         GameUnitUtils.setImpactGroupId(soldier, ImpactGroup.SOLDIER);
 
@@ -160,8 +160,8 @@ class GuideBattleEventRuleTest {
             TestBundles.from(new TestCapabilitySource(session)));
         Hero defender = new Hero(420002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100,
             TestBundles.from(new TestCapabilitySource(session)));
-        session.registerUnit(attacker);
-        session.registerUnit(defender);
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(defender);
 
         rule.setHeroInvincible(defender.getObjectId(), true);
         GameUnitUtils.getCombatAccess(defender).die(defender);
@@ -175,8 +175,8 @@ class GuideBattleEventRuleTest {
         session.getEffectManager().tick(3000, 0);
         assertTrue(defender.getCurrentHealth() < before, "死亡应清理无敌，复活后应恢复受击");
 
-        session.unregisterUnit(attacker.getObjectId(), "end");
-        session.unregisterUnit(defender.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(attacker.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(defender.getObjectId(), "end");
     }
 
     @Test
@@ -191,8 +191,8 @@ class GuideBattleEventRuleTest {
             TestBundles.from(new TestCapabilitySource(session)));
         Hero defender = new Hero(410002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100,
             TestBundles.from(new TestCapabilitySource(session)));
-        session.registerUnit(attacker);
-        session.registerUnit(defender);
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(defender);
 
         int before = defender.getCurrentHealth();
 
@@ -210,8 +210,8 @@ class GuideBattleEventRuleTest {
         session.getEffectManager().tick(2000, 0);
         assertTrue(defender.getCurrentHealth() < before, "无敌关闭后应恢复受击");
 
-        session.unregisterUnit(attacker.getObjectId(), "end");
-        session.unregisterUnit(defender.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(attacker.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(defender.getObjectId(), "end");
     }
 
     private static final class TestNpc extends NPC {

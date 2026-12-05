@@ -70,7 +70,7 @@ public class BattleRecoveryAppUtils implements InBattleService {
 
         int posX = (int) Math.round(hero.getPosX());
         int posZ = (int) Math.round(hero.getPosZ());
-        session.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
+        session.getCapabilityBundle().updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
         session.getCapabilityBundle().notifyHeroInfoChanged(heroObjGuid);
         return true;
     }
@@ -109,7 +109,7 @@ public class BattleRecoveryAppUtils implements InBattleService {
 
         int posX = (int) Math.round(hero.getPosX());
         int posZ = (int) Math.round(hero.getPosZ());
-        session.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
+        session.getCapabilityBundle().updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
         session.getCapabilityBundle().notifyHeroInfoChanged(heroObjGuid);
         session.notifyService().notifyHeroRebornTimes(userId, hero, 0, true);
         if (freeStateSyncBridge != null) {

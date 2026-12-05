@@ -49,7 +49,7 @@ class TriBlockResetPosPrecisionTest {
         u.setActive(true);
         GameUnitUtils.setNavMap(u, map);
 
-        session.registerUnit(u);
+        session.getCapabilityBundle().registerUnit(u);
         try {
             // 该点落在 RIGHT_BELOW 的阻挡三角内（x+z < 1）
             Position desired = new Position(0.2, 0.0, 0.2);
@@ -63,7 +63,7 @@ class TriBlockResetPosPrecisionTest {
             assertTrue(fixed.getX() >= 0.0 && fixed.getX() <= 1.0);
             assertTrue(fixed.getZ() >= 0.0 && fixed.getZ() <= 1.0);
         } finally {
-            session.unregisterUnit(u.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(u.getObjectId(), "test-cleanup");
         }
     }
 }

@@ -81,11 +81,11 @@ class BattleCombatAppServiceTargetingTest {
         Hero hero = createHero(heroGuid, playerGuid, 1, GameObjectCamp.CAMP_1, 0, 0);
         Hero enemy = createHero(enemyGuid, enemyPlayerGuid, 2, GameObjectCamp.CAMP_2, 40, 0);
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemy);
         // 对齐 C++ CheckAttackTarget：技能/普攻目标解析只认锁定目标，不再做半径内自动索敌
-        session.setLockedTarget(playerGuid, enemyGuid);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
         int skillId = 963101;
         registerSkill(session, skillId, cfg -> {
@@ -119,8 +119,8 @@ class BattleCombatAppServiceTargetingTest {
 
         ImmediateBattleSession session = prepareSession(40002L, "self-skill", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 3, GameObjectCamp.CAMP_1, 18, 0);
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
 
         int skillId = 963102;
         registerSkill(session, skillId, cfg -> {
@@ -155,10 +155,10 @@ class BattleCombatAppServiceTargetingTest {
         ImmediateBattleSession session = prepareSession(40003L, "ally-skill", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 4, GameObjectCamp.CAMP_1, 10, 0);
         Hero ally = createHero(allyGuid, allyPlayerGuid, 5, GameObjectCamp.CAMP_1, 35, 0);
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(ally);
-        session.setLockedTarget(playerGuid, allyGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(ally);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, allyGuid);
 
         int skillId = 963103;
         registerSkill(session, skillId, cfg -> {
@@ -190,8 +190,8 @@ class BattleCombatAppServiceTargetingTest {
 
         ImmediateBattleSession session = prepareSession(40004L, "trans-home", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 6, GameObjectCamp.CAMP_1, 66, 0);
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
 
         int transHomeSkillId = 100001;
         registerSkill(session, transHomeSkillId, cfg -> {
@@ -225,10 +225,10 @@ class BattleCombatAppServiceTargetingTest {
         ImmediateBattleSession session = prepareSession(40005L, "normal-attack-pursue", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 7, GameObjectCamp.CAMP_1, 0, 0);
         Hero enemy = createHero(enemyGuid, 742L, 8, GameObjectCamp.CAMP_2, 220, 0);
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(enemy);
-        session.setLockedTarget(playerGuid, enemyGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemy);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
         battleCombatAppService.attack(playerGuid, 1001);
 
@@ -251,12 +251,12 @@ class BattleCombatAppServiceTargetingTest {
         Hero hero = createHero(heroGuid, playerGuid, 9, GameObjectCamp.CAMP_1, 0, 0);
         Hero enemyOne = createHero(enemyOneGuid, 752L, 10, GameObjectCamp.CAMP_2, 60, 0);
         Hero enemyTwo = createHero(enemyTwoGuid, 753L, 11, GameObjectCamp.CAMP_2, 90, 0);
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(enemyOne);
-        session.registerUnit(enemyTwo);
-        session.setLockedTarget(playerGuid, enemyOneGuid);
-        session.setAutoAttack(playerGuid, enemyOneGuid, 500L);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemyOne);
+        session.getCapabilityBundle().registerUnit(enemyTwo);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, enemyOneGuid);
+        session.getCapabilityBundle().setAutoAttack(playerGuid, enemyOneGuid, 500L);
 
         battleCombatAppService.lockTarget(playerGuid, enemyTwoGuid);
 
@@ -274,8 +274,8 @@ class BattleCombatAppServiceTargetingTest {
 
         ImmediateBattleSession session = prepareSession(40007L, "auto-skill-no-target", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 12, GameObjectCamp.CAMP_1, 0, 0);
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
 
         int skillId = 963104;
         registerSkill(session, skillId, cfg -> {
@@ -309,10 +309,10 @@ class BattleCombatAppServiceTargetingTest {
         ImmediateBattleSession session = prepareSession(40008L, "auto-skill-locked-enemy", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 13, GameObjectCamp.CAMP_1, 0, 0);
         Hero enemy = createHero(enemyGuid, 772L, 14, GameObjectCamp.CAMP_2, 30, 0);
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(enemy);
-        session.setLockedTarget(playerGuid, enemyGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemy);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
         int skillId = 963105;
         registerSkill(session, skillId, cfg -> {
@@ -343,8 +343,8 @@ class BattleCombatAppServiceTargetingTest {
 
         ImmediateBattleSession session = prepareSession(40009L, "need-target-no-target", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 15, GameObjectCamp.CAMP_1, 0, 0);
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
 
         int skillId = 963106;
         registerSkill(session, skillId, cfg -> {

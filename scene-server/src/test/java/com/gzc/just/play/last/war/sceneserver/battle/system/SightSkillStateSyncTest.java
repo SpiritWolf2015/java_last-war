@@ -76,9 +76,9 @@ class SightSkillStateSyncTest {
         // 模拟技能准备态
         GameUnitUtils.setSkillSyncState(caster, SkillState.PREPARING, /*skillId=*/123, /*targetGuid=*/tarGuid);
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(caster);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(caster);
 
         long t0 = 1_000;
         session.getCapabilityBundle().getSightSystem().tick(t0,
@@ -119,7 +119,7 @@ class SightSkillStateSyncTest {
         caster.setPosX(10);
         caster.setPosZ(0);
 
-        session.registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(caster);
 
         GameUnitUtils.setSkillSyncState(caster, SkillState.PREPARING, 123, tarGuid);
         session.getCapabilityBundle().sendStateSnapshotToWatcher(playerGuid, caster);

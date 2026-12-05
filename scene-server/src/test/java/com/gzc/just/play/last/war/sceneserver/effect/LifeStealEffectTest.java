@@ -44,8 +44,8 @@ class LifeStealEffectTest {
         Hero attacker = new Hero(410001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
         Hero defender = new Hero(410002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100);
 
-        session.registerUnit(attacker);
-        session.registerUnit(defender);
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(defender);
 
         // 注意：registerUnit 内部会触发 initialize，可能重置血量/属性；测试需要在注册后再覆写。
 
@@ -69,8 +69,8 @@ class LifeStealEffectTest {
 
             assertEquals(attackerBefore, attacker.getCurrentHealth(), "actualDamage=0 时不应吸血");
         } finally {
-            session.unregisterUnit(attacker.getObjectId(), "end");
-            session.unregisterUnit(defender.getObjectId(), "end");
+            session.getCapabilityBundle().unregisterUnit(attacker.getObjectId(), "end");
+            session.getCapabilityBundle().unregisterUnit(defender.getObjectId(), "end");
         }
     }
 
@@ -82,8 +82,8 @@ class LifeStealEffectTest {
         Hero attacker = new Hero(420001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
         Hero defender = new Hero(420002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100);
 
-        session.registerUnit(attacker);
-        session.registerUnit(defender);
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(defender);
 
         // 15% 吸血（注册后覆写，避免 initialize 重置）
         GameUnitUtils.setLifeSteal(attacker, 150);
@@ -113,8 +113,8 @@ class LifeStealEffectTest {
             assertEquals(attackerBefore + 1, attacker.getCurrentHealth());
             assertEquals(GSToGC.HPMPChangeReason.SkillConsume, attacker.getLastHpChangeReason());
         } finally {
-            session.unregisterUnit(attacker.getObjectId(), "end");
-            session.unregisterUnit(defender.getObjectId(), "end");
+            session.getCapabilityBundle().unregisterUnit(attacker.getObjectId(), "end");
+            session.getCapabilityBundle().unregisterUnit(defender.getObjectId(), "end");
         }
     }
 
@@ -127,8 +127,8 @@ class LifeStealEffectTest {
         Hero defender = new Hero(430002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100);
 
         // base=8 => 9；heal=(int)(9*200/1000)=1
-        session.registerUnit(attacker);
-        session.registerUnit(defender);
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(defender);
 
         // 20% 法术吸血（注册后覆写，避免 initialize 重置）
         GameUnitUtils.setSpellVamp(attacker, 200);
@@ -147,8 +147,8 @@ class LifeStealEffectTest {
             assertEquals(attackerBefore + 1, attacker.getCurrentHealth());
             assertEquals(GSToGC.HPMPChangeReason.SkillConsume, attacker.getLastHpChangeReason());
         } finally {
-            session.unregisterUnit(attacker.getObjectId(), "end");
-            session.unregisterUnit(defender.getObjectId(), "end");
+            session.getCapabilityBundle().unregisterUnit(attacker.getObjectId(), "end");
+            session.getCapabilityBundle().unregisterUnit(defender.getObjectId(), "end");
         }
     }
 }

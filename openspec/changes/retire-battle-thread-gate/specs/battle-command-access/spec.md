@@ -4,7 +4,8 @@
 
 `BattleCommandAccess` SHALL 声明 28 个战斗命令入口，`BattleCommandAccessImpl` SHALL 是唯一实现、
 唯一字段为 `final BattleSession session`，经装配 getter 延迟解引用真实 service。
-`BattleSession` SHALL NOT 再声明这 28 个 facade 方法或 `gateHelper` 字段。
+`BattleSession` SHALL NOT 再声明这 28 个 facade 方法或 `gateHelper` 字段；仅 3 参
+`addEffect` 作为测试子类覆写桥接保留（无门禁、无业务算法），承载者单行委托回它。
 
 #### Scenario: 入口迁移与参数校验保持
 
@@ -29,9 +30,9 @@
 
 ### Requirement: 门禁死代码 SHALL 退场
 
-36 个门禁 `*Command` 类与 `BattleThreadGateHelper` SHALL 被删除；
-`BattleCommand` 基类与 `BattleThreadContext` / `BattleActorRuntime` 的 actor 命令通道
-SHALL 保留。`.codebuddy/rules/BattleSession拆分开发规则.md` 第 5 节与 2 个 agent 检查表
+33 个门禁 `*Command` 类、`BattleThreadGateHelper` 与 4 个门禁辅助类 SHALL 被删除；
+`BattleCommand` 基类、`FinishBattleCommand` / `StopInBattleThreadCommand` 与
+`BattleThreadContext` / `BattleActorRuntime` 的 actor 命令通道 SHALL 保留。`.codebuddy/rules/BattleSession拆分开发规则.md` 第 5 节与 2 个 agent 检查表
 SHALL 同步修订，SHALL NOT 留下「所有 battle 写操作必须由 BattleSession 线程门禁收口」的旧口径。
 
 #### Scenario: 回归与门禁兜底

@@ -52,7 +52,7 @@ class RuntimeObjectContextNarrowingTest {
     @DisplayName("runtimeObjectNarrowed：BattleCapabilityBundle 组合 14 个窄接口且自身零方法")
     void runtimeObjectNarrowed_unitContextCombinesFourteenCapabilities() {
         Class<?>[] parents = BattleCapabilityBundle.class.getInterfaces();
-        assertEquals(16, parents.length, "B3：BattleCapabilityBundle SHALL 组合 15 个能力域窄接口 + InBattleService");
+        assertEquals(17, parents.length, "B4：BattleCapabilityBundle SHALL 组合 16 个能力域窄接口 + InBattleService");
         assertTrue(BattleCapabilityBundle.class.getDeclaredMethods().length >= 213,
             "BattleCapabilityBundle SHALL NOT 声明任何方法，避免成为第二套方法定义来源");
         assertTrue(BattleUnitLookup.class.isAssignableFrom(BattleCapabilityBundle.class));
@@ -74,8 +74,8 @@ class RuntimeObjectContextNarrowingTest {
     @Test
     @DisplayName("runtimeObjectNarrowed：BattleCapabilityBundle 重组为 2 个父接口")
     void runtimeObjectNarrowed_contextViewReorganizedIntoTwoParents() {
-        assertEquals(15, TestCapabilitySource.class.getInterfaces().length,
-            "B3：测试能力源 SHALL 实现 15 个能力域窄接口");
+        assertEquals(16, TestCapabilitySource.class.getInterfaces().length,
+            "B4：测试能力源 SHALL 实现 16 个能力域窄接口");
         assertTrue(BattleGuideAccess.class.isAssignableFrom(TestCapabilitySource.class),
             "v3：引导能力 SHALL 由 TestCapabilitySource 实现");
         assertEquals(0, BattleSession.class.getInterfaces().length,
@@ -85,8 +85,8 @@ class RuntimeObjectContextNarrowingTest {
     @Test
     @DisplayName("runtimeObjectNarrowed：BattleCapabilityBundle IS-A 全部窄接口，向上转型合法")
     void runtimeObjectNarrowed_unitContextCoversEveryCapability() {
-        assertEquals(15, TestCapabilitySource.class.getInterfaces().length,
-            "B3：测试能力源 SHALL 实现 15 个能力域窄接口");
+        assertEquals(16, TestCapabilitySource.class.getInterfaces().length,
+            "B4：测试能力源 SHALL 实现 16 个能力域窄接口");
         assertTrue(BattleMovementAccess.class.isAssignableFrom(BattleCapabilityBundle.class),
             "3 个 getXxxAccess fallback SHALL 仍能取到对应能力");
     }

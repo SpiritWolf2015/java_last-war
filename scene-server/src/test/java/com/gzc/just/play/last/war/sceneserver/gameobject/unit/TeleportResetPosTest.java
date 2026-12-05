@@ -52,7 +52,7 @@ class TeleportResetPosTest {
         u.setPosX(0.5);
         u.setPosZ(0.5);
 
-        session.registerUnit(u);
+        session.getCapabilityBundle().registerUnit(u);
         try {
             // 目标点落在阻挡格中心
             Position desired = new Position(2.5, 0.0, 2.5);
@@ -74,7 +74,7 @@ class TeleportResetPosTest {
             assertTrue(
                 Math.abs(actual.getX() - desired.getX()) > 1e-6 || Math.abs(actual.getZ() - desired.getZ()) > 1e-6);
         } finally {
-            session.unregisterUnit(u.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(u.getObjectId(), "test-cleanup");
         }
     }
 }

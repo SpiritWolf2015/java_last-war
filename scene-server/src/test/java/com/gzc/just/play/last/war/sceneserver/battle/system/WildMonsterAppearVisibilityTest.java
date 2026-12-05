@@ -84,9 +84,9 @@ class WildMonsterAppearVisibilityTest {
         monster.setPosX(10);
         monster.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(monster);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(monster);
 
         session.getCapabilityBundle().getSightSystem().tick(1000L,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
@@ -109,7 +109,7 @@ class WildMonsterAppearVisibilityTest {
         }
         assertTrue(found, "GOAppear 中应包含该野怪");
 
-        session.unregisterUnit(heroGuid, "end");
-        session.unregisterUnit(monsterGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(monsterGuid, "end");
     }
 }

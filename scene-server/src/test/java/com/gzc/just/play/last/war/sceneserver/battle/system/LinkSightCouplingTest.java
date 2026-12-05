@@ -64,8 +64,8 @@ class LinkSightCouplingTest {
             return true;
         });
 
-        session.bindPlayerHeroObjGuid(p1, h1);
-        session.bindPlayerHeroObjGuid(p2, h2);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, h2);
 
         TestGameUnit hero1 =
             new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
@@ -84,8 +84,8 @@ class LinkSightCouplingTest {
         hero2.setPosX(5000);
         hero2.setPosZ(0);
 
-        session.registerUnit(hero1);
-        session.registerUnit(hero2);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(hero2);
 
         // 先跑一次 sight tick，建立“p1 看不到 h2”的基线。
         session.getCapabilityBundle().getSightSystem().tick(1000,
@@ -124,8 +124,8 @@ class LinkSightCouplingTest {
 
         assertTrue(stopReceivers.contains(p1), "目标离开视野后应给 watcher 下发 StopLink");
 
-        session.unregisterUnit(h1, "end");
-        session.unregisterUnit(h2, "end");
+        session.getCapabilityBundle().unregisterUnit(h1, "end");
+        session.getCapabilityBundle().unregisterUnit(h2, "end");
     }
 
     @Test
@@ -149,7 +149,7 @@ class LinkSightCouplingTest {
             return true;
         });
 
-        session.bindPlayerHeroObjGuid(p1, h1);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
 
         TestGameUnit hero1 =
             new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
@@ -167,8 +167,8 @@ class LinkSightCouplingTest {
         hero2.setPosX(10);
         hero2.setPosZ(0);
 
-        session.registerUnit(hero1);
-        session.registerUnit(hero2);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(hero2);
         session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
@@ -188,7 +188,7 @@ class LinkSightCouplingTest {
         assertTrue(startReceivers.contains(p1), "目标已在视野中时，应立即给 watcher 下发 StartLink");
 
         stopReceivers.clear();
-        session.unregisterUnit(h2, "link-target-removed");
+        session.getCapabilityBundle().unregisterUnit(h2, "link-target-removed");
         assertTrue(stopReceivers.contains(p1), "目标被 unregisterUnit 后，应给 watcher 下发 StopLink");
 
         stopReceivers.clear();
@@ -197,6 +197,6 @@ class LinkSightCouplingTest {
             session.getUnitRegistry().getUnitsMap());
         assertFalse(stopReceivers.contains(p1), "链路已清理后，不应在后续 sight tick 重复 StopLink");
 
-        session.unregisterUnit(h1, "end");
+        session.getCapabilityBundle().unregisterUnit(h1, "end");
     }
 }

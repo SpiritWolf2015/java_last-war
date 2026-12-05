@@ -47,7 +47,7 @@ class BattleSessionGuideSpecializationTest {
         battleInfo.setBattleId(9602L);
         battleInfo.setBattleType(SceneBattleType.GUIDE1);
         session.setBattleInfo(battleInfo);
-        session.bindPlayerHeroObjGuid(1L, 1001L);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(1L, 1001L);
 
         session.handleGuideStepComp(1L, guideStep(GCToSS.AskSSGuideStepComp.edotype.ebornhero, 1001));
 

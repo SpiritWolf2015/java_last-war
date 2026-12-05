@@ -41,6 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
@@ -123,6 +124,7 @@ public class BattleAssembler {
     public BattlePlayerIntentLookupImpl playerIntentLookup;
     public BattleNotifyGatewayHandle notifyHandle;
     public BattleMessageGatewayHandle messageHandle;
+    public BattleCommandAccessImpl commandAccess;
     public BattleCapabilityBundle bundle;
     public BattleThreadContext threadContext;
     public BattleLifecycleState lifecycleState;
@@ -189,6 +191,7 @@ public class BattleAssembler {
         effectChainAccess = new BattleEffectChainAccessImpl(session);
         unitSpaceLookup = new BattleUnitSpaceLookupImpl(session);
         guideAccess = new BattleGuideAccessImpl(session, session instanceof GuideBattleSession);
+        commandAccess = new BattleCommandAccessImpl(session);
         lifecycleAccess = new BattleLifecycleAccessImpl(session);
         playerIntentLookup = new BattlePlayerIntentLookupImpl(session);
         notifyHandle = new BattleNotifyGatewayHandle(session);
@@ -222,7 +225,7 @@ public class BattleAssembler {
         bundle = new BattleCapabilityBundle(unitCapabilityGateway, unitCapabilityGateway,
             unitCapabilityGateway, lookupGateway, unitSpaceLookup, messageHandle, playerIntentLookup,
             lookupGateway, configLookup, lookupGateway, effectChainAccess, lifecycleAccess,
-            notifyHandle, notifyHandle, guideAccess);
+            notifyHandle, notifyHandle, guideAccess, commandAccess);
         unitFactory = new BattleUnitFactory(bundle);
         this.unitRegistry = unitRegistry;
         threadContext = new BattleThreadContext(seed.getBattleId(), seed.getBattleName());

@@ -43,12 +43,12 @@ class SightGameUnitAdapterTest {
         hero.setVisible(true);
         hero.setActive(true);
 
-        session.registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(hero);
 
         assertNotNull(session.getCapabilityBundle().getSightSystem().getSightObjectRegistry().getObject(heroGuid));
         assertNotNull(session.getCapabilityBundle().getSightSystem().getSightLightRegistry().getLight(heroGuid));
 
-        session.unregisterUnit(heroGuid, "registry-cleanup");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "registry-cleanup");
 
         assertNull(session.getCapabilityBundle().getSightSystem().getSightObjectRegistry().getObject(heroGuid));
         assertNull(session.getCapabilityBundle().getSightSystem().getSightLightRegistry().getLight(heroGuid));
@@ -76,7 +76,7 @@ class SightGameUnitAdapterTest {
             return true;
         });
 
-        session.bindPlayerHeroObjGuid(playerGuid, watcherGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, watcherGuid);
 
         TestGameUnit watcher =
             new TestGameUnit(watcherGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
@@ -94,8 +94,8 @@ class SightGameUnitAdapterTest {
         enemy.setPosX(10);
         enemy.setPosZ(0);
 
-        session.registerUnit(watcher);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().registerUnit(watcher);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
@@ -122,7 +122,7 @@ class SightGameUnitAdapterTest {
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(hero);
 
         // 注册一个 Range 对象（caster = heroGuid）
         // registerOrUpdateRangeModel 返回 void，注册后通过 registry 验证
@@ -144,7 +144,7 @@ class SightGameUnitAdapterTest {
             "Trap 对象应在 registry 中");
 
         // 注销单位（模拟死亡清理）
-        session.unregisterUnit(heroGuid, "unit-death-cleanup");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "unit-death-cleanup");
 
         // 验证所有该单位拥有的 sight 对象已被清理
         assertNull(session.getCapabilityBundle().getSightSystem().getSightObjectRegistry().getObject(trapGuid),

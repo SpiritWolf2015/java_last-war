@@ -38,8 +38,8 @@ class SightObserverFullMapTest {
         long obPlayer = 901L;
 
         // OB 没有可控英雄：heroObjGuid=0
-        session.bindPlayerHeroObjGuid(obPlayer, 0L);
-        session.setPlayerObserver(obPlayer, true);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(obPlayer, 0L);
+        session.getCapabilityBundle().setPlayerObserver(obPlayer, true);
 
         long farNpcGuid = 2001L;
 
@@ -65,7 +65,7 @@ class SightObserverFullMapTest {
         farNpc.setPosX(10000);
         farNpc.setPosZ(0);
 
-        session.registerUnit(farNpc);
+        session.getCapabilityBundle().registerUnit(farNpc);
 
         long t0 = 1000;
         session.getCapabilityBundle().getSightSystem().tick(t0,
@@ -84,6 +84,6 @@ class SightObserverFullMapTest {
 
         assertTrue(appearedToOb.contains(farNpcGuid), "OB watcher 应能看到远距离对象（全图视野）");
 
-        session.unregisterUnit(farNpcGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(farNpcGuid, "end");
     }
 }

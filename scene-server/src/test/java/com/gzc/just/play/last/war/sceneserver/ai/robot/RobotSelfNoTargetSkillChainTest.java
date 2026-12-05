@@ -72,9 +72,9 @@ class RobotSelfNoTargetSkillChainTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.setPlayerIsAi(playerGuid, true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().registerUnit(hero);
 
         // 放到物品槽：确保 UseSkill 能走 AskUseGoods 分支
         int goodsPos = 2;
@@ -100,6 +100,6 @@ class RobotSelfNoTargetSkillChainTest {
         GCToSS.UseGoods ug = GCToSS.UseGoods.parseFrom(payload);
         assertEquals(goodsPos, ug.getGoodspos(), "goodspos 应等于物品槽位");
 
-        session.unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
     }
 }

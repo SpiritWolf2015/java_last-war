@@ -36,7 +36,7 @@ class EffectChainExpansionTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
 
-        session.registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(caster);
 
         // 注册两段效果配置：90001(begin -> 90002)
         SkillConfigManager mgr = session.getCapabilityBundle().getSkillConfig();
@@ -61,6 +61,6 @@ class EffectChainExpansionTest {
         assertEquals(2, session.getEffectManager().getActiveEffectCount());
 
         // 清理 unit->session 绑定，避免污染其他测试
-        session.unregisterUnit(caster.getObjectId(), "test-end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "test-end");
     }
 }

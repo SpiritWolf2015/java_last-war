@@ -26,6 +26,9 @@ class ResidualBusinessMigrationTest {
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleHeroAssistService.java";
     private static final String SIGHT_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleSightRegistrationService.java";
+    private static final String COMMAND_ACCESS_REL =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCommandAccessImpl.java";
+
     private static final String ASSEMBLER_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleAssembler.java";
 
@@ -56,7 +59,8 @@ class ResidualBusinessMigrationTest {
         String session = read(SESSION_REL);
         String carrier = read(SIGHT_REL);
         assertTrue(session.contains("sightRegistrationService.addAllPlayersToSight();"));
-        assertTrue(session.contains("sightRegistrationService.addUserToSightForReconnect(playerGuid);"));
+        String commandAccess = read(COMMAND_ACCESS_REL);
+        assertTrue(commandAccess.contains("getSightRegistrationService().addUserToSightForReconnect(playerGuid);"));
         assertTrue(session.contains("public BattleSightRegistrationService sightRegistrationService() {"));
         assertFalse(session.contains("sightSystem.addUserToSight("),
             "根对象 SHALL NOT 直接调用 sightSystem.addUserToSight");

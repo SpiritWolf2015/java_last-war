@@ -621,7 +621,7 @@ class GoodsAbsorbTest {
         assertEquals(33001, HeroUtils.getAbsorbMonsterTypeId(hero, 1));
         assertEquals(93001, HeroUtils.getAbsorbSkillId(hero, 1));
         assertEquals(2, hero.getPersonalCp());
-        verify(battleSession).unregisterUnit(2001L, "ask-absorb-monster");
+        verify(battleSession.getCapabilityBundle()).unregisterUnit(2001L, "ask-absorb-monster");
         verify(battleSession).notifyCurCp(1001L, 2, 0);
         verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
     }

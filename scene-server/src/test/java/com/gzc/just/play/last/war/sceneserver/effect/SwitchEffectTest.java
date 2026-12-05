@@ -81,7 +81,7 @@ class SwitchEffectTest {
         session.getCapabilityBundle().getPassiveSkillConfig().register(ps);
 
         GameUnit caster = mockUnit(110001L, session);
-        session.registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(caster);
 
         // 2) 第一次 SWITCH：开启
         EffectConfig sw = new EffectConfig();
@@ -114,6 +114,6 @@ class SwitchEffectTest {
         assertEquals(List.of(), new ArrayList<>(session.triggeredEffectIds));
         assertEquals(List.of(), new ArrayList<>(session.triggeredTargets));
 
-        session.unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
     }
 }

@@ -77,7 +77,7 @@ class BattlePassiveTickSystemTickTest {
         owner.setActive(true);
         owner.setPosX(0);
         owner.setPosZ(0);
-        session.registerUnit(owner);
+        session.getCapabilityBundle().registerUnit(owner);
 
         TestGameUnit attacker =
             new TestGameUnit(2001L, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);

@@ -154,12 +154,12 @@ class SightRangeLightLifecycleTest {
         enemy.setPosX(10_000);
         enemy.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(p1, hero1Guid);
-        session.bindPlayerHeroObjGuid(p2, hero2Guid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, hero1Guid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, hero2Guid);
 
-        session.registerUnit(hero1);
-        session.registerUnit(hero2);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(hero2);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         long t0 = 1000;
         session.getCapabilityBundle().getSightSystem().tick(t0,
@@ -280,15 +280,15 @@ class SightRangeLightLifecycleTest {
         heroSpecial.setPosX(0);
         heroSpecial.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(pRed, hRed);
-        session.bindPlayerHeroObjGuid(pBlue, hBlue);
-        session.bindPlayerHeroObjGuid(pDefault, hDefault);
-        session.bindPlayerHeroObjGuid(pSpecial, hSpecial);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(pRed, hRed);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(pBlue, hBlue);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(pDefault, hDefault);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(pSpecial, hSpecial);
 
-        session.registerUnit(heroRed);
-        session.registerUnit(heroBlue);
-        session.registerUnit(heroDefault);
-        session.registerUnit(heroSpecial);
+        session.getCapabilityBundle().registerUnit(heroRed);
+        session.getCapabilityBundle().registerUnit(heroBlue);
+        session.getCapabilityBundle().registerUnit(heroDefault);
+        session.getCapabilityBundle().registerUnit(heroSpecial);
         session.getCapabilityBundle().getSightSystem().bindWatcherToSpecialSight(pSpecial, specialGroup);
 
         session.getCapabilityBundle().notifySkillModelRange(hRed, effectId, 778, new Vector3(1, 0, 0),

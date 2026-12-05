@@ -109,9 +109,9 @@ class SightNewWatcherSnapshotTest {
         npc.setPosX(10);
         npc.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(p1, h1);
-        session.registerUnit(hero1);
-        session.registerUnit(npc);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(npc);
 
         // 第一次 tick：一定是 fullUpdate=true
         long t0 = 1000;
@@ -120,8 +120,8 @@ class SightNewWatcherSnapshotTest {
             session.getUnitRegistry().getUnitsMap());
 
         // 加入新 watcher（p2），并在 <500ms 内再 tick：fullUpdate=false
-        session.bindPlayerHeroObjGuid(p2, h2);
-        session.registerUnit(hero2);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, h2);
+        session.getCapabilityBundle().registerUnit(hero2);
 
         appears.remove(p2);
 
@@ -142,9 +142,9 @@ class SightNewWatcherSnapshotTest {
 
         assertTrue(appearedToP2.contains(npcGuid), "新 watcher 在非 fullUpdate tick 也应立即看到非敏感 NPC");
 
-        session.unregisterUnit(h1, "end");
-        session.unregisterUnit(h2, "end");
-        session.unregisterUnit(npcGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(h1, "end");
+        session.getCapabilityBundle().unregisterUnit(h2, "end");
+        session.getCapabilityBundle().unregisterUnit(npcGuid, "end");
     }
 
     @Test
@@ -197,16 +197,16 @@ class SightNewWatcherSnapshotTest {
         hero2.setPosX(0);
         hero2.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(p1, h1);
-        session.registerUnit(hero1);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
+        session.getCapabilityBundle().registerUnit(hero1);
 
         long t0 = 1000;
         session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        session.bindPlayerHeroObjGuid(p2, h2);
-        session.registerUnit(hero2);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, h2);
+        session.getCapabilityBundle().registerUnit(hero2);
         appears.remove(p2);
         heroInfos.remove(p2);
 
@@ -244,8 +244,8 @@ class SightNewWatcherSnapshotTest {
         assertEquals(501, heroInfoSnapshot.getAbsorb1());
         assertEquals(502, heroInfoSnapshot.getAbsorb2());
 
-        session.unregisterUnit(h1, "end");
-        session.unregisterUnit(h2, "end");
+        session.getCapabilityBundle().unregisterUnit(h1, "end");
+        session.getCapabilityBundle().unregisterUnit(h2, "end");
     }
 
     @Test
@@ -304,17 +304,17 @@ class SightNewWatcherSnapshotTest {
         summon.setDirectionZ(0);
         GameUnitUtils.setSummonTotalLife(summon, 5000, 1000);
 
-        session.bindPlayerHeroObjGuid(p1, h1);
-        session.registerUnit(hero1);
-        session.registerUnit(summon);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(summon);
 
         long t0 = 1000;
         session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        session.bindPlayerHeroObjGuid(p2, h2);
-        session.registerUnit(hero2);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, h2);
+        session.getCapabilityBundle().registerUnit(hero2);
         appears.remove(p2);
         lifeSnapshots.remove(p2);
 
@@ -351,9 +351,9 @@ class SightNewWatcherSnapshotTest {
         assertEquals(12, lifeSnapshot.getPos().getX());
         assertEquals(0, lifeSnapshot.getPos().getZ());
 
-        session.unregisterUnit(h1, "end");
-        session.unregisterUnit(h2, "end");
-        session.unregisterUnit(summonGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(h1, "end");
+        session.getCapabilityBundle().unregisterUnit(h2, "end");
+        session.getCapabilityBundle().unregisterUnit(summonGuid, "end");
     }
 
     @Test
@@ -414,19 +414,19 @@ class SightNewWatcherSnapshotTest {
         altar.setPosX(15);
         altar.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(p1, h1);
-        session.registerUnit(hero1);
-        session.registerUnit(altar);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(altar);
 
         long t0 = 1000;
         session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        session.updateAltarHeldNpcIcon(altarGuid, 22001, h1, true);
+        session.getCapabilityBundle().updateAltarHeldNpcIcon(altarGuid, 22001, h1, true);
 
-        session.bindPlayerHeroObjGuid(p2, h2);
-        session.registerUnit(hero2);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, h2);
+        session.getCapabilityBundle().registerUnit(hero2);
         appears.remove(p2);
         altarIcons.remove(p2);
 
@@ -461,8 +461,8 @@ class SightNewWatcherSnapshotTest {
         assertEquals(22001, altarIconSnapshot.getObjtype());
         assertEquals(BattleSession.ALTAR_ICON_OP_ADD, altarIconSnapshot.getOptype());
 
-        session.unregisterUnit(h1, "end");
-        session.unregisterUnit(h2, "end");
-        session.unregisterUnit(altarGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(h1, "end");
+        session.getCapabilityBundle().unregisterUnit(h2, "end");
+        session.getCapabilityBundle().unregisterUnit(altarGuid, "end");
     }
 }

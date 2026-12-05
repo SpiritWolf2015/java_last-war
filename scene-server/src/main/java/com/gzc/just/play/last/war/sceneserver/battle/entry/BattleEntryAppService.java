@@ -108,7 +108,7 @@ public class BattleEntryAppService implements InBattleService {
             result.setReconnectInfo(battleReconnectAssembler.buildReconnectInfo(battle, userInfo));
             BattleSession session = enhancedBattleSessionManager.getBattleSession(battleId);
             if (session != null) {
-                session.sendReconnectHeroPrivateSnapshots(userId);
+                session.getCapabilityBundle().sendReconnectHeroPrivateSnapshots(userId);
             }
         }
 

@@ -96,12 +96,12 @@ class SightStealthVisibilityTest {
         stealthUnit.setPosX(10);
         stealthUnit.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(pRed, hRed);
-        session.bindPlayerHeroObjGuid(pBlue, hBlue);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(pRed, hRed);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(pBlue, hBlue);
 
-        session.registerUnit(heroRed);
-        session.registerUnit(heroBlue);
-        session.registerUnit(stealthUnit);
+        session.getCapabilityBundle().registerUnit(heroRed);
+        session.getCapabilityBundle().registerUnit(heroBlue);
+        session.getCapabilityBundle().registerUnit(stealthUnit);
 
         long t0 = 1000;
         EffectConfig stealthCfg = newStealthBuffCfg(9001, 10_000);
@@ -119,7 +119,7 @@ class SightStealthVisibilityTest {
 
         // 额外验证：把红方设为 OB，应能看到
         appears.clear();
-        session.setPlayerObserver(pRed, true);
+        session.getCapabilityBundle().setPlayerObserver(pRed, true);
 
         long t1 = 1600;
         session.getCapabilityBundle().getSightSystem().tick(t1,
@@ -129,9 +129,9 @@ class SightStealthVisibilityTest {
         HashSet<Long> appearedToRedOb = flattenAppearedObjGuids(appears.get(pRed));
         assertTrue(appearedToRedOb.contains(stealthGuid), "OB watcher 应能看到 STEALTH 单位");
 
-        session.unregisterUnit(hRed, "end");
-        session.unregisterUnit(hBlue, "end");
-        session.unregisterUnit(stealthGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(hRed, "end");
+        session.getCapabilityBundle().unregisterUnit(hBlue, "end");
+        session.getCapabilityBundle().unregisterUnit(stealthGuid, "end");
     }
 
     @Test
@@ -194,12 +194,12 @@ class SightStealthVisibilityTest {
         hiddenUnit.setPosZ(0);
         GameUnitUtils.setSightInvisibleCounter(hiddenUnit, 1);
 
-        session.bindPlayerHeroObjGuid(pRed, hRed);
-        session.bindPlayerHeroObjGuid(pBlue, hBlue);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(pRed, hRed);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(pBlue, hBlue);
 
-        session.registerUnit(heroRed);
-        session.registerUnit(heroBlue);
-        session.registerUnit(hiddenUnit);
+        session.getCapabilityBundle().registerUnit(heroRed);
+        session.getCapabilityBundle().registerUnit(heroBlue);
+        session.getCapabilityBundle().registerUnit(hiddenUnit);
 
         long t0 = 1000;
         session.getCapabilityBundle().getSightSystem().tick(t0,
@@ -235,9 +235,9 @@ class SightStealthVisibilityTest {
         HashSet<Long> disappearedFromRed = flattenDisappearedObjGuids(disappears.get(pRed));
         assertTrue(disappearedFromRed.contains(hiddenGuid), "关闭反隐后，敌方 watcher 应再次收到隐身单位消失");
 
-        session.unregisterUnit(hRed, "end");
-        session.unregisterUnit(hBlue, "end");
-        session.unregisterUnit(hiddenGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(hRed, "end");
+        session.getCapabilityBundle().unregisterUnit(hBlue, "end");
+        session.getCapabilityBundle().unregisterUnit(hiddenGuid, "end");
     }
 
     private static HashSet<Long> flattenAppearedObjGuids(List<GSToGC.GOAppear> msgs) {

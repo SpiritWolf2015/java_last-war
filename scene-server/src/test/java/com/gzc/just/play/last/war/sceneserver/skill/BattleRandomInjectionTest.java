@@ -27,7 +27,7 @@ class BattleRandomInjectionTest {
 
         Hero caster = new Hero(770001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100,
             TestBundles.from(new TestCapabilitySource(session)));
-        session.registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(caster);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(90001);
@@ -47,6 +47,6 @@ class BattleRandomInjectionTest {
         boolean expectedCreated = !(cfg.getTriggerChance() < 1.0f && r.nextFloat() > cfg.getTriggerChance());
         assertEquals(expectedCreated, effect != null);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
     }
 }

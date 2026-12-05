@@ -94,9 +94,9 @@ class RobotSkillSelectionTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(10, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         // 为英雄注入一个“可对敌释放且距离足够”的技能，保证 PrepareSkill 的候选表来自 SkillManager（对齐 C++）。
         var cfgMgr = session.getCapabilityBundle().getSkillConfig();
@@ -118,7 +118,7 @@ class RobotSkillSelectionTest {
         assertTrue(sm != null, "SkillManager 应存在");
         sm.ensureSkill(injectedSkillId);
 
-        session.setLockedTarget(playerGuid, enemyGuid);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
         BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
         tree.tick(System.currentTimeMillis());
@@ -127,8 +127,8 @@ class RobotSkillSelectionTest {
         assertTrue(sent, "应发送 AskUseSkill 输入消息");
         assertTrue(session.useSkillIds.stream().anyMatch(id -> id == injectedSkillId), "UseSkill.skillid 应等于注入的技能 ID");
 
-        session.unregisterUnit(heroGuid, "end");
-        session.unregisterUnit(enemyGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(enemyGuid, "end");
     }
 
     @Test
@@ -145,8 +145,8 @@ class RobotSkillSelectionTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
         hero.setCurrentHealth(200);
 
         BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
@@ -158,7 +158,7 @@ class RobotSkillSelectionTest {
         assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE),
             "命中 TransHome 时不应改走路径撤退");
 
-        session.unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
     }
 
     @Test
@@ -182,14 +182,14 @@ class RobotSkillSelectionTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(25, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemy);
         hero.setCurrentHealth(200);
         ensureEnemySkill(session, heroGuid, skillId, 40f);
         // 按路径移动是机器人 AI 状态：需先标记玩家为 AI，英雄才会升级为机器人 AI 组件
-        session.setPlayerIsAi(playerGuid, true);
-        session.setLockedTarget(playerGuid, enemyGuid);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
         BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
         assertEquals(Result.RUNNING, tree.tick(System.currentTimeMillis()));
@@ -199,8 +199,8 @@ class RobotSkillSelectionTest {
         assertTrue(session.heroAiQueryService().isMovingByPath(playerGuid), "应建立持续 MoveByPath 运行态");
         assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "撤退优先级应高于继续施法");
 
-        session.unregisterUnit(heroGuid, "end");
-        session.unregisterUnit(enemyGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(enemyGuid, "end");
     }
 
     @Test
@@ -223,11 +223,11 @@ class RobotSkillSelectionTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(30, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemy);
         ensureEnemySkill(session, heroGuid, skillId, 15f);
-        session.setLockedTarget(playerGuid, enemyGuid);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 
         BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
@@ -241,8 +241,8 @@ class RobotSkillSelectionTest {
         assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE),
             "超距追击阶段不应提前提交 AskUseSkill");
 
-        session.unregisterUnit(heroGuid, "end");
-        session.unregisterUnit(enemyGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(enemyGuid, "end");
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
     }
 
@@ -265,11 +265,11 @@ class RobotSkillSelectionTest {
             TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(30, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(enemy);
-        session.setLockedTarget(playerGuid, enemyGuid);
-        session.setAutoAttack(playerGuid, enemyGuid, System.currentTimeMillis());
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemy);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
+        session.getCapabilityBundle().setAutoAttack(playerGuid, enemyGuid, System.currentTimeMillis());
 
         BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
         assertEquals(Result.RUNNING, tree.tick(System.currentTimeMillis()));
@@ -277,8 +277,8 @@ class RobotSkillSelectionTest {
         assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE),
             "续打分支命中后不应再落到 MoveToLockedTarget");
 
-        session.unregisterUnit(heroGuid, "end");
-        session.unregisterUnit(enemyGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
+        session.getCapabilityBundle().unregisterUnit(enemyGuid, "end");
     }
 
     private static void ensureEnemySkill(BattleSession session, long heroGuid, int skillId, float castRange) {

@@ -83,12 +83,12 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
         Hero visibleHero =
             new Hero(visibleHeroGuid, visiblePlayerGuid, 13002, "HeroVisible", "P11", GameObjectCamp.CAMP_1, 1000, 100);
 
-        session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
-        session.bindPlayerHeroObjGuid(visiblePlayerGuid, visibleHeroGuid);
-        session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
-        session.setPlayerObserver(observerPlayerGuid, true);
-        session.registerUnit(ownerHero);
-        session.registerUnit(visibleHero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(visiblePlayerGuid, visibleHeroGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
+        session.getCapabilityBundle().setPlayerObserver(observerPlayerGuid, true);
+        session.getCapabilityBundle().registerUnit(ownerHero);
+        session.getCapabilityBundle().registerUnit(visibleHero);
 
         BattleNotifyService notifyService = new BattleNotifyService(TestBundles.from(new TestCapabilitySource(session)),
             session.getCapabilityBundle().getSightSystem(),

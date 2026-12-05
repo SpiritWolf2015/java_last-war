@@ -99,8 +99,8 @@ class DamageEffectPassiveTriggerTest {
             TestBundles.from(new TestCapabilitySource(session)));
         Hero defender = new Hero(210002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100,
             TestBundles.from(new TestCapabilitySource(session)));
-        session.registerUnit(attacker);
-        session.registerUnit(defender);
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(defender);
 
         session.getPassiveSkillManager().addPassiveSkill(attacker, 3001, 1000);
         session.getPassiveSkillManager().addPassiveSkill(attacker, 3002, 1000);
@@ -137,8 +137,8 @@ class DamageEffectPassiveTriggerTest {
         Set<Integer> got2 = Set.copyOf(new ArrayList<>(session.triggeredEffectIds));
         assertTrue(got2.containsAll(Set.of(91001, 91002, 91003, 91004)));
 
-        session.unregisterUnit(attacker.getObjectId(), "end");
-        session.unregisterUnit(defender.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(attacker.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(defender.getObjectId(), "end");
     }
 
     @Test
@@ -152,8 +152,8 @@ class DamageEffectPassiveTriggerTest {
             TestBundles.from(new TestCapabilitySource(session)));
         Hero defender = new Hero(220002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100,
             TestBundles.from(new TestCapabilitySource(session)));
-        session.registerUnit(attacker);
-        session.registerUnit(defender);
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(defender);
         session.getPassiveSkillManager().addPassiveSkill(defender, 3101, 1000);
 
         Skill normalAttack = mock(Skill.class);
@@ -169,8 +169,8 @@ class DamageEffectPassiveTriggerTest {
         int cnt = Collections.frequency(session.triggeredEffectIds, 91101);
         org.junit.jupiter.api.Assertions.assertEquals(1, cnt);
 
-        session.unregisterUnit(attacker.getObjectId(), "end");
-        session.unregisterUnit(defender.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(attacker.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(defender.getObjectId(), "end");
     }
 
     @Test
@@ -184,8 +184,8 @@ class DamageEffectPassiveTriggerTest {
             TestBundles.from(new TestCapabilitySource(session)));
         Hero defender = new Hero(230002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100,
             TestBundles.from(new TestCapabilitySource(session)));
-        session.registerUnit(attacker);
-        session.registerUnit(defender);
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(defender);
         session.getPassiveSkillManager().addPassiveSkill(attacker, 3201, 1000);
 
         Skill skill = mock(Skill.class);
@@ -201,7 +201,7 @@ class DamageEffectPassiveTriggerTest {
         int cnt = Collections.frequency(session.triggeredEffectIds, 91201);
         org.junit.jupiter.api.Assertions.assertEquals(1, cnt);
 
-        session.unregisterUnit(attacker.getObjectId(), "end");
-        session.unregisterUnit(defender.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(attacker.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(defender.getObjectId(), "end");
     }
 }

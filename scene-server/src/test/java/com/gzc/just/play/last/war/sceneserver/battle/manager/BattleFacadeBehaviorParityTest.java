@@ -123,8 +123,8 @@ class BattleFacadeBehaviorParityTest {
     void facadeBehaviorParity_contractInterfaceSetUnchanged() {
         assertEquals(0, BattleSession.class.getInterfaces().length,
             "v3 声明层断链：BattleSession SHALL NOT implements 任何能力接口");
-        assertEquals(15, TestCapabilitySource.class.getInterfaces().length,
-            "B3：测试能力源 SHALL 实现 15 个能力域窄接口");
+        assertEquals(16, TestCapabilitySource.class.getInterfaces().length,
+            "B4：测试能力源 SHALL 实现 16 个能力域窄接口");
         assertTrue(BattleGuideAccess.class.isAssignableFrom(TestCapabilitySource.class),
             "TestCapabilitySource SHALL 实现引导能力接口");
         for (Class<?> iface : TestCapabilitySource.class.getInterfaces()) {
@@ -189,11 +189,11 @@ class BattleFacadeBehaviorParityTest {
                     "线程门禁方法 SHALL NOT 同时委托到承载者: " + line.trim());
             }
         }
-        assertEquals(28, count(source, "gateHelper.guardVoid("),
-            "11 处线程门禁（28 个 guardVoid 调用）SHALL 由 facade 收口");
-        assertEquals(33, count(source, "gateHelper."), "线程门禁 helper 调用总数 SHALL 逐字保持");
-        assertTrue(source.contains("new SetPlayerIsAiCommand("), "门禁命令构造 SHALL 保留在根对象");
-        assertTrue(source.contains("new AddEffectCommand("), "门禁命令构造 SHALL 保留在根对象");
+        assertEquals(0, count(source, "gateHelper.guardVoid("),
+            "B4：28 个 guardVoid SHALL 随门禁退场，根对象零门禁调用");
+        assertEquals(0, count(source, "gateHelper."), "B4：线程门禁 helper 调用 SHALL 清零");
+        assertFalse(source.contains("new SetPlayerIsAiCommand("), "B4：门禁命令类 SHALL 退场");
+        assertFalse(source.contains("new AddEffectCommand("), "B4：门禁命令类 SHALL 退场");
         assertTrue(source.contains("return finishRules;"),
             "getFinishRules 因运行时 setter 注入陷阱 SHALL 保留在根对象");
     }

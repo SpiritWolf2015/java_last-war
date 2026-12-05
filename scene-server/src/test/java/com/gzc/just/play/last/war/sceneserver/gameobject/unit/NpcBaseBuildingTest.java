@@ -84,7 +84,7 @@ class NpcBaseBuildingTest {
         NPC npc = newNpc(npcTypeId, GameObjectCamp.CAMP_1, session);
         // 注册后 NPC 才会被装配配置（isBaseBuilding 依赖 UnitConfig 取配置）
 
-        session.registerUnit(npc);
+        session.getCapabilityBundle().registerUnit(npc);
         return npc;
     }
 }

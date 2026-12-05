@@ -62,7 +62,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovementAccess, BattleUnitBehaviorAccess,
     BattleUnitLookup, BattleUnitSpaceLookup, BattleMessageGateway, BattlePlayerIntentLookup, BattleIdentityAccess,
     BattleConfigLookup, BattleRobotSkillMemoryAccess, BattleEffectChainAccess, BattleLifecycleAccess,
-    BattleNotifyGateway, BattleOutboundGateway, BattleGuideAccess, InBattleService {
+    BattleNotifyGateway, BattleOutboundGateway, BattleGuideAccess, BattleCommandAccess, InBattleService {
 
     private BattleCombatAccess combatAccess;
     private BattleMovementAccess movementAccess;
@@ -79,6 +79,7 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
     private BattleNotifyGateway notifyGateway;
     private BattleOutboundGateway outbound;
     private BattleGuideAccess guideAccess;
+    private BattleCommandAccess commandAccess;
 
     public BattleCapabilityBundle(
         BattleCombatAccess combatAccess,
@@ -95,7 +96,8 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
         BattleLifecycleAccess lifecycle,
         BattleNotifyGateway notifyGateway,
         BattleOutboundGateway outbound,
-        BattleGuideAccess guideAccess) {
+        BattleGuideAccess guideAccess,
+        BattleCommandAccess commandAccess) {
         this.combatAccess = combatAccess;
         this.movementAccess = movementAccess;
         this.behaviorAccess = behaviorAccess;
@@ -111,6 +113,7 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
         this.notifyGateway = notifyGateway;
         this.outbound = outbound;
         this.guideAccess = guideAccess;
+        this.commandAccess = commandAccess;
     }
 
     @Override
@@ -635,7 +638,7 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
 
     @Override
     public boolean registerUnit(GameUnit unit) {
-        return unitSpace.registerUnit(unit);
+        return commandAccess.registerUnit(unit);
     }
 
     @Override
@@ -650,7 +653,7 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
 
     @Override
     public void updateHeroPos(long heroObjGuid, int x, int z, int angle) {
-        unitSpace.updateHeroPos(heroObjGuid, x, z, angle);
+        commandAccess.updateHeroPos(heroObjGuid, x, z, angle);
     }
 
     @Override
@@ -690,22 +693,22 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
 
     @Override
     public void clearWantUseSkill(long playerId) {
-        playerIntent.clearWantUseSkill(playerId);
+        commandAccess.clearWantUseSkill(playerId);
     }
 
     @Override
     public void setMoveByPath(long playerId, int pathIndex, int nodeIndex, boolean forward, long nowMillis) {
-        playerIntent.setMoveByPath(playerId, pathIndex, nodeIndex, forward, nowMillis);
+        commandAccess.setMoveByPath(playerId, pathIndex, nodeIndex, forward, nowMillis);
     }
 
     @Override
     public void clearMoveByPath(long playerId) {
-        playerIntent.clearMoveByPath(playerId);
+        commandAccess.clearMoveByPath(playerId);
     }
 
     @Override
     public void setAutoAttack(long playerId, long targetObjGuid, long nowMillis) {
-        playerIntent.setAutoAttack(playerId, targetObjGuid, nowMillis);
+        commandAccess.setAutoAttack(playerId, targetObjGuid, nowMillis);
     }
 
     @Override
@@ -715,7 +718,7 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
 
     @Override
     public void clearAutoAttack(long playerId) {
-        playerIntent.clearAutoAttack(playerId);
+        commandAccess.clearAutoAttack(playerId);
     }
 
     @Override
@@ -860,7 +863,7 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
 
     @Override
     public void addEffect(SkillEffect effect, long nowMillis, int triggerDelayOverrideMs) {
-        effectChain.addEffect(effect, nowMillis, triggerDelayOverrideMs);
+        commandAccess.addEffect(effect, nowMillis, triggerDelayOverrideMs);
     }
 
     @Override
@@ -955,13 +958,19 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
     @Override
     public void registerCommonWildMonsterSpawnPoint(int pointId, int level, List<Integer> npcTypeIds, int num,
         boolean random, Position bornPos, Vector3 bornDir, long refreshTimeMillis) {
-        lifecycle.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir,
+        commandAccess.registerCommonWildMonsterSpawnPoint(pointId,
+            level,
+            npcTypeIds,
+            num,
+            random,
+            bornPos,
+            bornDir,
             refreshTimeMillis);
     }
 
     @Override
     public void setCommonWildMonsterLevelDelay(int level, long delayMillis) {
-        lifecycle.setCommonWildMonsterLevelDelay(level, delayMillis);
+        commandAccess.setCommonWildMonsterLevelDelay(level, delayMillis);
     }
 
     @Override
@@ -1196,11 +1205,91 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
 
     @Override
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
-        guideAccess.enableGuideBornSoldierByStep(mapId, stepId);
+        commandAccess.enableGuideBornSoldierByStep(mapId, stepId);
     }
 
     @Override
     public void disableGuideBornSoldierByCloseStep(int closeStepId) {
-        guideAccess.disableGuideBornSoldierByCloseStep(closeStepId);
+        commandAccess.disableGuideBornSoldierByCloseStep(closeStepId);
+    }
+    @Override
+    public void setPlayerIsAi(long playerGuid, boolean isAi) {
+        commandAccess.setPlayerIsAi(playerGuid, isAi);
+    }
+
+    @Override
+    public void updateAltarHeldNpcIcon(long altarGuid, int objType, long ownerGuid, boolean enabled) {
+        commandAccess.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled);
+    }
+
+    @Override
+    public void sendReconnectWorldSnapshots(long playerGuid) {
+        commandAccess.sendReconnectWorldSnapshots(playerGuid);
+    }
+
+    @Override
+    public void sendReconnectHeroPrivateSnapshots(long playerGuid) {
+        commandAccess.sendReconnectHeroPrivateSnapshots(playerGuid);
+    }
+
+    @Override
+    public void sendReconnectHeroFurySnapshots(long playerGuid) {
+        commandAccess.sendReconnectHeroFurySnapshots(playerGuid);
+    }
+
+    @Override
+    public void bindPlayerHeroObjGuid(long playerId, long heroObjGuid) {
+        commandAccess.bindPlayerHeroObjGuid(playerId, heroObjGuid);
+    }
+
+    @Override
+    public void initHeroRuntime(long heroObjGuid, int camp, int heroTypeId, int x, int z, int angle) {
+        commandAccess.initHeroRuntime(heroObjGuid, camp, heroTypeId, x, z, angle);
+    }
+
+    @Override
+    public void setWantUseSkill(long playerId, int skillId, long targetObjGuid, double targetX,
+        double targetZ, long nowMillis) {
+        commandAccess.setWantUseSkill(playerId, skillId, targetObjGuid, targetX, targetZ, nowMillis);
+    }
+
+    @Override
+    public void refreshWantUseSkillMoveTarget(long playerId, double targetX, double targetZ, long nowMillis) {
+        commandAccess.refreshWantUseSkillMoveTarget(playerId, targetX, targetZ, nowMillis);
+    }
+
+    @Override
+    public void setStandAttack(long playerId, long nowMillis) {
+        commandAccess.setStandAttack(playerId, nowMillis);
+    }
+
+    @Override
+    public void clearStandAttack(long playerId) {
+        commandAccess.clearStandAttack(playerId);
+    }
+
+    @Override
+    public void unregisterUnit(long objGuid, String reason) {
+        commandAccess.unregisterUnit(objGuid, reason);
+    }
+
+    @Override
+    public void bindChildSightObject(long parentObjGuid, long childObjGuid) {
+        commandAccess.bindChildSightObject(parentObjGuid, childObjGuid);
+    }
+
+    @Override
+    public void unbindChildSightObject(long parentObjGuid, long childObjGuid) {
+        commandAccess.unbindChildSightObject(parentObjGuid, childObjGuid);
+    }
+
+    @Override
+    public void setLockedTarget(long playerGuid, long targetObjGuid) {
+        commandAccess.setLockedTarget(playerGuid, targetObjGuid);
+    }
+
+    @Override
+    public void setPlayerObserver(long playerGuid, boolean isObserver) {
+        commandAccess.setPlayerObserver(playerGuid, isObserver);
     }
 }

@@ -63,7 +63,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 public class TestCapabilitySource implements BattleCombatAccess, BattleMovementAccess, BattleUnitBehaviorAccess,
     BattleUnitLookup, BattleUnitSpaceLookup, BattleMessageGateway, BattlePlayerIntentLookup, BattleIdentityAccess,
     BattleConfigLookup, BattleRobotSkillMemoryAccess, BattleEffectChainAccess, BattleLifecycleAccess,
-    BattleNotifyGateway, BattleOutboundGateway, BattleGuideAccess {
+    BattleNotifyGateway, BattleOutboundGateway, BattleGuideAccess, BattleCommandAccess {
 
     /** 能力发布目标：本场战斗根对象，运行期即 GuideBattleSession 实例（保留多态语义）。 */
     private final BattleSession session;
@@ -431,7 +431,7 @@ public class TestCapabilitySource implements BattleCombatAccess, BattleMovementA
     @Override
     public void clearAutoAttack(long playerId) {
         if (bridgeToSession) {
-            session.clearAutoAttack(playerId);
+            session.getCommandAccess().clearAutoAttack(playerId);
         } else {
             bundle().clearAutoAttack(playerId);
         }
@@ -458,7 +458,7 @@ public class TestCapabilitySource implements BattleCombatAccess, BattleMovementA
     @Override
     public void clearMoveByPath(long playerId) {
         if (bridgeToSession) {
-            session.clearMoveByPath(playerId);
+            session.getCommandAccess().clearMoveByPath(playerId);
         } else {
             bundle().clearMoveByPath(playerId);
         }
@@ -494,7 +494,7 @@ public class TestCapabilitySource implements BattleCombatAccess, BattleMovementA
     @Override
     public void clearWantUseSkill(long playerId) {
         if (bridgeToSession) {
-            session.clearWantUseSkill(playerId);
+            session.getCommandAccess().clearWantUseSkill(playerId);
         } else {
             bundle().clearWantUseSkill(playerId);
         }
@@ -584,7 +584,7 @@ public class TestCapabilitySource implements BattleCombatAccess, BattleMovementA
     @Override
     public void disableGuideBornSoldierByCloseStep(int closeStepId) {
         if (bridgeToSession) {
-            session.disableGuideBornSoldierByCloseStep(closeStepId);
+            session.getCommandAccess().disableGuideBornSoldierByCloseStep(closeStepId);
         } else {
             bundle().disableGuideBornSoldierByCloseStep(closeStepId);
         }
@@ -611,7 +611,7 @@ public class TestCapabilitySource implements BattleCombatAccess, BattleMovementA
     @Override
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
         if (bridgeToSession) {
-            session.enableGuideBornSoldierByStep(mapId, stepId);
+            session.getCommandAccess().enableGuideBornSoldierByStep(mapId, stepId);
         } else {
             bundle().enableGuideBornSoldierByStep(mapId, stepId);
         }
@@ -1431,7 +1431,8 @@ public class TestCapabilitySource implements BattleCombatAccess, BattleMovementA
     public void registerCommonWildMonsterSpawnPoint(int pointId, int level, List<Integer> npcTypeIds, int num,
             boolean random, Position bornPos, Vector3 bornDir, long refreshTimeMillis) {
         if (bridgeToSession) {
-            session.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir,
+            session.getCommandAccess().registerCommonWildMonsterSpawnPoint(pointId, level,
+                npcTypeIds, num, random, bornPos, bornDir,
             refreshTimeMillis);
         } else {
             bundle().registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir,
@@ -1442,7 +1443,7 @@ public class TestCapabilitySource implements BattleCombatAccess, BattleMovementA
     @Override
     public boolean registerUnit(GameUnit unit) {
         if (bridgeToSession) {
-            return session.registerUnit(unit);
+            return session.getCommandAccess().registerUnit(unit);
         } else {
             return bundle().registerUnit(unit);
         }
@@ -1739,7 +1740,7 @@ public class TestCapabilitySource implements BattleCombatAccess, BattleMovementA
     @Override
     public void setAutoAttack(long playerId, long targetObjGuid, long nowMillis) {
         if (bridgeToSession) {
-            session.setAutoAttack(playerId, targetObjGuid, nowMillis);
+            session.getCommandAccess().setAutoAttack(playerId, targetObjGuid, nowMillis);
         } else {
             bundle().setAutoAttack(playerId, targetObjGuid, nowMillis);
         }
@@ -1753,7 +1754,7 @@ public class TestCapabilitySource implements BattleCombatAccess, BattleMovementA
     @Override
     public void setCommonWildMonsterLevelDelay(int level, long delayMillis) {
         if (bridgeToSession) {
-            session.setCommonWildMonsterLevelDelay(level, delayMillis);
+            session.getCommandAccess().setCommonWildMonsterLevelDelay(level, delayMillis);
         } else {
             bundle().setCommonWildMonsterLevelDelay(level, delayMillis);
         }
@@ -1771,7 +1772,7 @@ public class TestCapabilitySource implements BattleCombatAccess, BattleMovementA
     @Override
     public void setMoveByPath(long playerId, int pathIndex, int nodeIndex, boolean forward, long nowMillis) {
         if (bridgeToSession) {
-            session.setMoveByPath(playerId, pathIndex, nodeIndex, forward, nowMillis);
+            session.getCommandAccess().setMoveByPath(playerId, pathIndex, nodeIndex, forward, nowMillis);
         } else {
             bundle().setMoveByPath(playerId, pathIndex, nodeIndex, forward, nowMillis);
         }
@@ -2009,7 +2010,7 @@ public class TestCapabilitySource implements BattleCombatAccess, BattleMovementA
     @Override
     public void updateHeroPos(long heroObjGuid, int x, int z, int angle) {
         if (bridgeToSession) {
-            session.updateHeroPos(heroObjGuid, x, z, angle);
+            session.getCommandAccess().updateHeroPos(heroObjGuid, x, z, angle);
         } else {
             bundle().updateHeroPos(heroObjGuid, x, z, angle);
         }
@@ -2022,5 +2023,89 @@ public class TestCapabilitySource implements BattleCombatAccess, BattleMovementA
         } else {
             bundle().updateMove(unit, currentTime, deltaTime);
         }
+    }
+    @Override
+    public void setPlayerIsAi(long playerGuid, boolean isAi) {
+        session.getCommandAccess().setPlayerIsAi(playerGuid, isAi);
+    }
+
+    @Override
+    public void updateAltarHeldNpcIcon(long altarGuid, int objType, long ownerGuid, boolean enabled) {
+        session.getCommandAccess().updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled);
+    }
+
+    @Override
+    public void sendReconnectWorldSnapshots(long playerGuid) {
+        session.getCommandAccess().sendReconnectWorldSnapshots(playerGuid);
+    }
+
+    @Override
+    public void sendReconnectHeroPrivateSnapshots(long playerGuid) {
+        session.getCommandAccess().sendReconnectHeroPrivateSnapshots(playerGuid);
+    }
+
+    @Override
+    public void sendReconnectHeroFurySnapshots(long playerGuid) {
+        session.getCommandAccess().sendReconnectHeroFurySnapshots(playerGuid);
+    }
+
+    @Override
+    public void bindPlayerHeroObjGuid(long playerId, long heroObjGuid) {
+        session.getCommandAccess().bindPlayerHeroObjGuid(playerId, heroObjGuid);
+    }
+
+    @Override
+    public void initHeroRuntime(long heroObjGuid, int camp, int heroTypeId, int x, int z, int angle) {
+        session.getCommandAccess().initHeroRuntime(heroObjGuid, camp, heroTypeId, x, z, angle);
+    }
+
+    @Override
+    public void setWantUseSkill(long playerId,
+        int skillId,
+        long targetObjGuid,
+        double targetX,
+        double targetZ,
+        long nowMillis) {
+        session.getCommandAccess().setWantUseSkill(playerId, skillId, targetObjGuid, targetX, targetZ, nowMillis);
+    }
+
+    @Override
+    public void refreshWantUseSkillMoveTarget(long playerId, double targetX, double targetZ, long nowMillis) {
+        session.getCommandAccess().refreshWantUseSkillMoveTarget(playerId, targetX, targetZ, nowMillis);
+    }
+
+    @Override
+    public void setStandAttack(long playerId, long nowMillis) {
+        session.getCommandAccess().setStandAttack(playerId, nowMillis);
+    }
+
+    @Override
+    public void clearStandAttack(long playerId) {
+        session.getCommandAccess().clearStandAttack(playerId);
+    }
+
+    @Override
+    public void unregisterUnit(long objGuid, String reason) {
+        session.getCommandAccess().unregisterUnit(objGuid, reason);
+    }
+
+    @Override
+    public void bindChildSightObject(long parentObjGuid, long childObjGuid) {
+        session.getCommandAccess().bindChildSightObject(parentObjGuid, childObjGuid);
+    }
+
+    @Override
+    public void unbindChildSightObject(long parentObjGuid, long childObjGuid) {
+        session.getCommandAccess().unbindChildSightObject(parentObjGuid, childObjGuid);
+    }
+
+    @Override
+    public void setLockedTarget(long playerGuid, long targetObjGuid) {
+        session.getCommandAccess().setLockedTarget(playerGuid, targetObjGuid);
+    }
+
+    @Override
+    public void setPlayerObserver(long playerGuid, boolean isObserver) {
+        session.getCommandAccess().setPlayerObserver(playerGuid, isObserver);
     }
 }

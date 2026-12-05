@@ -345,7 +345,7 @@ class BattleServiceHeroVarietyBootstrapTest {
         assertTrue(!masterGuids.contains(observerUserId), "OB SHALL NOT 拥有可控英雄");
         assertDistinctInPool(objTypeIdsOf(appear));
 
-        verify(session).bindPlayerHeroObjGuid(observerUserId, 0L);
-        verify(session).setPlayerObserver(observerUserId, true);
+        verify(session.getCapabilityBundle()).bindPlayerHeroObjGuid(observerUserId, 0L);
+        verify(session.getCapabilityBundle()).setPlayerObserver(observerUserId, true);
     }
 }

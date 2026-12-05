@@ -89,11 +89,11 @@ class SightDisconnectWatcherCleanupTest {
         npc.setPosX(10);
         npc.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(p1, h1);
-        session.bindPlayerHeroObjGuid(p2, h2);
-        session.registerUnit(hero1);
-        session.registerUnit(hero2);
-        session.registerUnit(npc);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, h2);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(hero2);
+        session.getCapabilityBundle().registerUnit(npc);
 
         SightSystem sightSystem = session.getCapabilityBundle().getSightSystem();
         long t0 = 1000L;
@@ -175,10 +175,10 @@ class SightDisconnectWatcherCleanupTest {
         hero2.setPosX(0);
         hero2.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(p1, h1);
-        session.bindPlayerHeroObjGuid(p2, h2);
-        session.registerUnit(hero1);
-        session.registerUnit(hero2);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, h2);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(hero2);
 
         SightSystem sightSystem = session.getCapabilityBundle().getSightSystem();
         sightSystem.bindWatcherToSpecialSight(p1, specialGroup);
@@ -225,8 +225,8 @@ class SightDisconnectWatcherCleanupTest {
 
         sightSystem.unregisterSpecialLevelObjectModel(specialGroup, 99011);
         session.notifyService().notifySkillModelRangeEndInSpecialSight(specialGroup, h2, 88011);
-        session.unregisterUnit(h1, "end");
-        session.unregisterUnit(h2, "end");
+        session.getCapabilityBundle().unregisterUnit(h1, "end");
+        session.getCapabilityBundle().unregisterUnit(h2, "end");
     }
 
     @Test
@@ -265,9 +265,9 @@ class SightDisconnectWatcherCleanupTest {
         npc.setPosX(10);
         npc.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(p1, h1);
-        session.registerUnit(hero);
-        session.registerUnit(npc);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(npc);
 
         SightSystem sightSystem = session.getCapabilityBundle().getSightSystem();
         long t0 = 1000L;
@@ -293,6 +293,6 @@ class SightDisconnectWatcherCleanupTest {
         Set<Long> watchersAfterReconnect = sightSystem.getWatchersForObject(npcGuid);
         assertTrue(watchersAfterReconnect.contains(p1), "重连后 watcher 应恢复可见集");
 
-        session.unregisterUnit(h1, "end");
+        session.getCapabilityBundle().unregisterUnit(h1, "end");
     }
 }

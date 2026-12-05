@@ -75,9 +75,9 @@ class SightReliveStateSyncTest {
         GameUnitUtils.getCombatAccess(target).die(target);
         session.getCapabilityBundle().beginReliving(target, 5_000);
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(target);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(target);
 
         long t0 = 1_000;
         session.getCapabilityBundle().getSightSystem().tick(t0,

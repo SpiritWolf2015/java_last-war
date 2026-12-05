@@ -48,8 +48,8 @@ class AIManagerTest {
         AiBehaviorService controller = new AiBehaviorService(owner, cfg);
         owner.setAiController(controller);
 
-        session.registerUnit(owner);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().registerUnit(owner);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         long now = System.currentTimeMillis();
         GameUnitUtils.getCombatAccess(owner).onHeartBeat(owner, now, 50);

@@ -46,8 +46,8 @@ class BattleUnitTickSystemTickTest {
         BattleSession session = BattleSessions.create(8803L, "unit-tick-order");
         TestGameUnit first = new TestGameUnit(101L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         TestGameUnit second = new TestGameUnit(102L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        session.registerUnit(first);
-        session.registerUnit(second);
+        session.getCapabilityBundle().registerUnit(first);
+        session.getCapabilityBundle().registerUnit(second);
 
         RecordingBattleUnitTickSystem system = new RecordingBattleUnitTickSystem(session, 101L, false);
 
@@ -80,8 +80,8 @@ class BattleUnitTickSystemTickTest {
         BattleSession session = BattleSessions.create(8804L, "unit-tick-failure");
         TestGameUnit first = new TestGameUnit(201L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         TestGameUnit second = new TestGameUnit(202L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        session.registerUnit(first);
-        session.registerUnit(second);
+        session.getCapabilityBundle().registerUnit(first);
+        session.getCapabilityBundle().registerUnit(second);
 
         RecordingBattleUnitTickSystem system = new RecordingBattleUnitTickSystem(session, 0L, true);
 
@@ -182,8 +182,8 @@ class BattleUnitTickSystemTickTest {
         HeroUtils.setCurrentFuryValue(hero, 100);
         GameUnitUtils.getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1L);
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
         Skill skill = session.getCapabilityBundle().getSkillManager(heroGuid).ensureSkill(93001);
         assertNotNull(skill);
         skill.cast(1L);
@@ -277,11 +277,11 @@ class BattleUnitTickSystemTickTest {
         enemy.setPosX(220);
         enemy.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(enemy);
-        session.setLockedTarget(playerGuid, enemyGuid);
-        session.setAutoAttack(playerGuid, enemyGuid, 1000L);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemy);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
+        session.getCapabilityBundle().setAutoAttack(playerGuid, enemyGuid, 1000L);
 
         system.tick(1000L, 50L);
 
@@ -324,10 +324,10 @@ class BattleUnitTickSystemTickTest {
         enemy.setPosX(40);
         enemy.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(enemy);
-        session.setLockedTarget(playerGuid, enemyGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemy);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
         BattleUnitTickSystem system = createUnitTickSystem(session);
         system.tick(1000L, 50L);
@@ -348,7 +348,7 @@ class BattleUnitTickSystemTickTest {
         long heroGuid = 996L;
         long enemyGuid = 997L;
         session.addPlayer(playerGuid, "P995");
-        session.setPlayerIsAi(playerGuid, true);
+        session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
         registerNormalAttackConfig(session, 120f, 1000);
 
         Hero hero = new Hero(heroGuid, playerGuid, 13033, "AiStandHero", "P995", GameObjectCamp.CAMP_1, 1000, 200);
@@ -365,10 +365,10 @@ class BattleUnitTickSystemTickTest {
         enemy.setPosX(40);
         enemy.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(enemy);
-        session.setLockedTarget(playerGuid, enemyGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemy);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
         BattleUnitTickSystem system = createUnitTickSystem(session);
         system.tick(1000L, 50L);
@@ -396,9 +396,9 @@ class BattleUnitTickSystemTickTest {
         hero.setPosX(0);
         hero.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.setStandAttack(playerGuid, 1000L);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().setStandAttack(playerGuid, 1000L);
         Skill normalAttack = session.getCapabilityBundle().getSkillManager(heroGuid).ensureSkill(1001);
         normalAttack.updateCooldown(1000L);
 
@@ -451,7 +451,7 @@ class BattleUnitTickSystemTickTest {
             // 匿名内部类
         };
         summon.setMasterGuid(9001L);
-        session.registerUnit(summon);
+        session.getCapabilityBundle().registerUnit(summon);
         assertNotNull(session.getCapabilityBundle().getUnit(summon.getObjectId()));
 
         GameUnitUtils.getCombatAccess(summon).die(summon);

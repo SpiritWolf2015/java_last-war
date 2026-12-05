@@ -69,7 +69,7 @@ class HeroAutoReliveTest {
         BattleSession session = BattleSessions.create(98303L, "auto-relive-npc");
         TestNpc npc = new TestNpc(2301L, 21001, GameObjectCamp.CAMP_1, session);
         GameUnitUtils.getCombatAccess(npc).initialize(npc);
-        session.registerUnit(npc);
+        session.getCapabilityBundle().registerUnit(npc);
 
         GameUnitUtils.getCombatAccess(npc).die(npc);
         assertTrue(npc.isDead());
@@ -95,7 +95,7 @@ class HeroAutoReliveTest {
         GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
-        session.registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(hero);
         return hero;
     }
 }

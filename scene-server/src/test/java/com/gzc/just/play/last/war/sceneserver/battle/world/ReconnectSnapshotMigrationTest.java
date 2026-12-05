@@ -25,6 +25,9 @@ class ReconnectSnapshotMigrationTest {
     private static final String CARRIER_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleReconnectSnapshotService.java";
 
+    private static final String COMMAND_ACCESS_REL =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCommandAccessImpl.java";
+
     private static final String[] MIGRATED = {
         "sendReconnectBattleTimingSnapshots", "sendBattleDelayTimeSnapshotToUser",
         "sendBattleSpanTimeSnapshotToUser", "broadcastBattleHeroInfoSnapshot",
@@ -71,8 +74,9 @@ class ReconnectSnapshotMigrationTest {
         assertTrue(source.contains("reconnectSnapshotService.initializeRushTiming("));
         assertFalse(source.contains("reconnectSnapshotService.setBattleRushDelayMillis("),
             "B3：能力委托壳 SHALL 随真正瘦身删除");
-        assertTrue(source.contains("reconnectSnapshotService.sendReconnectBattleTimingSnapshots("));
-        assertTrue(source.contains("reconnectSnapshotService.broadcastBattleHeroInfoSnapshot("));
+        String carrier = read(COMMAND_ACCESS_REL);
+        assertTrue(carrier.contains("getReconnectSnapshotService().sendReconnectBattleTimingSnapshots("));
+        assertTrue(carrier.contains("getReconnectSnapshotService().broadcastBattleHeroInfoSnapshot("));
         assertTrue(source.contains("reconnectSnapshotService.setPlayerBattleStatsProvider("));
     }
 

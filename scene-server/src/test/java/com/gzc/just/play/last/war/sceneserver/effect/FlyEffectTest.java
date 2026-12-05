@@ -156,8 +156,8 @@ class FlyEffectTest {
 
         markEnemies(caster, target);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92001);
@@ -182,8 +182,8 @@ class FlyEffectTest {
         session.getEffectManager().tick(2500, 500);
         assertEquals(List.of(30002L), session.triggeredTargets);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
     @Test
@@ -202,9 +202,9 @@ class FlyEffectTest {
         markEnemies(caster, t1);
         markEnemies(caster, t2);
 
-        session.registerUnit(caster);
-        session.registerUnit(t1);
-        session.registerUnit(t2);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(t1);
+        session.getCapabilityBundle().registerUnit(t2);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92002);
@@ -231,9 +231,9 @@ class FlyEffectTest {
         Set<Long> got = new HashSet<>(session.triggeredTargets);
         assertEquals(Set.of(40002L, 40003L), got);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(t1.getObjectId(), "end");
-        session.unregisterUnit(t2.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(t1.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(t2.getObjectId(), "end");
     }
 
     @Test
@@ -252,9 +252,9 @@ class FlyEffectTest {
         markEnemies(caster, t1);
         markEnemies(caster, t2);
 
-        session.registerUnit(caster);
-        session.registerUnit(t1);
-        session.registerUnit(t2);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(t1);
+        session.getCapabilityBundle().registerUnit(t2);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92003);
@@ -277,9 +277,9 @@ class FlyEffectTest {
         // t1 在 x=5，先被命中；非穿透不应继续命中 t2
         assertEquals(List.of(50002L), session.triggeredTargets);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(t1.getObjectId(), "end");
-        session.unregisterUnit(t2.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(t1.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(t2.getObjectId(), "end");
     }
 
     @Test
@@ -298,9 +298,9 @@ class FlyEffectTest {
         markEnemies(caster, a);
         markEnemies(caster, b);
 
-        session.registerUnit(caster);
-        session.registerUnit(a);
-        session.registerUnit(b);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(a);
+        session.getCapabilityBundle().registerUnit(b);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92004);
@@ -331,9 +331,9 @@ class FlyEffectTest {
         session.getEffectManager().tick(3000, 500);
         assertEquals(List.of(60002L, 60003L), session.triggeredTargets);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(a.getObjectId(), "end");
-        session.unregisterUnit(b.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(a.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(b.getObjectId(), "end");
     }
 
     @Test
@@ -345,7 +345,7 @@ class FlyEffectTest {
         when(caster.getDirectionX()).thenReturn((float) (1));
         when(caster.getDirectionY()).thenReturn((float) (0));
         when(caster.getDirectionZ()).thenReturn((float) (0));
-        session.registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(caster);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92005);
@@ -378,7 +378,7 @@ class FlyEffectTest {
         session.getEffectManager().tick(3500, 500);
         assertEquals(0, session.getEffectManager().getActiveEffectCount());
 
-        session.unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
     }
 
     @Test
@@ -394,8 +394,8 @@ class FlyEffectTest {
         GameUnit t1 = mockUnit(80002L, 0, 0);
         markEnemies(caster, t1);
 
-        session.registerUnit(caster);
-        session.registerUnit(t1);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(t1);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92006);
@@ -422,8 +422,8 @@ class FlyEffectTest {
 
         assertEquals(List.of(80002L, 80002L), session.triggeredTargets);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(t1.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(t1.getObjectId(), "end");
     }
 
     @Test
@@ -439,8 +439,8 @@ class FlyEffectTest {
         GameUnit t1 = mockUnit(55002L, 5, 0);
         markEnemies(caster, t1);
 
-        session.registerUnit(caster);
-        session.registerUnit(t1);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(t1);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92031);
@@ -463,8 +463,8 @@ class FlyEffectTest {
 
         assertEquals(List.of(55002L), session.triggeredTargets);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(t1.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(t1.getObjectId(), "end");
     }
 
     @Test
@@ -482,9 +482,9 @@ class FlyEffectTest {
         markEnemies(caster, inRange);
         markEnemies(caster, outRange);
 
-        session.registerUnit(caster);
-        session.registerUnit(inRange);
-        session.registerUnit(outRange);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(inRange);
+        session.getCapabilityBundle().registerUnit(outRange);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92093);
@@ -505,9 +505,9 @@ class FlyEffectTest {
         assertEquals(List.of(93002L), session.triggeredTargets,
             "AUTO_FIND 应只从搜索范围内合法目标里选择，不应误命中范围外单位");
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(inRange.getObjectId(), "end");
-        session.unregisterUnit(outRange.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(inRange.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(outRange.getObjectId(), "end");
     }
 
     @Test
@@ -524,8 +524,8 @@ class FlyEffectTest {
         GameUnit target = mockUnit(91002L, 20, 0);
         markEnemies(caster, target);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92091);
@@ -552,8 +552,8 @@ class FlyEffectTest {
         // 不应有任何命中触发
         assertEquals(List.of(), session.triggeredTargets);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
     @Test
@@ -569,8 +569,8 @@ class FlyEffectTest {
         GameUnit target = mockUnit(92012L, 10, 0);
         markEnemies(caster, target);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92191);
@@ -590,8 +590,8 @@ class FlyEffectTest {
         session.getEffectManager().tick(2500, 500);
         assertEquals(List.of(92012L), session.triggeredTargets, "应按 onHitPos=6 提前命中，而不是继续追到普通站位 x=10");
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
     @Test
@@ -609,8 +609,8 @@ class FlyEffectTest {
         GameUnit target = mockUnit(92102L, 10, 0);
         markEnemies(caster, target);
 
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92192);
@@ -632,8 +632,8 @@ class FlyEffectTest {
 
         assertEquals(List.of(92102L), session.triggeredTargets, "应从 emitPos=9 起飞并在短时间内命中 x=10 目标");
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(target.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
     }
 
     @Test
@@ -657,9 +657,9 @@ class FlyEffectTest {
         // t1 标记 destroyed
         when(t1.isDestroyed()).thenReturn(true);
 
-        session.registerUnit(caster);
-        session.registerUnit(t1);
-        session.registerUnit(t2);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(t1);
+        session.getCapabilityBundle().registerUnit(t2);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92092);
@@ -683,9 +683,9 @@ class FlyEffectTest {
         // 只有 t2 被命中，t1(destroyed) 应被跳过
         assertEquals(List.of(92003L), session.triggeredTargets);
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(t1.getObjectId(), "end");
-        session.unregisterUnit(t2.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(t1.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(t2.getObjectId(), "end");
     }
 
     @Test
@@ -707,9 +707,9 @@ class FlyEffectTest {
         markEnemies(caster, building);
         markEnemies(caster, monster);
 
-        session.registerUnit(caster);
-        session.registerUnit(building);
-        session.registerUnit(monster);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(building);
+        session.getCapabilityBundle().registerUnit(monster);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92094);
@@ -734,8 +734,8 @@ class FlyEffectTest {
         assertEquals(List.of(94003L), session.triggeredTargets,
             "Fly 碰撞应跳过被 AffectBuilding 过滤掉的建筑，仅命中后续合法目标");
 
-        session.unregisterUnit(caster.getObjectId(), "end");
-        session.unregisterUnit(building.getObjectId(), "end");
-        session.unregisterUnit(monster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(building.getObjectId(), "end");
+        session.getCapabilityBundle().unregisterUnit(monster.getObjectId(), "end");
     }
 }

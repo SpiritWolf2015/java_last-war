@@ -67,8 +67,8 @@ class BattleEffectChainServiceTest {
         when(summon.getDirectionY()).thenReturn((float) (0));
         when(summon.getDirectionZ()).thenReturn((float) (0));
 
-        session.registerUnit(hero);
-        session.registerUnit(summon);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(summon);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(98021);
@@ -106,8 +106,8 @@ class BattleEffectChainServiceTest {
             assertEquals(0.8D, effect.getChainDir().getZ(), 0.0001D);
             assertEquals(List.of(-1), session.recordedDelayOverrides);
         } finally {
-            session.unregisterUnit(summon.getObjectId(), "test-end");
-            session.unregisterUnit(hero.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(summon.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(hero.getObjectId(), "test-end");
         }
     }
 
@@ -123,7 +123,7 @@ class BattleEffectChainServiceTest {
         when(caster.getDirectionX()).thenReturn((float) (0));
         when(caster.getDirectionY()).thenReturn((float) (0));
         when(caster.getDirectionZ()).thenReturn((float) (1));
-        session.registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(caster);
 
         EffectConfig ownerCfg = new EffectConfig();
         ownerCfg.setEffectId(98041);
@@ -159,7 +159,7 @@ class BattleEffectChainServiceTest {
             assertEquals(1, dependentEffects.size());
             assertSame(session.recordedEffects.get(1), dependentEffects.get(0));
         } finally {
-            session.unregisterUnit(caster.getObjectId(), "test-end");
+            session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "test-end");
         }
     }
 

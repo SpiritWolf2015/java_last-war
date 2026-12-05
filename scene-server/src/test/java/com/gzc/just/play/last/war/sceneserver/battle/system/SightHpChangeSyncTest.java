@@ -71,9 +71,9 @@ class SightHpChangeSyncTest {
         target.setPosX(10);
         target.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(target);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(target);
 
         // 跑一次视野 tick：建立可见性
         long t0 = 1000;
@@ -160,12 +160,12 @@ class SightHpChangeSyncTest {
         enemy.setPosX(10);
         enemy.setPosZ(0);
 
-        session.bindPlayerHeroObjGuid(player1, hero1Guid);
-        session.bindPlayerHeroObjGuid(player2, hero2Guid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(player1, hero1Guid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(player2, hero2Guid);
 
-        session.registerUnit(hero1);
-        session.registerUnit(hero2);
-        session.registerUnit(enemy);
+        session.getCapabilityBundle().registerUnit(hero1);
+        session.getCapabilityBundle().registerUnit(hero2);
+        session.getCapabilityBundle().registerUnit(enemy);
 
         // tick 建立可见性：按阵营 sight 共享视野，player1 应也能“看见” enemy
         long t0 = 1000;
@@ -229,12 +229,12 @@ class SightHpChangeSyncTest {
         target.setPosX(10000);
         target.setPosZ(0);
 
-        session.registerUnit(attacker);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(attacker);
+        session.getCapabilityBundle().registerUnit(target);
 
         // OB watcher：不绑定 hero（heroObjGuid=0），但标记为 observer
-        session.setPlayerObserver(obPlayerGuid, true);
-        session.bindPlayerHeroObjGuid(obPlayerGuid, 0L);
+        session.getCapabilityBundle().setPlayerObserver(obPlayerGuid, true);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(obPlayerGuid, 0L);
 
         // 跑一次视野 tick：建立 OB 可见关系（无 hero 也应生效）
         long t0 = 1000;

@@ -50,16 +50,17 @@ class HeroWantUseSkillChaseTest {
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
         GameObjectUtils.setPosition(enemy, new Position(castRange + 20.0f, 0, 0));
 
-        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
-        session.registerUnit(hero);
-        session.registerUnit(enemy);
-        session.setLockedTarget(playerGuid, enemyGuid);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(enemy);
+        session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
         SkillManager skillManager = session.getCapabilityBundle().getSkillManager(heroGuid);
         assertNotNull(skillManager, "Hero 应存在 SkillManager");
         skillManager.ensureSkill(cfg.getSkillId());
 
-        session.setWantUseSkill(playerGuid, cfg.getSkillId(), enemyGuid, enemy.getPosX(), enemy.getPosZ(), 1000L);
+        session.getCapabilityBundle().setWantUseSkill(playerGuid, cfg.getSkillId(), enemyGuid,
+            enemy.getPosX(), enemy.getPosZ(), 1000L);
         session.startBattle();
 
         session.getLifecycleCoordinator().processActorTick(1050L);

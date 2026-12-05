@@ -229,7 +229,7 @@ class BattleServiceHeroAppearNotifyTest {
 
         BattleSession session = mgr.getBattleSession(BATTLE_ID);
         ArgumentCaptor<GameUnit> unit = ArgumentCaptor.forClass(GameUnit.class);
-        verify(session, atLeastOnce()).registerUnit(unit.capture());
+        verify(session.getCapabilityBundle(), atLeastOnce()).registerUnit(unit.capture());
 
         assertEquals(6, unit.getAllValues().size(), "6 个英雄 SHALL 注册进战斗世界");
         for (GameUnit u : unit.getAllValues()) {

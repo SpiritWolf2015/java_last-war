@@ -198,8 +198,8 @@ public class CxxDamageConsistencyTest {
         TestUnit atk = new TestUnit(910001, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         TestUnit def = new TestUnit(910002, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
 
-        session.registerUnit(atk);
-        session.registerUnit(def);
+        session.getCapabilityBundle().registerUnit(atk);
+        session.getCapabilityBundle().registerUnit(def);
         session.setObjCanBeHurtChecker((beHurt, attacker) -> false);
 
         try {
@@ -211,8 +211,8 @@ public class CxxDamageConsistencyTest {
             assertThat(r.getFinalDamage()).isEqualTo(0);
             assertThat(r.getDamageReason()).contains("无效目标");
         } finally {
-            session.unregisterUnit(atk.getObjectId(), "test-cleanup");
-            session.unregisterUnit(def.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(atk.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(def.getObjectId(), "test-cleanup");
         }
     }
 
@@ -225,8 +225,8 @@ public class CxxDamageConsistencyTest {
         TestUnit atk = new TestUnit(900001, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         TestUnit def = new TestUnit(900002, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
 
-        session.registerUnit(atk);
-        session.registerUnit(def);
+        session.getCapabilityBundle().registerUnit(atk);
+        session.getCapabilityBundle().registerUnit(def);
 
         try {
             def.setPhysicalDefense(0);
@@ -248,8 +248,8 @@ public class CxxDamageConsistencyTest {
             assertThat(r2.isCritical()).isEqualTo(r1.isCritical());
             assertThat(r2.getFinalDamage()).isEqualTo(r1.getFinalDamage());
         } finally {
-            session.unregisterUnit(atk.getObjectId(), "test-cleanup");
-            session.unregisterUnit(def.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(atk.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(def.getObjectId(), "test-cleanup");
         }
     }
 
@@ -279,8 +279,8 @@ public class CxxDamageConsistencyTest {
 
         TestUnit atk = new TestUnit(920001, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         TestUnit def = new TestUnit(920002, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
-        session.registerUnit(atk);
-        session.registerUnit(def);
+        session.getCapabilityBundle().registerUnit(atk);
+        session.getCapabilityBundle().registerUnit(def);
 
         try {
             int actual = GameUnitUtils.getCombatAccess(def).takeFinalDamageWithPassive(def, 10, atk, true, true, 10,
@@ -292,8 +292,8 @@ public class CxxDamageConsistencyTest {
             assertThat(msg.getGuid()).isEqualTo(def.getObjectId());
             assertThat(msg.getBlasthp()).isEqualTo(10);
         } finally {
-            session.unregisterUnit(atk.getObjectId(), "test-cleanup");
-            session.unregisterUnit(def.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(atk.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(def.getObjectId(), "test-cleanup");
         }
     }
 
@@ -333,8 +333,8 @@ public class CxxDamageConsistencyTest {
 
         TestUnit caster = new TestUnit(930001, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         TestUnit target = new TestUnit(930002, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         try {
             java.util.List<NextEffectCfg> list = java.util.Arrays.asList(
@@ -384,8 +384,8 @@ public class CxxDamageConsistencyTest {
             assertThat(depsB).hasSize(1);
             assertThat(depsB.get(0).getConfig().getEffectId()).isEqualTo(71003);
         } finally {
-            session.unregisterUnit(caster.getObjectId(), "test-cleanup");
-            session.unregisterUnit(target.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "test-cleanup");
         }
     }
 
@@ -415,8 +415,8 @@ public class CxxDamageConsistencyTest {
 
         TestUnit caster = new TestUnit(940001, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         TestUnit target = new TestUnit(940002, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
-        session.registerUnit(caster);
-        session.registerUnit(target);
+        session.getCapabilityBundle().registerUnit(caster);
+        session.getCapabilityBundle().registerUnit(target);
 
         try {
             java.util.List<NextEffectCfg> list = java.util.Arrays.asList(
@@ -455,8 +455,8 @@ public class CxxDamageConsistencyTest {
 
             assertThat(deps).isEmpty();
         } finally {
-            session.unregisterUnit(caster.getObjectId(), "test-cleanup");
-            session.unregisterUnit(target.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "test-cleanup");
+            session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "test-cleanup");
         }
     }
 

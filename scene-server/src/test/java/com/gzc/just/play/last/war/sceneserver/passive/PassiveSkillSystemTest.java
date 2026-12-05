@@ -303,7 +303,7 @@ class PassiveSkillSystemTest {
         PassiveSkillConfigUtils.setTriggerNextEffectIds(cfg, java.util.List.of(99001));
         cfgMgr.register(cfg);
 
-        session.registerUnit(owner);
+        session.getCapabilityBundle().registerUnit(owner);
 
         EffectConfig buffCfg = new EffectConfig();
         buffCfg.setEffectId(70011);
@@ -341,7 +341,7 @@ class PassiveSkillSystemTest {
         PassiveSkillConfigUtils.setTriggerRatePermille(cfg, 1000);
         cfgMgr.register(cfg);
 
-        session.registerUnit(owner);
+        session.getCapabilityBundle().registerUnit(owner);
 
         EffectConfig buffCfg = new EffectConfig();
         buffCfg.setEffectId(70012);

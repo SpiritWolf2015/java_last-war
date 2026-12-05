@@ -40,11 +40,11 @@ class SendMsgToOBCallChainIntegrationTest {
         long nonObPlayerGuid = 502L;
 
         // 设置 OB 观众
-        session.bindPlayerHeroObjGuid(obPlayerGuid, 0L);
-        session.setPlayerObserver(obPlayerGuid, true);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(obPlayerGuid, 0L);
+        session.getCapabilityBundle().setPlayerObserver(obPlayerGuid, true);
 
         // 设置普通观众
-        session.bindPlayerHeroObjGuid(nonObPlayerGuid, 6001L);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(nonObPlayerGuid, 6001L);
 
         // 收集消息
         Map<Long, List<GSToGC.TryToChooseHero>> receivedMsgs = new HashMap<>();
@@ -85,11 +85,11 @@ class SendMsgToOBCallChainIntegrationTest {
         long nonObPlayerGuid = 602L;
 
         // 设置 OB 观众
-        session.bindPlayerHeroObjGuid(obPlayerGuid, 0L);
-        session.setPlayerObserver(obPlayerGuid, true);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(obPlayerGuid, 0L);
+        session.getCapabilityBundle().setPlayerObserver(obPlayerGuid, true);
 
         // 设置普通观众
-        session.bindPlayerHeroObjGuid(nonObPlayerGuid, 7001L);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(nonObPlayerGuid, 7001L);
 
         // 收集消息
         Map<Long, List<GSToGC.BattleFinish>> receivedMsgs = new HashMap<>();
@@ -128,7 +128,7 @@ class SendMsgToOBCallChainIntegrationTest {
         long nonObPlayerGuid = 701L;
 
         // 只设置普通观众，不设置 OB 观众
-        session.bindPlayerHeroObjGuid(nonObPlayerGuid, 8001L);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(nonObPlayerGuid, 8001L);
 
         // 收集消息
         List<Integer> messageCount = new ArrayList<>();
@@ -157,11 +157,11 @@ class SendMsgToOBCallChainIntegrationTest {
         long nonObPlayerGuid = 802L;
 
         // 设置 OB 观众
-        session.bindPlayerHeroObjGuid(obPlayerGuid, 0L);
-        session.setPlayerObserver(obPlayerGuid, true);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(obPlayerGuid, 0L);
+        session.getCapabilityBundle().setPlayerObserver(obPlayerGuid, true);
 
         // 设置普通观众
-        session.bindPlayerHeroObjGuid(nonObPlayerGuid, 9001L);
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(nonObPlayerGuid, 9001L);
 
         // 收集消息
         Map<Long, Integer> msgCounts = new HashMap<>();
