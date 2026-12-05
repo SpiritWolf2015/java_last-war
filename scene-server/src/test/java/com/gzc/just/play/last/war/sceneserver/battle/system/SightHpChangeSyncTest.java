@@ -77,7 +77,7 @@ class SightHpChangeSyncTest {
 
         // 跑一次视野 tick：建立可见性
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -96,7 +96,7 @@ class SightHpChangeSyncTest {
         hero.setPosZ(0);
 
         long t1 = 1600;
-        session.getSightSystem().tick(t1,
+        session.getCapabilityBundle().getSightSystem().tick(t1,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -169,7 +169,7 @@ class SightHpChangeSyncTest {
 
         // tick 建立可见性：按阵营 sight 共享视野，player1 应也能“看见” enemy
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -238,7 +238,7 @@ class SightHpChangeSyncTest {
 
         // 跑一次视野 tick：建立 OB 可见关系（无 hero 也应生效）
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 

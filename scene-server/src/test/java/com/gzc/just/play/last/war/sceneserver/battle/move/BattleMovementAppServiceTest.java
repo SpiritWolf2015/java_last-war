@@ -30,8 +30,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -54,7 +54,7 @@ class BattleMovementAppServiceTest {
     @Mock
     private BattleUserInfo battleUserInfo;
 
-    @Mock
+    @Mock(answer = org.mockito.Answers.RETURNS_DEEP_STUBS)
     private BattleSession battleSession;
 
     @Mock
@@ -71,7 +71,7 @@ class BattleMovementAppServiceTest {
     private Hero unit;
 
     @Mock
-    private BattleUnitContext movementAccess;
+    private BattleCapabilityBundle movementAccess;
 
     /** 真实运行态：状态变更已迁入 HeroAiStateUtils，SHALL 断言字段而非校验已迁走的方法。 */
     private HeroAiState heroAi;
@@ -94,7 +94,7 @@ class BattleMovementAppServiceTest {
             moveRejectStateSyncService, navigationService, guid -> battleUserInfo);
 
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
-        lenient().when(battleSession.getBattleId()).thenReturn(101L);
+        lenient().when(battleSession.getCapabilityBundle().getBattleId()).thenReturn(101L);
         when(playerRuntimeService.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(unitLookup.getUnit(1001L)).thenReturn(unit);
         lenient().when(unitLookup.getSkillManager(1001L)).thenReturn(skillManager);
@@ -102,7 +102,7 @@ class BattleMovementAppServiceTest {
         lenient().when(unit.isRooted()).thenReturn(false);
         lenient().when(unit.getPosX()).thenReturn(10.0);
         lenient().when(unit.getPosZ()).thenReturn(20.0);
-        lenient().when(battleSession.getSightSystem()).thenReturn(null);
+        lenient().when(battleSession.getCapabilityBundle().getSightSystem()).thenReturn(null);
         lenient().when(unit.getHeroAi()).thenReturn(heroAi);
 
         doAnswer(invocation -> {

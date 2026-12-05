@@ -9,7 +9,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 
 /**
@@ -52,7 +53,7 @@ class HeroAutoReliveTest {
         GameUnitUtils.getCombatAccess(hero).onHeartBeat(hero, System.currentTimeMillis(), 50L);
         assertTrue(hero.isReliving(), "第一个心跳 SHALL 启动回生计时");
 
-        session.beginReliving(hero, System.currentTimeMillis() - 1L);
+        session.getCapabilityBundle().beginReliving(hero, System.currentTimeMillis() - 1L);
         GameUnitUtils.getCombatAccess(hero).onHeartBeat(hero, System.currentTimeMillis(), 50L);
 
         assertFalse(hero.isDead(), "到期后 SHALL 自动复活");
@@ -83,13 +84,14 @@ class HeroAutoReliveTest {
     private static final class TestNpc extends NPC {
 
         private TestNpc(long objectId, int npcTypeId, GameObjectCamp camp, BattleSession session) {
-            super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10, new BattleUnitCapabilitySource(session));
+            super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10,
+                TestBundles.from(new TestCapabilitySource(session)));
         }
     }
 
     private static Hero createHero(BattleSession session, long objGuid, long playerGuid) {
         Hero hero = new Hero(objGuid, playerGuid, 13001, "ReliveHero", "P1", GameObjectCamp.CAMP_1,
-            1000, 100, new BattleUnitCapabilitySource(session));
+            1000, 100, TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);

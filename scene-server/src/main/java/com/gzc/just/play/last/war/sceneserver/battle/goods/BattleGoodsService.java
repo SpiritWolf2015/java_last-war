@@ -86,12 +86,12 @@ public class BattleGoodsService implements InBattleService {
             return null;
         }
 
-        Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+        Long heroObjGuid = session.getCapabilityBundle().getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return null;
         }
 
-        GameUnit unit = session.getUnit(heroObjGuid);
+        GameUnit unit = session.getCapabilityBundle().getUnit(heroObjGuid);
         return unit instanceof Hero hero ? hero : null;
     }
 
@@ -114,7 +114,7 @@ public class BattleGoodsService implements InBattleService {
             session.notifyService().notifyGoodsInfoChanged(heroObjGuid);
         }
         if (result.heroChanged()) {
-            session.notifyHeroInfoChanged(heroObjGuid);
+            session.getCapabilityBundle().notifyHeroInfoChanged(heroObjGuid);
         }
     }
 
@@ -134,7 +134,7 @@ public class BattleGoodsService implements InBattleService {
             session.notifyService().notifyGoodsInfoChanged(heroObjGuid);
         }
         if (result.heroChanged()) {
-            session.notifyHeroInfoChanged(heroObjGuid);
+            session.getCapabilityBundle().notifyHeroInfoChanged(heroObjGuid);
         }
     }
 

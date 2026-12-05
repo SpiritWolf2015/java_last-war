@@ -5,6 +5,7 @@ import java.util.List;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -24,7 +25,7 @@ public class BattleLifecycleAccessImpl implements BattleLifecycleAccess, InBattl
 
     @Override
     public boolean rebornHero(long heroObjGuid) {
-        return session.rebornHero(heroObjGuid);
+        return BattleRecoveryAppUtils.autoRebornHero(session, heroObjGuid);
     }
 
     @Override
@@ -39,12 +40,12 @@ public class BattleLifecycleAccessImpl implements BattleLifecycleAccess, InBattl
 
     @Override
     public void addHeroAssist(long heroObjGuid) {
-        session.addHeroAssist(heroObjGuid);
+        session.getHeroAssistService().addHeroAssist(heroObjGuid);
     }
 
     @Override
     public void setBattleRushDelayMillis(long battleRushDelayMillis) {
-        session.setBattleRushDelayMillis(battleRushDelayMillis);
+        session.getReconnectSnapshotService().setBattleRushDelayMillis(battleRushDelayMillis);
     }
 
     @Override
@@ -73,11 +74,11 @@ public class BattleLifecycleAccessImpl implements BattleLifecycleAccess, InBattl
 
     @Override
     public void beginReliving(GameUnit unit, long reliveEndTimeMillis) {
-        session.beginReliving(unit, reliveEndTimeMillis);
+        session.getPartialGateway().beginReliving(unit, reliveEndTimeMillis);
     }
 
     @Override
     public void endReliving(GameUnit unit) {
-        session.endReliving(unit);
+        session.getPartialGateway().endReliving(unit);
     }
 }

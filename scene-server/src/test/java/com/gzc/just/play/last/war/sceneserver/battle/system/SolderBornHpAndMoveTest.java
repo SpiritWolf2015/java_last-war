@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
@@ -67,12 +68,12 @@ class SolderBornHpAndMoveTest {
         cfg.baseFp = new int[20];
         cfg.baseFp[4] = NPC_MOVE_SPEED;
         cfg.baseFp[7] = NPC_MAX_HP;
-        session.getUnitConfig().registerNpcConfig(npcTypeId, cfg);
+        session.getCapabilityBundle().getUnitConfig().registerNpcConfig(npcTypeId, cfg);
     }
 
     private static List<NPC> solderNpcs(BattleSession session) {
         List<NPC> list = new ArrayList<>();
-        for (GameUnit unit : session.getAllUnits()) {
+        for (GameUnit unit : session.getCapabilityBundle().getAllUnits()) {
             if (unit instanceof NPC npc && npc.getNpcName() != null && npc.getNpcName().startsWith("solder-born-")) {
                 list.add(npc);
             }
@@ -81,10 +82,11 @@ class SolderBornHpAndMoveTest {
     }
 
     private static List<NPC> spawnFirstWave(BattleSession session) {
-        BattleSpawnSystem system = new BattleSpawnSystem(new BattleUnitCapabilitySource(session),
-            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-                    new BattleUnitCapabilitySource(session),
+        BattleSpawnSystem system = new BattleSpawnSystem(TestBundles.from(new TestCapabilitySource(session)),
+            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
+                TestBundles.from(new TestCapabilitySource(session)),
+                    TestBundles.from(new TestCapabilitySource(session)),
+                    TestBundles.from(new TestCapabilitySource(session)),
             session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
         system.initSolderBorn(MAP_ID);
         // 首次 tick 只重挂首兵 CD（对齐 C++ m_bIsCanRushNpc），不出兵；第二次到点才出兵
@@ -141,7 +143,7 @@ class SolderBornHpAndMoveTest {
             return true;
         });
 
-        session.getSightSystem().getSightNotifyService()
+        session.getCapabilityBundle().getSightSystem().getSightNotifyService()
             .sendUnitAppear(1L, npc, System.currentTimeMillis(), false);
 
         assertEquals(1, appears.size(), "应下发一条 GOAppear");

@@ -14,7 +14,8 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -50,7 +51,7 @@ class RobotSelfNoTargetSkillChainTest {
     @DisplayName("无锁定目标时：PrepareSkill+SkillInDist+UseSkill(参数4) 可释放 no-target 物品技能")
     void shouldUseNoTargetGoodsSkillWithoutLockedTarget() throws Exception {
         RecordingSession session = new RecordingSession(21001L, "self-no-target");
-        var cfgMgr = session.getSkillConfig();
+        var cfgMgr = session.getCapabilityBundle().getSkillConfig();
 
         int noTargetSkillId = 932401;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig noTargetSkill =
@@ -68,7 +69,7 @@ class RobotSelfNoTargetSkillChainTest {
         long heroGuid = 9101L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -79,7 +80,7 @@ class RobotSelfNoTargetSkillChainTest {
         int goodsPos = 2;
         HeroGoodsSlotUtils.setGoodsSlot(hero, goodsPos, noTargetSkillId, 1);
 
-        session.robotSkillMemoryStore().clear(heroGuid);
+        session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 
         RobotPrepareSkillCondition prepare = new RobotPrepareSkillCondition("PrepareSkill");
         assertEquals(Result.SUCCESS, prepare.tick(hero, 0), "PrepareSkill 应构造候选");
@@ -88,7 +89,8 @@ class RobotSelfNoTargetSkillChainTest {
         assertEquals(Result.SUCCESS, inDist.tick(hero, 0), "无锁定目标时，no-target 技能应通过 SkillInDist");
 
         assertEquals(noTargetSkillId,
-            session.robotSkillMemoryStore().of(heroGuid).getSelectedSkillId(), "应选中 no-target 技能");
+            session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid).getSelectedSkillId(),
+                "应选中 no-target 技能");
 
         RobotUseSkillAction use = new RobotUseSkillAction("UseSkill", 4);
         assertEquals(Result.RUNNING, use.tick(hero, 0), "UseSkill 应发起输入消息");

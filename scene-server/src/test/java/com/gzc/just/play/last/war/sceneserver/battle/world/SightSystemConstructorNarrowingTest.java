@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
  * 阶段 C 4.0 第二子批源码锁：SightSystem 构造参数从聚合契约拆为窄接口。
  *
  * <p>对应 spec scenario「运行时对象按能力收窄」。构造签名 SHALL NOT 再声明
- * BattleUnitContext，5 个能力域各由独立窄接口参数注入。
+ * BattleCapabilityBundle，5 个能力域各由独立窄接口参数注入。
  */
 @DisplayName("SightSystem 构造参数按能力域拆分")
 class SightSystemConstructorNarrowingTest {
@@ -29,11 +29,11 @@ class SightSystemConstructorNarrowingTest {
     private static final String ASSEMBLER = MAIN + "battle/di/BattleAssembler.java";
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：SightSystem 不再声明 BattleUnitContext")
+    @DisplayName("runtimeObjectNarrowed：SightSystem 不再声明 BattleCapabilityBundle")
     void runtimeObjectNarrowed_sightSystemDeclaresNoAggregateContract() throws IOException {
         String source = read(SIGHT_SYSTEM);
-        assertFalse(source.contains("BattleUnitContext"),
-            "SightSystem SHALL NOT 声明或 import 聚合契约 BattleUnitContext");
+        assertFalse(source.contains("BattleCapabilityBundle"),
+            "SightSystem SHALL NOT 声明或 import 聚合契约 BattleCapabilityBundle");
     }
 
     @Test
@@ -76,7 +76,7 @@ class SightSystemConstructorNarrowingTest {
             "对称断言：4.0b 的 4 个 session 旧形态 SHALL 消除");
         assertFalse(source.contains("BattleResidualCapabilityFacade"),
             "v3：万能门面 SHALL 被删除");
-        assertTrue(source.contains("unitCapabilitySource = new BattleUnitCapabilitySource(session);"),
+        assertTrue(source.contains("bundle = new BattleCapabilityBundle("),
             "v3：能力发布承载者 SHALL 由装配器在 service 创建前构造");
         assertTrue(source.contains("playerRuntimeService.getPlayerRegistry(), unitRegistry);"),
             "playerLookup / unitRegistry 参数 SHALL 保持不变");
@@ -85,11 +85,11 @@ class SightSystemConstructorNarrowingTest {
     @Test
     @DisplayName("runtimeObjectNarrowed：BattleSession 的这两个能力域已委托到 lookupGateway")
     void runtimeObjectNarrowed_rootFacadeDelegatesToLookupGateway() throws IOException {
-        String source = read(MAIN + "battle/manager/BattleSession.java");
-        assertTrue(source.contains("return lookupGateway.getBattleId();"));
-        assertTrue(source.contains("return lookupGateway.getCurrentBattleTimeMillis();"));
-        assertTrue(source.contains("return lookupGateway.resolvePlayerGuidByHeroObjGuid(heroObjGuid);"));
-        assertTrue(source.contains("return lookupGateway.isPlayerObserver(playerGuid);"));
+        String source = read(MAIN + "battle/world/BattleCapabilityBundle.java");
+        assertTrue(source.contains("return identity.getBattleId();"));
+        assertTrue(source.contains("return identity.getCurrentBattleTimeMillis();"));
+        assertTrue(source.contains("playerIntent.resolvePlayerGuidByHeroObjGuid("));
+        assertTrue(source.contains("playerIntent.isPlayerObserver("));
     }
 
     private static String read(String relative) throws IOException {

@@ -10,7 +10,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -74,7 +75,7 @@ class SkillEffectCooldownTimingTest {
 
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(97231);
-        session.getPassiveSkillConfig().register(passiveCfg);
+        session.getCapabilityBundle().getPassiveSkillConfig().register(passiveCfg);
 
         EffectConfig switchEffect = new EffectConfig();
         switchEffect.setEffectId(97221);
@@ -128,7 +129,7 @@ class SkillEffectCooldownTimingTest {
     private static Hero createHero(long heroGuid, long playerGuid, BattleSession session) {
         Hero hero =
             new Hero(heroGuid, playerGuid, 13001, "HeroCooldown", "P1", GameObjectCamp.CAMP_1, 1000, 100,
-                new BattleUnitCapabilitySource(session));
+                TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);

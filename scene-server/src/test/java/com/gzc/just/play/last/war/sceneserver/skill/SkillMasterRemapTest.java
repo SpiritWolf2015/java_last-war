@@ -14,7 +14,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -73,7 +74,7 @@ class SkillMasterRemapTest {
 
         int passiveEffectId = 98111;
         EffectConfig passiveEffectCfg = healEffect(passiveEffectId, "use-skill-passive-heal");
-        session.getSkillConfig().registerEffectConfig(passiveEffectCfg);
+        session.getCapabilityBundle().getSkillConfig().registerEffectConfig(passiveEffectCfg);
 
         int passiveSkillId = 98121;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
@@ -82,7 +83,7 @@ class SkillMasterRemapTest {
         PassiveSkillConfigUtils.setTriggerRatePermille(passiveCfg, 1000);
         PassiveSkillConfigUtils.setTargetType(passiveCfg, PassiveSkillTargetType.SELF);
         PassiveSkillConfigUtils.setTriggerNextEffectIds(passiveCfg, List.of(passiveEffectId));
-        session.getPassiveSkillConfig().register(passiveCfg);
+        session.getCapabilityBundle().getPassiveSkillConfig().register(passiveCfg);
         session.getPassiveSkillManager().addPassiveSkill(hero, passiveSkillId, 900L);
 
         int mainEffectId = 98112;
@@ -237,7 +238,7 @@ class SkillMasterRemapTest {
 
     private static GameUnit mockUnit(long objGuid, boolean hero, long masterGuid, BattleSession session) {
         GameUnit unit = mock(GameUnit.class);
-        when(unit.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(unit.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(unit.getObjectId()).thenReturn(objGuid);
         when(unit.getMasterGuid()).thenReturn(masterGuid);
         when(unit.getObjectType()).thenReturn(hero ? GameObjectType.HERO : GameObjectType.NPC);

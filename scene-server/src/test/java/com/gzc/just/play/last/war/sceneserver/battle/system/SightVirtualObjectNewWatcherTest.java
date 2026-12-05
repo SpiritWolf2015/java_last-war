@@ -71,11 +71,12 @@ class SightVirtualObjectNewWatcherTest {
         // 先创建一个 LEVEL_OBJECT（不依赖 seed，只用 tick 做可见性补齐）
         Position far = new Position(10_000, 0, 0);
         long levelObjGuid =
-            session.getSightSystem().registerOrUpdateLevelObjectModel(/*objectId=*/50001, /*uniqueId=*/8001, far);
+            session.getCapabilityBundle().getSightSystem().registerOrUpdateLevelObjectModel(/*objectId=*/50001,
+                /*uniqueId=*/8001, far);
         assertTrue(levelObjGuid > 0);
 
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -90,11 +91,11 @@ class SightVirtualObjectNewWatcherTest {
         session.registerUnit(hero2);
 
         long t1 = 1200;
-        session.getSightSystem().tick(t1,
+        session.getCapabilityBundle().getSightSystem().tick(t1,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        session.getSightSystem().aoiSendToVisibleWatchers(levelObjGuid,
+        session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(levelObjGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
             dummyLeadingMsg(levelObjGuid));
 
@@ -103,13 +104,13 @@ class SightVirtualObjectNewWatcherTest {
 
         // 保险：移除后不应再收到
         received.clear();
-        session.getSightSystem().unregisterLevelObjectModel(8001);
+        session.getCapabilityBundle().getSightSystem().unregisterLevelObjectModel(8001);
         long t2 = 1600;
-        session.getSightSystem().tick(t2,
+        session.getCapabilityBundle().getSightSystem().tick(t2,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        session.getSightSystem().aoiSendToVisibleWatchers(levelObjGuid,
+        session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(levelObjGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
             dummyLeadingMsg(levelObjGuid));
 
@@ -152,14 +153,15 @@ class SightVirtualObjectNewWatcherTest {
         otherUnit.setPosZ(0);
         session.registerUnit(otherUnit);
 
-        session.getSightSystem().tick(1000,
+        session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
         // 创建 Trap（owner 是 ownerHero）
         Position trapPos = new Position(5, 0, 5);
         long trapGuid =
-            session.getSightSystem().registerOrUpdateTrapModel(ownerHero, /*trapId=*/9001, /*uniqueId=*/9001, trapPos);
+            session.getCapabilityBundle().getSightSystem().registerOrUpdateTrapModel(ownerHero, /*trapId=*/9001,
+                /*uniqueId=*/9001, trapPos);
         assertTrue(trapGuid > 0, "trap 应创建成功");
 
         Set<Long> ownerReceived = new HashSet<>();
@@ -175,12 +177,12 @@ class SightVirtualObjectNewWatcherTest {
             return true;
         });
 
-        session.getSightSystem().tick(1200,
+        session.getCapabilityBundle().getSightSystem().tick(1200,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
         // 向 owner 下发 Leading（可见）
-        session.getSightSystem().aoiSendToVisibleWatchers(trapGuid,
+        session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(trapGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
             dummyLeadingMsg(trapGuid));
 
@@ -223,14 +225,15 @@ class SightVirtualObjectNewWatcherTest {
         enemyUnit.setPosZ(0);
         session.registerUnit(enemyUnit);
 
-        session.getSightSystem().tick(1000,
+        session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
         // 创建 Trap
         Position trapPos = new Position(5, 0, 5);
         long trapGuid =
-            session.getSightSystem().registerOrUpdateTrapModel(ownerHero, /*trapId=*/9002, /*uniqueId=*/9002, trapPos);
+            session.getCapabilityBundle().getSightSystem().registerOrUpdateTrapModel(ownerHero, /*trapId=*/9002,
+                /*uniqueId=*/9002, trapPos);
         assertTrue(trapGuid > 0);
 
         Set<Long> ownerReceived = new HashSet<>();
@@ -246,11 +249,11 @@ class SightVirtualObjectNewWatcherTest {
             return true;
         });
 
-        session.getSightSystem().tick(1200,
+        session.getCapabilityBundle().getSightSystem().tick(1200,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        session.getSightSystem().aoiSendToVisibleWatchers(trapGuid,
+        session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(trapGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
             dummyLeadingMsg(trapGuid));
 
@@ -293,13 +296,14 @@ class SightVirtualObjectNewWatcherTest {
         otherUnit.setPosZ(0);
         session.registerUnit(otherUnit);
 
-        session.getSightSystem().tick(1000,
+        session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
         // 创建 Private Effect
         Position effectPos = new Position(5, 0, 5);
-        long effectGuid = session.getSightSystem().registerOrUpdatePrivateEffectModel(ownerHero, /*effectId=*/95001,
+        long effectGuid = session.getCapabilityBundle().getSightSystem().registerOrUpdatePrivateEffectModel(ownerHero,
+            /*effectId=*/95001,
             /*uniqueId=*/95001, effectPos);
         assertTrue(effectGuid > 0, "private effect 应创建成功");
 
@@ -316,11 +320,11 @@ class SightVirtualObjectNewWatcherTest {
             return true;
         });
 
-        session.getSightSystem().tick(1200,
+        session.getCapabilityBundle().getSightSystem().tick(1200,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        session.getSightSystem().aoiSendToVisibleWatchers(effectGuid,
+        session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(effectGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
             dummyLeadingMsg(effectGuid));
 

@@ -4,7 +4,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -34,7 +34,7 @@ public final class NpcTypeConfigStub {
         cfg.npcCateChild = npcCateChild;
         UnitConfigManager mgr = mock(UnitConfigManager.class);
         when(mgr.getNpcConfigByTypeId(anyInt())).thenReturn(cfg);
-        BattleUnitContext ctx = mock(BattleUnitContext.class);
+        BattleCapabilityBundle ctx = mock(BattleCapabilityBundle.class);
         when(ctx.getUnitConfig()).thenReturn(mgr);
         when(npc.getBattleSession()).thenReturn(ctx);
     }

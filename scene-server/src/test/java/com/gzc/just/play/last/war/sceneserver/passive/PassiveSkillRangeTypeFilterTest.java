@@ -22,7 +22,8 @@ import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.SPassiveSkillCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -96,8 +97,9 @@ class PassiveSkillRangeTypeFilterTest {
         BattleConfigLookup noUnitLookup = mock(BattleConfigLookup.class);
         when(noUnitLookup.getPassiveSkillConfig()).thenReturn(cfgMgr);
         when(noUnitLookup.getUnitConfig()).thenReturn(null);
-        PassiveSkillManager noUnitMgr = new PassiveSkillManager(new BattleUnitCapabilitySource(session), noUnitLookup,
-            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session));
+        PassiveSkillManager noUnitMgr = new PassiveSkillManager(TestBundles.from(new TestCapabilitySource(session)),
+            noUnitLookup,
+            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)));
         assertTrue(noUnitMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null getUnitConfig() must not block mounting");
 
@@ -106,8 +108,9 @@ class PassiveSkillRangeTypeFilterTest {
         BattleConfigLookup noCfgLookup = mock(BattleConfigLookup.class);
         when(noCfgLookup.getPassiveSkillConfig()).thenReturn(cfgMgr);
         when(noCfgLookup.getUnitConfig()).thenReturn(emptyUnitCfg);
-        PassiveSkillManager noCfgMgr = new PassiveSkillManager(new BattleUnitCapabilitySource(session), noCfgLookup,
-            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session));
+        PassiveSkillManager noCfgMgr = new PassiveSkillManager(TestBundles.from(new TestCapabilitySource(session)),
+            noCfgLookup,
+            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)));
         assertTrue(noCfgMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null UnitConfig must not block mounting and must not throw");
     }
@@ -179,8 +182,8 @@ class PassiveSkillRangeTypeFilterTest {
         BattleConfigLookup lookup = mock(BattleConfigLookup.class);
         when(lookup.getPassiveSkillConfig()).thenReturn(cfgMgr);
         when(lookup.getUnitConfig()).thenReturn(unitCfgMgr);
-        return new PassiveSkillManager(new BattleUnitCapabilitySource(session), lookup,
-            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session));
+        return new PassiveSkillManager(TestBundles.from(new TestCapabilitySource(session)), lookup,
+            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)));
     }
 
     /** 读取仓库内文本文件。 */

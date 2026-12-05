@@ -9,7 +9,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -30,7 +33,7 @@ class PassiveSkillSystemTest {
 
         TestNpc(long objectId, BattleSession session) {
             super(objectId, 21001, "test-npc", GameObjectCamp.CAMP_1, 1000, 200, 100, 50, 100,
-                new BattleUnitCapabilitySource(session));
+                TestBundles.from(new TestCapabilitySource(session)));
         }
     }
 
@@ -44,7 +47,7 @@ class PassiveSkillSystemTest {
             int maxHealth, int maxMana, double attack, double defense, double speed,
             BattleSession session) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed,
-                new BattleUnitCapabilitySource(session));
+                TestBundles.from(new TestCapabilitySource(session)));
         }
 
         public boolean isHero() {
@@ -70,8 +73,31 @@ class PassiveSkillSystemTest {
 
         private final java.util.List<Integer> cpSnapshots = new java.util.ArrayList<>();
 
+        private final BattleCapabilityBundle bundle;
+
         public RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
+            BattleSession assembled = BattleSessions.create(battleId, battleName);
+            try {
+                for (java.lang.reflect.Field field : BattleSession.class.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(field.getModifiers())
+                        || java.lang.reflect.Modifier.isFinal(field.getModifiers())) {
+                        continue;
+                    }
+                    field.setAccessible(true);
+                    field.set(this, field.get(assembled));
+                }
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException("failed to copy assembled fields", e);
+            }
+            BattleCapabilityBundle backend = BattleSessions.create(1L, "recording-backend")
+                .getCapabilityBundle();
+            bundle = TestBundles.from(new TestCapabilitySource(this, backend, true, true));
+        }
+
+        @Override
+        public BattleCapabilityBundle getCapabilityBundle() {
+            return bundle;
         }
 
         @Override
@@ -107,8 +133,11 @@ class PassiveSkillSystemTest {
     @BeforeEach
     void setUp() {
         session = new RecordingSession(1L, "test");
-        pm = session.getPassiveSkillManager();
-        cfgMgr = session.getPassiveSkillConfig();
+        TestCapabilitySource source = new TestCapabilitySource(session);
+        pm = new PassiveSkillManager(TestBundles.from(source), TestBundles.from(source),
+            TestBundles.from(source), TestBundles.from(source));
+        com.gzc.just.play.last.war.common.compat.ReflectionTestUtils.setField(session, "passiveSkillManager", pm);
+        cfgMgr = session.getCapabilityBundle().getPassiveSkillConfig();
         cfgMgr.clearAll();
 
         owner = new TestGameUnit(1001L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 100, 50, 100, session);

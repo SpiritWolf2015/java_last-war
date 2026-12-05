@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -22,7 +23,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
@@ -46,7 +46,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     /** 所属战斗：对齐 C++ CSSGameObject::m_pcBattle，构造时注入，生命周期内不变。 */
-    private final BattleUnitContext battleSession;
+    private final BattleCapabilityBundle battleSession;
 
     /** 按能力域拆分的 BattleCombatAccess 句柄。 */
     private final BattleCombatAccess combatAccess;
@@ -126,7 +126,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     /**
      * 召唤物总寿命（ms）。
      * <p>
-     * 对齐 C++ `SetObjTotalLife`：当寿命到期时应自动消失（BattleUnitContext 统一回收）。
+     * 对齐 C++ `SetObjTotalLife`：当寿命到期时应自动消失（BattleCapabilityBundle 统一回收）。
      * 0 表示不限制寿命。
      */
     private int summonTotalLifeTimeMs = 0;
@@ -267,7 +267,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     public GameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
         int maxHealth, int maxMana, double attack, double defense, double speed,
-        BattleUnitContext battleSession) {
+        BattleCapabilityBundle battleSession) {
         super(objectId, objectType, camp);
         this.battleSession = battleSession;
         this.combatAccess = battleSession;

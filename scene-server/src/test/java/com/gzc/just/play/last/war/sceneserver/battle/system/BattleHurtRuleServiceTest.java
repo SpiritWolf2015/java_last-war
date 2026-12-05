@@ -16,7 +16,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -24,14 +25,14 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 @DisplayName("BattleHurtRuleService 收口 guide/受击规则运行态")
 class BattleHurtRuleServiceTest {
 
-    @Mock
+    @Mock(answer = org.mockito.Answers.RETURNS_DEEP_STUBS)
     private BattleSession session;
 
     private BattleHurtRuleService service;
 
     @BeforeEach
     void setUp() {
-        service = new BattleHurtRuleService(new BattleUnitCapabilitySource(session));
+        service = new BattleHurtRuleService(TestBundles.from(new TestCapabilitySource(session)));
     }
 
     @Test
@@ -81,7 +82,7 @@ class BattleHurtRuleServiceTest {
     @Test
     @DisplayName("checker 异常时应兜底放行")
     void checkerExceptionShouldFallbackToAllow() {
-        when(session.getBattleId()).thenReturn(42L);
+        when(session.getCapabilityBundle().getBattleId()).thenReturn(42L);
         service.setObjCanBeHurtChecker((beHurtObj, atkObj) -> {
             throw new IllegalStateException("boom");
         });

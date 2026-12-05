@@ -46,6 +46,9 @@ class BattleNotifyGatewayParityTest {
     private static final String SESSION_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java";
 
+    private static final String BUNDLE_REL =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCapabilityBundle.java";
+
     private static final String ASSEMBLER_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleAssembler.java";
 
@@ -231,10 +234,10 @@ class BattleNotifyGatewayParityTest {
         field.set(session, spy);
         Message msg = mock(Message.class);
 
-        session.sendMsgToAllWatcher(1L, msg, 4001);
-        session.getNotifyService();
-        session.createUnitBroadcastListener(9L);
-        session.sendStateSnapshotToWatcher(5L, null);
+        session.getCapabilityBundle().sendMsgToAllWatcher(1L, msg, 4001);
+        session.getCapabilityBundle().getNotifyService();
+        session.getCapabilityBundle().createUnitBroadcastListener(9L);
+        session.getCapabilityBundle().sendStateSnapshotToWatcher(5L, null);
         session.notifySkillModelRangeEnd(3L, 7);
 
         verify(spy).sendMsgToAllWatcher(1L, msg, 4001);
@@ -252,13 +255,14 @@ class BattleNotifyGatewayParityTest {
         String session = Files.readString(root.resolve(SESSION_REL), StandardCharsets.UTF_8);
         String assembler = Files.readString(root.resolve(ASSEMBLER_REL), StandardCharsets.UTF_8);
         String gatewaySource = Files.readString(root.resolve(GATEWAY_REL), StandardCharsets.UTF_8);
+        String bundle = Files.readString(root.resolve(BUNDLE_REL), StandardCharsets.UTF_8);
 
         assertTrue(session.contains("private BattleNotifyGatewayImpl notifyGateway;"));
         assertTrue(session.contains("this.notifyGateway = assembler.notifyGateway;"));
-        assertTrue(session.contains("notifyGateway.sendMsgToAllWatcher(objGuid, msg, msgId);"));
-        assertTrue(session.contains("notifyGateway.sendStateSnapshotToWatcher(watcherGuid, unit);"));
-        assertTrue(session.contains("return notifyGateway.getNotifyService();"));
-        assertTrue(session.contains("return notifyGateway.createUnitBroadcastListener(objGuid);"));
+        assertTrue(bundle.contains("notifyGateway.sendMsgToAllWatcher(objGuid, msg, msgId);"));
+        assertTrue(bundle.contains("notifyGateway.sendStateSnapshotToWatcher(watcherGuid, unit);"));
+        assertTrue(bundle.contains("return notifyGateway.getNotifyService();"));
+        assertTrue(bundle.contains("return notifyGateway.createUnitBroadcastListener(objGuid);"));
         assertFalse(session.contains("sightSystem.sendMsgToAllWatcher(objGuid, msg, msgId);"),
             "视野广播实现体 SHALL 已迁出根对象");
         assertFalse(session.contains("actionStateSyncSystem.sendStateSnapshotToWatcher(watcherGuid, unit);"),
@@ -267,8 +271,8 @@ class BattleNotifyGatewayParityTest {
         assertTrue(session.contains("return battleUnicastOutbound;"), "单播 getter SHALL 保留根对象字段");
         assertTrue(session.contains("notifySkillModelRangeEnd(guid, uniqueId, null);"),
             "2 参重载 SHALL 保持根对象自调用");
-        assertTrue(session.contains("return notifySkillModelStartLink(guid,"),
-            "5 参重载 SHALL 保持根对象自调用");
+        assertTrue(session.contains("getCapabilityBundle().notifySkillModelStartLink(guid,"),
+            "B3：5 参重载 SHALL 经能力域集合转发");
 
         assertTrue(assembler.contains("public BattleNotifyGatewayImpl notifyGateway;"));
         assertTrue(assembler.contains("notifyGateway = new BattleNotifyGatewayImpl("));

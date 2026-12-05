@@ -125,12 +125,12 @@ public class BattleSpecialActionAppUtils implements InBattleService {
             return null;
         }
 
-        GameUnit heroUnit = session.getUnit(heroObjGuid);
+        GameUnit heroUnit = session.getCapabilityBundle().getUnit(heroObjGuid);
         return heroUnit instanceof Hero hero ? hero : null;
     }
 
     void runAbsorbMonster(BattleSession session, long userId, int slot) {
-        Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+        Long heroObjGuid = session.getCapabilityBundle().getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return;
         }
@@ -145,7 +145,7 @@ public class BattleSpecialActionAppUtils implements InBattleService {
             return;
         }
 
-        GameUnit targetUnit = session.getUnit(lockedTarget);
+        GameUnit targetUnit = session.getCapabilityBundle().getUnit(lockedTarget);
         // 对齐 C++ IfWildNPC()（SSAI_Hero.cpp:327）：Java 以野怪阵营标记近似 NPC 分类
         if (!(targetUnit instanceof NPC npc) || npc.isDead() || npc.getCamp() != GameObjectCamp.ALL_ENEMY) {
             return;
@@ -155,12 +155,12 @@ public class BattleSpecialActionAppUtils implements InBattleService {
             return;
         }
 
-        int absorbSkillId = session.getUnitConfig().getNpcAbsorbSkillId(npc.getNpcTypeId());
+        int absorbSkillId = session.getCapabilityBundle().getUnitConfig().getNpcAbsorbSkillId(npc.getNpcTypeId());
         if (absorbSkillId <= 0) {
             return;
         }
 
-        int absorbCost = session.getUnitConfig().getNpcAbsorbCost(npc);
+        int absorbCost = session.getCapabilityBundle().getUnitConfig().getNpcAbsorbCost(npc);
         if (absorbCost < 0 || hero.getPersonalCp() < absorbCost) {
             return;
         }
@@ -171,25 +171,25 @@ public class BattleSpecialActionAppUtils implements InBattleService {
         // 对齐 C++ AskRemoveAbsorbSkill：覆盖旧槽前先回退旧吸附属性
         int oldMonsterTypeId = HeroUtils.getAbsorbMonsterTypeId(hero, slot);
         if (oldMonsterTypeId > 0) {
-            UnitConfig oldNpcCfg = session.getUnitConfig().getNpcConfigByTypeId(oldMonsterTypeId);
+            UnitConfig oldNpcCfg = session.getCapabilityBundle().getUnitConfig().getNpcConfigByTypeId(oldMonsterTypeId);
             applyAbsorbFpChanges(hero, oldNpcCfg != null ? oldNpcCfg.absorbFpEntries : null, false);
         }
 
         HeroUtils.setAbsorbSlot(hero, slot, npc.getNpcTypeId(), absorbSkillId);
 
         // 对齐 C++ CSSHero::ChangeFPInAbsorb(pNPCCfg, TRUE)：吸附时加属性
-        UnitConfig npcCfg = session.getUnitConfig().getNpcConfigByTypeId(npc.getNpcTypeId());
+        UnitConfig npcCfg = session.getCapabilityBundle().getUnitConfig().getNpcConfigByTypeId(npc.getNpcTypeId());
         applyAbsorbFpChanges(hero, npcCfg != null ? npcCfg.absorbFpEntries : null, true);
 
         session.unregisterUnit(npc.getObjectId(), "ask-absorb-monster");
         if (absorbCost > 0) {
             session.notifyCurCp(heroObjGuid, hero.getPersonalCp(), hero.getTeamCp());
         }
-        session.notifyHeroInfoChanged(heroObjGuid);
+        session.getCapabilityBundle().notifyHeroInfoChanged(heroObjGuid);
     }
 
     void runGasExplosion(BattleSession session, long userId) {
-        Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+        Long heroObjGuid = session.getCapabilityBundle().getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return;
         }
@@ -205,10 +205,10 @@ public class BattleSpecialActionAppUtils implements InBattleService {
         if (!GameUnitUtils.getBehaviorAccess(hero).tryEnterFuryRunState(hero)) {
             return;
         }
-        session.notifyFuryStateChanged(heroObjGuid);
+        session.getCapabilityBundle().notifyFuryStateChanged(heroObjGuid);
         session.notifyService().notifyFuryValueChanged(heroObjGuid);
-        session.notifySkillInfoChanged(heroObjGuid);
-        session.notifyHeroInfoChanged(heroObjGuid);
+        session.getCapabilityBundle().notifySkillInfoChanged(heroObjGuid);
+        session.getCapabilityBundle().notifyHeroInfoChanged(heroObjGuid);
 
     }
 }

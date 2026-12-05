@@ -14,7 +14,8 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAbsorbingCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasCpForAbsorbCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMonsterTypeCondition;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -55,11 +56,11 @@ class AbsorbTargetEnemyCheckTest {
 
     private static Hero newHero(TestSession session) {
         return new Hero(HERO_GUID, PLAYER_GUID, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
     }
 
     private static NPC newNpc(TestSession session, long guid, int typeId, GameObjectCamp camp) {
-        return new NPC(guid, typeId, "M", camp, 500, 0, 10, 0, 1, new BattleUnitCapabilitySource(session)) {
+        return new NPC(guid, typeId, "M", camp, 500, 0, 10, 0, 1, TestBundles.from(new TestCapabilitySource(session))) {
             // 匿名内部类
         };
     }
@@ -150,7 +151,7 @@ class AbsorbTargetEnemyCheckTest {
         int typeId = 30020;
         UnitConfig cfg = new UnitConfig();
         cfg.absorbConsumeCp = 1;
-        session.getUnitConfig().registerNpcConfig(typeId, cfg);
+        session.getCapabilityBundle().getUnitConfig().registerNpcConfig(typeId, cfg);
 
         NPC wild = newNpc(session, 2970L, typeId, GameObjectCamp.ALL_ENEMY);
         lock(session, hero, wild);
@@ -176,7 +177,7 @@ class AbsorbTargetEnemyCheckTest {
         UnitConfig cfg = new UnitConfig();
         cfg.npcCate = 1;
         cfg.npcCateChild = 3;
-        session.getUnitConfig().registerNpcConfig(typeId, cfg);
+        session.getCapabilityBundle().getUnitConfig().registerNpcConfig(typeId, cfg);
 
         NPC wild = newNpc(session, 2980L, typeId, GameObjectCamp.ALL_ENEMY);
         lock(session, hero, wild);

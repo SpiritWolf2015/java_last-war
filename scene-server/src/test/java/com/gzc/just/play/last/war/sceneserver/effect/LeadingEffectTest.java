@@ -14,7 +14,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -42,7 +43,7 @@ class LeadingEffectTest {
         RecordingSession session = new RecordingSession(4L, "leading-test");
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(caster.getObjectId()).thenReturn(40001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -52,7 +53,7 @@ class LeadingEffectTest {
         when(caster.isSilenced()).thenReturn(false);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(target.getObjectId()).thenReturn(40002L);
         when(target.isDead()).thenReturn(false);
 
@@ -90,7 +91,7 @@ class LeadingEffectTest {
         RecordingSession session = new RecordingSession(5L, "leading-test-interrupt");
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(caster.getObjectId()).thenReturn(50001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -101,7 +102,7 @@ class LeadingEffectTest {
         when(caster.isReliving()).thenReturn(false);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(target.getObjectId()).thenReturn(50002L);
         when(target.isDead()).thenReturn(false);
 
@@ -135,7 +136,7 @@ class LeadingEffectTest {
         RecordingSession session = new RecordingSession(8L, "leading-test-reliving");
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(caster.getObjectId()).thenReturn(80001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -146,7 +147,7 @@ class LeadingEffectTest {
         when(caster.isReliving()).thenReturn(true);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(target.getObjectId()).thenReturn(80002L);
         when(target.isDead()).thenReturn(false);
 
@@ -179,7 +180,7 @@ class LeadingEffectTest {
         RecordingSession session = new RecordingSession(9L, "leading-test-using-lifecycle");
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(caster.getObjectId()).thenReturn(90001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -190,7 +191,7 @@ class LeadingEffectTest {
         when(caster.isReliving()).thenReturn(false);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(target.getObjectId()).thenReturn(90002L);
         when(target.isDead()).thenReturn(false);
 
@@ -235,7 +236,7 @@ class LeadingEffectTest {
         RecordingSession session = new RecordingSession(10L, "leading-test-using-interrupt");
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(caster.getObjectId()).thenReturn(100001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -246,7 +247,7 @@ class LeadingEffectTest {
         when(caster.isReliving()).thenReturn(false);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(target.getObjectId()).thenReturn(100002L);
         when(target.isDead()).thenReturn(false);
 
@@ -287,7 +288,7 @@ class LeadingEffectTest {
         RecordingSession session = new RecordingSession(11L, "leading-dep-stop");
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(caster.getObjectId()).thenReturn(110001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -298,7 +299,7 @@ class LeadingEffectTest {
         when(caster.isReliving()).thenReturn(false);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(target.getObjectId()).thenReturn(110002L);
         when(target.isDead()).thenReturn(false);
 
@@ -363,7 +364,7 @@ class LeadingEffectTest {
         RecordingSession session = new RecordingSession(12L, "leading-no-reselect");
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(caster.getObjectId()).thenReturn(120001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -403,7 +404,7 @@ class LeadingEffectTest {
         RecordingSession session = new RecordingSession(13L, "leading-silenced");
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(caster.getObjectId()).thenReturn(130001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -414,7 +415,7 @@ class LeadingEffectTest {
         when(caster.isReliving()).thenReturn(false);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(target.getObjectId()).thenReturn(130002L);
         when(target.isDead()).thenReturn(false);
 

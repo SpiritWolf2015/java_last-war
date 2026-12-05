@@ -82,9 +82,9 @@ class SightSpecialKeyScopedVisibilityTest {
         session.registerUnit(hero2);
 
         // 仅 p1 绑定到 SPECIAL 分组。
-        session.getSightSystem().bindWatcherToSpecialSight(p1, specialGroup);
+        session.getCapabilityBundle().getSightSystem().bindWatcherToSpecialSight(p1, specialGroup);
 
-        long specialObjGuid = session.getSightSystem().registerOrUpdateSpecialLevelObjectModel(
+        long specialObjGuid = session.getCapabilityBundle().getSightSystem().registerOrUpdateSpecialLevelObjectModel(
             specialGroup,
             /*objectId=*/70001,
             uniqueId,
@@ -92,11 +92,11 @@ class SightSpecialKeyScopedVisibilityTest {
         assertTrue(specialObjGuid > 0);
 
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        session.getSightSystem().aoiSendToVisibleWatchers(
+        session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(
             specialObjGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
             dummyLeadingMsg(specialObjGuid));
@@ -106,14 +106,14 @@ class SightSpecialKeyScopedVisibilityTest {
 
         // p2 加入同分组后，应立即可见。
         received.clear();
-        session.getSightSystem().bindWatcherToSpecialSight(p2, specialGroup);
+        session.getCapabilityBundle().getSightSystem().bindWatcherToSpecialSight(p2, specialGroup);
 
         long t1 = 1200;
-        session.getSightSystem().tick(t1,
+        session.getCapabilityBundle().getSightSystem().tick(t1,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        session.getSightSystem().aoiSendToVisibleWatchers(
+        session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(
             specialObjGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
             dummyLeadingMsg(specialObjGuid));
@@ -123,23 +123,23 @@ class SightSpecialKeyScopedVisibilityTest {
 
         // p1 解绑后，应只剩 p2 可见。
         received.clear();
-        session.getSightSystem().clearWatcherSpecialSight(p1);
-        session.getSightSystem().bindWatcherToSpecialSight(p2, specialGroup);
+        session.getCapabilityBundle().getSightSystem().clearWatcherSpecialSight(p1);
+        session.getCapabilityBundle().getSightSystem().bindWatcherToSpecialSight(p2, specialGroup);
 
         long t2 = 1400;
 
-        session.getSightSystem().tick(t2,
+        session.getCapabilityBundle().getSightSystem().tick(t2,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        session.getSightSystem().aoiSendToVisibleWatchers(
+        session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(
             specialObjGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
             dummyLeadingMsg(specialObjGuid));
 
         assertFalse(received.contains(p1), "解绑后 watcher 不应继续可见");
 
-        session.getSightSystem().unregisterSpecialLevelObjectModel(specialGroup, uniqueId);
+        session.getCapabilityBundle().getSightSystem().unregisterSpecialLevelObjectModel(specialGroup, uniqueId);
         session.unregisterUnit(h1, "end");
         session.unregisterUnit(h2, "end");
     }
@@ -187,7 +187,7 @@ class SightSpecialKeyScopedVisibilityTest {
         session.registerUnit(hero2);
 
         // 创建绑定到 SPECIAL 分组的 LEVEL_OBJECT
-        long specialObjGuid = session.getSightSystem().registerOrUpdateSpecialLevelObjectModel(
+        long specialObjGuid = session.getCapabilityBundle().getSightSystem().registerOrUpdateSpecialLevelObjectModel(
             specialGroup,
             /*objectId=*/71001,
             uniqueId,
@@ -195,14 +195,14 @@ class SightSpecialKeyScopedVisibilityTest {
         assertTrue(specialObjGuid > 0);
 
         // 仅 p1 绑定到 SPECIAL 分组
-        session.getSightSystem().bindWatcherToSpecialSight(p1, specialGroup);
+        session.getCapabilityBundle().getSightSystem().bindWatcherToSpecialSight(p1, specialGroup);
 
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        session.getSightSystem().aoiSendToVisibleWatchers(
+        session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(
             specialObjGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
             dummyLeadingMsg(specialObjGuid));
@@ -212,14 +212,14 @@ class SightSpecialKeyScopedVisibilityTest {
 
         // p2 加入分组后应立即可见
         received.clear();
-        session.getSightSystem().bindWatcherToSpecialSight(p2, specialGroup);
+        session.getCapabilityBundle().getSightSystem().bindWatcherToSpecialSight(p2, specialGroup);
 
         long t1 = 1200;
-        session.getSightSystem().tick(t1,
+        session.getCapabilityBundle().getSightSystem().tick(t1,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        session.getSightSystem().aoiSendToVisibleWatchers(
+        session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(
             specialObjGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
             dummyLeadingMsg(specialObjGuid));
@@ -227,7 +227,7 @@ class SightSpecialKeyScopedVisibilityTest {
         assertTrue(received.contains(p1));
         assertTrue(received.contains(p2));
 
-        session.getSightSystem().unregisterSpecialLevelObjectModel(specialGroup, uniqueId);
+        session.getCapabilityBundle().getSightSystem().unregisterSpecialLevelObjectModel(specialGroup, uniqueId);
         session.unregisterUnit(h1, "end");
         session.unregisterUnit(h2, "end");
     }

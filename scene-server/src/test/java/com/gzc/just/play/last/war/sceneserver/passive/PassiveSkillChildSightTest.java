@@ -104,7 +104,7 @@ class PassiveSkillChildSightTest {
         cfg.setPassiveSkillId(5001);
         cfg.setHasStartEffect(true);
         PassiveSkillConfigUtils.addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
-        session.getPassiveSkillConfig().register(cfg);
+        session.getCapabilityBundle().getPassiveSkillConfig().register(cfg);
 
         // 挂载被动
         PassiveSkillManager pm = session.getPassiveSkillManager();
@@ -112,8 +112,9 @@ class PassiveSkillChildSightTest {
         assertTrue(uid > 0, "addPassiveSkill 应返回有效 uniqueId");
 
         boolean registeredPassiveSightObject =
-            session.getSightSystem().getSightObjectRegistry().snapshotObjectGuids().stream()
-                .map(guid -> session.getSightSystem().getSightObjectRegistry().getObject(guid != null ? guid : 0L))
+            session.getCapabilityBundle().getSightSystem().getSightObjectRegistry().snapshotObjectGuids().stream()
+                .map(guid -> session.getCapabilityBundle().getSightSystem().getSightObjectRegistry()
+                    .getObject(guid != null ? guid : 0L))
                 .filter(PassiveSightObject.class::isInstance)
                 .map(PassiveSightObject.class::cast)
                 .anyMatch(obj -> obj.getPassiveUniqueId() == uid && obj.getPassiveSkillId() == 5001
@@ -135,8 +136,10 @@ class PassiveSkillChildSightTest {
         pm.removePassiveSkill(uid);
         pm.tick(1100, 100);
 
-        boolean stillRegistered = session.getSightSystem().getSightObjectRegistry().snapshotObjectGuids().stream()
-            .map(guid -> session.getSightSystem().getSightObjectRegistry().getObject(guid != null ? guid : 0L))
+        boolean stillRegistered = session.getCapabilityBundle().getSightSystem().getSightObjectRegistry()
+            .snapshotObjectGuids().stream()
+            .map(guid -> session.getCapabilityBundle().getSightSystem().getSightObjectRegistry()
+                .getObject(guid != null ? guid : 0L))
             .filter(PassiveSightObject.class::isInstance)
             .map(PassiveSightObject.class::cast)
             .anyMatch(obj -> obj.getPassiveUniqueId() == uid);
@@ -198,7 +201,7 @@ class PassiveSkillChildSightTest {
         cfg.setPassiveSkillId(5002);
         cfg.setHasStartEffect(false);
         PassiveSkillConfigUtils.addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
-        session.getPassiveSkillConfig().register(cfg);
+        session.getCapabilityBundle().getPassiveSkillConfig().register(cfg);
 
         PassiveSkillManager pm = session.getPassiveSkillManager();
         long uid = pm.addPassiveSkill(owner, 5002);

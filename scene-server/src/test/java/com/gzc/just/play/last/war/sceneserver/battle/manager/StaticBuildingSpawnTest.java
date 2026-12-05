@@ -11,8 +11,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -41,10 +42,11 @@ class StaticBuildingSpawnTest {
         session.configLookup().setUnitConfig(npcConfigWithBuildingCates());
         session.configLookup().setMapObjConfig(new MapObjConfigManager());
 
-        BattleMapNpcManager manager = new BattleMapNpcManager(new BattleUnitCapabilitySource(session),
-            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-            new BattleUnitCapabilitySource(session), mock(BattleWorldLifecycleService.class),
+        BattleMapNpcManager manager = new BattleMapNpcManager(TestBundles.from(new TestCapabilitySource(session)),
+            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
+                TestBundles.from(new TestCapabilitySource(session)),
+                    TestBundles.from(new TestCapabilitySource(session)),
+            TestBundles.from(new TestCapabilitySource(session)), mock(BattleWorldLifecycleService.class),
                 mock(BattleSpawnSystem.class), null);
 
         int created = manager.loadMapConfigNpc();
@@ -53,13 +55,13 @@ class StaticBuildingSpawnTest {
         assertEquals(14, created);
         // 基地为 objIdx 1（21006）与 objIdx 6（21007），阵营 1 / 2
         assertEquals(2, manager.getBaseBuildings().size());
-        long baseGuid1 = session.nextStaticNpcObjGuid(1);
-        long baseGuid6 = session.nextStaticNpcObjGuid(6);
+        long baseGuid1 = session.getCapabilityBundle().nextStaticNpcObjGuid(1);
+        long baseGuid6 = session.getCapabilityBundle().nextStaticNpcObjGuid(6);
         assertTrue(manager.getBaseBuildings().containsKey(baseGuid1));
         assertTrue(manager.getBaseBuildings().containsKey(baseGuid6));
         // 祭坛（objIdx 2/3，child=10）不应被登记为基地
-        assertFalse(manager.getBaseBuildings().containsKey(session.nextStaticNpcObjGuid(2)));
-        assertFalse(manager.getBaseBuildings().containsKey(session.nextStaticNpcObjGuid(3)));
+        assertFalse(manager.getBaseBuildings().containsKey(session.getCapabilityBundle().nextStaticNpcObjGuid(2)));
+        assertFalse(manager.getBaseBuildings().containsKey(session.getCapabilityBundle().nextStaticNpcObjGuid(3)));
     }
 
     @Test
@@ -70,17 +72,18 @@ class StaticBuildingSpawnTest {
         session.configLookup().setUnitConfig(npcConfigWithBuildingCates());
         session.configLookup().setMapObjConfig(new MapObjConfigManager());
 
-        BattleMapNpcManager manager = new BattleMapNpcManager(new BattleUnitCapabilitySource(session),
-            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-            new BattleUnitCapabilitySource(session), mock(BattleWorldLifecycleService.class),
+        BattleMapNpcManager manager = new BattleMapNpcManager(TestBundles.from(new TestCapabilitySource(session)),
+            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
+                TestBundles.from(new TestCapabilitySource(session)),
+                    TestBundles.from(new TestCapabilitySource(session)),
+            TestBundles.from(new TestCapabilitySource(session)), mock(BattleWorldLifecycleService.class),
                 mock(BattleSpawnSystem.class), null);
         manager.loadMapConfigNpc();
 
         // 阵营 2 获胜时，败方基地是阵营 1 的基地（objIdx 1）
-        assertEquals(session.nextStaticNpcObjGuid(1), manager.findLoserBaseObjGuid(2));
+        assertEquals(session.getCapabilityBundle().nextStaticNpcObjGuid(1), manager.findLoserBaseObjGuid(2));
         // 阵营 1 获胜时，败方基地是阵营 2 的基地（objIdx 6）
-        assertEquals(session.nextStaticNpcObjGuid(6), manager.findLoserBaseObjGuid(1));
+        assertEquals(session.getCapabilityBundle().nextStaticNpcObjGuid(6), manager.findLoserBaseObjGuid(1));
         // 无胜者（全员离线结束）没有败方基地
         assertEquals(0L, manager.findLoserBaseObjGuid(0));
     }

@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -42,14 +43,14 @@ class MoveEffectInstantPathLandingTest {
         session.setNavMap(map);
 
         Hero caster = new Hero(9400101L, 1L, 1, "Caster", "caster", GameObjectCamp.CAMP_1, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.setNavMap(caster, map);
         GameObjectUtils.setPosition(caster, new Position(0.5, 0, 0.5));
         GameObjectUtils.setDirection(caster, new Vector3(1, 0, 0));
         session.registerUnit(caster);
 
         Hero target = new Hero(9400102L, 2L, 1, "Target", "target", GameObjectCamp.CAMP_2, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(target, new Position(2.5, 0, 0.5));
 
         try {

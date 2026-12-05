@@ -22,7 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -32,14 +32,14 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 @DisplayName("NavigationService MoveTar 导航")
 class NavigationServiceTest {
 
-    @Mock
+    @Mock(answer = org.mockito.Answers.RETURNS_DEEP_STUBS)
     private BattleSession session;
 
     @Mock
     private GameUnit unit;
 
     @Mock
-    private BattleUnitContext movementAccess;
+    private BattleCapabilityBundle movementAccess;
 
     @Mock
     private GameUnit obstacle;
@@ -83,7 +83,7 @@ class NavigationServiceTest {
     void shouldBypassCacheWhenDynamicObstacleExists() {
         GridNavMap map = createEmptyMap(12, 12);
         when(session.getNavMap()).thenReturn(map);
-        when(session.getAllUnits()).thenReturn(List.of(unit, obstacle));
+        when(session.getCapabilityBundle().getAllUnits()).thenReturn(List.of(unit, obstacle));
         when(unit.getPosX()).thenReturn(1.5);
         when(unit.getPosZ()).thenReturn(1.5);
         when(unit.getImpactTypeOverride()).thenReturn(ImpactType.ALL);

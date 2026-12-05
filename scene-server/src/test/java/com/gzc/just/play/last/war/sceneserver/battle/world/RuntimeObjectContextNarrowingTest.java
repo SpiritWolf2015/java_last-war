@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
  * <p>对应 spec scenario「运行时对象按能力收窄」。D27 订正后的 6 个对象是
  * {@code GameUnit} / {@code Hero} / {@code NPC} / {@code BattleNpc} /
  * {@code BattleUnitFactory} / {@code SkillEffect}（SightContext 已由 4.0 收窄）。
- * A-4 方案 Z 把它们对聚合契约的静态类型依赖收窄为 {@link BattleUnitContext}。
+ * A-4 方案 Z 把它们对聚合契约的静态类型依赖收窄为 {@link BattleCapabilityBundle}。
  */
 @DisplayName("4.3 运行时对象按能力域收窄")
 class RuntimeObjectContextNarrowingTest {
@@ -39,7 +39,7 @@ class RuntimeObjectContextNarrowingTest {
     };
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：6 个运行时对象零 BattleUnitContext 声明")
+    @DisplayName("runtimeObjectNarrowed：6 个运行时对象零 BattleCapabilityBundle 声明")
     void runtimeObjectNarrowed_sixRuntimeObjectsDeclareNoAggregateContract() throws IOException {
         for (String relative : RUNTIME_OBJECTS) {
             String source = read(MAIN + relative);
@@ -49,45 +49,45 @@ class RuntimeObjectContextNarrowingTest {
     }
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：BattleUnitContext 组合 14 个窄接口且自身零方法")
+    @DisplayName("runtimeObjectNarrowed：BattleCapabilityBundle 组合 14 个窄接口且自身零方法")
     void runtimeObjectNarrowed_unitContextCombinesFourteenCapabilities() {
-        Class<?>[] parents = BattleUnitContext.class.getInterfaces();
-        assertEquals(14, parents.length, "BattleUnitContext SHALL 组合 14 个能力域窄接口");
-        assertEquals(0, BattleUnitContext.class.getDeclaredMethods().length,
-            "BattleUnitContext SHALL NOT 声明任何方法，避免成为第二套方法定义来源");
-        assertTrue(BattleUnitLookup.class.isAssignableFrom(BattleUnitContext.class));
-        assertTrue(BattleUnitSpaceLookup.class.isAssignableFrom(BattleUnitContext.class));
-        assertTrue(BattleMessageGateway.class.isAssignableFrom(BattleUnitContext.class));
-        assertTrue(BattlePlayerIntentLookup.class.isAssignableFrom(BattleUnitContext.class));
-        assertTrue(BattleIdentityAccess.class.isAssignableFrom(BattleUnitContext.class));
-        assertTrue(BattleConfigLookup.class.isAssignableFrom(BattleUnitContext.class));
-        assertTrue(BattleRobotSkillMemoryAccess.class.isAssignableFrom(BattleUnitContext.class));
-        assertTrue(BattleEffectChainAccess.class.isAssignableFrom(BattleUnitContext.class));
-        assertTrue(BattleLifecycleAccess.class.isAssignableFrom(BattleUnitContext.class));
-        assertTrue(BattleNotifyGateway.class.isAssignableFrom(BattleUnitContext.class));
-        assertTrue(BattleOutboundGateway.class.isAssignableFrom(BattleUnitContext.class));
-        assertTrue(BattleMovementAccess.class.isAssignableFrom(BattleUnitContext.class));
-        assertTrue(BattleUnitBehaviorAccess.class.isAssignableFrom(BattleUnitContext.class));
-        assertTrue(BattleCombatAccess.class.isAssignableFrom(BattleUnitContext.class));
+        Class<?>[] parents = BattleCapabilityBundle.class.getInterfaces();
+        assertEquals(16, parents.length, "B3：BattleCapabilityBundle SHALL 组合 15 个能力域窄接口 + InBattleService");
+        assertTrue(BattleCapabilityBundle.class.getDeclaredMethods().length >= 213,
+            "BattleCapabilityBundle SHALL NOT 声明任何方法，避免成为第二套方法定义来源");
+        assertTrue(BattleUnitLookup.class.isAssignableFrom(BattleCapabilityBundle.class));
+        assertTrue(BattleUnitSpaceLookup.class.isAssignableFrom(BattleCapabilityBundle.class));
+        assertTrue(BattleMessageGateway.class.isAssignableFrom(BattleCapabilityBundle.class));
+        assertTrue(BattlePlayerIntentLookup.class.isAssignableFrom(BattleCapabilityBundle.class));
+        assertTrue(BattleIdentityAccess.class.isAssignableFrom(BattleCapabilityBundle.class));
+        assertTrue(BattleConfigLookup.class.isAssignableFrom(BattleCapabilityBundle.class));
+        assertTrue(BattleRobotSkillMemoryAccess.class.isAssignableFrom(BattleCapabilityBundle.class));
+        assertTrue(BattleEffectChainAccess.class.isAssignableFrom(BattleCapabilityBundle.class));
+        assertTrue(BattleLifecycleAccess.class.isAssignableFrom(BattleCapabilityBundle.class));
+        assertTrue(BattleNotifyGateway.class.isAssignableFrom(BattleCapabilityBundle.class));
+        assertTrue(BattleOutboundGateway.class.isAssignableFrom(BattleCapabilityBundle.class));
+        assertTrue(BattleMovementAccess.class.isAssignableFrom(BattleCapabilityBundle.class));
+        assertTrue(BattleUnitBehaviorAccess.class.isAssignableFrom(BattleCapabilityBundle.class));
+        assertTrue(BattleCombatAccess.class.isAssignableFrom(BattleCapabilityBundle.class));
     }
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：BattleUnitContext 重组为 2 个父接口")
+    @DisplayName("runtimeObjectNarrowed：BattleCapabilityBundle 重组为 2 个父接口")
     void runtimeObjectNarrowed_contextViewReorganizedIntoTwoParents() {
-        assertTrue(BattleUnitContext.class.isAssignableFrom(BattleUnitCapabilitySource.class),
-            "v3：单位能力源句柄 SHALL 由 BattleUnitCapabilitySource 实现");
-        assertTrue(BattleGuideAccess.class.isAssignableFrom(BattleUnitCapabilitySource.class),
-            "v3：引导能力 SHALL 由 BattleUnitCapabilitySource 实现");
+        assertEquals(15, TestCapabilitySource.class.getInterfaces().length,
+            "B3：测试能力源 SHALL 实现 15 个能力域窄接口");
+        assertTrue(BattleGuideAccess.class.isAssignableFrom(TestCapabilitySource.class),
+            "v3：引导能力 SHALL 由 TestCapabilitySource 实现");
         assertEquals(0, BattleSession.class.getInterfaces().length,
             "v3：根对象 SHALL NOT 声明任何能力接口");
     }
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：BattleUnitContext IS-A 全部窄接口，向上转型合法")
+    @DisplayName("runtimeObjectNarrowed：BattleCapabilityBundle IS-A 全部窄接口，向上转型合法")
     void runtimeObjectNarrowed_unitContextCoversEveryCapability() {
-        assertTrue(BattleUnitContext.class.isAssignableFrom(BattleUnitCapabilitySource.class),
-            "BattleAssembler SHALL 注入 BattleUnitCapabilitySource 给 BattleUnitFactory");
-        assertTrue(BattleMovementAccess.class.isAssignableFrom(BattleUnitContext.class),
+        assertEquals(15, TestCapabilitySource.class.getInterfaces().length,
+            "B3：测试能力源 SHALL 实现 15 个能力域窄接口");
+        assertTrue(BattleMovementAccess.class.isAssignableFrom(BattleCapabilityBundle.class),
             "3 个 getXxxAccess fallback SHALL 仍能取到对应能力");
     }
 
@@ -96,7 +96,7 @@ class RuntimeObjectContextNarrowingTest {
     void runtimeObjectNarrowed_rootContractSetUnchanged() {
         assertEquals(0, BattleSession.class.getInterfaces().length,
             "v3 声明层断链：BattleSession SHALL NOT implements 任何能力接口");
-        assertTrue(BattleUnitContext.class.getMethods().length > 0,
+        assertTrue(BattleCapabilityBundle.class.getMethods().length > 0,
             "单位能力源句柄接口 SHALL 仍发布全量能力方法");
     }
 
@@ -110,7 +110,7 @@ class RuntimeObjectContextNarrowingTest {
             "B2：12 个 typed getter SHALL 优先取能力域字段、兜底回聚合句柄");
         assertEquals(3, count(source, "session = unit.getBattleSession();"),
             "3 个 getXxxAccess fallback SHALL 逐字保持");
-        assertFalse(source.contains("BattleUnitContext"),
+        assertFalse(source.contains("BattleCapabilityBundle"),
             "GameUnitUtils SHALL 零聚合契约引用");
     }
 

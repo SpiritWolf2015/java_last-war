@@ -95,7 +95,7 @@ class SightDisconnectWatcherCleanupTest {
         session.registerUnit(hero2);
         session.registerUnit(npc);
 
-        SightSystem sightSystem = session.getSightSystem();
+        SightSystem sightSystem = session.getCapabilityBundle().getSightSystem();
         long t0 = 1000L;
         sightSystem.tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
@@ -180,7 +180,7 @@ class SightDisconnectWatcherCleanupTest {
         session.registerUnit(hero1);
         session.registerUnit(hero2);
 
-        SightSystem sightSystem = session.getSightSystem();
+        SightSystem sightSystem = session.getCapabilityBundle().getSightSystem();
         sightSystem.bindWatcherToSpecialSight(p1, specialGroup);
         sightSystem.onPlayerDisconnected(p1);
 
@@ -269,7 +269,7 @@ class SightDisconnectWatcherCleanupTest {
         session.registerUnit(hero);
         session.registerUnit(npc);
 
-        SightSystem sightSystem = session.getSightSystem();
+        SightSystem sightSystem = session.getCapabilityBundle().getSightSystem();
         long t0 = 1000L;
         sightSystem.tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),

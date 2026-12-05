@@ -14,7 +14,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.FlyEmitType;
@@ -31,8 +34,26 @@ class FlyEffectTest {
     private static final class RecordingSession extends BattleSession {
         private final List<Long> triggeredTargets = new CopyOnWriteArrayList<>();
 
+        private final BattleCapabilityBundle bundle;
+
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
+            BattleSession assembled = BattleSessions.create(battleId, battleName);
+            try {
+                for (java.lang.reflect.Field field : BattleSession.class.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(field.getModifiers())
+                        || java.lang.reflect.Modifier.isFinal(field.getModifiers())) {
+                        continue;
+                    }
+                    field.setAccessible(true);
+                    field.set(this, field.get(assembled));
+                }
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException("failed to copy assembled fields", e);
+            }
+            BattleCapabilityBundle backend = BattleSessions.create(1L, "recording-backend")
+                .getCapabilityBundle();
+            bundle = TestBundles.from(new TestCapabilitySource(this, backend, true, true));
         }
 
         @Override
@@ -65,11 +86,24 @@ class FlyEffectTest {
         }
 
         @Override
+        public BattleCapabilityBundle getCapabilityBundle() {
+            return bundle;
+        }
+
+        @Override
+        public void addEffectsFromNextCfgs(java.util.List<com.gzc.just.play.last.war.sceneserver.config
+            .NextEffectCfg> nextCfgs,
+            GameUnit caster, java.util.List<GameUnit> targets, long nowMillis, GameUnit startSkillUnit,
+            com.gzc.just.play.last.war.sceneserver.skill.Skill sourceSkill, Position chainPos, Vector3 chainDir) {
+            recordTargets(targets);
+        }
+
+        @Override
         public void addEffect(com.gzc.just.play.last.war.sceneserver.skill.SkillEffect effect, long nowMillis) {
 
             if (effect != null) {
-                BattleUnitCapabilitySource capability =
-                    new BattleUnitCapabilitySource(this);
+                TestCapabilitySource capability =
+                    new TestCapabilitySource(this);
                 effect.bindBattleContext(capability, capability, capability, capability, capability);
             }
             super.addEffect(effect, nowMillis);
@@ -80,8 +114,8 @@ class FlyEffectTest {
             long nowMillis,
             int triggerDelayOverrideMs) {
             if (effect != null) {
-                BattleUnitCapabilitySource capability =
-                    new BattleUnitCapabilitySource(this);
+                TestCapabilitySource capability =
+                    new TestCapabilitySource(this);
                 effect.bindBattleContext(capability, capability, capability, capability, capability);
             }
             super.addEffect(effect, nowMillis, triggerDelayOverrideMs);

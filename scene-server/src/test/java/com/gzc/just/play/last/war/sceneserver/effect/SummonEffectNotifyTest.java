@@ -16,7 +16,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
@@ -48,7 +49,7 @@ class SummonEffectNotifyTest {
         });
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(caster.getObjectId()).thenReturn(30001L);
         when(caster.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
         when(caster.getPosX()).thenReturn((double) (10));

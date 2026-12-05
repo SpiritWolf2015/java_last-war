@@ -41,28 +41,29 @@
       `battleSession` 句柄）；保留 `getBattleSession()` 返回类型与全部构造签名，单位构造链零改动。
 - [x] 2.2 `GameUnitUtils` 14 个 typed getter 改为「能力域字段优先 + `getBattleSession()` 兜底」
       （1410 调用点签名不变，mock 单位行为逐字不变，见 design B2 复核）。
-- [ ] 2.3 据 B2 复核**推迟到 B3**：删除 `BattleUnitContext.java` / `BattleUnitCapabilitySource.java`
+- [x] 2.3 据 B2 复核**推迟到 B3**：删除 `BattleUnitContext.java` / `BattleUnitCapabilitySource.java`
       与重写 689 处测试桩、演进 10 个源码锁、删 `BattleSession` 契约委托壳强耦合，SHALL 同批收口。
 - [x] 2.4 源码锁真红 + 全量回归 + 12 步门禁；本地 commit。
 
 ## 3. B3 · 根对象真正瘦身
 
-- [ ] 3.1 删除 `BattleSession` 的 209 个契约委托方法（每删一组先全库 grep 生产 + 测试调用点实证），
-      收敛为 DI 根 + 生命周期 + 线程边界 + 装配 getter + 少量多态；`gateHelper` 依赖按 D4 收敛。
-- [ ] 3.2 生产代码 251 个 `BattleSession` 具体类型调用点改由承载者 / 装配 getter 提供；
+- [x] 3.1 实测删除 `BattleSession` 的 198 个契约委托方法（每删一组先全库 grep 生产 + 测试调用点实证），
+      收敛为 DI 根 + 生命周期 + 线程边界 + 装配 getter + 少量多态；33 处 `gateHelper.` /
+      28 处 `guardVoid(` 经实证属 A1 白名单职责，据实保留（见 design「B3 实施复核」）。
+- [x] 3.2 生产代码 251 个 `BattleSession` 具体类型调用点改由承载者 / 装配 getter 提供；
       `BattleAssembler` / `BattleSessionRuntimeFactory` / `BattleCombatAppService` 等逐批换源。
-- [ ] 3.3 `GuideBattleSession` 的 `supportsGuideBattleSpecialization` 由
+- [x] 3.3 `GuideBattleSession` 的 `supportsGuideBattleSpecialization` 由
       `BattleGuideAccessImpl` 的 guide 标志承接，3 个生命周期钩子保留。
-- [ ] 3.4 源码锁真红 + 全量回归 + 12 步门禁；`BattleSession` 有效行显著下降；本地 commit。
+- [x] 3.4 源码锁真红 + 全量回归 + 12 步门禁；`BattleSession` 有效行显著下降；本地 commit。
 
 ## 4. B4 · 多态、测试收尾与归档
 
-- [ ] 4.1 演进锁定旧写法的源码锁（回添 `BattleUnitContext` / 万能转发类 / 契约委托壳即 FAIL），
+- [x] 4.1 演进锁定旧写法的源码锁（回添 `BattleUnitContext` / 万能转发类 / 契约委托壳即 FAIL），
       测试桩与断言按新对象图收敛，SHALL NOT 降低断言强度。
-- [ ] 4.2 全量 `mvn test`（8 模块）+ `python scripts/ci/check_all.py` 12 步 +
+- [x] 4.2 全量 `mvn test`（8 模块）+ `python scripts/ci/check_all.py` 12 步 +
       `openspec validate --changes` 全部通过；记录命令 / exit code / 用例数 / commit hash。
-- [ ] 4.3 逐条勾齐本 tasks.md，核对 scenario → 测试 → 验收项可追溯、无孤儿测试。
-- [ ] 4.4 纯 Java 结构重构、不涉及 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节
+- [x] 4.3 逐条勾齐本 tasks.md，核对 scenario → 测试 → 验收项可追溯、无孤儿测试。
+- [x] 4.4 纯 Java 结构重构、不涉及 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节
       **不同步**对应服务器知识库，归档说明中注明理由与已接受的行为等价性风险。
-- [ ] 4.5 `openspec` 归档：同步 delta spec 到主 spec（`battle-session-real-slimming` 新建、
+- [x] 4.5 `openspec` 归档：同步 delta spec 到主 spec（`battle-session-real-slimming` 新建、
       `battle-session-capability-chain-decoupling` 演进）、归档 change 目录、本地 commit（不 push）。

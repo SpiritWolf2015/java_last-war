@@ -69,7 +69,8 @@ class ReconnectSnapshotMigrationTest {
     void reconnectSnapshotMigrated_rootDelegates() throws IOException {
         String source = read(SESSION_REL);
         assertTrue(source.contains("reconnectSnapshotService.initializeRushTiming("));
-        assertTrue(source.contains("reconnectSnapshotService.setBattleRushDelayMillis("));
+        assertFalse(source.contains("reconnectSnapshotService.setBattleRushDelayMillis("),
+            "B3：能力委托壳 SHALL 随真正瘦身删除");
         assertTrue(source.contains("reconnectSnapshotService.sendReconnectBattleTimingSnapshots("));
         assertTrue(source.contains("reconnectSnapshotService.broadcastBattleHeroInfoSnapshot("));
         assertTrue(source.contains("reconnectSnapshotService.setPlayerBattleStatsProvider("));

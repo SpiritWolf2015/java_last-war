@@ -21,7 +21,8 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -86,11 +87,11 @@ class RobotSkillSelectionTest {
         long enemyGuid = 2201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -98,7 +99,7 @@ class RobotSkillSelectionTest {
         session.registerUnit(enemy);
 
         // 为英雄注入一个“可对敌释放且距离足够”的技能，保证 PrepareSkill 的候选表来自 SkillManager（对齐 C++）。
-        var cfgMgr = session.getSkillConfig();
+        var cfgMgr = session.getCapabilityBundle().getSkillConfig();
         var all = cfgMgr.getAllSkillConfigs();
         assertTrue(all != null && !all.isEmpty(), "测试前置：SkillConfigManager 应已加载技能配置");
 
@@ -113,7 +114,7 @@ class RobotSkillSelectionTest {
             .findFirst()
             .orElseThrow(() -> new IllegalStateException("No skill config available for test (requires enemy-castable, castRange>=10 or unlimited)"));
 
-        var sm = session.getSkillManager(heroGuid);
+        var sm = session.getCapabilityBundle().getSkillManager(heroGuid);
         assertTrue(sm != null, "SkillManager 应存在");
         sm.ensureSkill(injectedSkillId);
 
@@ -141,7 +142,7 @@ class RobotSkillSelectionTest {
         long heroGuid = 2101L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990001, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -174,11 +175,11 @@ class RobotSkillSelectionTest {
         int skillId = 75101;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990002, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(20, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 302L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(25, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -215,11 +216,11 @@ class RobotSkillSelectionTest {
         int skillId = 75102;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990003, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 303L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(30, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -227,7 +228,7 @@ class RobotSkillSelectionTest {
         session.registerUnit(enemy);
         ensureEnemySkill(session, heroGuid, skillId, 15f);
         session.setLockedTarget(playerGuid, enemyGuid);
-        session.robotSkillMemoryStore().clear(heroGuid);
+        session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 
         BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
         assertEquals(Result.RUNNING, tree.tick(System.currentTimeMillis()));
@@ -235,13 +236,14 @@ class RobotSkillSelectionTest {
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
         assertEquals(30f, move.getPos().getX(), 1e-3);
         assertEquals(skillId,
-            session.robotSkillMemoryStore().of(heroGuid).getSelectedSkillId(), "PrepareSkill 链应保留本轮选中的技能");
+            session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid).getSelectedSkillId(),
+                "PrepareSkill 链应保留本轮选中的技能");
         assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE),
             "超距追击阶段不应提前提交 AskUseSkill");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemyGuid, "end");
-        session.robotSkillMemoryStore().clear(heroGuid);
+        session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
     }
 
     @Test
@@ -256,11 +258,11 @@ class RobotSkillSelectionTest {
         long enemyGuid = 2204L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990004, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 304L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(30, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -288,9 +290,9 @@ class RobotSkillSelectionTest {
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
         cfg.setHealthCost(0);
-        session.getSkillConfig().addSkillConfig(cfg);
+        session.getCapabilityBundle().getSkillConfig().addSkillConfig(cfg);
 
-        var sm = session.getSkillManager(heroGuid);
+        var sm = session.getCapabilityBundle().getSkillManager(heroGuid);
         assertNotNull(sm, "SkillManager 应存在");
         sm.ensureSkill(skillId);
     }

@@ -251,3 +251,40 @@ bundle 的 14 个引用逐字段赋值。`Hero` / `NPC` / `BattleNpc` 构造参�
 ## Open Questions
 
 无。用户 2026-12-04 已一次裁定：连续做完 B1~B4、彻底拆分、接受行为等价性风险。
+
+## B3 实施复核（2026-12-05 · 真正瘦身后）
+
+### 落地终态
+
+- `BattleSession` 1631 行 / 132 public 方法（A 终态 2555 行 / 291 public），删除 198 个契约委托壳；
+  保留 DI 根 / 生命周期 / 线程边界 / 15 个装配 getter / 少量覆写桥接入口。
+- `BattleCapabilityBundle` 由 B1 的 15 字段 POJO 演进为 `implements` 15 个能力域窄接口 +
+  `InBattleService`，213 个能力方法委托到字段承载者（1206 行）。
+- 删除 `BattleUnitContext.java` / `BattleUnitCapabilitySource.java`；`GameUnit` / `Hero` / `NPC` /
+  `BattleNpc` / `BattleUnitFactory` 构造链改 `BattleCapabilityBundle`；`GameUnitUtils` 14 个 typed
+  getter「字段优先 + `getBattleSession()` 兜底」保持。
+- 测试桩：`TestCapabilitySource`（213 方法，按立项实测的委托目标映射分派到装配 getter / bundle /
+  session 覆写桥接，支持 backend 与 useCarriers 模式）与 `TestBundles.from(...)` 替换 689 处测试桩。
+
+### 实施中实证订正
+
+1. **门禁未退场**：33 处 `gateHelper.` / 28 处 `guardVoid(` 属 A1 白名单生命周期 / 线程边界职责，
+   不在 198 个契约委托壳集合内；D4「按裁定退场」据实订正为保留，spec delta 同步改写。
+2. **承载者 SHALL NOT 委托回 bundle**：`BattleUnitSpaceLookupImpl` / `BattleNotifyGatewayHandle` /
+   `BattleLifecycleAccessImpl` / `BattlePlayerIntentLookupImpl` 等 9 处曾委托到
+   `session.getCapabilityBundle()`，而 bundle 的字段正是这些承载者，实测产生 99 个
+   `StackOverflowError`；统一改到 `session.getXxx()` 装配 getter 或工具方法。
+3. **mock session 的能力源句柄**：`@Mock` / `mock(BattleSession.class)` 加 `RETURNS_DEEP_STUBS`，
+   链式 stub 与 verify 目标从 session 方法迁移到 `getCapabilityBundle()`；关键能力
+   （`registerUnit` / `getSightSystem` / `getUnitFactory` 等）补 stub。
+4. **测试子类覆写模式**：`FlyEffectTest` / `PassiveSkillSystemTest` 的 `RecordingSession` 复制
+   `BattleSessions.create()` 的非 static 非 final 装配字段，并以 `bridgeToSession` +
+   `useCarriers` 模式让桥接方法走覆写、其余能力走真实承载者。
+
+### 回归与门禁
+
+- `mvn -pl scene-server test`：1282 用例全绿。
+- `mvn test`（8 模块）：BUILD SUCCESS。
+- `python scripts/ci/check_all.py`：12 步 ALL CHECKS PASSED（含 204 条 Checkstyle
+  LineLength / RegexpMultiline 违规，用安全折行器与注释紧贴修复清零）。
+- `openspec validate --changes`：1 passed, 0 failed。

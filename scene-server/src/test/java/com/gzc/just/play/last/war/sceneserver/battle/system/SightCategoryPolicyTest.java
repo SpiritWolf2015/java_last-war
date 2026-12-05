@@ -83,16 +83,17 @@ class SightCategoryPolicyTest {
         // trap 放到非常远：按距离任何人都不该看到；但 owner-sight 要求 owner 仍可见。
         Position far = new Position(10_000, 0, 0);
         long trapObjGuid =
-            session.getSightSystem().registerOrUpdateTrapModel(hOwner, /*trapId=*/30001, /*uniqueId=*/5001, far);
+            session.getCapabilityBundle().getSightSystem().registerOrUpdateTrapModel(hOwner, /*trapId=*/30001,
+                /*uniqueId=*/5001, far);
         assertTrue(trapObjGuid > 0);
 
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
         // 先验证：owner 可见 -> 能收到 aoi 定向发送
-        session.getSightSystem().aoiSendToVisibleWatchers(trapObjGuid,
+        session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(trapObjGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
             dummyLeadingMsg(trapObjGuid));
 
@@ -105,18 +106,18 @@ class SightCategoryPolicyTest {
         heroOther.setPosZ(0);
 
         long t1 = 1600;
-        session.getSightSystem().tick(t1,
+        session.getCapabilityBundle().getSightSystem().tick(t1,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        session.getSightSystem().aoiSendToVisibleWatchers(trapObjGuid,
+        session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(trapObjGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
             dummyLeadingMsg(trapObjGuid));
 
         assertTrue(received.contains(pOwner));
         assertFalse(received.contains(pOther));
 
-        session.getSightSystem().unregisterTrapModel(hOwner, 5001);
+        session.getCapabilityBundle().getSightSystem().unregisterTrapModel(hOwner, 5001);
         session.unregisterUnit(hOwner, "end");
         session.unregisterUnit(hOther, "end");
     }
@@ -164,23 +165,24 @@ class SightCategoryPolicyTest {
 
         // private effect 放在敌方附近：敌方在距离内但仍不可见；owner 即使远也可见。
         Position nearOther = new Position(0, 0, 0);
-        long objGuid = session.getSightSystem().registerOrUpdatePrivateEffectModel(hOwner, /*effectId=*/31001,
+        long objGuid = session.getCapabilityBundle().getSightSystem().registerOrUpdatePrivateEffectModel(hOwner,
+            /*effectId=*/31001,
             /*uniqueId=*/6001, nearOther);
         assertTrue(objGuid > 0);
 
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        session.getSightSystem().aoiSendToVisibleWatchers(objGuid,
+        session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(objGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
             dummyLeadingMsg(objGuid));
 
         assertTrue(received.contains(pOwner));
         assertFalse(received.contains(pOther));
 
-        session.getSightSystem().unregisterPrivateEffectModel(hOwner, 6001);
+        session.getCapabilityBundle().getSightSystem().unregisterPrivateEffectModel(hOwner, 6001);
         session.unregisterUnit(hOwner, "end");
         session.unregisterUnit(hOther, "end");
     }
@@ -226,22 +228,23 @@ class SightCategoryPolicyTest {
 
         Position far = new Position(10_000, 0, 0);
         long objGuid =
-            session.getSightSystem().registerOrUpdateLevelObjectModel(/*objectId=*/40001, /*uniqueId=*/7001, far);
+            session.getCapabilityBundle().getSightSystem().registerOrUpdateLevelObjectModel(/*objectId=*/40001,
+                /*uniqueId=*/7001, far);
         assertTrue(objGuid > 0);
 
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        session.getSightSystem().aoiSendToVisibleWatchers(objGuid,
+        session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(objGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE,
             dummyLeadingMsg(objGuid));
 
         assertTrue(received.contains(p1));
         assertTrue(received.contains(p2));
 
-        session.getSightSystem().unregisterLevelObjectModel(7001);
+        session.getCapabilityBundle().getSightSystem().unregisterLevelObjectModel(7001);
         session.unregisterUnit(h1, "end");
         session.unregisterUnit(h2, "end");
     }

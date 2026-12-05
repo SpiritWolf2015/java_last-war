@@ -7,7 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -30,8 +31,8 @@ class BattleUnitRegistrationConflictTest {
 
         NPC second = newNpc(session, 1L, 21006);
         assertFalse(session.registerUnit(second), "撞号时 SHALL 拒绝注册（C++ 直接失败）");
-        assertSame(first, session.getUnit(1L), "原有单位 SHALL 保留，不得被新单位顶掉");
-        assertFalse(session.getAllUnits().contains(second), "被拒绝的单位 SHALL NOT 进入战斗世界");
+        assertSame(first, session.getCapabilityBundle().getUnit(1L), "原有单位 SHALL 保留，不得被新单位顶掉");
+        assertFalse(session.getCapabilityBundle().getAllUnits().contains(second), "被拒绝的单位 SHALL NOT 进入战斗世界");
     }
 
     @Test
@@ -42,12 +43,12 @@ class BattleUnitRegistrationConflictTest {
         NPC npc = newNpc(session, 2L, 21006);
         assertTrue(session.registerUnit(npc));
         assertTrue(session.registerUnit(npc), "同一对象重复注册 SHALL 幂等成功（C++ 不会出现二次注册）");
-        assertSame(npc, session.getUnit(2L));
+        assertSame(npc, session.getCapabilityBundle().getUnit(2L));
     }
 
     private static NPC newNpc(BattleSession session, long objGuid, int npcTypeId) {
         return new NPC(objGuid, npcTypeId, "npc-" + objGuid, GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4,
-            new BattleUnitCapabilitySource(session)) {
+            TestBundles.from(new TestCapabilitySource(session))) {
             // NPC 是抽象类，与 BattleMapNpcManager#createStaticNpc 一致用匿名实现
         };
     }

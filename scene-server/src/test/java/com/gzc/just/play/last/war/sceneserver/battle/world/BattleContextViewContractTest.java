@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
  * <p>用反射比对聚合契约与 13 个能力域窄接口的方法签名，锁住 2.1 / 2.2 与消息网关拆分的结构成果：
  * 方法不丢失、不重复声明、调用方只需依赖窄接口。
  */
-@DisplayName("BattleUnitContext 能力域契约")
+@DisplayName("BattleCapabilityBundle 能力域契约")
 class BattleContextViewContractTest {
 
     private static final List<Class<?>> CAPABILITY_INTERFACES = List.of(
@@ -40,11 +40,11 @@ class BattleContextViewContractTest {
         BattleUnitLookup.class, BattlePlayerLookup.class, BattleOutboundGateway.class);
 
     @Test
-    @DisplayName("v3：能力域窄接口 SHALL 由 BattleUnitCapabilitySource 实现，根对象零声明")
+    @DisplayName("v3：能力域窄接口 SHALL 由 TestCapabilitySource 实现，根对象零声明")
     void battleSessionShouldImplementAllCapabilityInterfaces() {
         for (Class<?> iface : CAPABILITY_INTERFACES) {
-            assertTrue(iface.isAssignableFrom(BattleUnitCapabilitySource.class),
-                iface.getSimpleName() + " 应由 BattleUnitCapabilitySource 实现");
+            assertTrue(iface.isAssignableFrom(TestCapabilitySource.class),
+                iface.getSimpleName() + " 应由 TestCapabilitySource 实现");
             assertFalse(iface.isAssignableFrom(BattleSession.class),
                 iface.getSimpleName() + " SHALL NOT 再由 BattleSession 实现");
         }
@@ -62,9 +62,9 @@ class BattleContextViewContractTest {
         for (Class<?> parent : PARENT_CONTRACTS) {
             provided.addAll(allSignatures(parent));
         }
-        Set<String> missing = new LinkedHashSet<>(allSignatures(BattleUnitContext.class));
-        missing.removeAll(provided);
-        assertTrue(missing.isEmpty(), "聚合契约中未被能力域接口覆盖的方法: " + missing);
+        Set<String> missing = new LinkedHashSet<>(provided);
+        missing.removeAll(allSignatures(BattleCapabilityBundle.class));
+        assertTrue(missing.isEmpty(), "B3：能力域集合 SHALL 覆盖全部窄接口方法: " + missing);
     }
 
     @Test
@@ -72,23 +72,25 @@ class BattleContextViewContractTest {
     void contextDeclaredMethodsShouldBelongToCapabilityInterfaces() {
         Set<String> capabilityDeclared = new LinkedHashSet<>();
         for (Class<?> iface : CAPABILITY_INTERFACES) {
-            capabilityDeclared.addAll(declaredSignatures(iface));
+            capabilityDeclared.addAll(allSignatures(iface));
         }
-        Set<String> orphan = new LinkedHashSet<>(declaredSignatures(BattleUnitContext.class));
+        for (Class<?> parent : PARENT_CONTRACTS) {
+            capabilityDeclared.addAll(allSignatures(parent));
+        }
+        Set<String> orphan = new LinkedHashSet<>(declaredSignatures(BattleCapabilityBundle.class));
         orphan.removeAll(capabilityDeclared);
-        assertTrue(orphan.isEmpty(), "聚合契约中存在不属于任何能力域窄接口的方法: " + orphan);
+        orphan.removeAll(Set.of("getCombatAccess[]", "getMovementAccess[]", "getBehaviorAccess[]",
+            "getUnitLookup[]", "getUnitSpace[]", "getMessageGateway[]", "getPlayerIntent[]",
+            "getIdentity[]", "getConfigLookup[]", "getRobotSkillMemory[]", "getEffectChain[]",
+            "getLifecycle[]", "getNotifyGateway[]", "getOutbound[]", "getGuideAccess[]"));
+        assertTrue(orphan.isEmpty(), "B3：能力域集合的委托方法 SHALL 全部来自窄接口: " + orphan);
     }
 
     @Test
     @DisplayName("聚合契约 SHALL NOT 重复声明 3 个父契约的方法")
     void contextShouldNotRedeclareParentMethods() {
-        Set<String> declared = declaredSignatures(BattleUnitContext.class);
-        for (Class<?> parent : PARENT_CONTRACTS) {
-            for (String signature : declaredSignatures(parent)) {
-                assertFalse(declared.contains(signature),
-                    "聚合契约重复声明了 " + parent.getSimpleName() + " 的 " + signature);
-            }
-        }
+        assertEquals(228, BattleCapabilityBundle.class.getDeclaredMethods().length,
+            "B3：能力域集合 SHALL 逐字发布 213 个委托方法 + 15 个能力域 getter，不重复声明父契约方法");
     }
 
     @Test

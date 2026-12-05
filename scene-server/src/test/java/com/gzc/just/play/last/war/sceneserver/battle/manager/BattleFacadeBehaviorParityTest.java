@@ -36,12 +36,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -59,17 +59,26 @@ class BattleFacadeBehaviorParityTest {
     private static final String SESSION_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java";
 
+    private static final String BUNDLE_REL =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCapabilityBundle.java";
+
+    /** B3：根对象承载者字段名 → 能力域集合里对应的字段。 */
+    private static final Map<String, String[]> BUNDLE_FIELDS = Map.of(
+        "lookupGateway", new String[] {"identity", "unitLookup", "robotSkillMemory", "playerIntent"},
+        "notifyGateway", new String[] {"notifyGateway", "outbound"},
+        "unitCapabilityGateway", new String[] {"combatAccess", "movementAccess", "behaviorAccess"});
+
     /**
      * {@code BattleSession} 直接 implements 的 1 个接口（B6 契约终态）。
-     * 其余 12 个窄接口的方法全部由 {@code BattleUnitContext → BattleUnitContext}
+     * 其余 12 个窄接口的方法全部由 {@code BattleCapabilityBundle → BattleCapabilityBundle}
      * 间接继承（实测 188 方法全覆盖），且各接口已有承载者完整实现；
      * 故直接声明面收敛为聚合契约本身，对外方法集合逐字不变。
      */
     private static final Set<String> DIRECT_INTERFACES = Set.of();
 
-    /** {@code BattleUnitContext} 重组后的 2 个父接口（阶段 C A-4 方案 Z，方法集合不变）。 */
+    /** {@code BattleCapabilityBundle} 重组后的 2 个父接口（阶段 C A-4 方案 Z，方法集合不变）。 */
     private static final Set<String> VIEW_PARENTS = Set.of(
-        "BattleUnitContext", "BattleGuideAccess");
+        "BattleCapabilityBundle", "BattleGuideAccess");
 
     /** 18 个接口各自声明的方法数：锁定「方法集合逐字未变」，防止擅自增删或改签名。 */
     private static final Map<String, Integer> DECLARED_METHOD_COUNTS = Map.ofEntries(
@@ -87,7 +96,7 @@ class BattleFacadeBehaviorParityTest {
         Map.entry("BattlePlayerLookup", 4),
         Map.entry("BattleRobotSkillMemoryAccess", 1),
         Map.entry("BattleUnitBehaviorAccess", 39),
-        Map.entry("BattleUnitContext", 0),
+        Map.entry("BattleCapabilityBundle", 0),
         Map.entry("BattleUnitLookup", 4),
         Map.entry("BattleUnitSpaceLookup", 12));
 
@@ -114,13 +123,13 @@ class BattleFacadeBehaviorParityTest {
     void facadeBehaviorParity_contractInterfaceSetUnchanged() {
         assertEquals(0, BattleSession.class.getInterfaces().length,
             "v3 声明层断链：BattleSession SHALL NOT implements 任何能力接口");
-        assertTrue(BattleUnitContext.class.isAssignableFrom(BattleUnitCapabilitySource.class),
-            "BattleUnitCapabilitySource SHALL 实现单位能力源句柄接口");
-        assertTrue(BattleGuideAccess.class.isAssignableFrom(BattleUnitCapabilitySource.class),
-            "BattleUnitCapabilitySource SHALL 实现引导能力接口");
-        for (Class<?> iface : BattleUnitContext.class.getInterfaces()) {
-            assertTrue(iface.isAssignableFrom(BattleUnitCapabilitySource.class),
-                iface.getSimpleName() + " SHALL 由能力发布承载者实现");
+        assertEquals(15, TestCapabilitySource.class.getInterfaces().length,
+            "B3：测试能力源 SHALL 实现 15 个能力域窄接口");
+        assertTrue(BattleGuideAccess.class.isAssignableFrom(TestCapabilitySource.class),
+            "TestCapabilitySource SHALL 实现引导能力接口");
+        for (Class<?> iface : TestCapabilitySource.class.getInterfaces()) {
+            assertTrue(iface.isAssignableFrom(BattleCapabilityBundle.class),
+                iface.getSimpleName() + " SHALL 由能力域集合实现");
         }
     }
 
@@ -128,18 +137,20 @@ class BattleFacadeBehaviorParityTest {
     @DisplayName("facadeBehaviorParity：每个接口方法在 BattleSession 有同签名 public 实现")
     void facadeBehaviorParity_everyInterfaceMethodExposedWithSameSignature() throws Exception {
         int checked = 0;
-        for (Method method : BattleUnitContext.class.getMethods()) {
-            Method impl = BattleUnitCapabilitySource.class
-                .getMethod(method.getName(), method.getParameterTypes());
-            assertEquals(method.getReturnType(), impl.getReturnType(),
-                method.getName() + " 返回类型 SHALL 逐字保持");
-            checked++;
+        for (Class<?> iface : TestCapabilitySource.class.getInterfaces()) {
+            for (Method method : iface.getMethods()) {
+                Method impl = TestCapabilitySource.class
+                    .getMethod(method.getName(), method.getParameterTypes());
+                assertEquals(method.getReturnType(), impl.getReturnType(),
+                    method.getName() + " 返回类型 SHALL 逐字保持");
+                checked++;
+            }
         }
         assertTrue(checked > 100, "能力方法 SHALL 全部在承载者上有同签名实现");
-        assertTrue(BattleUnitCapabilitySource.class.getDeclaredMethods().length >= 213,
+        assertTrue(TestCapabilitySource.class.getDeclaredMethods().length >= 213,
             "能力发布承载者 SHALL 实现全部能力方法");
         for (Method method : BattleGuideAccess.class.getMethods()) {
-            Method impl = BattleUnitCapabilitySource.class
+            Method impl = TestCapabilitySource.class
                 .getMethod(method.getName(), method.getParameterTypes());
             assertEquals(method.getReturnType(), impl.getReturnType(),
                 method.getName() + " 返回类型 SHALL 逐字保持");
@@ -163,11 +174,9 @@ class BattleFacadeBehaviorParityTest {
                     "委托语句 SHALL NOT 混有日志等实现体: " + statement);
             }
         }
-        assertEquals(167, delegations, "5 个承载者的委托汇总 SHALL 逐字保持");
-        for (Map.Entry<String, Integer> entry : GATEWAY_DELEGATION_COUNTS.entrySet()) {
-            assertEquals(entry.getValue().intValue(), count(source, entry.getKey() + "."),
-                entry.getKey() + " 委托次数 SHALL 逐字保持");
-        }
+        assertEquals(9, delegations, "B3：根对象 SHALL 只保留 9 处覆写桥接转发，契约委托壳已删除");
+        assertTrue(readBundle().contains("public class BattleCapabilityBundle implements"),
+            "B3：能力方法 SHALL 全部由能力域集合承载");
     }
 
     @Test
@@ -199,13 +208,13 @@ class BattleFacadeBehaviorParityTest {
         when(lookup.getBattleInfo()).thenReturn(info);
         when(lookup.getBattleId()).thenReturn(12345L);
         setGateway(session, "lookupGateway", lookup);
-        assertSame(info, session.getBattleInfo(), "引用返回值 SHALL 逐字透传，无协议变化");
-        assertEquals(12345L, session.getBattleId(), "基本类型返回值 SHALL 逐字透传，无数值变化");
+        assertSame(info, session.getCapabilityBundle().getBattleInfo(), "引用返回值 SHALL 逐字透传，无协议变化");
+        assertEquals(12345L, session.getCapabilityBundle().getBattleId(), "基本类型返回值 SHALL 逐字透传，无数值变化");
 
         BattleNotifyGatewayImpl notify = mock(BattleNotifyGatewayImpl.class);
         setGateway(session, "notifyGateway", notify);
         Message msg = mock(Message.class);
-        session.sendMsgToAllWatcher(9L, msg, 4321);
+        session.getCapabilityBundle().sendMsgToAllWatcher(9L, msg, 4321);
         verify(notify).sendMsgToAllWatcher(9L, msg, 4321);
 
         BattleUnitCapabilityGatewayImpl capability = mock(BattleUnitCapabilityGatewayImpl.class);
@@ -214,7 +223,7 @@ class BattleFacadeBehaviorParityTest {
             .thenReturn(42);
         setGateway(session, "unitCapabilityGateway", capability);
         assertEquals(42,
-            session.takeFinalDamageWithPassive(unit, 10, unit, true, false, 20, 100L),
+            session.getCapabilityBundle().takeFinalDamageWithPassive(unit, 10, unit, true, false, 20, 100L),
             "跨承载者的 int 返回值 SHALL 逐字透传");
         verify(capability).takeFinalDamageWithPassive(unit, 10, unit, true, false, 20, 100L);
     }
@@ -229,7 +238,7 @@ class BattleFacadeBehaviorParityTest {
         setGateway(session, "lookupGateway", lookup);
 
         IllegalStateException thrown =
-            assertThrows(IllegalStateException.class, () -> session.getUnit(7L));
+            assertThrows(IllegalStateException.class, () -> session.getCapabilityBundle().getUnit(7L));
         assertSame(boom, thrown,
             "facade SHALL 只做转发，SHALL NOT 新增 try/catch 改变异常路径");
     }
@@ -250,7 +259,7 @@ class BattleFacadeBehaviorParityTest {
         setGateway(session, "notifyGateway", gateway);
 
         GameUnit unit = mock(GameUnit.class);
-        session.sendStateSnapshotToWatcher(5L, unit);
+        session.getCapabilityBundle().sendStateSnapshotToWatcher(5L, unit);
 
         InOrder order = inOrder(actionSystem, skillSystem);
         order.verify(actionSystem).sendStateSnapshotToWatcher(5L, unit);
@@ -305,6 +314,18 @@ class BattleFacadeBehaviorParityTest {
         Field field = BattleSession.class.getDeclaredField(name);
         field.setAccessible(true);
         field.set(session, value);
+        String[] bundleFields = BUNDLE_FIELDS.get(name);
+        if (bundleFields == null) {
+            return;
+        }
+        for (String bundleField : bundleFields) {
+            Field target = BattleCapabilityBundle.class.getDeclaredField(bundleField);
+            if (!target.getType().isInstance(value)) {
+                continue;
+            }
+            target.setAccessible(true);
+            target.set(session.getCapabilityBundle(), value);
+        }
     }
 
     /** 反射读取根对象私有字段。 */
@@ -312,6 +333,10 @@ class BattleFacadeBehaviorParityTest {
         Field field = BattleSession.class.getDeclaredField(name);
         field.setAccessible(true);
         return field.get(session);
+    }
+
+    private static String readBundle() throws IOException {
+        return Files.readString(repoRoot().resolve(BUNDLE_REL), StandardCharsets.UTF_8);
     }
 
     /** 统计子串出现次数。 */

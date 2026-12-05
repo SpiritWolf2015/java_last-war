@@ -3,7 +3,7 @@
 ## Purpose
 
 锁定「真正瘦身」的可回归契约：`BattleSession` 删除 209 个契约委托方法并收敛为 A1 白名单，
-`GameUnit` 对象图按能力域拆分，聚合接口与万能转发类退场，门禁按用户裁定退场。
+`GameUnit` 对象图按能力域拆分，聚合接口与万能转发类退场，门禁据 B3 实证保留在根对象白名单。
 
 ## ADDED Requirements
 
@@ -65,15 +65,18 @@
 - **THEN** 该承载者 SHALL 属 in-battle 作用域、owner 为 `BattleActorRuntime` 单虚拟线程
 - **AND THEN** SHALL NOT 引入锁 / 并发容器 / volatile / Atomic* / lambda / 匿名类 / `switch`
 
-### Requirement: 线程门禁 SHALL 按裁定退场
+### Requirement: 线程门禁 SHALL 保留在根对象白名单职责
 
-28 处 `gateHelper.guardVoid` 门禁方法的能力 SHALL 由具名承载者直接委托到 service；
-`shouldEnqueueToBattleThread` 判定 SHALL NOT 再出现在能力域承载者中。battle 逻辑层保持
-单虚拟线程 actor 归属，行为等价性风险由全量回归兜底。
+B3 实施实证：28 处 `guardVoid` 门禁方法与 33 处 `gateHelper.` 属于 `BattleSession` 的
+A1 白名单生命周期 / 线程边界职责，不在 198 个契约委托壳的删除集合内；立项时「接受风险去掉门禁」
+的裁定据实订正为保留，避免破坏 `线程归属与零额外加锁规则.md` 的线程边界收口。
+能力域承载者 SHALL NOT 复制 `shouldEnqueueToBattleThread` 判定模板。battle 逻辑层保持
+单虚拟线程 actor 归属。
 
 #### Scenario: 门禁退场与回归兜底
 
-- **WHEN** 任一批次删除门禁委托或契约方法
-- **THEN** 既有等价性测试与全量 `mvn test` SHALL 全绿
+- **WHEN** B3 删除契约委托壳并迁移 198 个调用点后
+- **THEN** 保留的门禁方法 SHALL 仍在根对象，能力域承载者 SHALL NOT 复制门禁模板
+- **AND THEN** 既有等价性测试与全量 `mvn test` SHALL 全绿
 - **AND THEN** `python scripts/ci/check_all.py` 12 步 SHALL 通过
 - **AND THEN** 协议字段 / 线格式 / 战斗数值 / C++ 对齐结论 SHALL 逐字不变

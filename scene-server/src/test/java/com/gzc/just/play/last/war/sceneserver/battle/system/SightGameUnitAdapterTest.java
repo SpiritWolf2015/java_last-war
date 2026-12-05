@@ -45,13 +45,13 @@ class SightGameUnitAdapterTest {
 
         session.registerUnit(hero);
 
-        assertNotNull(session.getSightSystem().getSightObjectRegistry().getObject(heroGuid));
-        assertNotNull(session.getSightSystem().getSightLightRegistry().getLight(heroGuid));
+        assertNotNull(session.getCapabilityBundle().getSightSystem().getSightObjectRegistry().getObject(heroGuid));
+        assertNotNull(session.getCapabilityBundle().getSightSystem().getSightLightRegistry().getLight(heroGuid));
 
         session.unregisterUnit(heroGuid, "registry-cleanup");
 
-        assertNull(session.getSightSystem().getSightObjectRegistry().getObject(heroGuid));
-        assertNull(session.getSightSystem().getSightLightRegistry().getLight(heroGuid));
+        assertNull(session.getCapabilityBundle().getSightSystem().getSightObjectRegistry().getObject(heroGuid));
+        assertNull(session.getCapabilityBundle().getSightSystem().getSightLightRegistry().getLight(heroGuid));
     }
 
     @Test
@@ -97,7 +97,7 @@ class SightGameUnitAdapterTest {
         session.registerUnit(watcher);
         session.registerUnit(enemy);
 
-        session.getSightSystem().tick(1000,
+        session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -126,7 +126,7 @@ class SightGameUnitAdapterTest {
 
         // 注册一个 Range 对象（caster = heroGuid）
         // registerOrUpdateRangeModel 返回 void，注册后通过 registry 验证
-        session.getSightSystem().registerOrUpdateRangeModel(
+        session.getCapabilityBundle().getSightSystem().registerOrUpdateRangeModel(
             heroGuid,
             95001,
             1,
@@ -134,20 +134,20 @@ class SightGameUnitAdapterTest {
             new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(5, 0, 5));
 
         // 注册一个 Trap 对象（owner = heroGuid）
-        long trapGuid = session.getSightSystem().registerOrUpdateTrapModel(
+        long trapGuid = session.getCapabilityBundle().getSightSystem().registerOrUpdateTrapModel(
             heroGuid, 9001, 9001,
             new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(3, 0, 3));
         assertTrue(trapGuid > 0, "Trap 对象应注册成功");
 
         // 验证对象已注册
-        assertNotNull(session.getSightSystem().getSightObjectRegistry().getObject(trapGuid),
+        assertNotNull(session.getCapabilityBundle().getSightSystem().getSightObjectRegistry().getObject(trapGuid),
             "Trap 对象应在 registry 中");
 
         // 注销单位（模拟死亡清理）
         session.unregisterUnit(heroGuid, "unit-death-cleanup");
 
         // 验证所有该单位拥有的 sight 对象已被清理
-        assertNull(session.getSightSystem().getSightObjectRegistry().getObject(trapGuid),
+        assertNull(session.getCapabilityBundle().getSightSystem().getSightObjectRegistry().getObject(trapGuid),
             "Trap 对象应在单位注销后被清理");
     }
 }

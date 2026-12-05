@@ -70,6 +70,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHand
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.UserNetInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.damage.CombatResult;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
@@ -1442,6 +1443,8 @@ class BattleLayerContractTest {
     }
 
     private static boolean isUpperLayer(Class<?> type) {
-        return InBattleController.class.isAssignableFrom(type) || InBattleService.class.isAssignableFrom(type);
+        // B3：BattleCapabilityBundle 是能力域状态集合，非业务 service，允许 POJO 构造链持有。
+        return type != BattleCapabilityBundle.class
+            && (InBattleController.class.isAssignableFrom(type) || InBattleService.class.isAssignableFrom(type));
     }
 }

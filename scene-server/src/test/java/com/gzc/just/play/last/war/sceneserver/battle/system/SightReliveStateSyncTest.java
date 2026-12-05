@@ -73,14 +73,14 @@ class SightReliveStateSyncTest {
 
         // 模拟“死亡后进入回生中间态”
         GameUnitUtils.getCombatAccess(target).die(target);
-        session.beginReliving(target, 5_000);
+        session.getCapabilityBundle().beginReliving(target, 5_000);
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
         session.registerUnit(target);
 
         long t0 = 1_000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 

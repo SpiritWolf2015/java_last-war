@@ -45,6 +45,9 @@ class BattlePartialCapabilityGatewayParityTest {
     private static final String SESSION_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java";
 
+    private static final String LIFECYCLE_REL =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleLifecycleAccessImpl.java";
+
     private static final String ASSEMBLER_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleAssembler.java";
 
@@ -165,10 +168,10 @@ class BattlePartialCapabilityGatewayParityTest {
         field.setAccessible(true);
         field.set(session, spy);
 
-        session.getSightSystem();
-        session.onGuideHeroDead(7L);
-        session.beginReliving(unit, 100L);
-        session.nextStaticNpcObjGuid(5);
+        session.getCapabilityBundle().getSightSystem();
+        session.getCapabilityBundle().onGuideHeroDead(7L);
+        session.getCapabilityBundle().beginReliving(unit, 100L);
+        session.getCapabilityBundle().nextStaticNpcObjGuid(5);
 
         verify(spy).getSightSystem();
         verify(spy).onGuideHeroDead(7L);
@@ -205,8 +208,9 @@ class BattlePartialCapabilityGatewayParityTest {
             "测试子类覆写的自调用重载 SHALL 保留");
         assertTrue(source.contains("return finishRules;"),
             "getFinishRules 有 setFinishRules 运行时注入陷阱，SHALL 保留");
-        assertTrue(source.contains("BattleRecoveryAppUtils.autoRebornHero(this,"),
-            "rebornHero 传 this，SHALL 保留");
+        assertTrue(Files.readString(repoRoot().resolve(LIFECYCLE_REL), StandardCharsets.UTF_8)
+            .contains("BattleRecoveryAppUtils.autoRebornHero(session,"),
+            "B3：rebornHero 传 session，SHALL 在生命周期承载者保留");
         assertFalse(source.contains("combatService.beginReliving("));
         assertFalse(source.contains("partialGateway.addEffect("));
     }
@@ -219,7 +223,8 @@ class BattlePartialCapabilityGatewayParityTest {
         String assembler = Files.readString(root.resolve(ASSEMBLER_REL), StandardCharsets.UTF_8);
         String gatewaySource = Files.readString(root.resolve(GATEWAY_REL), StandardCharsets.UTF_8);
 
-        assertEquals(18, count(session, "partialGateway."));
+        assertEquals(0, count(session, "partialGateway."),
+            "B3：根对象 SHALL NOT 再持契约委托方法");
         assertTrue(session.contains("private BattlePartialCapabilityGatewayImpl partialGateway;"));
         assertTrue(session.contains("this.partialGateway = assembler.partialGateway;"));
         assertEquals(0, count(session, "combatService."),

@@ -81,7 +81,7 @@ class SightSkillStateSyncTest {
         session.registerUnit(caster);
 
         long t0 = 1_000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -122,16 +122,16 @@ class SightSkillStateSyncTest {
         session.registerUnit(caster);
 
         GameUnitUtils.setSkillSyncState(caster, SkillState.PREPARING, 123, tarGuid);
-        session.sendStateSnapshotToWatcher(playerGuid, caster);
+        session.getCapabilityBundle().sendStateSnapshotToWatcher(playerGuid, caster);
 
         GameUnitUtils.setSkillSyncState(caster, SkillState.RELEASING, 123, tarGuid);
-        session.sendStateSnapshotToWatcher(playerGuid, caster);
+        session.getCapabilityBundle().sendStateSnapshotToWatcher(playerGuid, caster);
 
         GameUnitUtils.setSkillSyncState(caster, SkillState.USING, 123, tarGuid);
-        session.sendStateSnapshotToWatcher(playerGuid, caster);
+        session.getCapabilityBundle().sendStateSnapshotToWatcher(playerGuid, caster);
 
         GameUnitUtils.setSkillSyncState(caster, SkillState.LASTING, 123, tarGuid);
-        session.sendStateSnapshotToWatcher(playerGuid, caster);
+        session.getCapabilityBundle().sendStateSnapshotToWatcher(playerGuid, caster);
 
         assertTrue(msgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState_VALUE));
         assertTrue(msgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReleaseSkillState_VALUE));

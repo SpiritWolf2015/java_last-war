@@ -41,8 +41,8 @@ public class MarkBattleUserOfflineCommand implements BattleCommand {
                 u.setOffline(true);
                 u.setReconnected(false);
                 u.setOfflineTime(now);
-                if (session.getSightSystem() != null) {
-                    session.getSightSystem().onPlayerDisconnected(guid);
+                if (session.getCapabilityBundle().getSightSystem() != null) {
+                    session.getCapabilityBundle().getSightSystem().onPlayerDisconnected(guid);
                 }
                 break;
             }

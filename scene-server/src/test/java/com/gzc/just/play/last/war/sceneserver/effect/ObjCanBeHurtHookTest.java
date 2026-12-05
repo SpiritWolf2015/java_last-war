@@ -9,7 +9,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -55,9 +56,9 @@ class ObjCanBeHurtHookTest {
         session.setObjCanBeHurtChecker((beHurt, atk) -> false);
 
         Hero attacker = new Hero(310001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         Hero defender = new Hero(310002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         session.registerUnit(attacker);
         session.registerUnit(defender);
 
@@ -81,9 +82,9 @@ class ObjCanBeHurtHookTest {
         session.setObjCanBeHurtChecker((beHurt, atk) -> false);
 
         Hero healer = new Hero(320001L, 1L, 1, "H", "H", GameObjectCamp.CAMP_1, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         Hero target = new Hero(320002L, 2L, 1, "T", "T", GameObjectCamp.CAMP_1, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         target.setCurrentHealth(500);
 
         session.registerUnit(healer);
@@ -106,7 +107,7 @@ class ObjCanBeHurtHookTest {
     void lifeStealRatioShouldBeConvertedToPermille() {
         BattleSession session = BattleSessions.create(1L, "unit-session");
         Hero u = new Hero(330001L, 1L, 1, "U", "U", GameObjectCamp.CAMP_1, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         GameUnitUtils.setLifeSteal(u, 0.15f);
         GameUnitUtils.setSpellVamp(u, 0.20f);

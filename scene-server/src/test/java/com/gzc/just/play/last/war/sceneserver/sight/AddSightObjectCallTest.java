@@ -14,7 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
@@ -31,9 +32,11 @@ public class AddSightObjectCallTest {
     @BeforeEach
     void setUp() {
         BattleSession mockSession = mock(BattleSession.class);
-        sightSystem = new SightSystem(new BattleUnitCapabilitySource(mockSession),
-            new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
-                new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
+        sightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
+            TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                    TestBundles.from(new TestCapabilitySource(mockSession)),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
         testSight = new CssSight();
     }

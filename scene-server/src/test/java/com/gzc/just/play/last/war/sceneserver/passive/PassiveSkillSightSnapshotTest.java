@@ -76,7 +76,7 @@ class PassiveSkillSightSnapshotTest {
         cfg.setPassiveSkillId(passiveSkillId);
         cfg.setHasStartEffect(hasStartEffect);
         PassiveSkillConfigUtils.addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
-        session.getPassiveSkillConfig().register(cfg);
+        session.getCapabilityBundle().getPassiveSkillConfig().register(cfg);
     }
 
     private List<PassiveSightObject> snapshotPassiveSightObjects(BattleSession session, long ownerGuid) {
@@ -84,7 +84,7 @@ class PassiveSkillSightSnapshotTest {
         if (session == null || ownerGuid <= 0) {
             return result;
         }
-        var registry = session.getSightSystem().getSightObjectRegistry();
+        var registry = session.getCapabilityBundle().getSightSystem().getSightObjectRegistry();
         for (Long objGuid : registry.snapshotObjectGuids()) {
             long sightGuid = objGuid != null ? objGuid : 0L;
             if (sightGuid <= 0) {
@@ -169,7 +169,7 @@ class PassiveSkillSightSnapshotTest {
         session.registerUnit(watcherHero);
 
         // tick 触发视野计算：新 watcher 应看到 unitOwner，并通过 sendAppear 补发被动技能快照
-        session.getSightSystem().tick(1000,
+        session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -245,7 +245,7 @@ class PassiveSkillSightSnapshotTest {
         assertTrue(uid > 0);
 
         // 初始 tick：建立可见性（watcher 看到 unitOwner + 收到 Load 补发）
-        session.getSightSystem().tick(1000,
+        session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -257,7 +257,7 @@ class PassiveSkillSightSnapshotTest {
         unitOwner.setPosX(10_000);
 
         // tick 触发视野更新：unitOwner 应离开 watcher 视野
-        session.getSightSystem().tick(2000,
+        session.getCapabilityBundle().getSightSystem().tick(2000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -331,7 +331,7 @@ class PassiveSkillSightSnapshotTest {
         session.registerUnit(watcherHero);
 
         // tick 触发视野计算
-        session.getSightSystem().tick(1000,
+        session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -401,7 +401,7 @@ class PassiveSkillSightSnapshotTest {
         session.bindPlayerHeroObjGuid(watcherPlayerGuid, watcherHeroGuid);
         session.registerUnit(watcherHero);
 
-        session.getSightSystem().tick(1000,
+        session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 

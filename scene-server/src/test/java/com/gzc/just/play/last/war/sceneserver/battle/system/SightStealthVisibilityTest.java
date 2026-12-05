@@ -107,7 +107,7 @@ class SightStealthVisibilityTest {
         EffectConfig stealthCfg = newStealthBuffCfg(9001, 10_000);
         assertTrue(stealthUnit.getBuffManager().addBuff(stealthCfg, heroBlue, t0));
 
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -122,7 +122,7 @@ class SightStealthVisibilityTest {
         session.setPlayerObserver(pRed, true);
 
         long t1 = 1600;
-        session.getSightSystem().tick(t1,
+        session.getCapabilityBundle().getSightSystem().tick(t1,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -202,7 +202,7 @@ class SightStealthVisibilityTest {
         session.registerUnit(hiddenUnit);
 
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -216,7 +216,7 @@ class SightStealthVisibilityTest {
         GameUnitUtils.setSightRevealCounter(heroRed, 1);
 
         long t1 = 1600;
-        session.getSightSystem().tick(t1,
+        session.getCapabilityBundle().getSightSystem().tick(t1,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -228,7 +228,7 @@ class SightStealthVisibilityTest {
         GameUnitUtils.setSightRevealCounter(heroRed, 0);
 
         long t2 = 2200;
-        session.getSightSystem().tick(t2,
+        session.getCapabilityBundle().getSightSystem().tick(t2,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 

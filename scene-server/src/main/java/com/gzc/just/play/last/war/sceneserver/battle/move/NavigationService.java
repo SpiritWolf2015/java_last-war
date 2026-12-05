@@ -105,7 +105,7 @@ public class NavigationService implements InBattleService {
             } catch (Exception ignore) {
             }
             GameUnitUtils.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
-            long battleId = session != null ? session.getBattleId() : 0L;
+            long battleId = session != null ? session.getCapabilityBundle().getBattleId() : 0L;
             LOGGER.debug("A* pathfinding failed, fallback to direct MoveTar: userId={} battleId={} target=({}, {})",
                 userId, battleId, targetX, targetZ, e);
         }
@@ -118,7 +118,7 @@ public class NavigationService implements InBattleService {
             return obstacles;
         }
 
-        Collection<GameUnit> allUnits = session.getAllUnits();
+        Collection<GameUnit> allUnits = session.getCapabilityBundle().getAllUnits();
         if (allUnits == null || allUnits.isEmpty()) {
             return obstacles;
         }

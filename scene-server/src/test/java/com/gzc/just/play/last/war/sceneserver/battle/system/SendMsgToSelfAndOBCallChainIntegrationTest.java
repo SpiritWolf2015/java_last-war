@@ -15,7 +15,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -89,9 +90,9 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
         session.registerUnit(ownerHero);
         session.registerUnit(visibleHero);
 
-        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(session),
-            session.getSightSystem(),
-                session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
+        BattleNotifyService notifyService = new BattleNotifyService(TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle().getSightSystem(),
+                session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(), session.getPlayerRegistry());
 
         // 模拟完整的私有状态消息发送流程
         notifyService.notifyExpChanged(ownerHeroGuid);
@@ -124,9 +125,9 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
     @DisplayName("边界情况：无效的英雄GUID应被静默忽略")
     void invalidHeroGuidShouldBeSilentlyIgnored() throws Exception {
         BattleSession session = BattleSessions.create(32L, "integration-invalid-guid");
-        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(session),
-            session.getSightSystem(),
-                session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
+        BattleNotifyService notifyService = new BattleNotifyService(TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle().getSightSystem(),
+                session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(), session.getPlayerRegistry());
 
         // 收集消息
         List<Integer> messageCount = new ArrayList<>();
@@ -150,9 +151,9 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
     @DisplayName("边界情况：非Hero单位的GUID应被静默忽略")
     void nonHeroUnitGuidShouldBeSilentlyIgnored() throws Exception {
         BattleSession session = BattleSessions.create(33L, "integration-non-hero");
-        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(session),
-            session.getSightSystem(),
-                session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
+        BattleNotifyService notifyService = new BattleNotifyService(TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle().getSightSystem(),
+                session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(), session.getPlayerRegistry());
 
         // 创建一个NPC（非Hero单位）
         long npcGuid = 7001L;

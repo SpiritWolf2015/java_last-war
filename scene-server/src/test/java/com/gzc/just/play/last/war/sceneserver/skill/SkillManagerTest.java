@@ -28,8 +28,9 @@ import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUsingSkillCondition;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
@@ -59,7 +60,7 @@ class SkillManagerTest {
     private SkillListener mockListener;
 
     @Mock
-    private BattleUnitContext mockCombatAccess;
+    private BattleCapabilityBundle mockCombatAccess;
 
     private SkillManager skillManager;
 
@@ -112,7 +113,7 @@ class SkillManagerTest {
     private static Hero createBattleHero(long heroGuid, long playerGuid, BattleSession session) {
         Hero hero =
             new Hero(heroGuid, playerGuid, 13001, "SkillStateHero", "P1", GameObjectCamp.CAMP_1, 1000, 100,
-                new BattleUnitCapabilitySource(session));
+                TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
@@ -281,7 +282,7 @@ class SkillManagerTest {
 
         // 魔力不足时释放失败
         GameUnit lowManaOwner = mock(GameUnit.class);
-        when(lowManaOwner.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(lowManaOwner.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(lowManaOwner.getCurrentMana()).thenReturn(10);
         when(lowManaOwner.getCurrentHealth()).thenReturn(1000);
         SkillManager lowManaSkillManager = new SkillManager(lowManaOwner);
@@ -602,7 +603,7 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
         GameUnit enemy = mock(GameUnit.class);
-        when(enemy.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(enemy.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(mockOwner.getObjectId()).thenReturn(92004L);
         when(enemy.getObjectId()).thenReturn(92005L);
         when(mockOwner.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
@@ -680,7 +681,7 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
         GameUnit enemy = mock(GameUnit.class);
-        when(enemy.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(enemy.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(mockOwner.getObjectId()).thenReturn(92006L);
         when(enemy.getObjectId()).thenReturn(92007L);
         when(mockOwner.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
@@ -709,7 +710,7 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
         GameUnit heroTarget = mock(GameUnit.class);
-        when(heroTarget.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(heroTarget.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(heroTarget.getObjectType()).thenReturn(GameObjectType.HERO);
 
         assertFalse(s.startCast(1000, heroTarget, 0, 0, 0));
@@ -734,7 +735,7 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
         GameUnit monsterTarget = mock(GameUnit.class);
-        when(monsterTarget.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(monsterTarget.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(monsterTarget.getObjectType()).thenReturn(GameObjectType.MONSTER);
 
         assertFalse(s.startCast(1000, monsterTarget, 0, 0, 0));
@@ -759,7 +760,7 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
         GameUnit buildingTarget = mock(GameUnit.class);
-        when(buildingTarget.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(buildingTarget.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(buildingTarget.getObjectType()).thenReturn(GameObjectType.BUILDING);
 
         assertFalse(s.startCast(1000, buildingTarget, 0, 0, 0));
@@ -777,7 +778,7 @@ class SkillManagerTest {
         unitCfg.registerHeroConfig(9301, heroCfg);
 
         Hero heroCaster = mock(Hero.class);
-        when(heroCaster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(heroCaster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(heroCaster.getObjectId()).thenReturn(93011L);
         when(heroCaster.getHeroTypeId()).thenReturn(9301);
         when(heroCaster.getFuryState()).thenReturn(HeroConsts.FURY_STATE_NULL);
@@ -813,7 +814,7 @@ class SkillManagerTest {
         unitCfg.registerHeroConfig(9302, heroCfg);
 
         Hero heroCaster = mock(Hero.class);
-        when(heroCaster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(heroCaster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(heroCaster.getObjectId()).thenReturn(93021L);
         when(heroCaster.getHeroTypeId()).thenReturn(9302);
         when(heroCaster.getFuryState()).thenReturn(HeroConsts.FURY_STATE_RUN);
@@ -861,7 +862,7 @@ class SkillManagerTest {
         Skill s = new Skill(cfg, mockOwner);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(mockOwner.getObjectId()).thenReturn(91001L);
         when(target.getObjectId()).thenReturn(91002L);
         when(mockOwner.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
@@ -963,13 +964,13 @@ class SkillManagerTest {
         BattleSession session = BattleSessions.create(98101L, "leading-target-death");
         long playerGuid = 18101L;
         Hero hero = new Hero(98102L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
         Hero target = new Hero(98103L, 28103L, 13002, "Target", "P2", GameObjectCamp.CAMP_2, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
@@ -1028,20 +1029,20 @@ class SkillManagerTest {
         BattleSession session = BattleSessions.create(98104L, "leading-locked-target-change");
         long playerGuid = 18104L;
         Hero hero = new Hero(98105L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
         Hero target = new Hero(98106L, 28106L, 13002, "Target", "P2", GameObjectCamp.CAMP_2, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
         Hero otherTarget =
             new Hero(98107L, 28107L, 13003, "OtherTarget", "P3", GameObjectCamp.CAMP_2, 1000, 100,
-                new BattleUnitCapabilitySource(session));
+                TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.getCombatAccess(otherTarget).initialize(otherTarget);
         otherTarget.setVisible(true);
         otherTarget.setActive(true);
@@ -1190,7 +1191,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setEffects(List.of());
 
-        SkillManager manager = session.getSkillManager(hero.getObjectId());
+        SkillManager manager = session.getCapabilityBundle().getSkillManager(hero.getObjectId());
         Skill skill = new Skill(cfg, hero);
         manager.learnSkill(skill);
 

@@ -12,7 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
  * 战斗单位移动能力：由本场 BattleSession 委托给 BattleUnitMovementService 承接。
  *
  * <p>批次 5a 暴露 4 个独立入口，5b 补齐起步链与 tick 推进。本接口由
- * BattleUnitContext 继承，调用方经 GameUnitUtils.getMovementAccess(unit) 取得本场实例。
+ * BattleCapabilityBundle 继承，调用方经 GameUnitUtils.getMovementAccess(unit) 取得本场实例。
  */
 public interface BattleMovementAccess {
 

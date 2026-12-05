@@ -15,7 +15,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -43,7 +44,7 @@ class LinkEffectTest {
         RecordingSession session = new RecordingSession(6L, "link-test-break");
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(caster.getObjectId()).thenReturn(60001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -57,7 +58,7 @@ class LinkEffectTest {
         when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(target.getObjectId()).thenReturn(60002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosX()).thenReturn((double) (10));
@@ -98,7 +99,7 @@ class LinkEffectTest {
         RecordingSession session = new RecordingSession(7L, "link-test-finish");
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(caster.getObjectId()).thenReturn(70001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -113,7 +114,7 @@ class LinkEffectTest {
         when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(target.getObjectId()).thenReturn(70002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosX()).thenReturn((double) (1));
@@ -161,7 +162,7 @@ class LinkEffectTest {
         UnitMovementState movement = new UnitMovementState();
         movement.underControl = true;
         when(caster.getMovement()).thenReturn(movement);
-        when(caster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(caster.getObjectId()).thenReturn(90001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -176,7 +177,7 @@ class LinkEffectTest {
         when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(target.getObjectId()).thenReturn(90002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosX()).thenReturn((double) (1));
@@ -216,7 +217,7 @@ class LinkEffectTest {
         RecordingSession session = new RecordingSession(10L, "link-test-not-breakable");
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(caster.getObjectId()).thenReturn(100001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -231,7 +232,7 @@ class LinkEffectTest {
         when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(target.getObjectId()).thenReturn(100002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosX()).thenReturn((double) (1));
@@ -275,7 +276,7 @@ class LinkEffectTest {
         RecordingSession session = new RecordingSession(11L, "link-test-silenced");
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(caster.getObjectId()).thenReturn(110001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -290,7 +291,7 @@ class LinkEffectTest {
         when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(target.getObjectId()).thenReturn(110002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosX()).thenReturn((double) (1));

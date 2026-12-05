@@ -55,7 +55,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLoo
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
@@ -116,7 +115,6 @@ public class BattleAssembler {
     public BattleUnitCapabilityGatewayImpl unitCapabilityGateway;
     public BattleLookupGatewayImpl lookupGateway;
     public BattlePartialCapabilityGatewayImpl partialGateway;
-    public BattleUnitCapabilitySource unitCapabilitySource;
     public BattleEffectChainAccessImpl effectChainAccess;
     public BattleUnitSpaceLookupImpl unitSpaceLookup;
     public BattleGuideAccessImpl guideAccess;
@@ -187,7 +185,6 @@ public class BattleAssembler {
         UnitRegistry unitRegistry, BattlePlayerRuntimeService playerRuntimeService,
         BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext,
         RobotSkillMemory robotSkillMemory) {
-        unitCapabilitySource = new BattleUnitCapabilitySource(session);
         effectChainAccess = new BattleEffectChainAccessImpl(session);
         unitSpaceLookup = new BattleUnitSpaceLookupImpl(session);
         guideAccess = new BattleGuideAccessImpl(session);
@@ -221,7 +218,11 @@ public class BattleAssembler {
         effectFactory = new BattleEffectFactory();
         skillFactory = new BattleSkillFactory(effectFactory);
         aiFactory = new BattleAiFactory();
-        unitFactory = new BattleUnitFactory(unitCapabilitySource);
+        bundle = new BattleCapabilityBundle(unitCapabilityGateway, unitCapabilityGateway,
+            unitCapabilityGateway, lookupGateway, unitSpaceLookup, messageHandle, playerIntentLookup,
+            lookupGateway, configLookup, lookupGateway, effectChainAccess, lifecycleAccess,
+            notifyHandle, notifyHandle, guideAccess);
+        unitFactory = new BattleUnitFactory(bundle);
         this.unitRegistry = unitRegistry;
         threadContext = new BattleThreadContext(seed.getBattleId(), seed.getBattleName());
         lifecycleState = new BattleLifecycleState();
@@ -295,10 +296,6 @@ public class BattleAssembler {
             effectChainFacade, runtimeContext, playerRuntimeService, sightSystem, unitFactory,
             aiFactory, effectFactory, combatService);
         session.attachServices(this);
-        bundle = new BattleCapabilityBundle(unitCapabilityGateway, unitCapabilityGateway,
-            unitCapabilityGateway, lookupGateway, unitSpaceLookup, messageHandle, playerIntentLookup,
-            lookupGateway, configLookup, lookupGateway, effectChainAccess, lifecycleAccess,
-            notifyHandle, notifyHandle, guideAccess);
 
     }
 }

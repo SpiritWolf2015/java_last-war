@@ -124,8 +124,8 @@ class SightRangeLightLifecycleTest {
         cfg.setRangePar1(200f);
         cfg.setRange(200f);
         cfg.setRangeHasEffect(true);
-        session.getSkillConfig().registerEffectConfig(cfg);
-        EffectConfig loaded = session.getSkillConfig().getEffectConfig(effectId);
+        session.getCapabilityBundle().getSkillConfig().registerEffectConfig(cfg);
+        EffectConfig loaded = session.getCapabilityBundle().getSkillConfig().getEffectConfig(effectId);
         assertNotNull(loaded, "测试前置：effectId 必须能从 SkillConfigManager 查到");
         assertTrue(loaded.getRangePar1() > 0f || loaded.getRange() > 0f, "测试前置：range 半径必须>0");
 
@@ -162,7 +162,7 @@ class SightRangeLightLifecycleTest {
         session.registerUnit(enemy);
 
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -179,14 +179,15 @@ class SightRangeLightLifecycleTest {
         // Range 放在敌人附近：作为 Light 应让同阵营看到敌人。
 
         int uniqueId = 777;
-        session.notifySkillModelRange(hero1Guid, effectId, uniqueId, new Vector3(1, 0, 0), new Position(10_000, 0, 0));
+        session.getCapabilityBundle().notifySkillModelRange(hero1Guid, effectId, uniqueId, new Vector3(1, 0, 0),
+            new Position(10_000, 0, 0));
 
         assertTrue(containsRangeEffect(ranges.get(p2), hero1Guid, uniqueId),
             "Range 自身加入 CAMP sight 后，应通过 extra light 语义立即 seed 给远端同阵营 watcher");
 
         long t1 = 1200;
 
-        session.getSightSystem().tick(t1,
+        session.getCapabilityBundle().getSightSystem().tick(t1,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -202,10 +203,10 @@ class SightRangeLightLifecycleTest {
         disappears.clear();
 
         // RangeEnd：回收 Light 后，敌人应对该阵营 watcher 消失。
-        session.notifySkillModelRangeEnd(hero1Guid, uniqueId, new Position(10_000, 0, 0));
+        session.getCapabilityBundle().notifySkillModelRangeEnd(hero1Guid, uniqueId, new Position(10_000, 0, 0));
 
         long t2 = 1400;
-        session.getSightSystem().tick(t2,
+        session.getCapabilityBundle().getSightSystem().tick(t2,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -227,7 +228,7 @@ class SightRangeLightLifecycleTest {
         cfg.setRangePar1(200f);
         cfg.setRange(200f);
         cfg.setRangeHasEffect(true);
-        session.getSkillConfig().registerEffectConfig(cfg);
+        session.getCapabilityBundle().getSkillConfig().registerEffectConfig(cfg);
 
         long pRed = 201L;
         long hRed = 12001L;
@@ -288,9 +289,10 @@ class SightRangeLightLifecycleTest {
         session.registerUnit(heroBlue);
         session.registerUnit(heroDefault);
         session.registerUnit(heroSpecial);
-        session.getSightSystem().bindWatcherToSpecialSight(pSpecial, specialGroup);
+        session.getCapabilityBundle().getSightSystem().bindWatcherToSpecialSight(pSpecial, specialGroup);
 
-        session.notifySkillModelRange(hRed, effectId, 778, new Vector3(1, 0, 0), new Position(10, 0, 0));
+        session.getCapabilityBundle().notifySkillModelRange(hRed, effectId, 778, new Vector3(1, 0, 0),
+            new Position(10, 0, 0));
 
         assertEquals(CssSightConsts.MAX_SIGHTS_PER_OBJECT, rangeReceivers.size(),
             "普通 Range 的即时 seed 最多只能进入 3 个不同 sight 容器");

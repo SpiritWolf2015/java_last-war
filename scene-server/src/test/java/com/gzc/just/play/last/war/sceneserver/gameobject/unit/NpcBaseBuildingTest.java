@@ -8,7 +8,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -67,7 +68,7 @@ class NpcBaseBuildingTest {
     /** NPC 是抽象类（与 BattleMapNpcManager#createStaticNpc 一致，用匿名实现）。 */
     private static NPC newNpc(int npcTypeId, GameObjectCamp camp, BattleSession session) {
         return new NPC(npcTypeId, npcTypeId, "npc-" + npcTypeId, camp, 100, 0, 30, 10, 4,
-            new BattleUnitCapabilitySource(session)) {
+            TestBundles.from(new TestCapabilitySource(session))) {
         };
     }
 

@@ -161,16 +161,16 @@ public class MoveRejectStateSyncService implements InBattleService {
     }
 
     private void sendToVisibleWatchersOrBroadcast(BattleSession session, long objGuid, int msgId, Message msg) {
-        if (session.getSightSystem() != null) {
-            session.getSightSystem().aoiSendToVisibleWatchers(objGuid, msgId, msg);
+        if (session.getCapabilityBundle().getSightSystem() != null) {
+            session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(objGuid, msgId, msg);
             return;
         }
         if (enhancedBattleSessionManager != null) {
-            enhancedBattleSessionManager.broadcastToBattle(session.getBattleId(), msg, msgId);
+            enhancedBattleSessionManager.broadcastToBattle(session.getCapabilityBundle().getBattleId(), msg, msgId);
             return;
         }
         if (session.getBattleOutboundInternal() != null) {
-            session.getBattleOutboundInternal().broadcast(session.getBattleId(), msg, msgId);
+            session.getBattleOutboundInternal().broadcast(session.getCapabilityBundle().getBattleId(), msg, msgId);
         }
     }
 

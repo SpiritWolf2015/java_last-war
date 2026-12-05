@@ -10,7 +10,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
@@ -40,9 +41,9 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         Hero mover = new Hero(1001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         Hero blocker = new Hero(1002, 2, 1, "H2", "p2", GameObjectCamp.CAMP_2, 100, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         GameObjectUtils.setPosition(mover, new Position(2, 0, 2));
         GameObjectUtils.setPosition(blocker, new Position(4, 0, 2));
@@ -82,9 +83,9 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         Hero mover = new Hero(2001, 11, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         Hero blocker = new Hero(2002, 12, 1, "H2", "p2", GameObjectCamp.CAMP_2, 100, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         GameObjectUtils.setPosition(mover, new Position(2, 0, 2));
         GameObjectUtils.setPosition(blocker, new Position(4, 0, 2));
@@ -131,7 +132,7 @@ class GameUnitMovementStabilityTest {
         Position desired = new Position(5.5, 0, 5.5);
         assertTrue(session.spaceService().isStaticBlockedAt(desired.getX(), desired.getZ()));
 
-        Position fixed = session.resetPos(desired, 9999L, true, false, 6);
+        Position fixed = session.getCapabilityBundle().resetPos(desired, 9999L, true, false, 6);
         assertNotNull(fixed);
         assertFalse(session.spaceService().isStaticBlockedAt(fixed.getX(), fixed.getZ()), "修正后落点应为静态可走");
     }
@@ -144,7 +145,7 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         Hero blocker = new Hero(4002, 22, 1, "B", "p2", GameObjectCamp.CAMP_2, 100, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(blocker, new Position(6, 0, 6));
         GameUnitUtils.setNavMap(blocker, map);
         session.registerUnit(blocker);
@@ -153,7 +154,7 @@ class GameUnitMovementStabilityTest {
         long ignoreId = 9999L;
         assertTrue(session.spaceService().isDynamicBlockedAt(desired.getX(), desired.getZ(), ignoreId));
 
-        Position fixed = session.resetPos(desired, ignoreId, true, true, 6);
+        Position fixed = session.getCapabilityBundle().resetPos(desired, ignoreId, true, true, 6);
         assertNotNull(fixed);
         assertFalse(session.spaceService().isDynamicBlockedAt(fixed.getX(), fixed.getZ(), ignoreId), "修正后落点不应与站立单位重叠");
     }
@@ -195,7 +196,8 @@ class GameUnitMovementStabilityTest {
         Position current = new Position(0.5, 0, 0.5);
         assertTrue(session.spaceService().isStaticBlockedAt(blockedTarget.getX(), blockedTarget.getZ()));
 
-        Position fixed = session.getFirstFreePosByPath(blockedTarget, current, 9999L, true, false);
+        Position fixed = session.getCapabilityBundle().getFirstFreePosByPath(blockedTarget, current, 9999L, true,
+            false);
 
         assertNotNull(fixed);
         assertFalse(session.spaceService().isStaticBlockedAt(fixed.getX(), fixed.getZ()));
@@ -218,7 +220,7 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         Hero mover = new Hero(41001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.setNavMap(mover, map);
         GameObjectUtils.setPosition(mover, new Position(2.5, 0, 2.5));
         session.registerUnit(mover);
@@ -245,7 +247,7 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         Hero mover = new Hero(42001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.setNavMap(mover, map);
         GameObjectUtils.setPosition(mover, new Position(2.5, 0, 2.5));
         session.registerUnit(mover);
@@ -299,7 +301,7 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         Hero mover = new Hero(5001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(mover, new Position(2, 0, 2));
         GameUnitUtils.setNavMap(mover, map);
 
@@ -336,7 +338,7 @@ class GameUnitMovementStabilityTest {
         GameUnitUtils.setNavMap(mover, map);
 
         Hero blocker = new Hero(6002, 2, 1, "B", "p2", GameObjectCamp.CAMP_2, 100, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(blocker, new Position(2.2, 0, 2));
         GameUnitUtils.setNavMap(blocker, map);
 
@@ -355,7 +357,7 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         Hero mover = new Hero(7001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(mover, new Position(2, 0, 2));
         GameUnitUtils.setNavMap(mover, map);
 

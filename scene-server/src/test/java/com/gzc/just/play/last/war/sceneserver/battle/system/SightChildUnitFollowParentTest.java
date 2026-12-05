@@ -99,7 +99,7 @@ class SightChildUnitFollowParentTest {
 
         // 1) tick 建立可见性：应看到 parent，但不应看到 child
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -140,7 +140,7 @@ class SightChildUnitFollowParentTest {
         // 3) child 继续放很远，跑一次 tick：child 不应因距离被独立 Disappear
         child.setPosX(20_000);
         long t1 = 1300;
-        session.getSightSystem().tick(t1,
+        session.getCapabilityBundle().getSightSystem().tick(t1,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 

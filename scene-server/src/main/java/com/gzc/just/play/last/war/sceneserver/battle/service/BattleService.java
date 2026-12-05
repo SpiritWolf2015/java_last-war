@@ -216,8 +216,8 @@ public class BattleService implements InBattleService {
         userInfo.setOfflineTime(now);
 
         var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session != null && session.getSightSystem() != null) {
-            session.getSightSystem().onPlayerDisconnected(userId);
+        if (session != null && session.getCapabilityBundle().getSightSystem() != null) {
+            session.getCapabilityBundle().getSightSystem().onPlayerDisconnected(userId);
         }
 
         LOGGER.info(
@@ -272,7 +272,7 @@ public class BattleService implements InBattleService {
         // 单独通知 OB 观众（对齐 C++ BroadMsgToGC_TrySelectHero -> SendMsgToOB）
         BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
         if (session != null) {
-            session.sendMsgToOB(msg,
+            session.getCapabilityBundle().sendMsgToOB(msg,
                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
         }
 
@@ -607,7 +607,7 @@ public class BattleService implements InBattleService {
 
             // 4) 单独通知 OB 观众（对齐 C++ PostMsgToGC_BattleResult -> SendMsgToOB）
             if (session != null) {
-                session.sendMsgToOB(finish,
+                session.getCapabilityBundle().sendMsgToOB(finish,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
             }
 
@@ -670,7 +670,8 @@ public class BattleService implements InBattleService {
             int campId = userInfo.getTeamId() != null ? userInfo.getTeamId() : 0;
             resInfo.setCamgpid(campId);
 
-            GameUnit unit = session != null ? session.getUnit(resolveHeroObjGuid(session, userInfo)) : null;
+            GameUnit unit = session != null ? session.getCapabilityBundle().getUnit(resolveHeroObjGuid(session,
+                userInfo)) : null;
             if (unit instanceof Hero hero) {
                 resInfo.setObjguid(hero.getObjectId())
                     .setHeroid(hero.getHeroTypeId())
@@ -787,7 +788,7 @@ public class BattleService implements InBattleService {
             long goldUsed = 0L;
 
             if (session != null) {
-                GameUnit unit = session.getUnit(heroObjGuid);
+                GameUnit unit = session.getCapabilityBundle().getUnit(heroObjGuid);
                 if (unit instanceof Hero hero) {
                     heroLevel = Math.max(1, hero.getLevel());
                     totalCp = Math.max(0, hero.getPersonalCp());
@@ -833,7 +834,7 @@ public class BattleService implements InBattleService {
             return 0L;
         }
 
-        Long heroObjGuid = session.getPlayerHeroObjGuid(userInfo.getUserId());
+        Long heroObjGuid = session.getCapabilityBundle().getPlayerHeroObjGuid(userInfo.getUserId());
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return 0L;
         }
@@ -958,7 +959,7 @@ public class BattleService implements InBattleService {
                 long playerGuid = u.getUserId();
                 // 英雄与 NPC 共用同一个 battle 内计数器（对齐 C++ GenerateObjGUID）；
                 // 计数起点 MiniBattleObjNum 保证动态段不与静态建筑的 objIdx 段相交。
-                long objGuid = session.nextSummonObjGuid();
+                long objGuid = session.getCapabilityBundle().nextSummonObjGuid();
 
                 // 对齐 C++：OB/旁观者可以进入 battle，但不一定拥有“可控英雄”。
                 // Java 侧约定：OB 绑定 heroObjGuid=0，仅作为 watcher（上帝视角）。
@@ -1057,7 +1058,7 @@ public class BattleService implements InBattleService {
                             : com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.CAMP_1;
 
                     com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero heroUnit =
-                        session.getUnitFactory().createHero(
+                        session.getCapabilityBundle().getUnitFactory().createHero(
                             objGuid,
                             playerGuid,
                             heroTypeId,

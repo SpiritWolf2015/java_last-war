@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.effect.LinkEffect;
@@ -35,7 +36,7 @@ class LinkSightCouplingTest {
             int maxHealth, int maxMana, double attack, double defense, double speed,
             BattleSession session) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed,
-                new BattleUnitCapabilitySource(session));
+                TestBundles.from(new TestCapabilitySource(session)));
         }
 
     }
@@ -87,7 +88,7 @@ class LinkSightCouplingTest {
         session.registerUnit(hero2);
 
         // 先跑一次 sight tick，建立“p1 看不到 h2”的基线。
-        session.getSightSystem().tick(1000,
+        session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -108,7 +109,7 @@ class LinkSightCouplingTest {
         // 让 p1 进入可见范围：应补发 StartLink（对齐 C++ Link.OnAppearInSight）。
         hero2.setPosX(10);
         hero2.setPosZ(0);
-        session.getSightSystem().tick(1600,
+        session.getCapabilityBundle().getSightSystem().tick(1600,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -117,7 +118,7 @@ class LinkSightCouplingTest {
         // 再离开可见范围：应收到 StopLink（对齐 C++ Link.OnDisappearInSight）。
         hero2.setPosX(5000);
         hero2.setPosZ(0);
-        session.getSightSystem().tick(2200,
+        session.getCapabilityBundle().getSightSystem().tick(2200,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -168,7 +169,7 @@ class LinkSightCouplingTest {
 
         session.registerUnit(hero1);
         session.registerUnit(hero2);
-        session.getSightSystem().tick(1000,
+        session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -191,7 +192,7 @@ class LinkSightCouplingTest {
         assertTrue(stopReceivers.contains(p1), "目标被 unregisterUnit 后，应给 watcher 下发 StopLink");
 
         stopReceivers.clear();
-        session.getSightSystem().tick(1600,
+        session.getCapabilityBundle().getSightSystem().tick(1600,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
         assertFalse(stopReceivers.contains(p1), "链路已清理后，不应在后续 sight tick 重复 StopLink");

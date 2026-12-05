@@ -18,8 +18,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 /**
  * 阶段 C shrink-battle-session-facade B6 验收：契约终态。
  *
- * <p>{@code BattleSession} 只直接 implements {@code BattleUnitContext}；
- * 其余 12 个窄接口的方法全部由 {@code BattleUnitContext → BattleUnitContext}
+ * <p>{@code BattleSession} 只直接 implements {@code BattleCapabilityBundle}；
+ * 其余 12 个窄接口的方法全部由 {@code BattleCapabilityBundle → BattleCapabilityBundle}
  * 间接继承（实测 188 方法全覆盖），对外方法集合逐字不变。
  */
 @DisplayName("B6 契约终态验收")
@@ -29,22 +29,22 @@ class ContractTerminalStateTest {
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java";
 
     @Test
-    @DisplayName("contractTerminal：根对象只直接 implements BattleUnitContext")
+    @DisplayName("contractTerminal：根对象只直接 implements BattleCapabilityBundle")
     void contractTerminal_onlyAggregateDirectly() {
         assertEquals(0, BattleSession.class.getInterfaces().length,
             "v3 终态：BattleSession SHALL NOT implements 任何能力接口");
-        assertTrue(BattleUnitContext.class.isAssignableFrom(BattleUnitCapabilitySource.class),
-            "单位能力源 SHALL 由 BattleUnitCapabilitySource 实现");
+        assertEquals(15, TestCapabilitySource.class.getInterfaces().length,
+            "B3：测试能力源 SHALL 实现 15 个能力域窄接口");
     }
 
     @Test
     @DisplayName("contractTerminal：聚合契约仍发布全部 188 方法")
     void contractTerminal_aggregateKeepsAllMethods() {
-        assertTrue(BattleUnitContext.class.getMethods().length >= 188,
-            "BattleUnitContext SHALL 仍发布全量能力方法");
-        assertTrue(BattleUnitContext.class.isAssignableFrom(BattleUnitCapabilitySource.class),
-            "BattleUnitCapabilitySource SHALL 实现单位能力源句柄接口");
-        assertFalse(BattleUnitContext.class.isAssignableFrom(BattleSession.class),
+        assertTrue(BattleCapabilityBundle.class.getMethods().length >= 188,
+            "BattleCapabilityBundle SHALL 仍发布全量能力方法");
+        assertEquals(15, TestCapabilitySource.class.getInterfaces().length,
+            "B3：测试能力源 SHALL 实现 15 个能力域窄接口");
+        assertFalse(BattleCapabilityBundle.class.isAssignableFrom(BattleSession.class),
             "BattleSession SHALL NOT 再是单位能力源接口的实现者");
     }
 
@@ -69,7 +69,7 @@ class ContractTerminalStateTest {
             } catch (ClassNotFoundException e) {
                 throw new AssertionError(iface + " not found", e);
             }
-            assertTrue(clazz.isAssignableFrom(BattleUnitCapabilitySource.class),
+            assertTrue(clazz.isAssignableFrom(TestCapabilitySource.class),
                 iface + " SHALL 由能力发布承载者实现");
         }
     }

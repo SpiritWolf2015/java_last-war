@@ -6,7 +6,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
@@ -83,8 +84,8 @@ class TargetSelectionServiceTest {
         session.setLockedTarget(playerGuid, lockedHero.getObjectId());
 
         long resolved = targetSelectionService.resolveAttackTargetObjGuid(
-            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-                new BattleUnitCapabilitySource(session), attacker, playerGuid);
+            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
+                TestBundles.from(new TestCapabilitySource(session)), attacker, playerGuid);
         assertEquals(lockedHero.getObjectId(), resolved);
     }
 
@@ -109,8 +110,8 @@ class TargetSelectionServiceTest {
         session.registerUnit(nearBuilding);
 
         long resolved = targetSelectionService.resolveAttackTargetObjGuid(
-            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-                new BattleUnitCapabilitySource(session), attacker, playerGuid);
+            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
+                TestBundles.from(new TestCapabilitySource(session)), attacker, playerGuid);
         assertEquals(0L, resolved, "C++ CheckAttackTarget 要求锁定目标 >= 1，范围内有敌人也不应自动索敌");
     }
 
@@ -132,8 +133,8 @@ class TargetSelectionServiceTest {
         GameUnitUtils.getCombatAccess(lockedHero).die(lockedHero);
 
         assertEquals(0L, targetSelectionService.resolveAttackTargetObjGuid(
-            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-                new BattleUnitCapabilitySource(session), attacker, playerGuid));
+            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
+                TestBundles.from(new TestCapabilitySource(session)), attacker, playerGuid));
     }
 
     @Test
@@ -152,8 +153,8 @@ class TargetSelectionServiceTest {
         session.setLockedTarget(playerGuid, allyHero.getObjectId());
 
         assertEquals(0L, targetSelectionService.resolveAttackTargetObjGuid(
-            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-                new BattleUnitCapabilitySource(session), attacker, playerGuid));
+            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
+                TestBundles.from(new TestCapabilitySource(session)), attacker, playerGuid));
     }
 
     @Test
@@ -168,8 +169,8 @@ class TargetSelectionServiceTest {
         session.setLockedTarget(playerGuid, 990705L);
 
         assertEquals(0L, targetSelectionService.resolveAttackTargetObjGuid(
-            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-                new BattleUnitCapabilitySource(session), attacker, playerGuid));
+            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
+                TestBundles.from(new TestCapabilitySource(session)), attacker, playerGuid));
     }
 
     @Test
@@ -192,7 +193,8 @@ class TargetSelectionServiceTest {
         session.registerUnit(engagedEnemyHero);
         session.registerUnit(nearBuilding);
 
-        long resolved = targetSelectionService.findNearestEnemyByHate(new BattleUnitCapabilitySource(session),
+        long resolved = targetSelectionService.findNearestEnemyByHate(TestBundles
+            .from(new TestCapabilitySource(session)),
             attacker, SCAN_RANGE);
         assertEquals(engagedEnemyHero.getObjectId(), resolved);
     }
@@ -211,7 +213,8 @@ class TargetSelectionServiceTest {
         session.registerUnit(attacker);
         session.registerUnit(farEnemyHero);
 
-        assertEquals(0L, targetSelectionService.findNearestEnemyByHate(new BattleUnitCapabilitySource(session),
+        assertEquals(0L,
+            targetSelectionService.findNearestEnemyByHate(TestBundles.from(new TestCapabilitySource(session)),
             attacker, SCAN_RANGE));
     }
 }

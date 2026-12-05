@@ -26,7 +26,9 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
@@ -45,6 +47,9 @@ class BattleLookupGatewayParityTest {
 
     private static final String SESSION_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java";
+
+    private static final String BUNDLE_REL =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCapabilityBundle.java";
 
     private static final String ASSEMBLER_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleAssembler.java";
@@ -152,14 +157,19 @@ class BattleLookupGatewayParityTest {
         Field field = BattleSession.class.getDeclaredField("lookupGateway");
         field.setAccessible(true);
         field.set(session, spy);
+        setBundleField(session, "identity", spy);
+        setBundleField(session, "unitLookup", spy);
+        setBundleField(session, "robotSkillMemory", spy);
+        BattlePlayerIntentLookupImpl intent = mock(BattlePlayerIntentLookupImpl.class);
+        setBundleField(session, "playerIntent", intent);
 
-        session.getUnit(1L);
-        session.getPlayerHeroObjGuid(2L);
-        session.getBattleId();
-        session.getRandom();
+        session.getCapabilityBundle().getUnit(1L);
+        session.getCapabilityBundle().getPlayerHeroObjGuid(2L);
+        session.getCapabilityBundle().getBattleId();
+        session.getCapabilityBundle().getRandom();
 
         verify(spy).getUnit(1L);
-        verify(spy).getPlayerHeroObjGuid(2L);
+        verify(intent).getPlayerHeroObjGuid(2L);
         verify(spy).getBattleId();
         verify(spy).getRandom();
     }
@@ -183,7 +193,7 @@ class BattleLookupGatewayParityTest {
     @Test
     @DisplayName("BattleConfigLookup 10 个 getter 委托承载者（B1 配置能力迁移，注入等价性）")
     void configGettersStayInRoot() throws IOException {
-        String source = Files.readString(repoRoot().resolve(SESSION_REL), StandardCharsets.UTF_8);
+        String source = Files.readString(repoRoot().resolve(BUNDLE_REL), StandardCharsets.UTF_8);
 
         assertTrue(source.contains("return configLookup.getUnitConfig();"));
         assertTrue(source.contains("return configLookup.getSkillConfig();"));
@@ -194,7 +204,7 @@ class BattleLookupGatewayParityTest {
         BattleSession session = BattleSessions.create(9805L, "Battle-9805");
         UnitConfigManager injected = mock(UnitConfigManager.class);
         session.configLookup().setUnitConfig(injected);
-        assertSame(injected, session.getUnitConfig(),
+        assertSame(injected, session.getCapabilityBundle().getUnitConfig(),
             "config getter SHALL 返回 setter 注入实例，避免 8 个 config setter 陷阱");
     }
 
@@ -206,12 +216,16 @@ class BattleLookupGatewayParityTest {
         String assembler = Files.readString(root.resolve(ASSEMBLER_REL), StandardCharsets.UTF_8);
         String gatewaySource = Files.readString(root.resolve(GATEWAY_REL), StandardCharsets.UTF_8);
 
-        assertEquals(18, count(session, "lookupGateway."),
-            "18 个接口方法 SHALL 全部改单行委托到承载者");
+        assertEquals(0, count(session, "lookupGateway."),
+            "B3：根对象 SHALL NOT 再持契约委托方法");
+        assertTrue(Files.readString(root.resolve(BUNDLE_REL), StandardCharsets.UTF_8)
+            .contains("return identity.getBattleInfo();"),
+            "B3：18 个能力方法 SHALL 由能力域集合委托到身份承载者");
         assertTrue(session.contains("private BattleLookupGatewayImpl lookupGateway;"));
         assertTrue(session.contains("this.lookupGateway = assembler.lookupGateway;"));
-        assertTrue(session.contains("return configLookup.getUnitConfig();"),
-            "10 个 config getter SHALL 委托给 BattleConfigLookupImpl（B1 已迁移）");
+        assertTrue(Files.readString(root.resolve(BUNDLE_REL), StandardCharsets.UTF_8)
+            .contains("return configLookup.getUnitConfig();"),
+            "B3：10 个 config getter SHALL 由能力域集合委托给 BattleConfigLookupImpl");
 
         assertEquals(18, count(gatewaySource, "    @Override"));
         assertTrue(gatewaySource.contains("implements BattleUnitLookup, BattlePlayerLookup,"));
@@ -222,6 +236,13 @@ class BattleLookupGatewayParityTest {
         assertTrue(assembler.contains("public BattleLookupGatewayImpl lookupGateway;"));
         assertTrue(assembler.contains("lookupGateway = new BattleLookupGatewayImpl("));
         assertTrue(assembler.contains("seed.getBattleId());"));
+    }
+
+    /** B3：反射注入能力域集合字段。 */
+    private static void setBundleField(BattleSession session, String name, Object value) throws Exception {
+        Field f = BattleCapabilityBundle.class.getDeclaredField(name);
+        f.setAccessible(true);
+        f.set(session.getCapabilityBundle(), value);
     }
 
     /** 统计子串出现次数。 */

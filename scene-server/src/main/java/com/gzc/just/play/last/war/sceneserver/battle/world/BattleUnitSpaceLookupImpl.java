@@ -30,12 +30,12 @@ public class BattleUnitSpaceLookupImpl implements BattleUnitSpaceLookup, InBattl
         boolean checkStatic,
         boolean checkDynamic,
         int maxRadiusCells) {
-        return session.resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic, maxRadiusCells);
+        return session.getPartialGateway().resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic, maxRadiusCells);
     }
 
     @Override
     public Position resetPos(Position desired, long ignoreObjGuid, boolean checkStatic, boolean checkDynamic) {
-        return session.resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic);
+        return session.getPartialGateway().resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic);
     }
 
     @Override
@@ -46,7 +46,8 @@ public class BattleUnitSpaceLookupImpl implements BattleUnitSpaceLookup, InBattl
         double endZ,
         boolean checkStatic,
         boolean checkDynamic) {
-        return session.resetPosByPath(moverObjGuid, startX, startZ, endX, endZ, checkStatic, checkDynamic);
+        return session.getPartialGateway().resetPosByPath(moverObjGuid, startX, startZ, endX, endZ, checkStatic,
+            checkDynamic);
     }
 
     @Override
@@ -55,7 +56,7 @@ public class BattleUnitSpaceLookupImpl implements BattleUnitSpaceLookup, InBattl
         long ignoreObjGuid,
         boolean checkStatic,
         boolean checkDynamic) {
-        return session.getFirstFreePosByPath(start, end, ignoreObjGuid, checkStatic, checkDynamic);
+        return session.getPartialGateway().getFirstFreePosByPath(start, end, ignoreObjGuid, checkStatic, checkDynamic);
     }
 
     @Override
@@ -65,12 +66,12 @@ public class BattleUnitSpaceLookupImpl implements BattleUnitSpaceLookup, InBattl
 
     @Override
     public boolean checkObjCanBeHurt(GameUnit beHurtObj, GameUnit atkObj) {
-        return session.checkObjCanBeHurt(beHurtObj, atkObj);
+        return session.getPartialGateway().checkObjCanBeHurt(beHurtObj, atkObj);
     }
 
     @Override
     public GameUnit resolveMasterAsHeroForEffects(GameUnit master) {
-        return session.resolveMasterAsHeroForEffects(master);
+        return session.getPartialGateway().resolveMasterAsHeroForEffects(master);
     }
 
     @Override
@@ -95,26 +96,26 @@ public class BattleUnitSpaceLookupImpl implements BattleUnitSpaceLookup, InBattl
 
     @Override
     public long nextStaticNpcObjGuid(int objIdx) {
-        return session.nextStaticNpcObjGuid(objIdx);
+        return session.getPartialGateway().nextStaticNpcObjGuid(objIdx);
     }
 
     @Override
     public GameUnit getUnit(long objGuid) {
-        return session.getUnit(objGuid);
+        return session.getLookupGateway().getUnit(objGuid);
     }
 
     @Override
     public Collection<GameUnit> getAllUnits() {
-        return session.getAllUnits();
+        return session.getLookupGateway().getAllUnits();
     }
 
     @Override
     public SkillManager getSkillManager(long objGuid) {
-        return session.getSkillManager(objGuid);
+        return session.getLookupGateway().getSkillManager(objGuid);
     }
 
     @Override
     public StatusEffectManager getStatusEffectManager(long objGuid) {
-        return session.getStatusEffectManager(objGuid);
+        return session.getLookupGateway().getStatusEffectManager(objGuid);
     }
 }

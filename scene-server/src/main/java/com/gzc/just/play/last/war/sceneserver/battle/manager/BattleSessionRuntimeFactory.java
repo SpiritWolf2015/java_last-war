@@ -102,7 +102,7 @@ public class BattleSessionRuntimeFactory {
         battleSession.setMoveRejectStateSyncService(rejectSync);
         battleSession.setMovementAppService(new BattleMovementAppUtils(
             battleSession.getThreadContext(),
-            battleSession.getCapabilitySource(),
+            battleSession.getCapabilityBundle(),
             battleSession.getPlayerRuntimeService(),
             rejectSync,
             new NavigationService(new BattlePathCacheService()),
@@ -159,14 +159,14 @@ public class BattleSessionRuntimeFactory {
                 mapNpcMgr.ensureNavMapLoaded(effectiveMapId, battleSession.getNavMap());
             }
             seed.getCommonWildMonsterConfig().applyToSession(effectiveMapId,
-                battleSession.getCapabilitySource());
+                battleSession.getCapabilityBundle());
             // 对齐 C++ InitBattleParamCfg()：设置兵线小兵首次出兵 CD（BatmanDelay）。
             // 兵线出兵只是战斗的一项可选能力，任何异常都不能中断战斗装配（否则英雄/建筑都建不出来）。
             try {
                 battleSession.initSolderBorn(effectiveMapId);
             } catch (Exception e) {
                 LOGGER.warn("initSolderBorn failed, solder wave disabled: battleId={} mapId={}",
-                    battleSession.getBattleId(), effectiveMapId, e);
+                    battleSession.getCapabilityBundle().getBattleId(), effectiveMapId, e);
             }
         }
 

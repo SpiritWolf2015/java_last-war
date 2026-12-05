@@ -273,11 +273,11 @@ public class BattlePlayerStateMessageService implements InBattleService {
         if (session == null) {
             return 0;
         }
-        Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+        Long heroObjGuid = session.getCapabilityBundle().getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return 0;
         }
-        GameUnit unit = session.getUnit(heroObjGuid);
+        GameUnit unit = session.getCapabilityBundle().getUnit(heroObjGuid);
         if (unit == null || unit.getCamp() == null) {
             return 0;
         }

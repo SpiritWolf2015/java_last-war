@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
@@ -141,9 +142,12 @@ class SceneFunctionSwitchGateTest {
         private final List<String> calls = new ArrayList<>();
 
         private RecordingSpawnSystem(BattleSession session, SceneFunctionSwitchManager manager) {
-            super(new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-                    new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+            super(TestBundles.from(new TestCapabilitySource(session)),
+                TestBundles.from(new TestCapabilitySource(session)),
+                TestBundles.from(new TestCapabilitySource(session)),
+                    TestBundles.from(new TestCapabilitySource(session)),
+                    TestBundles.from(new TestCapabilitySource(session)),
+                        TestBundles.from(new TestCapabilitySource(session)),
                 session.getPlayerRegistry(), session.getUnitRegistry(), manager);
         }
 

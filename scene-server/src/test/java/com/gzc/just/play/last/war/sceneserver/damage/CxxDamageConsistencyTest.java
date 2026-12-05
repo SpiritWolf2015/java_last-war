@@ -7,7 +7,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -32,7 +33,7 @@ public class CxxDamageConsistencyTest {
         }
 
         public TestUnit(long objectId, GameObjectType objectType, GameObjectCamp camp, BattleSession session) {
-            super(objectId, objectType, camp, 1000, 1000, 0, 0, 0, new BattleUnitCapabilitySource(session));
+            super(objectId, objectType, camp, 1000, 1000, 0, 0, 0, TestBundles.from(new TestCapabilitySource(session)));
         }
 
     }
@@ -302,7 +303,8 @@ public class CxxDamageConsistencyTest {
         // cfg：A（依赖 X），B（依赖 X），X
         // => X 只应挂到 B 上。
         BattleSession session = BattleSessions.create(9996L, "test-depend-order");
-        com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager cfgMgr = session.getSkillConfig();
+        com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager cfgMgr = session.getCapabilityBundle()
+            .getSkillConfig();
 
         EffectConfig a = new EffectConfig();
         a.setEffectId(71001);
@@ -391,7 +393,8 @@ public class CxxDamageConsistencyTest {
     void effectMgr_dependentEffects_orderMatters_dependentBeforeOwnerNotLinked() throws Exception {
         // 对齐 C++：依赖关系只会挂接“出现在被依赖者之后”的效果。
         BattleSession session = BattleSessions.create(9995L, "test-depend-order2");
-        com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager cfgMgr = session.getSkillConfig();
+        com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager cfgMgr = session.getCapabilityBundle()
+            .getSkillConfig();
 
         EffectConfig owner = new EffectConfig();
         owner.setEffectId(71011);

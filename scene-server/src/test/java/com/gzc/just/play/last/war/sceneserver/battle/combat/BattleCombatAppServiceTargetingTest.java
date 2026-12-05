@@ -400,11 +400,11 @@ class BattleCombatAppServiceTargetingTest {
         if (configurer != null) {
             configurer.accept(cfg);
         }
-        session.getSkillConfig().addSkillConfig(cfg);
+        session.getCapabilityBundle().getSkillConfig().addSkillConfig(cfg);
     }
 
     private Skill mustGetSkill(BattleSession session, long heroGuid, int skillId) {
-        SkillManager skillManager = session.getSkillManager(heroGuid);
+        SkillManager skillManager = session.getCapabilityBundle().getSkillManager(heroGuid);
         assertNotNull(skillManager, "Hero 应存在 SkillManager");
         Skill skill = skillManager.getSkill(skillId);
         assertNotNull(skill, "skill 应已被 battle 入口加载");

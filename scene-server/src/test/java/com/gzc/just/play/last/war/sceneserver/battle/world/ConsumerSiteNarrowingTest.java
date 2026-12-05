@@ -47,7 +47,7 @@ class ConsumerSiteNarrowingTest {
     @DisplayName("runtimeObjectNarrowed：BattleUnitCombatService 全部声明按能力域收窄，零聚合契约")
     void runtimeObjectNarrowed_combatSitesUseNarrowInterfaces() throws IOException {
         String source = read(COMBAT);
-        assertFalse(source.contains("BattleUnitContext"), "COMBAT SHALL 零聚合契约残留");
+        assertFalse(source.contains("BattleCapabilityBundle"), "COMBAT SHALL 零聚合契约残留");
         assertEquals(1, count(source, "BattleNotifyGateway s = GameUnitUtils.getNotifyGateway(unit);"),
             "notifyBlastHurt 归属 BattleNotifyGateway");
         assertEquals(1, count(source, "BattleEffectChainAccess session = attacker != null"),
@@ -66,7 +66,7 @@ class ConsumerSiteNarrowingTest {
     @DisplayName("runtimeObjectNarrowed：BattleUnitMovementService 全部声明按能力域收窄，零聚合契约")
     void runtimeObjectNarrowed_movementSitesUseNarrowInterfaces() throws IOException {
         String source = read(MOVEMENT);
-        assertFalse(source.contains("BattleUnitContext"), "MOVE SHALL 零聚合契约残留");
+        assertFalse(source.contains("BattleCapabilityBundle"), "MOVE SHALL 零聚合契约残留");
         assertEquals(3, count(source, "BattleUnitSpaceLookup session = GameUnitUtils.getUnitSpace(unit);"),
             "resetPos / resetPosByPath / 透传给 BattleUnitLookup 私有方法共 3 处");
         assertEquals(1, count(source, "BattleNotifyGateway session = GameUnitUtils.getNotifyGateway(unit);"),
@@ -93,7 +93,7 @@ class ConsumerSiteNarrowingTest {
     void runtimeObjectNarrowed_robotEntryRemovedAndNoGetSessionCalls() throws IOException {
         String util = read(ROBOT_BT_UTIL);
         assertFalse(util.contains("sessionOf("), "RobotBtUtil.sessionOf SHALL 删除");
-        assertFalse(util.contains("BattleUnitContext"), "RobotBtUtil SHALL 零聚合契约残留");
+        assertFalse(util.contains("BattleCapabilityBundle"), "RobotBtUtil SHALL 零聚合契约残留");
 
         List<File> javaFiles = new ArrayList<>();
         collectJava(repoRoot().resolve(MAIN).toFile(), javaFiles);
@@ -144,7 +144,7 @@ class ConsumerSiteNarrowingTest {
             count(source, "BattleMovementAccess session = unit == null ? null : unit.getMovementAccess();"));
         assertEquals(1, count(source, "BattleUnitBehaviorAccess session = unit == null ? null : unit.getBehaviorAccess();"));
         assertEquals(1, count(source, "BattleCombatAccess session = unit == null ? null : unit.getCombatAccess();"));
-        assertFalse(source.contains("BattleUnitContext session = unit.getBattleSession();"),
+        assertFalse(source.contains("BattleCapabilityBundle session = unit.getBattleSession();"),
             "3 个 fallback SHALL NOT 再声明聚合契约局部变量");
         assertEquals(3, count(source, "session = unit.getBattleSession();"),
             "B2：3 个 fallback SHALL 在能力域字段为空时兜底回聚合句柄");
@@ -157,23 +157,23 @@ class ConsumerSiteNarrowingTest {
     @Test
     @DisplayName("runtimeObjectNarrowed：聚合契约 IS-A 各窄接口，向上转型合法")
     void runtimeObjectNarrowed_narrowInterfacesAreAssignableFromAggregate() {
-        assertTrue(BattleNotifyGateway.class.isAssignableFrom(BattleUnitContext.class));
-        assertTrue(BattleEffectChainAccess.class.isAssignableFrom(BattleUnitContext.class));
-        assertTrue(BattleUnitSpaceLookup.class.isAssignableFrom(BattleUnitContext.class));
+        assertTrue(BattleNotifyGateway.class.isAssignableFrom(BattleCapabilityBundle.class));
+        assertTrue(BattleEffectChainAccess.class.isAssignableFrom(BattleCapabilityBundle.class));
+        assertTrue(BattleUnitSpaceLookup.class.isAssignableFrom(BattleCapabilityBundle.class));
         assertTrue(BattleUnitLookup.class.isAssignableFrom(BattleUnitSpaceLookup.class),
             "BattleUnitSpaceLookup extends BattleUnitLookup，单变量可覆盖 resetPosByPath 与 getAllUnits");
-        assertTrue(BattleUnitLookup.class.isAssignableFrom(BattleUnitContext.class),
+        assertTrue(BattleUnitLookup.class.isAssignableFrom(BattleCapabilityBundle.class),
             "间接父契约经 BattleUnitSpaceLookup 进入聚合契约");
     }
 
     @Test
     @DisplayName("runtimeObjectNarrowed：本批只动消费端与 getter 层，上游单位链与装配入口未改")
     void runtimeObjectNarrowed_upstreamChainRemainsUnchanged() throws IOException {
-        assertTrue(read(GAME_UNIT).contains("private final BattleUnitContext battleSession;"),
-            "v3：GameUnit 单字段句柄 SHALL 保持 BattleUnitContext 类型");
+        assertTrue(read(GAME_UNIT).contains("private final BattleCapabilityBundle battleSession;"),
+            "v3：GameUnit 单字段句柄 SHALL 保持 BattleCapabilityBundle 类型");
         assertFalse(read(GAME_UNIT).contains("BattleContextView"),
             "GameUnit SHALL 零冗余聚合契约声明");
-        assertTrue(read(ASSEMBLER).contains("unitFactory = new BattleUnitFactory(unitCapabilitySource);"),
+        assertTrue(read(ASSEMBLER).contains("unitFactory = new BattleUnitFactory(bundle);"),
             "v3：BattleAssembler SHALL 注入具名能力发布承载者");
     }
 

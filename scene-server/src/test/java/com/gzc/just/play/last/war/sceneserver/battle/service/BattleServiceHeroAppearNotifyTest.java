@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -41,7 +42,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -126,9 +128,9 @@ class BattleServiceHeroAppearNotifyTest {
         // 无容器场景：进程级单例由用例显式构造后注入（禁止手写单例/字段兜底）
         setField(svc, "heroBirthConfig", new HeroBirthConfigManager());
 
-        BattleSession session = mock(BattleSession.class);
-        lenient().when(session.getUnitFactory())
-            .thenReturn(new BattleUnitFactory(new BattleUnitCapabilitySource(session)));
+        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
+        lenient().when(session.getCapabilityBundle().getUnitFactory())
+            .thenReturn(new BattleUnitFactory(TestBundles.from(new TestCapabilitySource(session))));
         when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
         when(mgr.getUserNetInfo(anyLong())).thenReturn(null);
         when(mgr.getUserNetInfo(eq(REAL_USER_ID))).thenReturn(new UserNetInfo(1, 1001));

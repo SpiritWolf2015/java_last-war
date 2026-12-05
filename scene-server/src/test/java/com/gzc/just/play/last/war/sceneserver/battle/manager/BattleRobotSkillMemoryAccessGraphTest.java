@@ -31,6 +31,9 @@ class BattleRobotSkillMemoryAccessGraphTest {
     private static final String SESSION_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java";
 
+    private static final String BUNDLE_REL =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCapabilityBundle.java";
+
     private static final String MODULE_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleContextModule.java";
 
@@ -42,15 +45,15 @@ class BattleRobotSkillMemoryAccessGraphTest {
         BattleRobotSkillMemoryAccess access = component.robotSkillMemoryAccess();
 
         assertNotNull(access, "窄接口 SHALL 由图提供");
-        assertSame(session.robotSkillMemoryStore(), access.robotSkillMemoryStore(),
+        assertSame(session.getCapabilityBundle().robotSkillMemoryStore(), access.robotSkillMemoryStore(),
             "根对象与 L0 承载者 SHALL 持有同一实例");
 
-        Object rootView = session.robotSkillMemoryStore().of(1001L);
+        Object rootView = session.getCapabilityBundle().robotSkillMemoryStore().of(1001L);
         Object accessView = access.robotSkillMemoryStore().of(1001L);
         assertSame(rootView, accessView, "同一 hero 经两侧 SHALL 取到容器内同一 Memory 实例");
 
         access.robotSkillMemoryStore().clear(1001L);
-        Object afterClear = session.robotSkillMemoryStore().of(1001L);
+        Object afterClear = session.getCapabilityBundle().robotSkillMemoryStore().of(1001L);
         assertTrue(afterClear != rootView && afterClear != null,
             "clear 后经根对象 SHALL 取到新的 Memory 实例");
     }
@@ -66,7 +69,7 @@ class BattleRobotSkillMemoryAccessGraphTest {
         assertTrue(first.robotSkillMemoryAccess().robotSkillMemoryStore().of(2001L)
             != second.robotSkillMemoryAccess().robotSkillMemoryStore().of(2001L),
             "跨战斗写入 SHALL 互不可见");
-        assertSame(first.battleSession().robotSkillMemoryStore(), firstStore,
+        assertSame(first.battleSession().getCapabilityBundle().robotSkillMemoryStore(), firstStore,
             "同场根对象与窄接口 SHALL 复用同一容器");
     }
 
@@ -80,8 +83,9 @@ class BattleRobotSkillMemoryAccessGraphTest {
             "根对象 SHALL 改持由图注入的容器");
         assertTrue(session.contains("this.robotSkillMemory = assembler.robotSkillMemory;"),
             "attachServices SHALL 接收图提供的同一实例");
-        assertTrue(session.contains("return lookupGateway.robotSkillMemoryStore();"),
-            "3.3d 起 robotSkillMemoryStore() SHALL 委托到查询承载者");
+        String bundle = Files.readString(repoRoot().resolve(BUNDLE_REL), StandardCharsets.UTF_8);
+        assertTrue(bundle.contains("return robotSkillMemory.robotSkillMemoryStore();"),
+            "B3 起 robotSkillMemoryStore() SHALL 由能力域集合委托到记忆承载者");
 
         String module = Files.readString(repoRoot().resolve(MODULE_REL), StandardCharsets.UTF_8);
         assertTrue(module.contains("RobotSkillMemory provideRobotSkillMemory()"),

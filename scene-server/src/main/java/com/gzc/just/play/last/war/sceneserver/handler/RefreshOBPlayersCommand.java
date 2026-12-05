@@ -26,12 +26,12 @@ public class RefreshOBPlayersCommand implements BattleCommand {
     @Override
     public void execute(BattleSession session) {
         // 1) 清理旧 OB（以本次下发为准）
-        var allPlayers = new ArrayList<>(session.getPlayerToHeroObjGuidMap().keySet());
+        var allPlayers = new ArrayList<>(session.getCapabilityBundle().getPlayerToHeroObjGuidMap().keySet());
         for (Long p : allPlayers) {
             if (p == null || p <= 0) {
                 continue;
             }
-            if (session.isPlayerObserver(p) && !obPlayers.contains(p)) {
+            if (session.getCapabilityBundle().isPlayerObserver(p) && !obPlayers.contains(p)) {
                 session.setPlayerObserver(p, false);
             }
         }
@@ -45,7 +45,7 @@ public class RefreshOBPlayersCommand implements BattleCommand {
             session.setPlayerObserver(p, true);
 
             // 对齐 C++ CSSBattle::SyncOBSystems：调用 AddISSUserToSight(piUser, eGOCamp_AllPeace, TRUE)
-            session.getSightSystem().addUserToSight(p, GameObjectCamp.ALL_PEACE, true);
+            session.getCapabilityBundle().getSightSystem().addUserToSight(p, GameObjectCamp.ALL_PEACE, true);
         }
     }
 }

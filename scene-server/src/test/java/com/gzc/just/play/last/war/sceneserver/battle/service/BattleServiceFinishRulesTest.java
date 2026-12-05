@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -58,7 +59,7 @@ class BattleServiceFinishRulesTest {
     void setUp() throws Exception {
         svc = new BattleService();
         mgr = mock(EnhancedBattleSessionManager.class);
-        session = mock(BattleSession.class);
+        session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         // 心跳只投递 command、阶段推进由 owner 线程执行；单测里让 command 同步执行以模拟 owner 线程
         lenient().doAnswer(inv -> {
             BattleCommand cmd = inv.getArgument(0);
@@ -145,7 +146,7 @@ class BattleServiceFinishRulesTest {
 
         ArgumentCaptor<com.google.protobuf.Message> captor =
             ArgumentCaptor.forClass(com.google.protobuf.Message.class);
-        verify(session).sendMsgToOB(captor.capture(), anyInt());
+        verify(session.getCapabilityBundle()).sendMsgToOB(captor.capture(), anyInt());
         Object captured = captor.getValue();
         assertTrue(captured instanceof GSToGC.BattleFinish, "captured=" + captured);
         GSToGC.BattleFinish finish = (GSToGC.BattleFinish) captured;

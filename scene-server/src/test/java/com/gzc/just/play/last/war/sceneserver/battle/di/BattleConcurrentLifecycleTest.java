@@ -67,20 +67,20 @@ class BattleConcurrentLifecycleTest {
         distinct.addAll(sessions);
         assertEquals(BATTLE_COUNT, distinct.size(), "跨战斗 SHALL NOT 共享战斗根对象");
         for (int i = 0; i < BATTLE_COUNT; i++) {
-            assertEquals(BASE_BATTLE_ID + i, sessions.get(i).getBattleId());
+            assertEquals(BASE_BATTLE_ID + i, sessions.get(i).getCapabilityBundle().getBattleId());
         }
 
-        assertPerBattleObjectsIsolated(sessions, "UnitRegistry", BattleSession::getUnitRegistry);
+        assertPerBattleObjectsIsolated(sessions, "UnitRegistry", s -> s.getUnitRegistry());
         assertPerBattleObjectsIsolated(sessions, "PlayerRuntimeService",
-            BattleSession::getPlayerRuntimeService);
-        assertPerBattleObjectsIsolated(sessions, "SightSystem", BattleSession::getSightSystem);
-        assertPerBattleObjectsIsolated(sessions, "EffectFactory", BattleSession::getEffectFactory);
-        assertPerBattleObjectsIsolated(sessions, "AiFactory", BattleSession::getAiFactory);
-        assertPerBattleObjectsIsolated(sessions, "UnitFactory", BattleSession::getUnitFactory);
+            s -> s.getPlayerRuntimeService());
+        assertPerBattleObjectsIsolated(sessions, "SightSystem", s -> s.getCapabilityBundle().getSightSystem());
+        assertPerBattleObjectsIsolated(sessions, "EffectFactory", s -> s.getCapabilityBundle().getEffectFactory());
+        assertPerBattleObjectsIsolated(sessions, "AiFactory", s -> s.getCapabilityBundle().getAiFactory());
+        assertPerBattleObjectsIsolated(sessions, "UnitFactory", s -> s.getCapabilityBundle().getUnitFactory());
 
-        Object bridgedSkillConfig = sessions.get(0).getSkillConfig();
+        Object bridgedSkillConfig = sessions.get(0).getCapabilityBundle().getSkillConfig();
         for (BattleSession session : sessions) {
-            assertSame(bridgedSkillConfig, session.getSkillConfig(),
+            assertSame(bridgedSkillConfig, session.getCapabilityBundle().getSkillConfig(),
                 "进程级配置 SHALL 经 ProcessSingletonSeed 显式集合共享");
         }
     }
@@ -90,8 +90,8 @@ class BattleConcurrentLifecycleTest {
     void battleScopeShouldReuseInstancesWithinOneBattle() {
         BattleSession session = BattleSessions.create(9100L, "Battle-9100");
         assertSame(session.getUnitRegistry(), session.getUnitRegistry());
-        assertSame(session.getEffectFactory(), session.getEffectFactory());
-        assertSame(session.getSightSystem(), session.getSightSystem());
+        assertSame(session.getCapabilityBundle().getEffectFactory(), session.getCapabilityBundle().getEffectFactory());
+        assertSame(session.getCapabilityBundle().getSightSystem(), session.getCapabilityBundle().getSightSystem());
     }
 
     @Test

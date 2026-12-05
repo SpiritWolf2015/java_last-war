@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -38,6 +39,9 @@ class BattleUnitCapabilityGatewayParityTest {
 
     private static final String SESSION_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java";
+
+    private static final String BUNDLE_REL =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCapabilityBundle.java";
 
     private static final String ASSEMBLER_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleAssembler.java";
@@ -275,10 +279,13 @@ class BattleUnitCapabilityGatewayParityTest {
         Field field = BattleSession.class.getDeclaredField("unitCapabilityGateway");
         field.setAccessible(true);
         field.set(session, spy);
+        setBundleField(session, "combatAccess", spy);
+        setBundleField(session, "movementAccess", spy);
+        setBundleField(session, "behaviorAccess", spy);
 
-        session.takeDamage(unit, 10);
-        session.stopMove(unit);
-        session.gainExperience(unit, 100L);
+        session.getCapabilityBundle().takeDamage(unit, 10);
+        session.getCapabilityBundle().stopMove(unit);
+        session.getCapabilityBundle().gainExperience(unit, 100L);
 
         verify(spy).takeDamage(unit, 10);
         verify(spy).stopMove(unit);
@@ -303,12 +310,12 @@ class BattleUnitCapabilityGatewayParityTest {
     @Test
     @DisplayName("beginReliving / endReliving 3.3e 起委托到部分能力承载者")
     void nonInterfaceCombatMethodsStayInRoot() throws Exception {
-        String source = Files.readString(repoRoot().resolve(SESSION_REL), StandardCharsets.UTF_8);
+        String source = Files.readString(repoRoot().resolve(BUNDLE_REL), StandardCharsets.UTF_8);
 
-        assertTrue(source.contains("partialGateway.beginReliving("),
-            "3.3e 起 beginReliving SHALL 委托到部分能力承载者");
-        assertTrue(source.contains("partialGateway.endReliving("),
-            "3.3e 起 endReliving SHALL 委托到部分能力承载者");
+        assertTrue(source.contains("lifecycle.beginReliving("),
+            "B3 起 beginReliving SHALL 由能力域集合委托到生命周期承载者");
+        assertTrue(source.contains("lifecycle.endReliving("),
+            "B3 起 endReliving SHALL 由能力域集合委托到生命周期承载者");
         assertFalse(source.contains("unitCapabilityGateway.beginReliving("));
     }
 
@@ -320,8 +327,11 @@ class BattleUnitCapabilityGatewayParityTest {
         String assembler = Files.readString(root.resolve(ASSEMBLER_REL), StandardCharsets.UTF_8);
         String gatewaySource = Files.readString(root.resolve(GATEWAY_REL), StandardCharsets.UTF_8);
 
-        assertEquals(94, count(session, "unitCapabilityGateway."),
-            "94 个接口方法 SHALL 全部改单行委托到承载者");
+        assertEquals(0, count(session, "unitCapabilityGateway."),
+            "B3：根对象 SHALL NOT 再持契约委托方法");
+        assertTrue(Files.readString(root.resolve(BUNDLE_REL), StandardCharsets.UTF_8)
+            .contains("combatAccess.takeDamage(unit, damage);"),
+            "B3：94 个能力方法 SHALL 由能力域集合委托到战斗承载者");
         assertEquals(0, count(session, "combatService."),
             "3.3e 起根对象 SHALL NOT 再直接委托 combatService");
         assertTrue(session.contains("private BattleUnitCapabilityGatewayImpl unitCapabilityGateway;"));
@@ -339,6 +349,13 @@ class BattleUnitCapabilityGatewayParityTest {
         assertTrue(assembler.contains("movementService = new BattleUnitMovementService();"));
         assertTrue(assembler.contains("behaviorService = new BattleUnitBehaviorService();"));
         assertTrue(assembler.contains("unitCapabilityGateway = new BattleUnitCapabilityGatewayImpl("));
+    }
+
+    /** B3：反射注入能力域集合字段。 */
+    private static void setBundleField(BattleSession session, String name, Object value) throws Exception {
+        Field f = BattleCapabilityBundle.class.getDeclaredField(name);
+        f.setAccessible(true);
+        f.set(session.getCapabilityBundle(), value);
     }
 
     /** 统计子串出现次数。 */

@@ -62,7 +62,7 @@ public final class BattleSessionModule {
             runtimeContext, robotSkillMemory);
         session.attachServices(assembler);
         if (session.supportsGuideBattleSpecialization()) {
-            session.enableGuideBattleEventRule();
+            session.getCapabilityBundle().enableGuideBattleEventRule();
         }
         return session;
     }

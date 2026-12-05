@@ -14,7 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -71,14 +72,14 @@ class AltarBornSoldierSpawnTest {
         });
 
         Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         hero.setPosX(0);
         hero.setPosZ(0);
         HeroUtils.setAbsorbSlot(hero, 0, ALTAR_SOLDIER_TYPE, 91001);
 
         // 静态建筑按 objIdx 生成 objguid（对齐 C++ AddNPC）；上报侧传的是裸 objIdx（ALTAR_GUID）
-        NPC altar = new NPC(session.nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",
-            GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, new BattleUnitCapabilitySource(session)) {
+        NPC altar = new NPC(session.getCapabilityBundle().nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",
+            GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, TestBundles.from(new TestCapabilitySource(session))) {
             // 匿名内部类
         };
         altar.setPosX(10);
@@ -123,14 +124,14 @@ class AltarBornSoldierSpawnTest {
         });
 
         Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         hero.setPosX(0);
         hero.setPosZ(0);
         HeroUtils.setAbsorbSlot(hero, 0, ALTAR_SOLDIER_TYPE, 91001);
 
         // 静态建筑按 objIdx 生成 objguid（对齐 C++ AddNPC）；上报侧传的是裸 objIdx（ALTAR_GUID）
-        NPC altar = new NPC(session.nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",
-            GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, new BattleUnitCapabilitySource(session)) {
+        NPC altar = new NPC(session.getCapabilityBundle().nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",
+            GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, TestBundles.from(new TestCapabilitySource(session))) {
             // 匿名内部类
         };
         altar.setPosX(10);
@@ -143,14 +144,14 @@ class AltarBornSoldierSpawnTest {
 
         long dueTime = session.getAltarBornNextBornTimeMillis(ALTAR_GUID);
         ReflectionTestUtils.invokeMethod(session, "processAltarBornSoldier", dueTime - 1);
-        assertEquals(2, session.getAllUnits().size(), "未到首延迟前不应出兵");
+        assertEquals(2, session.getCapabilityBundle().getAllUnits().size(), "未到首延迟前不应出兵");
 
         ReflectionTestUtils.invokeMethod(session, "processAltarBornSoldier", dueTime);
         assertEquals(1, session.getAltarBornAliveCount(ALTAR_GUID));
         assertFalse(bornMsgs.isEmpty(), "祭坛出兵后应广播 BornSoler");
 
         NPC bornNpc = null;
-        for (GameUnit unit : session.getAllUnits()) {
+        for (GameUnit unit : session.getCapabilityBundle().getAllUnits()) {
             if (unit instanceof NPC npc && npc.getBelongAltar() == ALTAR_GUID) {
                 bornNpc = npc;
                 break;

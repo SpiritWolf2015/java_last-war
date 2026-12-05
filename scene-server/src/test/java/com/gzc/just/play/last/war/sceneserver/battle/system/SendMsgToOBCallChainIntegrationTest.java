@@ -66,7 +66,7 @@ class SendMsgToOBCallChainIntegrationTest {
             .setPos(1)
             .setHeroid(13001)
             .build();
-        session.sendMsgToOB(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
+        session.getCapabilityBundle().sendMsgToOB(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
 
         // 验证 OB 观众收到消息
         assertNotNull(receivedMsgs.get(obPlayerGuid), "OB 观众应收到英雄选择消息");
@@ -110,7 +110,7 @@ class SendMsgToOBCallChainIntegrationTest {
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
             .setBulidguid(42L)
             .build();
-        session.sendMsgToOB(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
+        session.getCapabilityBundle().sendMsgToOB(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
 
         // 验证 OB 观众收到消息
         assertNotNull(receivedMsgs.get(obPlayerGuid), "OB 观众应收到战斗结果消息");
@@ -142,7 +142,7 @@ class SendMsgToOBCallChainIntegrationTest {
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
             .setBulidguid(43L)
             .build();
-        session.sendMsgToOB(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
+        session.getCapabilityBundle().sendMsgToOB(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
 
         // 验证没有发送任何消息
         assertTrue(messageCount.isEmpty(), "无 OB 观众时不应发送任何消息");
@@ -177,7 +177,7 @@ class SendMsgToOBCallChainIntegrationTest {
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
                 .setBulidguid(44L)
                 .build();
-            session.sendMsgToOB(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
+            session.getCapabilityBundle().sendMsgToOB(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
         }
 
         // 验证 OB 观众收到 3 条消息

@@ -36,7 +36,7 @@ public class BattleEffectChainAccessImpl implements BattleEffectChainAccess, InB
 
     @Override
     public SightSystem getSightSystem() {
-        return session.getSightSystem();
+        return session.getPartialGateway().getSightSystem();
     }
 
     @Override
@@ -140,16 +140,16 @@ public class BattleEffectChainAccessImpl implements BattleEffectChainAccess, InB
 
     @Override
     public BattleUnitFactory getUnitFactory() {
-        return session.getUnitFactory();
+        return session.getPartialGateway().getUnitFactory();
     }
 
     @Override
     public BattleAiFactory getAiFactory() {
-        return session.getAiFactory();
+        return session.getPartialGateway().getAiFactory();
     }
 
     @Override
     public BattleEffectFactory getEffectFactory() {
-        return session.getEffectFactory();
+        return session.getPartialGateway().getEffectFactory();
     }
 }

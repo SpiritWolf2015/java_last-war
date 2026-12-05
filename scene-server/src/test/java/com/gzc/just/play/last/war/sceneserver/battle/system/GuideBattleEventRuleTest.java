@@ -14,7 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -81,13 +82,13 @@ class GuideBattleEventRuleTest {
         GuideBattleEventRule rule = new GuideBattleEventRule();
 
         GameUnit building = mock(GameUnit.class);
-        when(building.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(building.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(building.getObjectId()).thenReturn(90001L);
         when(building.isDead()).thenReturn(false);
         when(building.getObjectType()).thenReturn(GameObjectType.BUILDING);
 
         GameUnit attacker = mock(GameUnit.class);
-        when(attacker.getBattleSession()).thenReturn(new BattleUnitCapabilitySource(session));
+        when(attacker.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
         when(attacker.getObjectType()).thenReturn(GameObjectType.HERO);
 
         assertFalse(rule.test(building, attacker), "默认不应允许建筑受击");
@@ -111,7 +112,7 @@ class GuideBattleEventRuleTest {
         GameUnitUtils.setImpactGroupId(building, ImpactGroup.ALL);
 
         Hero attacker = new Hero(91001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         assertFalse(rule.test(building, attacker), "默认不应允许该建筑类型受击");
 
@@ -141,7 +142,7 @@ class GuideBattleEventRuleTest {
         GameUnitUtils.setImpactGroupId(soldier, ImpactGroup.SOLDIER);
 
         Hero hero = new Hero(91002L, 2L, 1, "H", "H", GameObjectCamp.CAMP_1, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         rule.allowBuildingTypeBeHurt(TEST_ARROW_BUILDING_TYPE, 1, 2);
 
@@ -153,12 +154,12 @@ class GuideBattleEventRuleTest {
     @DisplayName("英雄死亡后应清理引导无敌状态（复活后可重新受击）")
     void heroDeathShouldClearGuideInvincible() {
         BattleSession session = BattleSessions.create(42L, "guide-rule-death-clear");
-        GuideBattleEventRule rule = session.enableGuideBattleEventRule();
+        GuideBattleEventRule rule = session.getCapabilityBundle().enableGuideBattleEventRule();
 
         Hero attacker = new Hero(420001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         Hero defender = new Hero(420002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         session.registerUnit(attacker);
         session.registerUnit(defender);
 
@@ -184,12 +185,12 @@ class GuideBattleEventRuleTest {
 
         BattleSession session = BattleSessions.create(41L, "guide-rule-session");
 
-        GuideBattleEventRule rule = session.enableGuideBattleEventRule();
+        GuideBattleEventRule rule = session.getCapabilityBundle().enableGuideBattleEventRule();
 
         Hero attacker = new Hero(410001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         Hero defender = new Hero(410002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         session.registerUnit(attacker);
         session.registerUnit(defender);
 

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -39,11 +40,12 @@ class BattleActorRuntimeTest {
     @Test
     @DisplayName("单帧 drain 应保持 command -> message -> tick 顺序")
     void drainOneFrameShouldProcessCommandBeforeMessageAndTick() {
-        BattleSession session = mock(BattleSession.class);
-        when(session.getBattleId()).thenReturn(9101L);
+        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
+        when(session.getCapabilityBundle().getBattleId()).thenReturn(9101L);
         when(session.getBattleName()).thenReturn("actor-order");
 
-        BattleThreadContext context = new BattleThreadContext(session.getBattleId(), session.getBattleName());
+        BattleThreadContext context = new BattleThreadContext(session.getCapabilityBundle().getBattleId(),
+            session.getBattleName());
         context.bindCommandExecutor(cmd -> cmd.execute(session));
         BattleActorRuntime runtime = new BattleActorRuntime(context, mock(BattleTickDispatcher.class));
         List<String> events = new ArrayList<>();
@@ -61,11 +63,12 @@ class BattleActorRuntimeTest {
     @Test
     @DisplayName("单帧 drain 应遵守 command/message 上限，剩余输入留到下一帧")
     void drainOneFrameShouldRespectPerFrameLimits() {
-        BattleSession session = mock(BattleSession.class);
-        when(session.getBattleId()).thenReturn(9102L);
+        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
+        when(session.getCapabilityBundle().getBattleId()).thenReturn(9102L);
         when(session.getBattleName()).thenReturn("actor-limit");
 
-        BattleThreadContext context = new BattleThreadContext(session.getBattleId(), session.getBattleName());
+        BattleThreadContext context = new BattleThreadContext(session.getCapabilityBundle().getBattleId(),
+            session.getBattleName());
         context.bindCommandExecutor(cmd -> cmd.execute(session));
         BattleActorRuntime runtime = new BattleActorRuntime(context, mock(BattleTickDispatcher.class));
         AtomicInteger commandCount = new AtomicInteger();
@@ -103,7 +106,7 @@ class BattleActorRuntimeTest {
         try {
             assertTrue(session.isRunning());
             assertNotNull(session.getProcessingThread());
-            assertTrue(session.submitMessage(301L, 4001, new byte[0], null));
+            assertTrue(session.getCapabilityBundle().submitMessage(301L, 4001, new byte[0], null));
             assertTrue(messageHandled.await(2, TimeUnit.SECONDS), "消息应由 BattleActorRuntime 驱动处理");
             assertEquals(1, processedMessages.get());
         } finally {
@@ -134,7 +137,7 @@ class BattleActorRuntimeTest {
 
         session.start();
         try {
-            assertTrue(session.submitMessage(301L, 5001, new byte[0], null));
+            assertTrue(session.getCapabilityBundle().submitMessage(301L, 5001, new byte[0], null));
             assertTrue(handled.await(2, TimeUnit.SECONDS));
             assertEquals(List.of(5001, 9001), events);
             assertEquals(0, queueSizeAfterInlineCommand.get(), "battle 线程内 command 不应再残留到队列");
@@ -154,7 +157,7 @@ class BattleActorRuntimeTest {
         session.setBattleMessageRouter(routerFor((playerId, messageId, messageBytes, ctx) -> {
             events.add(messageId);
             if (messageId == 5001) {
-                assertTrue(session.submitMessage(playerId, 5002, new byte[0], null));
+                assertTrue(session.getCapabilityBundle().submitMessage(playerId, 5002, new byte[0], null));
                 queueSizeAfterInlineMessage.set(session.getQueueSize());
                 handled.countDown();
             }
@@ -162,7 +165,7 @@ class BattleActorRuntimeTest {
 
         session.start();
         try {
-            assertTrue(session.submitMessage(301L, 5001, new byte[0], null));
+            assertTrue(session.getCapabilityBundle().submitMessage(301L, 5001, new byte[0], null));
             assertTrue(handled.await(2, TimeUnit.SECONDS));
             assertEquals(List.of(5001, 5002), events);
             assertEquals(0, queueSizeAfterInlineMessage.get(), "battle 线程内 message 不应再残留到队列");

@@ -65,8 +65,8 @@ class BattleContextGraphAcyclicTest {
         assertNoReverseDependency(providerSignature(source, "RobotSkillMemory provideRobotSkillMemory("));
         assertNoReverseDependency(
             providerSignature(source, "BattleRobotSkillMemoryAccess provideRobotSkillMemoryAccess("));
-        assertNotNull(session.getSkillConfig(), "根对象 SHALL 经 BattleConfigLookup 拿到进程级配置");
-        assertNotNull(session.getUnitConfig(), "根对象 SHALL 经 BattleConfigLookup 拿到进程级配置");
+        assertNotNull(session.getCapabilityBundle().getSkillConfig(), "根对象 SHALL 经 BattleConfigLookup 拿到进程级配置");
+        assertNotNull(session.getCapabilityBundle().getUnitConfig(), "根对象 SHALL 经 BattleConfigLookup 拿到进程级配置");
     }
 
     @Test

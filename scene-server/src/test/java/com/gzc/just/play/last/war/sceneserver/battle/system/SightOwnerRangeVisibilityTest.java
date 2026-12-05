@@ -91,10 +91,11 @@ class SightOwnerRangeVisibilityTest {
 
         // 把 Range 放在极远处：按距离应当对所有人都不可见。
         Position farAway = new Position(10_000, 0, 0);
-        session.getSightSystem().registerOrUpdateRangeModel(hBlue, effectId, uniqueId, /*dir=*/null, farAway);
+        session.getCapabilityBundle().getSightSystem().registerOrUpdateRangeModel(hBlue, effectId, uniqueId,
+            /*dir=*/null, farAway);
 
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -110,7 +111,7 @@ class SightOwnerRangeVisibilityTest {
 
         // 额外锁死：unregister 时只对“当前可见集合”发送 End，因此施法者应收到 End。
         ranges.clear();
-        assertTrue(session.getSightSystem().unregisterRangeModel(hBlue, uniqueId));
+        assertTrue(session.getCapabilityBundle().getSightSystem().unregisterRangeModel(hBlue, uniqueId));
 
         List<GSToGC.RangeEffectEnd> endToBlue = rangeEnds.get(pBlue);
         assertNotNull(endToBlue, "施法者应收到 RangeEffectEnd");

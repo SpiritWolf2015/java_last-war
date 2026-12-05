@@ -81,7 +81,8 @@ class SightRangeEffectVisibilityTest {
         received.clear();
 
         // 场域中心在 watcher 视野内（原点）
-        session.notifySkillModelRange(casterGuid, 91001, 12345, new Vector3(1, 0, 0), new Position(0, 0, 0));
+        session.getCapabilityBundle().notifySkillModelRange(casterGuid, 91001, 12345, new Vector3(1, 0, 0),
+            new Position(0, 0, 0));
 
         List<GSToGC.RangeEffect> msgs = received.get(playerGuid);
         assertNotNull(msgs, "应收到 RangeEffect");
@@ -136,7 +137,8 @@ class SightRangeEffectVisibilityTest {
         received.clear();
 
         // 场域一开始不在 watcher 视野内
-        session.notifySkillModelRange(casterGuid, 91002, 22345, new Vector3(1, 0, 0), new Position(0, 0, 0));
+        session.getCapabilityBundle().notifySkillModelRange(casterGuid, 91002, 22345, new Vector3(1, 0, 0),
+            new Position(0, 0, 0));
         assertNull(received.get(playerGuid), "初始不在视野内不应收到 RangeEffect");
 
         // watcher 后来走到场域附近，tick 后应补发 RangeEffect
@@ -144,7 +146,7 @@ class SightRangeEffectVisibilityTest {
         watcherHero.setPosZ(0);
 
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -216,7 +218,8 @@ class SightRangeEffectVisibilityTest {
         ends.clear();
 
         // 仅 nearPlayer 在场域视野内
-        session.notifySkillModelRange(casterGuid, 91003, 32345, new Vector3(1, 0, 0), new Position(0, 0, 0));
+        session.getCapabilityBundle().notifySkillModelRange(casterGuid, 91003, 32345, new Vector3(1, 0, 0),
+            new Position(0, 0, 0));
 
         session.notifySkillModelRangeEnd(casterGuid, 32345, new Position(0, 0, 0));
 
@@ -278,7 +281,7 @@ class SightRangeEffectVisibilityTest {
         session.registerUnit(enemy);
 
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -356,7 +359,7 @@ class SightRangeEffectVisibilityTest {
         session.registerUnit(enemy);
 
         long t0 = 1000;
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 

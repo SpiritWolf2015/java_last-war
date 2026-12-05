@@ -20,7 +20,8 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -89,11 +90,11 @@ class RobotConfigDrivenBehaviorTreeTest {
         long enemyGuid = 2201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -102,7 +103,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         session.registerUnit(enemy);
 
         // 注入一个可对敌释放且距离足够的技能（复用已有测试筛选逻辑）
-        var cfgMgr = session.getSkillConfig();
+        var cfgMgr = session.getCapabilityBundle().getSkillConfig();
         int injectedSkillId = cfgMgr.getAllSkillConfigs().values().stream()
             .filter(c -> c != null)
             .filter(c -> c.getSkillId() > 0)
@@ -115,7 +116,7 @@ class RobotConfigDrivenBehaviorTreeTest {
             .findFirst()
             .orElseThrow(() -> new IllegalStateException("No skill config available for test"));
 
-        var sm = session.getSkillManager(heroGuid);
+        var sm = session.getCapabilityBundle().getSkillManager(heroGuid);
         assertTrue(sm != null, "SkillManager 应存在");
         sm.ensureSkill(injectedSkillId);
 
@@ -158,7 +159,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         long heroGuid = 1111L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -211,11 +212,11 @@ class RobotConfigDrivenBehaviorTreeTest {
         long enemyGuid = 2201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(enemyDistance, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);

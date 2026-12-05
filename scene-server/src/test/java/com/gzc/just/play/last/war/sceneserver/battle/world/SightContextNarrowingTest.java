@@ -33,11 +33,11 @@ class SightContextNarrowingTest {
     private static final String SIGHT_CONTEXT = MAIN + "sight/api/SightContext.java";
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：SightContext 不再声明 BattleUnitContext 字段或参数")
+    @DisplayName("runtimeObjectNarrowed：SightContext 不再声明 BattleCapabilityBundle 字段或参数")
     void runtimeObjectNarrowed_sightContextDeclaresNoAggregateContract() throws IOException {
         String source = read(SIGHT_CONTEXT);
-        assertFalse(source.contains("BattleUnitContext"),
-            "SightContext SHALL NOT 声明或 import 聚合契约 BattleUnitContext");
+        assertFalse(source.contains("BattleCapabilityBundle"),
+            "SightContext SHALL NOT 声明或 import 聚合契约 BattleCapabilityBundle");
         assertTrue(source.contains("private final BattlePlayerLookup playerLookup;"));
         assertTrue(source.contains("private final BattleConfigLookup configLookup;"));
         assertTrue(source.contains("private final BattleIdentityAccess identity;"));

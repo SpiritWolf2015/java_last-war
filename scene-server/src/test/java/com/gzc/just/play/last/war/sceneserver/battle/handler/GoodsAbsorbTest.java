@@ -33,7 +33,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsComposeUpConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsCostType;
@@ -66,7 +67,7 @@ class GoodsAbsorbTest {
     @Mock
     private BattleInfo battleInfo;
 
-    @Mock
+    @Mock(answer = org.mockito.Answers.RETURNS_DEEP_STUBS)
     private BattleSession battleSession;
 
     @Mock
@@ -105,17 +106,19 @@ class GoodsAbsorbTest {
         goodsHandler = new BattleGoodsMessageService(battleGoodsService, battleCombatAppService);
 
         // 进程级单例在容器场景由 factory 注入；mock session 场景显式给一份真实配置
-        lenient().when(battleSession.getPassiveSkillConfig()).thenReturn(new PassiveSkillConfigManager());
-        lenient().when(battleSession.getUnitConfig()).thenReturn(unitCfg);
+        lenient().when(battleSession.getCapabilityBundle()
+            .getPassiveSkillConfig()).thenReturn(new PassiveSkillConfigManager());
+        lenient().when(battleSession.getCapabilityBundle().getUnitConfig()).thenReturn(unitCfg);
 
-        battleSession.getPassiveSkillConfig().clearAll();
+        battleSession.getCapabilityBundle().getPassiveSkillConfig().clearAll();
 
         lenient().when(battleInfo.getBattleId()).thenReturn(101L);
         lenient().when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
         lenient().when(battleSession.getGoodsRuleService())
-            .thenReturn(new BattleGoodsRuleUtils(new BattleUnitCapabilitySource(battleSession),
-                new BattleUnitCapabilitySource(battleSession), new BattleUnitCapabilitySource(battleSession)));
+            .thenReturn(new BattleGoodsRuleUtils(TestBundles.from(new TestCapabilitySource(battleSession)),
+                TestBundles.from(new TestCapabilitySource(battleSession)),
+                    TestBundles.from(new TestCapabilitySource(battleSession))));
     }
 
     @Test
@@ -131,8 +134,8 @@ class GoodsAbsorbTest {
         goodsCfg.cpCost = 2;
         unitCfg.registerGoodsBuyConfig(5566, goodsCfg);
 
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -150,7 +153,7 @@ class GoodsAbsorbTest {
         assertEquals(1, hero.getPersonalCp());
         verify(battleSession).notifyCurCp(1001L, 1, 0);
         verify(notifyService).notifyGoodsInfoChanged(1001L);
-        verify(battleSession).notifyHeroInfoChanged(1001L);
+        verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
 
     }
 
@@ -162,13 +165,14 @@ class GoodsAbsorbTest {
 
         // 真实 session 持有进程级单例（容器场景由 factory 注入），保证注册与读取是同一份
         BattleSession realSession = BattleSessions.create(5001L, "goods-passive");
-        lenient().when(battleSession.getPassiveSkillConfig()).thenReturn(realSession.getPassiveSkillConfig());
+        lenient().when(battleSession.getCapabilityBundle().getPassiveSkillConfig()).thenReturn(realSession
+            .getCapabilityBundle().getPassiveSkillConfig());
 
         int passiveSkillId = 98501;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(passiveSkillId);
         PassiveSkillConfigUtils.addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
-        battleSession.getPassiveSkillConfig().register(passiveCfg);
+        battleSession.getCapabilityBundle().getPassiveSkillConfig().register(passiveCfg);
 
         GoodsBuyConfig goodsCfg = new GoodsBuyConfig();
         goodsCfg.skillId = 9588;
@@ -187,8 +191,8 @@ class GoodsAbsorbTest {
 
         PassiveSkillManager realPassiveManager = realSession.getPassiveSkillManager();
         when(battleSession.getPassiveSkillManager()).thenReturn(realPassiveManager);
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -234,8 +238,8 @@ class GoodsAbsorbTest {
         goodsCfg.effects.add(critEffect);
         unitCfg.registerGoodsBuyConfig(5590, goodsCfg);
 
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -260,13 +264,14 @@ class GoodsAbsorbTest {
 
         // 真实 session 持有进程级单例（容器场景由 factory 注入），保证注册与读取是同一份
         BattleSession realSession = BattleSessions.create(5002L, "goods-passive-dedupe");
-        lenient().when(battleSession.getPassiveSkillConfig()).thenReturn(realSession.getPassiveSkillConfig());
+        lenient().when(battleSession.getCapabilityBundle().getPassiveSkillConfig()).thenReturn(realSession
+            .getCapabilityBundle().getPassiveSkillConfig());
 
         int passiveSkillId = 98502;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(passiveSkillId);
         PassiveSkillConfigUtils.addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
-        battleSession.getPassiveSkillConfig().register(passiveCfg);
+        battleSession.getCapabilityBundle().getPassiveSkillConfig().register(passiveCfg);
 
         GoodsBuyConfig firstGoodsCfg = new GoodsBuyConfig();
         firstGoodsCfg.skillId = 98211;
@@ -284,8 +289,8 @@ class GoodsAbsorbTest {
 
         PassiveSkillManager realPassiveManager = realSession.getPassiveSkillManager();
         when(battleSession.getPassiveSkillManager()).thenReturn(realPassiveManager);
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -351,8 +356,8 @@ class GoodsAbsorbTest {
         parentCfg.combineCpCost = 0;
         unitCfg.registerGoodsBuyConfig(7101, parentCfg);
 
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -372,7 +377,7 @@ class GoodsAbsorbTest {
         assertEquals(0, hero.getPersonalCp(), "应按补差价 3 点扣个人 CP");
         verify(battleSession).notifyCurCp(1001L, 0, 0);
         verify(notifyService).notifyGoodsInfoChanged(1001L);
-        verify(battleSession).notifyHeroInfoChanged(1001L);
+        verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
     }
 
     @Test
@@ -396,8 +401,8 @@ class GoodsAbsorbTest {
         buyCfg.uniqueTypeId = 9;
         unitCfg.registerGoodsBuyConfig(8202, buyCfg);
 
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -413,9 +418,9 @@ class GoodsAbsorbTest {
         assertEquals(1, HeroUtils.getGoodsCountAt(hero, 0));
 
         assertEquals(5, hero.getPersonalCp(), "唯一类型冲突时不应扣 CP");
-        verify(battleSession, never()).notifyCurCp(1001L, 3, 0);
+        verify(battleSession.getCapabilityBundle(), never()).notifyCurCp(1001L, 3, 0);
         verify(notifyService, never()).notifyGoodsInfoChanged(1001L);
-        verify(battleSession, never()).notifyHeroInfoChanged(1001L);
+        verify(battleSession.getCapabilityBundle(), never()).notifyHeroInfoChanged(1001L);
     }
 
     @Test
@@ -425,8 +430,8 @@ class GoodsAbsorbTest {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         HeroGoodsSlotUtils.setGoodsSlot(hero, 2, 9901, 9001, 2);
 
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -445,7 +450,7 @@ class GoodsAbsorbTest {
 
         assertEquals(1, HeroUtils.getGoodsCountAt(hero, 2));
         verify(notifyService).notifyGoodsInfoChanged(1001L);
-        verify(battleSession).notifyHeroInfoChanged(1001L);
+        verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
 
     }
 
@@ -457,8 +462,8 @@ class GoodsAbsorbTest {
 
         HeroUtils.setGoodsStateAt(hero, 2, SkillState.USING.getValue(), 1234L);
 
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -477,7 +482,7 @@ class GoodsAbsorbTest {
         assertFalse(HeroUtils.isGoodsComposedAt(hero, 2));
         assertEquals(HeroConsts.GOODS_STATE_FREE, HeroUtils.getGoodsStateAt(hero, 2));
         verify(notifyService).notifyGoodsInfoChanged(1001L);
-        verify(battleSession).notifyHeroInfoChanged(1001L);
+        verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
     }
 
     @Test
@@ -487,8 +492,8 @@ class GoodsAbsorbTest {
         HeroGoodsSlotUtils.setGoodsSlot(hero, 2, 9903, 9003, 1, false,
             HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY);
 
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -505,7 +510,7 @@ class GoodsAbsorbTest {
         assertEquals(1, HeroUtils.getGoodsCountAt(hero, 2));
         assertEquals(HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY, HeroUtils.getGoodsSpecialFlagAt(hero, 2));
         verify(notifyService, never()).notifyGoodsInfoChanged(1001L);
-        verify(battleSession, never()).notifyHeroInfoChanged(1001L);
+        verify(battleSession.getCapabilityBundle(), never()).notifyHeroInfoChanged(1001L);
     }
 
     @Test
@@ -523,8 +528,8 @@ class GoodsAbsorbTest {
         goodsCfg.cpCost = 5;
         unitCfg.registerGoodsBuyConfig(9931, goodsCfg);
 
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -541,7 +546,7 @@ class GoodsAbsorbTest {
         assertEquals(HeroConsts.GOODS_STATE_FREE, HeroUtils.getGoodsStateAt(hero, 3));
         verify(battleSession).notifyCurCp(1001L, 3, 0);
         verify(notifyService).notifyGoodsInfoChanged(1001L);
-        verify(battleSession).notifyHeroInfoChanged(1001L);
+        verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
     }
 
     @Test
@@ -553,8 +558,8 @@ class GoodsAbsorbTest {
         HeroGoodsSlotUtils.setGoodsSlot(hero, 4, 9942, 9402, 2);
         HeroUtils.setGoodsStateAt(hero, 4, SkillState.RELEASING.getValue(), 2222L);
 
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -581,7 +586,7 @@ class GoodsAbsorbTest {
         assertEquals(1111L, HeroUtils.getGoodsStateBeginTimeMillisAt(hero, 4));
 
         verify(notifyService).notifyGoodsInfoChanged(1001L);
-        verify(battleSession, never()).notifyHeroInfoChanged(1001L);
+        verify(battleSession.getCapabilityBundle(), never()).notifyHeroInfoChanged(1001L);
     }
 
     @Test
@@ -599,10 +604,10 @@ class GoodsAbsorbTest {
         npcCfg.absorbSkillId = 93001;
         unitCfg.registerNpcConfig(33001, npcCfg);
 
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         when(battleSession.getLockedTarget(1L)).thenReturn(2001L);
-        when(battleSession.getUnit(2001L)).thenReturn(monster);
+        when(battleSession.getCapabilityBundle().getUnit(2001L)).thenReturn(monster);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -618,7 +623,7 @@ class GoodsAbsorbTest {
         assertEquals(2, hero.getPersonalCp());
         verify(battleSession).unregisterUnit(2001L, "ask-absorb-monster");
         verify(battleSession).notifyCurCp(1001L, 2, 0);
-        verify(battleSession).notifyHeroInfoChanged(1001L);
+        verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
     }
 
     @Test
@@ -628,8 +633,8 @@ class GoodsAbsorbTest {
         hero.setCurrentMana(100);
         GameUnitUtils.setSkillSyncState(hero, SkillState.USING, 99001, 2001L);
 
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -645,7 +650,7 @@ class GoodsAbsorbTest {
         assertEquals(HeroConsts.FURY_STATE_RUN, HeroUtils.getFuryState(hero));
         assertEquals(SkillState.FREE, hero.getSkillSyncState());
         assertEquals(true, HeroUtils.isFuryRunState(hero));
-        verify(battleSession).notifyHeroInfoChanged(1001L);
+        verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
     }
 
     @Test
@@ -690,8 +695,8 @@ class GoodsAbsorbTest {
         hero.setCurrentMana(40);
         GameUnitUtils.setSkillSyncState(hero, SkillState.USING, 99001, 2001L);
 
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -705,10 +710,10 @@ class GoodsAbsorbTest {
         assertEquals(40, hero.getCurrentMana());
         assertEquals(SkillState.USING, hero.getSkillSyncState());
         assertEquals(false, HeroUtils.isFuryRunState(hero));
-        verify(battleSession, never()).notifyFuryStateChanged(1001L);
+        verify(battleSession.getCapabilityBundle(), never()).notifyFuryStateChanged(1001L);
         verify(notifyService, never()).notifyFuryValueChanged(1001L);
-        verify(battleSession, never()).notifySkillInfoChanged(1001L);
-        verify(battleSession, never()).notifyHeroInfoChanged(1001L);
+        verify(battleSession.getCapabilityBundle(), never()).notifySkillInfoChanged(1001L);
+        verify(battleSession.getCapabilityBundle(), never()).notifyHeroInfoChanged(1001L);
 
     }
 

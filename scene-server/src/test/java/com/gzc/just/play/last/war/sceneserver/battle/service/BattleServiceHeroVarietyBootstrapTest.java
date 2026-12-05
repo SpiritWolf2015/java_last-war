@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -38,7 +39,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
@@ -210,9 +212,9 @@ class BattleServiceHeroVarietyBootstrapTest {
     }
 
     private static BattleSession mockSession() {
-        BattleSession session = mock(BattleSession.class);
-        lenient().when(session.getUnitFactory())
-            .thenReturn(new BattleUnitFactory(new BattleUnitCapabilitySource(session)));
+        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
+        lenient().when(session.getCapabilityBundle().getUnitFactory())
+            .thenReturn(new BattleUnitFactory(TestBundles.from(new TestCapabilitySource(session))));
         when(session.getRandomSeed()).thenReturn(SESSION_SEED);
         return session;
     }

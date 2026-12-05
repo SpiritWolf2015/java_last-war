@@ -31,9 +31,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageS
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -54,7 +55,7 @@ class MoveGateTest {
     @Mock
     private BattleUserInfo battleUserInfo;
 
-    @Mock
+    @Mock(answer = org.mockito.Answers.RETURNS_DEEP_STUBS)
     private BattleSession battleSession;
 
     @Mock
@@ -67,7 +68,7 @@ class MoveGateTest {
     private GameUnit unit;
 
     @Mock
-    private BattleUnitContext movementAccess;
+    private BattleCapabilityBundle movementAccess;
 
     @Mock
     private SkillManager skillManager;
@@ -86,7 +87,7 @@ class MoveGateTest {
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);
         BattleMovementAppUtils battleMovementAppService = new BattleMovementAppUtils(
-            threadContext, new BattleUnitCapabilitySource(battleSession), playerRuntimeService,
+            threadContext, TestBundles.from(new TestCapabilitySource(battleSession)), playerRuntimeService,
                 moveRejectStateSyncService,
             navigationService, guid -> battleUserInfo);
         lenient().when(battleSession.getMovementAppService()).thenReturn(battleMovementAppService);
@@ -95,11 +96,12 @@ class MoveGateTest {
 
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
 
-        lenient().when(battleSession.getBattleId()).thenReturn(101L);
+        lenient().when(battleSession.getCapabilityBundle().getBattleId()).thenReturn(101L);
+        lenient().when(battleSession.getCapabilityBundle().getSightSystem()).thenReturn(null);
 
         when(playerRuntimeService.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(unit);
-        lenient().when(battleSession.getSkillManager(1001L)).thenReturn(skillManager);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(unit);
+        lenient().when(battleSession.getCapabilityBundle().getSkillManager(1001L)).thenReturn(skillManager);
 
         lenient().when(unit.isStunned()).thenReturn(false);
         lenient().when(unit.isRooted()).thenReturn(false);
@@ -178,7 +180,7 @@ class MoveGateTest {
         when(unit.getMovement()).thenReturn(movement);
         when(unit.getPosX()).thenReturn(10.0);
         when(unit.getPosZ()).thenReturn(20.0);
-        when(battleSession.getSightSystem()).thenReturn(null);
+        when(battleSession.getCapabilityBundle().getSightSystem()).thenReturn(null);
 
         movementHandler.handleMoveToPosition(1L, 10.0, 20.0);
 

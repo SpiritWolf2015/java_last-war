@@ -19,7 +19,7 @@ public class BattleGuideAccessImpl implements BattleGuideAccess, InBattleService
 
     @Override
     public void onGuideHeroDead(long heroObjGuid) {
-        session.onGuideHeroDead(heroObjGuid);
+        session.getPartialGateway().onGuideHeroDead(heroObjGuid);
     }
 
     @Override
@@ -29,17 +29,17 @@ public class BattleGuideAccessImpl implements BattleGuideAccess, InBattleService
 
     @Override
     public GuideBattleEventRule enableGuideBattleEventRule() {
-        return session.enableGuideBattleEventRule();
+        return session.getPartialGateway().enableGuideBattleEventRule();
     }
 
     @Override
     public void setGuideHeroInvincible(long heroObjGuid, boolean invincible) {
-        session.setGuideHeroInvincible(heroObjGuid, invincible);
+        session.getPartialGateway().setGuideHeroInvincible(heroObjGuid, invincible);
     }
 
     @Override
     public void allowGuideBuildingTypeBeHurt(int npcTypeId, int objType, int atkType) {
-        session.allowGuideBuildingTypeBeHurt(npcTypeId, objType, atkType);
+        session.getPartialGateway().allowGuideBuildingTypeBeHurt(npcTypeId, objType, atkType);
     }
 
     @Override

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -49,7 +50,7 @@ class BattleServiceSelectRunePhaseTest {
      * 心跳只投递 command、阶段推进由 owner 线程执行；单测里让 command 同步执行以模拟 owner 线程。
      */
     private static BattleSession sessionStub() {
-        BattleSession session = mock(BattleSession.class);
+        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         doAnswer(inv -> {
             BattleCommand cmd = inv.getArgument(0);
             try {
@@ -188,7 +189,7 @@ class BattleServiceSelectRunePhaseTest {
 
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
         GateServerManager gateServerManager = mock(GateServerManager.class);
-        BattleSession session = mock(BattleSession.class);
+        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         SightSystem sightSystem = mock(SightSystem.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
@@ -206,7 +207,7 @@ class BattleServiceSelectRunePhaseTest {
 
         when(mgr.getUserBattleInfo(userId)).thenReturn(battle);
         when(mgr.getBattleSession(654L)).thenReturn(session);
-        when(session.getSightSystem()).thenReturn(sightSystem);
+        when(session.getCapabilityBundle().getSightSystem()).thenReturn(sightSystem);
 
         svc.handlePlayerDisconnection(userId);
 

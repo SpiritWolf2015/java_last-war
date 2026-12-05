@@ -55,7 +55,7 @@ class BattleSessionReconnectWorldSnapshotsTest {
 
         session.setPlayerBattleStatsProvider(guid -> guid == playerGuid ? playerStats : null);
 
-        session.setBattleRushDelayMillis(0L);
+        session.getCapabilityBundle().setBattleRushDelayMillis(0L);
         session.addPlayer(playerGuid, "alice");
         session.addPlayer(2002L, "bob");
         session.startBattle();
@@ -63,7 +63,7 @@ class BattleSessionReconnectWorldSnapshotsTest {
         Hero hero = new Hero(heroObjGuid, playerGuid, 10001, "hero", "alice", GameObjectCamp.CAMP_1, 1000, 100);
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
         GameUnitUtils.getCombatAccess(hero).die(hero);
-        session.beginReliving(hero, System.currentTimeMillis() + 5_000L);
+        session.getCapabilityBundle().beginReliving(hero, System.currentTimeMillis() + 5_000L);
 
         session.registerUnit(hero);
         session.bindPlayerHeroObjGuid(playerGuid, heroObjGuid);
@@ -104,7 +104,7 @@ class BattleSessionReconnectWorldSnapshotsTest {
             return true;
         });
 
-        session.setBattleRushDelayMillis(30_000L);
+        session.getCapabilityBundle().setBattleRushDelayMillis(30_000L);
         session.addPlayer(playerGuid, "alice");
         session.addPlayer(2102L, "bob");
         session.startBattle();

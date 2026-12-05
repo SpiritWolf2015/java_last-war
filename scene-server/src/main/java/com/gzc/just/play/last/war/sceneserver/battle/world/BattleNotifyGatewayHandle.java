@@ -30,12 +30,12 @@ public class BattleNotifyGatewayHandle implements BattleNotifyGateway, BattleOut
 
     @Override
     public void notifySkillModelStartForceMove(long guid, int effectId, Position beginPos, Vector3 dir, int speed) {
-        session.notifySkillModelStartForceMove(guid, effectId, beginPos, dir, speed);
+        session.getNotifyGateway().notifySkillModelStartForceMove(guid, effectId, beginPos, dir, speed);
     }
 
     @Override
     public void notifySkillModelStartForceMoveStop(long guid, int effectId, Position pos) {
-        session.notifySkillModelStartForceMoveStop(guid, effectId, pos);
+        session.getNotifyGateway().notifySkillModelStartForceMoveStop(guid, effectId, pos);
     }
 
     @Override
@@ -44,7 +44,7 @@ public class BattleNotifyGatewayHandle implements BattleNotifyGateway, BattleOut
         Position beginPos,
         Vector3 beginDir,
         Position tarPos) {
-        session.notifySkillModelStartForceMoveTeleport(guid, effectId, beginPos, beginDir, tarPos);
+        session.getNotifyGateway().notifySkillModelStartForceMoveTeleport(guid, effectId, beginPos, beginDir, tarPos);
     }
 
     @Override
@@ -64,7 +64,7 @@ public class BattleNotifyGatewayHandle implements BattleNotifyGateway, BattleOut
 
     @Override
     public void notifySkillModelLeading(long guid, int effectId, int uniqueId, long targetGuid, int state) {
-        session.notifySkillModelLeading(guid, effectId, uniqueId, targetGuid, state);
+        session.getNotifyGateway().notifySkillModelLeading(guid, effectId, uniqueId, targetGuid, state);
     }
 
     @Override
@@ -74,7 +74,7 @@ public class BattleNotifyGatewayHandle implements BattleNotifyGateway, BattleOut
         int restTimeMs,
         Position pos,
         Vector3 dir) {
-        session.notifySummonLifeTime(anchorGuid, npcGuid, lifeTimeMs, restTimeMs, pos, dir);
+        session.getNotifyGateway().notifySummonLifeTime(anchorGuid, npcGuid, lifeTimeMs, restTimeMs, pos, dir);
     }
 
     @Override
@@ -84,7 +84,7 @@ public class BattleNotifyGatewayHandle implements BattleNotifyGateway, BattleOut
         int effectId,
         int uniqueId,
         boolean useCasterPosAsStartPoint) {
-        return session.notifySkillModelStartLink(guid,
+        return session.getNotifyGateway().notifySkillModelStartLink(guid,
             beginPos,
             targetGuid,
             effectId,
@@ -99,7 +99,7 @@ public class BattleNotifyGatewayHandle implements BattleNotifyGateway, BattleOut
 
     @Override
     public void notifySkillModelPurification(long guid, long targetGuid, int effectId) {
-        session.notifySkillModelPurification(guid, targetGuid, effectId);
+        session.getNotifyGateway().notifySkillModelPurification(guid, targetGuid, effectId);
     }
 
     @Override
@@ -109,32 +109,32 @@ public class BattleNotifyGatewayHandle implements BattleNotifyGateway, BattleOut
 
     @Override
     public void notifyBlastHurt(long objGuid, int blastHp) {
-        session.notifyBlastHurt(objGuid, blastHp);
+        session.getNotifyGateway().notifyBlastHurt(objGuid, blastHp);
     }
 
     @Override
     public void notifySkillModelStopLink(long anchorGuid, int uniqueId) {
-        session.notifySkillModelStopLink(anchorGuid, uniqueId);
+        session.getNotifyGateway().notifySkillModelStopLink(anchorGuid, uniqueId);
     }
 
     @Override
     public void notifySkillModelHitTarget(long casterGuid, int effectId, long targetGuid) {
-        session.notifySkillModelHitTarget(casterGuid, effectId, targetGuid);
+        session.getNotifyGateway().notifySkillModelHitTarget(casterGuid, effectId, targetGuid);
     }
 
     @Override
     public BattleNotifyService getNotifyService() {
-        return session.getNotifyService();
+        return session.getNotifyGateway().getNotifyService();
     }
 
     @Override
     public void notifyFuryStateChanged(long heroObjGuid) {
-        session.notifyFuryStateChanged(heroObjGuid);
+        session.getNotifyGateway().notifyFuryStateChanged(heroObjGuid);
     }
 
     @Override
     public GameUnitListener createUnitBroadcastListener(long objGuid) {
-        return session.createUnitBroadcastListener(objGuid);
+        return session.getNotifyGateway().createUnitBroadcastListener(objGuid);
     }
 
     @Override
@@ -149,32 +149,32 @@ public class BattleNotifyGatewayHandle implements BattleNotifyGateway, BattleOut
 
     @Override
     public void sendMsgToAllWatcher(long objGuid, Message msg, int msgId) {
-        session.sendMsgToAllWatcher(objGuid, msg, msgId);
+        session.getNotifyGateway().sendMsgToAllWatcher(objGuid, msg, msgId);
     }
 
     @Override
     public void sendMsgToAllWatcher(Message msg, int msgId) {
-        session.sendMsgToAllWatcher(msg, msgId);
+        session.getNotifyGateway().sendMsgToAllWatcher(msg, msgId);
     }
 
     @Override
     public void sendMsgToAllWatcher(long objGuid, Message msg, int msgId, long delayTimeMs) {
-        session.sendMsgToAllWatcher(objGuid, msg, msgId, delayTimeMs);
+        session.getNotifyGateway().sendMsgToAllWatcher(objGuid, msg, msgId, delayTimeMs);
     }
 
     @Override
     public void sendMsgToAllWatcher(Message msg, int msgId, long delayTimeMs) {
-        session.sendMsgToAllWatcher(msg, msgId, delayTimeMs);
+        session.getNotifyGateway().sendMsgToAllWatcher(msg, msgId, delayTimeMs);
     }
 
     @Override
     public void sendMsgToWatchers(Message msg, int msgId, Set<Long> watcherGuids) {
-        session.sendMsgToWatchers(msg, msgId, watcherGuids);
+        session.getNotifyGateway().sendMsgToWatchers(msg, msgId, watcherGuids);
     }
 
     @Override
     public void sendMsgToWatchers(Message msg, int msgId, Set<Long> watcherGuids, long delayTimeMs) {
-        session.sendMsgToWatchers(msg, msgId, watcherGuids, delayTimeMs);
+        session.getNotifyGateway().sendMsgToWatchers(msg, msgId, watcherGuids, delayTimeMs);
     }
 
     @Override
@@ -183,42 +183,42 @@ public class BattleNotifyGatewayHandle implements BattleNotifyGateway, BattleOut
         int msgId,
         Set<Long> watcherGuids,
         long delayTimeMs) {
-        session.sendMsgToWatchersByType(sightType, msg, msgId, watcherGuids, delayTimeMs);
+        session.getNotifyGateway().sendMsgToWatchersByType(sightType, msg, msgId, watcherGuids, delayTimeMs);
     }
 
     @Override
     public void sendMsgToSelfAndOB(Message msg, int msgId, long selfUserGuid) {
-        session.sendMsgToSelfAndOB(msg, msgId, selfUserGuid);
+        session.getNotifyGateway().sendMsgToSelfAndOB(msg, msgId, selfUserGuid);
     }
 
     @Override
     public void sendMsgToOB(Message msg, int msgId) {
-        session.sendMsgToOB(msg, msgId);
+        session.getNotifyGateway().sendMsgToOB(msg, msgId);
     }
 
     @Override
     public void sendHeroInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
-        session.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
+        session.getNotifyGateway().sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
     }
 
     @Override
     public void sendSummonLifeSnapshotToWatcher(long watcherGuid, GameUnit unit, long nowMillis) {
-        session.sendSummonLifeSnapshotToWatcher(watcherGuid, unit, nowMillis);
+        session.getNotifyGateway().sendSummonLifeSnapshotToWatcher(watcherGuid, unit, nowMillis);
     }
 
     @Override
     public void sendStateSnapshotToWatcher(long watcherGuid, GameUnit unit) {
-        session.sendStateSnapshotToWatcher(watcherGuid, unit);
+        session.getNotifyGateway().sendStateSnapshotToWatcher(watcherGuid, unit);
     }
 
     @Override
     public void sendAltarIconSnapshotToWatcher(long watcherGuid, GameUnit unit) {
-        session.sendAltarIconSnapshotToWatcher(watcherGuid, unit);
+        session.getNotifyGateway().sendAltarIconSnapshotToWatcher(watcherGuid, unit);
     }
 
     @Override
     public void notifyHeroInfoChanged(long heroObjGuid) {
-        session.notifyHeroInfoChanged(heroObjGuid);
+        session.getNotifyGateway().notifyHeroInfoChanged(heroObjGuid);
     }
 
     @Override
@@ -233,11 +233,11 @@ public class BattleNotifyGatewayHandle implements BattleNotifyGateway, BattleOut
 
     @Override
     public void notifyAltarBSIco(long altarGuid, int objType, int opType) {
-        session.notifyAltarBSIco(altarGuid, objType, opType);
+        session.getNotifyGateway().notifyAltarBSIco(altarGuid, objType, opType);
     }
 
     @Override
     public void notifyBornSoler(long objGuid, int objType, int campId, Position bornPos) {
-        session.notifyBornSoler(objGuid, objType, campId, bornPos);
+        session.getNotifyGateway().notifyBornSoler(objGuid, objType, campId, bornPos);
     }
 }

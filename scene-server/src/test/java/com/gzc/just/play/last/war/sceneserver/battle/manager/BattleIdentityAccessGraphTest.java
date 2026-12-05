@@ -33,6 +33,9 @@ class BattleIdentityAccessGraphTest {
     private static final String SESSION_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java";
 
+    private static final String BUNDLE_REL =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCapabilityBundle.java";
+
     private static final String MODULE_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleContextModule.java";
 
@@ -45,8 +48,8 @@ class BattleIdentityAccessGraphTest {
 
         assertNotNull(identity, "窄接口 SHALL 由图提供");
         assertEquals(9401L, identity.getBattleId(), "battleId SHALL 取自本场 seed");
-        assertEquals(session.getBattleId(), identity.getBattleId());
-        assertSame(session.getRandom(), identity.getRandom(), "随机源 SHALL 为同一实例");
+        assertEquals(session.getCapabilityBundle().getBattleId(), identity.getBattleId());
+        assertSame(session.getCapabilityBundle().getRandom(), identity.getRandom(), "随机源 SHALL 为同一实例");
 
         BattleInfo info = new BattleInfo();
         session.setBattleInfo(info);
@@ -55,7 +58,7 @@ class BattleIdentityAccessGraphTest {
         assertEquals(Integer.valueOf(7), identity.getMapId(), "mapId SHALL 共享同一容器");
         session.setCurrentBattleTimeMillis(1234L);
         assertEquals(1234L, identity.getCurrentBattleTimeMillis(), "actor 时钟 SHALL 共享同一容器");
-        assertEquals(session.getCreationTime(), identity.getCreationTime());
+        assertEquals(session.getCapabilityBundle().getCreationTime(), identity.getCreationTime());
         assertEquals(session.runtimeState().getCreationTime(), identity.getCreationTime());
     }
 
@@ -66,10 +69,10 @@ class BattleIdentityAccessGraphTest {
         BattleSession session = component.battleSession();
         BattleIdentityAccess identity = component.identityAccess();
 
-        long firstGuid = session.nextSummonObjGuid();
+        long firstGuid = session.getCapabilityBundle().nextSummonObjGuid();
         long secondGuid = identity.nextSummonObjGuid();
         assertEquals(firstGuid + 1L, secondGuid, "两处 SHALL 共用同一 objguid 计数器");
-        int firstEffectId = session.nextUniqueEffectId();
+        int firstEffectId = session.getCapabilityBundle().nextUniqueEffectId();
         int secondEffectId = identity.nextUniqueEffectId();
         assertEquals(firstEffectId + 1, secondEffectId, "两处 SHALL 共用同一效果 ID 计数器");
         int rolled = identity.nextRandomInt(1000);
@@ -85,18 +88,18 @@ class BattleIdentityAccessGraphTest {
         assertTrue(first.identityAccess() != second.identityAccess(), "窄接口 SHALL 按战斗隔离");
         assertTrue(first.runtimeContext() != second.runtimeContext(), "ID 序列底座 SHALL 按战斗隔离");
         assertTrue(first.runtimeState() != second.runtimeState(), "运行态容器 SHALL 按战斗隔离");
-        assertSame(first.battleSession().getRandom(), first.runtimeContext().getRandom(),
+        assertSame(first.battleSession().getCapabilityBundle().getRandom(), first.runtimeContext().getRandom(),
             "同场根对象与底座 SHALL 复用同一随机源");
     }
 
     @Test
     @DisplayName("源码锁：3.3d 起根对象委托查询承载者，L0 provider 不含反向依赖")
     void sourceLockRootStillDelegates() throws IOException {
-        String session = Files.readString(repoRoot().resolve(SESSION_REL), StandardCharsets.UTF_8);
-        assertTrue(session.contains("return lookupGateway.getBattleInfo();"),
-            "3.3d 起根对象 SHALL 委托到查询承载者");
-        assertTrue(session.contains("return lookupGateway.nextSummonObjGuid();"),
-            "3.3d 起根对象 SHALL 委托到查询承载者");
+        String bundle = Files.readString(repoRoot().resolve(BUNDLE_REL), StandardCharsets.UTF_8);
+        assertTrue(bundle.contains("return identity.getBattleInfo();"),
+            "B3 起能力域集合 SHALL 委托到身份承载者");
+        assertTrue(bundle.contains("return identity.nextSummonObjGuid();"),
+            "B3 起能力域集合 SHALL 委托到身份承载者");
 
         String module = Files.readString(repoRoot().resolve(MODULE_REL), StandardCharsets.UTF_8);
         assertTrue(module.contains("BattleRuntimeContext provideRuntimeContext(BattleSeed seed)"),

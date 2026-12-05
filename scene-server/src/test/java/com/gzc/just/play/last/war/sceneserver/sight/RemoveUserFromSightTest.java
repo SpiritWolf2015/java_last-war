@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.sight;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.mockito.Mockito.lenient;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -14,8 +13,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -32,7 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 @ExtendWith(MockitoExtension.class)
 class RemoveUserFromSightTest {
 
-    @Mock
+    @Mock(answer = org.mockito.Answers.RETURNS_DEEP_STUBS)
     private BattleSession session;
 
     @Mock
@@ -57,32 +57,36 @@ class RemoveUserFromSightTest {
         // 模拟 PlayerRegistry
         Map<Long, Long> playerToHeroObjGuid = new HashMap<>();
         playerToHeroObjGuid.put(playerGuid, heroObjGuid);
-        lenient().when(playerRegistry.getPlayerToHeroObjGuidMap()).thenReturn(playerToHeroObjGuid);
+        org.mockito.Mockito.lenient().when(playerRegistry.getPlayerToHeroObjGuidMap()).thenReturn(playerToHeroObjGuid);
 
         // 模拟 UnitRegistry
         Map<Long, GameUnit> units = new HashMap<>();
         units.put(heroObjGuid, heroUnit);
-        lenient().when(unitRegistry.getUnitsMap()).thenReturn(units);
+        org.mockito.Mockito.lenient().when(unitRegistry.getUnitsMap()).thenReturn(units);
 
         // 模拟 heroUnit
-        lenient().when(heroUnit.getObjectId()).thenReturn(heroObjGuid);
-        lenient().when(heroUnit.isVisible()).thenReturn(true);
-        lenient().when(heroUnit.isDead()).thenReturn(false);
-        lenient().when(heroUnit.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
-        lenient().when(heroUnit.getPosX()).thenReturn(0.0);
-        lenient().when(heroUnit.getPosZ()).thenReturn(0.0);
-        lenient().when(heroUnit.getVisibilityRange()).thenReturn(35L);
+        org.mockito.Mockito.lenient().when(heroUnit.getObjectId()).thenReturn(heroObjGuid);
+        org.mockito.Mockito.lenient().when(heroUnit.isVisible()).thenReturn(true);
+        org.mockito.Mockito.lenient().when(heroUnit.isDead()).thenReturn(false);
+        org.mockito.Mockito.lenient().when(heroUnit.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
+        org.mockito.Mockito.lenient().when(heroUnit.getPosX()).thenReturn(0.0);
+        org.mockito.Mockito.lenient().when(heroUnit.getPosZ()).thenReturn(0.0);
+        org.mockito.Mockito.lenient().when(heroUnit.getVisibilityRange()).thenReturn(35L);
 
         // 创建 SightSystem
-        sightSystem = new SightSystem(new BattleUnitCapabilitySource(session),
-            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-                new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
+        org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
+            .HashMap<>());
+        sightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(session)),
+            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
+                TestBundles.from(new TestCapabilitySource(session)),
+                    TestBundles.from(new TestCapabilitySource(session)),
             session.getPlayerRegistry(), session.getUnitRegistry());
 
         // 模拟 session 的行为
-        lenient().when(session.getPlayerRegistry()).thenReturn(playerRegistry);
-        lenient().when(session.getUnitRegistry()).thenReturn(unitRegistry);
-        lenient().when(session.isPlayerObserver(playerGuid)).thenReturn(false);
+        org.mockito.Mockito.lenient().when(session.getPlayerRegistry()).thenReturn(playerRegistry);
+        org.mockito.Mockito.lenient().when(session.getUnitRegistry()).thenReturn(unitRegistry);
+        org.mockito.Mockito.lenient().when(session.getCapabilityBundle()
+            .isPlayerObserver(playerGuid)).thenReturn(false);
         // 使用 lambda 表达式模拟 BattleUnicastOutbound（对齐其他测试类的用法）
         session.setBattleUnicastOutbound((guid, msgId, payload) -> true);
     }

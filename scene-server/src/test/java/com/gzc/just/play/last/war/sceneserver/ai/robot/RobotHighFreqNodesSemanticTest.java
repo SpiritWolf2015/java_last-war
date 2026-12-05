@@ -21,7 +21,8 @@ import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsCostType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -126,8 +127,8 @@ class RobotHighFreqNodesSemanticTest {
         setter.invoke(session, 1234L);
 
         Hero hero = new Hero(1401L, 401L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
-        assertEquals(1234L, RobotBtUtil.nowMillis(new BattleUnitCapabilitySource(session), hero));
+            TestBundles.from(new TestCapabilitySource(session)));
+        assertEquals(1234L, RobotBtUtil.nowMillis(TestBundles.from(new TestCapabilitySource(session)), hero));
     }
 
     @Test
@@ -138,22 +139,22 @@ class RobotHighFreqNodesSemanticTest {
         long playerGuid = 930L;
         long heroGuid = 1930L;
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         int firstSkillId = 73001;
         SkillConfig first = new SkillConfig(firstSkillId, "first");
         first.setSkillType(SkillType.SINGLE_TARGET);
-        session.getSkillConfig().addSkillConfig(first);
+        session.getCapabilityBundle().getSkillConfig().addSkillConfig(first);
 
         int secondSkillId = 73002;
         SkillConfig second = new SkillConfig(secondSkillId, "second");
         second.setSkillType(SkillType.HEAL);
-        session.getSkillConfig().addSkillConfig(second);
+        session.getCapabilityBundle().getSkillConfig().addSkillConfig(second);
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
 
-        Memory mem = session.robotSkillMemoryStore().of(heroGuid);
+        Memory mem = session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid);
         HeroGoodsSlotUtils.setGoodsSlot(hero, 0, firstSkillId, 1);
 
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
@@ -179,9 +180,9 @@ class RobotHighFreqNodesSemanticTest {
         long heroGuid = 1931L;
         long enemyGuid = 2931L;
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         Hero enemy = new Hero(enemyGuid, 993L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -216,15 +217,15 @@ class RobotHighFreqNodesSemanticTest {
         long enemyBuilding = 2701L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero e1 = new Hero(enemyHeroNear, 999L, 2, "E1", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(e1, new Position(10, 0, 0));
 
         Hero e2 = new Hero(enemyHeroFar, 998L, 2, "E2", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(e2, new Position(30, 0, 0));
 
         TestUnit b =
@@ -261,9 +262,9 @@ class RobotHighFreqNodesSemanticTest {
         long enemyGuid = 2601L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         Hero enemy = new Hero(enemyGuid, 999L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -287,7 +288,7 @@ class RobotHighFreqNodesSemanticTest {
     void attackingShouldFollowNormalAttackSkillState() {
         TestSession session = new TestSession(20000L, "robot-battle-now");
         Hero hero = new Hero(1701L, 701L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         RobotAttackingCondition cond = new RobotAttackingCondition("Attacking");
 
@@ -305,7 +306,7 @@ class RobotHighFreqNodesSemanticTest {
     void beHurtedShouldSumDamageInWindowWithSourceFilter() {
         TestSession session = new TestSession(20000L, "robot-battle-now");
         Hero victim = new Hero(1801L, 801L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         // 伪造一个“士兵”攻击者
         TestUnit soldier = new TestUnit(2801L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2, 1000, false, true, false);
@@ -340,11 +341,11 @@ class RobotHighFreqNodesSemanticTest {
         long enemyHeroGuid = 2901L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemyHero = new Hero(enemyHeroGuid, 999L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemyHero, new Position(20, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -373,11 +374,11 @@ class RobotHighFreqNodesSemanticTest {
         long enemyBuildingGuid = 2903L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemyHero = new Hero(enemyHeroGuid, 999L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemyHero, new Position(25, 0, 0));
         GameUnitUtils.setCurrentAttackerObjGuid(enemyHero, heroGuid);
 
@@ -412,7 +413,7 @@ class RobotHighFreqNodesSemanticTest {
         long enemySoldierGuid = 2902L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         TestUnit enemySoldier =
@@ -438,7 +439,7 @@ class RobotHighFreqNodesSemanticTest {
     void hasAbsorbMonsterShouldCheckAnySlot() {
         TestSession session = new TestSession(20000L, "robot-battle-now");
         Hero hero = new Hero(1903L, 903L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         RobotHasAbsorbMonsterCondition cond = new RobotHasAbsorbMonsterCondition("HasAbsorbMonster");
         assertEquals(Result.FAILURE, cond.tick(hero, 16));
@@ -457,9 +458,9 @@ class RobotHighFreqNodesSemanticTest {
         long monsterGuid = 2904L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         NPC monster = new NPC(monsterGuid, 30001, "M", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 0, 1,
-            new BattleUnitCapabilitySource(session)) {
+            TestBundles.from(new TestCapabilitySource(session))) {
             // 匿名内部类
         };
 
@@ -491,7 +492,7 @@ class RobotHighFreqNodesSemanticTest {
         long targetGuid = 2916L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
         GameUnitUtils.setSkillSyncState(hero, SkillState.USING, 90009, targetGuid);
@@ -500,7 +501,7 @@ class RobotHighFreqNodesSemanticTest {
 
         // 野怪标记（ALL_ENEMY）+ 敌对关系同时满足：追加校验恒 true，结果与对齐前一致
         NPC wild = new NPC(targetGuid, 30001, "Wild", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 0, 1,
-            new BattleUnitCapabilitySource(session)) {
+            TestBundles.from(new TestCapabilitySource(session))) {
             // 匿名内部类
         };
         session.registerUnit(wild);
@@ -513,7 +514,7 @@ class RobotHighFreqNodesSemanticTest {
         for (GameObjectCamp hostileCamp : new GameObjectCamp[] {
             GameObjectCamp.CAMP_2, GameObjectCamp.CAMP_4, GameObjectCamp.CAMP_6}) {
             NPC soldier = new NPC(targetGuid, 30001, "Soldier", hostileCamp, 500, 0, 10, 0, 1,
-                new BattleUnitCapabilitySource(session)) {
+                TestBundles.from(new TestCapabilitySource(session))) {
                 // 匿名内部类
             };
             session.registerUnit(soldier);
@@ -538,12 +539,12 @@ class RobotHighFreqNodesSemanticTest {
 
         UnitConfig monsterCfg = new UnitConfig();
         monsterCfg.absorbConsumeCp = 2;
-        session.getUnitConfig().registerNpcConfig(30002, monsterCfg);
+        session.getCapabilityBundle().getUnitConfig().registerNpcConfig(30002, monsterCfg);
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         NPC monster = new NPC(monsterGuid, 30002, "M", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 0, 1,
-            new BattleUnitCapabilitySource(session)) {
+            TestBundles.from(new TestCapabilitySource(session))) {
             // 匿名内部类
         };
 
@@ -585,25 +586,25 @@ class RobotHighFreqNodesSemanticTest {
         long enemyAltarGuid = 2907L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         int altarNpcTypeId = 39001;
         UnitConfig altarCfg = new UnitConfig();
         altarCfg.npcCate = 3;
         altarCfg.npcCateChild = 10;
-        session.getUnitConfig().registerNpcConfig(altarNpcTypeId, altarCfg);
+        session.getCapabilityBundle().getUnitConfig().registerNpcConfig(altarNpcTypeId, altarCfg);
 
         NPC enemyAltar =
             new NPC(enemyAltarGuid, altarNpcTypeId, "EnemyAltar", GameObjectCamp.CAMP_2, 1000, 0, 0, 0, 0,
-                new BattleUnitCapabilitySource(session)) {
+                TestBundles.from(new TestCapabilitySource(session))) {
                 // 匿名内部类
             };
         GameObjectUtils.setPosition(enemyAltar, new Position(5, 0, 0));
 
         NPC allyAltar =
             new NPC(allyAltarGuid, altarNpcTypeId, "AllyAltar", GameObjectCamp.CAMP_1, 1000, 0, 0, 0, 0,
-                new BattleUnitCapabilitySource(session)) {
+                TestBundles.from(new TestCapabilitySource(session))) {
                 // 匿名内部类
             };
         GameObjectUtils.setPosition(allyAltar, new Position(10, 0, 0));
@@ -636,7 +637,7 @@ class RobotHighFreqNodesSemanticTest {
     void randomShouldRespectThresholdAtEdgeValues() {
         TestSession session = new TestSession(20000L, "robot-battle-now");
         Hero hero = new Hero(1907L, 906L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         RobotRandomCondition always = new RobotRandomCondition("Random", 0);
         assertEquals(Result.SUCCESS, always.tick(hero, 16));
@@ -650,7 +651,7 @@ class RobotHighFreqNodesSemanticTest {
     void levelBiggerShouldCheckHeroLevel() {
         TestSession session = new TestSession(20000L, "robot-battle-now");
         Hero hero = new Hero(1908L, 907L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         RobotLevelBiggerCondition cond = new RobotLevelBiggerCondition("LevelBigger", 3);
         assertEquals(Result.FAILURE, cond.tick(hero, 16));
@@ -664,7 +665,7 @@ class RobotHighFreqNodesSemanticTest {
     void cpBiggerShouldCheckPersonalCp() {
         TestSession session = new TestSession(20000L, "robot-battle-now");
         Hero hero = new Hero(1909L, 908L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         RobotCpBiggerCondition cond = new RobotCpBiggerCondition("CpBigger", 2);
         assertEquals(Result.FAILURE, cond.tick(hero, 16));
@@ -683,9 +684,9 @@ class RobotHighFreqNodesSemanticTest {
         long enemyGuid = 2910L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         Hero enemy = new Hero(enemyGuid, 999L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -710,7 +711,7 @@ class RobotHighFreqNodesSemanticTest {
     void notBeHurtShouldCheckDamageWindowAndSourceFilter() {
         TestSession session = new TestSession(20000L, "robot-battle-now");
         Hero victim = new Hero(1911L, 910L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         TestUnit soldier = new TestUnit(2911L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2, 1000, false, true, false);
 
         RobotNotBeHurtCondition condAny = new RobotNotBeHurtCondition("NotBeHurt", 2, 1);
@@ -731,21 +732,21 @@ class RobotHighFreqNodesSemanticTest {
         TestSession session = new TestSession(20012L, "robot-skill-type-check");
         long heroGuid = 1912L;
         Hero hero = new Hero(heroGuid, 911L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         session.bindPlayerHeroObjGuid(911L, heroGuid);
         session.registerUnit(hero);
 
         int singleTargetSkillId = 71001;
         SkillConfig singleTarget = new SkillConfig(singleTargetSkillId, "single");
         singleTarget.setSkillType(SkillType.SINGLE_TARGET);
-        session.getSkillConfig().addSkillConfig(singleTarget);
+        session.getCapabilityBundle().getSkillConfig().addSkillConfig(singleTarget);
 
         int healSkillId = 71002;
         SkillConfig heal = new SkillConfig(healSkillId, "heal");
         heal.setSkillType(SkillType.HEAL);
-        session.getSkillConfig().addSkillConfig(heal);
+        session.getCapabilityBundle().getSkillConfig().addSkillConfig(heal);
 
-        Memory mem = session.robotSkillMemoryStore().of(heroGuid);
+        Memory mem = session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid);
         mem.setCandidates(java.util.List.of(singleTargetSkillId, healSkillId), System.currentTimeMillis());
 
         RobotSkillTypeCheckCondition cond =
@@ -765,9 +766,9 @@ class RobotHighFreqNodesSemanticTest {
         long enemyGuid = 2913L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         Hero enemy = new Hero(enemyGuid, 999L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -792,7 +793,7 @@ class RobotHighFreqNodesSemanticTest {
     void fullFuryShouldCheckNotInFuryRunStateAndResourceFull() {
         TestSession session = new TestSession(20000L, "robot-battle-now");
         Hero hero = new Hero(1914L, 913L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         RobotFullFuryCondition cond = new RobotFullFuryCondition("FullFury");
 
         HeroUtils.setFuryRunState(hero, false);
@@ -816,7 +817,7 @@ class RobotHighFreqNodesSemanticTest {
         long heroGuid = 1915L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
         session.initHeroRuntime(heroGuid, GameObjectCamp.CAMP_1.getCode(), hero.getHeroTypeId(), 0, 0, 0);
@@ -843,27 +844,27 @@ class RobotHighFreqNodesSemanticTest {
         long bigMonsterGuid = 2915L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         int smallNpcTypeId = 39002;
         UnitConfig smallCfg = new UnitConfig();
         smallCfg.npcCate = 1;
         smallCfg.npcCateChild = 3;
-        session.getUnitConfig().registerNpcConfig(smallNpcTypeId, smallCfg);
+        session.getCapabilityBundle().getUnitConfig().registerNpcConfig(smallNpcTypeId, smallCfg);
 
         int bigNpcTypeId = 39003;
         UnitConfig bigCfg = new UnitConfig();
         bigCfg.npcCate = 1;
         bigCfg.npcCateChild = 4;
-        session.getUnitConfig().registerNpcConfig(bigNpcTypeId, bigCfg);
+        session.getCapabilityBundle().getUnitConfig().registerNpcConfig(bigNpcTypeId, bigCfg);
 
         NPC small =
             new NPC(smallMonsterGuid, smallNpcTypeId, "Small", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 0, 1,
-                new BattleUnitCapabilitySource(session)) {
+                TestBundles.from(new TestCapabilitySource(session))) {
                 // 匿名内部类
             };
         NPC big = new NPC(bigMonsterGuid, bigNpcTypeId, "Big", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 0, 1,
-            new BattleUnitCapabilitySource(session)) {
+            TestBundles.from(new TestCapabilitySource(session))) {
             // 匿名内部类
         };
 
@@ -898,12 +899,12 @@ class RobotHighFreqNodesSemanticTest {
         long heroGuid = 1917L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
 
         RobotGameInStartTimeCondition cond = new RobotGameInStartTimeCondition("GameInStartTime");
-        Memory mem = session.robotSkillMemoryStore().of(heroGuid);
+        Memory mem = session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid);
 
         mem.setStartWaitMillis(5000);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16), "等待窗口内应成功");
@@ -931,14 +932,14 @@ class RobotHighFreqNodesSemanticTest {
         long enemy2Guid = 2917L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy1 = new Hero(enemy1Guid, 999L, 2, "E1", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy1, new Position(20, 0, 0));
         Hero enemy2 = new Hero(enemy2Guid, 998L, 2, "E2", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy2, new Position(30, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -962,7 +963,7 @@ class RobotHighFreqNodesSemanticTest {
     void selfHpLowerShouldCheckCurrentHpPercent() {
         TestSession session = new TestSession(20000L, "robot-battle-now");
         Hero hero = new Hero(1919L, 918L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         RobotSelfHPLowerCondition cond = new RobotSelfHPLowerCondition("SelfHPLower", 30);
 
         hero.setCurrentHealth(200);
@@ -978,21 +979,21 @@ class RobotHighFreqNodesSemanticTest {
         TestSession session = new TestSession(20022L, "robot-have-skill-by-type");
         long heroGuid = 1920L;
         Hero hero = new Hero(heroGuid, 919L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         session.bindPlayerHeroObjGuid(919L, heroGuid);
         session.registerUnit(hero);
 
         int enemySkillId = 72001;
         SkillConfig enemySkill = new SkillConfig(enemySkillId, "enemy");
         enemySkill.setSkillTargetCate(SkillTargetCate.ENEMY);
-        session.getSkillConfig().addSkillConfig(enemySkill);
+        session.getCapabilityBundle().getSkillConfig().addSkillConfig(enemySkill);
 
         int teamSkillId = 72002;
         SkillConfig teamSkill = new SkillConfig(teamSkillId, "team");
         teamSkill.setSkillTargetCate(SkillTargetCate.TEAM_MEMBER);
-        session.getSkillConfig().addSkillConfig(teamSkill);
+        session.getCapabilityBundle().getSkillConfig().addSkillConfig(teamSkill);
 
-        Memory mem = session.robotSkillMemoryStore().of(heroGuid);
+        Memory mem = session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid);
         mem.setCandidates(java.util.List.of(enemySkillId, teamSkillId), System.currentTimeMillis());
 
         RobotHaveSkillByTypeCondition teamCond = new RobotHaveSkillByTypeCondition("HaveSkillByType", new int[]{4});
@@ -1014,21 +1015,21 @@ class RobotHighFreqNodesSemanticTest {
         int childGoodsTypeId = 60002;
         UnitConfig heroCfg = new UnitConfig();
         heroCfg.buyItemList = new int[]{goodsTypeId, 0};
-        session.getUnitConfig().registerHeroConfig(heroTypeId, heroCfg);
+        session.getCapabilityBundle().getUnitConfig().registerHeroConfig(heroTypeId, heroCfg);
 
         GoodsBuyConfig goodsCfg = new GoodsBuyConfig();
         goodsCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         goodsCfg.cpCost = 4;
         goodsCfg.downChild1Type = childGoodsTypeId;
-        session.getUnitConfig().registerGoodsBuyConfig(goodsTypeId, goodsCfg);
+        session.getCapabilityBundle().getUnitConfig().registerGoodsBuyConfig(goodsTypeId, goodsCfg);
 
         GoodsBuyConfig childCfg = new GoodsBuyConfig();
         childCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         childCfg.cpCost = 1;
-        session.getUnitConfig().registerGoodsBuyConfig(childGoodsTypeId, childCfg);
+        session.getCapabilityBundle().getUnitConfig().registerGoodsBuyConfig(childGoodsTypeId, childCfg);
 
         Hero hero = new Hero(1921L, 920L, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         session.registerUnit(hero);
         HeroGoodsSlotUtils.setGoodsSlot(hero, 0, childGoodsTypeId, 1);
         RobotHasCpToBuyItemCondition cond = new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
@@ -1047,7 +1048,7 @@ class RobotHighFreqNodesSemanticTest {
     void restrainShouldFollowRootedState() {
         TestSession session = new TestSession(20000L, "robot-battle-now");
         Hero hero = new Hero(1922L, 921L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         RobotRestrainCondition cond = new RobotRestrainCondition("Restrain");
 
         GameUnitUtils.setRooted(hero, false, 0L);
@@ -1068,13 +1069,13 @@ class RobotHighFreqNodesSemanticTest {
         long enemyGuid = 3921L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
         Hero friend = new Hero(friendGuid, 923L, 1, "F", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(friend, new Position(20, 0, 0));
         Hero enemy = new Hero(enemyGuid, 924L, 2, "E", "p", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(30, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -1105,13 +1106,13 @@ class RobotHighFreqNodesSemanticTest {
         long enemyGuid = 3922L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
         Hero friend = new Hero(friendGuid, 926L, 1, "F", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(friend, new Position(150, 0, 0));
         Hero enemy = new Hero(enemyGuid, 927L, 2, "E", "p", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(50, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -1145,15 +1146,15 @@ class RobotHighFreqNodesSemanticTest {
         long nearEnemyGuid = 2933L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero farEnemy = new Hero(farEnemyGuid, 998L, 2, "Far", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(farEnemy, new Position(150, 0, 0));
 
         Hero nearEnemy = new Hero(nearEnemyGuid, 997L, 2, "Near", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(nearEnemy, new Position(20, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -1182,15 +1183,15 @@ class RobotHighFreqNodesSemanticTest {
         long nearerEnemyGuid = 2937L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero lockedEnemy = new Hero(lockedEnemyGuid, 994L, 2, "Locked", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(lockedEnemy, new Position(60, 0, 0));
 
         Hero nearerEnemy = new Hero(nearerEnemyGuid, 993L, 2, "Nearer", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(nearerEnemy, new Position(20, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -1218,10 +1219,10 @@ class RobotHighFreqNodesSemanticTest {
         long enemyGuid = 2934L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
         Hero enemy = new Hero(enemyGuid, 996L, 2, "Enemy", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -1232,10 +1233,10 @@ class RobotHighFreqNodesSemanticTest {
         int skillId = 74001;
         SkillConfig cfg = new SkillConfig(skillId, "range-check");
         cfg.setCastRange(15f);
-        session.getSkillConfig().addSkillConfig(cfg);
+        session.getCapabilityBundle().getSkillConfig().addSkillConfig(cfg);
 
-        session.robotSkillMemoryStore().clear(heroGuid);
-        session.robotSkillMemoryStore().of(heroGuid).setSelectedSkillId(skillId);
+        session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
+        session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid).setSelectedSkillId(skillId);
 
         RobotSkillOutDistCondition cond = new RobotSkillOutDistCondition("SkillOutDist", 0);
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "进入施法距离后不应继续追击");
@@ -1258,10 +1259,10 @@ class RobotHighFreqNodesSemanticTest {
         long enemyGuid = 2935L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
         Hero enemy = new Hero(enemyGuid, 995L, 2, "Enemy", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(enemy, new Position(18.5f, 0, 40.5f));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -1291,7 +1292,7 @@ class RobotHighFreqNodesSemanticTest {
         long heroGuid = 1935L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -1330,7 +1331,7 @@ class RobotHighFreqNodesSemanticTest {
         long playerGuid = 937L;
         long heroGuid = 1937L;
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         GameObjectUtils.setPosition(hero, new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);

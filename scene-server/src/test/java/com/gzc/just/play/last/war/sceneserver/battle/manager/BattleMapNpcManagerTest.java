@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyBoolean;
 import static org.mockito.Mockito.anyInt;
@@ -30,8 +31,10 @@ import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
@@ -68,29 +71,34 @@ class BattleMapNpcManagerTest {
 
     @BeforeEach
     void setUp() {
-        mockSession = mock(BattleSession.class);
-        lenient().when(mockSession.getUnitFactory())
-            .thenReturn(new BattleUnitFactory(new BattleUnitCapabilitySource(mockSession)));
+        mockSession = mock(BattleSession.class, RETURNS_DEEP_STUBS);
+        lenient().when(mockSession.getCapabilityBundle().getUnitFactory())
+            .thenReturn(new BattleUnitFactory(TestBundles.from(new TestCapabilitySource(mockSession))));
         mockWorldLifecycleService = mock(BattleWorldLifecycleService.class);
         mockSpawnSystem = mock(BattleSpawnSystem.class);
         mockNotifyService = mock(BattleNotifyService.class);
-        when(mockSession.getNotifyService()).thenReturn(mockNotifyService);
+        when(mockSession.getCapabilityBundle().getNotifyService()).thenReturn(mockNotifyService);
         // 静态 NPC 的 objguid 就是配置的 objIdx（对齐 C++ AddNPC）；mock 场景显式给出同样规则
-        lenient().when(mockSession.nextStaticNpcObjGuid(anyInt()))
+        lenient().when(mockSession.getCapabilityBundle().nextStaticNpcObjGuid(anyInt()))
             .thenAnswer(inv -> (long) (Integer) inv.getArgument(0));
         // 注册默认成功：撞号拒绝语义由 UnitRegistry 单测覆盖（mock session 不模拟撞号）
         lenient()
-            .when(mockSession.registerUnit(any(com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit.class)))
+            .when(mockSession.getCapabilityBundle()
+                .registerUnit(any(com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit.class)))
             .thenReturn(true);
-        when(mockSession.getMapId()).thenReturn(null);  // 默认无 mapId
+        when(mockSession.getCapabilityBundle().getMapId()).thenReturn(null);  // 默认无 mapId
         // 进程级单例在容器里由 factory 注入；mock session 场景显式给真实配置
-        lenient().when(mockSession.getMapObjConfig()).thenReturn(new MapObjConfigManager());
-        lenient().when(mockSession.getAltarBornNpcConfig()).thenReturn(new AltarBornNpcConfigManager());
-        lenient().when(mockSession.getCommonWildMonsterConfig()).thenReturn(new CommonWildMonsterConfigManager());
-        manager = new BattleMapNpcManager(new BattleUnitCapabilitySource(mockSession),
-            new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
-                new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
-            new BattleUnitCapabilitySource(mockSession), mockWorldLifecycleService, mockSpawnSystem, null);
+        lenient().when(mockSession.getCapabilityBundle().getMapObjConfig()).thenReturn(new MapObjConfigManager());
+        lenient().when(mockSession.getCapabilityBundle()
+            .getAltarBornNpcConfig()).thenReturn(new AltarBornNpcConfigManager());
+        lenient().when(mockSession.getCapabilityBundle()
+            .getCommonWildMonsterConfig()).thenReturn(new CommonWildMonsterConfigManager());
+        manager = new BattleMapNpcManager(TestBundles.from(new TestCapabilitySource(mockSession)),
+            TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                    TestBundles.from(new TestCapabilitySource(mockSession)),
+            TestBundles.from(new TestCapabilitySource(mockSession)), mockWorldLifecycleService, mockSpawnSystem, null);
     }
 
     // ------------------------------------------------------------------------
@@ -112,7 +120,7 @@ class BattleMapNpcManagerTest {
 
         assertTrue(result);
         ArgumentCaptor<GridNavMap> captor = ArgumentCaptor.forClass(GridNavMap.class);
-        verify(mockSession).setNavMap(captor.capture());
+        verify(mockSession.getCapabilityBundle()).setNavMap(captor.capture());
         assertNotNull(captor.getValue());
         assertTrue(captor.getValue().getWidth() > 0);
         assertTrue(captor.getValue().getHeight() > 0);
@@ -165,7 +173,7 @@ class BattleMapNpcManagerTest {
     void loadMapConfigNpc_withRegisteredConfig_createsNpc() {
         // 使用独立的 mapId=9999 避免与空配置测试（mapId=1000）冲突
         // 配置来源就是 session 持有的那一份（容器场景由 factory 注入）
-        MapObjConfigManager mgr = mockSession.getMapObjConfig();
+        MapObjConfigManager mgr = mockSession.getCapabilityBundle().getMapObjConfig();
         mgr.register(9999, new MapStaticNpcCfg(
             9999,      // mapId
             20101,     // objTypeId（对齐 C++ eObjTypeID）
@@ -178,9 +186,10 @@ class BattleMapNpcManagerTest {
         ));
 
         manager.ensureNavMapLoaded(9999, new GridNavMapFactory().createDefaultBattleMap());
-        when(mockSession.nextSummonObjGuid()).thenReturn(9001L);
+        when(mockSession.getCapabilityBundle().nextSummonObjGuid()).thenReturn(9001L);
         // loadMapConfigNpc 内部调用 session.resetPos
-        when(mockSession.resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(), anyInt()))
+        when(mockSession.getCapabilityBundle().resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(),
+            anyInt()))
             .thenReturn(new Position(5000, 6000, 8000));
 
         int created = manager.loadMapConfigNpc();
@@ -188,7 +197,7 @@ class BattleMapNpcManagerTest {
 
         // 验证 registerUnit 被调用，NPC typeId 正确
         ArgumentCaptor<NPC> npcCaptor = ArgumentCaptor.forClass(NPC.class);
-        verify(mockSession).registerUnit(npcCaptor.capture());
+        verify(mockSession.getCapabilityBundle()).registerUnit(npcCaptor.capture());
         NPC createdNpc = npcCaptor.getValue();
         assertNotNull(createdNpc);
         assertEquals(20101, createdNpc.getNpcTypeId());
@@ -392,7 +401,7 @@ class BattleMapNpcManagerTest {
     @DisplayName("initBattleParamCfg: 从 session.getMapId() 回退获取 mapId")
     void initBattleParamCfg_fallsBackToSessionMapId() {
         // 不调用 ensureNavMapLoaded，直接设置 session mapId
-        when(mockSession.getMapId()).thenReturn(1000);
+        when(mockSession.getCapabilityBundle().getMapId()).thenReturn(1000);
 
         // getEffectiveMapId() 应从 session 回退获取
         assertDoesNotThrow(() -> manager.initBattleParamCfg());
@@ -409,21 +418,22 @@ class BattleMapNpcManagerTest {
         manager.ensureNavMapLoaded(1000, new GridNavMapFactory().createDefaultBattleMap());
 
         // mock nextSummonObjGuid 返回唯一的 GUID
-        when(mockSession.nextSummonObjGuid())
+        when(mockSession.getCapabilityBundle().nextSummonObjGuid())
             .thenReturn(9001L).thenReturn(9002L).thenReturn(9003L)
             .thenReturn(9004L).thenReturn(9005L).thenReturn(9006L)
             .thenReturn(9007L).thenReturn(9008L).thenReturn(9009L)
             .thenReturn(9010L).thenReturn(9011L).thenReturn(9012L);
 
         // mock resetPos 返回出生位置（原位置）
-        when(mockSession.resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(), anyInt()))
+        when(mockSession.getCapabilityBundle().resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(),
+            anyInt()))
             .thenAnswer(inv -> inv.getArgument(0));
 
         // 调用 loadMapConfigNpc
         int created = manager.loadMapConfigNpc();
 
         assertEquals(12, created, "mapId=1000 应创建 12 个静态 NPC");
-        verify(mockSession, times(12)).registerUnit(any(NPC.class));
+        verify(mockSession.getCapabilityBundle(), times(12)).registerUnit(any(NPC.class));
     }
 
     @Test
@@ -436,15 +446,17 @@ class BattleMapNpcManagerTest {
         for (int i = 0; i < 14; i++) {
             guids[i] = 9100L + i;
         }
-        when(mockSession.nextSummonObjGuid()).thenReturn(guids[0], java.util.Arrays.copyOfRange(guids, 1, 14));
+        when(mockSession.getCapabilityBundle().nextSummonObjGuid()).thenReturn(guids[0],
+            java.util.Arrays.copyOfRange(guids, 1, 14));
 
-        when(mockSession.resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(), anyInt()))
+        when(mockSession.getCapabilityBundle().resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(),
+            anyInt()))
             .thenAnswer(inv -> inv.getArgument(0));
 
         int created = manager.loadMapConfigNpc();
 
         assertEquals(14, created, "mapId=1001 应创建 14 个静态 NPC");
-        verify(mockSession, times(14)).registerUnit(any(NPC.class));
+        verify(mockSession.getCapabilityBundle(), times(14)).registerUnit(any(NPC.class));
     }
 
     @Test
@@ -452,20 +464,21 @@ class BattleMapNpcManagerTest {
     void loadMapConfigNpc_realXml_verifiesNpcAttributes() {
         manager.ensureNavMapLoaded(1000, new GridNavMapFactory().createDefaultBattleMap());
 
-        when(mockSession.nextSummonObjGuid())
+        when(mockSession.getCapabilityBundle().nextSummonObjGuid())
             .thenReturn(9001L).thenReturn(9002L).thenReturn(9003L)
             .thenReturn(9004L).thenReturn(9005L).thenReturn(9006L)
             .thenReturn(9007L).thenReturn(9008L).thenReturn(9009L)
             .thenReturn(9010L).thenReturn(9011L).thenReturn(9012L);
 
-        when(mockSession.resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(), anyInt()))
+        when(mockSession.getCapabilityBundle().resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(),
+            anyInt()))
             .thenAnswer(inv -> inv.getArgument(0));
 
         manager.loadMapConfigNpc();
 
         // 捕获所有创建的 NPC
         ArgumentCaptor<NPC> npcCaptor = ArgumentCaptor.forClass(NPC.class);
-        verify(mockSession, times(12)).registerUnit(npcCaptor.capture());
+        verify(mockSession.getCapabilityBundle(), times(12)).registerUnit(npcCaptor.capture());
         java.util.List<NPC> npcs = npcCaptor.getAllValues();
 
         // 验证存在祭坛 (typeId=21006)、基地 (typeId=21002)、炮塔 (typeId=21008)、箭塔 (typeId=21004)
@@ -494,10 +507,13 @@ class BattleMapNpcManagerTest {
     void broadcastGameTips_superNpcBorn_sendsCorrectProto() {
         // 直接测试 BattleNotifyService.broadcastGameTips()
         // 需要创建真实的 BattleNotifyService（或 mock session.sendMsgToAllWatcher）
-        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(mockSession), null,
-                mockSession.getUnitRegistry(), mockSession.getUnitConfig(), mockSession.getPlayerRegistry());
+        BattleNotifyService notifyService = new BattleNotifyService(TestBundles
+            .from(new TestCapabilitySource(mockSession)), null,
+                mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
+                    mockSession.getPlayerRegistry());
 
         // mock sendMsgToAllWatcher 以捕获发送的消息
+        BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
         doAnswer(inv -> {
             com.google.protobuf.Message msg = inv.getArgument(0);
             int msgId = inv.getArgument(1);
@@ -511,19 +527,22 @@ class BattleMapNpcManagerTest {
             assertEquals(
                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyGuideTips_VALUE, msgId);
             return null;
-        }).when(mockSession).sendMsgToAllWatcher(any(com.google.protobuf.Message.class), anyInt());
+        }).when(bundle).sendMsgToAllWatcher(any(com.google.protobuf.Message.class), anyInt());
 
         notifyService.broadcastGameTips(BattleSystemConsts.TIPS_SUPER_NPC_BORN);
-        verify(mockSession)
+        verify(bundle)
             .sendMsgToAllWatcher(any(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GameTips.class), anyInt());
     }
 
     @Test
     @DisplayName("broadcastGameTips: 发送 TIPS_NPC_BORN 应构造正确 proto 消息")
     void broadcastGameTips_npcBorn_sendsCorrectProto() {
-        BattleNotifyService notifyService = new BattleNotifyService(new BattleUnitCapabilitySource(mockSession), null,
-                mockSession.getUnitRegistry(), mockSession.getUnitConfig(), mockSession.getPlayerRegistry());
+        BattleNotifyService notifyService = new BattleNotifyService(TestBundles
+            .from(new TestCapabilitySource(mockSession)), null,
+                mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
+                    mockSession.getPlayerRegistry());
 
+        BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
         doAnswer(inv -> {
             com.google.protobuf.Message msg = inv.getArgument(0);
             int msgId = inv.getArgument(1);
@@ -532,17 +551,17 @@ class BattleMapNpcManagerTest {
                 (com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GameTips) msg;
             assertEquals(2, tips.getErrocode());  // TIPS_NPC_BORN = 2
             return null;
-        }).when(mockSession).sendMsgToAllWatcher(any(com.google.protobuf.Message.class), anyInt());
+        }).when(bundle).sendMsgToAllWatcher(any(com.google.protobuf.Message.class), anyInt());
 
         notifyService.broadcastGameTips(BattleSystemConsts.TIPS_NPC_BORN);
-        verify(mockSession)
+        verify(bundle)
             .sendMsgToAllWatcher(any(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GameTips.class), anyInt());
     }
 
     @Test
     @DisplayName("注册被拒（撞号）时：不计入创建数，也不登记静态配置与基地集合")
     void loadMapConfigNpc_registerRejected_shouldSkipRegistration() {
-        MapObjConfigManager mgr = mockSession.getMapObjConfig();
+        MapObjConfigManager mgr = mockSession.getCapabilityBundle().getMapObjConfig();
         mgr.register(9998, new MapStaticNpcCfg(
             9998,      // mapId
             21006,     // objTypeId（基地）
@@ -554,10 +573,11 @@ class BattleMapNpcManagerTest {
             0          // attackMode
         ));
         manager.ensureNavMapLoaded(9998, new GridNavMapFactory().createDefaultBattleMap());
-        when(mockSession.resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(), anyInt()))
+        when(mockSession.getCapabilityBundle().resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(),
+            anyInt()))
             .thenReturn(new Position(5000, 6000, 8000));
         // 模拟撞号：注册被拒绝（对齐 C++ AddNPC 返回 NULL）
-        when(mockSession.registerUnit(any(GameUnit.class))).thenReturn(false);
+        when(mockSession.getCapabilityBundle().registerUnit(any(GameUnit.class))).thenReturn(false);
 
         int created = manager.loadMapConfigNpc();
 
@@ -574,15 +594,18 @@ class BattleMapNpcManagerTest {
         GridNavMap expected = new GridNavMapFactory().createDefaultBattleMap();
         NavMapManager navMapManager = mock(NavMapManager.class);
         when(navMapManager.getNavMap(1001)).thenReturn(expected);
-        BattleMapNpcManager injected = new BattleMapNpcManager(new BattleUnitCapabilitySource(mockSession),
-            new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
-            new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
-                new BattleUnitCapabilitySource(mockSession), mockWorldLifecycleService, mockSpawnSystem, navMapManager);
+        BattleMapNpcManager injected = new BattleMapNpcManager(TestBundles.from(new TestCapabilitySource(mockSession)),
+            TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+            TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)), mockWorldLifecycleService, mockSpawnSystem,
+                    navMapManager);
 
         assertTrue(injected.loadMapData(1001));
 
         verify(navMapManager).getNavMap(1001);
-        verify(mockSession).setNavMap(expected);
+        verify(mockSession.getCapabilityBundle()).setNavMap(expected);
     }
 
     @Test

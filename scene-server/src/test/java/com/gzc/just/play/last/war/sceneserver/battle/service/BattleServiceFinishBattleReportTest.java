@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -62,7 +63,7 @@ class BattleServiceFinishBattleReportTest {
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
         GateServerManager gateServerManager = mock(GateServerManager.class);
         ServerConnectionManager serverConnectionManager = mock(ServerConnectionManager.class);
-        BattleSession session = mock(BattleSession.class);
+        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", gateServerManager);
@@ -101,8 +102,8 @@ class BattleServiceFinishBattleReportTest {
 
         when(mgr.getUserNetInfo(userId)).thenReturn(null);
         when(mgr.getBattleSession(battleId)).thenReturn(session);
-        when(session.getPlayerHeroObjGuid(userId)).thenReturn(heroObjGuid);
-        when(session.getUnit(heroObjGuid)).thenReturn(hero);
+        when(session.getCapabilityBundle().getPlayerHeroObjGuid(userId)).thenReturn(heroObjGuid);
+        when(session.getCapabilityBundle().getUnit(heroObjGuid)).thenReturn(hero);
 
         ArgumentCaptor<Object> payloadCaptor = ArgumentCaptor.forClass(Object.class);
         when(serverConnectionManager.trySendMsg(

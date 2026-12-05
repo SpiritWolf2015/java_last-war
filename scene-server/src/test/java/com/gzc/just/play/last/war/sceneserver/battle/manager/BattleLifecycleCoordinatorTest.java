@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -21,11 +22,11 @@ class BattleLifecycleCoordinatorTest {
     @Test
     @DisplayName("startBattle 应校验玩家数后进入 IN_PROGRESS")
     void startBattleShouldRequireTwoPlayers() {
-        BattleSession session = mock(BattleSession.class);
+        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         BattleActorRuntime actorRuntime = mock(BattleActorRuntime.class);
         BattlePlayerMembershipService membershipService = mock(BattlePlayerMembershipService.class);
         UnitRegistry unitRegistry = mock(UnitRegistry.class);
-        when(session.getBattleId()).thenReturn(9201L);
+        when(session.getCapabilityBundle().getBattleId()).thenReturn(9201L);
         when(session.getBattleName()).thenReturn("lifecycle-start");
 
         BattleLifecycleCoordinator coordinator =
@@ -79,7 +80,7 @@ class BattleLifecycleCoordinatorTest {
     @Test
     @DisplayName("stopInBattleThread 应收口 stop 标记与 unit 绑定清理")
     void stopInBattleThreadShouldMarkStoppedAndCleanupBindings() {
-        BattleSession session = mock(BattleSession.class);
+        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         BattleActorRuntime actorRuntime = mock(BattleActorRuntime.class);
         BattlePlayerMembershipService membershipService = mock(BattlePlayerMembershipService.class);
         UnitRegistry unitRegistry = mock(UnitRegistry.class);

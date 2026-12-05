@@ -113,8 +113,8 @@ class BattleDiSmokeTest {
         BattleSession second = factory.create(newSeed(1002L, SceneBattleType.MATCH)).battleSession();
 
         assertNotSame(first, second, "跨战斗 SHALL NOT 共享战斗根对象");
-        assertEquals(1001L, first.getBattleId());
-        assertEquals(1002L, second.getBattleId());
+        assertEquals(1001L, first.getCapabilityBundle().getBattleId());
+        assertEquals(1002L, second.getCapabilityBundle().getBattleId());
     }
 
     @Test

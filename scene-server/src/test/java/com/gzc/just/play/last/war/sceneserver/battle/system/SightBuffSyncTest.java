@@ -16,7 +16,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -40,7 +41,7 @@ class SightBuffSyncTest {
             int maxHealth, int maxMana, double attack, double defense, double speed,
             BattleSession session) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed,
-                new BattleUnitCapabilitySource(session));
+                TestBundles.from(new TestCapabilitySource(session)));
         }
 
     }
@@ -80,8 +81,10 @@ class SightBuffSyncTest {
         assertTrue(owner.getBuffManager().addBuff(buffCfg, owner, nowMillis));
 
         BuffInstance buff = owner.getBuffManager().getAllBuffs().iterator().next();
-        boolean registered = session.getSightSystem().getSightObjectRegistry().snapshotObjectGuids().stream()
-            .map(guid -> session.getSightSystem().getSightObjectRegistry().getObject(guid != null ? guid : 0L))
+        boolean registered = session.getCapabilityBundle().getSightSystem().getSightObjectRegistry()
+            .snapshotObjectGuids().stream()
+            .map(guid -> session.getCapabilityBundle().getSightSystem().getSightObjectRegistry()
+                .getObject(guid != null ? guid : 0L))
             .filter(BuffSightObject.class::isInstance)
             .map(BuffSightObject.class::cast)
             .anyMatch(obj -> obj.getBuffId() == buff.getBuffId() && obj.getEffectId() == 7011
@@ -91,8 +94,10 @@ class SightBuffSyncTest {
 
         assertTrue(owner.getBuffManager().removeBuff(buff.getBuffId(), nowMillis + 500));
 
-        boolean stillRegistered = session.getSightSystem().getSightObjectRegistry().snapshotObjectGuids().stream()
-            .map(guid -> session.getSightSystem().getSightObjectRegistry().getObject(guid != null ? guid : 0L))
+        boolean stillRegistered = session.getCapabilityBundle().getSightSystem().getSightObjectRegistry()
+            .snapshotObjectGuids().stream()
+            .map(guid -> session.getCapabilityBundle().getSightSystem().getSightObjectRegistry()
+                .getObject(guid != null ? guid : 0L))
             .filter(BuffSightObject.class::isInstance)
             .map(BuffSightObject.class::cast)
             .anyMatch(obj -> obj.getBuffId() == buff.getBuffId());
@@ -153,7 +158,7 @@ class SightBuffSyncTest {
         assertTrue(target.getBuffManager().addBuff(buffCfg, hero, t0));
 
         // 跑一次视野 tick：触发 target Appear，并补发 buff 快照
-        session.getSightSystem().tick(t0,
+        session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
@@ -176,7 +181,7 @@ class SightBuffSyncTest {
 
         long t1 = 1600;
 
-        session.getSightSystem().tick(t1,
+        session.getCapabilityBundle().getSightSystem().tick(t1,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 

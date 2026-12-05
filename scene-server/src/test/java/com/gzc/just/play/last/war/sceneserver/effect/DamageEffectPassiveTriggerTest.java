@@ -16,7 +16,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -86,7 +87,7 @@ class DamageEffectPassiveTriggerTest {
     void shieldAbsorbShouldNotTriggerHurtedButOtherTriggersShouldWork() {
         // attacker：普攻计算 before/after（计算前后各一次）
         RecordingSession session = new RecordingSession(21L, "damage-passive-test");
-        PassiveSkillConfigManager cfgMgr = session.getPassiveSkillConfig();
+        PassiveSkillConfigManager cfgMgr = session.getCapabilityBundle().getPassiveSkillConfig();
         cfgMgr.register(passive(3001, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_BEFORE, 91001));
         cfgMgr.register(passive(3002, PassiveSkillTriggerType.NORMAL_ATTACK_CALCULATE_AFTER, 91002));
 
@@ -95,9 +96,9 @@ class DamageEffectPassiveTriggerTest {
         cfgMgr.register(passive(3004, PassiveSkillTriggerType.HURTED, 91004));
 
         Hero attacker = new Hero(210001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         Hero defender = new Hero(210002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         session.registerUnit(attacker);
         session.registerUnit(defender);
 
@@ -144,12 +145,13 @@ class DamageEffectPassiveTriggerTest {
     @DisplayName("普通伤害链路：ATTACKED 仅触发一次（去重）")
     void normalAttackDamagedShouldTriggerAttackedOnlyOnce() {
         RecordingSession session = new RecordingSession(22L, "normal-attacked-once");
-        session.getPassiveSkillConfig().register(passive(3101, PassiveSkillTriggerType.ATTACKED, 91101));
+        session.getCapabilityBundle().getPassiveSkillConfig().register(passive(3101, PassiveSkillTriggerType.ATTACKED,
+            91101));
 
         Hero attacker = new Hero(220001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         Hero defender = new Hero(220002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         session.registerUnit(attacker);
         session.registerUnit(defender);
         session.getPassiveSkillManager().addPassiveSkill(defender, 3101, 1000);
@@ -175,12 +177,13 @@ class DamageEffectPassiveTriggerTest {
     @DisplayName("技能伤害链路：SKILL_ATTACK 仅触发一次（去重）")
     void skillDamageShouldTriggerSkillAttackOnlyOnce() {
         RecordingSession session = new RecordingSession(23L, "skill-attack-once");
-        session.getPassiveSkillConfig().register(passive(3201, PassiveSkillTriggerType.SKILL_ATTACK, 91201));
+        session.getCapabilityBundle().getPassiveSkillConfig().register(passive(3201,
+            PassiveSkillTriggerType.SKILL_ATTACK, 91201));
 
         Hero attacker = new Hero(230001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         Hero defender = new Hero(230002L, 2L, 1, "B", "B", GameObjectCamp.CAMP_2, 1000, 100,
-            new BattleUnitCapabilitySource(session));
+            TestBundles.from(new TestCapabilitySource(session)));
         session.registerUnit(attacker);
         session.registerUnit(defender);
         session.getPassiveSkillManager().addPassiveSkill(attacker, 3201, 1000);

@@ -71,12 +71,12 @@ public class BattleRecoveryAppUtils implements InBattleService {
         int posX = (int) Math.round(hero.getPosX());
         int posZ = (int) Math.round(hero.getPosZ());
         session.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
-        session.notifyHeroInfoChanged(heroObjGuid);
+        session.getCapabilityBundle().notifyHeroInfoChanged(heroObjGuid);
         return true;
     }
 
     void runBuyRebornHero(BattleSession session, long userId, FreeStateSyncBridge freeStateSyncBridge) {
-        Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+        Long heroObjGuid = session.getCapabilityBundle().getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return;
         }
@@ -91,7 +91,7 @@ public class BattleRecoveryAppUtils implements InBattleService {
             return;
         }
 
-        HeroRuntime heroRuntime = session.getHeroRuntime(heroObjGuid);
+        HeroRuntime heroRuntime = session.getCapabilityBundle().getHeroRuntime(heroObjGuid);
         int targetAngle = normalizeAngleDeg(
             (int) Math.round(Math.toDegrees(GameUnitUtils.getDirectionAngle(hero))));
         if (heroRuntime != null) {
@@ -110,7 +110,7 @@ public class BattleRecoveryAppUtils implements InBattleService {
         int posX = (int) Math.round(hero.getPosX());
         int posZ = (int) Math.round(hero.getPosZ());
         session.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
-        session.notifyHeroInfoChanged(heroObjGuid);
+        session.getCapabilityBundle().notifyHeroInfoChanged(heroObjGuid);
         session.notifyService().notifyHeroRebornTimes(userId, hero, 0, true);
         if (freeStateSyncBridge != null) {
             freeStateSyncBridge.syncFreeState(session, heroObjGuid, hero);
@@ -124,7 +124,7 @@ public class BattleRecoveryAppUtils implements InBattleService {
             return null;
         }
 
-        GameUnit unit = session.getUnit(heroObjGuid);
+        GameUnit unit = session.getCapabilityBundle().getUnit(heroObjGuid);
         return unit instanceof Hero hero ? hero : null;
     }
 

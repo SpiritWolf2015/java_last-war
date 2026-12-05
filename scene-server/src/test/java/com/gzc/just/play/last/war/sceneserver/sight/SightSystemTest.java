@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.anyLong;
@@ -28,8 +29,9 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
@@ -43,10 +45,14 @@ public class SightSystemTest {
 
     @BeforeEach
     void setUp() {
-        BattleSession mockSession = mock(BattleSession.class);
-        sightSystem = new SightSystem(new BattleUnitCapabilitySource(mockSession),
-            new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
-                new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
+        BattleSession mockSession = mock(BattleSession.class, RETURNS_DEEP_STUBS);
+        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
+            .HashMap<>());
+        sightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
+            TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                    TestBundles.from(new TestCapabilitySource(mockSession)),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
     }
 
@@ -250,7 +256,7 @@ public class SightSystemTest {
     @DisplayName("4.4: getObWatchers 只返回 OB 观众")
     void getObWatchersShouldReturnOnlyObWatchers() {
         // 创建 mock PlayerRegistry
-        BattleSession mockSession = mock(BattleSession.class);
+        BattleSession mockSession = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         PlayerRegistry mockRegistry = mock(PlayerRegistry.class);
 
         // 设置 PlayerRegistry 返回混合的玩家列表（OB 和非 OB）
@@ -262,15 +268,19 @@ public class SightSystemTest {
         when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(playerToHeroMap);
 
         // 设置 session.isPlayerObserver() 返回结果
-        when(mockSession.isPlayerObserver(100L)).thenReturn(false);
-        when(mockSession.isPlayerObserver(200L)).thenReturn(true);
-        when(mockSession.isPlayerObserver(300L)).thenReturn(true);
+        when(mockSession.getCapabilityBundle().isPlayerObserver(100L)).thenReturn(false);
+        when(mockSession.getCapabilityBundle().isPlayerObserver(200L)).thenReturn(true);
+        when(mockSession.getCapabilityBundle().isPlayerObserver(300L)).thenReturn(true);
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
 
         // 创建 SightSystem  with mock session
-        SightSystem testSightSystem = new SightSystem(new BattleUnitCapabilitySource(mockSession),
-            new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
-                new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
+        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
+            .HashMap<>());
+        SightSystem testSightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
+            TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                    TestBundles.from(new TestCapabilitySource(mockSession)),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
 
         // 调用 getObWatchers()
@@ -286,7 +296,7 @@ public class SightSystemTest {
     @Test
     @DisplayName("4.4: getObWatchers 当没有 OB 观众时返回空集合")
     void getObWatchersShouldReturnEmptyWhenNoObWatchers() {
-        BattleSession mockSession = mock(BattleSession.class);
+        BattleSession mockSession = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         PlayerRegistry mockRegistry = mock(PlayerRegistry.class);
 
         // 设置 PlayerRegistry 返回只有非 OB 观众的列表
@@ -295,12 +305,16 @@ public class SightSystemTest {
         playerToHeroMap.put(100L, 1000L);  // 非 OB 观众
         when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(playerToHeroMap);
 
-        when(mockSession.isPlayerObserver(100L)).thenReturn(false);
+        when(mockSession.getCapabilityBundle().isPlayerObserver(100L)).thenReturn(false);
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
 
-        SightSystem testSightSystem = new SightSystem(new BattleUnitCapabilitySource(mockSession),
-            new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
-                new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
+        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
+            .HashMap<>());
+        SightSystem testSightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
+            TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                    TestBundles.from(new TestCapabilitySource(mockSession)),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
 
         Set<Long> obWatchers = testSightSystem.getObWatchers();
@@ -313,7 +327,7 @@ public class SightSystemTest {
     @Test
     @DisplayName("4.1: sendMsgToOB 只发送给 OB 观众")
     void sendMsgToOBShouldSendToObWatchersOnly() {
-        BattleSession mockSession = mock(BattleSession.class);
+        BattleSession mockSession = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         PlayerRegistry mockRegistry = mock(PlayerRegistry.class);
         BattleUnicastOutbound mockOutbound = mock(BattleUnicastOutbound.class);
 
@@ -325,15 +339,19 @@ public class SightSystemTest {
         playerToHeroMap.put(300L, 3000L);  // OB 观众
         when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(playerToHeroMap);
 
-        when(mockSession.isPlayerObserver(100L)).thenReturn(false);
-        when(mockSession.isPlayerObserver(200L)).thenReturn(true);
-        when(mockSession.isPlayerObserver(300L)).thenReturn(true);
+        when(mockSession.getCapabilityBundle().isPlayerObserver(100L)).thenReturn(false);
+        when(mockSession.getCapabilityBundle().isPlayerObserver(200L)).thenReturn(true);
+        when(mockSession.getCapabilityBundle().isPlayerObserver(300L)).thenReturn(true);
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
         when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
 
-        SightSystem testSightSystem = new SightSystem(new BattleUnitCapabilitySource(mockSession),
-            new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
-                new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
+        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
+            .HashMap<>());
+        SightSystem testSightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
+            TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                    TestBundles.from(new TestCapabilitySource(mockSession)),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
 
         // 创建测试消息
@@ -356,7 +374,7 @@ public class SightSystemTest {
     @Test
     @DisplayName("4.2: sendMsgToOB 不发送给非 OB 观众")
     void sendMsgToOBShouldNotSendToNonObWatchers() {
-        BattleSession mockSession = mock(BattleSession.class);
+        BattleSession mockSession = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         PlayerRegistry mockRegistry = mock(PlayerRegistry.class);
         BattleUnicastOutbound mockOutbound = mock(BattleUnicastOutbound.class);
 
@@ -366,13 +384,17 @@ public class SightSystemTest {
         playerToHeroMap.put(100L, 1000L);  // 非 OB 观众
         when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(playerToHeroMap);
 
-        when(mockSession.isPlayerObserver(100L)).thenReturn(false);
+        when(mockSession.getCapabilityBundle().isPlayerObserver(100L)).thenReturn(false);
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
         when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
 
-        SightSystem testSightSystem = new SightSystem(new BattleUnitCapabilitySource(mockSession),
-            new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
-                new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
+        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
+            .HashMap<>());
+        SightSystem testSightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
+            TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                    TestBundles.from(new TestCapabilitySource(mockSession)),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
 
         com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
@@ -389,7 +411,7 @@ public class SightSystemTest {
     @Test
     @DisplayName("4.3: sendMsgToOB 当没有 OB 观众时不发送消息")
     void sendMsgToOBShouldNotSendWhenNoObWatchers() {
-        BattleSession mockSession = mock(BattleSession.class);
+        BattleSession mockSession = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         PlayerRegistry mockRegistry = mock(PlayerRegistry.class);
         BattleUnicastOutbound mockOutbound = mock(BattleUnicastOutbound.class);
 
@@ -398,9 +420,13 @@ public class SightSystemTest {
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
         when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
 
-        SightSystem testSightSystem = new SightSystem(new BattleUnitCapabilitySource(mockSession),
-            new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
-                new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
+        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
+            .HashMap<>());
+        SightSystem testSightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
+            TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                    TestBundles.from(new TestCapabilitySource(mockSession)),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
 
         com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()

@@ -107,8 +107,8 @@ class BattleMessageGatewayParityTest {
     @DisplayName("源码锁：根对象只剩单行委托，路由实现体已迁出")
     void sourceLockFacadeOnlyDelegates() throws IOException {
         String source = Files.readString(repoRoot().resolve(SESSION_REL), StandardCharsets.UTF_8);
-        assertTrue(source.contains("return submitMessage(playerId, messageId, messageBytes, null);"),
-            "3 参入口 SHALL 保持自调用，保留子类覆写的动态分派");
+        assertTrue(source.contains("getCapabilityBundle().submitMessage(playerId, messageId, messageBytes, null);"),
+            "B3：3 参入口 SHALL 经能力域集合转发");
         assertTrue(source.contains("return messageGateway.submitMessage(playerId, messageId, messageBytes, ctx);"),
             "4 参入口 SHALL 单行委托到承载者");
         assertTrue(source.contains("messageGateway.processBattleMessage(message);"),

@@ -31,18 +31,18 @@ class GuideBornSoldierSpawnTest {
 
         long t0 = System.currentTimeMillis();
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0);
-        assertEquals(1, session.getAllUnits().size());
+        assertEquals(1, session.getCapabilityBundle().getAllUnits().size());
 
-        GameUnit first = session.getAllUnits().iterator().next();
+        GameUnit first = session.getCapabilityBundle().getAllUnits().iterator().next();
         NPC npc = assertInstanceOf(NPC.class, first);
         assertFalse(NpcUtils.getOccupyPath(npc).isEmpty());
         assertTrue(GameUnitUtils.isMoving(npc));
 
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 1000);
-        assertEquals(1, session.getAllUnits().size());
+        assertEquals(1, session.getCapabilityBundle().getAllUnits().size());
 
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 2001);
-        assertEquals(2, session.getAllUnits().size());
+        assertEquals(2, session.getCapabilityBundle().getAllUnits().size());
     }
 
     @Test
@@ -54,9 +54,9 @@ class GuideBornSoldierSpawnTest {
 
         long t0 = System.currentTimeMillis();
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0);
-        assertEquals(1, session.getAllUnits().size());
+        assertEquals(1, session.getCapabilityBundle().getAllUnits().size());
 
-        GameUnit first = session.getAllUnits().iterator().next();
+        GameUnit first = session.getCapabilityBundle().getAllUnits().iterator().next();
         NPC npc = assertInstanceOf(NPC.class, first);
         assertEquals(GameObjectType.MONSTER, npc.getObjectType());
         assertEquals(21027, npc.getBelongPoint());
@@ -65,7 +65,7 @@ class GuideBornSoldierSpawnTest {
         assertEquals(1, session.getGuideWildMonsterAliveCount(21027));
 
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 5000);
-        assertEquals(1, session.getAllUnits().size());
+        assertEquals(1, session.getCapabilityBundle().getAllUnits().size());
 
         GameUnitUtils.getCombatAccess(npc).die(npc);
         assertEquals(0, session.getGuideWildMonsterAliveCount(21027));
@@ -73,7 +73,7 @@ class GuideBornSoldierSpawnTest {
         assertTrue(nextBornTime > 0);
 
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", nextBornTime - 1);
-        assertEquals(1, session.getAllUnits().size());
+        assertEquals(1, session.getCapabilityBundle().getAllUnits().size());
 
         long forceDueTime = Math.max(nextBornTime + 1, System.currentTimeMillis() + 3_600_000L);
         for (int i = 0; i < 4 && session.getGuideWildMonsterAliveCount(21027) == 0; i++) {
@@ -101,13 +101,13 @@ class GuideBornSoldierSpawnTest {
 
         long t0 = System.currentTimeMillis();
         ReflectionTestUtils.invokeMethod(session, "processCommonWildMonsterBorn", t0);
-        assertEquals(1, session.getAllUnits().size());
+        assertEquals(1, session.getCapabilityBundle().getAllUnits().size());
         assertEquals(1, session.getGuideWildMonsterAliveCount(31001));
 
         ReflectionTestUtils.invokeMethod(session, "processCommonWildMonsterBorn", t0 + 5000);
-        assertEquals(1, session.getAllUnits().size());
+        assertEquals(1, session.getCapabilityBundle().getAllUnits().size());
 
-        NPC npc = assertInstanceOf(NPC.class, session.getAllUnits().iterator().next());
+        NPC npc = assertInstanceOf(NPC.class, session.getCapabilityBundle().getAllUnits().iterator().next());
         GameUnitUtils.getCombatAccess(npc).die(npc);
         assertEquals(0, session.getGuideWildMonsterAliveCount(31001));
 
@@ -133,10 +133,10 @@ class GuideBornSoldierSpawnTest {
 
         long t0 = System.currentTimeMillis();
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0);
-        assertEquals(1, session.getAllUnits().size());
+        assertEquals(1, session.getCapabilityBundle().getAllUnits().size());
 
         session.disableGuideBornSoldierByCloseStep(90013);
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 1001);
-        assertEquals(1, session.getAllUnits().size());
+        assertEquals(1, session.getCapabilityBundle().getAllUnits().size());
     }
 }

@@ -80,7 +80,7 @@ class SightSpecialRangeRoutingTest {
         session.registerUnit(hero1);
         session.registerUnit(hero2);
 
-        session.getSightSystem().bindWatcherToSpecialSight(p1, specialGroup);
+        session.getCapabilityBundle().getSightSystem().bindWatcherToSpecialSight(p1, specialGroup);
 
         long rangeObjGuid = session.notifySkillModelRangeInSpecialSight(
             specialGroup,
@@ -108,7 +108,7 @@ class SightSpecialRangeRoutingTest {
         rangeReceivers.clear();
         leadingReceivers.clear();
 
-        session.getSightSystem().bindWatcherToSpecialSight(p2, specialGroup);
+        session.getCapabilityBundle().getSightSystem().bindWatcherToSpecialSight(p2, specialGroup);
 
         int uniqueId2 = uniqueId + 1;
         long rangeObjGuid2 = session.notifySkillModelRangeInSpecialSight(

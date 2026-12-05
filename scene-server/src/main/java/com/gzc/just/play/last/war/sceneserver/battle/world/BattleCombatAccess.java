@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * BattleUnitCombatService；3b 的 5.2d 已闭合渐进委托缝，调用点统一经 unit.getCombatAccess() 取得
  * 本场实例（standalone 单位回退到无状态 service）。7b-1 再把 GameObject 继承体系的
  * initialize / destroy / onHeartBeat 生命周期链按类型分发迁入同一 service。
- * 本接口由 BattleUnitContext 继承，不提供跨战斗的全局反查入口。
+ * 本接口由 BattleCapabilityBundle 继承，不提供跨战斗的全局反查入口。
  */
 public interface BattleCombatAccess {
 

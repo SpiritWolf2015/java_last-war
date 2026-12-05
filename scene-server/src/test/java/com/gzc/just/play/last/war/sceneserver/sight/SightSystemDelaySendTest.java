@@ -23,7 +23,8 @@ import org.mockito.MockitoAnnotations;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
 
@@ -40,7 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
  */
 class SightSystemDelaySendTest {
 
-    @Mock
+    @Mock(answer = org.mockito.Answers.RETURNS_DEEP_STUBS)
     private BattleSession mockSession;
 
     @Mock
@@ -57,13 +58,15 @@ class SightSystemDelaySendTest {
     void setUp() throws Exception {
         MockitoAnnotations.openMocks(this);
 
-        when(mockSession.getBattleId()).thenReturn(TEST_BATTLE_ID);
+        when(mockSession.getCapabilityBundle().getBattleId()).thenReturn(TEST_BATTLE_ID);
         when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockUnicastOutbound);
 
         // 使用 spy 允许部分真实行为，同时 mock 内部依赖
-        sightSystem = spy(new SightSystem(new BattleUnitCapabilitySource(mockSession),
-            new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
-                new BattleUnitCapabilitySource(mockSession), new BattleUnitCapabilitySource(mockSession),
+        sightSystem = spy(new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
+            TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                TestBundles.from(new TestCapabilitySource(mockSession)),
+                    TestBundles.from(new TestCapabilitySource(mockSession)),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry()));
         setField(sightSystem, "cssSightMgr", mockCssSightMgr);
     }

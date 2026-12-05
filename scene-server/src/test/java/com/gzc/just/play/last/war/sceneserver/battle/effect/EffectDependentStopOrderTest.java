@@ -34,7 +34,7 @@ class EffectDependentStopOrderTest {
 
         session.registerUnit(caster);
 
-        SkillConfigManager mgr = session.getSkillConfig();
+        SkillConfigManager mgr = session.getCapabilityBundle().getSkillConfig();
 
         // 91001(SWITCH) 结束时强停 91002(LEADING)
         EffectConfig owner = new EffectConfig();
@@ -81,7 +81,7 @@ class EffectDependentStopOrderTest {
 
         session.registerUnit(caster);
 
-        SkillConfigManager mgr = session.getSkillConfig();
+        SkillConfigManager mgr = session.getCapabilityBundle().getSkillConfig();
 
         EffectConfig owner = new EffectConfig();
         owner.setEffectId(91011);

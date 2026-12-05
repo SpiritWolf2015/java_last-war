@@ -27,8 +27,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
+import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -41,7 +42,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcTypeConfigStub;
 @DisplayName("BattleUnitEventBridgeService 统一收口单位事件副作用")
 class BattleUnitEventBridgeServiceTest {
 
-    @Mock
+    @Mock(answer = org.mockito.Answers.RETURNS_DEEP_STUBS)
     private BattleSession session;
 
     @Mock
@@ -56,10 +57,10 @@ class BattleUnitEventBridgeServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new BattleUnitEventBridgeService(new BattleUnitCapabilitySource(session),
-            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-            new BattleUnitCapabilitySource(session), new BattleUnitCapabilitySource(session),
-                new BattleUnitCapabilitySource(session), notifyService, spawnSystem);
+        service = new BattleUnitEventBridgeService(TestBundles.from(new TestCapabilitySource(session)),
+            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
+            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
+                TestBundles.from(new TestCapabilitySource(session)), notifyService, spawnSystem);
         statsByUserId = new HashMap<>();
         service.setPlayerBattleStatsProvider(statsByUserId::get);
     }
@@ -67,13 +68,13 @@ class BattleUnitEventBridgeServiceTest {
     @Test
     @DisplayName("英雄死亡应回写引导规则、BattleUserInfo 死亡统计并广播 HP=0")
     void heroDeadShouldClearGuideRuleSyncStatsAndBroadcastZeroHp() {
-        when(session.resolvePlayerGuidByHeroObjGuid(42001L)).thenReturn(1L);
+        when(session.getCapabilityBundle().resolvePlayerGuidByHeroObjGuid(42001L)).thenReturn(1L);
 
         BattleUserInfo heroStats = createStats(1L);
         statsByUserId.put(1L, heroStats);
 
         Hero hero = mock(Hero.class);
-        lenient().when(hero.getBattleSession()).thenReturn(mock(BattleUnitContext.class));
+        lenient().when(hero.getBattleSession()).thenReturn(mock(BattleCapabilityBundle.class));
         when(hero.getObjectId()).thenReturn(42001L);
         when(hero.getUserId()).thenReturn(1L);
         when(hero.getLastHpChangeReason()).thenReturn(GSToGC.HPMPChangeReason.NormalHurt);
@@ -81,7 +82,7 @@ class BattleUnitEventBridgeServiceTest {
         GameUnitListener listener = service.createListener(42001L);
         listener.onDead(hero, null);
 
-        verify(session).onGuideHeroDead(42001L);
+        verify(session.getCapabilityBundle()).onGuideHeroDead(42001L);
         verify(notifyService).notifyHeroRebornTimes(1L, hero, 0, true);
         verify(notifyService).broadcastHpChange(42001L, 0, GSToGC.HPMPChangeReason.NormalHurt);
 
@@ -96,7 +97,7 @@ class BattleUnitEventBridgeServiceTest {
         GameUnitListener listener = service.createListener(43001L);
 
         NPC altarSoldier = mock(NPC.class);
-        lenient().when(altarSoldier.getBattleSession()).thenReturn(mock(BattleUnitContext.class));
+        lenient().when(altarSoldier.getBattleSession()).thenReturn(mock(BattleCapabilityBundle.class));
         when(altarSoldier.getBelongAltar()).thenReturn(99);
 
         when(altarSoldier.getLastHpChangeReason()).thenReturn(GSToGC.HPMPChangeReason.NormalHurt);
@@ -112,7 +113,7 @@ class BattleUnitEventBridgeServiceTest {
         verify(spawnSystem).removeAltarBornSoldierState(21019);
 
         NPC wildMonster = mock(NPC.class);
-        lenient().when(wildMonster.getBattleSession()).thenReturn(mock(BattleUnitContext.class));
+        lenient().when(wildMonster.getBattleSession()).thenReturn(mock(BattleCapabilityBundle.class));
         when(wildMonster.getBelongAltar()).thenReturn(0);
 
         when(wildMonster.getObjectType()).thenReturn(GameObjectType.MONSTER);
@@ -126,12 +127,12 @@ class BattleUnitEventBridgeServiceTest {
     @Test
     @DisplayName("伤害恢复回蓝与复活应统一同步 BattleUserInfo 并广播 HP/MP")
     void hpMpEventsShouldSyncStatsAndBroadcastCurrentState() {
-        when(session.resolvePlayerGuidByHeroObjGuid(44001L)).thenReturn(2L);
+        when(session.getCapabilityBundle().resolvePlayerGuidByHeroObjGuid(44001L)).thenReturn(2L);
         BattleUserInfo heroStats = createStats(2L);
         statsByUserId.put(2L, heroStats);
 
         GameUnit unit = mock(GameUnit.class);
-        lenient().when(unit.getBattleSession()).thenReturn(mock(BattleUnitContext.class));
+        lenient().when(unit.getBattleSession()).thenReturn(mock(BattleCapabilityBundle.class));
         when(unit.getObjectId()).thenReturn(44001L);
         when(unit.isDead()).thenReturn(false);
         when(unit.getCurrentHealth()).thenReturn(345, 420, 500);
@@ -150,19 +151,19 @@ class BattleUnitEventBridgeServiceTest {
         listener.onManaRestored(unit, 30);
         listener.onRevived(unit);
 
-        verify(session).sendMsgToAllWatcher(eq(44001L),
+        verify(session.getCapabilityBundle()).sendMsgToAllWatcher(eq(44001L),
                 argThat(msg -> msg instanceof GSToGC.HPChange hp
                         && hp.getGuid() == 44001L
                         && hp.getHp() == 345
                         && hp.getReason() == GSToGC.HPMPChangeReason.NormalHurt),
                 eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE));
-        verify(session).sendMsgToAllWatcher(eq(44001L),
+        verify(session.getCapabilityBundle()).sendMsgToAllWatcher(eq(44001L),
                 argThat(msg -> msg instanceof GSToGC.HPChange hp
                         && hp.getGuid() == 44001L
                         && hp.getHp() == 420
                         && hp.getReason() == GSToGC.HPMPChangeReason.RecoverHurt),
                 eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE));
-        verify(session).sendMsgToAllWatcher(eq(44001L),
+        verify(session.getCapabilityBundle()).sendMsgToAllWatcher(eq(44001L),
                 argThat(msg -> msg instanceof GSToGC.MpChange mp
                         && mp.getGuid() == 44001L
                         && mp.getMp() == 67
@@ -177,16 +178,16 @@ class BattleUnitEventBridgeServiceTest {
     @Test
     @DisplayName("击杀英雄事件应统一同步 BattleUserInfo 击杀统计")
     void killAchievedShouldSyncBattleUserKillStats() {
-        when(session.resolvePlayerGuidByHeroObjGuid(55001L)).thenReturn(3L);
+        when(session.getCapabilityBundle().resolvePlayerGuidByHeroObjGuid(55001L)).thenReturn(3L);
         BattleUserInfo killerStats = createStats(3L);
         statsByUserId.put(3L, killerStats);
 
         Hero attacker = mock(Hero.class);
-        lenient().when(attacker.getBattleSession()).thenReturn(mock(BattleUnitContext.class));
+        lenient().when(attacker.getBattleSession()).thenReturn(mock(BattleCapabilityBundle.class));
         when(attacker.getObjectId()).thenReturn(55001L);
 
         Hero victim = mock(Hero.class);
-        lenient().when(victim.getBattleSession()).thenReturn(mock(BattleUnitContext.class));
+        lenient().when(victim.getBattleSession()).thenReturn(mock(BattleCapabilityBundle.class));
 
         GameUnitListener listener = service.createListener(55001L);
 
@@ -199,25 +200,25 @@ class BattleUnitEventBridgeServiceTest {
     @Test
     @DisplayName("击杀 NPC 时应区分英雄击杀、拆塔和补刀统计")
     void killAchievedShouldTrackDestroyBuildingAndLastHitSeparately() {
-        when(session.resolvePlayerGuidByHeroObjGuid(55011L)).thenReturn(11L);
+        when(session.getCapabilityBundle().resolvePlayerGuidByHeroObjGuid(55011L)).thenReturn(11L);
         BattleUserInfo killerStats = createStats(11L);
         statsByUserId.put(11L, killerStats);
 
         Hero killer = mock(Hero.class);
-        lenient().when(killer.getBattleSession()).thenReturn(mock(BattleUnitContext.class));
+        lenient().when(killer.getBattleSession()).thenReturn(mock(BattleCapabilityBundle.class));
         when(killer.getObjectId()).thenReturn(55011L);
 
         NPC building = mock(NPC.class);
-        lenient().when(building.getBattleSession()).thenReturn(mock(BattleUnitContext.class));
+        lenient().when(building.getBattleSession()).thenReturn(mock(BattleCapabilityBundle.class));
         when(building.getObjectType()).thenReturn(GameObjectType.BUILDING);
 
         NPC laneSoldier = mock(NPC.class);
-        lenient().when(laneSoldier.getBattleSession()).thenReturn(mock(BattleUnitContext.class));
+        lenient().when(laneSoldier.getBattleSession()).thenReturn(mock(BattleCapabilityBundle.class));
         when(laneSoldier.getObjectType()).thenReturn(GameObjectType.SOLDIER);
         when(laneSoldier.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
 
         NPC wildMonster = mock(NPC.class);
-        lenient().when(wildMonster.getBattleSession()).thenReturn(mock(BattleUnitContext.class));
+        lenient().when(wildMonster.getBattleSession()).thenReturn(mock(BattleCapabilityBundle.class));
         when(wildMonster.getObjectType()).thenReturn(GameObjectType.MONSTER);
         when(wildMonster.getCamp()).thenReturn(GameObjectCamp.ALL_ENEMY);
 
@@ -241,45 +242,45 @@ class BattleUnitEventBridgeServiceTest {
         long summonOwnerHeroObjGuid = 55003L;
         long victimObjGuid = 77001L;
 
-        when(session.resolvePlayerGuidByHeroObjGuid(killerHeroObjGuid)).thenReturn(3L);
+        when(session.getCapabilityBundle().resolvePlayerGuidByHeroObjGuid(killerHeroObjGuid)).thenReturn(3L);
         BattleUserInfo killerStats = createStats(3L);
         statsByUserId.put(3L, killerStats);
 
         Hero killer = mock(Hero.class);
-        lenient().when(killer.getBattleSession()).thenReturn(mock(BattleUnitContext.class));
+        lenient().when(killer.getBattleSession()).thenReturn(mock(BattleCapabilityBundle.class));
         when(killer.getObjectId()).thenReturn(killerHeroObjGuid);
 
         Hero assistHero = mock(Hero.class);
-        lenient().when(assistHero.getBattleSession()).thenReturn(mock(BattleUnitContext.class));
+        lenient().when(assistHero.getBattleSession()).thenReturn(mock(BattleCapabilityBundle.class));
         when(assistHero.getObjectId()).thenReturn(assistHeroObjGuid);
 
         Hero summonOwnerHero = mock(Hero.class);
-        lenient().when(summonOwnerHero.getBattleSession()).thenReturn(mock(BattleUnitContext.class));
+        lenient().when(summonOwnerHero.getBattleSession()).thenReturn(mock(BattleCapabilityBundle.class));
         when(summonOwnerHero.getObjectId()).thenReturn(summonOwnerHeroObjGuid);
 
         NPC summon = mock(NPC.class);
-        lenient().when(summon.getBattleSession()).thenReturn(mock(BattleUnitContext.class));
+        lenient().when(summon.getBattleSession()).thenReturn(mock(BattleCapabilityBundle.class));
         when(summon.getMasterGuid()).thenReturn(summonOwnerHeroObjGuid);
 
         Hero victim = mock(Hero.class);
-        BattleUnitContext behaviorAccess = mock(BattleUnitContext.class);
+        BattleCapabilityBundle behaviorAccess = mock(BattleCapabilityBundle.class);
         when(victim.getBattleSession()).thenReturn(behaviorAccess);
         when(victim.getObjectId()).thenReturn(victimObjGuid);
         when(behaviorAccess.getRecentAttackerObjGuidsForAssist(eq(victim), eq(10_000L), anyLong()))
             .thenReturn(Set.of(killerHeroObjGuid, assistHeroObjGuid, summonObjGuid));
 
-        when(session.getUnit(killerHeroObjGuid)).thenReturn(killer);
-        when(session.getUnit(assistHeroObjGuid)).thenReturn(assistHero);
-        when(session.getUnit(summonObjGuid)).thenReturn(summon);
-        when(session.getUnit(summonOwnerHeroObjGuid)).thenReturn(summonOwnerHero);
+        when(session.getCapabilityBundle().getUnit(killerHeroObjGuid)).thenReturn(killer);
+        when(session.getCapabilityBundle().getUnit(assistHeroObjGuid)).thenReturn(assistHero);
+        when(session.getCapabilityBundle().getUnit(summonObjGuid)).thenReturn(summon);
+        when(session.getCapabilityBundle().getUnit(summonOwnerHeroObjGuid)).thenReturn(summonOwnerHero);
 
         GameUnitListener listener = service.createListener(killerHeroObjGuid);
         listener.onKillAchieved(killer, victim);
 
         assertEquals(1, killerStats.getKills());
-        verify(session).addHeroAssist(assistHeroObjGuid);
-        verify(session).addHeroAssist(summonOwnerHeroObjGuid);
-        verify(session, never()).addHeroAssist(killerHeroObjGuid);
+        verify(session.getCapabilityBundle()).addHeroAssist(assistHeroObjGuid);
+        verify(session.getCapabilityBundle()).addHeroAssist(summonOwnerHeroObjGuid);
+        verify(session.getCapabilityBundle(), never()).addHeroAssist(killerHeroObjGuid);
         verify(behaviorAccess).clearRecentDamageTakenRecords(victim);
     }
 

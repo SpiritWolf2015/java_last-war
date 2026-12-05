@@ -47,9 +47,10 @@ class ForceMoveNotifyFallbackTest {
         Position begin = new Position(10, 0, 20);
         Vector3 dir = new Vector3(1, 0, 0);
 
-        session.notifySkillModelStartForceMove(guid, effectId, begin, dir, 123);
-        session.notifySkillModelStartForceMoveStop(guid, effectId, new Position(11, 0, 21));
-        session.notifySkillModelStartForceMoveTeleport(guid, effectId, begin, dir, new Position(100, 0, 200));
+        session.getCapabilityBundle().notifySkillModelStartForceMove(guid, effectId, begin, dir, 123);
+        session.getCapabilityBundle().notifySkillModelStartForceMoveStop(guid, effectId, new Position(11, 0, 21));
+        session.getCapabilityBundle().notifySkillModelStartForceMoveTeleport(guid, effectId, begin, dir,
+            new Position(100, 0, 200));
 
         assertEquals(1, startMsgs.size());
         assertEquals(1, stopMsgs.size());

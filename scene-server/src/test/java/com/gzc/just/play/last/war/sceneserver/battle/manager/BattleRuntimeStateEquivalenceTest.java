@@ -31,16 +31,19 @@ class BattleRuntimeStateEquivalenceTest {
     private static final String SESSION_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java";
 
+    private static final String BUNDLE_REL =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCapabilityBundle.java";
+
     @Test
     @DisplayName("初始默认值与抽取前一致")
     void initialStateMatchesPreviousDefaults() {
         BattleSession session = BattleSessions.create(9301L, "Battle-9301");
-        assertNull(session.getBattleInfo(), "battleInfo 初始未注入时 SHALL 为 null");
-        assertNull(session.getMapId(), "mapId 初始未注入时 SHALL 为 null");
-        assertEquals(0L, session.getCurrentBattleTimeMillis(), "actor 时钟初始 SHALL 为 0");
-        long creation = session.getCreationTime();
+        assertNull(session.getCapabilityBundle().getBattleInfo(), "battleInfo 初始未注入时 SHALL 为 null");
+        assertNull(session.getCapabilityBundle().getMapId(), "mapId 初始未注入时 SHALL 为 null");
+        assertEquals(0L, session.getCapabilityBundle().getCurrentBattleTimeMillis(), "actor 时钟初始 SHALL 为 0");
+        long creation = session.getCapabilityBundle().getCreationTime();
         assertTrue(creation > 0L && creation <= System.currentTimeMillis(), "创建时间 SHALL 为有效时间戳");
-        assertEquals(creation, session.getCreationTime(), "创建时间 SHALL 固化不变");
+        assertEquals(creation, session.getCapabilityBundle().getCreationTime(), "创建时间 SHALL 固化不变");
         assertEquals(creation, session.runtimeState().getCreationTime(), "两个创建时间 getter SHALL 返回同一值");
     }
 
@@ -50,15 +53,15 @@ class BattleRuntimeStateEquivalenceTest {
         BattleSession session = BattleSessions.create(9302L, "Battle-9302");
         BattleInfo info = new BattleInfo();
         session.setBattleInfo(info);
-        assertSame(info, session.getBattleInfo());
+        assertSame(info, session.getCapabilityBundle().getBattleInfo());
 
         session.setMapId(7);
-        assertEquals(Integer.valueOf(7), session.getMapId());
+        assertEquals(Integer.valueOf(7), session.getCapabilityBundle().getMapId());
         session.setMapId(null);
-        assertNull(session.getMapId(), "mapId SHALL 允许回退为 null");
+        assertNull(session.getCapabilityBundle().getMapId(), "mapId SHALL 允许回退为 null");
 
         session.setCurrentBattleTimeMillis(1234L);
-        assertEquals(1234L, session.getCurrentBattleTimeMillis());
+        assertEquals(1234L, session.getCapabilityBundle().getCurrentBattleTimeMillis());
     }
 
     @Test
@@ -67,9 +70,9 @@ class BattleRuntimeStateEquivalenceTest {
         BattleSession session = BattleSessions.create(9303L, "Battle-9303");
         session.setCurrentBattleTimeMillis(500L);
         session.setCurrentBattleTimeMillis(-5L);
-        assertEquals(0L, session.getCurrentBattleTimeMillis());
+        assertEquals(0L, session.getCapabilityBundle().getCurrentBattleTimeMillis());
         session.setCurrentBattleTimeMillis(Long.MIN_VALUE);
-        assertEquals(0L, session.getCurrentBattleTimeMillis());
+        assertEquals(0L, session.getCapabilityBundle().getCurrentBattleTimeMillis());
     }
 
     @Test
@@ -87,13 +90,13 @@ class BattleRuntimeStateEquivalenceTest {
         second.setMapId(22);
         second.setCurrentBattleTimeMillis(222L);
 
-        assertSame(firstInfo, first.getBattleInfo());
-        assertSame(secondInfo, second.getBattleInfo());
-        assertEquals(Integer.valueOf(11), first.getMapId());
-        assertEquals(Integer.valueOf(22), second.getMapId());
-        assertEquals(111L, first.getCurrentBattleTimeMillis());
-        assertEquals(222L, second.getCurrentBattleTimeMillis());
-        assertNotNull(first.getCreationTime());
+        assertSame(firstInfo, first.getCapabilityBundle().getBattleInfo());
+        assertSame(secondInfo, second.getCapabilityBundle().getBattleInfo());
+        assertEquals(Integer.valueOf(11), first.getCapabilityBundle().getMapId());
+        assertEquals(Integer.valueOf(22), second.getCapabilityBundle().getMapId());
+        assertEquals(111L, first.getCapabilityBundle().getCurrentBattleTimeMillis());
+        assertEquals(222L, second.getCapabilityBundle().getCurrentBattleTimeMillis());
+        assertNotNull(first.getCapabilityBundle().getCreationTime());
     }
 
     @Test
@@ -113,11 +116,12 @@ class BattleRuntimeStateEquivalenceTest {
             "runtimeState.setCurrentBattleTimeMillis(Math.max(0L, currentBattleTimeMillis))"}) {
             assertTrue(source.contains(setter), setter + " SHALL 由根对象委托到共享容器");
         }
-        // 3.3d：4 个只读 getter 的实现体迁到 BattleLookupGatewayImpl，根对象改单行委托
+        // B3：4 个只读 getter 的实现体随能力域集合迁到身份承载者
+        String bundle = Files.readString(repoRoot().resolve(BUNDLE_REL), StandardCharsets.UTF_8);
         for (String getter : new String[] {"getBattleInfo", "getMapId", "getCreationTime",
             "getCurrentBattleTimeMillis"}) {
-            assertTrue(source.contains("return lookupGateway." + getter + "();"),
-                getter + " SHALL 委托到查询承载者");
+            assertTrue(bundle.contains("return identity." + getter + "();"),
+                getter + " SHALL 由能力域集合委托到身份承载者");
         }
     }
 

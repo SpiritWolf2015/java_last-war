@@ -53,26 +53,27 @@ public class BattleLifecycleCoordinator implements InBattleService {
     public void startBattle() {
         int playerCount = playerMembershipService.getPlayerCount();
         if (playerCount < 2) {
-            LOGGER.warn("Cannot start battle {} with less than 2 players", session.getBattleId());
+            LOGGER.warn("Cannot start battle {} with less than 2 players", session.getCapabilityBundle().getBattleId());
             return;
         }
 
         state.setBattleState(SessionLifecycleState.IN_PROGRESS);
-        LOGGER.info("Battle {} ({}) started with {} players", session.getBattleId(), session.getBattleName(),
+        LOGGER.info("Battle {} ({}) started with {} players", session.getCapabilityBundle().getBattleId(),
+            session.getBattleName(),
             playerCount);
     }
 
     public void pauseBattle() {
         if (state.isInProgress()) {
             state.setBattleState(SessionLifecycleState.PAUSED);
-            LOGGER.info("Battle {} ({}) paused", session.getBattleId(), session.getBattleName());
+            LOGGER.info("Battle {} ({}) paused", session.getCapabilityBundle().getBattleId(), session.getBattleName());
         }
     }
 
     public void resumeBattle() {
         if (state.getBattleState() == SessionLifecycleState.PAUSED) {
             state.setBattleState(SessionLifecycleState.IN_PROGRESS);
-            LOGGER.info("Battle {} ({}) resumed", session.getBattleId(), session.getBattleName());
+            LOGGER.info("Battle {} ({}) resumed", session.getCapabilityBundle().getBattleId(), session.getBattleName());
         }
     }
 
@@ -104,7 +105,7 @@ public class BattleLifecycleCoordinator implements InBattleService {
         if (LOGGER.isDebugEnabled() && (nowMillis - state.getLastDebugLogMillis()) >= 5000) {
             state.setLastDebugLogMillis(nowMillis);
             LOGGER.debug("[BATTLE_TICK] battleId={} ticks={} queueSize={} players={} units={}",
-                session.getBattleId(),
+                session.getCapabilityBundle().getBattleId(),
                 state.getTickCount(),
                 actorRuntime.getQueueSize(),
                 playerMembershipService.getPlayerCount(),

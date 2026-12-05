@@ -20,7 +20,7 @@ public class BattlePlayerIntentLookupImpl implements BattlePlayerIntentLookup, I
 
     @Override
     public HeroRuntime getHeroRuntime(long heroObjGuid) {
-        return session.getHeroRuntime(heroObjGuid);
+        return session.getPartialGateway().getHeroRuntime(heroObjGuid);
     }
 
     @Override
@@ -60,21 +60,21 @@ public class BattlePlayerIntentLookupImpl implements BattlePlayerIntentLookup, I
 
     @Override
     public Long getPlayerHeroObjGuid(long playerGuid) {
-        return session.getPlayerHeroObjGuid(playerGuid);
+        return session.getLookupGateway().getPlayerHeroObjGuid(playerGuid);
     }
 
     @Override
     public Long resolvePlayerGuidByHeroObjGuid(long heroObjGuid) {
-        return session.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
+        return session.getLookupGateway().resolvePlayerGuidByHeroObjGuid(heroObjGuid);
     }
 
     @Override
     public boolean isPlayerObserver(long playerGuid) {
-        return session.isPlayerObserver(playerGuid);
+        return session.getLookupGateway().isPlayerObserver(playerGuid);
     }
 
     @Override
     public Map<Long, Long> getPlayerToHeroObjGuidMap() {
-        return session.getPlayerToHeroObjGuidMap();
+        return session.getLookupGateway().getPlayerToHeroObjGuidMap();
     }
 }

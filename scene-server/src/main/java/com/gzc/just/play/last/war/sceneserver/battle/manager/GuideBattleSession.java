@@ -22,7 +22,7 @@ public class GuideBattleSession extends BattleSession {
 
     public GuideBattleSession(long battleId, String battleName, long miniBattleObjNum) {
         super(battleId, battleName, miniBattleObjNum);
-        enableGuideBattleEventRule();
+        getCapabilityBundle().enableGuideBattleEventRule();
     }
 
     @Override

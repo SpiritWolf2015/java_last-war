@@ -55,7 +55,7 @@ class TriBlockResetPosPrecisionTest {
             Position desired = new Position(0.2, 0.0, 0.2);
             assertTrue(session.spaceService().isStaticBlockedAt(desired.getX(), desired.getZ()));
 
-            Position fixed = session.resetPos(desired, u.getObjectId(), true, false, 2);
+            Position fixed = session.getCapabilityBundle().resetPos(desired, u.getObjectId(), true, false, 2);
             assertNotNull(fixed);
             assertFalse(session.spaceService().isStaticBlockedAt(fixed.getX(), fixed.getZ()));
 

@@ -495,7 +495,7 @@ public class EnhancedBattleSessionManager implements InBattleService {
         }
 
         // 不再在“收包点”缓存 user->channel；路由必须依赖 guid->(gsid,gcnid) 映射（对齐 C++）。
-        return session.submitMessage(userId, messageId, messageBytes, ctx);
+        return session.getCapabilityBundle().submitMessage(userId, messageId, messageBytes, ctx);
 
     }
 

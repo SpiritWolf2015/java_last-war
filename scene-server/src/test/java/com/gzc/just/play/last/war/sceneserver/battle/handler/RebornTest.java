@@ -49,7 +49,7 @@ class RebornTest {
     @Mock
     private BattleInfo battleInfo;
 
-    @Mock
+    @Mock(answer = org.mockito.Answers.RETURNS_DEEP_STUBS)
     private BattleSession battleSession;
 
     @Mock
@@ -86,7 +86,7 @@ class RebornTest {
     @DisplayName("死亡英雄钻石足够时应复活并扣减 diamondUsed/复活次数")
     void buyRebornHeroShouldConsumeDiamondAndRebornCountOnSuccess() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        when(battleSession.getBattleId()).thenReturn(101L);
+        lenient().when(battleSession.getCapabilityBundle().getBattleId()).thenReturn(101L);
 
         hero.setPosX(88.0);
 
@@ -97,9 +97,9 @@ class RebornTest {
         GameUnitUtils.getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
 
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
-        when(battleSession.getHeroRuntime(1001L))
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getHeroRuntime(1001L))
             .thenReturn(new HeroRuntime(1001L, GameObjectCamp.CAMP_1.getCode(), 13001, 10, 20, 45));
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
@@ -122,7 +122,7 @@ class RebornTest {
         assertEquals(2, hero.getBuyRebornTimes());
 
         verify(battleSession).updateHeroPos(1001L, 10, 20, 45);
-        verify(battleSession).notifyHeroInfoChanged(1001L);
+        verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
         verify(notifyService).notifyHeroReborn(1001L);
         verify(notifyService).notifyBuyRebornSuccess(1001L);
     }
@@ -135,8 +135,8 @@ class RebornTest {
         GameUnitUtils.getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
 
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(hero);
+        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -153,7 +153,7 @@ class RebornTest {
         assertEquals(1, hero.getBuyRebornTimes());
 
         verify(battleSession, never()).updateHeroPos(anyLong(), anyInt(), anyInt(), anyInt());
-        verify(battleSession, never()).notifyHeroInfoChanged(1001L);
+        verify(battleSession.getCapabilityBundle(), never()).notifyHeroInfoChanged(1001L);
         verify(notifyService, never()).notifyHeroReborn(1001L);
         verify(notifyService, never()).notifyBuyRebornSuccess(1001L);
     }

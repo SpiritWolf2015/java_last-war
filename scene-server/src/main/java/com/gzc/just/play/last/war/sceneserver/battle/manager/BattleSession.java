@@ -1,9 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Random;
-import java.util.Set;
 import java.util.function.BiPredicate;
 import java.util.function.LongConsumer;
 import java.util.function.LongFunction;
@@ -14,14 +11,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleAssembler;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
@@ -40,7 +34,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppUtils
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
-import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
@@ -58,56 +51,37 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleThreadGateHelper;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePartialCapabilityGatewayImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
-import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
-import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
-import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveHolder;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
-import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
 /**
  * 战斗会话类，封装一个战斗的游戏逻辑处理
@@ -121,7 +95,7 @@ public class BattleSession {
     private BattleConfigLookupImpl configLookup;
 
     /** 单位能力发布承载者：由装配器早构造，作为效果 bindBattleContext 的能力视图。 */
-    private BattleUnitCapabilitySource capabilitySource;
+    private BattleCapabilityBundle capabilityBundle;
     private static final GridNavMap DEFAULT_NAV_MAP = new GridNavMapFactory().createDefaultBattleMap();
 
     /** 本场战斗的机器人行为树运行时状态容器，由图提供、随战斗对象图创建与释放。 */
@@ -379,7 +353,7 @@ public class BattleSession {
         this.actorRuntime = assembler.actorRuntime;
         this.effectChainFacade = assembler.effectChainFacade;
         this.lifecycleCoordinator = assembler.lifecycleCoordinator;
-        this.capabilitySource = assembler.unitCapabilitySource;
+        this.capabilityBundle = assembler.bundle;
         threadContext.bindCommandExecutor(new DirectCommandExecutor(this));
         gateHelper = new BattleThreadGateHelper(threadContext,
             new EnqueueWritePredicate(this), new EnqueueWriteWithResultFunction(this));
@@ -390,8 +364,8 @@ public class BattleSession {
      *
      * @return 本场战斗的单位能力源句柄
      */
-    public BattleUnitCapabilitySource getCapabilitySource() {
-        return capabilitySource;
+    public BattleCapabilityBundle getCapabilityBundle() {
+        return capabilityBundle;
     }
 
     /**
@@ -473,10 +447,6 @@ public class BattleSession {
         }
     }
 
-    public RobotSkillMemory robotSkillMemoryStore() {
-        return lookupGateway.robotSkillMemoryStore();
-    }
-
     /**
      * 启动战斗会话
      */
@@ -491,16 +461,6 @@ public class BattleSession {
 
         LOGGER.info("Started battle session: {} ({}) in thread: {}",
             battleId, battleName, Thread.currentThread().getName());
-    }
-
-    /**
-     * 停止战斗会话。
-     * <p>
-     * 强 A 形态：停止请求也应通过 battle 线程收口；外部线程负责发起请求并等待线程退出。
-     */
-    public void stop() {
-        actorRuntime.stop(new StopInBattleThreadCommand(lifecycleCoordinator));
-        LOGGER.info("Stopped battle session: {} ({})", battleId, battleName);
     }
 
     /**
@@ -542,18 +502,7 @@ public class BattleSession {
      * @return 是否成功提交
      */
     public boolean submitMessage(long playerId, int messageId, byte[] messageBytes) {
-        return submitMessage(playerId, messageId, messageBytes, null);
-    }
-
-    public boolean submitMessage(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
-        return messageGateway.submitMessage(playerId, messageId, messageBytes, ctx);
-    }
-
-    /**
-     * 提交战斗内命令（用于 battle 外线程的写入操作）。
-     */
-    public boolean submitCommand(BattleCommand cmd) {
-        return threadContext.submitCommand(cmd);
+        return getCapabilityBundle().submitMessage(playerId, messageId, messageBytes, null);
     }
 
     /**
@@ -612,20 +561,6 @@ public class BattleSession {
         }
     }
 
-    /**
-     * 暂停战斗
-     */
-    public void pauseBattle() {
-        lifecycleCoordinator.pauseBattle();
-    }
-
-    /**
-     * 恢复战斗
-     */
-    public void resumeBattle() {
-        lifecycleCoordinator.resumeBattle();
-    }
-
     /** 兼容历史入口：BattleMessageConsumer 经本方法在 owner 线程内处理消息。 */
     void processBattleMessage(NetMessage message) {
         messageGateway.processBattleMessage(message);
@@ -642,17 +577,6 @@ public class BattleSession {
     }
 
     // Getter 方法
-    public long getBattleId() {
-        return lookupGateway.getBattleId();
-    }
-
-    /**
-     * 获取战斗信息（对齐 C++ CSSBattle 的战斗元数据）
-     */
-    public BattleInfo getBattleInfo() {
-        return lookupGateway.getBattleInfo();
-    }
-
     /**
      * 设置战斗信息（由 BattleSessionRuntimeFactory 在创建时调用）
      */
@@ -687,20 +611,8 @@ public class BattleSession {
         this.battleState = battleState;
     }
 
-    public Integer getMapId() {
-        return lookupGateway.getMapId();
-    }
-
     public BattleMapNpcManager getMapNpcManager() {
         return mapNpcManager;
-    }
-
-    public BattleNotifyService getNotifyService() {
-        return notifyGateway.getNotifyService();
-    }
-
-    public void setMapId(Integer mapId) {
-        runtimeState.setMapId(mapId);
     }
 
     public GridNavMap getNavMap() {
@@ -713,256 +625,14 @@ public class BattleSession {
 
     // ==================== battle 级位置/碰撞工具（对齐 C++ MoveMgr/ResetPos/GetAroundFreePos/IfPosImpact） ====================
 
-    public boolean ifPosImpact(double worldX, double worldZ, long ignoreObjGuid, boolean checkStatic,
-        boolean checkDynamic) {
-        return spaceService.ifPosImpact(worldX, worldZ, ignoreObjGuid, checkStatic, checkDynamic);
-    }
-
-    public Position resetPos(Position desired,
-        long ignoreObjGuid,
-        boolean checkStatic,
-        boolean checkDynamic,
-        int maxRadiusCells) {
-        return partialGateway.resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic, maxRadiusCells);
-    }
-
-    public Position resetPos(Position desired, long ignoreObjGuid, boolean checkStatic, boolean checkDynamic) {
-        return partialGateway.resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic);
-    }
-
-    public double[] resetPosByPath(long moverObjGuid,
-        double startX,
-        double startZ,
-        double endX,
-        double endZ,
-        boolean checkStatic,
-        boolean checkDynamic) {
-        return partialGateway.resetPosByPath(moverObjGuid, startX, startZ, endX, endZ, checkStatic, checkDynamic);
-    }
-
-    public Position getLastFreePosByPath(Position start,
-        Position end,
-        long ignoreObjGuid,
-        boolean checkStatic,
-        boolean checkDynamic) {
-        return spaceService.getLastFreePosByPath(start, end, ignoreObjGuid, checkStatic, checkDynamic);
-    }
-
-    public Position getFirstFreePosByPath(Position start,
-        Position end,
-        long ignoreObjGuid,
-        boolean checkStatic,
-        boolean checkDynamic) {
-        return partialGateway.getFirstFreePosByPath(start, end, ignoreObjGuid, checkStatic, checkDynamic);
-    }
-
     // ==================== SendMsgToAllWatcher（对齐 C++ CSSBattle::SendMsgToAllWatcher） ====================
-
-    /**
-     * 对齐 C++ {@code SendMsgToAllWatcher(sMsg, n32MsgID, pGU)}：
-     * 向能看见指定对象的 watcher 发送消息。
-     * <p>
-     * C++ 底层：{@code GetWatcher(pGU, watcherArray, length)} → 逐个 {@code PostMsgToGCLIULU}。
-     * Java 底层：委托给 {@link SightSystem#sendMsgToAllWatcher(long, Message, int)}。
-     *
-     * @param objGuid 对象的 GUID（能看见该对象的 watcher 才会收到消息）
-     * @param msg     要发送的消息
-     * @param msgId   消息 ID（protobuf MsgID 的 int 值）
-     */
-    public void sendMsgToAllWatcher(long objGuid, Message msg, int msgId) {
-        notifyGateway.sendMsgToAllWatcher(objGuid, msg, msgId);
-    }
-
-    /**
-     * 对齐 C++ {@code SendMsgToAllWatcher(sMsg, n32MsgID)}：
-     * 向战斗中所有 watcher 广播消息。
-     * <p>
-     * C++ 底层：{@code GetAllWatcher(pWatcherVec)} → {@code SendMsgToWatchers}。
-     * Java 底层：委托给 {@link SightSystem#sendMsgToAllWatcher(Message, int)}。
-     *
-     * @param msg    要广播的消息
-     * @param msgId 消息 ID（protobuf MsgID 的 int 值）
-     */
-    public void sendMsgToAllWatcher(Message msg, int msgId) {
-        notifyGateway.sendMsgToAllWatcher(msg, msgId);
-    }
-
-    /**
-     * 对齐 C++ {@code SendMsgToAllWatcher(sMsg, n32MsgID, pGU)}（带延迟）：
-     * 向能看见指定对象的 watcher 发送消息，支持延迟发送。
-     *
-     * @param objGuid     对象的 GUID（能看见该对象的 watcher 才会收到消息）
-     * @param msg         要发送的消息
-     * @param msgId      消息 ID（protobuf MsgID 的 int 值）
-     * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
-     */
-    public void sendMsgToAllWatcher(long objGuid, Message msg, int msgId, long delayTimeMs) {
-        notifyGateway.sendMsgToAllWatcher(objGuid, msg, msgId, delayTimeMs);
-    }
-
-    /**
-     * 对齐 C++ {@code SendMsgToAllWatcher(sMsg, n32MsgID)}（带延迟）：
-     * 向战斗中所有 watcher 广播消息，支持延迟发送。
-     *
-     * @param msg         要广播的消息
-     * @param msgId      消息 ID（protobuf MsgID 的 int 值）
-     * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
-     */
-    public void sendMsgToAllWatcher(Message msg, int msgId, long delayTimeMs) {
-        notifyGateway.sendMsgToAllWatcher(msg, msgId, delayTimeMs);
-    }
-
-    /**
-     * 对齐 C++ {@code SendMsgToWatchers}：向指定的 watcher 集合发送消息。
-     * <p>
-     * 可用于：向 OB 观众单独发送、向特定分组发送等场景。
-     *
-     * @param msg          要发送的消息
-     * @param msgId       消息 ID（protobuf MsgID 的 int 值）
-     * @param watcherGuids 目标 watcher 的 GUID 集合
-     */
-    public void sendMsgToWatchers(Message msg, int msgId, Set<Long> watcherGuids) {
-        notifyGateway.sendMsgToWatchers(msg, msgId, watcherGuids);
-    }
-
-    /**
-     * 对齐 C++ {@code SendMsgToWatchers}：向指定的 watcher 集合发送消息，支持延迟发送。
-     *
-     * @param msg          要发送的消息
-     * @param msgId       消息 ID（protobuf MsgID 的 int 值）
-     * @param watcherGuids 目标 watcher 的 GUID 集合
-     * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
-     */
-    public void sendMsgToWatchers(Message msg, int msgId, Set<Long> watcherGuids, long delayTimeMs) {
-        notifyGateway.sendMsgToWatchers(msg, msgId, watcherGuids, delayTimeMs);
-    }
-
-    /**
-     * 按类型发送消息（对齐 C++ {@code SendMsgToWatchersByType}）。
-     *
-     * @param sightType   消息发送类型
-     * @param msg         要发送的消息
-     * @param msgId      消息 ID（protobuf MsgID 的 int 值）
-     * @param watcherGuids 目标 watcher 的 GUID 集合
-     * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
-     */
-    public void sendMsgToWatchersByType(SightMsgType sightType, Message msg, int msgId,
-        Set<Long> watcherGuids, long delayTimeMs) {
-        notifyGateway.sendMsgToWatchersByType(sightType, msg, msgId, watcherGuids, delayTimeMs);
-    }
-
-    /**
-     * 向自身玩家和 OB 观众发送消息（对齐 C++ {@code SendMsgToSelfAndOB}）。
-     *
-     * @param msg           要发送的消息
-     * @param msgId        消息 ID（protobuf MsgID 的 int 值）
-     * @param selfUserGuid 自身玩家 GUID
-     */
-    public void sendMsgToSelfAndOB(Message msg, int msgId, long selfUserGuid) {
-        notifyGateway.sendMsgToSelfAndOB(msg, msgId, selfUserGuid);
-    }
-
-    /**
-     * 仅向 OB 观众发送消息（对齐 C++ {@code SendMsgToOB}）。
-     *
-     * @param msg   要发送的消息
-     * @param msgId 消息 ID（protobuf MsgID 的 int 值）
-     */
-    public void sendMsgToOB(Message msg, int msgId) {
-        notifyGateway.sendMsgToOB(msg, msgId);
-    }
 
     // ==== ForceMove 下行协议（对齐 C++ MoveEffect -> GSToGC NotifySkillModelStartForceMove 系列） ====
 
-    public void notifySkillModelStartForceMove(long guid, int effectId, Position beginPos, Vector3 dir, int speed) {
-        notifyGateway.notifySkillModelStartForceMove(guid, effectId, beginPos, dir, speed);
-    }
-
-    public void notifySkillModelStartForceMoveStop(long guid, int effectId, Position pos) {
-        notifyGateway.notifySkillModelStartForceMoveStop(guid, effectId, pos);
-    }
-
-    public void notifySkillModelStartForceMoveTeleport(long guid,
-        int effectId,
-        Position beginPos,
-        Vector3 beginDir,
-        Position tarPos) {
-        notifyGateway.notifySkillModelStartForceMoveTeleport(guid, effectId, beginPos, beginDir, tarPos);
-    }
-
     // ==================== 技能效果模型同步（对齐 GSToGC SkillModel* 协议） ====================
 
-    public void notifySkillModelEmit(long guid,
-        int effectId,
-        int uniqueId,
-        Vector3 dir,
-        long targetGuid,
-        Position targetPos,
-        boolean ifAbsorbSkill) {
-        notifyService.notifySkillModelEmit(guid, effectId, uniqueId, dir, targetGuid, targetPos, ifAbsorbSkill);
-    }
-
-    public void notifySkillModelHitTarget(long casterGuid, int effectId, long targetGuid) {
-        notifyGateway.notifySkillModelHitTarget(casterGuid, effectId, targetGuid);
-    }
-
-    public void notifySkillModelRange(long guid, int effectId, int uniqueId, Vector3 dir, Position pos) {
-        notifyGateway.notifySkillModelRange(guid, effectId, uniqueId, dir, pos);
-    }
-
-    /**
-     * SPECIAL sightKey 分组的 Range 路由入口（非 CAMP/OB）。
-     */
-    public long notifySkillModelRangeInSpecialSight(int specialGroup,
-        long guid,
-        int effectId,
-        int uniqueId,
-        Vector3 dir,
-        Position pos) {
-        return notifyService.notifySkillModelRangeInSpecialSight(specialGroup, guid, effectId, uniqueId, dir, pos);
-    }
-
     public void notifySkillModelRangeEnd(long guid, int uniqueId) {
-        notifySkillModelRangeEnd(guid, uniqueId, null);
-    }
-
-    public void notifySkillModelRangeEnd(long guid, int uniqueId, Position pos) {
-        notifyGateway.notifySkillModelRangeEnd(guid, uniqueId, pos);
-    }
-
-    public void notifySkillModelLeading(long guid, int effectId, int uniqueId, long targetGuid, int state) {
-        notifyGateway.notifySkillModelLeading(guid, effectId, uniqueId, targetGuid, state);
-    }
-
-    /**
-     * 按指定锚点对象路由 Leading 广播。
-     * <p>
-     * - `anchorGuid`：决定可见 watcher 的 AOI 锚点（可为 Range/SPECIAL 容器对象）
-     * - `guid`：写入协议体的 guid 字段（对齐客户端表现锚点）
-     */
-    public void notifySkillModelLeadingByAnchor(long anchorGuid,
-        long guid,
-        int effectId,
-        int uniqueId,
-        long targetGuid,
-        int state) {
-        notifyService.notifySkillModelLeadingByAnchor(anchorGuid, guid, effectId, uniqueId, targetGuid, state);
-    }
-
-    public void notifySummonLifeTime(long anchorGuid,
-        long npcGuid,
-        int lifeTimeMs,
-        int restTimeMs,
-        Position pos,
-        Vector3 dir) {
-        notifyGateway.notifySummonLifeTime(anchorGuid, npcGuid, lifeTimeMs, restTimeMs, pos, dir);
-    }
-
-    /**
-     * 对齐 C++ `SendAltarIco`：把祭坛/建筑当前的“已放兵”图标发给当前可见 watcher。
-     */
-    public void notifyAltarBSIco(long altarGuid, int objType, int opType) {
-        notifyGateway.notifyAltarBSIco(altarGuid, objType, opType);
+        getCapabilityBundle().notifySkillModelRangeEnd(guid, uniqueId, null);
     }
 
     /**
@@ -976,32 +646,13 @@ public class BattleSession {
         notifyService.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled);
     }
 
-    public long notifySkillModelStartLink(long guid,
-
-        Position beginPos,
-        long targetGuid,
-        int effectId,
-        int uniqueId,
-        boolean useCasterPosAsStartPoint) {
-        return notifyGateway.notifySkillModelStartLink(guid, beginPos, targetGuid, effectId, uniqueId,
-            useCasterPosAsStartPoint);
-    }
-
     public long notifySkillModelStartLink(long guid, Position beginPos, long targetGuid, int effectId, int uniqueId) {
-        return notifySkillModelStartLink(guid,
+        return getCapabilityBundle().notifySkillModelStartLink(guid,
             beginPos,
             targetGuid,
             effectId,
             uniqueId,
             /*useCasterPosAsStartPoint=*/true);
-    }
-
-    public void notifySkillModelStopLink(long anchorGuid, int uniqueId) {
-        notifyGateway.notifySkillModelStopLink(anchorGuid, uniqueId);
-    }
-
-    public void notifySkillModelPurification(long guid, long targetGuid, int effectId) {
-        notifyGateway.notifySkillModelPurification(guid, targetGuid, effectId);
     }
 
     public void notifyPassitiveSkillRelease(long guid, int passiveSkillId, int timeLeftMillis) {
@@ -1012,11 +663,12 @@ public class BattleSession {
         notifyGateway.notifyCurCp(targetGuid, personCp, teamCp);
     }
 
-    /** 注入本场消息路由器；由 BattleSessionRuntimeFactory 从 BattleComponent 装配，转发到承载者。 */
-    public void setBattleMessageRouter(BattleMessageRouter battleMessageRouter) {
-        messageGateway.setBattleMessageRouter(battleMessageRouter);
+    /** 兼容历史反射入口与测试覆写：仅单行委托到通知承载者，不承载业务逻辑。 */
+    public void sendMsgToAllWatcher(Message msg, int msgId) {
+        notifyGateway.sendMsgToAllWatcher(msg, msgId);
     }
 
+    /** 注入本场消息路由器；由 BattleSessionRuntimeFactory 从 BattleComponent 装配，转发到承载者。 */
     /** 注入本场心跳阶段推进入口；由 BattleSessionRuntimeFactory 装配。 */
     public void setHeartbeatTickDelegate(LongConsumer heartbeatTickDelegate) {
         this.heartbeatTickDelegate = heartbeatTickDelegate;
@@ -1053,32 +705,6 @@ public class BattleSession {
     }
 
     /**
-     * 给指定 watcher 补发某个英雄的当前 HeroInfo 快照（对齐 C++ `CSSHero::OnAppearInSight`）。
-     */
-    public void sendHeroInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
-        notifyGateway.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
-    }
-
-    public void notifyHeroInfoChanged(long heroObjGuid) {
-        notifyGateway.notifyHeroInfoChanged(heroObjGuid);
-    }
-
-    public void notifySkillInfoChanged(long heroObjGuid) {
-        notifyGateway.notifySkillInfoChanged(heroObjGuid);
-    }
-
-    public void notifyFuryStateChanged(long heroObjGuid) {
-        notifyGateway.notifyFuryStateChanged(heroObjGuid);
-    }
-
-    /**
-     * 对齐 C++ `GetSSMapFuncDelayTimeCfg(eDelay_Solder)`：配置 battle 内冲线解锁延时。
-     */
-    public void setBattleRushDelayMillis(long battleRushDelayMillis) {
-        reconnectSnapshotService.setBattleRushDelayMillis(battleRushDelayMillis);
-    }
-
-    /**
      * 对齐 C++ `CSSBattle::UserReconnectToBattleSS`：重连后先重建世界可见快照，再补自己英雄的私有快照。
      */
     public void sendReconnectWorldSnapshots(long playerGuid) {
@@ -1087,9 +713,9 @@ public class BattleSession {
         }
 
         // 对齐 C++ CSSBattle::UserReconnectToBattleSS：先调用 RemoveISSUserToSight 清理旧的视野注册
-        Long heroObjGuid = getPlayerHeroObjGuid(playerGuid);
+        Long heroObjGuid = getCapabilityBundle().getPlayerHeroObjGuid(playerGuid);
         if (heroObjGuid != null && heroObjGuid > 0) {
-            GameUnit unit = getUnit(heroObjGuid);
+            GameUnit unit = getCapabilityBundle().getUnit(heroObjGuid);
             if (unit != null) {
                 GameObjectCamp camp = unit.getCamp();
                 if (camp != null) {
@@ -1111,7 +737,7 @@ public class BattleSession {
         reconnectSnapshotService.broadcastBattleHeroInfoSnapshot();
 
         if (heroObjGuid != null && heroObjGuid > 0) {
-            GameUnit unit = getUnit(heroObjGuid);
+            GameUnit unit = getCapabilityBundle().getUnit(heroObjGuid);
             if (unit instanceof Hero hero && (hero.isDead() || hero.isReliving())) {
                 long nowMillis = System.currentTimeMillis();
                 long remainMillis = Math.max(0L, hero.getReliveEndTimeMillis() - nowMillis);
@@ -1123,253 +749,6 @@ public class BattleSession {
         sendReconnectHeroPrivateSnapshots(playerGuid);
     }
 
-    public void takeDamage(GameUnit unit, int damage) {
-        unitCapabilityGateway.takeDamage(unit, damage);
-    }
-
-    public void takeDamage(GameUnit unit, int damage, GameUnit attacker) {
-        unitCapabilityGateway.takeDamage(unit, damage, attacker);
-    }
-
-    public void takeFinalDamage(GameUnit unit, int damage, GameUnit attacker) {
-        unitCapabilityGateway.takeFinalDamage(unit, damage, attacker);
-    }
-
-    public void takeFinalDamage(GameUnit unit, int damage) {
-        unitCapabilityGateway.takeFinalDamage(unit, damage);
-    }
-
-    public int takeFinalDamageWithPassive(GameUnit unit, int damage, GameUnit attacker,
-        boolean normalAttack, boolean critical, int rawHurtValue, long currentTimeMillis) {
-        return unitCapabilityGateway.takeFinalDamageWithPassive(unit, damage, attacker, normalAttack,
-            critical, rawHurtValue, currentTimeMillis);
-    }
-
-    public int takeFinalDamageWithPassive(GameUnit unit, int damage, GameUnit attacker,
-        boolean normalAttack, int rawHurtValue) {
-        return unitCapabilityGateway.takeFinalDamageWithPassive(unit, damage, attacker, normalAttack,
-            rawHurtValue);
-    }
-
-    public int takeFinalDamageWithPassive(GameUnit unit, int damage, GameUnit attacker,
-        boolean normalAttack, boolean critical, int rawHurtValue) {
-        return unitCapabilityGateway.takeFinalDamageWithPassive(unit, damage, attacker, normalAttack,
-            critical, rawHurtValue);
-    }
-
-    public void die(GameUnit unit) {
-        unitCapabilityGateway.die(unit);
-    }
-
-    public void die(GameUnit unit, GameUnit killer) {
-        unitCapabilityGateway.die(unit, killer);
-    }
-
-    public void revive(GameUnit unit, int healthPercent) {
-        unitCapabilityGateway.revive(unit, healthPercent);
-    }
-
-    public void reviveTo(GameUnit unit, int targetHp, int targetMp) {
-        unitCapabilityGateway.reviveTo(unit, targetHp, targetMp);
-    }
-
-    public void clearShield(GameUnit unit) {
-        unitCapabilityGateway.clearShield(unit);
-    }
-
-    public void applyShield(GameUnit unit, int amount, long currentTimeMillis,
-        long durationMillis, boolean stackable) {
-        unitCapabilityGateway.applyShield(unit, amount, currentTimeMillis, durationMillis, stackable);
-    }
-
-    public void restoreHealth(GameUnit unit, int amount) {
-        unitCapabilityGateway.restoreHealth(unit, amount);
-    }
-
-    public void restoreHealth(GameUnit unit, int amount, GSToGC.HPMPChangeReason reason) {
-        unitCapabilityGateway.restoreHealth(unit, amount, reason);
-    }
-
-    public boolean consumeHealth(GameUnit unit, int amount, GSToGC.HPMPChangeReason reason) {
-        return unitCapabilityGateway.consumeHealth(unit, amount, reason);
-    }
-
-    public void restoreMana(GameUnit unit, int amount) {
-        unitCapabilityGateway.restoreMana(unit, amount);
-    }
-
-    public void checkDeadState(GameUnit unit) {
-        unitCapabilityGateway.checkDeadState(unit);
-    }
-
-    public void startMove(GameUnit unit, Vector3 direction, double speed) {
-        unitCapabilityGateway.startMove(unit, direction, speed);
-    }
-
-    public void moveToPosition(GameUnit unit, double targetX, double targetZ, double speed) {
-        unitCapabilityGateway.moveToPosition(unit, targetX, targetZ, speed);
-    }
-
-    public void moveToPositionWithPath(GameUnit unit, List<WorldPoint> path,
-        double targetX, double targetZ, double speed) {
-        unitCapabilityGateway.moveToPositionWithPath(unit, path, targetX, targetZ, speed);
-    }
-
-    public void startForceMove(GameUnit unit, Vector3 direction, double speed, long durationMillis) {
-        unitCapabilityGateway.startForceMove(unit, direction, speed, durationMillis);
-    }
-
-    public void startForceMove(GameUnit unit, Vector3 direction, double speed,
-        long durationMillis, boolean ifImpact) {
-        unitCapabilityGateway.startForceMove(unit, direction, speed, durationMillis, ifImpact);
-    }
-
-    public void startForceMove(GameUnit unit, int effectId, Vector3 direction, double speed,
-        long durationMillis, boolean ifImpact, MoveHolder holder) {
-        unitCapabilityGateway.startForceMove(unit, effectId, direction, speed, durationMillis, ifImpact, holder);
-    }
-
-    public boolean tryStartForceMove(GameUnit unit, int effectId, Vector3 direction, double speed,
-        long durationMillis, boolean ifImpact, MoveHolder holder) {
-        return unitCapabilityGateway.tryStartForceMove(unit, effectId, direction, speed, durationMillis,
-            ifImpact, holder);
-    }
-
-    public void updateMove(GameUnit unit, long currentTime, long deltaTime) {
-        unitCapabilityGateway.updateMove(unit, currentTime, deltaTime);
-    }
-
-    public void stopMove(GameUnit unit) {
-        unitCapabilityGateway.stopMove(unit);
-    }
-
-    public void stopMove(GameUnit unit, boolean finished) {
-        unitCapabilityGateway.stopMove(unit, finished);
-    }
-
-    public void teleportTo(GameUnit unit, Position dst) {
-        unitCapabilityGateway.teleportTo(unit, dst);
-    }
-
-    public void markPathFindFailed(GameUnit unit, long nowMillis) {
-        unitCapabilityGateway.markPathFindFailed(unit, nowMillis);
-    }
-
-    public void heal(GameUnit unit, int amount) {
-        unitCapabilityGateway.heal(unit, amount);
-    }
-
-    public void modifyAttribute(GameUnit unit, AttributeType type, double delta) {
-        unitCapabilityGateway.modifyAttribute(unit, type, delta);
-    }
-
-    public void addPhysicalAttack(GameUnit unit, int value) {
-        unitCapabilityGateway.addPhysicalAttack(unit, value);
-    }
-
-    public void multiplyPhysicalAttack(GameUnit unit, float multiplier) {
-        unitCapabilityGateway.multiplyPhysicalAttack(unit, multiplier);
-    }
-
-    public void addMagicAttack(GameUnit unit, int value) {
-        unitCapabilityGateway.addMagicAttack(unit, value);
-    }
-
-    public void multiplyMagicAttack(GameUnit unit, float multiplier) {
-        unitCapabilityGateway.multiplyMagicAttack(unit, multiplier);
-    }
-
-    public void addPhysicalDefense(GameUnit unit, int value) {
-        unitCapabilityGateway.addPhysicalDefense(unit, value);
-    }
-
-    public void multiplyPhysicalDefense(GameUnit unit, float multiplier) {
-        unitCapabilityGateway.multiplyPhysicalDefense(unit, multiplier);
-    }
-
-    public void addMagicDefense(GameUnit unit, int value) {
-        unitCapabilityGateway.addMagicDefense(unit, value);
-    }
-
-    public void multiplyMagicDefense(GameUnit unit, float multiplier) {
-        unitCapabilityGateway.multiplyMagicDefense(unit, multiplier);
-    }
-
-    public void addMoveSpeed(GameUnit unit, int value) {
-        unitCapabilityGateway.addMoveSpeed(unit, value);
-    }
-
-    public void multiplyMoveSpeed(GameUnit unit, float multiplier) {
-        unitCapabilityGateway.multiplyMoveSpeed(unit, multiplier);
-    }
-
-    public void addAttackSpeed(GameUnit unit, int value) {
-        unitCapabilityGateway.addAttackSpeed(unit, value);
-    }
-
-    public void multiplyAttackSpeed(GameUnit unit, float multiplier) {
-        unitCapabilityGateway.multiplyAttackSpeed(unit, multiplier);
-    }
-
-    public boolean changePersonalCp(GameUnit unit, int delta) {
-        return unitCapabilityGateway.changePersonalCp(unit, delta);
-    }
-
-    public boolean changeTeamCp(GameUnit unit, int delta) {
-        return unitCapabilityGateway.changeTeamCp(unit, delta);
-    }
-
-    public void addKill(GameUnit unit, GameUnit victim) {
-        unitCapabilityGateway.addKill(unit, victim);
-    }
-
-    public void recordKillIfNeeded(GameUnit unit, GameUnit attacker, int beforeHp, boolean died) {
-        unitCapabilityGateway.recordKillIfNeeded(unit, attacker, beforeHp, died);
-    }
-
-    public void notifyAttackSpeedChanged(GameUnit unit, int oldAttackSpeed, int newAttackSpeed) {
-        unitCapabilityGateway.notifyAttackSpeedChanged(unit, oldAttackSpeed, newAttackSpeed);
-    }
-
-    public void recoverHealth(GameUnit unit, long currentTime, long deltaTime) {
-        unitCapabilityGateway.recoverHealth(unit, currentTime, deltaTime);
-    }
-
-    public void recoverMana(GameUnit unit, long currentTime, long deltaTime) {
-        unitCapabilityGateway.recoverMana(unit, currentTime, deltaTime);
-    }
-
-    public void heartBeat(GameUnit unit, long currentTime, int tickSpan) {
-        unitCapabilityGateway.heartBeat(unit, currentTime, tickSpan);
-    }
-
-    public void initialize(GameUnit unit) {
-        unitCapabilityGateway.initialize(unit);
-    }
-
-    public void destroy(GameUnit unit) {
-        unitCapabilityGateway.destroy(unit);
-    }
-
-    public void onHeartBeat(GameUnit unit, long currentTime, long deltaTime) {
-        unitCapabilityGateway.onHeartBeat(unit, currentTime, deltaTime);
-    }
-
-    public void beginReliving(GameUnit unit, long reliveEndTimeMillis) {
-        partialGateway.beginReliving(unit, reliveEndTimeMillis);
-    }
-
-    public void endReliving(GameUnit unit) {
-        partialGateway.endReliving(unit);
-    }
-
-    /**
-     * 对齐 C++ `CSSHero::CalculateAssit`：累计助攻并单播 `HeroAssist(131)`。
-     */
-    public void addHeroAssist(long heroObjGuid) {
-        heroAssistService.addHeroAssist(heroObjGuid);
-    }
-
     /**
      * 对齐 C++ `CSSHero::UserAskReconnect`：给重连玩家单播自己英雄当前私有快照（GoodsInfo/SkillInfo/Fury/AbsorbInfo）。
      */
@@ -1378,12 +757,12 @@ public class BattleSession {
             return;
         }
 
-        Long heroObjGuid = getPlayerHeroObjGuid(playerGuid);
+        Long heroObjGuid = getCapabilityBundle().getPlayerHeroObjGuid(playerGuid);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return;
         }
 
-        GameUnit unit = getUnit(heroObjGuid);
+        GameUnit unit = getCapabilityBundle().getUnit(heroObjGuid);
         notifyService.sendGoodsInfoSnapshotToWatcher(playerGuid, unit);
         notifyService.sendSkillInfoSnapshotToWatcher(playerGuid, unit);
         notifyService.sendFuryValueSnapshotToWatcher(playerGuid, unit);
@@ -1399,55 +778,14 @@ public class BattleSession {
             return;
         }
 
-        Long heroObjGuid = getPlayerHeroObjGuid(playerGuid);
+        Long heroObjGuid = getCapabilityBundle().getPlayerHeroObjGuid(playerGuid);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return;
         }
 
-        GameUnit unit = getUnit(heroObjGuid);
+        GameUnit unit = getCapabilityBundle().getUnit(heroObjGuid);
         notifyService.sendFuryValueSnapshotToWatcher(playerGuid, unit);
         notifyService.sendFuryStateSnapshotToWatcher(playerGuid, unit);
-    }
-
-    /**
-     * 对齐 C++ CSSBattle::AskRebornHero（SSBattle_AskHandler.cpp:131-150）：死亡满复活时间后的自动复活。
-     *
-     * <p>BattleSession 只做单行委托，复活的编排细节在 BattleRecoveryAppUtils。</p>
-     *
-     * @param heroObjGuid 英雄 objGuid
-     * @return true=已执行复活
-     */
-    public boolean rebornHero(long heroObjGuid) {
-        return BattleRecoveryAppUtils.autoRebornHero(this, heroObjGuid);
-    }
-
-    /**
-     * 给指定 watcher 补发某个召唤物的当前寿命快照（对齐 C++ `SendSummonLifeMsg` 的附加同步语义）。
-     */
-    public void sendSummonLifeSnapshotToWatcher(long watcherGuid, GameUnit unit, long nowMillis) {
-        notifyGateway.sendSummonLifeSnapshotToWatcher(watcherGuid, unit, nowMillis);
-    }
-
-    /**
-     * 给指定 watcher 补发某个祭坛建筑的当前 icon 快照（对齐 C++ `CheckGUnitNPCICO`）。
-     */
-    public void sendAltarIconSnapshotToWatcher(long watcherGuid, GameUnit unit) {
-        notifyGateway.sendAltarIconSnapshotToWatcher(watcherGuid, unit);
-    }
-
-    /**
-     * 给指定 watcher 补发某个对象的“当前动作状态快照”（对齐 C++ watcher 新进入视野时的补发行为）。
-     */
-    public void sendStateSnapshotToWatcher(long watcherGuid, GameUnit unit) {
-        notifyGateway.sendStateSnapshotToWatcher(watcherGuid, unit);
-    }
-
-    public long getCreationTime() {
-        return lookupGateway.getCreationTime();
-    }
-
-    public long getCurrentBattleTimeMillis() {
-        return lookupGateway.getCurrentBattleTimeMillis();
     }
 
     void setCurrentBattleTimeMillis(long currentBattleTimeMillis) {
@@ -1461,10 +799,6 @@ public class BattleSession {
 
         // 允许 heroObjGuid==0：用于 OB/旁观者（没有可控英雄但需要加入 watcher 集合）。
         playerRuntimeService.bindPlayerHeroObjGuid(playerId, heroObjGuid);
-    }
-
-    public Long getPlayerHeroObjGuid(long playerId) {
-        return lookupGateway.getPlayerHeroObjGuid(playerId);
     }
 
     public void initHeroRuntime(long heroObjGuid, int camp, int heroTypeId, int x, int z, int angle) {
@@ -1482,10 +816,6 @@ public class BattleSession {
         }
 
         playerRuntimeService.updateHeroPos(heroObjGuid, x, z, angle);
-    }
-
-    public HeroRuntime getHeroRuntime(long heroObjGuid) {
-        return partialGateway.getHeroRuntime(heroObjGuid);
     }
 
     public void setWantUseSkill(long playerId,
@@ -1627,7 +957,7 @@ public class BattleSession {
         if (gateHelper.guardVoid(objGuid <= 0, new UnregisterUnitCommand(objGuid, reason))) {
             return;
         }
-        Long playerGuid = resolvePlayerGuidByHeroObjGuid(objGuid);
+        Long playerGuid = getCapabilityBundle().resolvePlayerGuidByHeroObjGuid(objGuid);
         worldLifecycleService.unregisterUnit(objGuid, reason);
         if (playerGuid != null && playerGuid > 0) {
             clearWantUseSkill(playerGuid);
@@ -1662,67 +992,9 @@ public class BattleSession {
         worldLifecycleService.unbindChildSightObject(parentObjGuid, childObjGuid);
     }
 
-    /**
-     * 对齐 C++ `CSSGameUnit::ApplyHurt`：暴击时额外广播 `NotifyBlastHurt`（用于客户端表现）。
-     */
-    public void notifyBlastHurt(long objGuid, int blastHp) {
-        notifyGateway.notifyBlastHurt(objGuid, blastHp);
-    }
-
-    public GameUnitListener createUnitBroadcastListener(long objGuid) {
-        return notifyGateway.createUnitBroadcastListener(objGuid);
-    }
-
     /** battle 内统一随机源（用于概率触发/暴击/闪避等）。 */
-    public Random getRandom() {
-        return lookupGateway.getRandom();
-    }
-
-    /**
-     * battle 内随机：对齐 C++ rand() 的“随取随用”。
-     * <p>
-     * 注意：尽量在 battle 线程内调用。
-     */
-    public int nextRandomInt(int bound) {
-        return lookupGateway.nextRandomInt(bound);
-    }
-
-    /**
-     * 设置受击合法性检查器。
-     * <p>
-     * 用于对齐 C++ `CSSBattle::CheckObjCanBeHurt` 的可定制规则（例如新手引导限制建筑可受击阶段）。
-     */
-    public void setObjCanBeHurtChecker(BiPredicate<GameUnit, GameUnit> checker) {
-        hurtRuleService.setObjCanBeHurtChecker(checker);
-    }
-
-    /**
-     * 启用引导/关卡事件规则（脚本化受击分支）。
-     * <p>
-     * 对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt`：由战场事件动态改变“可受击目标集合”。
-     */
-    public GuideBattleEventRule enableGuideBattleEventRule() {
-        return partialGateway.enableGuideBattleEventRule();
-    }
-
-    public void setGuideHeroInvincible(long heroObjGuid, boolean invincible) {
-        partialGateway.setGuideHeroInvincible(heroObjGuid, invincible);
-    }
-
-    public void onGuideHeroDead(long heroObjGuid) {
-        partialGateway.onGuideHeroDead(heroObjGuid);
-    }
-
-    public void allowGuideBuildingBeHurt(long buildingObjGuid) {
-        hurtRuleService.allowGuideBuildingBeHurt(buildingObjGuid);
-    }
-
-    public void allowGuideBuildingTypeBeHurt(int npcTypeId, int objType, int atkType) {
-        partialGateway.allowGuideBuildingTypeBeHurt(npcTypeId, objType, atkType);
-    }
-
     public void handleGuideStepComp(long playerId, GCToSS.AskSSGuideStepComp msg) {
-        BattleInfo info = getBattleInfo();
+        BattleInfo info = getCapabilityBundle().getBattleInfo();
         SceneBattleType battleType = info == null ? SceneBattleType.FREE : info.getBattleType();
         if (!supportsGuideBattleSpecialization() || battleType != SceneBattleType.GUIDE1) {
             LOGGER.warn("GuideStepComp rejected: battleId={}, playerId={}, battleType={}, guideSpecialized={}",
@@ -1773,10 +1045,6 @@ public class BattleSession {
     }
 
     /** owner 线程 100ms 心跳节拍：单行委托到本场心跳阶段推进系统。 */
-    public void processHeartbeatTick(long nowMillis) {
-        heartbeatTickDelegate.accept(nowMillis);
-    }
-
     void processUnitTick(long nowMillis, long deltaMillis) {
         tickDispatcher.dispatchUnitTick(nowMillis, deltaMillis);
     }
@@ -1849,19 +1117,6 @@ public class BattleSession {
     }
 
     /**
-     * 兵线小兵出兵初始化：薄转发到 BattleSpawnSystem（对齐 C++ `InitBattleParamCfg()` 里
-     * `m_SolderSev->SetNPCNextBornCDMisec(eDelay_Solder)` 那一段）。
-     */
-    public void initSolderBorn(int mapId) {
-        spawnSystem.initSolderBorn(mapId);
-    }
-
-    public void notifyBornSoler(long objGuid, int objType, int campId, Position bornPos) {
-
-        notifyGateway.notifyBornSoler(objGuid, objType, campId, bornPos);
-    }
-
-    /**
      * 启用指定 step 的 Guide 出兵配置（对齐 C++ `eDotype_BornSolder -> AddGuideNpc`）。
      */
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
@@ -1905,50 +1160,6 @@ public class BattleSession {
     }
 
     /**
-     * 检查对象是否允许被攻击/扣血。
-
-     * <p>
-     * 默认为 true；当存在 checker 时以 checker 为准。
-     */
-    public boolean checkObjCanBeHurt(GameUnit beHurtObj, GameUnit atkObj) {
-        return partialGateway.checkObjCanBeHurt(beHurtObj, atkObj);
-    }
-
-    /**
-     * 设置 battle 随机种子（测试/调试用）。
-     * <p>
-     * 注意：应在 battle start 之前调用以避免“半程换 seed”导致随机序列突变。
-     */
-    public void setRandomSeed(long seed) {
-
-        runtimeContext.setRandomSeed(seed);
-    }
-
-    /**
-     * 生成召唤物 objguid。
-     * 低 32 位最高位标记为 1，尽量避免与英雄 (idx+1) 的低位冲突。
-     */
-    public long nextSummonObjGuid() {
-        return lookupGateway.nextSummonObjGuid();
-    }
-
-    /**
-     * 静态建筑 NPC 的 objguid：高位 battleId + 低位配置 objIdx（对齐 C++ `AddNPC` 用 objIdx 作 objGUID）。
-     *
-     * @see BattleRuntimeContext#nextStaticNpcObjGuid(int)
-     */
-    public long nextStaticNpcObjGuid(int objIdx) {
-        return partialGateway.nextStaticNpcObjGuid(objIdx);
-    }
-
-    /**
-     * 生成战斗内唯一的效果实例 ID（对齐 C++ GetUniqueEffectID：战斗内 INT32 序号）。
-     */
-    public int nextUniqueEffectId() {
-        return lookupGateway.nextUniqueEffectId();
-    }
-
-    /**
      * battle 内效果管理器（EffectMgr）。
      */
     public BattleEffectManager getEffectManager() {
@@ -1963,40 +1174,11 @@ public class BattleSession {
         return goodsRuleService;
     }
 
-    public SightSystem getSightSystem() {
-        return partialGateway.getSightSystem();
-    }
-
     /** 效果运行时工厂（由 BattleUnitContext 契约暴露）。 */
-    public BattleEffectFactory getEffectFactory() {
-        return partialGateway.getEffectFactory();
-    }
-
     /** AI 运行时工厂（由 BattleUnitContext 契约暴露给运行时对象）。 */
-    public BattleAiFactory getAiFactory() {
-        return partialGateway.getAiFactory();
-    }
-
     /** 单位运行时工厂（由 BattleUnitContext 契约暴露给运行时对象）。 */
-    public BattleUnitFactory getUnitFactory() {
-        return partialGateway.getUnitFactory();
-    }
-
     public UnitRegistry getUnitRegistry() {
         return unitRegistry;
-    }
-
-    public PlayerRegistry getPlayerRegistry() {
-        return playerRuntimeService.getPlayerRegistry();
-    }
-
-    /**
-     * 返回「玩家 guid → 英雄 objguid」映射（{@link BattlePlayerLookup} 门面转发）。
-     *
-     * @return 玩家到英雄的映射；只读视图
-     */
-    public Map<Long, Long> getPlayerToHeroObjGuidMap() {
-        return lookupGateway.getPlayerToHeroObjGuidMap();
     }
 
     /**
@@ -2016,8 +1198,8 @@ public class BattleSession {
         // 显式绑定本场战斗的 5 项能力视图（经 BattleUnitCapabilitySource 发布）：效果链式展开与
         // 飞行效果下行均经窄接口取用，优先于 caster.getSession() 回退；绑定职责上移，使 EffectMgr 不依赖聚合契约。
         if (effect != null) {
-            effect.bindBattleContext(capabilitySource, capabilitySource, capabilitySource,
-                capabilitySource, capabilitySource);
+            effect.bindBattleContext(getCapabilityBundle(), getCapabilityBundle(), getCapabilityBundle(),
+                getCapabilityBundle(), getCapabilityBundle());
         }
         effectManager.addEffect(effect, nowMillis, triggerDelayOverrideMs);
     }
@@ -2093,22 +1275,8 @@ public class BattleSession {
         long nowMillis,
         GameUnit startSkillUnit,
         Skill sourceSkill) {
-        addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, null, null);
-    }
-
-    /**
-     * 扩展入口：结构化 nextCfg + 源技能上下文 + pos/dir 快照透传。
-     */
-    public void addEffectsFromNextCfgs(List<NextEffectCfg> nextCfgs,
-        GameUnit caster,
-        List<GameUnit> targets,
-        long nowMillis,
-        GameUnit startSkillUnit,
-        Skill sourceSkill,
-        Position chainPos,
-        Vector3 chainDir) {
-        effectChainFacade.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill,
-            chainPos, chainDir);
+        getCapabilityBundle().addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill,
+            null, null);
     }
 
     public void addEffectsFromNextCfgs(List<NextEffectCfg> nextCfgs,
@@ -2144,30 +1312,6 @@ public class BattleSession {
         return overridden;
     }
 
-    public GameUnit resolveMasterAsHeroForEffects(GameUnit master) {
-        return partialGateway.resolveMasterAsHeroForEffects(master);
-    }
-
-    public GameUnit getUnit(long objGuid) {
-        return lookupGateway.getUnit(objGuid);
-    }
-
-    public java.util.Collection<GameUnit> getAllUnits() {
-        return lookupGateway.getAllUnits();
-    }
-
-    public SkillManager getSkillManager(long objGuid) {
-        return lookupGateway.getSkillManager(objGuid);
-    }
-
-    public StatusEffectManager getStatusEffectManager(long objGuid) {
-        return lookupGateway.getStatusEffectManager(objGuid);
-    }
-
-    public Long resolvePlayerGuidByHeroObjGuid(long heroObjGuid) {
-        return lookupGateway.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
-    }
-
     public void setLockedTarget(long playerGuid, long targetObjGuid) {
         if (gateHelper.guardVoid(playerGuid <= 0, new SetLockedTargetCommand(playerGuid, targetObjGuid))) {
             return;
@@ -2188,10 +1332,6 @@ public class BattleSession {
         playerRuntimeService.setPlayerObserver(playerGuid, isObserver);
     }
 
-    public boolean isPlayerObserver(long playerGuid) {
-        return lookupGateway.isPlayerObserver(playerGuid);
-    }
-
     public Long getLockedTarget(long playerGuid) {
         GameUnit hero = heroAiQueryService.resolveHeroUnit(playerGuid);
         if (hero == null) {
@@ -2204,162 +1344,6 @@ public class BattleSession {
 
     public int getMaxPlayers() {
         return maxPlayers;
-    }
-
-    public void activate(GameUnit unit) {
-        unitCapabilityGateway.activate(unit);
-    }
-
-    public void deactivate(GameUnit unit) {
-        unitCapabilityGateway.deactivate(unit);
-    }
-
-    public void recordDamageTakenForRobotAi(GameUnit unit, int actualDamage, GameUnit attacker, long nowMillis) {
-        unitCapabilityGateway.recordDamageTakenForRobotAi(unit, actualDamage, attacker, nowMillis);
-    }
-
-    public int classifyHurtSourceType(GameUnit attacker) {
-        return unitCapabilityGateway.classifyHurtSourceType(attacker);
-    }
-
-    public int sumDamageTakenForRobotAi(GameUnit unit, long windowMs, int sourceFilter, long nowMillis) {
-        return unitCapabilityGateway.sumDamageTakenForRobotAi(unit, windowMs, sourceFilter, nowMillis);
-    }
-
-    public Set<Long> getRecentHeroAttackerObjGuidsForRobotAi(GameUnit unit, long windowMs, long nowMillis) {
-        return unitCapabilityGateway.getRecentHeroAttackerObjGuidsForRobotAi(unit, windowMs, nowMillis);
-    }
-
-    public Set<Long> getRecentAttackerObjGuidsForAssist(GameUnit unit, long windowMs, long nowMillis) {
-        return unitCapabilityGateway.getRecentAttackerObjGuidsForAssist(unit, windowMs, nowMillis);
-    }
-
-    public void clearRecentDamageTakenRecords(GameUnit unit) {
-        unitCapabilityGateway.clearRecentDamageTakenRecords(unit);
-    }
-
-    public void clearSkillSyncState(GameUnit unit) {
-        unitCapabilityGateway.clearSkillSyncState(unit);
-    }
-
-    public void gainExperience(GameUnit unit, long amount) {
-        unitCapabilityGateway.gainExperience(unit, amount);
-    }
-
-    public void levelUp(GameUnit unit) {
-        unitCapabilityGateway.levelUp(unit);
-    }
-
-    public void gainGold(GameUnit unit, int amount) {
-        unitCapabilityGateway.gainGold(unit, amount);
-    }
-
-    public boolean spendGold(GameUnit unit, int amount) {
-        return unitCapabilityGateway.spendGold(unit, amount);
-    }
-
-    public void applyBuyRebornSuccess(GameUnit unit, int cost) {
-        unitCapabilityGateway.applyBuyRebornSuccess(unit, cost);
-    }
-
-    public void addKillNPC(GameUnit unit) {
-        unitCapabilityGateway.addKillNPC(unit);
-    }
-
-    public void addKillStreak(GameUnit unit) {
-        unitCapabilityGateway.addKillStreak(unit);
-    }
-
-    public void resetKillStreak(GameUnit unit) {
-        unitCapabilityGateway.resetKillStreak(unit);
-    }
-
-    public void addAssist(GameUnit unit) {
-        unitCapabilityGateway.addAssist(unit);
-    }
-
-    public void selectHero(GameUnit unit) {
-        unitCapabilityGateway.selectHero(unit);
-    }
-
-    public void completeLoading(GameUnit unit) {
-        unitCapabilityGateway.completeLoading(unit);
-    }
-
-    public double calculateBattlePower(GameUnit unit) {
-        return unitCapabilityGateway.calculateBattlePower(unit);
-    }
-
-    public void reviveHero(GameUnit unit, int healthPercent) {
-        unitCapabilityGateway.reviveHero(unit, healthPercent);
-    }
-
-    public void clearGoodsSlot(GameUnit unit, int pos) {
-        unitCapabilityGateway.clearGoodsSlot(unit, pos);
-    }
-
-    public void bindGoodsPassiveUniqueId(GameUnit unit, int passiveSkillId, long uniqueId) {
-        unitCapabilityGateway.bindGoodsPassiveUniqueId(unit, passiveSkillId, uniqueId);
-    }
-
-    public long unbindGoodsPassiveUniqueId(GameUnit unit, int passiveSkillId) {
-        return unitCapabilityGateway.unbindGoodsPassiveUniqueId(unit, passiveSkillId);
-    }
-
-    public void resetGoodsStateAt(GameUnit unit, int pos) {
-        unitCapabilityGateway.resetGoodsStateAt(unit, pos);
-    }
-
-    public void swapGoodsSlots(GameUnit unit, int fromPos, int toPos) {
-        unitCapabilityGateway.swapGoodsSlots(unit, fromPos, toPos);
-    }
-
-    public void resetFuryOnEnterBattle(GameUnit unit) {
-        unitCapabilityGateway.resetFuryOnEnterBattle(unit);
-    }
-
-    public boolean tryEnterFuryRunState(GameUnit unit) {
-        return unitCapabilityGateway.tryEnterFuryRunState(unit);
-    }
-
-    public boolean tryEnterFuryRunState(GameUnit unit, long currentTime) {
-        return unitCapabilityGateway.tryEnterFuryRunState(unit, currentTime);
-    }
-
-    public boolean checkFuryRunTimeout(GameUnit unit, long currentTime) {
-        return unitCapabilityGateway.checkFuryRunTimeout(unit, currentTime);
-    }
-
-    public void demoteRobotAi(GameUnit unit) {
-        unitCapabilityGateway.demoteRobotAi(unit);
-    }
-
-    public HeroRobotAiState ensureRobotAi(GameUnit unit) {
-        return unitCapabilityGateway.ensureRobotAi(unit);
-    }
-
-    public void clearHoldNpcState(GameUnit unit) {
-        unitCapabilityGateway.clearHoldNpcState(unit);
-    }
-
-    public void applyOccupyPathMoveIfNeeded(GameUnit unit) {
-        unitCapabilityGateway.applyOccupyPathMoveIfNeeded(unit);
-    }
-
-    public void onDeath(GameUnit unit) {
-        unitCapabilityGateway.onDeath(unit);
-    }
-
-    public NpcAiKind resolveAiKind(GameUnit unit) {
-        return unitCapabilityGateway.resolveAiKind(unit);
-    }
-
-    public void enableAI(GameUnit unit) {
-        unitCapabilityGateway.enableAI(unit);
-    }
-
-    public void disableAI(GameUnit unit) {
-        unitCapabilityGateway.disableAI(unit);
     }
 
     Boolean runAddPlayerSync(long playerId, String playerName) {
@@ -2407,28 +1391,9 @@ public class BattleSession {
         return runtimeState;
     }
 
-    public long getRandomSeed() {
-        return runtimeContext.getRandomSeed();
-    }
-
-    public int getQueueSize() {
-        return actorRuntime.getQueueSize();
-    }
-
-    public boolean isRunning() {
-        return actorRuntime.isRunning();
-    }
-
-    public Thread getProcessingThread() {
-        return actorRuntime.getProcessingThread();
-    }    /** B4 暴露 actorRuntime 供调用方直接使用（委托壳已迁出）。 */
     public BattleActorRuntime actorRuntime() {
         return actorRuntime;
     }
-    public GuideHurtBuildConfigManager getGuideHurtBuildConfig() {
-        return configLookup.getGuideHurtBuildConfig();
-    }
-
     /** B5 暴露英雄 AI 查询服务（AI 查询链已迁出）。 */
     public BattleHeroAiQueryService heroAiQueryService() {
         return heroAiQueryService;
@@ -2442,39 +1407,225 @@ public class BattleSession {
     public BattleHeroAssistService heroAssistService() {
         return heroAssistService;
     }
-    public UnitConfigManager getUnitConfig() {
-        return configLookup.getUnitConfig();
+    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
+    public BattleActorRuntime getActorRuntime() {
+        return actorRuntime;
     }
 
-    public SkillConfigManager getSkillConfig() {
-        return configLookup.getSkillConfig();
+    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
+    public BattleConfigLookupImpl getConfigLookup() {
+        return configLookup;
     }
 
-    public RobotAiConfigManager getRobotAiConfig() {
-        return configLookup.getRobotAiConfig();
+    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
+    public BattleEffectChainFacade getEffectChainFacade() {
+        return effectChainFacade;
     }
 
-    public PassiveSkillConfigManager getPassiveSkillConfig() {
-        return configLookup.getPassiveSkillConfig();
+    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
+    public BattleHeroAssistService getHeroAssistService() {
+        return heroAssistService;
     }
 
-    public MapObjConfigManager getMapObjConfig() {
-        return configLookup.getMapObjConfig();
+    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
+    public BattleHurtRuleService getHurtRuleService() {
+        return hurtRuleService;
     }
 
-    public AltarBornNpcConfigManager getAltarBornNpcConfig() {
-        return configLookup.getAltarBornNpcConfig();
+    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
+    public BattleLookupGatewayImpl getLookupGateway() {
+        return lookupGateway;
     }
 
-    public CommonWildMonsterConfigManager getCommonWildMonsterConfig() {
-        return configLookup.getCommonWildMonsterConfig();
+    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
+    public BattleMessageGatewayImpl getMessageGateway() {
+        return messageGateway;
     }
 
-    public GuideBornNpcConfigManager getGuideBornNpcConfig() {
-        return configLookup.getGuideBornNpcConfig();
+    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
+    public BattleNotifyGatewayImpl getNotifyGateway() {
+        return notifyGateway;
     }
 
-    public MapBaseConfigManager getMapBaseConfig() {
-        return configLookup.getMapBaseConfig();
+    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
+    public BattlePartialCapabilityGatewayImpl getPartialGateway() {
+        return partialGateway;
+    }
+
+    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
+    public BattleReconnectSnapshotService getReconnectSnapshotService() {
+        return reconnectSnapshotService;
+    }
+
+    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
+    public BattleRuntimeContext getRuntimeContext() {
+        return runtimeContext;
+    }
+
+    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
+    public BattleSpaceService getSpaceService() {
+        return spaceService;
+    }
+
+    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
+    public BattleSpawnSystem getSpawnSystem() {
+        return spawnSystem;
+    }
+
+    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
+    public BattleUnitCapabilityGatewayImpl getUnitCapabilityGateway() {
+        return unitCapabilityGateway;
+    }
+    /**
+     * 停止战斗会话。
+     * <p>
+     * 强 A 形态：停止请求也应通过 battle 线程收口；外部线程负责发起请求并等待线程退出。
+     */
+    public void stop() {
+        actorRuntime.stop(new StopInBattleThreadCommand(lifecycleCoordinator));
+        LOGGER.info("Stopped battle session: {} ({})", battleId, battleName);
+    }
+    /**
+     * 提交战斗内命令（用于 battle 外线程的写入操作）。
+     */
+    public boolean submitCommand(BattleCommand cmd) {
+        return threadContext.submitCommand(cmd);
+    }
+    public void processHeartbeatTick(long nowMillis) {
+        heartbeatTickDelegate.accept(nowMillis);
+    }
+    public long getRandomSeed() {
+        return runtimeContext.getRandomSeed();
+    }
+    public int getQueueSize() {
+        return actorRuntime.getQueueSize();
+    }
+    public Thread getProcessingThread() {
+        return actorRuntime.getProcessingThread();
+    }
+
+    public void setMapId(Integer mapId) {
+        runtimeState.setMapId(mapId);
+    }
+    public void setBattleMessageRouter(BattleMessageRouter battleMessageRouter) {
+        messageGateway.setBattleMessageRouter(battleMessageRouter);
+    }
+    /**
+     * 兵线小兵出兵初始化：薄转发到 BattleSpawnSystem（对齐 C++ `InitBattleParamCfg()` 里
+     * `m_SolderSev->SetNPCNextBornCDMisec(eDelay_Solder)` 那一段）。
+     */
+    public void initSolderBorn(int mapId) {
+        spawnSystem.initSolderBorn(mapId);
+    }
+    /**
+     * 设置 battle 随机种子（测试/调试用）。
+     * <p>
+     * 注意：应在 battle start 之前调用以避免“半程换 seed”导致随机序列突变。
+     */
+    public void setRandomSeed(long seed) {
+
+        runtimeContext.setRandomSeed(seed);
+    }
+
+    public void notifySkillModelEmit(long guid,
+        int effectId,
+        int uniqueId,
+        Vector3 dir,
+        long targetGuid,
+        Position targetPos,
+        boolean ifAbsorbSkill) {
+        notifyService.notifySkillModelEmit(guid, effectId, uniqueId, dir, targetGuid, targetPos, ifAbsorbSkill);
+    }
+    /**
+     * 暂停战斗
+     */
+    public void pauseBattle() {
+        lifecycleCoordinator.pauseBattle();
+    }
+    public PlayerRegistry getPlayerRegistry() {
+        return playerRuntimeService.getPlayerRegistry();
+    }
+    public Position getLastFreePosByPath(Position start,
+        Position end,
+        long ignoreObjGuid,
+        boolean checkStatic,
+        boolean checkDynamic) {
+        return spaceService.getLastFreePosByPath(start, end, ignoreObjGuid, checkStatic, checkDynamic);
+    }
+    public void allowGuideBuildingBeHurt(long buildingObjGuid) {
+        hurtRuleService.allowGuideBuildingBeHurt(buildingObjGuid);
+    }
+    /**
+     * SPECIAL sightKey 分组的 Range 路由入口（非 CAMP/OB）。
+     */
+    public long notifySkillModelRangeInSpecialSight(int specialGroup,
+        long guid,
+        int effectId,
+        int uniqueId,
+        Vector3 dir,
+        Position pos) {
+        return notifyService.notifySkillModelRangeInSpecialSight(specialGroup, guid, effectId, uniqueId, dir, pos);
+    }
+    /**
+     * 按指定锚点对象路由 Leading 广播。
+     * <p>
+     * - `anchorGuid`：决定可见 watcher 的 AOI 锚点（可为 Range/SPECIAL 容器对象）
+     * - `guid`：写入协议体的 guid 字段（对齐客户端表现锚点）
+     */
+    public void notifySkillModelLeadingByAnchor(long anchorGuid,
+        long guid,
+        int effectId,
+        int uniqueId,
+        long targetGuid,
+        int state) {
+        notifyService.notifySkillModelLeadingByAnchor(anchorGuid, guid, effectId, uniqueId, targetGuid, state);
+    }
+    public boolean isRunning() {
+        return actorRuntime.isRunning();
+    }
+    public boolean ifPosImpact(double worldX, double worldZ, long ignoreObjGuid, boolean checkStatic,
+        boolean checkDynamic) {
+        return spaceService.ifPosImpact(worldX, worldZ, ignoreObjGuid, checkStatic, checkDynamic);
+    }
+    /**
+     * 恢复战斗
+     */
+    public void resumeBattle() {
+        lifecycleCoordinator.resumeBattle();
+    }
+    /**
+     * 设置受击合法性检查器。
+     * <p>
+     * 用于对齐 C++ `CSSBattle::CheckObjCanBeHurt` 的可定制规则（例如新手引导限制建筑可受击阶段）。
+     */
+    public void setObjCanBeHurtChecker(BiPredicate<GameUnit, GameUnit> checker) {
+        hurtRuleService.setObjCanBeHurtChecker(checker);
+    }
+
+    public boolean submitMessage(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
+        return messageGateway.submitMessage(playerId, messageId, messageBytes, ctx);
+    }
+    public void notifySkillModelRange(long guid, int effectId, int uniqueId, Vector3 dir, Position pos) {
+        notifyGateway.notifySkillModelRange(guid, effectId, uniqueId, dir, pos);
+    }
+    public void notifySkillModelRangeEnd(long guid, int uniqueId, Position pos) {
+        notifyGateway.notifySkillModelRangeEnd(guid, uniqueId, pos);
+    }
+    public void notifySkillInfoChanged(long heroObjGuid) {
+        notifyGateway.notifySkillInfoChanged(heroObjGuid);
+    }
+    /**
+     * 扩展入口：结构化 nextCfg + 源技能上下文 + pos/dir 快照透传。
+     */
+    public void addEffectsFromNextCfgs(List<NextEffectCfg> nextCfgs,
+        GameUnit caster,
+        List<GameUnit> targets,
+        long nowMillis,
+        GameUnit startSkillUnit,
+        Skill sourceSkill,
+        Position chainPos,
+        Vector3 chainDir) {
+        effectChainFacade.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill,
+            chainPos, chainDir);
     }
 }

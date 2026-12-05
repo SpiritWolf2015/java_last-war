@@ -38,8 +38,8 @@ class ResidualBusinessMigrationTest {
     void addHeroAssist_rootDelegatesAndCarrierHoldsBody() throws IOException {
         String session = read(SESSION_REL);
         String carrier = read(ASSIST_REL);
-        assertTrue(session.contains("heroAssistService.addHeroAssist(heroObjGuid);"),
-            "根对象 SHALL 委托 addHeroAssist 到承载者");
+        assertFalse(session.contains("heroAssistService.addHeroAssist(heroObjGuid);"),
+            "B3：能力委托壳 SHALL 随真正瘦身删除");
         assertTrue(session.contains("public BattleHeroAssistService heroAssistService() {"),
             "根对象 SHALL 暴露承载者 accessor");
         for (String token : ASSIST_BODY_TOKENS) {
