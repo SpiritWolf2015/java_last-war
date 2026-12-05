@@ -22,4 +22,4 @@
 
 - **WHEN** 检查两个匹配列表与 Java proto
 - **THEN** 源码锁 SHALL 以真红验证「回退到 `eMsgToGCFromGS_Begin_VALUE` 或删除 default 即失败」
-- **AND THEN** 本轮 SHALL NOT 全量补齐其它 proto 字段的缺失 default
+- **AND THEN** 本轮已由 `align-proto-msgid-defaults` 全量补齐其余 proto 字段的缺失 default，该范围约束随之解除
