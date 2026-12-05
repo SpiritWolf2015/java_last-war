@@ -162,7 +162,6 @@ public class SceneRuntimeBootstrap implements ProcessController {
         nettyServer = new SceneNettyServer();
         nettyServer.configure(gateServerManager);
         cfgSyncService = new SceneCfgSyncService(connectionManager, nettyServer, ssid, host, port, password);
-        cfgSyncService.init();
 
         // 进程级依赖按拓扑顺序一次性构造；handlers 与图入口 SHALL 复用同一实例。
         var functionSwitch = new SceneFunctionSwitchManager();
@@ -262,6 +261,10 @@ public class SceneRuntimeBootstrap implements ProcessController {
 
         nettyServer.configure(config, port, host, handlerScanner, deserializerScanner, serviceRegistry);
         nettyServer.start();
+
+        // 配置握手必须在 handler 注册表就绪后发起：CS 收到 AskAllCfgList 会立即回推
+        // 22 条配置，若早于 nettyServer.start() 则 owns() 查不到归属而全部丢弃。
+        cfgSyncService.init();
 
         LOGGER.info("SceneServer runtime assembly completed, port={}, host={}, ssid={}", port, host, ssid);
     }
