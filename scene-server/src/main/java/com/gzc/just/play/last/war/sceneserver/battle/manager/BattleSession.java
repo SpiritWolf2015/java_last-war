@@ -584,15 +584,6 @@ public class BattleSession {
         runtimeState.setBattleInfo(battleInfo);
     }
 
-    /**
-     * 是否具备引导战斗特化能力。
-     * <p>
-     * 普通 BattleSession 对齐 C++ CSSBattle，默认不承接 CSSGuideBattle 专用逻辑。
-     */
-    public boolean supportsGuideBattleSpecialization() {
-        return false;
-    }
-
     public String getBattleName() {
         return battleName;
     }
@@ -996,12 +987,13 @@ public class BattleSession {
     public void handleGuideStepComp(long playerId, GCToSS.AskSSGuideStepComp msg) {
         BattleInfo info = getCapabilityBundle().getBattleInfo();
         SceneBattleType battleType = info == null ? SceneBattleType.FREE : info.getBattleType();
-        if (!supportsGuideBattleSpecialization() || battleType != SceneBattleType.GUIDE1) {
+        if (!getCapabilityBundle().supportsGuideBattleSpecialization()
+            || battleType != SceneBattleType.GUIDE1) {
             LOGGER.warn("GuideStepComp rejected: battleId={}, playerId={}, battleType={}, guideSpecialized={}",
                 battleId,
                 playerId,
                 battleType,
-                supportsGuideBattleSpecialization());
+                getCapabilityBundle().supportsGuideBattleSpecialization());
             return;
         }
         guideEventService.handleGuideStepComp(playerId, msg);

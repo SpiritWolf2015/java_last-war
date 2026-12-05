@@ -92,3 +92,42 @@ SHALL NOT 改写钩子保留结论。
 1. 单批实施，逐项验证；任一环节 RED 即停在该批定位根因，SHALL NOT 用基线放行。
 2. 全部完成、`openspec validate --changes` 通过后再同步主 spec 并归档。
 3. 仅本地 commit，不 push。
+
+## 实施复核（2026-12-05）
+
+### 改动清单（9 个文件）
+
+生产 5：
+- `battle/world/BattleGuideAccessImpl.java`：加 `final boolean guideSpecialized`、双参构造，
+  `supportsGuideBattleSpecialization()` 返回标志；删除委托回 session 的语句。
+- `battle/di/BattleAssembler.java`：早构造 `guideAccess` 时传
+  `session instanceof GuideBattleSession`，补 `GuideBattleSession` import；
+  标志写入早于 `BattleCapabilityBundle` 构造（早构造区第 3 行 vs bundle 第 34 行）。
+- `battle/di/BattleSessionModule.java:64`：改用 `assembler.guideAccess.supports...()`。
+- `battle/manager/BattleSession.java`：删除 `supportsGuideBattleSpecialization()` 入口；
+  `handleGuideStepComp` 门禁与 LOGGER 参数改经 `getCapabilityBundle()`。
+- `battle/manager/GuideBattleSession.java`：删除覆写，保留 3 个 A1 白名单生命周期钩子
+  与 3 个观测 getter；类注释改为「只保留白名单钩子」。
+
+测试 4：`BattleSessionGuideSpecializationTest` / `BattleSessionRuntimeFactoryTest` 的
+`session.supports...()` 断言改经 `session.getCapabilityBundle()`；
+`BattlePartialCapabilityGatewayParityTest:205` 改为反向断言 + 承载者标志源码锁；
+`TestCapabilitySource` 的判定统一走 `bundle()`。
+
+### 实证复核
+
+全库 `grep -rn supportsGuideBattleSpecialization scene-server/src` 共 15 处：
+生产代码只经 `BattleGuideAccess` / `BattleCapabilityBundle` / `assembler.guideAccess` 取判定，
+无 `session.supportsGuideBattleSpecialization()` 形态；`BattleSpawnSystem:367` 与
+`BattleCapabilityBundle:1178` 未改。`GuideBattleSession` 建战分支与
+`BattleDiSmokeTest:135` 的 `assertInstanceOf` 均保留，符合 D3。
+
+### 回归与门禁
+
+- 定向回归 27 用例全绿（`BattleSessionGuideSpecializationTest` /
+  `BattleSessionRuntimeFactoryTest` / `BattleDiSmokeTest` / `SolderWaveSpawnTest` /
+  `BattlePartialCapabilityGatewayParityTest` / `BattleGuideEventServiceTest`）。
+- `mvn -pl scene-server test`：1282 用例全绿；`mvn test`（8 模块）：BUILD SUCCESS。
+- `python scripts/ci/check_all.py`：12 步 ALL CHECKS PASSED（首轮 1 条 Checkstyle
+  LineLength，安全折行后清零；hotswap structural diff 为 report 模式，记录 4 处结构变更）。
+- `openspec validate --changes`：1 passed, 0 failed。

@@ -6,7 +6,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
  * 对齐 C++ `CSSGuideBattle : CSSBattle` 的子类语义：
  * - 仅由 `SceneBattleType.GUIDE1` 建战路径创建；
  * - 默认启用 guide 受击规则；
- * - 通过明确的 guide specialization 能力标识承接 guide step 消息与后续长尾 hook。
+ * - 特化判定由 BattleGuideAccessImpl 的装配期标志承接；本子类只保留 A1 白名单生命周期钩子。
  */
 public class GuideBattleSession extends BattleSession {
 
@@ -23,11 +23,6 @@ public class GuideBattleSession extends BattleSession {
     public GuideBattleSession(long battleId, String battleName, long miniBattleObjNum) {
         super(battleId, battleName, miniBattleObjNum);
         getCapabilityBundle().enableGuideBattleEventRule();
-    }
-
-    @Override
-    public boolean supportsGuideBattleSpecialization() {
-        return true;
     }
 
     @Override

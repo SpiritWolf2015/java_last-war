@@ -61,7 +61,7 @@ public final class BattleSessionModule {
             navMapManager, functionSwitch, unitRegistry, playerRuntimeService, runtimeState,
             runtimeContext, robotSkillMemory);
         session.attachServices(assembler);
-        if (session.supportsGuideBattleSpecialization()) {
+        if (assembler.guideAccess.supportsGuideBattleSpecialization()) {
             session.getCapabilityBundle().enableGuideBattleEventRule();
         }
         return session;

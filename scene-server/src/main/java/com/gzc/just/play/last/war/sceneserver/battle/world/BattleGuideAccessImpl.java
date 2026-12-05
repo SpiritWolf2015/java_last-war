@@ -7,14 +7,19 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule
 /**
  * 引导战特化能力承载者。
  *
- * <p>早构造、只依赖战斗根对象；运行期把能力方法委托回根对象，供单位对象图按能力域注入。
+ * <p>早构造、只依赖战斗根对象；特化判定由装配期写入的标志承接，其余能力方法委托到具名承载者，
+ * 供单位对象图按能力域注入。
  */
 public class BattleGuideAccessImpl implements BattleGuideAccess, InBattleService {
 
     private final BattleSession session;
 
-    public BattleGuideAccessImpl(BattleSession session) {
+    /** 装配期按 GuideBattleSession 实例类型写入，运行期只读。 */
+    private final boolean guideSpecialized;
+
+    public BattleGuideAccessImpl(BattleSession session, boolean guideSpecialized) {
         this.session = session;
+        this.guideSpecialized = guideSpecialized;
     }
 
     @Override
@@ -24,7 +29,7 @@ public class BattleGuideAccessImpl implements BattleGuideAccess, InBattleService
 
     @Override
     public boolean supportsGuideBattleSpecialization() {
-        return session.supportsGuideBattleSpecialization();
+        return guideSpecialized;
     }
 
     @Override

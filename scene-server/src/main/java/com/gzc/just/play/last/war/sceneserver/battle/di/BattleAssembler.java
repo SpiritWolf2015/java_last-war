@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContex
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleTickDispatcher;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
@@ -187,7 +188,7 @@ public class BattleAssembler {
         RobotSkillMemory robotSkillMemory) {
         effectChainAccess = new BattleEffectChainAccessImpl(session);
         unitSpaceLookup = new BattleUnitSpaceLookupImpl(session);
-        guideAccess = new BattleGuideAccessImpl(session);
+        guideAccess = new BattleGuideAccessImpl(session, session instanceof GuideBattleSession);
         lifecycleAccess = new BattleLifecycleAccessImpl(session);
         playerIntentLookup = new BattlePlayerIntentLookupImpl(session);
         notifyHandle = new BattleNotifyGatewayHandle(session);

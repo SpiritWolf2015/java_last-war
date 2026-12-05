@@ -1876,11 +1876,7 @@ public class TestCapabilitySource implements BattleCombatAccess, BattleMovementA
 
     @Override
     public boolean supportsGuideBattleSpecialization() {
-        if (bridgeToSession) {
-            return session.supportsGuideBattleSpecialization();
-        } else {
-            return bundle().supportsGuideBattleSpecialization();
-        }
+        return bundle().supportsGuideBattleSpecialization();
     }
 
     @Override

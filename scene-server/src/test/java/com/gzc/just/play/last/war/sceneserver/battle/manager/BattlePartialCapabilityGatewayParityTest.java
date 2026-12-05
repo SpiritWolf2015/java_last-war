@@ -45,6 +45,9 @@ class BattlePartialCapabilityGatewayParityTest {
     private static final String SESSION_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java";
 
+    private static final String GUIDE_ACCESS_REL =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleGuideAccessImpl.java";
+
     private static final String LIFECYCLE_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleLifecycleAccessImpl.java";
 
@@ -202,8 +205,11 @@ class BattlePartialCapabilityGatewayParityTest {
         String source = Files.readString(repoRoot().resolve(SESSION_REL), StandardCharsets.UTF_8);
 
         assertTrue(source.contains("gateHelper.guardVoid("), "11 个线程门禁 SHALL 由 facade 收口");
-        assertTrue(source.contains("supportsGuideBattleSpecialization()"),
-            "GuideBattleSession 覆写入口 SHALL 保留");
+        assertFalse(source.contains("public boolean supportsGuideBattleSpecialization()"),
+            "D5：GuideBattleSession 覆写入口 SHALL 由 BattleGuideAccessImpl 标志承接");
+        assertTrue(Files.readString(repoRoot().resolve(GUIDE_ACCESS_REL), StandardCharsets.UTF_8)
+            .contains("return guideSpecialized;"),
+            "D5：特化判定 SHALL 由承载者标志响应");
         assertTrue(source.contains("addEffect(effect, nowMillis, -1);"),
             "测试子类覆写的自调用重载 SHALL 保留");
         assertTrue(source.contains("return finishRules;"),
