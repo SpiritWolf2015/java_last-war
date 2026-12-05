@@ -29,8 +29,9 @@ public class MatchRoomNomal {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MatchRoomNomal.class);
 
-    /** 与 `MatchListVsAI` 一致：BattleMatcherCount 在 proto 中无对应枚举，C++ 取默认值 0 */
-    private static final int BATTLE_MATCHER_COUNT_MSG_ID = GSToGC.MsgID.eMsgToGCFromGS_Begin_VALUE;
+    /** 与 `MatchListVsAI` 一致：对齐 C++ `GSToGC.proto` 的 `NotifyBattleMatherCount`（130） */
+    private static final int BATTLE_MATCHER_COUNT_MSG_ID =
+        GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleMatherCount_VALUE;
 
     private static final AtomicInteger ROOM_ID_SEQ = new AtomicInteger(0);
 
@@ -276,7 +277,7 @@ public class MatchRoomNomal {
     private void postMatcherCount() {
         int count = Math.max(userCount, mustCount[curRoomTime.ordinal()]);
         GSToGC.BattleMatcherCount msg = GSToGC.BattleMatcherCount.newBuilder()
-            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_Begin)
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleMatherCount)
             .setCount(count)
             .setMaxcount(mapLogicCfg.getSeatCount())
             .build();

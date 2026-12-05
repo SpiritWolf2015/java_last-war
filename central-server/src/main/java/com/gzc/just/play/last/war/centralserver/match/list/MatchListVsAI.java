@@ -27,15 +27,13 @@ public class MatchListVsAI implements IMatchList {
     private static final Logger LOGGER = LoggerFactory.getLogger(MatchListVsAI.class);
 
     /**
-     * `GSToGC.BattleMatcherCount` 的消息 id。
+     * `GSToGC.BattleMatcherCount` 的消息 id，对齐 C++ `GSToGC.proto` 的
+     * `[default = eMsgToGCFromGS_NotifyBattleMatherCount]`（枚举值 130）。
      *
-     * 移植说明：proto 中该 message 的注释写的是 `eMsgToGCFromGS_NotifyBattleMatherCount`，
-     * 但 `GSToGC.MsgID` 枚举里**没有**定义这个常量；C++ 侧也没有 `set_msgid`，因此
-     * `msg.msgid()` 取的是 proto2 optional enum 的默认值 0（`eMsgToGCFromGS_Begin`）。
-     * 这里忠实保留该行为。文档 `36b-玩家生命周期时序图.md` 标注为 130，与原件不一致，
-     * 已在 tasks 中记为待确认项。
+     * 客户端按帧头 msgid 130 分派到 `OnNetMsg_NotifyMatchNumber`，刷新匹配界面的当前人数。
      */
-    private static final int BATTLE_MATCHER_COUNT_MSG_ID = GSToGC.MsgID.eMsgToGCFromGS_Begin_VALUE;
+    private static final int BATTLE_MATCHER_COUNT_MSG_ID =
+        GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleMatherCount_VALUE;
 
     private final SMapLogicCfg mapLogicCfg;
 
@@ -177,7 +175,7 @@ public class MatchListVsAI implements IMatchList {
     /** 移植 `CCSMatchList_VsAI::PostMsgToAll(msg, msgid)`（此处固定为匹配计数） */
     private void postMatcherCount() {
         GSToGC.BattleMatcherCount msg = GSToGC.BattleMatcherCount.newBuilder()
-            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_Begin)
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleMatherCount)
             .setCount(userCount)
             .setMaxcount(mapLogicCfg.getPlayerModel().get(0))
             .build();

@@ -58,8 +58,10 @@ class MatchListVsAITest {
         assertEquals(1, list.getTeams().size());
 
         for (FakePlayer p : playersOf(team)) {
-            assertTrue(p.msgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_Begin_VALUE),
-                "应广播 BattleMatcherCount");
+            assertTrue(p.msgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleMatherCount_VALUE),
+                "应以 130 广播 BattleMatcherCount");
+            assertFalse(p.msgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_Begin_VALUE),
+                "SHALL NOT 以 0 广播 BattleMatcherCount");
         }
     }
 

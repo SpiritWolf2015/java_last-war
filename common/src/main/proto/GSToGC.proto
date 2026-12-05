@@ -515,7 +515,7 @@ message HeroAssist
 }
 message BattleMatcherCount
 {
-	optional MsgID msgid = 1; // 协议ID: eMsgToGCFromGS_NotifyBattleMatherCount
+	optional MsgID msgid = 1 [default = eMsgToGCFromGS_NotifyBattleMatherCount];
 	optional int32 count = 2;
 	optional int32 maxcount = 3;
 }
