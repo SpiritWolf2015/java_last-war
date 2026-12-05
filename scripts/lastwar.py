@@ -125,6 +125,15 @@ def build_env(java_home: str | None) -> dict:
     return env
 
 
+def java_executable(env: dict) -> str:
+    """返回已校验 JDK 21 的 java 绝对路径。
+
+    Windows 下 CreateProcess 的可执行文件搜索用调用进程的 PATH，不读子进程 env，
+    故 SHALL NOT 依赖裸 java，也 SHALL NOT 按 PATH 查 java。
+    """
+    return str(Path(env["JAVA_HOME"]) / "bin" / ("java.exe" if os.name == "nt" else "java"))
+
+
 def run_command(argv: list[str], env: dict | None = None) -> int:
     """以列表形式运行外部命令并返回退出码（SHALL NOT 经过 shell）。"""
     emit("RUN: " + " ".join(argv))
@@ -223,7 +232,7 @@ def spawn_service(module: str, env: dict) -> int | None:
     logs.mkdir(parents=True, exist_ok=True)
     pid_dir().mkdir(parents=True, exist_ok=True)
     handle = open(logs / (module + ".log"), "a", encoding="utf-8")
-    argv = ["java", "-jar", str(jar), "--mode=ALL_IN_ONE"]
+    argv = [java_executable(env), "-jar", str(jar), "--mode=ALL_IN_ONE"]
     kwargs = {
         "cwd": str(ROOT),
         "env": env,
@@ -393,7 +402,7 @@ def cmd_run(args) -> int:
         emit("ERROR: missing executable jar: " + jar.as_posix())
         return 127
     mode = args.mode
-    return run_command(["java", "-jar", str(jar), "--mode=" + mode], env)
+    return run_command([java_executable(env), "-jar", str(jar), "--mode=" + mode], env)
 
 
 def cmd_run_cluster(args) -> int:
