@@ -3,42 +3,31 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 
 /**
  * Scene Server 统一反序列化配置（仿 RobotClientDeserializerConfig 风格）
  */
-// AskPingSS、AskEnterBattle、TrySelectHero、SelectHero 由 GateServer 通过 ReportGCMsg 转发。
-// 它们在 ReportGCMsgHandler 中手动反序列化，或由 GateServer 的转发逻辑处理。
-// 为避免在 AllInOne 下出现 "Overriding deserializer" 警告，这里把它们注释掉，
-// 因为它们已经在 GateServerDeserializerConfig 中注册。
-
-/*
+// AskPingSS、AskEnterBattle 由 GS 通过 ReportGCMsg 转发，在 SceneReportGCMsgHandler
+// 中手动反序列化，scene 侧无对应 @MessageHandler，故不在本配置登记。
+// GsToSsHeartbeatHandler / AskTrySelectHeroHandler / AskSelectHeroHandler 由本服注册，
+// 必须在此登记反序列化器，否则 checkMissingDeserializers 启动自检失败。
 @MessageDeserializer(
-    messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskPingSS_VALUE, // 16385 GC->SS Ping
-    messageType = GCToSS.AskPingSS.class,
+    messageId = GSToSS.MsgID.eMsgToSSFromGS_AskPing_VALUE, // 16385 GS->SS 心跳
+    messageType = GSToSS.AskPing.class,
     module = "scene-server",
-    name = "AskPingSSDeserializer"
-)
-@MessageDeserializer(
-    messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, // 16386
-    messageType = GCToSS.AskEnterBattle.class,
-    module = "scene-server",
-    name = "AskEnterBattleDeserializer"
-)
+    name = "GsToSsAskPingDeserializer")
 @MessageDeserializer(
     messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE, // 16505
     messageType = GCToSS.TrySeleceHero.class,
     module = "scene-server",
-    name = "AskTrySelectHeroDeserializer"
-)
+    name = "AskTrySelectHeroDeserializer")
 @MessageDeserializer(
     messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE, // 16506
     messageType = GCToSS.SelectHero.class,
     module = "scene-server",
-    name = "AskSelectHeroDeserializer"
-)
-*/
+    name = "AskSelectHeroDeserializer")
 @MessageDeserializer(messageId = GSToSS.MsgID.eMsgToSSFromGS_AskRegiste_VALUE, // 16386
     messageType = GSToSS.AskRegiste.class, module = "scene-server", name = "AskRegisteDeserializer")
 @MessageDeserializer(messageId = GSToSS.MsgID.eMsgToSSFromGS_ReportGCMsg_VALUE, // 16387
