@@ -24,6 +24,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator;
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
+import com.gzc.just.play.last.war.centralserver.battle.model.AiRobotIdentity;
+import com.gzc.just.play.last.war.centralserver.config.AiRobotNameCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
@@ -87,6 +89,11 @@ class MatchmakingServiceBattleSeatPosInfoTest {
             aiRobots.put(seat, 2);
         }
 
+        AiRobotNameCfgManager cfgManager = new AiRobotNameCfgManager();
+        cfgManager.init();
+        java.util.Set<String> aiRobotNames = cfgManager.getAiRobotNameCheck();
+        java.util.Set<Integer> aiHeadIds = new java.util.HashSet<>(cfgManager.getHeroHeadIds());
+        java.util.Set<String> aiNames = new java.util.HashSet<>();
         GSToGC.BattleSeatPosInfo seatInfo = invokeBuild(service, players, aiRobots);
 
         assertEquals(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSeatPosInfo, seatInfo.getMsgid());
@@ -106,7 +113,10 @@ class MatchmakingServiceBattleSeatPosInfoTest {
             int seat = i + 1;
             assertEquals(seat, ai.getPos());
             assertEquals(AI_ROBOT_GUID_BASE + seat, ai.getGuid(), "AI guid = 900000000 + 座位号");
-            assertEquals("AI-" + seat, ai.getNickname());
+            assertTrue(aiRobotNames.contains(ai.getNickname()),
+                "AI 名字 SHALL 来自 C++ 中文名字表");
+            assertTrue(aiHeadIds.contains(ai.getHeadid()), "AI 头像 SHALL 来自 HeadSelect 的 Atlas_Num");
+            assertTrue(aiNames.add(ai.getNickname()), "同场 AI 名字 SHALL 不重复");
             assertEquals(0L, ai.getGold(), "C++ AI 条目 gold=0");
             assertTrue(ai.getIfready());
         }
@@ -122,8 +132,11 @@ class MatchmakingServiceBattleSeatPosInfoTest {
         when(heroOwnershipService.ownedHeroIds(anyLong())).thenReturn(List.of());
 
         // 由启动壳显式注入全部进程级依赖（activate-battle-full-chain 接线后不再允许 null 短路）。
+        AiRobotNameCfgManager aiRobotNameCfgManager = new AiRobotNameCfgManager();
+        aiRobotNameCfgManager.init();
         service.configure(battleManager, new BattleIdGenerator(), userStatusService, mapLogicCfgManager,
-            matchMgr, connector, new SceneServerRegistry(), heroOwnershipService, 1);
+            new AiRobotIdentityService(aiRobotNameCfgManager), matchMgr, connector,
+            new SceneServerRegistry(), heroOwnershipService, 1);
 
         List<PlayerQueueInfo> players = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
@@ -139,12 +152,18 @@ class MatchmakingServiceBattleSeatPosInfoTest {
             aiRobots.put(seat, 2);
         }
 
-        GSToGC.BattleSeatPosInfo seatInfo = invokeBuild(service, players, aiRobots);
+        Map<Integer, AiRobotIdentity> aiIdentities = new AiRobotIdentityService(
+            new AiRobotNameCfgManager()).assign(aiRobots);
+        Method build = MatchmakingService.class.getDeclaredMethod(
+            "buildBattleSeatPosInfo", List.class, Map.class, Map.class);
+        build.setAccessible(true);
+        GSToGC.BattleSeatPosInfo seatInfo =
+            (GSToGC.BattleSeatPosInfo) build.invoke(service, players, aiRobots, aiIdentities);
 
         Method createBattle = MatchmakingService.class.getDeclaredMethod(
-            "sendCreateBattleToScene", long.class, int.class, List.class, Map.class);
+            "sendCreateBattleToScene", long.class, int.class, List.class, Map.class, Map.class);
         createBattle.setAccessible(true);
-        createBattle.invoke(service, 1L, 1001, players, aiRobots);
+        createBattle.invoke(service, 1L, 1001, players, aiRobots, aiIdentities);
 
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
         org.mockito.Mockito.verify(connectionManager).trySendMsg(
@@ -160,15 +179,21 @@ class MatchmakingServiceBattleSeatPosInfoTest {
                 "seat SHALL 与 CreateBattle 一致");
             assertEquals(createBattleMsg.getUserinfo(i).getGuid(), seatInfo.getPosinfo(i).getGuid(),
                 "guid SHALL 与 CreateBattle 一致");
+            assertEquals(createBattleMsg.getUserinfo(i).getNickName(), seatInfo.getPosinfo(i).getNickname(),
+                "nickname SHALL 与 CreateBattle 一致");
         }
     }
 
     private static GSToGC.BattleSeatPosInfo invokeBuild(MatchmakingService service,
         List<PlayerQueueInfo> players,
         Map<Integer, Integer> aiRobots) throws Exception {
+        AiRobotNameCfgManager cfgManager = new AiRobotNameCfgManager();
+        cfgManager.init();
+        Map<Integer, AiRobotIdentity> aiIdentities =
+            new AiRobotIdentityService(cfgManager).assign(aiRobots);
         Method build = MatchmakingService.class.getDeclaredMethod(
-            "buildBattleSeatPosInfo", List.class, Map.class);
+            "buildBattleSeatPosInfo", List.class, Map.class, Map.class);
         build.setAccessible(true);
-        return (GSToGC.BattleSeatPosInfo) build.invoke(service, players, aiRobots);
+        return (GSToGC.BattleSeatPosInfo) build.invoke(service, players, aiRobots, aiIdentities);
     }
 }

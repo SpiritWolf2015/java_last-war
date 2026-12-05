@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.centralserver.battle.BattleRewardProperties;
 import com.gzc.just.play.last.war.centralserver.battle.BattleSettlementService;
 import com.gzc.just.play.last.war.centralserver.cache.CaffeineStatusCache;
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
+import com.gzc.just.play.last.war.centralserver.config.AiRobotNameCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig;
 import com.gzc.just.play.last.war.centralserver.config.CentralGraphEntryConfiguration;
 import com.gzc.just.play.last.war.centralserver.config.CentralHandlerConfiguration;
@@ -65,6 +66,7 @@ import com.gzc.just.play.last.war.centralserver.quest.repository.QuestRepository
 import com.gzc.just.play.last.war.centralserver.repository.CentralPlayerRepository;
 import com.gzc.just.play.last.war.centralserver.repository.JdbcCentralPlayerRepository;
 import com.gzc.just.play.last.war.centralserver.repository.JdbcStatusRepository;
+import com.gzc.just.play.last.war.centralserver.service.AiRobotIdentityService;
 import com.gzc.just.play.last.war.centralserver.service.GuideBattleCreationService;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.centralserver.service.RankingService;
@@ -189,6 +191,9 @@ public class CentralRuntimeBootstrap implements ProcessController {
         csSkillCfgManager.init();
         CsUserCfgManager csUserCfgManager = new CsUserCfgManager();
         csUserCfgManager.init();
+        AiRobotNameCfgManager aiRobotNameCfgManager = new AiRobotNameCfgManager();
+        aiRobotNameCfgManager.init();
+        AiRobotIdentityService aiRobotIdentityService = new AiRobotIdentityService(aiRobotNameCfgManager);
 
         JdbcTemplate jdbcTemplate = jdbcTemplate(config);
         JdbcStatusRepository statusRepository = new JdbcStatusRepository(jdbcTemplate);
@@ -286,11 +291,12 @@ public class CentralRuntimeBootstrap implements ProcessController {
         // 依赖接线：全部进程级对象构造完成后一次性注入；init() 必须在 configure 之后，
         // 且 SHALL 在全局 actor 启动之前完成匹配达成回调注册。
         matchmakingService.configure(battleManager, battleIdGenerator, userStatusService,
-            mapLogicCfgManager, matchMgr, connector, sceneServerRegistry, heroOwnershipService,
-            gateServerId);
+            mapLogicCfgManager, aiRobotIdentityService, matchMgr, connector, sceneServerRegistry,
+            heroOwnershipService, gateServerId);
         matchmakingService.init();
         guideBattleCreationService.configure(battleManager, battleIdGenerator, userStatusService,
-            mapLogicCfgManager, sceneServerRegistry, connector, heroOwnershipService, gateServerId);
+            mapLogicCfgManager, aiRobotIdentityService, sceneServerRegistry, connector,
+            heroOwnershipService, gateServerId);
 
         graphEntry = graphEntryFactory.centralProcessGraphEntry(centralConfig, connectionManager,
             matchmakingService, battleManager, guildManager, inventoryManager, questManager, handlers);

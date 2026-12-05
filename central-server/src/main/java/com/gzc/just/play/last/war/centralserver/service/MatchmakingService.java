@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator;
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
+import com.gzc.just.play.last.war.centralserver.battle.model.AiRobotIdentity;
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
@@ -56,6 +57,8 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
 
     private MapLogicCfgManager mapLogicCfgManager;
 
+    private AiRobotIdentityService aiRobotIdentityService;
+
     private MatchMgr matchMgr;
 
     /** nsid -> 匹配玩家：仅全局 actor 线程串行访问，重连时保留 teamId 等匹配态 */
@@ -72,6 +75,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
      * @param battleIdGenerator 全局唯一 battleId 发号器
      * @param userStatusService 用户状态服务
      * @param mapLogicCfgManager 地图逻辑配置
+     * @param aiRobotIdentityService AI 补位身份分配服务
      * @param matchMgr 匹配管理器
      * @param centralServerConnector 中心服连接器
      * @param sceneServerRegistry SceneServer 实例注册表
@@ -80,6 +84,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
      */
     public void configure(BattleManager battleManager, BattleIdGenerator battleIdGenerator,
         UserStatusService userStatusService, MapLogicCfgManager mapLogicCfgManager,
+        AiRobotIdentityService aiRobotIdentityService,
         MatchMgr matchMgr, CentralServerConnector centralServerConnector,
         SceneServerRegistry sceneServerRegistry, HeroOwnershipService heroOwnershipService,
         int defaultGateServerId) {
@@ -87,6 +92,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
         this.battleIdGenerator = battleIdGenerator;
         this.userStatusService = userStatusService;
         this.mapLogicCfgManager = mapLogicCfgManager;
+        this.aiRobotIdentityService = aiRobotIdentityService;
         this.matchMgr = matchMgr;
         this.centralServerConnector = centralServerConnector;
         this.sceneServerRegistry = sceneServerRegistry;
@@ -372,8 +378,12 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
         LOGGER.info("createBattle: battleId={}, mapId={}, players={}",
             battleId, mapId, collectNsids(players));
 
+        // 对齐 C++ CCSBattle 构造期一次生成 m_AIRobots、Start() 复用同一份：
+        // 座位表与建战请求必须取同一批中文名，否则客户端显示与 SS 单位不一致。
+        Map<Integer, AiRobotIdentity> aiIdentities = aiRobotIdentityService.assign(aiRobots);
+
         // 1. 发送 CreateBattle 到 SceneServer
-        boolean sent = sendCreateBattleToScene(battleId, mapId, players, aiRobots);
+        boolean sent = sendCreateBattleToScene(battleId, mapId, players, aiRobots, aiIdentities);
         if (!sent) {
             return false;
         }
@@ -390,7 +400,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
         //    发 CreateBattle 之后，给每个真人玩家补发一份完整座位表（真人 + AI 补位）。
         //    客户端只有在收到 MsgId 9 后才会建立 PlayerManager.LocalAccount，
         //    否则选英雄界面点击英雄时会用 null key 查字典并抛 ArgumentNullException。
-        GSToGC.BattleSeatPosInfo seatInfo = buildBattleSeatPosInfo(players, aiRobots);
+        GSToGC.BattleSeatPosInfo seatInfo = buildBattleSeatPosInfo(players, aiRobots, aiIdentities);
 
         for (PlayerQueueInfo player : players) {
             ChannelHandlerContext gateCtx = player.getGateCtx();
@@ -410,7 +420,8 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
      * seat 与 guid 必须与 {@link #sendCreateBattleToScene} 下发给 SceneServer 的 CreateBattle 一致，
      * 否则客户端座位显示会与服务端错位。
      */
-    GSToGC.BattleSeatPosInfo buildBattleSeatPosInfo(List<PlayerQueueInfo> players, Map<Integer, Integer> aiRobots) {
+    GSToGC.BattleSeatPosInfo buildBattleSeatPosInfo(List<PlayerQueueInfo> players,
+        Map<Integer, Integer> aiRobots, Map<Integer, AiRobotIdentity> aiIdentities) {
         GSToGC.BattleSeatPosInfo.Builder seatMsg = GSToGC.BattleSeatPosInfo.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSeatPosInfo);
 
@@ -434,13 +445,14 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
         if (aiRobots != null) {
             for (Map.Entry<Integer, Integer> ai : aiRobots.entrySet()) {
                 // 与 sendCreateBattleToScene 保持一致：AI 的 guid = 900000000 + 座位号
+                AiRobotIdentity identity = aiIdentities.get(ai.getKey());
                 seatMsg.addPosinfo(GSToGC.BattleSeatPosInfo.PosInfo.newBuilder()
                     .setPos(ai.getKey())
                     .setGuid(CentralMatchConsts.AI_ROBOT_GUID_BASE + ai.getKey())
-                    .setNickname(CentralMatchConsts.AI_ROBOT_NAME_PREFIX + ai.getKey())
+                    .setNickname(identity.getNickname())
                     .setIfmaster(false)
                     .setIfready(true)
-                    .setHeadid(0)
+                    .setHeadid(identity.getHeadId())
                     .setGold(0));
             }
         }
@@ -480,7 +492,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
     }
 
     private boolean sendCreateBattleToScene(long battleId, int mapId, List<PlayerQueueInfo> players,
-        Map<Integer, Integer> aiRobots) {
+        Map<Integer, Integer> aiRobots, Map<Integer, AiRobotIdentity> aiIdentities) {
         try {
             CSToSS.CreateBattle.Builder builder = CSToSS.CreateBattle.newBuilder()
                 .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_CreateBattle)
@@ -523,6 +535,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
             // AI 补位（aiRobots: key=座位号, value=阵营）
             if (aiRobots != null) {
                 for (Map.Entry<Integer, Integer> ai : aiRobots.entrySet()) {
+                    AiRobotIdentity identity = aiIdentities.get(ai.getKey());
                     CSToSS.SUserNetInfo aiNet = CSToSS.SUserNetInfo.newBuilder()
                         .setN32GSID(defaultGateServerId)
                         .setN32GCNSID(0)
@@ -533,7 +546,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
                             .setGuid(CentralMatchConsts.AI_ROBOT_GUID_BASE + ai.getKey())
                             .setSeat(ai.getKey())
                             .setGrpID(ai.getValue())
-                            .setNickName(CentralMatchConsts.AI_ROBOT_NAME_PREFIX + ai.getKey())
+                            .setNickName(identity.getNickname())
                             .setVipLv(0)
                             .setIfAiRobot(true);
                     builder.addUserinfo(aiUser);

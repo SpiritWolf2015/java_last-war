@@ -31,6 +31,7 @@ import org.mockito.quality.Strictness;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator;
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
+import com.gzc.just.play.last.war.centralserver.config.AiRobotNameCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
@@ -276,8 +277,11 @@ class GuideBattleCreationServiceTest {
 
     private GuideBattleCreationService buildService() {
         GuideBattleCreationService service = new GuideBattleCreationService();
+        AiRobotNameCfgManager aiRobotNameCfgManager = new AiRobotNameCfgManager();
+        aiRobotNameCfgManager.init();
         service.configure(battleManager, generator, userStatusService, mapLogicCfgManager,
-            sceneServerRegistry, connector, heroOwnershipService, 1);
+            new AiRobotIdentityService(aiRobotNameCfgManager), sceneServerRegistry, connector,
+            heroOwnershipService, 1);
         return service;
     }
 

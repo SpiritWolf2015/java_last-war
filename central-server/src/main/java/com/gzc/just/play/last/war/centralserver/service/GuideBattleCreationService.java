@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator;
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
+import com.gzc.just.play.last.war.centralserver.battle.model.AiRobotIdentity;
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
@@ -53,6 +54,8 @@ public class GuideBattleCreationService implements ProcessService {
 
     private MapLogicCfgManager mapLogicCfgManager;
 
+    private AiRobotIdentityService aiRobotIdentityService;
+
     private SceneServerRegistry sceneServerRegistry;
 
     private CentralServerConnector centralServerConnector;
@@ -68,6 +71,7 @@ public class GuideBattleCreationService implements ProcessService {
      * @param battleIdGenerator 全局唯一 battleId 发号器
      * @param userStatusService 用户状态服务
      * @param mapLogicCfgManager 地图逻辑配置
+     * @param aiRobotIdentityService AI 补位身份分配服务
      * @param sceneServerRegistry SceneServer 实例注册表
      * @param centralServerConnector 中心服连接器（无实例登记时的既有下发通道）
      * @param heroOwnershipService 玩家可选英雄服务
@@ -75,12 +79,14 @@ public class GuideBattleCreationService implements ProcessService {
      */
     public void configure(BattleManager battleManager, BattleIdGenerator battleIdGenerator,
         UserStatusService userStatusService, MapLogicCfgManager mapLogicCfgManager,
+        AiRobotIdentityService aiRobotIdentityService,
         SceneServerRegistry sceneServerRegistry, CentralServerConnector centralServerConnector,
         HeroOwnershipService heroOwnershipService, int defaultGateServerId) {
         this.battleManager = battleManager;
         this.battleIdGenerator = battleIdGenerator;
         this.userStatusService = userStatusService;
         this.mapLogicCfgManager = mapLogicCfgManager;
+        this.aiRobotIdentityService = aiRobotIdentityService;
         this.sceneServerRegistry = sceneServerRegistry;
         this.centralServerConnector = centralServerConnector;
         this.heroOwnershipService = heroOwnershipService;
@@ -158,6 +164,8 @@ public class GuideBattleCreationService implements ProcessService {
         // C++ :95 / :118：先把玩家置为对应引导类型 + Wait，再进 Start() 的 Async 推进。
         battleInfo.changeTypeWithState(userBattleType, BattleState.Wait);
 
+        // 对齐 C++ CCSBattle 构造期一次生成 m_AIRobots：座位表与建战请求取同一批中文名。
+        Map<Integer, AiRobotIdentity> aiIdentities = aiRobotIdentityService.assign(aiRobots);
         // 唯一生产取号点，SHALL 只在全局 actor 可达路径（本方法经 GuideBattleCommand 进入 actor）。
         long battleId = battleIdGenerator.next();
         LOGGER.info("Guide battle create: battleId={}, mapId={}, ntype={}, userId={}, nsid={}, ssId={}, aiRobots={}",
@@ -167,7 +175,7 @@ public class GuideBattleCreationService implements ProcessService {
         battleManager.markPlayersAsync(battleId, Collections.singletonList(userId));
 
         boolean sent = sendCreateBattleToScene(battleId, mapId, protoBattleType, userId, nsid,
-            user, aiRobots, ssid);
+            user, aiRobots, aiIdentities, ssid);
         if (!sent) {
             // 对齐 C++ CCSBattle::Abort() 的 Clear(1)：下发失败把玩家回滚空闲，
             // SHALL NOT 发 AskRet 之外的成功表现，也 SHALL NOT 登记战斗快照。
@@ -189,7 +197,7 @@ public class GuideBattleCreationService implements ProcessService {
         if (gateCtx != null && gateCtx.channel() != null && gateCtx.channel().isActive()) {
             sendBattleBaseInfo(gateCtx, nsid, battleId, mapId);
             sendBattleSeatPosInfo(gateCtx, nsid,
-                buildBattleSeatPosInfo(userId, nsid, user, aiRobots));
+                buildBattleSeatPosInfo(userId, nsid, user, aiRobots, aiIdentities));
         }
     }
 
@@ -222,7 +230,8 @@ public class GuideBattleCreationService implements ProcessService {
      */
     private boolean sendCreateBattleToScene(long battleId, int mapId,
         CSToSS.CreateBattle.BattleType battleType, long userId, int nsid,
-        User user, Map<Integer, Integer> aiRobots, Integer ssid) {
+        User user, Map<Integer, Integer> aiRobots, Map<Integer, AiRobotIdentity> aiIdentities,
+        Integer ssid) {
         try {
             CSToSS.CreateBattle.Builder builder = CSToSS.CreateBattle.newBuilder()
                 .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_CreateBattle)
@@ -261,7 +270,7 @@ public class GuideBattleCreationService implements ProcessService {
                     .setGuid(CentralMatchConsts.AI_ROBOT_GUID_BASE + seat)
                     .setSeat(seat)
                     .setGrpID(camp)
-                    .setNickName(CentralMatchConsts.AI_ROBOT_NAME_PREFIX + seat)
+                    .setNickName(aiIdentities.get(seat).getNickname())
                     .setVipLv(0)
                     .setIfAiRobot(true));
                 builder.addAiRobotList(CSToSS.CreateBattle.AiRobotInfo.newBuilder()
@@ -298,7 +307,7 @@ public class GuideBattleCreationService implements ProcessService {
      * @return 含真人 seat=1 与全部 AI 座位的座位表
      */
     private GSToGC.BattleSeatPosInfo buildBattleSeatPosInfo(long userId, int nsid, User user,
-        Map<Integer, Integer> aiRobots) {
+        Map<Integer, Integer> aiRobots, Map<Integer, AiRobotIdentity> aiIdentities) {
         GSToGC.BattleSeatPosInfo.Builder seatMsg = GSToGC.BattleSeatPosInfo.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSeatPosInfo);
         seatMsg.addPosinfo(GSToGC.BattleSeatPosInfo.PosInfo.newBuilder()
@@ -314,10 +323,10 @@ public class GuideBattleCreationService implements ProcessService {
             seatMsg.addPosinfo(GSToGC.BattleSeatPosInfo.PosInfo.newBuilder()
                 .setPos(seat)
                 .setGuid(CentralMatchConsts.AI_ROBOT_GUID_BASE + seat)
-                .setNickname(CentralMatchConsts.AI_ROBOT_NAME_PREFIX + seat)
+                .setNickname(aiIdentities.get(seat).getNickname())
                 .setIfmaster(false)
                 .setIfready(true)
-                .setHeadid(0)
+                .setHeadid(aiIdentities.get(seat).getHeadId())
                 .setGold(0));
         }
         return seatMsg.build();

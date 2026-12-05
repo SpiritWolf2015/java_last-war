@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator;
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
+import com.gzc.just.play.last.war.centralserver.config.AiRobotNameCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
@@ -65,8 +66,11 @@ class MatchmakingServiceCreateBattleTest {
         when(heroOwnershipService.ownedHeroIds(anyLong())).thenReturn(List.of());
 
         // 由启动壳显式注入全部进程级依赖（activate-battle-full-chain 接线后不再允许 null 短路）。
+        AiRobotNameCfgManager aiRobotNameCfgManager = new AiRobotNameCfgManager();
+        aiRobotNameCfgManager.init();
         service.configure(battleManager, new BattleIdGenerator(), userStatusService, mapLogicCfgManager,
-            matchMgr, connector, new SceneServerRegistry(), heroOwnershipService, 1);
+            new AiRobotIdentityService(aiRobotNameCfgManager), matchMgr, connector,
+            new SceneServerRegistry(), heroOwnershipService, 1);
 
         List<PlayerQueueInfo> players = new ArrayList<>();
         PlayerQueueInfo player = new PlayerQueueInfo();
