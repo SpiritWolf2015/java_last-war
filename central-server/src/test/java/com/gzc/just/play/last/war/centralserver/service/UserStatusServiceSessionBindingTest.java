@@ -45,7 +45,9 @@ class UserStatusServiceSessionBindingTest {
     @Test
     @DisplayName("登录、补资料、登出应维护稳定的 nsid 到 userId 绑定")
     void loginCompleteInfoAndLogoutShouldMaintainSessionBinding() {
-        UserStatusService service = new UserStatusService(statusRepository, statusCache, asyncPersistenceManager);
+        UserStatusService service = new UserStatusService(statusRepository, statusCache, asyncPersistenceManager,
+            new com.gzc.just.play.last.war.centralserver.config.AiRobotNameCfgManager(),
+            new com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager());
 
         User user = new User();
         user.setUserId(10001L);

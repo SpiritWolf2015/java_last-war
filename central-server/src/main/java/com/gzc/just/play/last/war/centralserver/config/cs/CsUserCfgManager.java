@@ -1,6 +1,10 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -29,12 +33,15 @@ public class CsUserCfgManager implements ProcessDao {
 
     private final Map<Integer, SHeroChooseCfg> heroChooseCfgMap = new LinkedHashMap<>();
 
+    private final List<String> invalidWords = new ArrayList<>();
+
     /** 由启动壳显式调用。 */
     public void init() {
         loadHeroBuyCfg();
         loadHeroChooseCfg();
-        LOGGER.info("[CsUserCfgManager] loaded heroBuy={} heroChoose={}",
-            heroBuyCfgMap.size(), heroChooseCfgMap.size());
+        loadInvalidWordCfg();
+        LOGGER.info("[CsUserCfgManager] loaded heroBuy={} heroChoose={} invalidWords={}",
+            heroBuyCfgMap.size(), heroChooseCfgMap.size(), invalidWords.size());
     }
 
     public Map<Integer, SHeroBuyCfg> getHeroBuyCfgMap() {
@@ -120,5 +127,42 @@ public class CsUserCfgManager implements ProcessDao {
         if (heroChooseCfgMap.isEmpty()) {
             throw new IllegalStateException("HeroChooseCfg loaded but empty: " + CsConfigConsts.HERO_CHOOSE_CFG_PATH);
         }
+    }
+
+    /** 加载非法字符表（移植 CCSCfgMgr::LoadInvalidWordCfg，CSUserCfgMgr.cpp:781-806）。 */
+    public void loadInvalidWordCfg() {
+        try (InputStream in = Thread.currentThread().getContextClassLoader()
+            .getResourceAsStream(CsConfigConsts.INVALID_WORD_CFG_PATH)) {
+            if (in == null) {
+                throw new IllegalStateException(
+                    "Invalid word cfg not found on classpath: " + CsConfigConsts.INVALID_WORD_CFG_PATH);
+            }
+            String contents = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            invalidWords.clear();
+            for (String word : contents.split("\\s+")) {
+                if (!word.isEmpty()) {
+                    invalidWords.add(word);
+                }
+            }
+        } catch (IllegalStateException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to load invalid word cfg", e);
+        }
+    }
+
+    /**
+     * 判断昵称是否含非法字符（移植 CCSCfgMgr::CheckInvalidWorld，CSUserCfgMgr.cpp:807-822）。
+     *
+     * @param word 待校验昵称
+     * @return 命中任一非法子串时返回 true
+     */
+    public boolean checkInvalidWorld(String word) {
+        for (String invalid : invalidWords) {
+            if (word.contains(invalid)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

@@ -826,4 +826,18 @@ public class JdbcStatusRepository implements StatusRepository, ProcessDao {
         Integer count = jdbcTemplate.queryForObject(sql, Integer.class, id);
         return count != null && count > 0;
     }
+
+    @Override
+    public List<String> findAllNicknames() {
+        List<String> nicknames = new java.util.ArrayList<>();
+        List<Map<String, Object>> rows =
+            jdbcTemplate.queryForList("SELECT nickname FROM players");
+        for (Map<String, Object> row : rows) {
+            Object value = row.get("nickname");
+            if (value != null && !value.toString().isEmpty()) {
+                nicknames.add(value.toString());
+            }
+        }
+        return nicknames;
+    }
 }

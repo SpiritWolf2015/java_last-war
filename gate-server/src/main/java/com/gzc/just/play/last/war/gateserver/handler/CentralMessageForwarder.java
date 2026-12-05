@@ -34,6 +34,8 @@ import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
     8284,  // eMsgToGSToCSFromGC_AskStartMatch
     8285,  // eMsgToGSToCSFromGC_AskStopMatch
     8287,  // eMsgToGSToCSFromGC_RequestMatchTeamList
+    8286,  // eMsgToGSToCSFromGC_AskChangeNickName
+    8500,  // eMsgToGSToCSFromGC_AskChangeheaderId
     8240   // eMsgToGSToCSFromGC_AskGuideBattle（引导战建战请求，经 ReportGCMsg.othermsgid 转发）
 })
 public class CentralMessageForwarder implements SimpleMessageHandler {

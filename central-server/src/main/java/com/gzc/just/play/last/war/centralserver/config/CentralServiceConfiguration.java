@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.config;
 
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
+import com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager;
 import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.centralserver.service.RankingService;
@@ -31,9 +32,11 @@ public class CentralServiceConfiguration {
         return new ServerStatusService();
     }
 
-    /** 构造用户状态服务，三个依赖由构造器注入。 */
+    /** 构造用户状态服务，五个依赖由构造器注入。 */
     public UserStatusService userStatusService(StatusRepository statusRepository,
-        StatusCache statusCache, AsyncPersistenceManager asyncPersistenceManager) {
-        return new UserStatusService(statusRepository, statusCache, asyncPersistenceManager);
+        StatusCache statusCache, AsyncPersistenceManager asyncPersistenceManager,
+        AiRobotNameCfgManager aiRobotNameCfgManager, CsUserCfgManager csUserCfgManager) {
+        return new UserStatusService(statusRepository, statusCache, asyncPersistenceManager,
+            aiRobotNameCfgManager, csUserCfgManager);
     }
 }

@@ -16,9 +16,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
+import com.gzc.just.play.last.war.centralserver.config.AiRobotNameCfgManager;
+import com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager;
 import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
 import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
 import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersistenceManager;
+import com.gzc.just.play.last.war.centralserver.user.UserProfileConsts;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.centralserver.user.model.UserStatus;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
@@ -62,19 +65,29 @@ public class UserStatusService implements ProcessService {
 
     private final Map<Long, Integer> userIdToNsid = new ConcurrentHashMap<>();
 
+    /** C++ m_AllNickNameSet：启动时从 DB 加载全部账号昵称，用于昵称冲突校验。 */
+    private final Set<String> allNickNames = ConcurrentHashMap.newKeySet();
+
+    private final AiRobotNameCfgManager aiRobotNameCfgManager;
+
     public UserStatusService(StatusRepository statusRepository,
         StatusCache statusCache,
-        AsyncPersistenceManager asyncPersistenceManager) {
+        AsyncPersistenceManager asyncPersistenceManager,
+        AiRobotNameCfgManager aiRobotNameCfgManager,
+        CsUserCfgManager csUserCfgManager) {
         this.statusRepository = statusRepository;
         this.statusCache = statusCache;
         this.asyncPersistenceManager = asyncPersistenceManager;
+        this.aiRobotNameCfgManager = aiRobotNameCfgManager;
+        this.csUserCfgManager = csUserCfgManager;
     }
 
     /** 由启动壳显式调用。 */
     public void init() {
-        // 是否从数据库初始化用户名索引？还是懒加载？
-        // 一体化部署下，若数据为空是否要预加载初始数据？
-        LOGGER.info("UserService initialized");
+        for (String nickname : statusRepository.findAllNicknames()) {
+            allNickNames.add(nickname);
+        }
+        LOGGER.info("UserService initialized, loaded {} nicknames", allNickNames.size());
     }
 
     /**
@@ -95,7 +108,6 @@ public class UserStatusService implements ProcessService {
             // 新用户 - 注册逻辑
             user = new User();
             user.setUsername(name);
-            user.setNickname("Nick_" + name);
             user.setPasswordHash("default_hash"); // 应使用正式的哈希值
             user.setSalt("default_salt");
             user.setLevel(1);
@@ -178,13 +190,21 @@ public class UserStatusService implements ProcessService {
     }
 
     private void sendLoginSuccess(ChannelHandlerContext gateCtx, int nsid, User user) {
+        sendUserBaseInfo(gateCtx, nsid, user);
+        // 4. 发送 HeroList
+        sendHeroList(gateCtx, nsid, user.getUserId());
+        // 5. 发送大厅英雄列表（221，对齐 C++ CCSUser::SynUser_AllHeroList）
+        sendCsHeroList(gateCtx, nsid, user.getUserId());
+    }
+
+    /** 下发 UserBaseInfo（对齐 C++ CCSUser::SynUser_UserBaseInfo，补全信息成功后复用）。 */
+    private void sendUserBaseInfo(ChannelHandlerContext gateCtx, int nsid, User user) {
         try {
-            // 1. 构造 GSToGC.UserBaseInfo
             GSToGC.UserBaseInfo userBaseInfo = GSToGC.UserBaseInfo.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyUserBaseInfo)
                 .setGuid(user.getUserId())
                 .setName(user.getUsername())
-                .setNickname(user.getNickname() != null ? user.getNickname() : user.getUsername())
+                .setNickname(user.getNickname() == null ? "" : user.getNickname())
                 .setHeadid(user.getHeadId() != null ? user.getHeadId() : 1)
                 .setSex(user.getGender() != null ? user.getGender() : 1)
                 .setLevel(user.getLevel())
@@ -193,7 +213,6 @@ public class UserStatusService implements ProcessService {
                 .setCurgold(user.getGold() != null ? user.getGold() : 0)
                 .build();
 
-            // 2. 构造 CSToGS.OrderPostToGC (包装消息)
             CSToGS.OrderPostToGC.UserNetInfo userNetInfo = CSToGS.OrderPostToGC.UserNetInfo.newBuilder()
                 .setGcnid(nsid)
                 .build();
@@ -205,18 +224,10 @@ public class UserStatusService implements ProcessService {
                 .setOthermsg(userBaseInfo.toByteString())
                 .build();
 
-            // 3. 发送给 Gate Server
-            NetUtils.sendMsg(gateCtx.channel(), 24581, order); // 24581 = OrderPostToGC
-
-            LOGGER.info("Sent login success response to Gate for user {}", user.getUsername());
-
-            // 4. 发送 HeroList
-            sendHeroList(gateCtx, nsid, user.getUserId());
-            // 5. 发送大厅英雄列表（221，对齐 C++ CCSUser::SynUser_AllHeroList）
-            sendCsHeroList(gateCtx, nsid, user.getUserId());
-
+            NetUtils.sendMsg(gateCtx.channel(), 24581, order);
+            LOGGER.info("Sent UserBaseInfo to Gate for user {}", user.getUsername());
         } catch (Exception e) {
-            LOGGER.error("Failed to send login success response", e);
+            LOGGER.error("Failed to send UserBaseInfo", e);
         }
     }
 
@@ -306,7 +317,8 @@ public class UserStatusService implements ProcessService {
     }
 
     /**
-     * 处理用户完善信息请求
+     * 处理用户完善信息请求（移植 C++ CCSUserMgr::OnMsgFromGC_AskComleteUserInfo，
+     * CSUserMgr_GCMsg.cpp:33-108）。
      */
     public void handleCompleteUserInfo(int nsid, GCToCS.CompleteInfo completeInfo, ChannelHandlerContext gateCtx) {
         String nickname = completeInfo.getNickname();
@@ -316,32 +328,171 @@ public class UserStatusService implements ProcessService {
         LOGGER.info("Processing complete user info for nsid {}: nickname={}, headId={}, sex={}",
             nsid, nickname, headId, sex);
 
+        int result = validateCompleteInfo(nickname);
         Long userId = resolveUserIdByNsid(nsid);
-        if (userId == null || userId <= 0) {
-            LOGGER.warn("No bound user for nsid {}, reject complete info request", nsid);
-            sendAskRet(gateCtx, nsid, 8195, 1);
+        User user = userId == null || userId <= 0 ? null : getUser(userId);
+        if (result == UserProfileConsts.E_NORMAL && user == null) {
+            result = UserProfileConsts.E_NULL_USER;
+            LOGGER.warn("Bound user for nsid {} not found while completing profile", nsid);
+        }
+        if (result != UserProfileConsts.E_NORMAL) {
+            sendAskRet(gateCtx, nsid, UserProfileConsts.MSG_ID_COMPLETE_INFO, result);
             return;
         }
 
-        User user = getUser(userId);
-        if (user == null) {
-            LOGGER.warn("Bound user {} for nsid {} not found while completing profile", userId, nsid);
-            sendAskRet(gateCtx, nsid, 8195, 2);
-            return;
-        }
-
-        if (nickname != null && !nickname.isBlank()) {
-            user.setNickname(nickname);
-        }
-        if (headId > 0) {
-            user.setHeadId(headId);
-        }
-        if (sex > 0) {
-            user.setGender(sex);
-        }
+        // C++ ChangeUserDbData(eUserDBType_Sex / eUserDBType_HeaderId) 后 ChangeUserNickName。
+        user.setGender(sex);
+        user.setHeadId(headId);
+        changeUserNickName(user, nickname);
         saveUser(user);
-        sendAskRet(gateCtx, nsid, 8195, 0);
+        // C++ pcUser->SynUser_UserBaseInfo()；PostCSNotice 的公告体系 Java 侧无等价实现，
+        // 按移植文档沉淀规则留【待确认】，不自造公告表。
+        sendUserBaseInfo(gateCtx, nsid, user);
+        LOGGER.info("Completed user profile: userId={} headId={} nickname={}", userId, headId, nickname);
+        sendAskRet(gateCtx, nsid, UserProfileConsts.MSG_ID_COMPLETE_INFO, UserProfileConsts.E_NORMAL);
+    }
 
+    /** C++ OnMsgFromGC_AskComleteUserInfo 的前五道校验，顺序逐字保持。 */
+    private int validateCompleteInfo(String nickname) {
+        if (nickname == null || nickname.isEmpty()) {
+            return UserProfileConsts.E_NICK_NAME_NOT_ALLOWED;
+        }
+        if (utf8Length(nickname) > UserProfileConsts.DEFAULT_NICK_NAME_LEN) {
+            return UserProfileConsts.E_NICK_NAME_NOT_ALLOWED;
+        }
+        if (csUserCfgManager.checkInvalidWorld(nickname)) {
+            return UserProfileConsts.E_NICK_NAME_NOT_ALLOWED;
+        }
+        if (aiRobotNameCfgManager.containsAiRobotName(nickname)) {
+            return UserProfileConsts.E_NICK_NAME_COLLISION;
+        }
+        if (allNickNames.contains(nickname)) {
+            return UserProfileConsts.E_NICK_NAME_COLLISION;
+        }
+        return UserProfileConsts.E_NORMAL;
+    }
+
+    /** C++ proto string 是 UTF-8，size() 计字节；Java String 需换算成 UTF-8 字节数。 */
+    private static int utf8Length(String value) {
+        return value.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+    }
+
+    /** C++ CCSUserMgr::ChangeUserNickName（CSUserMgr.cpp:106-128）：erase 旧值、insert 新值。 */
+    private void changeUserNickName(User user, String nickname) {
+        if (nickname == null || nickname.isEmpty()) {
+            LOGGER.error("nickname is empty!");
+            return;
+        }
+        String oldNickname = user.getNickname();
+        if (oldNickname != null && !oldNickname.isEmpty()) {
+            allNickNames.remove(oldNickname);
+        }
+        user.setNickname(nickname);
+        allNickNames.add(nickname);
+    }
+
+    /**
+     * 处理改名请求（移植 C++ OnMsgFromGC_AskChangeNickname，CSUserMgr_GCMsg.cpp:590-648）。
+     */
+    public void handleChangeNickName(int nsid, GCToCS.ChangeNickName msg, ChannelHandlerContext gateCtx) {
+        String nickname = msg.getNewnickname();
+        Long userId = resolveUserIdByNsid(nsid);
+        User user = userId == null || userId <= 0 ? null : getUser(userId);
+        if (user == null) {
+            sendAskRet(gateCtx, nsid, UserProfileConsts.MSG_ID_CHANGE_NICK_NAME,
+                UserProfileConsts.E_NULL_USER);
+            return;
+        }
+        int result = UserProfileConsts.E_NORMAL;
+        if (nickname == null || utf8Length(nickname) < UserProfileConsts.CHANGE_NICK_NAME_MIN_LEN) {
+            result = UserProfileConsts.E_NICK_NAME_TOO_SHORT;
+        }
+        if (result == UserProfileConsts.E_NORMAL && allNickNames.contains(nickname)) {
+            result = UserProfileConsts.E_NICK_NAME_COLLISION;
+        }
+        long gems = user.getGems() == null ? 0L : user.getGems();
+        if (result == UserProfileConsts.E_NORMAL
+            && gems < UserProfileConsts.CHANGE_NICK_NAME_DIAMOND_COST) {
+            result = UserProfileConsts.E_DIAMOND_NOT_ENOUGH;
+        }
+        if (result != UserProfileConsts.E_NORMAL) {
+            sendAskRet(gateCtx, nsid, UserProfileConsts.MSG_ID_CHANGE_NICK_NAME, result);
+            return;
+        }
+        user.setGems(gems - UserProfileConsts.CHANGE_NICK_NAME_DIAMOND_COST);
+        // C++ pcUser->SynCurDiamond()（CSUser_MsgPoster.cpp:294-299）。
+        sendNotifyCurDiamond(gateCtx, nsid, user.getGems());
+        sendNotifyNewNickname(gateCtx, nsid, user.getUserId(), nickname);
+        changeUserNickName(user, nickname);
+        saveUser(user);
+        LOGGER.info("Changed nickname: userId={} nickname={}", userId, nickname);
+        sendAskRet(gateCtx, nsid, UserProfileConsts.MSG_ID_CHANGE_NICK_NAME, UserProfileConsts.E_NORMAL);
+    }
+
+    /** 处理改头像请求（移植 CCSUser::AskChangeheaderId，CSUser.cpp:1050-1071）。 */
+    public void handleChangeHeaderId(int nsid, GCToCS.AskChangeheaderId msg, ChannelHandlerContext gateCtx) {
+        Long userId = resolveUserIdByNsid(nsid);
+        User user = userId == null || userId <= 0 ? null : getUser(userId);
+        if (user == null) {
+            sendAskRet(gateCtx, nsid, UserProfileConsts.MSG_ID_CHANGE_HEADER_ID,
+                UserProfileConsts.E_NULL_USER);
+            return;
+        }
+        int headerId = msg.getNewheaderid();
+        user.setHeadId(headerId);
+        sendNotifyNewHeaderId(gateCtx, nsid, user.getUserId(), headerId);
+        saveUser(user);
+        LOGGER.info("Changed header: userId={} headerId={}", userId, headerId);
+    }
+
+    /** C++ CCSUser::SynCurDiamond（CSUser_MsgPoster.cpp:294-299）。 */
+    private void sendNotifyCurDiamond(ChannelHandlerContext gateCtx, int nsid, long diamond) {
+        GSToGC.NotifyCurDiamond notify = GSToGC.NotifyCurDiamond.newBuilder()
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGs_NotifyCurDiamond)
+            .setDiamond(diamond)
+            .build();
+        sendToClient(gateCtx, nsid, GSToGC.MsgID.eMsgToGCFromGs_NotifyCurDiamond_VALUE, notify);
+    }
+
+    /** C++ PostMsgToGC_NotifyNewNickname（CSUser_MsgPoster.cpp:508-514）。 */
+    private void sendNotifyNewNickname(ChannelHandlerContext gateCtx, int nsid, Long userId,
+        String nickname) {
+        GSToGC.NotifyNewNickname notify = GSToGC.NotifyNewNickname.newBuilder()
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyNewNickname)
+            .setGuid(userId)
+            .setNewnickname(nickname)
+            .build();
+        sendToClient(gateCtx, nsid, GSToGC.MsgID.eMsgToGCFromGS_NotifyNewNickname_VALUE, notify);
+    }
+
+    /** C++ PostMsgToGC_NotifyNewHeaderid（CSUser_MsgPoster.cpp:516-522）。 */
+    private void sendNotifyNewHeaderId(ChannelHandlerContext gateCtx, int nsid, Long userId,
+        int headerId) {
+        GSToGC.NotifyNewHeaderid notify = GSToGC.NotifyNewHeaderid.newBuilder()
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyNewHeaderid)
+            .setGuid(userId)
+            .setNewheaderid(headerId)
+            .build();
+        sendToClient(gateCtx, nsid, GSToGC.MsgID.eMsgToGCFromGS_NotifyNewHeaderid_VALUE, notify);
+    }
+
+    /** 经 Gate 的 CSToGS.OrderPostToGC 下发客户端消息。 */
+    private void sendToClient(ChannelHandlerContext gateCtx, int nsid, int otherMsgId,
+        com.google.protobuf.MessageLite message) {
+        try {
+            CSToGS.OrderPostToGC.UserNetInfo userNetInfo = CSToGS.OrderPostToGC.UserNetInfo.newBuilder()
+                .setGcnid(nsid)
+                .build();
+            CSToGS.OrderPostToGC order = CSToGS.OrderPostToGC.newBuilder()
+                .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
+                .addUsernetinfo(userNetInfo)
+                .setOthermsgid(otherMsgId)
+                .setOthermsg(message.toByteString())
+                .build();
+            NetUtils.sendMsg(gateCtx.channel(), 24581, order);
+        } catch (Exception e) {
+            LOGGER.error("Failed to send client message, otherMsgId={}", otherMsgId, e);
+        }
     }
 
     /**

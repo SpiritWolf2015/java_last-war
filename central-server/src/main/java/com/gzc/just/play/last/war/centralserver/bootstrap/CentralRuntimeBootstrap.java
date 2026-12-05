@@ -212,7 +212,8 @@ public class CentralRuntimeBootstrap implements ProcessController {
         asyncPersistenceManager = new AsyncPersistenceManager(statusRepository);
         asyncPersistenceManager.start();
         UserStatusService userStatusService = serviceFactory.userStatusService(
-            statusRepository, statusCache, asyncPersistenceManager);
+            statusRepository, statusCache, asyncPersistenceManager,
+            aiRobotNameCfgManager, csUserCfgManager);
         userStatusService.init();
 
         RankingService rankingService = serviceFactory.rankingService();

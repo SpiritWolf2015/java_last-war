@@ -61,6 +61,8 @@ public final class CsConfigConsts {
     public static final String HERO_BUY_CFG_PATH = "CSBattleMgr/IAPShop/HeroBuyCfg.xml";
 
     public static final String HERO_CHOOSE_CFG_PATH = "CSBattleMgr/HeroChooseCfg.xml";
+    /** C++ CCSCfgMgr::LoadInvalidWordCfg 的 ./CSConfig/NamedFilterWorld.ini，此处放 classpath 下。 */
+    public static final String INVALID_WORD_CFG_PATH = "CSConfig/NamedFilterWorld.ini";
 
     /** C++ c_MaxHeroClientMatch：商品 id 小于该值时进入 heroID → cfg 的反查表 */
     public static final int MAX_HERO_CLIENT_MATCH = 101000;

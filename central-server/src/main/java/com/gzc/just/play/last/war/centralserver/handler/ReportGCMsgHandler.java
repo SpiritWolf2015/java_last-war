@@ -27,6 +27,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
 
     private static final int MSG_ID_COMPLETE_INFO = 8195;
 
+    private static final int MSG_ID_CHANGE_NICK_NAME = 8286;
+
+    private static final int MSG_ID_CHANGE_HEADER_ID = 8500;
+
     private static final int MSG_ID_CREATE_MATCH_TEAM = 8280;
 
     private static final int MSG_ID_START_MATCH = 8284;
@@ -98,6 +102,10 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             handleAskLogin(nsid, otherMsg, ctx);
         } else if (otherMsgId == MSG_ID_COMPLETE_INFO) {
             handleCompleteInfo(nsid, otherMsg, ctx);
+        } else if (otherMsgId == MSG_ID_CHANGE_NICK_NAME) {
+            handleChangeNickName(nsid, otherMsg, ctx);
+        } else if (otherMsgId == MSG_ID_CHANGE_HEADER_ID) {
+            handleChangeHeaderId(nsid, otherMsg, ctx);
         } else if (otherMsgId == MSG_ID_CREATE_MATCH_TEAM) {
             handleCreateMatchTeam(nsid, otherMsg, ctx);
         } else if (otherMsgId == MSG_ID_START_MATCH) {
@@ -128,6 +136,24 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             userStatusService.handleCompleteUserInfo(nsid, completeInfo, ctx);
         } catch (Exception e) {
             LOGGER.error("Failed to parse CompleteInfo message", e);
+        }
+    }
+
+    private void handleChangeNickName(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
+        try {
+            GCToCS.ChangeNickName msg = GCToCS.ChangeNickName.parseFrom(otherMsg);
+            userStatusService.handleChangeNickName(nsid, msg, ctx);
+        } catch (Exception e) {
+            LOGGER.error("Failed to parse ChangeNickName message", e);
+        }
+    }
+
+    private void handleChangeHeaderId(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
+        try {
+            GCToCS.AskChangeheaderId msg = GCToCS.AskChangeheaderId.parseFrom(otherMsg);
+            userStatusService.handleChangeHeaderId(nsid, msg, ctx);
+        } catch (Exception e) {
+            LOGGER.error("Failed to parse AskChangeheaderId message", e);
         }
     }
 

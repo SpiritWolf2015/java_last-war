@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.repository;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import com.gzc.just.play.last.war.centralserver.user.model.User;
@@ -37,5 +39,16 @@ public class JpaStatusRepository implements StatusRepository, ProcessDao {
     @Override
     public boolean existsById(Long id) {
         return userRepository.existsById(id);
+    }
+
+    @Override
+    public List<String> findAllNicknames() {
+        List<String> nicknames = new ArrayList<>();
+        for (User user : userRepository.findAll()) {
+            if (user.getNickname() != null && !user.getNickname().isEmpty()) {
+                nicknames.add(user.getNickname());
+            }
+        }
+        return nicknames;
     }
 }
