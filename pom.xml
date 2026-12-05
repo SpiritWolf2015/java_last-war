@@ -70,6 +70,12 @@
                 <artifactId>javax.inject</artifactId>
                 <version>${javax.inject.version}</version>
             </dependency>
+            <!-- Dagger 编译期生成代码引用 ImmutableSet；须作为 compile 依赖打进各 -exec.jar -->
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>33.0.0-jre</version>
+            </dependency>
 
             <!-- 统一日志：全工程使用 Log4j2，避免与 log4j-to-slf4j / Logback 冲突 -->
 
@@ -389,6 +395,11 @@
             <groupId>jakarta.annotation</groupId>
             <artifactId>jakarta.annotation-api</artifactId>
         </dependency>
+        <!-- Dagger 生成代码（ImmutableSet）的运行期依赖，SHALL NOT 保持 provided。 -->
+        <dependency>
+            <groupId>com.google.guava</groupId>
+            <artifactId>guava</artifactId>
+        </dependency>
         
 
         <dependency>
@@ -469,6 +480,14 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
                 <version>3.6.0</version>
+                <!-- 合并各依赖的 Log4j2Plugins.dat，SHALL NOT 让同名缓存互相覆盖 -->
+                <dependencies>
+                    <dependency>
+                        <groupId>com.github.edwgiz</groupId>
+                        <artifactId>maven-shade-plugin.log4j2-cachefile-transformer</artifactId>
+                        <version>2.15.0</version>
+                    </dependency>
+                </dependencies>
                 <executions>
                     <execution>
                         <id>exec-jar</id>
@@ -492,6 +511,7 @@
                                 </filter>
                             </filters>
                             <transformers>
+                                <transformer implementation="com.github.edwgiz.maven_shade_plugin.log4j2_cache_transformer.PluginsCacheFileTransformer"/>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <mainClass>${exec.mainClass}</mainClass>
