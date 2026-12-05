@@ -73,7 +73,10 @@ public class RobotAbsorbAction extends ActionNode {
             absorbSlot = 1;
         }
 
-        GCToSS.Absorb msg = GCToSS.Absorb.newBuilder().setRemoveid(absorbSlot).build();
+        GCToSS.Absorb msg = GCToSS.Absorb.newBuilder()
+            .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster)
+            .setRemoveid(absorbSlot)
+            .build();
         messageSession.submitMessage(playerGuid,
             GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE, msg.toByteArray());
         return Result.RUNNING;

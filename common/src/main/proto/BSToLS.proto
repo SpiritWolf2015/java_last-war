@@ -15,5 +15,5 @@ enum MsgID
 
 message AskRegister
 {
-	optional MsgID msgid = 1; // 协议ID: eMsgToLSFromBS_AskRegister
+	optional MsgID msgid = 1[default = eMsgToLSFromBS_AskRegister]; // 协议ID: eMsgToLSFromBS_AskRegister
 }

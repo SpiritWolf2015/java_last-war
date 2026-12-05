@@ -16,13 +16,13 @@ enum MsgID
 }
 message AskPingRet
 {
-	optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromSS_AskPingRet
+	optional MsgID mgsid = 1[default = eMsgToGSFromSS_AskPingRet]; // 协议ID: eMsgToGSFromSS_AskPingRet
 	optional int64 time = 2;
 }
 
 message AskRegisteRet 
 {
-	optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromSS_AskRegisteRet
+	optional MsgID mgsid = 1[default = eMsgToGSFromSS_AskRegisteRet]; // 协议ID: eMsgToGSFromSS_AskRegisteRet
 	optional int32 state = 2;
 }
 
@@ -33,7 +33,7 @@ message OrderPostToGC
 		optional int32 gsid = 1;
 		optional int32 gcnid = 2;
 	}
-	optional MsgID msgid = 1; // 协议ID: eMsgToGSFromSS_OrderPostToGC
+	optional MsgID msgid = 1[default = eMsgToGSFromSS_OrderPostToGC]; // 协议ID: eMsgToGSFromSS_OrderPostToGC
 	repeated UserNetInfo usernetinfo = 2;
 	optional int32 othermsgid = 3;
 	optional string othermsg = 4;
@@ -41,7 +41,7 @@ message OrderPostToGC
 
 message OrderKickoutGC
 {
-	optional MsgID mgsid = 1; // 协议ID: eMsgToGSFromSS_OrderKickoutGC
+	optional MsgID mgsid = 1[default = eMsgToGSFromSS_OrderKickoutGC]; // 协议ID: eMsgToGSFromSS_OrderKickoutGC
 	optional int32 gsnid = 2;
 }
 

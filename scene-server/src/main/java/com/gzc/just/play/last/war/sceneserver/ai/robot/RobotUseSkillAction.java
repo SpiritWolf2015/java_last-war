@@ -102,10 +102,16 @@ public class RobotUseSkillAction extends ActionNode {
 
         int goodsPos = resolveGoodsPosIfAny(unit, skillId);
         if (goodsPos >= 0) {
-            GCToSS.UseGoods msg = GCToSS.UseGoods.newBuilder().setGoodspos(goodsPos).build();
+            GCToSS.UseGoods msg = GCToSS.UseGoods.newBuilder()
+                .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods)
+                .setGoodspos(goodsPos)
+                .build();
             gateway.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE, msg.toByteArray());
         } else {
-            GCToSS.UseSkill msg = GCToSS.UseSkill.newBuilder().setSkillid(skillId).build();
+            GCToSS.UseSkill msg = GCToSS.UseSkill.newBuilder()
+                .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill)
+                .setSkillid(skillId)
+                .build();
             gateway.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, msg.toByteArray());
         }
 

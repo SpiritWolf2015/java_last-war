@@ -15,7 +15,7 @@ enum MsgID
 //eMsgToGCFromBS_AskGateAddressRet
 message AskGateAddressRet
 {
-	optional MsgID mgsid = 1; // 协议ID: eMsgToGCFromBS_AskGateAddressRet
+	optional MsgID mgsid = 1[default = eMsgToGCFromBS_AskGateAddressRet]; // 协议ID: eMsgToGCFromBS_AskGateAddressRet
 	optional int32 gateclient = 2;
 	optional string token = 3;
 	optional string user_name = 4;
@@ -26,6 +26,6 @@ message AskGateAddressRet
 //eMsgToGCFromBS_OneClinetLoginCheckRet
 message ClinetLoginCheckRet
 {
-	optional MsgID mgsid = 1; // 协议ID: eMsgToGCFromBS_OneClinetLoginCheckRet
+	optional MsgID mgsid = 1[default = eMsgToGCFromBS_OneClinetLoginCheckRet]; // 协议ID: eMsgToGCFromBS_OneClinetLoginCheckRet
 	optional uint32 login_success = 2;
 }

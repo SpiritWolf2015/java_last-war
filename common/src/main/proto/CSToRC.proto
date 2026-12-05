@@ -24,7 +24,7 @@ enum MsgID
 //eMsgCS2CS_AskQueryCDkeyResp
 message QueryCDkeyInfoResp
 {
-	optional MsgID msgid = 1; // 协议ID: eMsgCS2RC_AskQueryCDkeyResp
+	optional MsgID msgid = 1[default = eMsgCS2RC_AskQueryCDkeyResp]; // 协议ID: eMsgCS2RC_AskQueryCDkeyResp
 	message CDKey_Info
 	{
 		optional int32 id = 1;
@@ -41,19 +41,19 @@ message QueryCDkeyInfoResp
 //eMsgCS2CS_AskAddOneMailResp
 message AddMailResp
 {
-	optional MsgID msgid = 1; // 协议ID: eMsgCS2RC_AskAddOneMailResp
+	optional MsgID msgid = 1[default = eMsgCS2RC_AskAddOneMailResp]; // 协议ID: eMsgCS2RC_AskAddOneMailResp
 	optional bool rst = 2;
 }
 
 message AskRegistRsp
 {
-	optional MsgID msgid = 1; // 协议ID: eMsgCS2RC_AskRegistRsp
+	optional MsgID msgid = 1[default = eMsgCS2RC_AskRegistRsp]; // 协议ID: eMsgCS2RC_AskRegistRsp
 	optional bool rst = 2;
 }
 
 message AllServerInfo
 {
-	optional MsgID msgid = 1; // 协议ID: eMsgCS2RC_AllServerInfo
+	optional MsgID msgid = 1[default = eMsgCS2RC_AllServerInfo]; // 协议ID: eMsgCS2RC_AllServerInfo
 	optional bytes  servername = 2;
 	optional int32	roomUserNum = 3;
 	optional int32	battleUserNum = 4;
@@ -65,7 +65,7 @@ message AllServerInfo
 
 message ServerUserInfo
 {
-	optional MsgID msgid = 1; // 协议ID: eMsgCS2RC_ServerUserInfo
+	optional MsgID msgid = 1[default = eMsgCS2RC_ServerUserInfo]; // 协议ID: eMsgCS2RC_ServerUserInfo
 	optional int32	allUserNum = 2;
 }
 
@@ -76,18 +76,18 @@ message NoticeInfo
 
 message AllNoticeInfo
 {
-	optional MsgID msgid = 1; // 协议ID: eMsgCS2RC_AllNoticeInfo
+	optional MsgID msgid = 1[default = eMsgCS2RC_AllNoticeInfo]; // 协议ID: eMsgCS2RC_AllNoticeInfo
 	repeated NoticeInfo	notices = 2;
 }
 
 message AddNoticeResp
 {
-	optional MsgID msgid = 1; // 协议ID: eMsgCS2RC_AddNoticeResp
+	optional MsgID msgid = 1[default = eMsgCS2RC_AddNoticeResp]; // 协议ID: eMsgCS2RC_AddNoticeResp
 	optional bool rst = 2;
 }
 
 message DeleteNoticeResp
 {
-	optional MsgID msgid = 1; // 协议ID: eMsgCS2RC_DeleteNoticeResp
+	optional MsgID msgid = 1[default = eMsgCS2RC_DeleteNoticeResp]; // 协议ID: eMsgCS2RC_DeleteNoticeResp
 	optional bool rst = 2;
 }

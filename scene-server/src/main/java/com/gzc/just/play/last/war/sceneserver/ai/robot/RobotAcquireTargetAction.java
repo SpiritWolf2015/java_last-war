@@ -65,12 +65,19 @@ public class RobotAcquireTargetAction extends ActionNode {
             if (locked > 0) {
                 messageSession.submitMessage(playerGuid,
                     GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
-                    GCToSS.LockTar.newBuilder().setGuid(0L).build().toByteArray());
+                    GCToSS.LockTar.newBuilder()
+                        .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget)
+                        .setGuid(0L)
+                        .build()
+                        .toByteArray());
             }
             return Result.FAILURE;
         }
 
-        GCToSS.LockTar lock = GCToSS.LockTar.newBuilder().setGuid(best.getObjectId()).build();
+        GCToSS.LockTar lock = GCToSS.LockTar.newBuilder()
+            .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget)
+            .setGuid(best.getObjectId())
+            .build();
         messageSession.submitMessage(playerGuid,
             GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE, lock.toByteArray());
         return Result.SUCCESS;

@@ -17,7 +17,7 @@ enum MsgNum
 //eMsgToBSFromGC_AskGateAddress
 message AskGateAddress
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToBSFromGC_AskGateAddress
+	optional MsgNum msgnum = 1[default = eMsgToBSFromGC_AskGateAddress]; // 协议ID: eMsgToBSFromGC_AskGateAddress
 	optional int32 plat = 2;
 	optional string username = 3;
 	optional string token = 4;
@@ -25,7 +25,7 @@ message AskGateAddress
 
 message OneClinetLogin
 {
-	optional MsgNum msgnum = 1; // 协议ID: eMsgToBSFromGC_OneClinetLogin
+	optional MsgNum msgnum = 1[default = eMsgToBSFromGC_OneClinetLogin]; // 协议ID: eMsgToBSFromGC_OneClinetLogin
 	optional string uin = 2;
 	optional string sessionid = 3;
 	optional uint32 plat = 4;

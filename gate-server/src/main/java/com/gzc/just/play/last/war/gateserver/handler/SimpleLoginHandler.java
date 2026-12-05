@@ -106,6 +106,7 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
      */
     private GSToGC.AskRet createLoginResponse(int askId, int errorCode) {
         return GSToGC.AskRet.newBuilder()
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskRet)
             .setAskid(askId)
             .setErrorcode(errorCode)
             .build();

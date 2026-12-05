@@ -32,7 +32,9 @@ public class RobotFuryExpersionAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        GCToSS.GasExplosion msg = GCToSS.GasExplosion.newBuilder().build();
+        GCToSS.GasExplosion msg = GCToSS.GasExplosion.newBuilder()
+            .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion)
+            .build();
         session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE, msg.toByteArray());
         return Result.RUNNING;
 

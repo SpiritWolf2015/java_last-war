@@ -69,7 +69,7 @@ enum MsgId{
 //eMsgToSSFromCS_NotifySSGameSwitch
 message SSGameFuncSwitch
 {
-	optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifySSGameSwitch 
+	optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifySSGameSwitch]; // 协议ID: eMsgToSSFromCS_NotifySSGameSwitch 
 	optional uint32 log_witch = 2;
 	optional uint32 gm_witch = 3;
 	optional uint32 solderwitch = 4;
@@ -81,20 +81,20 @@ message SSGameFuncSwitch
 //eMsgToSSFromCS_NotifySSGuideBattleEnd
 message NotifySSGuideBattleEnd
 {
-	optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifySSGuideBattleEnd
+	optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifySSGuideBattleEnd]; // 协议ID: eMsgToSSFromCS_NotifySSGuideBattleEnd
 	optional uint64 battleid = 2;
 	optional uint64 guid = 3;
 }
 message ReportSSMsg
 {
-	optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_ReportSSMsg
+	optional MsgId msgid = 1[default = eMsgToSSFromCS_ReportSSMsg]; // 协议ID: eMsgToSSFromCS_ReportSSMsg
 	optional uint64 battleid = 2;
 	optional string othermsg = 3;
 }
 
 message AskRegisteRet
 {
-	optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_AskRegisteRet
+	optional MsgId msgid = 1[default = eMsgToSSFromCS_AskRegisteRet]; // 协议ID: eMsgToSSFromCS_AskRegisteRet
 	optional int32 ret = 2;
 	optional int64 time = 3;
 	optional int32 basegsid = 4;
@@ -211,7 +211,7 @@ message UserRoomInfo
 }
 message OrderBeginNewBattle
 {
-	optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_OrderBeginNewBattle
+	optional MsgId msgid = 1[default = eMsgToSSFromCS_OrderBeginNewBattle]; // 协议ID: eMsgToSSFromCS_OrderBeginNewBattle
 	optional uint64 battleid = 2;
 	optional int32 state = 3;
 	optional int32 mapid = 4;
@@ -222,7 +222,7 @@ message OrderBeginNewBattle
 
 message NotifyBattleStateChange
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyBattleStateChange
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyBattleStateChange]; // 协议ID: eMsgToSSFromCS_NotifyBattleStateChange
 optional uint64 battleid = 2;
 optional int32 state = 3;
 }
@@ -230,190 +230,190 @@ optional int32 state = 3;
 
 message NotifyUsetNetInfoChange
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyUsetNetInfoChange
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyUsetNetInfoChange]; // 协议ID: eMsgToSSFromCS_NotifyUsetNetInfoChange
 optional uint64 guid = 2;
 optional SUserNetInfo netinfo = 3; 
 }
 
 message PingRet
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_AskPingRet
+optional MsgId msgid = 1[default = eMsgToSSFromCS_AskPingRet]; // 协议ID: eMsgToSSFromCS_AskPingRet
 optional int64 time = 2;
 }
 
 message NotifyBuffCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyBuffCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyBuffCfgList]; // 协议ID: eMsgToSSFromCS_NotifyBuffCfgList
 optional int64 time = 2;
 }
 
 message NotifySkillCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifySkillCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifySkillCfgList]; // 协议ID: eMsgToSSFromCS_NotifySkillCfgList
 optional int64 time = 2;
 }
 
 message NotifyNPCCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyNPCCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyNPCCfgList]; // 协议ID: eMsgToSSFromCS_NotifyNPCCfgList
 repeated string cfg = 2;
 }
 
 
 message NotifyHeroCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyHeroCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyHeroCfgList]; // 协议ID: eMsgToSSFromCS_NotifyHeroCfgList
 repeated string cfg = 2;
 }
 
 message NotifyShopCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyShopCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyShopCfgList]; // 协议ID: eMsgToSSFromCS_NotifyShopCfgList
 repeated string cfg = 2;
 }
 
 message NotifyGoodsCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyGoodsCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyGoodsCfgList]; // 协议ID: eMsgToSSFromCS_NotifyGoodsCfgList
 repeated string cfg = 2;
 }
 
 message NotifyPublicLuaStr
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyPublicLuaStr
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyPublicLuaStr]; // 协议ID: eMsgToSSFromCS_NotifyPublicLuaStr
 repeated string cfg = 2;
 }
 
 message NotifyRunesCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyRunesCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyRunesCfgList]; // 协议ID: eMsgToSSFromCS_NotifyRunesCfgList
 repeated string cfg = 2;
 }
 
 message NotifyRunesSlotCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyRunesSlotCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyRunesSlotCfgList]; // 协议ID: eMsgToSSFromCS_NotifyRunesSlotCfgList
 repeated string cfg = 2;
 }
 
 message NotifyWildMonsterCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyWildMonsterCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyWildMonsterCfgList]; // 协议ID: eMsgToSSFromCS_NotifyWildMonsterCfgList
 repeated string cfg = 2;
 }
 
 message NotifyUserInfoChange
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyUserInfoChange
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyUserInfoChange]; // 协议ID: eMsgToSSFromCS_NotifyUserInfoChange
 optional uint64 guid = 2;
 optional int64 gold = 3;
 }
 
 message NotifyNewSkillCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyNewSkillCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyNewSkillCfgList]; // 协议ID: eMsgToSSFromCS_NotifyNewSkillCfgList
 repeated string cfg = 2;
 }
 
 message NotifySkillModelAccountCfgCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifySkillModelAccountCfgCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifySkillModelAccountCfgCfgList]; // 协议ID: eMsgToSSFromCS_NotifySkillModelAccountCfgCfgList
 repeated string cfg = 2;
 }
 
 message NotifySkillModelRangeCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifySkillModelRangeCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifySkillModelRangeCfgList]; // 协议ID: eMsgToSSFromCS_NotifySkillModelRangeCfgList
 repeated string cfg = 2;
 }
 
 message NotifySkillModelLeadingCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifySkillModelLeadingCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifySkillModelLeadingCfgList]; // 协议ID: eMsgToSSFromCS_NotifySkillModelLeadingCfgList
 repeated string cfg = 2;
 }
 
 message NotifySkillModelEmitCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifySkillModelEmitCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifySkillModelEmitCfgList]; // 协议ID: eMsgToSSFromCS_NotifySkillModelEmitCfgList
 repeated string cfg = 2;
 }
 
 message NotifySkillModelBufCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifySkillModelBufCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifySkillModelBufCfgList]; // 协议ID: eMsgToSSFromCS_NotifySkillModelBufCfgList
 repeated string cfg = 2;
 }
 
 message NotifySkillModelSummonCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifySkillModelSummonCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifySkillModelSummonCfgList]; // 协议ID: eMsgToSSFromCS_NotifySkillModelSummonCfgList
 repeated string cfg = 2;
 }
 
 message NotifySkillModelMoveCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifySkillModelMoveCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifySkillModelMoveCfgList]; // 协议ID: eMsgToSSFromCS_NotifySkillModelMoveCfgList
 repeated string cfg = 2;
 }
 
 message NotifySkillModelSwitchCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifySkillModelSwitchCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifySkillModelSwitchCfgList]; // 协议ID: eMsgToSSFromCS_NotifySkillModelSwitchCfgList
 repeated string cfg = 2;
 }
 
 message NotifySkillModelPurificationCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifySkillModelPurificationCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifySkillModelPurificationCfgList]; // 协议ID: eMsgToSSFromCS_NotifySkillModelPurificationCfgList
 repeated string cfg = 2;
 }
 
 message NotifySkillModelLinkCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifySkillModelLinkCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifySkillModelLinkCfgList]; // 协议ID: eMsgToSSFromCS_NotifySkillModelLinkCfgList
 repeated string cfg = 2;
 }
 
 message NotifyPassitiveSkillCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyPassitiveSkillCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyPassitiveSkillCfgList]; // 协议ID: eMsgToSSFromCS_NotifyPassitiveSkillCfgList
 repeated string cfg = 2;
 }
 
 message NotifyPassitiveEffectBloodSeekCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyPassitiveEffectBloodSeekCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyPassitiveEffectBloodSeekCfgList]; // 协议ID: eMsgToSSFromCS_NotifyPassitiveEffectBloodSeekCfgList
 repeated string cfg = 2;
 }
 
 message NotifyPassitiveEffectReboundCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyPassitiveEffectReboundCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyPassitiveEffectReboundCfgList]; // 协议ID: eMsgToSSFromCS_NotifyPassitiveEffectReboundCfgList
 repeated string cfg = 2;
 }
 
 message NotifyPassitiveEffectReliveCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyPassitiveEffectReliveCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyPassitiveEffectReliveCfgList]; // 协议ID: eMsgToSSFromCS_NotifyPassitiveEffectReliveCfgList
 repeated string cfg = 2;
 }
 
 message NotifyRobotAICfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyRobotAICfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyRobotAICfgList]; // 协议ID: eMsgToSSFromCS_NotifyRobotAICfgList
 repeated string cfg = 2;
 }
 
 message NotifyRobotAIPathCfgList
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyRobotAIPathCfgList
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyRobotAIPathCfgList]; // 协议ID: eMsgToSSFromCS_NotifyRobotAIPathCfgList
 repeated string cfg = 2;
 }
 
 message NotifyOBUser
 {
-	optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyOBUser
+	optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyOBUser]; // 协议ID: eMsgToSSFromCS_NotifyOBUser
 	message OBPosInfo
 	{
 		optional int32 pos = 1;
@@ -425,14 +425,14 @@ message NotifyOBUser
 
 message NotifyUserReconnectGame
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_NotifyUserReconnectGame
+optional MsgId msgid = 1[default = eMsgToSSFromCS_NotifyUserReconnectGame]; // 协议ID: eMsgToSSFromCS_NotifyUserReconnectGame
 optional uint64 guid = 2;
 optional uint64 battleid = 3;
 }
 
 message BattleKickOneUser
 {
-optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_BattleKickOneUser
+optional MsgId msgid = 1[default = eMsgToSSFromCS_BattleKickOneUser]; // 协议ID: eMsgToSSFromCS_BattleKickOneUser
 optional uint64 battleid = 2;
 optional uint64 userkey  = 3;
 }
@@ -440,7 +440,7 @@ optional uint64 userkey  = 3;
 
 message CreateBattle
 {
-	optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_CreateBattle
+	optional MsgId msgid = 1[default = eMsgToSSFromCS_CreateBattle]; // 协议ID: eMsgToSSFromCS_CreateBattle
 	optional uint64 battleid = 2;
 	optional int32 mapid = 3;
 	optional BattleType battletype = 4;
@@ -494,7 +494,7 @@ message CreateBattle
 
 message NotifyUserOnline
 {
-	optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_OneUserOnline
+	optional MsgId msgid = 1[default = eMsgToSSFromCS_OneUserOnline]; // 协议ID: eMsgToSSFromCS_OneUserOnline
 	optional uint64 battleid = 2;
 	optional uint64 userguid = 3;
 	optional SUserNetInfo usernetinfo = 4;
@@ -502,14 +502,14 @@ message NotifyUserOnline
 
 message NotifyUserOffline
 {
-	optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_OneUserOffline
+	optional MsgId msgid = 1[default = eMsgToSSFromCS_OneUserOffline]; // 协议ID: eMsgToSSFromCS_OneUserOffline
 	optional uint64 battleid = 2;
 	optional uint64 userguid = 3;
 }
 
 message FinishBattleResponse
 {
-	optional MsgId msgid = 1; // 协议ID: eMsgToSSFromCS_FinishBattleResponse
+	optional MsgId msgid = 1[default = eMsgToSSFromCS_FinishBattleResponse]; // 协议ID: eMsgToSSFromCS_FinishBattleResponse
 	optional uint64 battleid = 2;
 	optional bool rst = 3;
 }

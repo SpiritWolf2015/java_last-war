@@ -65,6 +65,7 @@ public class RobotMoveByPathAction extends ActionNode {
             return false;
         }
         GCToSS.MoveTar move = GCToSS.MoveTar.newBuilder()
+            .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos)
             .setPos(GCToSS.Pos.newBuilder().setX((float) target.getX()).setZ((float) target.getZ()).build())
             .build();
         return session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, move.toByteArray());

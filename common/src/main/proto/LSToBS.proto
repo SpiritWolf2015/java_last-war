@@ -15,12 +15,12 @@ enum MsgID
 
 message AskRegisterRet
 {
-	optional MsgID msgid = 1; // 协议ID: eMsgToBSFromLS_AskRegisterRet
+	optional MsgID msgid = 1[default = eMsgToBSFromLS_AskRegisterRet]; // 协议ID: eMsgToBSFromLS_AskRegisterRet
 }
 
 message UserLoginToken
 {
-	optional MsgID msgid = 1; // 协议ID: eMsgToBSFromLS_OneClinetLoginCheckRet
+	optional MsgID msgid = 1[default = eMsgToBSFromLS_OneClinetLoginCheckRet]; // 协议ID: eMsgToBSFromLS_OneClinetLoginCheckRet
 	optional string uin = 2;
 	optional string sessionid = 3;
 	optional uint32 platform = 4;

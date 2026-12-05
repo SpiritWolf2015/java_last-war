@@ -34,6 +34,7 @@ public class RobotTransHomeAction extends ActionNode {
         intentSession.clearMoveByPath(playerGuid);
 
         GCToSS.UseSkill msg = GCToSS.UseSkill.newBuilder()
+            .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill)
             .setSkillid(RobotAiConstants.TRANS_HOME_SKILL_ID)
             .build();
         return messageSession.submitMessage(playerGuid,

@@ -42,7 +42,7 @@ public class RobotMoveToLockedTargetAction extends ActionNode {
         }
 
         GCToSS.MoveTar move = GCToSS.MoveTar.newBuilder()
-
+            .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos)
             .setPos(GCToSS.Pos.newBuilder().setX((float) target.getPosX()).setZ((float) target.getPosZ()).build())
             .build();
 

@@ -68,7 +68,10 @@ public class RobotBuyItemAction extends ActionNode {
         mem.advanceBuyItemIndex();
         mem.setLastBuyAtMillis(RobotBtUtil.nowMillis(GameUnitUtils.getIdentity(unit), unit));
 
-        GCToSS.BuyGoods msg = GCToSS.BuyGoods.newBuilder().setTypeid(itemId).build();
+        GCToSS.BuyGoods msg = GCToSS.BuyGoods.newBuilder()
+            .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods)
+            .setTypeid(itemId)
+            .build();
 
         session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE, msg.toByteArray());
         return Result.RUNNING;
