@@ -90,11 +90,13 @@ public class BattleService implements InBattleService {
         BattlePhaseDurationConfig battlePhaseDurations,
         HeroBirthConfigManager heroBirthConfig,
         EnhancedBattleSessionManager enhancedBattleSessionManager,
-        com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager) {
+        com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager,
+        BattleHeroTypeAssigner heroTypeAssigner) {
         this.battlePhaseDurations = battlePhaseDurations;
         this.heroBirthConfig = heroBirthConfig;
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
         this.gateServerManager = gateServerManager;
+        this.heroTypeAssigner = heroTypeAssigner;
     }
 
     /**

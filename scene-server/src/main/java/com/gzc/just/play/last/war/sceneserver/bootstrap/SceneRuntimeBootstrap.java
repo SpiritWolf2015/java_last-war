@@ -177,8 +177,11 @@ public class SceneRuntimeBootstrap implements ProcessController {
         var targetSelectionService = runtimeConfig.targetSelectionService(hatePolicy);
         var battleReconnectAssembler = miscFactory.battleReconnectAssembler();
         var battleMessageParser = runtimeConfig.battleMessageParser(enhancedBattleSessionManager);
+        var battleHeroTypeAssigner = runtimeConfig.battleHeroTypeAssigner(
+            unitConfigManager, configManagerFactory.userHeroConfigManager());
         var battleService = serviceFactory.battleService(
-            battlePhaseDurations, heroBirthConfig, enhancedBattleSessionManager, gateServerManager);
+            battlePhaseDurations, heroBirthConfig, enhancedBattleSessionManager, gateServerManager,
+            battleHeroTypeAssigner);
         var battleCommandExecutor = serviceFactory.battleCommandExecutor(
             battleService, enhancedBattleSessionManager);
         var battleMessageService = serviceFactory.battleMessageService(

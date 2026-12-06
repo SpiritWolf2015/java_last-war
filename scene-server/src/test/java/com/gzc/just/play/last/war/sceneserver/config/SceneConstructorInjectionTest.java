@@ -22,6 +22,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
@@ -173,12 +174,14 @@ class SceneConstructorInjectionTest {
         GateServerManager gate = mock(GateServerManager.class);
         BattlePhaseDurationConfig durations = new BattlePhaseDurationConfig();
         HeroBirthConfigManager heroBirth = new HeroBirthConfigManager();
+        BattleHeroTypeAssigner assigner = mock(BattleHeroTypeAssigner.class);
         BattleService battle = new SceneServiceConfiguration()
-            .battleService(durations, heroBirth, enhanced, gate);
+            .battleService(durations, heroBirth, enhanced, gate, assigner);
         assertSame(durations, field(battle, "battlePhaseDurations"));
         assertSame(heroBirth, field(battle, "heroBirthConfig"));
         assertSame(enhanced, field(battle, "enhancedBattleSessionManager"));
         assertSame(gate, field(battle, "gateServerManager"));
+        assertSame(assigner, field(battle, "heroTypeAssigner"));
     }
 
     private static int countFieldInject(String src) {

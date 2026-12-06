@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
@@ -55,12 +56,14 @@ public class SceneServiceConfiguration {
     public BattleService battleService(
         BattlePhaseDurationConfig battlePhaseDurationConfig,
         HeroBirthConfigManager heroBirthConfigManager,
-        EnhancedBattleSessionManager enhancedBattleSessionManager, GateServerManager gateServerManager) {
+        EnhancedBattleSessionManager enhancedBattleSessionManager, GateServerManager gateServerManager,
+        BattleHeroTypeAssigner battleHeroTypeAssigner) {
         return new BattleService(
             battlePhaseDurationConfig,
             heroBirthConfigManager,
             enhancedBattleSessionManager,
-            gateServerManager);
+            gateServerManager,
+            battleHeroTypeAssigner);
     }
 
     /** 构造全量战报同步服务。 */
