@@ -679,6 +679,10 @@ public class BattleSession {
         tickDispatcher.dispatchSpawnTick(nowMillis);
     }
 
+    void processRushTimingTick(long nowMillis) {
+        tickDispatcher.dispatchRushTimingTick(nowMillis);
+    }
+
     void processSightTick(long nowMillis) {
         tickDispatcher.dispatchSightTick(nowMillis);
     }

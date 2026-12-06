@@ -435,3 +435,18 @@ battle 成员是否仍然存在，与 watcher 当前是否挂在 sight 上，不
 ## 一句话记忆法
 
 > **重连恢复不是“把战场重新打一遍”，而是“把这个玩家重新当成一个新 watcher 挂回当前 battle，然后按 AOI 规则补完公共世界快照，再补他自己的私有运行态”。**
+
+## 补充结论（2026-12-06）：正常开局路径的四条开局同步
+
+> 本节按只增不改追加，不覆盖上文既有结论。server token `ss`；C++ 只读绝对路径根
+> `C:/lastWar/Server_2015021/cpp_lastwar/`。
+
+- 本文登记的是**重连世界快照**路径的 `SyncBattleDelayTime` / `SyncBattleSpanTime`
+  （C++ `SSBattle.cpp:919-920`）；C++ 的这两条时间消息本就同时服务开局与重连。
+- change `fix-battle-static-and-economy-sync` 补齐的是**正常开局路径**：
+  `SSBattle.cpp:403-410` 英雄创建循环内 `ChangeCP(400*1000)` / `SyncCpToCl` / `SyncBattleDelayTime`，
+  以及 `:553-562` 解锁时循环 `SyncBattleSpanTime`；Java 落点与 tick 接线见新增文档
+  `details/02-Battle主循环-英雄初始CP与开局四条同步.md` 与 `08-Java迁移代码对照表.md` §36。
+- 修复前 Java 只在重连路径调用 `refreshBattleRushTimingState` 与两个 send 方法，
+  故 `CurCP` / `BattleDelayTime` / `BattleSpanTime` 开局均不下发；本轮不改变重连快照的分层顺序，
+  仅抽出 `sendBattleDelayTimeToUser` 组包供开局（完整值）与重连（剩余值）共用。

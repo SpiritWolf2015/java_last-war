@@ -6,6 +6,7 @@ import java.util.function.LongConsumer;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleReconnectSnapshotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
@@ -32,6 +33,8 @@ public final class BattleTickDispatcher implements InBattleService, LongConsumer
 
     private final BattleSightTickSystem sightTickSystem;
 
+    private final BattleReconnectSnapshotService rushTimingService;
+
     private LongConsumer actorTickDelegate = new NoopLongConsumer();
 
     private LongConsumer heartbeatDelegate = new NoopLongConsumer();
@@ -41,13 +44,15 @@ public final class BattleTickDispatcher implements InBattleService, LongConsumer
         BattleEffectTickSystem effectTickSystem,
         BattlePassiveTickSystem passiveTickSystem,
         BattleSpawnSystem spawnSystem,
-        BattleSightTickSystem sightTickSystem) {
+        BattleSightTickSystem sightTickSystem,
+        BattleReconnectSnapshotService rushTimingService) {
         this.robotAiTickSystem = Objects.requireNonNull(robotAiTickSystem, "robotAiTickSystem");
         this.unitTickSystem = Objects.requireNonNull(unitTickSystem, "unitTickSystem");
         this.effectTickSystem = Objects.requireNonNull(effectTickSystem, "effectTickSystem");
         this.passiveTickSystem = Objects.requireNonNull(passiveTickSystem, "passiveTickSystem");
         this.spawnSystem = Objects.requireNonNull(spawnSystem, "spawnSystem");
         this.sightTickSystem = Objects.requireNonNull(sightTickSystem, "sightTickSystem");
+        this.rushTimingService = Objects.requireNonNull(rushTimingService, "rushTimingService");
     }
 
     /**
@@ -100,5 +105,10 @@ public final class BattleTickDispatcher implements InBattleService, LongConsumer
 
     public void dispatchSightTick(long nowMillis) {
         sightTickSystem.tick(nowMillis);
+    }
+
+    /** 推进 rush timing 状态机并在解锁瞬间广播游戏计时起点（对齐 C++ SyncBattleSpanTime）。 */
+    public void dispatchRushTimingTick(long nowMillis) {
+        rushTimingService.tickBattleRushTiming(nowMillis);
     }
 }

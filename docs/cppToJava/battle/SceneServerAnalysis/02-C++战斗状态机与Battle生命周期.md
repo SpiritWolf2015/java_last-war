@@ -419,3 +419,37 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
   `pickHero` 与 C++ `RandomPickHero` 排除判据（C++ 按座位 `un32HeroTypeID` 且限同 `grpID`）
   未做对抗验证，SHALL NOT 写成「逐句等价复刻」。SHALL NOT 写成「联调已通过」。
 - change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
+
+## 17. 补充（2026-12-06）：英雄初始 CP 与正常开局的四条开局同步
+
+> openspec change `fix-battle-static-and-economy-sync`（已实施、活动待归档）。
+> 本节只登记与 §3「心跳入口」/ §15「出兵总闸」相关的开局路径 Java 对齐结论；
+> 上文 §1~§16 原文一律不动、不重编号。C++ 只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`，
+> 行号经 ss 专用检索脚本实测（SCANNED FILES 非空）。细节沉淀
+> `details/02-Battle主循环-英雄初始CP与开局四条同步.md`；对照表 `08-Java迁移代码对照表.md` §36。
+
+- **四条开局同步**：正常开局路径 SHALL 复刻 C++ `SSBattle.cpp:403-410` 英雄创建循环
+  （`ChangeCP(400*1000)` → `SyncCpToCl` → `BroadTipsByType` → `SyncBattleDelayTime`）与 `:553-562`
+  解锁时循环 `SyncBattleSpanTime`：初始 `PersonCP=400000` → `CurCP`(49) → `BattleDelayTime`(235, 15000ms)
+  → 解锁时 `BattleSpanTime`(129, 服务器绝对毫秒)；SHALL NOT 只在重连快照路径下发时间快照。
+- **修复前缺口**：`BattleReconnectSnapshotService` 的 rush 状态机与两个组包只在重连快照路径被调用，
+  `bootstrapBattleWorldIfNeeded` 只下发 GOAppear / HPInfo / MPInfo / NotifyHeroInfo ⇒
+  `personalCp` 恒 0（购买被 `consumeBuyGoodsCp` 拒绝）、`CurCP` 从未下发（`CPLabel` 保留 UI prefab
+  初始文本）、开局无 15s 出门装倒计时、解锁不下发时间起点（游戏时间恒 `00:00`）。
+- **Java 落点**：`BattleServiceConsts.DEFAULT_PERSONAL_CP`；`BattleService` 英雄入场后
+  `setPersonalCp` + `notifyCurCp`、收尾 `sendInitialBattleDelayTimeToAll`；
+  `BattleReconnectSnapshotService` 增开局广播与 `tickBattleRushTiming`（抽出 `sendBattleDelayTimeToUser`
+  复用组包）；tick 接线 `BattleLifecycleCoordinator.updateBattleState` → `BattleSession` 薄 facade →
+  `BattleTickDispatcher.dispatchRushTimingTick` → 承载者，`BattleAssembler` 传参；解锁瞬间只广播一次。
+- **客户端消费口径**：`OnNetMsg_NotifyCurCP` 按 `/1000` 显示；`GamePlayCtrl.BattleDelayTimeBegin(15)`；
+  `GameTimeData.UpdatePlayTime` 的 `TimeStart = time - STCTimeDiff` 从 0 起计时。
+- **与 §15 的分工**：出兵总闸仍在 `BattleSpawnSystem#tick`，解锁广播在
+  `BattleReconnectSnapshotService`，同一时刻触发但三层节奏 SHALL NOT 合并。
+- **回归 / 实证**：`BattleOpeningEconomySyncTest`（5 例）+ 真红 5 处；修复前 gate 49/235/129 全局 0，
+  修复后注入 `battleId=88900`（`session=1051`）17:15:41.125 发 49、17:15:41.138 发 235、
+  17:15:56.146 `cannot forward message 129`（+15s 解锁时刻到达 Gate、假客户端已失活）。
+- **【待确认】（规则 5）**：#1 箭塔未实例化为客户端 output 包缺 `Monsters/Jianta_B` / `Altar_B` prefab，
+  服务端 14 条静态建筑与 GOAppear 正确、Java 侧无可修项，SHALL NOT 写成服务端已修复；
+  Unity 真机联调未闭环；`GetUICInitSpanTime()` 有意偏差沿用 `08` §33.3 登记。
+  SHALL NOT 写成「联调已通过」。
+- change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。

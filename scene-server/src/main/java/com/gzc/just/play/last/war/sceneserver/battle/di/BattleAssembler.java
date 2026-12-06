@@ -284,7 +284,7 @@ public class BattleAssembler {
             notifyHandle, lifecycleAccess, worldLifecycleService, spawnSystem, navMapManager);
 
         tickDispatcher = new BattleTickDispatcher(robotAiTickSystem, unitTickSystem, effectTickSystem,
-            passiveTickSystem, spawnSystem, sightTickSystem);
+            passiveTickSystem, spawnSystem, sightTickSystem, reconnectSnapshotService);
         actorRuntime = new BattleActorRuntime(threadContext, tickDispatcher);
         messageGateway = new BattleMessageGatewayImpl(actorRuntime, playerMembershipService,
             seed.getBattleId());

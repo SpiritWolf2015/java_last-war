@@ -12,6 +12,13 @@ public final class BattleServiceConsts {
      */
     public static final int DEFAULT_HERO_MOVE_SPEED = 720;
 
+    /**
+     * 英雄初始个人 CP：对齐 C++ {@code c_n32DefaultPerCp * 1000}（SSBattle.cpp:404，
+     * {@code c_n32DefaultPerCp = 400} 见 CommonCPlus/Include/FBAll_Const.h:163）。
+     * 客户端 {@code OnNetMsg_NotifyCurCP} 按 {@code /1000} 显示，即 400。
+     */
+    public static final int DEFAULT_PERSONAL_CP = 400 * 1000;
+
     private BattleServiceConsts() {
     }
 }

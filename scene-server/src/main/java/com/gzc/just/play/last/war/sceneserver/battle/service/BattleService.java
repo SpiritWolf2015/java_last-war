@@ -1103,6 +1103,10 @@ public class BattleService implements InBattleService {
                             battleId, objGuid, playerGuid);
                         continue;
                     }
+                    // 对齐 C++ SSBattle.cpp:404-408：AddHero 后 ChangeCP(400*1000) 与 SyncCpToCl()。
+                    // CurCP 未下发时客户端 CP 标签会保留 UI 初始文本，且购买因 personalCp=0 被拒。
+                    GameUnitUtils.setPersonalCp(heroUnit, BattleServiceConsts.DEFAULT_PERSONAL_CP);
+                    session.notifyCurCp(objGuid, heroUnit.getPersonalCp(), heroUnit.getTeamCp());
                     // masterGuid 与出生点直接落日志：客户端建不出 LocalPlayer 时可一眼看出是不是它们
                     LOGGER.info(
                         "[BATTLE_BOOTSTRAP] hero: battleId={}, masterGuid={}, objGuid={}, camp={}, heroTypeId={}, pos=({},{},{}), angle={}",
@@ -1120,6 +1124,12 @@ public class BattleService implements InBattleService {
             for (var hi : heroInfos) {
                 broadcastToBattle(battle, hi,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroInfo_VALUE);
+            }
+
+            // 对齐 C++ SSBattle.cpp:410 英雄初始化循环里的 SyncBattleDelayTime(piUser)：
+            // 开局下发 15 秒出门装倒计时，此时尚未 startBattle，状态未置 IN_PROGRESS。
+            if (session != null) {
+                session.getReconnectSnapshotService().sendInitialBattleDelayTimeToAll();
             }
 
             LOGGER.info("[BATTLE_BOOTSTRAP] done: battleId={}, reason={}, heroes={}, players={} ",

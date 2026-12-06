@@ -100,6 +100,7 @@ public class BattleLifecycleCoordinator implements InBattleService {
         session.processEffectTick(nowMillis, (int) deltaMillis);
         session.processPassiveTick(nowMillis, (int) deltaMillis);
         session.processSpawnTick(nowMillis);
+        session.processRushTimingTick(nowMillis);
         session.processSightTick(nowMillis);
 
         if (LOGGER.isDebugEnabled() && (nowMillis - state.getLastDebugLogMillis()) >= 5000) {

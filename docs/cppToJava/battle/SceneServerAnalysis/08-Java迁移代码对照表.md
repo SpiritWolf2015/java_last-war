@@ -2789,3 +2789,92 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
   `06-C++AI系统.md` §10（能力域注入与配置树）。
 - 导航入口 `docs/cppToJava/servers/ss/00-索引.md`「移植结论沉淀记录（2026-12-06）」。
 - change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。
+
+## 36. 战斗开局经济与四条开局同步对齐（2026-12-06，change `fix-battle-static-and-economy-sync`，已实施、活动待归档）
+
+> 本节为文末追加小节，遵守只增不改：上文 §1~§35 原文一律不动、不重编号。
+> C++ / 配置行号经 ss 专用检索脚本 `search_scene_server.py` 实测（SCANNED FILES 273 / 199，非空）并逐段 Read 复核；
+> C++ / 配置只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`；Unity 只读，未改。
+> doc-syncer 回写前以 `git status --short` + 全库 grep 复核生产调用点齐全（常量 / bootstrap / 状态机 / tick 编排 / DI 传参 / 测试构造点）。
+> 细节沉淀 `details/02-Battle主循环-英雄初始CP与开局四条同步.md`；索引 `details/00-索引与写作约定.md`
+> 「移植结论沉淀（2026-12-06）：change `fix-battle-static-and-economy-sync`」；主文档 `02-C++战斗状态机与Battle生命周期.md` §17。
+> 本轮核心口径：正常开局路径 SHALL 复刻 C++ 四条开局同步，SHALL NOT 只在重连快照路径下发时间快照。
+
+### 36.1 本轮涉及项对齐状态
+
+| 项 | C++ 原件（绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`） | Java 落点（2026-12-06 实测） | 状态 |
+| --- | --- | --- | --- |
+| 英雄初始 CP / `CurCP`(49) | `SceneServer/SSBattleMgr/SSBattle.cpp:404` `ChangeCP(eCPCP_Personnal, c_n32DefaultPerCp * 1000)`（`c_n32DefaultPerCp=400` @ `CommonCPlus/Include/FBAll_Const.h:163`）；`:408` `SyncCpToCl()` → `SSHero.cpp:2127-2134` 组 `CurCP.person_cp=PersonCP` 走 `SendMsgToSelfAndOB` | `BattleServiceConsts.DEFAULT_PERSONAL_CP = 400 * 1000`（`:20`）；`BattleService.java:1108` `GameUnitUtils.setPersonalCp(...)` + `:1109` `session.notifyCurCp(objGuid, personalCp, teamCp)` | ✅ 已对齐（`PersonCP=400000`，客户端 `/1000` 显示 400） |
+| 开局出门装倒计时 / `BattleDelayTime`(235) | `SSBattle.cpp:410` 英雄创建循环内 `SyncBattleDelayTime(piUser)` → `SSBattle_Scene.cpp:147-161`：`delayTime = GetSSMapFuncDelayTimeCfg(eDelay_Solder, mapId) - spanTime`，`spanTime` 仅 Playing 态、`delayTime<=0` 不下发 | `BattleService.java:1132` 收尾 `session.getReconnectSnapshotService().sendInitialBattleDelayTimeToAll()` → `BattleReconnectSnapshotService.java:110` 下发完整 `battleRushDelayMillis`，复用 `sendBattleDelayTimeToUser`（`:160-172`）组包 | ✅ 已对齐（不依赖 `battleInProgressStartTimeMillis`） |
+| 延迟配置来源 | `conf/CSBattleMgr/MapConfig/SS_DelayConfig.xml:9-14` map 1001 `BatmanDelay=15000`；`SSCfgMgrExt.cpp:563-570` `eDelay_Solder` 返回 `mSoldeDelay` | `setBattleRushDelayMillis` 由 `CommonWildMonsterConfigManager.applyToSession` 注入；`initializeRushTiming` 由 `BattleSession.startBattle` 调用（均为既有） | ✅ 已对齐（配置 / 注入链未改） |
+| 解锁时游戏计时起点 / `BattleSpanTime`(129) | `SSBattle.cpp:553-562`：`FALSE == m_bIsCanRushNpc && t - m_tBattleStateTime >= eDelay_Solder` 时置位、`m_BattleRushNpcTime = t + GetUICInitSpanTime()`、循环 `SyncBattleSpanTime(piUser)`；`SSBattle_Scene.cpp:135-145` 仅在已解锁时 `set_spantime(m_BattleRushNpcTime)` | `BattleReconnectSnapshotService.tickBattleRushTiming`（`:124-135`）：记 `wasUnlocked` → `refreshBattleRushTimingState` → 首次解锁遍历 `getPlayerToHeroObjGuidMap().keySet()` 调 `sendBattleSpanTimeSnapshotToUser` | ✅ 已对齐（解锁瞬间只广播一次；补偿量偏差见 36.4） |
+| 重连补发 | `SSBattle.cpp:919-920` `SyncBattleDelayTime` + `SyncBattleSpanTime` | `sendReconnectBattleTimingSnapshots` 既有路径，本轮未改；`sendBattleDelayTimeSnapshotToUser` 下发剩余值 `battleRushDelayMillis - elapsedMillis` | ✅ 既有对齐（本轮只补开局路径） |
+| tick 接线 | `OnHeartBeat` 每 tick 判解锁（`:553-568`），置位后 `OnAllNPCFunc` | `BattleLifecycleCoordinator.updateBattleState:103` → `BattleSession.processRushTimingTick:682-684`（单行 facade）→ `BattleTickDispatcher.dispatchRushTimingTick:111-113` → `tickBattleRushTiming`；`BattleAssembler.java:286-287` 传 `reconnectSnapshotService` 给 dispatcher 构造器（`:36/:48/:55`） | ✅ 已对齐（SHALL NOT 另起阶段时钟、SHALL NOT 给 `BattleSession` 加业务逻辑） |
+| 组包复用 | 开局与重连共用同一 `GSToGC.BattleDelayTime` / `BattleSpanTime` | 抽出 `sendBattleDelayTimeToUser(long, long)`；开局 `sendBattleDelayTimeToAll`（`:137-147`）与重连快照同用之 | ✅ 已对齐 |
+| 静态建筑实例化责任边界 | `conf/CSBattleMgr/MapObjCfg.xml` map 1001 的 14 条静态 NPC | `loadMapConfigNpc` 14 条与配置一致、`SightNotifyService` 每条 GOAppear `count=1`、gate `Forwarded message 12` 99 次（`battleId=1` 局） | ⚠️ 客户端资源问题，非服务端可修（见 36.4，SHALL NOT 写成服务端已修复） |
+| proto 契约 | `ThirdFunc/ProtoFile/GSToGC.proto` 的 `CurCP`(49) / `BattleDelayTime`(235) / `BattleSpanTime`(129) | `common/src/main/proto/GSToGC.proto` 未改 | ✅ 未改动（契约保持） |
+
+### 36.2 关键语义与客户端消费口径
+
+- **四条开局同步的时序**：英雄创建循环内「`ChangeCP` → `SyncCpToCl` → `BroadTipsByType(eTips_ObjAppear)` →
+  `SyncBattleDelayTime`」（`SSBattle.cpp:403-410`），加上 tick 解锁时的 `SyncBattleSpanTime`（`:553-562`）。
+  开局英雄循环时未置 Playing ⇒ `spanTime=0`、下发完整 `BatmanDelay=15000`；C++ 的两条时间消息本就同时服务开局/重连。
+- **`CurCP` 是客户端 CP 标签唯一写入口**：Unity `OnNetMsg_NotifyCurCP`（`MsgHandler.cs:2542-2572`）
+  `SetCp(pMsg.person_cp / 1000)` + `BattleingData.AddPlayer(..., BattleDataType.Cp)`（全库仅此 1 处）；
+  未下发时 `CPLabel` 保留 UI prefab 初始文本（用户所见「9 万多」），且 `GameUnit.personalCp` 默认 0
+  让 `BattleGoodsRuleUtils.consumeBuyGoodsCp` 的 `hero.getPersonalCp() >= cost` 判定恒拒 ⇒ 无法购买道具。
+- **客户端计时**：`OnNetMsg_NotifyBattleDelayTime` → `GamePlayCtrl.BattleDelayTimeBegin(delayTime/1000)`
+  → `eGameEvent_BattleTimeDownEnter`（15 秒出门装倒计时）；`OnNetMsg_NotifyBattleSpanTime` →
+  `GameTimeData.UpdatePlayTime(spanTime)`，`TimeStart = time - STCTimeDiff`，`GetNowTime() - TimeStart`
+  每秒推进 `gametTime` ⇒ 游戏时间从 0 起计时。`spanTime` 是服务器绝对毫秒，Java `System.currentTimeMillis()` 同源。
+- **修复前缺口**：`BattleReconnectSnapshotService` 已实现 rush 状态机与两个快照组包，但
+  `refreshBattleRushTimingState` / `sendBattleDelayTimeSnapshotToUser` / `sendBattleSpanTimeSnapshotToUser`
+  只由重连快照路径调用 ⇒ 正常开局 `battleRushNpcUnlocked` 永不为 true、`battleRushNpcTimeMillis=0`；
+  `BattleService.bootstrapBattleWorldIfNeeded` 只下发 GOAppear / HPInfo / MPInfo / NotifyHeroInfo。
+- **三层节奏 SHALL NOT 合并**：出兵总闸在 `BattleSpawnSystem#tick`（§33）、解锁广播在
+  `BattleReconnectSnapshotService.tickBattleRushTiming`（本节），两者同一时刻触发但落点不同。
+
+### 36.3 回归证据与运行实证
+
+- 代码：7 个生产文件 + 1 个新增测试 `BattleOpeningEconomySyncTest`（5 例）；真红验证临时回退 5 处
+  ⇒ `Tests run: 5, Failures: 5`，恢复后重绿。
+- 门禁（据 change `design.md` 实施复核）：全量 `mvn test` BUILD SUCCESS；`check_all.py` 12 步 ALL CHECKS PASSED
+  （layer-hygiene / java-size scanned=1296 violations=0 stale=0）；`openspec validate --changes --specs` 162 passed 0 failed。
+- 修复前 gate 日志 `Forwarded message 49/235/129` 全局计数均为 **0**；修复后注入 `battleId=88900`
+  （gate 真实客户端 `session=1051`）：
+  ```text
+  17:15:41.125 Forwarded message 49  to client 1051   # CurCP
+  17:15:41.138 Forwarded message 235 to client 1051   # BattleDelayTime(15000)
+  17:15:56.146 cannot forward message 129             # BattleSpanTime，+15s 解锁时刻到达 Gate
+  ```
+  `[BATTLE_BOOTSTRAP] done: battleId=88900, reason=timeout, heroes=6, players=6` 在 17:15:41.137。
+  129 的 `cannot forward` 是注入脚本保持的假客户端连接被 Gate 判定失活，不影响「SS 已在解锁时刻下发」的结论。
+
+### 36.4 【待确认】（规则 5，不写成确定结论）
+
+1. **客户端资源 / #1 箭塔未实例化**：客户端 `output_log.txt` 报
+   `can not find the resourceMonsters/Jianta_B`(2 次) / `Monsters/Altar_B`(2 次)，
+   随后 `Handle Error msgid: 12`(4 次)；`resources.assets` 中 `Jianta_A/B`、`Altar_A/B` 只出现在 NPC 配置表 XML，
+   无对应 prefab。服务端 14 条静态建筑的创建与 GOAppear 下发与 `MapObjCfg.xml` 完全一致，Java 侧无可修项；
+   按铁律不改 Unity。本条为**客户端 output 资源包缺失**性质说明，SHALL NOT 写成「服务端已修复 / 箭塔已实例化」，
+   Java 侧 SHALL NOT 伪造 `obj_type_id` 映射。
+2. **真机联调未闭环**：本轮以定向测试 + 全量回归 + gate 日志实证替代 Unity 真机联调，
+   「CP 标签 400 / 出门装倒计时 15s / 游戏时间正常推进」由消息等价性推断，SHALL NOT 写成「联调已通过」；
+   129 到达客户端后的表现未复验。
+3. **`GetUICInitSpanTime()` 有意偏差**：沿用 §33.3 / §33.4 的登记（Java 无等价量，`BattleSpanTime` 用解锁时刻替代），
+   若真机发现客户端计时偏差另开 change 重评，SHALL NOT 写成「UI 补偿量已对齐」。
+4. **解锁广播的玩家集**：`getPlayerToHeroObjGuidMap().keySet()` 与 C++ `m_asBattleUserInfo[]`
+   （`piUser == NULL` 由 `SyncBattleSpanTime` 首行判空）是否逐座位等价未做对抗验证。
+
+### 36.5 越界发现与交叉引用（本轮仅报告，未动手改）
+
+- 133 `NotifyGoodsCfgInfo` / 89 `NotifyHeroGoodsInfo` 全局 0 次不是本轮缺口：C++ SceneServer 无
+  `GoodsBuyCfgInfo` 下发点（`NotifyGoodsCfgList` 是 CS→SS 配置同步）、Unity `MsgHandler` 无这两个 case，
+  商店道具列表来自客户端本地配置；C++ `GetHeroGoodsInfo`（`SSHero.cpp:1839-1866`）服务道具私有快照，
+  不在四条开局同步内。`SSBattle.cpp:409` 的 `BroadTipsByType(eTips_ObjAppear)` 未显式对齐，留待后续考古。
+- 交叉引用：§33（`m_bIsCanRushNpc` 总闸与三层节奏）、§34 / §35（最近两批收尾）、
+  §2.1 生命周期高层、`02` 主文档 §15 / §17；重连快照细节
+  `details/02-Battle主循环-重连世界快照与AOI恢复细节.md`；`CurCP` helper
+  `details/07-视野与广播系统-广播分层与消息路由.md`。
+- 导航入口 `docs/cppToJava/servers/ss/00-索引.md`「移植结论沉淀记录（2026-12-06）：change `fix-battle-static-and-economy-sync`」。
+- change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。

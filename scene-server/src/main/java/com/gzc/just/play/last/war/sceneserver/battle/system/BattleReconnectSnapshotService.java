@@ -103,6 +103,49 @@ public class BattleReconnectSnapshotService implements InBattleService {
         sendBattleSpanTimeSnapshotToUser(playerGuid);
     }
 
+    /**
+     * 开局向所有玩家下发完整出兵延迟，对齐 C++ {@code SSBattle.cpp:410} 英雄初始化循环里的
+     * {@code SyncBattleDelayTime(piUser)}（此时尚未置 Playing，{@code spanTime = 0}）。
+     */
+    public void sendInitialBattleDelayTimeToAll() {
+        if (battleRushDelayMillis <= 0
+            || outboundGateway.getBattleUnicastOutboundInternal() == null) {
+            return;
+        }
+        sendBattleDelayTimeToAll(battleRushDelayMillis);
+    }
+
+    /**
+     * battle tick 推进 rush 状态机；解锁瞬间对齐 C++ {@code SSBattle.cpp:553-562}
+     * 循环 {@code SyncBattleSpanTime(piUser)} 广播游戏计时起点。
+     *
+     * @param nowMillis 当前时间戳（毫秒）
+     */
+    public void tickBattleRushTiming(long nowMillis) {
+        boolean wasUnlocked = battleRushNpcUnlocked;
+        refreshBattleRushTimingState(nowMillis);
+        if (!wasUnlocked && battleRushNpcUnlocked) {
+            for (Long playerGuid : playerRuntimeService.getPlayerRegistry().getPlayerToHeroObjGuidMap().keySet()) {
+                if (playerGuid == null || playerGuid <= 0) {
+                    continue;
+                }
+                sendBattleSpanTimeSnapshotToUser(playerGuid);
+            }
+        }
+    }
+
+    private void sendBattleDelayTimeToAll(long delayMillis) {
+        if (delayMillis <= 0) {
+            return;
+        }
+        for (Long playerGuid : playerRuntimeService.getPlayerRegistry().getPlayerToHeroObjGuidMap().keySet()) {
+            if (playerGuid == null || playerGuid <= 0) {
+                continue;
+            }
+            sendBattleDelayTimeToUser(playerGuid, delayMillis);
+        }
+    }
+
     private void sendBattleDelayTimeSnapshotToUser(long playerGuid, long nowMillis) {
         if (outboundGateway.getBattleUnicastOutboundInternal() == null
             || battleInProgressStartTimeMillis <= 0
@@ -111,8 +154,11 @@ public class BattleReconnectSnapshotService implements InBattleService {
             return;
         }
         long elapsedMillis = Math.max(0L, nowMillis - battleInProgressStartTimeMillis);
-        long delayMillis = battleRushDelayMillis - elapsedMillis;
-        if (delayMillis <= 0) {
+        sendBattleDelayTimeToUser(playerGuid, battleRushDelayMillis - elapsedMillis);
+    }
+
+    private void sendBattleDelayTimeToUser(long playerGuid, long delayMillis) {
+        if (delayMillis <= 0 || outboundGateway.getBattleUnicastOutboundInternal() == null) {
             return;
         }
         GSToGC.BattleDelayTime msg = GSToGC.BattleDelayTime.newBuilder()
