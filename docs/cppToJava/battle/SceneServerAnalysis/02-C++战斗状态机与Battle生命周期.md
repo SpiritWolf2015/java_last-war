@@ -480,3 +480,46 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
   `details/02-Battle主循环-英雄初始CP与开局四条同步.md` 订正小节。
 - 【待确认】（规则 5）：Unity 真机全流程联调由用户实证给出，SHALL NOT 写成「联调已通过」；
   change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
+
+## 19. 补充（2026-12-06）：开局英雄信息广播与击杀死亡战绩同步
+
+> openspec change `fix-battle-hero-info-broadcast`（已实施、已归档）。
+> 本节只登记与 §17「四条开局同步」/ §3「心跳入口」相关的开局路径 Java 对齐结论；
+> 上文 §1~§18 原文一律不动、不重编号。C++ 只读绝对路径根
+> `C:/lastWar/Server_2015021/cpp_lastwar/`，Unity 只读
+> `C:/lastWar/Server_2015021/unity_lastwar/`；行号经 ss 专用检索脚本实测（SCANNED FILES 非空）
+> 并逐段 Read 复核。细节沉淀
+> `details/02-Battle主循环-开局英雄信息广播与击杀死亡战绩同步.md`；
+> 对照表 `08-Java迁移代码对照表.md` §38。
+
+- **三条 C++ 语义源**：`SSBattle.cpp:413-420` 英雄创建循环后逐座位
+  `PostMsgToGC_BattleHeroInfo(piUser)`（`:940` 重连再发一次），组包在
+  `SSBattle_MsgPoster.cpp:54-88` 得到 `BroadcastBattleHeroInfo`(55) 并 `BroadMsgToGC`
+  （OB 时 `SendMsgToOB`）；`SSGameUnit.cpp:530-543` `NotifyKillHeroMsgToGC` 组 `HeroKills`(47)；
+  `SSHero.cpp:1982-1994` 死亡组 `CurDeadTimes`(48)，`ifAced` 来自 `CheckIfAced`（`SSBattle.cpp:873`）。
+  55 放在循环之后是因为它组的是全体英雄榜单快照，与循环内私有态的 `CurCP` /
+  `BattleDelayTime` 分层不同（§17）。
+- **根因与客户端消费口径**：用户局 `battleId=1` gate `49` 2 次 / `235` 1 次 / `129` 1 次，
+  `55`/`47`/`48` 全 0；临时抓包 `CurCP` payload `083110711880b5182000` 解出
+  `person_cp=400000` ⇒ 服务端 CP 值正确。`GamePlayWindow.SetCp()` 读
+  `CpDic[player.GameObjGUID].Cp`，而 `BattleingData.AddPlayer` 在 `CpDic` 无 key 时直接 return，
+  条目只能由 `OnNetMsg_BroadcastBattleHeroInfo` → `AddInitPlayer` 建立 ⇒ 缺 55 时
+  `CPLabel` 保留 UI prefab 初始文本（9 万多）、战绩 UI 无数据；47/48 也都以 `AddPlayer` 写入，
+  依赖 55 先建条目。
+- **Java 落点**：`BattleService.bootstrapBattleWorldIfNeeded` 收尾（紧邻
+  `sendInitialBattleDelayTimeToAll()`）调既有 `BattleReconnectSnapshotService.broadcastBattleHeroInfoSnapshot()`
+  （原只在 `BattleCommandAccessImpl.java:76` 重连路径调用）；`BattleNotifyService` 新增
+  `notifyHeroKills`/`notifyCurDeadTimes`，经 `outbound.sendMsgToAllWatcher(msg, msgId)`
+  等价 C++ `BroadMsgToGC`；`UnitBroadcastListener.onDead` 英雄分支 `notifyHeroDeadTimes`、
+  `syncPlayerKill` 在 `recordKill` 后下发 47，`resolveAssistHeroObjGuid` 按 `getMasterGuid()`
+  回溯到父英雄对齐 C++ `pReasonHero`。`BattleSession` 保持薄 facade。
+- **回归 / 实证**：`BattleHeroInfoBroadcastTest`（4 例）+ `BattleUnitEventBridgeServiceTest` 补
+  2 个 verify，真红 5 例后恢复重绿；全量 `mvn test` 1788 例 0 失败、`check_all.py` 12 步全绿、
+  `openspec validate --changes --specs` 164 passed。修复后注入 `battleId=89200`（`session=1026`）
+  22:10:59.275 `Forwarded message 55`、22:10:15~22:11:28 共 5 次 48、22:11:28.522 一次 47。
+- **【待确认】（规则 5）**：`ifAced`/`herostate`/`herotitle`（`CheckIfAced`/`HeroKillState`/
+  `GetCurTitel`）本轮不下发、proto2 可选字段保持缺省，SHALL NOT 写成已对齐；
+  Unity 真机全流程联调由用户实证给出，本轮以定向测试 + 生产落点 + 运行实证替代，
+  SHALL NOT 写成「真机全流程联调已通过」；C++ 逐座位 N 次广播 vs Java 一次、
+  6 秒 killer fallback、55 的 `pos`/`goodsinfo` 均未对抗验证。
+- change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。

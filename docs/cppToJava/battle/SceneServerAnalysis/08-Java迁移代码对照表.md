@@ -2932,3 +2932,111 @@ eNPCCateChild != eNPCChild_Summon(20) && != eNPCChild_Summon_End(30)`，
   配置与客户端链实证替代，SHALL NOT 写成「真机全流程联调已通过」；
   修复后 `[SIGHT_APPEAR]` 不再出现 14 个建筑 type 的运行实证属 change `tasks.md` 2.1 收尾验证。
 - change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
+
+## 38. 开局英雄信息广播与击杀死亡战绩同步对齐（2026-12-06，change `fix-battle-hero-info-broadcast`，已实施、已归档）
+
+> 本节为文末追加小节，遵守只增不改：上文 §1~§37 原文一律不动、不重编号（特别不改 §36/§37）。
+> C++ / 配置只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`，Unity 只读
+> `C:/lastWar/Server_2015021/unity_lastwar/`；C++ 行号经 ss 专用脚本实测
+> （SCANNED FILES 347 / 199，非空）并逐段 Read 复核；Java 落点经 `git status --short` + 全库 grep 复核。
+> change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
+
+### 38.1 本轮对齐状态表
+
+| 项 | C++ 原件 | Java 落点（2026-12-06 实测） | 状态 |
+| --- | --- | --- | --- |
+| 开局广播 `BroadcastBattleHeroInfo`(55) | `SSBattle.cpp:413-420` 英雄初始化循环后逐座位 `PostMsgToGC_BattleHeroInfo(piUser)`；组包 `SSBattle_MsgPoster.cpp:54-88` | `BattleService.bootstrapBattleWorldIfNeeded:1135-1140` 收尾调既有 `BattleReconnectSnapshotService.broadcastBattleHeroInfoSnapshot()`(`:190-241`) | ✅ 已对齐（本轮只补开局调用点，原仅 `BattleCommandAccessImpl.java:76` 重连路径） |
+| 55 组包 12 字段 / 出口 | `guid/masterguid/nickname/level/campid/kills/deadtimes/hp/mp/heroid/headid/assist`，`BroadMsgToGC`（OB 时 `SendMsgToOB`） | `playerToHeroObjGuidMap` + `playerBattleStatsProvider`，`getBattleOutboundInternal().broadcast(battleId, 55)`；额外填 `pos` | ✅ 既有实现复用 |
+| 重连再发 55 | `SSBattle.cpp:940` | `BattleCommandAccessImpl.java:76` | ✅ 既有实现，本轮未改 |
+| 击杀广播 `HeroKills`(47) | `SSGameUnit.cpp:530-543` `AddSSendData_HeroKills()` 后 `BroadMsgToGC`，`guid=killerGUID`、`kills=un32HeroKills` | `BattleNotifyService.notifyHeroKills`(`:527-540`)；`UnitBroadcastListener.syncPlayerKill`(`:208-223`) 在 `recordKill` 后调用 | ✅ 已对齐 |
+| 死亡广播 `CurDeadTimes`(48) | `SSHero.cpp:1982-1994` `BroadMsgToGC`，8 字段 | `BattleNotifyService.notifyCurDeadTimes`(`:549-567`)；`UnitBroadcastListener.notifyHeroDeadTimes`(`:178-197`) | ✅ 已对齐（3 个状态字段保持缺省，见 38.4） |
+| `pReasonHero` / 击杀者归属 | `SSHero.cpp:1897-1908` `TryCastToHero` + `GetFatherHeroGUID`；`:1942-1945` `GetLastValidHeroHurt` | `UnitBroadcastListener.resolveAssistHeroObjGuid`(`:275-296`) 按 `instanceof Hero` / `getMasterGuid()` 回溯 | ⚠️ 父英雄回溯已对齐，6 秒 fallback 不在本轮 |
+| 广播出口分层 | 47/48 走 `BroadMsgToGC` | `outbound.sendMsgToAllWatcher(Message,int)` → `BattleNotifyGatewayImpl:93` → `SightSystem.sendMsgToAllWatcher:1183-1190` → `broadcast(identity.getBattleId(), ...)` | ✅ 已对齐，无额外 battleId 参数 |
+| `ifAced`/`herostate`/`herotitle` | `CheckIfAced`(`SSBattle.cpp:873`) / `GetHeroKillState` / `GetCurTitel` | proto2 可选字段保持缺省 | ❌ 本轮不下发，后续批次（见 38.4） |
+
+### 38.2 关键语义与客户端消费口径
+
+- **消息 ID**：`GSToGC.proto:54` `NotifyHeroKills=47`、`:55` `NotifyCurDeadTimes=48`、
+  `:62` `BroadcastBattleHeroInfo=55`；字段定义 `:566-592` / `:1278-1283` / `:1286-1297`，
+  全为 proto2 `optional`。
+- **CP 值正确 ≠ CP 显示正确**：用户局 `battleId=1`（21:13）gate `49` 2 次、`235` 1 次、`129` 1 次，
+  但 `55`/`47`/`48`/`96`/`131`/`56` 全 0；临时抓包 `CurCP` payload
+  `083110711880b5182000` 解出 `msgid=49, targetguid=113, person_cp=400000, team_cp=0`
+  （客户端 `SetCp(person_cp/1000)` 显示 400）。`GamePlayWindow.SetCp()`
+  （`GamePlayWindow.cs:380-390`）取 `BattleingData.Instance.GetCamp(...)[player.GameObjGUID].Cp`；
+  `BattleingData.AddPlayer`（`BattleingData.cs:85-105`）在 `GetCamp(sGUID)` 无 key 时返回 null 并
+  return，还在 `!EntityManager.AllEntitys.ContainsKey(sGUID)` 时再 return ⇒ **不会创建条目**。
+  条目唯一建立口是 `OnNetMsg_BroadcastBattleHeroInfo`（`CGLCtrl_GameLogic_MsgHandler.cs:2233-2253`）
+  → `AddInitPlayer`（`BattleingData.cs:147`），同时 `UIGameBattleInfo.SetInfoInit` 初始化战绩 UI。
+  缺 55 ⇒ `CpDic` 空 ⇒ `CPLabel` 保留 UI prefab 初始文本「9 万多」、战绩 UI 无数据。
+- **47/48 的消费**：`OnNetMsg_NotifyHeroKills`(`:2484-2511`)
+  `AddPlayer(sguid, kills, BattleDataType.Kills)` + `UIGameBattleInfo`/`UIViewerBattleInfo.SetKillInfo`
+  + `eGameEvent_NotifyChangeKills`；`OnNetMsg_NotifyCurDeadTimes`(`:2516-2538`)
+  `AddPlayer(targetID, deadtimes, BattleDataType.Deaths)` +
+  `MsgInfoManager.SetKillDeathPlayer(herostate, killer_camp, targetID, killID, ifAced,
+  (EHeroKillTitle)herotitle)` + 两个 EventCenter 广播。二者都以 `AddPlayer` 写入，依赖 55 先建条目。
+- **55 放在英雄循环之后而非循环内**：它组的是全体英雄的榜单快照（遍历所有 `pcHero`），
+  必须等座位英雄创建完；`CurCP`/`BattleDelayTime` 是私有态在循环内单播（§36）。
+  这解释了四条开局同步已对齐、CP 仍显示 9 万多并不矛盾。
+- **C++ 逐座位 N 次广播**：`SSBattle.cpp:413-420` 对每个非空座位各调一次，
+  `PostMsgToGC_BattleHeroInfo` 的 `pcUser` 只用于 NULL 判定（非 NULL → `BroadMsgToGC`，
+  NULL → `SendMsgToOB`），组的是同一份全量快照 ⇒ 实际下发 N 份；
+  `AddInitPlayer`(`:157-182`) 在 key 已存在时覆盖字段但不写 `Cp`，冗余广播不重置 CP；
+  Java 收敛为一次广播，未做逐帧等价对抗验证。
+- **数值时序**：C++ 47 的 `kills` 是 `AddSSendData_HeroKills()` 后、48 的 `deadtimes` 是
+  `AddSSendData_DeadTimes()` 后；Java 取 `recordKill` 后的 `playerStats.getKills()` 与
+  `recordDeath` 后的 `playerStats.getDeaths()`，两 notify 都对 `<=0` guid 早退、数值 `Math.max(0, ...)`。
+- **分层 SHALL NOT 混淆**：47/48 是 `BroadMsgToGC`（全体 watcher），`CurCP` 是
+  `SendMsgToSelfAndOB`（`sendToHeroOwnerAndObservers`），96 `NotifyKillNPC` 也是后者；
+  `BattleSession` 保持薄 facade，状态与组包集中在 `BattleReconnectSnapshotService` /
+  `BattleNotifyService`，事件接线在 `UnitBroadcastListener`。
+
+### 38.3 回归证据与运行实证
+
+- 代码：新增 `BattleService.java` 开局调用点、`BattleNotifyService.java` 两个 notify、
+  `UnitBroadcastListener.java` 两处接线 + 私有方法；定向测试 `BattleHeroInfoBroadcastTest`
+  （4 例：47/48 组包、`sendMsgToAllWatcher` 出口、开局 55 接线源码锁）与
+  `BattleUnitEventBridgeServiceTest` 补 2 个 verify；真红 5 例 FAILURES 后恢复重绿（10 例 0 失败）。
+- 门禁：全量 `mvn test` 1788 例 0 失败；`python scripts/ci/check_all.py` 12 步全绿
+  （hotswap-shape scanned=1296 violations=0、java-size allowlist=2 stale=0、docs violations=0）；
+  `openspec validate --changes --specs` 164 passed 0 failed。
+- 修复后运行实证：`python scripts/lastwar.py build` + `run`，注入 `CreateBattle battleId=89200`
+  （gate `session=1026`）：
+  ```text
+  22:10:59.275 Forwarded message 55         # BroadcastBattleHeroInfo，紧邻 49/235/129
+  22:10:15~22:11:28 共 5 次 Forwarded message 48   # CurDeadTimes
+  22:11:28.522 Forwarded message 47         # HeroKills，紧随一次 48
+  ```
+  另一次 `battleId=89100` 的 55 到达 Gate 时假客户端已失活，仅记
+  `Client 1007 not found or disconnected`；客户端 `output_log.txt` 21:16 已无
+  `can not find the resource` / `Handle Error msgid: 12`（`IfNotNeedSynSight` 修复生效）。
+
+### 38.4 【待确认】（规则 5，不写成确定结论）
+
+1. **`ifAced` / `herostate` / `herotitle` 本轮不下发**：属连杀与团灭状态机制
+   （`CheckIfAced`/`SetHeroKillState`/`GetHeroKillState`/`GetCurTitel`），proto2 可选字段保持缺省，
+   Unity `MsgInfoManager.SetKillDeathPlayer` 的播报与团灭表现未验证，SHALL NOT 写成已对齐；
+   若要补发另开 change。
+2. **真机全流程联调未闭环**：由用户实证给出；本轮以定向测试 + 生产落点 + gate 运行实证替代，
+   「CP 标签显示 400 / 击杀、被击杀数值实时更新」由消息等价性与客户端消费口径推断，
+   SHALL NOT 写成「真机全流程联调已通过」；55/47/48 到达客户端后的 UI 表现未逐项复验。
+3. **C++ 逐座位 N 次广播 vs Java 一次广播**：客户端 `AddInitPlayer` 覆盖语义使其看似幂等，
+   未做对抗验证逐帧核对。
+4. **6 秒 killer fallback**：`GetLastValidHeroHurt()`（`SSHero.cpp:1493`）与
+   `m_sRecentlyHurtbyHeroMap` 的兜底归因不在本轮范围，Java 只做父英雄回溯，
+   `pReasonHero` 是否逐句等价未做对抗验证。
+5. **55 的 `pos` / `goodsinfo`**：Java 组包额外填 `pos`，C++ 组包不设；`goodsinfo` 两侧均未组，
+   客户端会遍历它调 `AddPlayer(..., Goods)`，是否后续补齐未验收。
+
+### 38.5 越界发现与交叉引用（本轮仅报告，未动手改）
+
+- `details/03-伤害结算-击杀与助攻归因链.md` 结论摘要里「未看到完整的 `HeroKills/CurDeadTimes`
+  实时协议链」是成文时的历史判断；本轮已补齐 47/48 与开局 55，按「只增不改留档」不回改原文。
+- 96 `NotifyKillNPC`（`SSHero.cpp:1800-1807` 的 `AddKillNPC`）走 `SendMsgToSelfAndOB`，
+  Java 侧 `BattleNotifyService.notifyKillNPCChanged` 已存在，本轮不动；SHALL NOT 与 47 合并。
+- 本轮只修用户选择的块 A；泉水回血与我方箭塔实例化属后续批次，SHALL NOT 记入本轮结论。
+- 交叉引用：§36（四条开局同步与 `CurCP` 唯一写入口）、§37（建筑视野抑制订正）；
+  主文档 `02-C++战斗状态机与Battle生命周期.md` §19；新增 details
+  `details/02-Battle主循环-开局英雄信息广播与击杀死亡战绩同步.md`；索引登记
+  `details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/ss/00-索引.md` 的本轮章节。
+- change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。
