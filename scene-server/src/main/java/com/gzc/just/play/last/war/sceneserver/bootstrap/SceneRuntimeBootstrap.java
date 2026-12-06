@@ -146,10 +146,11 @@ public class SceneRuntimeBootstrap implements ProcessController {
         UserNetRegistry userNetRegistry = miscFactory.userNetRegistry();
         BattleSessionRuntimeFactory battleSessionRuntimeFactory =
             runtimeConfig.battleSessionRuntimeFactory(processConfig);
-        EnhancedBattleSessionManager enhancedBattleSessionManager =
-            runtimeConfig.enhancedBattleSessionManager(sessionRegistry, battleSessionRuntimeFactory, userNetRegistry);
-
         gateServerManager = runtimeConfig.gateServerManager();
+        EnhancedBattleSessionManager enhancedBattleSessionManager =
+            runtimeConfig.enhancedBattleSessionManager(sessionRegistry, battleSessionRuntimeFactory, userNetRegistry,
+                gateServerManager);
+
         gateServerManager.configure(port, password);
         gateServerManager.init();
 

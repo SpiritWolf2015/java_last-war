@@ -39,11 +39,12 @@ public class SceneRuntimeConfiguration {
         return new BattleSessionRuntimeFactory(config);
     }
 
-    /** 构造增强战斗会话管理器，注入三个运行时组件。 */
+    /** 构造增强战斗会话管理器，注入运行时组件与 Gate 出口。 */
     public EnhancedBattleSessionManager enhancedBattleSessionManager(
         BattleSessionRegistry sessionRegistry, BattleSessionRuntimeFactory runtimeFactory,
-        UserNetRegistry userNetRegistry) {
-        return new EnhancedBattleSessionManager(sessionRegistry, runtimeFactory, userNetRegistry);
+        UserNetRegistry userNetRegistry, GateServerManager gateServerManager) {
+        return new EnhancedBattleSessionManager(sessionRegistry, runtimeFactory, userNetRegistry,
+            gateServerManager);
     }
 
     /** 构造目标选择服务，注入仇恨策略。 */

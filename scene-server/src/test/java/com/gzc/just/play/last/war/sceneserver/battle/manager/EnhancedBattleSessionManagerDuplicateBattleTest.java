@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
 /**
  * 对齐 C++ CSSBattleMgr::OnMsgFromCS_CreateBattle（SSBattleMgr_CSMsg.cpp:37-41）：
@@ -43,7 +44,8 @@ class EnhancedBattleSessionManagerDuplicateBattleTest {
         EnhancedBattleSessionManager manager = new EnhancedBattleSessionManager(
             new BattleSessionRegistry(),
             runtimeFactory,
-            new UserNetRegistry());
+            new UserNetRegistry(),
+            mock(GateServerManager.class));
 
         BattleInfo created = manager.createBattleWithId(9601L, SceneBattleType.MATCH, 1001, 10);
 

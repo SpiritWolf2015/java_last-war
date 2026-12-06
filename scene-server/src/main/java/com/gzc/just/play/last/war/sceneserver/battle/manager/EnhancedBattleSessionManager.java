@@ -50,10 +50,12 @@ public class EnhancedBattleSessionManager implements InBattleService {
 
     public EnhancedBattleSessionManager(BattleSessionRegistry sessionRegistry,
         BattleSessionRuntimeFactory runtimeFactory,
-        UserNetRegistry userNetRegistry) {
+        UserNetRegistry userNetRegistry,
+        GateServerManager gateServerManager) {
         this.sessionRegistry = sessionRegistry;
         this.runtimeFactory = runtimeFactory;
         this.userNetRegistry = userNetRegistry;
+        this.gateServerManager = gateServerManager;
     }
 
     /**

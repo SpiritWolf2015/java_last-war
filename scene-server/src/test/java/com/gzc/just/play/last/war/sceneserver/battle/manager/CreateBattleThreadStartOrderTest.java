@@ -72,7 +72,8 @@ class CreateBattleThreadStartOrderTest {
             .battleComponentFactory();
         BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(new SceneProcessConfig());
         factory.initialize(componentFactory, seed);
-        return new EnhancedBattleSessionManager(new BattleSessionRegistry(), factory, new UserNetRegistry());
+        return new EnhancedBattleSessionManager(new BattleSessionRegistry(), factory, new UserNetRegistry(),
+            mock(GateServerManager.class));
     }
 
     /** 构造一个带真人玩家信息的 CreateBattle 请求。 */
