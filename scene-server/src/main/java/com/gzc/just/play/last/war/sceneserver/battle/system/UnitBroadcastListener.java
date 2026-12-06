@@ -65,6 +65,8 @@ public class UnitBroadcastListener implements GameUnitListener {
         if (unit instanceof Hero hero) {
             owner.guideAccess.onGuideHeroDead(unit.getObjectId());
             owner.notifyService.notifyHeroRebornTimes(hero.getUserId(), hero, 0, true);
+            // 对齐 C++ SSHero.cpp:1982-1994：死亡时 BroadMsgToGC(CurDeadTimes)
+            notifyHeroDeadTimes(unit, killer);
         } else if (unit instanceof NPC npc) {
 
             handleNpcDead(npc, killer);
@@ -173,6 +175,27 @@ public class UnitBroadcastListener implements GameUnitListener {
         owner.recordDeath(playerStats);
     }
 
+    private void notifyHeroDeadTimes(GameUnit deadHero, GameUnit killer) {
+        BattleUserInfo playerStats = resolvePlayerBattleStats(deadHero);
+        if (playerStats == null) {
+            return;
+        }
+        // 对齐 C++ pReasonHero（SSHero.cpp:1940-1950）：killer 是召唤物时归到父英雄
+        long reasonHeroObjGuid = killer != null ? resolveAssistHeroObjGuid(killer) : 0L;
+        int killerCamp = 0;
+        if (reasonHeroObjGuid > 0) {
+            GameUnit reasonHero = owner.unitSpace.getUnit(reasonHeroObjGuid);
+            if (reasonHero != null && reasonHero.getCamp() != null) {
+                killerCamp = reasonHero.getCamp().getCode();
+            }
+        } else if (killer != null && killer.getCamp() != null) {
+            killerCamp = killer.getCamp().getCode();
+        }
+        int camp = deadHero.getCamp() != null ? deadHero.getCamp().getCode() : 0;
+        owner.notifyService.notifyCurDeadTimes(deadHero.getObjectId(), playerStats.getDeaths(),
+            killerCamp, camp, reasonHeroObjGuid);
+    }
+
     private void syncPlayerRevive(GameUnit unit, int currentHealth) {
         BattleUserInfo playerStats = resolvePlayerBattleStats(unit);
         if (playerStats == null) {
@@ -189,6 +212,13 @@ public class UnitBroadcastListener implements GameUnitListener {
         }
         if (victim instanceof Hero) {
             owner.recordKill(playerStats);
+            // 对齐 C++ SSHero.cpp:1957 -> SSGameUnit.cpp:530-543：BroadMsgToGC(HeroKills)，
+            // guid 用父英雄 objguid（召唤物击杀也归到英雄），kills 为累加后的击杀数
+            long killerHeroObjGuid = resolveAssistHeroObjGuid(attacker);
+            if (killerHeroObjGuid <= 0) {
+                killerHeroObjGuid = attacker.getObjectId();
+            }
+            owner.notifyService.notifyHeroKills(killerHeroObjGuid, playerStats.getKills());
             return;
         }
         if (!(victim instanceof NPC npc)) {

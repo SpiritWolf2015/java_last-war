@@ -84,6 +84,7 @@ class BattleUnitEventBridgeServiceTest {
 
         verify(session.getCapabilityBundle()).onGuideHeroDead(42001L);
         verify(notifyService).notifyHeroRebornTimes(1L, hero, 0, true);
+        verify(notifyService).notifyCurDeadTimes(42001L, 1, 0, 0, 0L);
         verify(notifyService).broadcastHpChange(42001L, 0, GSToGC.HPMPChangeReason.NormalHurt);
 
         assertEquals(0, heroStats.getCurrentHealth());
@@ -194,6 +195,7 @@ class BattleUnitEventBridgeServiceTest {
         listener.onKillAchieved(attacker, victim);
 
         assertEquals(1, killerStats.getKills());
+        verify(notifyService).notifyHeroKills(55001L, 1);
         verify(notifyService, never()).broadcastHpChange(55001L, 0, GSToGC.HPMPChangeReason.NormalHurt);
     }
 

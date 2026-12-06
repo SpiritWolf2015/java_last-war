@@ -1132,6 +1132,13 @@ public class BattleService implements InBattleService {
                 session.getReconnectSnapshotService().sendInitialBattleDelayTimeToAll();
             }
 
+            // 对齐 C++ SSBattle.cpp:413-420：英雄初始化循环后逐座位 PostMsgToGC_BattleHeroInfo。
+            // 客户端 BattleingData 靠 BroadcastBattleHeroInfo(55) 的 AddInitPlayer 建立条目，
+            // 否则 CpDic 无 key，CPLabel 保留 UI 初始文本且战绩 UI 无数据。
+            if (session != null) {
+                session.getReconnectSnapshotService().broadcastBattleHeroInfoSnapshot();
+            }
+
             LOGGER.info("[BATTLE_BOOTSTRAP] done: battleId={}, reason={}, heroes={}, players={} ",
                 battleId, reason, idx, battle.getPlayerInfos() != null ? battle.getPlayerInfos().size() : 0);
 

@@ -520,6 +520,52 @@ public class BattleNotifyService implements InBattleService {
         sendToHeroOwnerAndObservers(targetGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP_VALUE, msg);
     }
 
+    /**
+     * 对齐 C++ CSSGameUnit::NotifyKillHeroMsgToGC（SSGameUnit.cpp:530-543）：
+     * 英雄击杀英雄后 BroadMsgToGC(GSToGC::HeroKills)，guid 为击杀者英雄 objguid。
+     */
+    public void notifyHeroKills(long killerHeroObjGuid, int kills) {
+        if (killerHeroObjGuid <= 0) {
+            return;
+        }
+
+        GSToGC.HeroKills msg = GSToGC.HeroKills.newBuilder()
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroKills)
+            .setGuid(killerHeroObjGuid)
+            .setKills(Math.max(0, kills))
+            .build();
+
+        // 对齐 C++ BroadMsgToGC：发给战斗内全部 watcher，不是 SendMsgToSelfAndOB
+        outbound.sendMsgToAllWatcher(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroKills_VALUE);
+    }
+
+    /**
+     * 对齐 C++ CSSHero 死亡时 CurDeadTimes 广播（SSHero.cpp:1982-1994）：
+     * BroadMsgToGC(GSToGC::CurDeadTimes)，objguid 为死亡英雄、deadtimes 为累加后的死亡数。
+     *
+     * <p>ifAced / herostate / herotitle 属连杀与团灭状态机制（CheckIfAced / HeroKillState），
+     * 本轮不下发，proto2 可选字段保持缺省。
+     */
+    public void notifyCurDeadTimes(long deadHeroObjGuid, int deadTimes, int killerCamp, int camp,
+        long reasonHeroObjGuid) {
+        if (deadHeroObjGuid <= 0) {
+            return;
+        }
+
+        GSToGC.CurDeadTimes.Builder builder = GSToGC.CurDeadTimes.newBuilder()
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyCurDeadTimes)
+            .setObjguid(deadHeroObjGuid)
+            .setDeadtimes(Math.max(0, deadTimes))
+            .setKillerCamp(Math.max(0, killerCamp))
+            .setCamp(Math.max(0, camp));
+        if (reasonHeroObjGuid > 0) {
+            builder.setReasonheroguid(reasonHeroObjGuid);
+        }
+
+        // 对齐 C++ BroadMsgToGC：发给战斗内全部 watcher
+        outbound.sendMsgToAllWatcher(builder.build(), GSToGC.MsgID.eMsgToGCFromGS_NotifyCurDeadTimes_VALUE);
+    }
+
     public void notifyFuryValueChanged(long heroObjGuid) {
         if (heroObjGuid <= 0) {
             return;
