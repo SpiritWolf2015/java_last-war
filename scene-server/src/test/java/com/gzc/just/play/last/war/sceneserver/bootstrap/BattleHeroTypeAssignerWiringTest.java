@@ -45,12 +45,14 @@ class BattleHeroTypeAssignerWiringTest {
     void scenarioA1_factoryAndConstructorDeclareAssigner() throws Exception {
         Method factory = SceneServiceConfiguration.class.getMethod("battleService",
             BattlePhaseDurationConfig.class, HeroBirthConfigManager.class,
-            EnhancedBattleSessionManager.class, GateServerManager.class, BattleHeroTypeAssigner.class);
+            EnhancedBattleSessionManager.class, GateServerManager.class, BattleHeroTypeAssigner.class,
+            com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager.class);
         assertNotNull(factory, "serviceFactory.battleService SHALL 接收 BattleHeroTypeAssigner");
 
         Constructor<BattleService> constructor = BattleService.class.getConstructor(
             BattlePhaseDurationConfig.class, HeroBirthConfigManager.class,
-            EnhancedBattleSessionManager.class, GateServerManager.class, BattleHeroTypeAssigner.class);
+            EnhancedBattleSessionManager.class, GateServerManager.class, BattleHeroTypeAssigner.class,
+            com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager.class);
         assertNotNull(constructor, "BattleService SHALL 由构造注入分配器");
     }
 
@@ -63,7 +65,8 @@ class BattleHeroTypeAssignerWiringTest {
             new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager());
         BattleService service = new SceneServiceConfiguration().battleService(
             new BattlePhaseDurationConfig(), new HeroBirthConfigManager(),
-            mock(EnhancedBattleSessionManager.class), mock(GateServerManager.class), assigner);
+            mock(EnhancedBattleSessionManager.class), mock(GateServerManager.class), assigner,
+            new com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager());
 
         Field field = BattleService.class.getDeclaredField("heroTypeAssigner");
         field.setAccessible(true);

@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AiHeroSelectTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
@@ -68,6 +69,9 @@ public class BattleService implements InBattleService {
     /** 单位配置（英雄战斗属性，用于取复活时长 n32ReliveSecond）。 */
     private UnitConfigManager unitConfig;
 
+    /** AI 选英雄阶段驱动（对齐 C++ CSSBattle::CheckSelectHeroTimeout）。 */
+    private AiHeroSelectTickSystem aiHeroSelectSystem;
+
     /**
      * 战斗结束规则判定（对齐 C++ CSSBattle::CheckBattleFinish / CheckPlayTimeout）。
      *
@@ -91,12 +95,15 @@ public class BattleService implements InBattleService {
         HeroBirthConfigManager heroBirthConfig,
         EnhancedBattleSessionManager enhancedBattleSessionManager,
         com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager,
-        BattleHeroTypeAssigner heroTypeAssigner) {
+        BattleHeroTypeAssigner heroTypeAssigner,
+        UnitConfigManager unitConfig) {
         this.battlePhaseDurations = battlePhaseDurations;
         this.heroBirthConfig = heroBirthConfig;
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
         this.gateServerManager = gateServerManager;
         this.heroTypeAssigner = heroTypeAssigner;
+        this.unitConfig = unitConfig;
+        this.aiHeroSelectSystem = new AiHeroSelectTickSystem(this, unitConfig);
     }
 
     /**
@@ -472,6 +479,10 @@ public class BattleService implements InBattleService {
     }
 
     private void handleSelectHeroPhase(BattleInfo battle, long now) {
+        // 对齐 C++ CSSBattle::CheckSelectHeroTimeout：先驱动 AI 试选/最终选定，再判定全选或超时
+        if (aiHeroSelectSystem != null) {
+            aiHeroSelectSystem.tick(battle, now);
+        }
         Long deadline = battle.getSelectHeroDeadline();
         boolean allChosen = true;
         for (BattleUserInfo u : battle.getPlayerInfos().values()) {

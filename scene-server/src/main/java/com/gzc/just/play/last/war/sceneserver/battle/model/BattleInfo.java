@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -51,6 +52,12 @@ public class BattleInfo implements InBattlePojo {
 
     /** 战斗取消原因（当 battleStatus = FINISHED 且战斗被取消时使用），原 C++ 中无 CANCELLED 状态。 */
     private String cancelReason;
+
+    /** 每个 AI 座位的选英雄计时状态（对齐 C++ m_asBattleUserInfo 的 AI 选人计时）。 */
+    private final Map<Long, AiHeroSelectState> aiHeroSelectStates = new HashMap<>();
+
+    /** AI 选英雄随机源（对齐 C++ CSSBattle::m_Generator），只由本场 owner 线程使用。 */
+    private final Random aiHeroSelectRandom = new Random();
 
     /** 队伍预设（某些流程会提前下发两队玩家列表）。 */
     private List<Long> team1Players = new ArrayList<>();

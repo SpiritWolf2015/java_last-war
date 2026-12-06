@@ -136,10 +136,13 @@ public class BattleMessageService implements ProcessService {
                 BattleUserInfoUtils.setIsGM(bu, u.hasIfGM() && u.getIfGM());
                 BattleUserInfoUtils.setIsAI(bu, u.hasIfAiRobot() && u.getIfAiRobot());
 
-                // AI/OB：直接视为已选英雄且已加载，避免阻塞状态推进。
+                // AI 的英雄 SHALL 由选英雄阶段按 C++ CheckSelectHeroTimeout 广播试选/最终选定，
+                // 建战时直接标记已选会让客户端看不到 AI 选英雄；AI 无客户端加载过程，直接视为已加载。
+                if (Boolean.TRUE.equals(BattleUserInfoUtils.getIsAI(bu))) {
+                    bu.setLoadComplete(true);
+                }
                 // 对齐 C++：旁观者不参与选人/加载流程，但需要能进入战斗并接收同步。
-                if (Boolean.TRUE.equals(BattleUserInfoUtils.getIsAI(bu))
-                    || Boolean.TRUE.equals(BattleUserInfoUtils.getIsObserver(bu))) {
+                if (Boolean.TRUE.equals(BattleUserInfoUtils.getIsObserver(bu))) {
                     bu.setHeroChoosed(true);
                     bu.setLoadComplete(true);
                 }

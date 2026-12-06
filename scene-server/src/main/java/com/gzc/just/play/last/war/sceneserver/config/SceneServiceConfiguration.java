@@ -57,13 +57,14 @@ public class SceneServiceConfiguration {
         BattlePhaseDurationConfig battlePhaseDurationConfig,
         HeroBirthConfigManager heroBirthConfigManager,
         EnhancedBattleSessionManager enhancedBattleSessionManager, GateServerManager gateServerManager,
-        BattleHeroTypeAssigner battleHeroTypeAssigner) {
+        BattleHeroTypeAssigner battleHeroTypeAssigner, UnitConfigManager unitConfigManager) {
         return new BattleService(
             battlePhaseDurationConfig,
             heroBirthConfigManager,
             enhancedBattleSessionManager,
             gateServerManager,
-            battleHeroTypeAssigner);
+            battleHeroTypeAssigner,
+            unitConfigManager);
     }
 
     /** 构造全量战报同步服务。 */

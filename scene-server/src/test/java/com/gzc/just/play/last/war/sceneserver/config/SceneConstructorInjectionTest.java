@@ -175,8 +175,10 @@ class SceneConstructorInjectionTest {
         BattlePhaseDurationConfig durations = new BattlePhaseDurationConfig();
         HeroBirthConfigManager heroBirth = new HeroBirthConfigManager();
         BattleHeroTypeAssigner assigner = mock(BattleHeroTypeAssigner.class);
+        com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager unitConfig =
+            new com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager();
         BattleService battle = new SceneServiceConfiguration()
-            .battleService(durations, heroBirth, enhanced, gate, assigner);
+            .battleService(durations, heroBirth, enhanced, gate, assigner, unitConfig);
         assertSame(durations, field(battle, "battlePhaseDurations"));
         assertSame(heroBirth, field(battle, "heroBirthConfig"));
         assertSame(enhanced, field(battle, "enhancedBattleSessionManager"));
