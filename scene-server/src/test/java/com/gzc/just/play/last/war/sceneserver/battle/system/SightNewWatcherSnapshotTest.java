@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -444,7 +445,9 @@ class SightNewWatcherSnapshotTest {
                 }
             }
         }
-        assertTrue(appearedToP2.contains(altarGuid), "新 watcher 应先看到已存在祭坛建筑的 GOAppear");
+        // 对齐 C++ CSSNPC::IfNotNeedSynSight（SSNPC.cpp:505-509）：建筑由客户端场景预置，
+        // 服务端 SHALL NOT 下发 GOAppear，但 OnAppearInSight 的 CheckGUnitNPCICO 仍无条件执行。
+        assertFalse(appearedToP2.contains(altarGuid), "新 watcher SHALL NOT 收到祭坛建筑的 GOAppear");
 
         GSToGC.NotifyAltarBSIco altarIconSnapshot = null;
         List<GSToGC.NotifyAltarBSIco> altarMsgs = altarIcons.get(p2);

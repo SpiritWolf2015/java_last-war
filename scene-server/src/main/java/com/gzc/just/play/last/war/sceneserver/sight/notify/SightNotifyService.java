@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
@@ -74,6 +75,7 @@ public final class SightNotifyService implements InBattleService {
         }
 
         ArrayList<GameUnit> validUnits = new ArrayList<>();
+        ArrayList<GameUnit> appearUnits = new ArrayList<>();
         GSToGC.GOAppear.Builder builder = GSToGC.GOAppear.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear);
 
@@ -82,30 +84,34 @@ public final class SightNotifyService implements InBattleService {
                 continue;
             }
             validUnits.add(unit);
+            // 对齐 C++ CSSNPC::IfNotNeedSynSight（SSNPC.cpp:480/505）：建筑类 NPC 不下发 GOAppear，
+            // 客户端由地图场景预置（MapObjCfg.xml 的 ReplaceID），但状态快照仍按 validUnits 下发。
+            if (isSightSyncSuppressed(unit)) {
+                continue;
+            }
+            appearUnits.add(unit);
             builder.addInfo(buildAppearInfo(unit));
         }
 
         GSToGC.GOAppear msg = builder.build();
-        if (msg.getInfoCount() <= 0) {
-            return;
-        }
-
         // 使用批量发送方法发送消息
         Set<Long> watcherGuids = new HashSet<>();
         watcherGuids.add(watcherGuid);
-        // 野怪客户端不可见排查用的结构化日志（change fix-wild-monster-client-invisible 第一步）：
-        // 记录每个下发单位的 objguid / objTypeId / camp / masterguid 与目标观察者，用于确认 SS 是否真的发出了 GOAppear
-        for (GameUnit unit : validUnits) {
-            LOGGER.debug("[SIGHT_APPEAR] watcher={}, objguid={}, objType={}, objTypeId={}, camp={}, masterguid={}, count={}",
-                watcherGuid,
-                unit.getObjectId(),
-                GameUnitUtils.isHero(unit) ? "Hero" : "NPC",
-                resolveObjTypeId(unit),
-                unit.getCamp() != null ? unit.getCamp().getCode() : 0,
-                unit.getMasterGuid(),
-                msg.getInfoCount());
+        if (msg.getInfoCount() > 0) {
+            // 野怪客户端不可见排查用的结构化日志（change fix-wild-monster-client-invisible 第一步）：
+            // 记录每个下发单位的 objguid / objTypeId / camp / masterguid 与目标观察者
+            for (GameUnit unit : appearUnits) {
+                LOGGER.debug("[SIGHT_APPEAR] watcher={}, objguid={}, objType={}, objTypeId={}, camp={}, masterguid={}, count={}",
+                    watcherGuid,
+                    unit.getObjectId(),
+                    GameUnitUtils.isHero(unit) ? "Hero" : "NPC",
+                    resolveObjTypeId(unit),
+                    unit.getCamp() != null ? unit.getCamp().getCode() : 0,
+                    unit.getMasterGuid(),
+                    msg.getInfoCount());
+            }
+            outbound.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, watcherGuids);
         }
-        outbound.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, watcherGuids);
         sendHpMpInfoToWatchers(watcherGuids, validUnits, false);
 
         for (GameUnit unit : validUnits) {
@@ -154,17 +160,19 @@ public final class SightNotifyService implements InBattleService {
                 continue;
             }
             validUnits.add(unit);
+            // 对齐 C++ CSSNPC::IfNotNeedSynSight：建筑类 NPC 不下发 GOAppear
+            if (isSightSyncSuppressed(unit)) {
+                continue;
+            }
             builder.addInfo(buildAppearInfo(unit));
         }
 
         GSToGC.GOAppear msg = builder.build();
-        if (msg.getInfoCount() <= 0) {
-            return;
+        if (msg.getInfoCount() > 0) {
+            // 使用批量发送方法发送消息（对齐 C++ SendMsgToWatchersByType）
+            outbound.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, watcherGuids, 0L);
         }
-
-        // 使用批量发送方法发送消息（对齐 C++ SendMsgToWatchersByType）
-        outbound.sendMsgToWatchersByType(SightMsgType.ALL, msg,
-            GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, watcherGuids, 0L);
         sendHpMpInfoToWatchers(watcherGuids, validUnits, true);
 
         // 注意：以下快照消息仍然是逐个观察者发送的，因为它们可能包含观察者特定的信息
@@ -203,6 +211,10 @@ public final class SightNotifyService implements InBattleService {
             if (unit == null || unit.getObjectId() <= 0) {
                 continue;
             }
+            // 对齐 C++ CSSNPC::OnDisappearInSight（SSNPC.cpp:495-503）：建筑类 NPC 直接返回
+            if (isSightSyncSuppressed(unit)) {
+                continue;
+            }
             validUnits.add(unit);
             objGuids.add(unit.getObjectId());
         }
@@ -236,6 +248,10 @@ public final class SightNotifyService implements InBattleService {
         ArrayList<Long> objGuids = new ArrayList<>();
         for (GameUnit unit : units) {
             if (unit == null || unit.getObjectId() <= 0) {
+                continue;
+            }
+            // 对齐 C++ CSSNPC::OnDisappearInSight（SSNPC.cpp:495-503）：建筑类 NPC 直接返回
+            if (isSightSyncSuppressed(unit)) {
                 continue;
             }
             validUnits.add(unit);
@@ -545,6 +561,18 @@ public final class SightNotifyService implements InBattleService {
 
     private boolean canSendToWatcher(long watcherGuid) {
         return watcherGuid > 0 && outbound.getBattleUnicastOutboundInternal() != null;
+    }
+
+    /**
+     * 视野出现/消失同步抑制判定，对齐 C++ {@code CSSNPC::IfNotNeedSynSight}
+     * （{@code SSNPC.cpp:505-509}）。建筑类 NPC 由客户端地图场景预置，
+     * 服务端 SHALL NOT 下发 GOAppear / DisappearInfo，但状态快照照常下发。
+     *
+     * @param unit 待判定的单位
+     * @return 需要抑制时返回 true
+     */
+    private boolean isSightSyncSuppressed(GameUnit unit) {
+        return unit instanceof NPC npc && NpcUtils.isNotNeedSynSight(npc);
     }
 
     /**

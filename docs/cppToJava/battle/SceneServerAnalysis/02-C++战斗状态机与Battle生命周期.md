@@ -453,3 +453,30 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
   Unity 真机联调未闭环；`GetUICInitSpanTime()` 有意偏差沿用 `08` §33.3 登记。
   SHALL NOT 写成「联调已通过」。
 - change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
+
+## 18. 订正（2026-12-06，change `fix-battle-building-sight-sync`）：建筑类 NPC 视野同步抑制
+
+> openspec change `fix-battle-building-sight-sync`（已实施、活动待归档）。
+> 本节按只增不改追加，指向并订正 §17 的【待确认】里 #1 箭塔未实例化的定性；
+> 上文 §1~§17 原文一律不动、不重编号，§17 的【待确认】段落原文保留。
+> C++ 只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`，行号经 Read 逐段复核。
+
+- **上一轮定性错误，根因订正**：#1「箭塔未实例化」被记为「客户端 output 包缺
+  `Monsters/Jianta_B` / `Altar_B` prefab、Java 侧无可修项」；用户实证（同一 Unity exe 连 C++ 正常、
+  连 Java 才不显示）推翻之。真正根因是 Java 侧缺少 C++ `IfNotNeedSynSight` 门禁、错误下发建筑 GOAppear。
+- **C++ 语义**：`SSNPC.cpp:478-493` `OnAppearInSight` 仅在 `FALSE == IfNotNeedSynSight()` 时
+  `SendAppearMsg`；`SSNPC.cpp:505-509` 定义门禁为 `IfNPC_Building() && eNPCCateChild != 20 && != 30`，
+  `SSNPC.h:50-54` 的 `IfNPC_Building()` 即 `eNPCCate == 3`；`SSNPC.cpp:495-503`
+  `OnDisappearInSight` 对建筑直接 return；但 `SendHPMPMsg` / `SyncState` / `CheckGUnitNPCICO`
+  无条件调用。
+- **配置实证**：`conf/CSBattleMgr/MapObjCfg.xml` 每条带 `ReplaceID` ⇒ 客户端建筑由地图场景预置；
+  `central-server/src/main/resources/CSBattleMgr/NPCCfg.xml` 14 个静态建筑 type 全 `eNpcType=3`、
+  `eNpcChildType` ∈ {0,10,11,12,13} ⇒ C++ 门禁全部命中。
+- **Java 落点**：`UnitCfgConsts` 增 `NPC_CATE_CHILD_SUMMON=20` / `NPC_CATE_CHILD_SUMMON_END=30`；
+  `NpcUtils.isNotNeedSynSight(NPC)`；`SightNotifyService.isSightSyncSuppressed` 的
+  GOAppear / DisappearInfo 组包跳过抑制单位，保留 HPMP / HeroInfo / SummonLife / State / AltarIcon 快照。
+- 交叉引用：完整语义链 `details/07-视野系统-建筑NPC视野同步抑制与IfNotNeedSynSight门禁.md`；
+  对照表 `08-Java迁移代码对照表.md` §37；
+  `details/02-Battle主循环-英雄初始CP与开局四条同步.md` 订正小节。
+- 【待确认】（规则 5）：Unity 真机全流程联调由用户实证给出，SHALL NOT 写成「联调已通过」；
+  change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。

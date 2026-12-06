@@ -117,6 +117,25 @@ public final class NpcUtils {
             && cfg.npcCateChild == UnitCfgConsts.NPC_CATE_CHILD_BASE;
     }
 
+    /**
+     * 是否不需要同步视野出现/消失，对齐 C++ {@code CSSNPC::IfNotNeedSynSight}
+     * （{@code SSNPC.cpp:505-509}）：建筑类 NPC 且非召唤物/召唤结束时跳过
+     * {@code SendAppearMsg} 与 {@code OnDisappearInSight}。
+     *
+     * <p>客户端建筑由地图场景预置（{@code MapObjCfg.xml} 的 {@code ReplaceID}），
+     * 服务端只按 objguid 同步 HPMP / State / AltarIcon，不下发 GOAppear。
+     *
+     * @param npc 待判定的 NPC
+     * @return 需要抑制视野出现/消失同步时返回 true
+     */
+    public static boolean isNotNeedSynSight(NPC npc) {
+        UnitConfig cfg = getNpcTypeConfig(npc);
+        return cfg != null
+            && cfg.npcCate == UnitCfgConsts.NPC_CATE_BUILDING
+            && cfg.npcCateChild != UnitCfgConsts.NPC_CATE_CHILD_SUMMON
+            && cfg.npcCateChild != UnitCfgConsts.NPC_CATE_CHILD_SUMMON_END;
+    }
+
     /** 调试展示串，格式与原 {@code NPC.toString()} 保持一致。 */
     public static String toDebugString(NPC npc) {
         return String.format("NPC{id=%d, npcId=%d, npcName=%s, camp=%s, hp=%d/%d, hasAI=%b, alive=%b}",

@@ -40,6 +40,12 @@ public final class UnitCfgConsts {
      */
     public static final int NPC_CATE_CHILD_BASE = 11;
 
+    /** 对齐 C++ `ENPCCateChild`：`eNPCChild_Summon = 20`（FBAll_Const.h:1113）。 */
+    public static final int NPC_CATE_CHILD_SUMMON = 20;
+
+    /** 对齐 C++ `ENPCCateChild`：`eNPCChild_Summon_End = 30`（FBAll_Const.h:1114）。 */
+    public static final int NPC_CATE_CHILD_SUMMON_END = 30;
+
     /** 机器人可选英雄池的 eOT 区间（C++ AddHeroCfg：eOT >= 10000 && eOT < 15000） */
     public static final int ROBOT_HERO_EOT_MIN = 10000;
 

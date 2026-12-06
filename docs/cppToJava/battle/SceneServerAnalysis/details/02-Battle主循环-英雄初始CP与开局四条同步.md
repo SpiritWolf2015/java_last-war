@@ -262,3 +262,41 @@ Java 落点（`scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver
 索引 `details/00-索引与写作约定.md`「移植结论沉淀（2026-12-06）：change `fix-battle-static-and-economy-sync`」；
 主文档 `02-C++战斗状态机与Battle生命周期.md` §17；导航入口 `docs/cppToJava/servers/ss/00-索引.md`。
 change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。
+
+## 订正（2026-12-06，change `fix-battle-building-sight-sync`）：#1 箭塔未实例化的定性纠正
+
+> 本节按「只增不改留档」追加，指向并订正本文结论摘要第 7 条、「Java 迁移提示」第 4 条与文末
+> 【待确认】第 1 条；上述历史段落文字一律不改、不删，作为上一轮判断的记录保留。
+> C++ / 配置 / Unity 只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`；本轮行号经 Read 逐段复核。
+
+- **上一轮定性错误**：#1「箭塔未实例化」被记为「客户端 output 资源包缺 `Monsters/Jianta_B` /
+  `Altar_B` prefab、服务端 14 条静态建筑与 GOAppear 下发正确、Java 侧无可修项」。用户实证推翻：
+  同一个 Unity exe 连 C++ 服务器能正常显示箭塔、连 Java 服务器才不显示 ⇒ 一定是 Java 项目 bug，
+  不是客户端资源包问题。
+- **真正根因**：Java 侧缺少 C++ `CSSNPC::IfNotNeedSynSight` 门禁，错误下发建筑 GOAppear。
+  C++ `SSNPC.cpp:478-493` 的 `CSSNPC::OnAppearInSight` 有 `if (FALSE == IfNotNeedSynSight())`
+  门禁才 `SendAppearMsg(cTempUserMap, m_cpsNPCCfg->eOT)`；`SSNPC.cpp:505-509` 定义
+  `IfNotNeedSynSight() = IfNPC_Building() && eNPCCateChild != eNPCChild_Summon(20) &&
+  != eNPCChild_Summon_End(30)`，`SSNPC.h:50-54` 的 `IfNPC_Building()` 即
+  `eNPCCate == eNPCCate_Building(3)`；`SSNPC.cpp:495-503` 的 `OnDisappearInSight` 对建筑直接 return。
+  但 `SendHPMPMsg` / `SyncState` / `CheckGUnitNPCICO` 在 `OnAppearInSight` 中**无条件**调用。
+- **配置实证**：`conf/CSBattleMgr/MapObjCfg.xml` 每条带 `ReplaceID`
+  （`JLTPS001`/`WLTPS001` 箭塔、`JLBYPS001`/`WLBYPS001` 祭坛、`JLZJDPS001`/`WLZJDPS001` 基地）
+  ⇒ 客户端建筑由地图场景预置，服务端只按 objguid 同步状态，不下发 GOAppear；
+  `central-server/src/main/resources/CSBattleMgr/NPCCfg.xml` 实测 14 个静态建筑 type 全为
+  `eNpcType=3`（Building）、`eNpcChildType` ∈ {0,10,11,12,13}，均非 20/30
+  ⇒ C++ 门禁对它们**全部命中**。
+- **客户端报错链**：`OnNetMsg_NotifyGameObjectAppearCoroutine`
+  （`CGLCtrl_GameLogic_MsgHandler.cs:3124-3196`）按 `obj_type_id` 走 `NpcManager.CreateEntityModel`
+  → `EntityManager.cs:195-210` 拼 `Monsters/` + `NpcName` → `GameObjectPool.cs:104-124` 报
+  `can not find the resourceMonsters/Jianta_B`/`Altar_B`、`Handle Error msgid: 12`；这是客户端被
+  Java 错误 GOAppear 引导去动态创建本该场景预置的建筑，而非缺 prefab。
+- **本轮修复（Java 落点）**：`UnitCfgConsts` 增 `NPC_CATE_CHILD_SUMMON=20` /
+  `NPC_CATE_CHILD_SUMMON_END=30`；`NpcUtils.isNotNeedSynSight(NPC)` 对齐 C++ 判定；
+  `SightNotifyService` 增 `isSightSyncSuppressed(GameUnit)`，GOAppear / DisappearInfo 组包跳过抑制单位，
+  **保留** HPMP / HeroInfo / SummonLife / State / AltarIcon 快照。
+- **交叉引用**：完整语义链见新增 details
+  `07-视野系统-建筑NPC视野同步抑制与IfNotNeedSynSight门禁.md`；对照表
+  `08-Java迁移代码对照表.md` §37、主文档 `02-C++战斗状态机与Battle生命周期.md` §18、
+  索引 `details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/ss/00-索引.md` 的订正追加登记。
+- change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。

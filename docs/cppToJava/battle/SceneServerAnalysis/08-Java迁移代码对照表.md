@@ -2878,3 +2878,57 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
   `details/07-视野与广播系统-广播分层与消息路由.md`。
 - 导航入口 `docs/cppToJava/servers/ss/00-索引.md`「移植结论沉淀记录（2026-12-06）：change `fix-battle-static-and-economy-sync`」。
 - change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。
+
+## 37. 订正（2026-12-06，change `fix-battle-building-sight-sync`）：建筑类 NPC 视野同步抑制对齐
+
+> 本节为文末追加小节，遵守只增不改：上文 §1~§36 原文一律不动、不重编号；
+> 特别指向并订正 §36.1 表格「静态建筑实例化责任边界」行的 ⚠️「客户端资源问题」定性
+> 与 §36.4 第 1 条【待确认】，两处原文保留作为历史记录。C++ / 配置只读绝对路径根
+> `C:/lastWar/Server_2015021/cpp_lastwar/`，Unity 只读；Java 落点经 `git status --short` + 全库 grep 复核。
+
+### 37.1 定性纠错与根因
+
+上一轮「客户端资源包缺失」定性错误，根因是 Java 侧缺少 C++ `IfNotNeedSynSight` 门禁、
+错误下发建筑 GOAppear；用户实证（同一 Unity exe 连 C++ 正常显示箭塔、连 Java 才不显示）推翻旧定性。
+C++ `SSNPC.cpp:478-493` `OnAppearInSight` 仅在 `FALSE == IfNotNeedSynSight()` 时
+`SendAppearMsg`；`SSNPC.cpp:505-509` 定义 `IfNotNeedSynSight() = IfNPC_Building() &&
+eNPCCateChild != eNPCChild_Summon(20) && != eNPCChild_Summon_End(30)`，
+`SSNPC.h:50-54` 的 `IfNPC_Building()` 即 `eNPCCate == eNPCCate_Building(3)`；
+`SSNPC.cpp:495-503` `OnDisappearInSight` 对建筑直接 return。
+但 `SendHPMPMsg` / `SyncState` / `CheckGUnitNPCICO` 在 `OnAppearInSight` 中**无条件**调用。
+
+### 37.2 配置实证与客户端报错链
+
+- `conf/CSBattleMgr/MapObjCfg.xml` 每条带 `ReplaceID`（`JLTPS001`/`WLTPS001` 箭塔、
+  `JLBYPS001`/`WLBYPS001` 祭坛、`JLZJDPS001`/`WLZJDPS001` 基地）⇒ 客户端建筑由地图场景预置。
+- `central-server/src/main/resources/CSBattleMgr/NPCCfg.xml` 实测 14 个静态建筑 type 全为
+  `eNpcType=3`、`eNpcChildType` ∈ {0,10,11,12,13}，均非 20/30 ⇒ C++ 门禁**全部命中**。
+- 客户端 `CGLCtrl_GameLogic_MsgHandler.cs:3124-3196` → `EntityManager.cs:195-210` →
+  `GameObjectPool.cs:104-124` 报 `can not find the resourceMonsters/Jianta_B`/`Altar_B`
+  与 `Handle Error msgid: 12`，是被错误 GOAppear 引导去动态创建场景预置建筑，非缺 prefab。
+
+### 37.3 本轮对齐状态与 Java 落点
+
+| 项 | C++ 原件 | Java 落点（2026-12-06 实测） | 状态 |
+| --- | --- | --- | --- |
+| 抑制判定常量 | `FBAll_Const.h:1113-1114` `eNPCChild_Summon(20)` / `eNPCChild_Summon_End(30)` | `UnitCfgConsts.java:44` / `:47` 增 `NPC_CATE_CHILD_SUMMON=20` / `NPC_CATE_CHILD_SUMMON_END=30` | ✅ 已对齐 |
+| 抑制判定 | `SSNPC.cpp:505-509` `CSSNPC::IfNotNeedSynSight` | `NpcUtils.java:131-136` `isNotNeedSynSight(NPC)`，配置缺失返回 false | ✅ 已对齐 |
+| GOAppear / DisappearInfo 组包 | `SSNPC.cpp:478-493` / `:495-503` | `SightNotifyService` 的 `isSightSyncSuppressed`（`:574-575`），4 处组包点 `:89` / `:164` / `:215` / `:254` 跳过抑制单位 | ✅ 已对齐（订正 §36.1 该行） |
+| 状态快照保留 | `OnAppearInSight` 中三个无条件调用 | HPMP / HeroInfo / SummonLife / State / AltarIcon 按 `validUnits` 全量下发，`msg.getInfoCount()<=0` 不再 return | ✅ 已对齐 |
+| 批量 GOAppear（英雄） | 英雄入场 | `BattleService.bootstrapBattleWorldIfNeeded` 只含英雄，不受影响 | ✅ 不受影响 |
+
+定向测试 `BattleBuildingSightSyncTest`（14 个建筑 type 命中、召唤物/野怪/士兵不抑制、组包与快照、
+生产落点形态锁定）。本轮为 C++ 语义移植 + Java 联调缺陷修复，未改协议 / 线程模型 / Unity / `BattleSession`。
+
+### 37.4 交叉引用与留档边界
+
+- 完整语义链：新增 details `07-视野系统-建筑NPC视野同步抑制与IfNotNeedSynSight门禁.md`；
+  订正段落 `details/02-Battle主循环-英雄初始CP与开局四条同步.md`、
+  主文档 `02-C++战斗状态机与Battle生命周期.md` §18；索引登记 `details/00-索引与写作约定.md`
+  与 `docs/cppToJava/servers/ss/00-索引.md` 的「订正追加登记（2026-12-06）」。
+- §36.4 第 1 条按「只增不改留档」原文保留；其「客户端 output 资源包缺失」性质说明以 §37 为准，
+  SHALL NOT 再据此得出「Java 侧无可修项」。§36.4 其余 3 条与 §36.1 其它行不变。
+- 【待确认】（规则 5）：Unity 真机全流程联调由用户实证给出，本轮以定向测试 + 生产落点 +
+  配置与客户端链实证替代，SHALL NOT 写成「真机全流程联调已通过」；
+  修复后 `[SIGHT_APPEAR]` 不再出现 14 个建筑 type 的运行实证属 change `tasks.md` 2.1 收尾验证。
+- change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
