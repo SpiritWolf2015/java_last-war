@@ -30,5 +30,5 @@
       据实补记 design 实施复核、勾齐 tasks。
 - [x] 2.2 按 `移植文档沉淀规则.md` 第 4 节判定：本轮是去 Spring Boot 后的 Java 装配缺口，
       无 C++ 语义变更，不同步对应服务器知识库，不派 `doc-syncer`。
-- [ ] 2.3 `openspec archive fix-battle-move-sync-outbound -y` 同步主 spec 并回填 Purpose，
+- [x] 2.3 `openspec archive fix-battle-move-sync-outbound -y` 同步主 spec 并回填 Purpose，
       归档产物本地 commit（不 push）。
