@@ -2,12 +2,12 @@
 
 ## Purpose
 
-约束战斗开局经济与时间同步的正常路径：初始个人 CP 与 CurCP、出门装倒计时 BattleDelayTime、rush 解锁时的游戏计时起点 BattleSpanTime 均须与 C++ CSSBattle 一致，并明确静态建筑实例化中客户端资源包缺失的责任边界。
+约束战斗开局经济与时间同步的正常路径：初始个人 CP 与 CurCP、出门装倒计时 BattleDelayTime、rush 解锁时的游戏计时起点 BattleSpanTime 均须与 C++ CSSBattle 一致；静态建筑由客户端场景预置，服务端 SHALL NOT 下发其 GOAppear（详见 battle-building-sight-sync）。
 
 ## Requirements
 
 ### Requirement: 战斗开局 SHALL 对齐 C++ 下发初始 CP、出门装倒计时与游戏计时起点
-正常开局路径 SHALL 复刻 C++ `CSSBattle` 的 `ChangeCP` / `SyncCpToCl` / `SyncBattleDelayTime` / `SyncBattleSpanTime` 四条开局同步，SHALL NOT 只在重连快照路径下发时间快照。
+正常开局路径 SHALL 复刻 C++ `CSSBattle` 的 `ChangeCP` / `SyncCpToCl` / `SyncBattleDelayTime` / `SyncBattleSpanTime` 四条开局同步，SHALL NOT 只在重连快照路径下发时间快照。**修改说明**：订正 D4 的错误定性——同一 Unity exe 连 C++ 服务器箭塔正常显示，问题是 Java 错误下发了建筑 GOAppear，不是客户端资源包缺失。
 
 #### Scenario: 英雄初始 CP 与 CurCP 下发（D1）
 
@@ -31,6 +31,7 @@
 
 #### Scenario: 静态建筑实例化责任边界（D4）
 
-- **WHEN** `loadMapConfigNpc` 按 `MapObjCfg.xml` 创建静态建筑并经 sight 下发 `GOAppear`
-- **THEN** 服务端 SHALL 保持 14 条静态 NPC 与 C++ 配置一致，每条 GOAppear `count=1` 互不牵连
-- **AND THEN** 客户端 output 资源包缺失 `Monsters/Jianta_B` / `Altar_B` prefab 导致的 `Handle Error msgid: 12` SHALL 记录为客户端资源问题，Java 侧 SHALL NOT 伪造 `obj_type_id` 映射或改动只读 Unity 源
+- **WHEN** `loadMapConfigNpc` 按 `MapObjCfg.xml` 创建 14 条静态建筑
+- **THEN** 服务端 SHALL 保持 14 条配置与 C++ `MapObjCfg.xml` 一致（含 `ReplaceID` 语义：客户端地图场景预置）
+- **AND THEN** 这些建筑 SHALL NOT 出现在 `GOAppear` / `DisappearInfo` 中（对齐 C++ `CSSNPC::IfNotNeedSynSight`），避免客户端动态加载不存在的 `Monsters/Jianta_B` / `Altar_B` 并报 `Handle Error msgid: 12`
+- **AND THEN** 建筑的 HPMP / State / AltarIcon 等状态快照 SHALL 继续按 C++ `OnAppearInSight` 无条件下发
