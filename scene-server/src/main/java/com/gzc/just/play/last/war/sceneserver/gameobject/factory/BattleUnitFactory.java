@@ -40,7 +40,8 @@ public class BattleUnitFactory implements InBattleService {
      */
     public Hero createHero(long objectId, long userId, int heroTypeId, String heroName, String nickname,
         GameObjectCamp camp, int maxHealth, int maxMana) {
-        return new Hero(objectId, userId, heroTypeId, heroName, nickname, camp, maxHealth, maxMana);
+        return new Hero(objectId, userId, heroTypeId, heroName, nickname, camp, maxHealth, maxMana,
+            battleContext);
     }
 
     /**

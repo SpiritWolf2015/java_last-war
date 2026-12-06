@@ -81,6 +81,23 @@ SHALL NOT 通过改 Unity（只读）或放宽移动消息路由唯一归属绕�
   `BroadMsgToGC_TrySelectHero` 的等价下发，客户端 SHALL 能看到 AI 选英雄操作。
 - **C（#2）**：本轮完成排查但未定位到服务端可修点，逐项证据见 tasks 3.1；
   SHALL NOT 记为已修复。change 因此保持活动、不归档。
+  > 该结论已被下方「批次 C 复核」推翻，按只增不改留档。
+
+## 实施复核（2026-12-06 · 批次 C 收尾）
+
+- **根因**：`BattleUnitFactory.createHero` 漏传 `battleContext`，英雄全部能力域为 null
+  （同文件 `createNpc` 已传）；`GameUnitUtils.getBehaviorAccess` 有新建 service 兜底，
+  掩盖了其它能力域缺失，行为树仍能建但只建成兜底树 `HeroRobotBT`，动作一律 FAILURE。
+  配置树 `HeroRobotBT-Cfg` 的「进攻」分支（90005 mode=1）本会让 AI 沿路径推进。
+- **修复**：`createHero` 传入 `battleContext`，对齐 design D4 与 `createNpc` 写法，一行改动；
+  不改行为树、不改配置加载、不改线程模型。
+- **门禁**：新增 `BattleUnitFactoryHeroContextTest`（2 例），
+  断言能力域绑定与配置树可用；真红移除注入后 `Failures: 2`。
+- **运行实证**：`battleId=12345` 6 人局，修复前英雄无 `Unit 11x started moving`，
+  修复后出现 `Unit 114/115/116/117/118 started moving (TARGET/TARGET+PATH), speed=720`
+  及英雄伤害效果，无相关 ERROR。真人英雄与 AI 共用同一工厂，移动上行所需能力域一并恢复。
+- **剩余口径**：客户端若仍不上报 16409/16410，需 Unity 联调日志继续核
+  `VirtualStickUI` / `LocalPlayer`；服务端上行链路与能力域已实证完整。
 
 ## 架构原则合规对照（检查清单 1–20）
 

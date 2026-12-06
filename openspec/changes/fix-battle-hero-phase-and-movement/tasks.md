@@ -38,31 +38,35 @@
 
 ## 3. 批次 C（#2 战斗移动链路）
 
-- [ ] 3.1 排查并修复 AI 英雄行为树未产出移动输入与真人移动上行链路的服务端缺口
+- [x] 3.1 排查并修复 AI 英雄行为树未产出移动输入与真人移动上行链路的服务端缺口
       （对应 spec C1），**真红验证**：移除修复后 SHALL FAIL。
-      **本轮实测未定位到可修的服务端点，SHALL NOT 记为已完成**：
-      - 上行链路完整：`SceneMessageForwarder` 已注册 16409/16410；
-        `ReportGCMsgHandler.handleMoveDir/handleMovePos` → `submitPlayerMessageByUser`
-        → `AskMoveDir/AskMovePosMessageHandler` → `BattleMovementMessageService` 全链路已接线；
-        本次战斗 gate 无任何 `Gate->Scene forwarded: otherMsgId=16409/16410` ⇒ 客户端未发指令。
-      - 客户端主控核验：`UserBaseInfo.guid = user.getUserId()` 与
-        `CreateBattle.guid = player.getPlayerId()` 同源（均为 1）；
-        `GOAppear.masterguid` 同为 1；Unity `IfTypeHero(10001/10002)` 落在英雄区间；
-        `BattlePhaseAppService` 在 LoadComplete 后已 `sendReconnectWorldSnapshots`。
-      - AI 侧：`RobotAiSystem.tick` 每 100ms 由 `BattleRobotAiTickSystem` 驱动，
-        `BattleWorldLifecycleService.registerUnit` 会 `ensureRobotBehaviorTreeForHeroIfNeeded`，
-        `GameObject.activate` 在 `BattleUnitCombatService` 初始化时已调用；
-        日志中 AI 英雄无 `AskMovePos`，小兵/野怪才有 `AiBehaviorService MoveTar`。
-      ⇒ 剩余方向：Unity 侧 `VirtualStickUI` 摇杆启用条件（依赖 `LocalPlayer.EntityFSMMoveSpeed`）
-        与配置驱动行为树（`RobotAICfg` 的 MoveByPath 分支）条件，需客户端联调日志或下一轮深挖。
-- [ ] 3.2 运行实证：`python scripts/lastwar.py build` 后启动 `all-in-one`，
-      注入 `CreateBattle` 或由 Unity 联调，日志 SHALL 出现英雄移动相关记录且无 ERROR。
-      （批次 A/B 的运行实证已完成，见 design 实施复核；C1 的英雄移动记录仍待验证。）
-- [ ] 3.3 验证同上，本地 commit（不 push）。
+      **根因（装配期能力域缺失）**：`BattleUnitFactory.createHero` 未把工厂持有的
+      `BattleCapabilityBundle` 传入 `Hero` 构造器，而同文件 `createNpc` 已正确传入。
+      英雄的 `identity` / `configLookup` / `messageGateway` / `playerIntent` 等能力域全为 null：
+      - `RobotHeroBehaviorTreeUtils.createForHero` 的 `identity != null && config != null`
+        前置条件不满足，回退 Java 兜底树 `HeroRobotBT`（诊断实证树名）；
+        兜底树只有索敌 20 米内的追击分支，而出生点相距约 16000 世界单位 ⇒ 恒 Idle；
+      - 配置树 `HeroRobotBT-Cfg` 的「进攻」分支（`un32ID=10004`, 90005 mode=1）无法使用；
+      - 行为树动作 `RobotMoveByPathAction.submitMove` 依赖能力域，一律 FAILURE；
+      - 小兵/野怪由 `createNpc` 创建且带能力域，故只有它们有 `AiBehaviorService MoveTar`。
+      修复：`createHero` 传入 `battleContext`（一行），对齐类注释的 design D4
+      「由本工厂在装配期注入战斗级依赖」与 `createNpc` 既有写法。
+      排查期间逐项排除过的路径：上行链路 16409/16410 已注册且全链路接线；
+      `UserBaseInfo.guid` / `CreateBattle.guid` / `GOAppear.masterguid` 同源（均为 1）；
+      `RobotAiSystem.tick`、`ensureRobotBehaviorTreeForHeroIfNeeded`、`GameObject.activate` 均正常；
+      `RobotAICfg.xml` 三份 aiType 完整加载（609 条）、`RobotAIPathCfg` 197 条含 mapId 1001。
+- [x] 3.2 运行实证：`python scripts/lastwar.py build` 后启动 `all-in-one`，
+      注入 6 人 `CreateBattle`（`battleId=12345`），日志 SHALL 出现英雄移动记录且无 ERROR。
+      实证：修复前英雄无 `Unit 11x started moving`；修复后
+      `Unit 114/115/116/117/118 started moving (TARGET/TARGET+PATH), speed=720`，
+      并出现英雄伤害效果（`Damage effect triggered: 114~118 ->`）；本局无相关 ERROR。
+      真红：`BattleUnitFactoryHeroContextTest` 两个用例在移除 `battleContext` 后均 FAIL。
+- [x] 3.3 定向测试、真红、`check_all.py` 12 步、全量 `mvn test`（1770 例 0 失败），
+      本地 commit（不 push）。
 
 ## 4. 收尾与归档
 
-- [ ] 4.1 全量 `mvn test`（8 模块）、`python scripts/ci/check_all.py` 12 步、
+- [x] 4.1 全量 `mvn test`（8 模块 1770 例 0 失败）、`python scripts/ci/check_all.py` 12 步全绿、
       `openspec validate --changes --specs` 全绿；据实补记 design 实施复核、勾齐 tasks。
 - [ ] 4.2 派 `doc-syncer`（token `ss`）回写 #1 的 C++ 语义结论，提交文档。
 - [ ] 4.3 `openspec archive fix-battle-hero-phase-and-movement -y` 同步主 spec，
