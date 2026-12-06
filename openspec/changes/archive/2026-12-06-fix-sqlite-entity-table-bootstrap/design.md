@@ -84,6 +84,8 @@
 
 ## 实施复核（2026-12-06 · 收尾前）
 
+> 以下全部验证的被测改动树为本地 commit `6e940435`（基线 `6b8b84be`），仅本地提交、未 push。
+
 - `JdbcStatusRepository.init()` 在 `createSchema()` 之后新增 `createEntityTables()` 调用；
   新方法以 9 条 SQLite `CREATE TABLE IF NOT EXISTS` 文本块补 `gameuser_hero` /
   `inventory` / `item_stack` / `quest_progress` / `item` / `guild` / `characters` /
