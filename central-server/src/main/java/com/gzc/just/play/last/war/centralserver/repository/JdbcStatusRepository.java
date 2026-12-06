@@ -34,6 +34,7 @@ public class JdbcStatusRepository implements StatusRepository, ProcessDao {
         enableForeignKeys();
         migratePasswordField();
         createSchema();
+        createEntityTables();
         migrateLegacyUsersTable();
         normalizePlayerSchema();
     }
@@ -412,6 +413,138 @@ public class JdbcStatusRepository implements StatusRepository, ProcessDao {
                     )
                 """,
             "CREATE INDEX IF NOT EXISTS idx_game_logs_player ON game_logs(player_id)");
+
+        for (String statement : statements) {
+            jdbcTemplate.execute(statement);
+        }
+    }
+
+    /**
+     * 补齐 central 12 个 CrudRepository 子接口的实体表，列名对齐 {@code @Column} 与 schema.sql。
+     *
+     * <p>schema.sql 是 MySQL 方言（AUTO_INCREMENT / ENGINE / 内联 INDEX），不能直接给 SQLite 执行；
+     * 本方法以 SQLite 方言维护同一份表清单，由清单一致性门禁锁定两者不漂移。
+     * IF NOT EXISTS 保证旧库 ./data/dev.db 下次启动只补缺表，不丢已有数据。
+     */
+    private void createEntityTables() {
+        List<String> statements = List.of(
+            """
+                    CREATE TABLE IF NOT EXISTS gameuser_hero (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER,
+                        hero_id INTEGER,
+                        hero_end_time INTEGER,
+                        hero_buy_time INTEGER
+                    )
+                """,
+            """
+                    CREATE TABLE IF NOT EXISTS inventory (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        player_id INTEGER,
+                        max_slots INTEGER,
+                        used_slots INTEGER,
+                        create_time INTEGER
+                    )
+                """,
+            """
+                    CREATE TABLE IF NOT EXISTS item_stack (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        inventory_id INTEGER,
+                        item_id INTEGER,
+                        quantity INTEGER,
+                        create_time INTEGER
+                    )
+                """,
+            """
+                    CREATE TABLE IF NOT EXISTS quest_progress (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        player_id INTEGER,
+                        quest_id INTEGER,
+                        status VARCHAR(32),
+                        progress INTEGER,
+                        accept_time INTEGER,
+                        finish_time INTEGER,
+                        complete_time INTEGER
+                    )
+                """,
+            """
+                    CREATE TABLE IF NOT EXISTS item (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        name VARCHAR(128),
+                        description VARCHAR(512),
+                        type VARCHAR(64),
+                        max_stack INTEGER,
+                        stackable BOOLEAN DEFAULT FALSE,
+                        usable BOOLEAN DEFAULT FALSE,
+                        tradable BOOLEAN DEFAULT FALSE,
+                        sell_price INTEGER,
+                        icon_id INTEGER
+                    )
+                """,
+            """
+                    CREATE TABLE IF NOT EXISTS guild (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        name VARCHAR(64),
+                        description VARCHAR(512),
+                        leader_id INTEGER,
+                        level INTEGER,
+                        exp INTEGER,
+                        member_count INTEGER,
+                        max_members INTEGER,
+                        create_time INTEGER,
+                        announcement VARCHAR(512),
+                        icon_id INTEGER
+                    )
+                """,
+            """
+                    CREATE TABLE IF NOT EXISTS characters (
+                        character_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER,
+                        character_name VARCHAR(64),
+                        character_class INTEGER,
+                        level INTEGER,
+                        exp INTEGER,
+                        attack INTEGER,
+                        defense INTEGER,
+                        health INTEGER,
+                        max_health INTEGER,
+                        speed INTEGER,
+                        intelligence INTEGER,
+                        stamina INTEGER,
+                        battle_power INTEGER,
+                        equip_ids VARCHAR(512),
+                        skill_ids VARCHAR(512),
+                        create_time DATETIME,
+                        update_time DATETIME,
+                        is_main BOOLEAN DEFAULT FALSE
+                    )
+                """,
+            """
+                    CREATE TABLE IF NOT EXISTS quests (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        name VARCHAR(128),
+                        description VARCHAR(512),
+                        type VARCHAR(64),
+                        level_required INTEGER,
+                        target_value INTEGER,
+                        gold_reward INTEGER,
+                        diamond_reward INTEGER,
+                        exp_reward INTEGER,
+                        prerequisites TEXT
+                    )
+                """,
+            """
+                    CREATE TABLE IF NOT EXISTS guild_member (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        guild_id INTEGER,
+                        player_id INTEGER,
+                        player_name VARCHAR(64),
+                        level INTEGER,
+                        role VARCHAR(32),
+                        contribution INTEGER,
+                        join_time INTEGER
+                    )
+                """);
 
         for (String statement : statements) {
             jdbcTemplate.execute(statement);
