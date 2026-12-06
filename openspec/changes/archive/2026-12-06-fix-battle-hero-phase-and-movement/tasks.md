@@ -68,6 +68,7 @@
 
 - [x] 4.1 全量 `mvn test`（8 模块 1770 例 0 失败）、`python scripts/ci/check_all.py` 12 步全绿、
       `openspec validate --changes --specs` 全绿；据实补记 design 实施复核、勾齐 tasks。
-- [ ] 4.2 派 `doc-syncer`（token `ss`）回写 #1 的 C++ 语义结论，提交文档。
-- [ ] 4.3 `openspec archive fix-battle-hero-phase-and-movement -y` 同步主 spec，
-      归档产物本地 commit（不 push）。
+- [x] 4.2 派 `doc-syncer`（token `ss`）回写 #1 / #2 / #3 的 C++ 语义结论
+      （新增 2 篇 details、补对照表 §35 与索引），提交文档（commit `dff35c96`）。
+- [x] 4.3 `openspec archive fix-battle-hero-phase-and-movement -y` 同步主 spec，
+      回填主 spec Purpose，归档产物本地 commit（不 push）。
