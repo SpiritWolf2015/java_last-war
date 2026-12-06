@@ -171,9 +171,11 @@ public class EnhancedBattleSessionManager implements InBattleService {
         session.getCapabilityBundle().setPlayerIsAi(userInfo.getUserId(),
             Boolean.TRUE.equals(BattleUserInfoUtils.getIsAI(userInfo)));
 
+        // 装配期 owner 线程尚未启动，靠 Thread.start() 发布边统一可见；日志取值 SHALL 容忍 null。
+        Thread ownerThread = session.getProcessingThread();
         LOGGER.info("Player joined battle session: userId={}, battleId={}, playerCount={}, thread={}",
             userInfo.getUserId(), battleId, BattleInfoUtils.getPlayerCount(battle),
-            session.getProcessingThread().getName());
+            ownerThread != null ? ownerThread.getName() : "pending-start");
 
         return true;
     }
