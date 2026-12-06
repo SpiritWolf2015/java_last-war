@@ -406,3 +406,44 @@ SSBattleUserInfo.ifAI（SSBattle.h:88，玩家级；:96 构造初始化 FALSE、
   `SetWMBornPos`（`SSBattle_Scene.cpp:357`）、`GetWMBornPos`（`SSAI_Wild.cpp:88` 等）、
   `CSSAI_Soldier::SetOccupyPath`（`SSAI_Soldier.cpp:20`，调用 `SSBattle_Func.cpp:139` / `SSBattle_Scene.cpp:456`）、
   `SetHoldNPCState`（`SSBattle_AskHandler.cpp:281`）。
+## 10. 2026-12-06 补充：英雄能力域注入与配置驱动行为树「进攻」分支
+
+> openspec change `fix-battle-hero-phase-and-movement` 批次 C（#2，已完成 A/B/C 三批、活动待归档）。
+> 本节只登记与 §3「机器人英雄：`CSSAI_HeroRobot` 的行为树架构」/ §7「Java 对照与差异」相关的
+> 本轮结论；上文 §1~§9 与附录原文一律不动、不重编号。C++ / 配置只读绝对路径根
+> `C:/lastWar/Server_2015021/cpp_lastwar/`。细节沉淀
+> `details/06-AI-英雄能力域注入与配置驱动行为树进攻分支.md`、
+> `details/06-AI-执行器与机器人行为树.md` 文末指针；对照表 `08-Java迁移代码对照表.md` §35.3。
+
+- **现象 #2 根因（装配期能力域缺失）**：`BattleUnitFactory.createHero` 漏传
+  `BattleCapabilityBundle`（同文件 `createNpc` 已传）⇒ 英雄
+  `identity` / `configLookup` / `messageGateway` / `playerIntent` 全 null ⇒
+  `RobotHeroBehaviorTreeUtils.createForHero` 的 `identity != null && config != null` 前置不满足，
+  静默回退 Java 兜底树 `HeroRobotBT`（索敌 20 米内追击、出生点相距约 16000 世界单位 ⇒ 恒 Idle）；
+  配置树 `HeroRobotBT-Cfg` 的「进攻」分支用不上、动作 `submitMessage` 一律 FAILURE。
+  小兵 / 野怪由 `createNpc` 创建且带能力域，故只有它们有 `AiBehaviorService MoveTar`。
+  `GameUnitUtils.getBehaviorAccess` 的新建 service 兜底掩盖了其它能力域缺失。
+- **§3 配置加载的 C++ 原件实证**：`conf/CSBattleMgr/RobotAICfg.xml:1389-1423`——
+  `un32ID=10000`「进攻」Selector、`10001`「进攻等待」Sequence
+  （`10002` 条件 80007 请求移动中 + `10003` 动作 90001 等待）、
+  `10004` 动作 90005 `n32Value=1`「进攻寻路」；`RobotAIPathCfg` 按 (mapId, camp) 提供路径点。
+  同一 XML 按三种 aiType 各加载一次（609 条，0=Guide / 1=PvE / 2=Match，`tasks.md` 3.1）。
+- **Java 落点**：`RobotAiConfigManager.tryBuildBehaviorTreeForHero(hero, aiType)`（`:213`）按
+  `cfgByAiType` 构建 `BehaviorTree("HeroRobotBT-Cfg", ...)`（`:279`）；
+  `RobotHeroBehaviorTreeUtils.resolveAiTypeFromBattle`（`:84-100`）经
+  `BattleTypeUtils.toRobotAiType`（`:61-71`，MATCH→2）选 aiType；
+  `RobotMoveByPathAction`（`:68-71`）组 `AskMovePos` 并 `session.submitMessage(...)`；
+  `RobotAiSystem`（`:133`）挂树、`BattleUnitTickSystem` 每 tick 驱动。
+- **修复**：`BattleUnitFactory.createHero` 传入 `battleContext`（对齐 design D4
+  「由本工厂在装配期注入战斗级依赖」与 `createNpc` 写法），一行改动；
+  不改行为树、不改配置加载、不改线程模型，`BattleSession` 仍只做薄转发。
+- **回归 / 实证**：`BattleUnitFactoryHeroContextTest`（2 例，真红移除注入 `Failures: 2`）；
+  `battleId=12345` 局 `Unit 114~118 started moving (TARGET/TARGET+PATH), speed=720`
+  及英雄伤害效果、无相关 ERROR（修复前无英雄移动记录）；全量 `mvn test` 1770 例 0 失败。
+- **【待确认】（规则 5）**：客户端 16387/16409 上行真机未闭环（`design.md` 剩余口径，
+  需 Unity 联调日志核 `VirtualStickUI` / `LocalPlayer`）；609 条 / 197 条为既有排查日志实证；
+  `n32NodeID` / `n32Value` 与 Java 节点类型 / mode 未逐项对抗验证。
+  SHALL NOT 写成「客户端移动已联调通过 / 整份配置已逐节点对齐」。
+- 越界发现（仅登记）：change 行文 `AskMovePos(16410)` 与 `GCToSS.proto:35` 实测 16409 不符，
+  16410 是 `AskAlwaysAutoAtk`（`:36`）；不改 change 原文、不改代码。
+- change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。

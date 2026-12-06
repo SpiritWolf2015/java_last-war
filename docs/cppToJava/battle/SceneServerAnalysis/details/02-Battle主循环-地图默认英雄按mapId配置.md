@@ -292,3 +292,65 @@ Java 侧同样依赖 CS 下发（`UnitConfigManager#registerHeroConfig` `:306`�
    本 change 只是延续该模式。是否收敛请主 agent 决定。
 2. （见 §7 坑点 2）C++ `RandomPickHero` 空池 UB（`SSBattle.cpp:200-201`），Java 已有兜底，属刻意差异，不照抄。
 3. （见 §7 坑点 1）C++ `SSCfgMgrExt.cpp:1034` 无空指针保护，Java 已规避。
+
+---
+
+## 12. 补充结论（2026-12-06）：`BattleHeroTypeAssigner` 装配接线与英雄差异化生效
+
+> 关联 openspec change `fix-battle-hero-phase-and-movement` 批次 A（#3，已完成 A/B/C 三批、活动待归档）。
+> 本节为文末追加小节，遵守只增不改：§1~§11 原文一律不动、不重编号。
+> C++ 语义源仍是 `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattle.cpp:179-204`
+> 的 `RandomPickHero`（池来自 `CSSCfgMgr::...GetRobotUseHeroVec()` `:184`）与 `AddHeroCfg` 按
+> `eOT ∈ [10000, 15000)` 筛池（`SSCfgMgr.cpp:302`，见本文 §4）；本轮**无 C++ 语义变更**，
+> 是 Java 侧装配接线缺口修复。细节与三块对齐状态见
+> `02-Battle主循环-AI选英雄阶段随机延时与广播.md`、`08-Java迁移代码对照表.md` §35。
+
+### 12.1 缺口（用户现象 #3「两个 AI 队友英雄一样」）
+
+`BattleHeroTypeAssigner` 已实现「真人 `characterTypeId>0` 占坑 + 机器人从
+`UnitConfigManager.getRobotChooseHeroList()` 池随机不重复取、池空/不足回退 10001」，
+`SceneRuntimeConfiguration.battleHeroTypeAssigner(...)` 也有工厂方法，但
+`SceneRuntimeBootstrap` 从未调用它，`SceneServiceConfiguration.battleService(...)` 的
+工厂签名不含该参数 ⇒ `BattleService.heroTypeAssigner` 恒 null，
+`resolveAssignedHeroTypeId` 全部回退 `DEFAULT_HERO_TYPE_ID=10001`。
+立项实测：`[BATTLE_BOOTSTRAP] hero: ... heroTypeId=10001` ×5（AI），真人 10002；
+`Initialized Hero: userId=90000000X, heroId=10001`。
+
+### 12.2 修复落点（编译期 DI 图 / 显式工厂接线，SHALL NOT setter 桥接或容器反查）
+
+```
+SceneRuntimeBootstrap.java:180  var battleHeroTypeAssigner = runtimeConfig.battleHeroTypeAssigner(
+                                    unitConfigManager, userHeroConfigManager)
+  → SceneRuntimeConfiguration.battleHeroTypeAssigner(...) :32-34  new BattleHeroTypeAssigner(...)
+  → SceneRuntimeBootstrap.java:184  传入 SceneServiceConfiguration.battleService(...)（:60 增参数）
+  → SceneServiceConfiguration.java:66 传给 BattleService 构造器
+  → BattleService.java:98/:104  5 参构造器赋值 heroTypeAssigner
+  → BattleService.java:959-960  heroTypeAssigner.assign(seed, sortedUsers, mapId)
+  → applyAssignedHeroTypeIds(...) 回写座位（见 02-Battle主循环-AI座位英雄类型回写与重连一致性.md）
+```
+
+不改 `BattleHeroTypeAssigner` 本身、不改 `resolveAssignedHeroTypeId` 的兜底语义，
+不改 proto / 线格式 / `ServerConfig.xml`。
+
+### 12.3 与选英雄阶段的分工（容易误判）
+
+- 阶段级 `AiHeroSelectTickSystem.pickHero` **只排除已最终锁定的英雄**（试选临时值不占坑），
+  广播 28/21 供客户端 UI 观察 AI 操作；
+- **6 座最终互异由 `BattleHeroTypeAssigner` 在出场 bootstrap 保证**（真人占坑、机器人池不重复取）；
+- 两者共用 `UnitConfigManager.getRobotChooseHeroList()` 池，但 SHALL NOT 合并去重口径、
+  SHALL NOT 在阶段级重复实现一套全局去重。
+
+### 12.4 回归与口径
+
+- `BattleHeroTypeAssignerWiringTest`（3 例）+ 真红：工厂传 null → `Failures: 1`；
+  `SceneConstructorInjectionTest` 锁定构造注入形状；定向 17 例全绿；
+  shape/size/hygiene 门禁 `scanned=1293 violations=0`。
+- **§10.2 不销项**：本轮解决的是「分配器未装配」，不是「CS 是否下发 19999 英雄单位配置」；
+  该 Open Question（地图默认英雄分支在现网恒空转）仍按原文留待后续 change。
+- **【待确认】**：Unity 真机「AI 队友英雄各不相同」未做端到端复验，本轮以定向测试 +
+  全量回归 + 运行日志实证替代，SHALL NOT 写成「真机联调已通过」。
+- 越界发现：本轮仅文档回写，`git status --short` 为干净工作树；Java 生产调用点由全库 grep
+  实证存在（`BattleHeroTypeAssigner` 5 处，含 bootstrap / config / service / tick system）。
+
+> 同步登记：`details/00-索引与写作约定.md`「移植结论沉淀（2026-12-06）」、
+> `08-Java迁移代码对照表.md` §35.2、`02-C++战斗状态机与Battle生命周期.md` §16。

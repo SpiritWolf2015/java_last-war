@@ -10,8 +10,9 @@
    `BroadMsgToGC_SelectHero`（msgId 21），全部选定/超时才 `eSSBS_SelectRune`。
    Java 侧没有这段移植：`BattleMessageService.handleCreateBattle` 直接把 AI/OB
    `bu.setHeroChoosed(true); bu.setLoadComplete(true)` 跳过整个阶段。
-2. **真人/AI 英雄都停在出生点不动**：gate 已注册 16409/16410 转发器，但本次战斗中
-   `Gate->Scene forwarded` 无一条 `otherMsgId=16409/16410`，客户端未发移动指令；
+2. **真人/AI 英雄都停在出生点不动**：gate 已注册 `AskMoveDir`(16387)/`AskMovePos`(16409)
+   转发器，但本次战斗中 `Gate->Scene forwarded` 无一条 `otherMsgId=16387/16409`，
+   客户端未发移动指令；
    服务端 AI 英雄（objguid 113–118）也没有任何 `AskMovePos` 上行，
    `AiBehaviorService - AI ... MoveTar` 全是小兵/野怪（145–160）。
 3. **AI 队友英雄相同**：日志中 5 个 AI 全为 `Hero_10001`。`BattleHeroTypeAssigner`

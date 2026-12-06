@@ -12,7 +12,7 @@
 | #1 证据 | 服务端建战即 `bu.setHeroChoosed(true); bu.setLoadComplete(true)`（AI/OB），客户端只在 11:46:41/43 收到真人 16505/16506 的广播（msgId 28/21），无 AI 的 TrySelectHero/SelectHero |
 | #1 C++ 原件 | `SSBattle.cpp:206-285`：AI 随机 10001..99999 → `tAiNextSelectHeroTime = now + num % 9000`；到点 `RandomPickHero(NULL, grpID, 0)`；`un8AIChooseTimes >= tAiNextSelectHeroTime % 5` 则 `BroadMsgToGC_SelectHero`，否则次数++、延时 1000..5000 并 `BroadMsgToGC_TrySelectHero`；全选/超时强制指派并 `eSSBS_SelectRune` |
 | Java 阶段现状 | `BattleMessageService.handleCreateBattle` 预写 `selectHeroDeadline/selectRuneDeadline`；`Broadcast battle state change: state=1/2/3` 由 `BattleService` 阶段推进驱动；`BattleLifecycleCoordinator.updateBattleState` 每 tick 调 `processRobotAiTick/processUnitTick/...` |
-| #2 证据 | gate 注册 `SceneMessageForwarder for msgId 16409/16410`，但本次战斗无 `Gate->Scene forwarded: otherMsgId=16409/16410`；SS 侧 `ReportGCMsgHandler.handleMoveDir/handleMovePos` 与 `AskMoveDir/AskMovePosMessageHandler` 已接线；`AiBehaviorService MoveTar` 仅 objguid 145..160（小兵/野怪） |
+| #2 证据 | gate 注册 `SceneMessageForwarder` 的 `AskMoveDir`(16387)/`AskMovePos`(16409)，但本次战斗无 `Gate->Scene forwarded: otherMsgId=16387/16409`；SS 侧 `ReportGCMsgHandler.handleMoveDir/handleMovePos` 与 `AskMoveDir/AskMovePosMessageHandler` 已接线；`AiBehaviorService MoveTar` 仅 objguid 145..160（小兵/野怪） |
 | #2 客户端 | Unity `CGLCtrl_GameLogic_MsgHandler.cs:3114` 的 `OnNetMsg_NotifyGameObjectAppearCoroutine` 要求 `GS_Play` 才处理 GOAppear，靠 `GameUserModel.IsLocalPlayer(masterguid)` 建 `LocalPlayer`（`:3178`）；`VirtualStickUI.cs:187` 用 `LocalPlayer.EntityFSMMoveSpeed` 后才 `EmsgToss_AskMoveDir` |
 | guid 一致性 | `UserStatusService.sendUserBaseInfo` 的 `guid=user.getUserId()` 与 CS `CreateBattle` 的 `guid=player.getPlayerId()`（`CsMatchPlayer.getUserId()`）同源；日志 `Player guid 1 (gsid=1, nsid=1014)` |
 | AI 英雄行为树 | `RobotAiSystem.tick` 每 tick 由 `BattleRobotAiTickAction` 驱动；`BattleWorldLifecycleService.registerUnit` 会 `ensureRobotBehaviorTreeForHeroIfNeeded`；`setPlayerIsAi` 经 `BattleCapabilityBundle → BattleCommandAccessImpl → BattlePlayerMembershipService → RobotAiSystem` |
@@ -96,7 +96,7 @@ SHALL NOT 通过改 Unity（只读）或放宽移动消息路由唯一归属绕�
 - **运行实证**：`battleId=12345` 6 人局，修复前英雄无 `Unit 11x started moving`，
   修复后出现 `Unit 114/115/116/117/118 started moving (TARGET/TARGET+PATH), speed=720`
   及英雄伤害效果，无相关 ERROR。真人英雄与 AI 共用同一工厂，移动上行所需能力域一并恢复。
-- **剩余口径**：客户端若仍不上报 16409/16410，需 Unity 联调日志继续核
+- **剩余口径**：客户端若仍不上报 16387/16409，需 Unity 联调日志继续核
   `VirtualStickUI` / `LocalPlayer`；服务端上行链路与能力域已实证完整。
 
 ## 架构原则合规对照（检查清单 1–20）

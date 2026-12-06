@@ -384,3 +384,38 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
 - **回归**：定向 spawn 20 用例 + 形态 40 用例 + 新增 10 用例（`SceneFunctionSwitchGateTest` 8 + `CsFuncSwitchFanoutTest` 2）全绿；3 个真红点（去 monster gate / 清空 CS `setSolderwitch` / 去总闸）RED=1、恢复 GREEN=0、恢复后字节校验通过；4 个历史 spawn 测试构造点同步传入开关实例。
 - **【待确认】（规则 5）**：本轮未跑 Unity 真机三路开关复测（5.5），以定向测试 + 全量回归替代，留待人工复验；3.3 的 UI 补偿量有意偏差若联调发现客户端倒计时偏差另开 change 重评。SHALL NOT 写成「联调已通过 / UI 补偿量已对齐」。
 - change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
+## 16. 补充（2026-12-06）：选英雄阶段 AI 参与的 Java 对齐与英雄差异化装配
+
+> openspec change `fix-battle-hero-phase-and-movement`（已完成 A/B/C 三批、活动待归档）。
+> 本节只登记与 §4「选人阶段：`CheckSelectHeroTimeout`」/ §3「心跳入口」相关的 Java 对齐结论；
+> 上文 §1~§15 原文一律不动、不重编号。C++ 只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`，
+> 行号经 ss 专用检索脚本实测（SCANNED FILES 非空）。细节沉淀
+> `details/02-Battle主循环-AI选英雄阶段随机延时与广播.md`、
+> `details/02-Battle主循环-地图默认英雄按mapId配置.md` §12；对照表 `08-Java迁移代码对照表.md` §35。
+
+- **§4 的 C++ 语义已完整复刻到 Java**：`CheckSelectHeroTimeout`
+  （`SSBattle.cpp:206-285`，由 `OnHeartBeat:172` 每 tick 调用）的三段语义——首轮随机延时
+  （`:217-224`）、到点试选 / 最终选定（`:226-242`）、全选或超时强制收敛并
+  `SetBattleState(eSSBS_SelectRune)`（`:245-285`）——由 `AiHeroSelectTickSystem` /
+  `AiHeroSelectState` / `AiHeroSelectConsts` 承接，挂在 `BattleService.advanceBattlePhase`
+  的既有 100ms 心跳（`:402`/`:483-484`），复用 `selectHeroDeadline` 与 `allChosen`，
+  SHALL NOT 另起阶段时钟；状态随 `BattleInfo` 走（`BattleInfo.java:57`/`:60`）。
+- **建战座位初始化偏差已修**：`BattleMessageService.handleCreateBattle` 不再把 AI 建战时
+  直接标 `heroChoosed=true`（AI 仍 `loadComplete=true`，`:141-142`；OB 仍已选 + 已加载，
+  `:145-147`），广播 `NotifyTryToChooseHero`(28) / `NotifyBattleHeroInfo`(21) 复用既有 proto，
+  等价 C++ `BroadMsgToGC_TrySelectHero` / `BroadMsgToGC_SelectHero`（`SSBattle_MsgPoster.cpp:34/43`）。
+- **随机参数**：`RANDOM_MIN=10001` / `RANDOM_RANGE=89999` / `FIRST_DELAY_BOUND=9000` /
+  `CHOOSE_TIMES_DIVISOR=5` / `RETRY_MIN_DELAY=1000` / `RETRY_RANGE=4001`，逐项对应
+  `dis(10001,99999)`、`num % 9000`、`tAiNextSelectHeroTime % 5`、`dis(1000,5000)`。
+- **英雄差异化装配（批次 A）**：`BattleHeroTypeAssigner` 算法早已实现，但工厂未接线，
+  `BattleService.heroTypeAssigner` 恒 null ⇒ 5 个 AI 全 10001。本轮由
+  `SceneRuntimeBootstrap`（`:180-184`）显式构造并注入 `SceneServiceConfiguration.battleService`
+  → `BattleService`，真人 `characterTypeId>0` 占坑、机器人从 `getRobotChooseHeroList()` 池
+  随机不重复取、池空/不足回退 10001；6 座最终互异由出场 bootstrap 保证。
+- **回归 / 实证**：`AiHeroSelectPhaseTest`（3 例）、`BattleHeroTypeAssignerWiringTest`（3 例）、
+  `SceneConstructorInjectionTest` + 真红；`battleId=7777` 局广播 21 ×2 / 28 ×1；
+  `battleId=12345` 局英雄移动与伤害效果（批次 C 见 `06-C++AI系统.md` §10）。
+- **【待确认】（规则 5）**：Unity 真机选英雄 UI 未验证（仅服务端广播日志实证）；
+  `pickHero` 与 C++ `RandomPickHero` 排除判据（C++ 按座位 `un32HeroTypeID` 且限同 `grpID`）
+  未做对抗验证，SHALL NOT 写成「逐句等价复刻」。SHALL NOT 写成「联调已通过」。
+- change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。

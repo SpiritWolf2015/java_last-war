@@ -2697,3 +2697,95 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
   导航入口 `docs/cppToJava/servers/ss/00-索引.md`「规则推广记录（2026-11-28）」。
 - common 侧互补：`docs/cppToJava/servers/common/details/02-线程模型-进程级与TCP会话级线程归属及命令通道.md`。
 - change 保持 ACTIVE，归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。
+
+## 35. AI 选英雄阶段、英雄差异化装配与英雄能力域注入对齐（2026-12-06，change `fix-battle-hero-phase-and-movement`，已完成 A/B/C 三批、活动待归档）
+
+> 本节为文末追加小节，遵守只增不改：上文 §1~§34 原文一律不动、不重编号。
+> C++ 行号经 ss 专用检索脚本 `search_scene_server.py` 实测（SCANNED FILES 290 / 20，非空）；
+> C++ / 配置只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`；`git status --short` 为
+> 干净工作树（Java 改动已本地提交），doc-syncer 回写前以全库 grep 复核生产调用点齐全。
+> 三个现象（#1 选英雄 UI 看不到 AI 选英雄 / #3 两个 AI 队友英雄一样 / #2 进入战斗后英雄与 AI
+> 停在出生点）同属「选英雄 → 开打」链路，按 A/B/C 三批分别落地，本节按三块分别登记对齐状态。
+> 细节沉淀：`details/02-Battle主循环-AI选英雄阶段随机延时与广播.md`、
+> `details/06-AI-英雄能力域注入与配置驱动行为树进攻分支.md`、
+> `details/02-Battle主循环-地图默认英雄按mapId配置.md` §12、
+> `details/06-AI-执行器与机器人行为树.md` 文末指针；索引 `details/00-索引与写作约定.md`
+> 「移植结论沉淀（2026-12-06）」。
+
+### 35.1 块一：AI 选英雄阶段（批次 B / 现象 #1，C++ 语义移植）
+
+| 项 | C++ 原件（绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`） | Java 落点（2026-12-06 实测） | 状态 |
+| --- | --- | --- | --- |
+| 阶段驱动挂点 | `SceneServer/SSBattleMgr/SSBattle.cpp:162-176` `OnHeartBeat` → `:172` `CheckSelectHeroTimeout(tUTCMilsec)` | `BattleService.advanceBattlePhase`（`:402`）经 `:483-484` 挂 `AiHeroSelectTickSystem.tick(battle, now)`，由既有 100ms 心跳（`BattleHeartbeatTickSystem`）驱动；`BattleService.java:106` 显式 new 装配 | ✅ 已对齐（SHALL NOT 另起阶段时钟） |
+| 阶段驱动主体 | `SSBattle.cpp:206-285`，仅 `eSSBS_SelectHero`（`:208`）生效 | `battle/system/AiHeroSelectTickSystem.java:46-87`（`implements InBattleService`），门禁 `status != SELECTING_HERO` return | ✅ 已对齐 |
+| 首轮随机延时 | `:217-224` `dis(10001,99999)`、`tAiNextSelectHeroTime = now + num % 9000`、本轮 `continue` | `AiHeroSelectConsts.RANDOM_MIN=10001` / `RANDOM_RANGE=89999` / `FIRST_DELAY_BOUND=9000`；`AiHeroSelectTickSystem.java:65-72` 首轮只写时间点 | ✅ 已对齐（闭区间长度口径见 35.4） |
+| 到点试选 / 最终选定 | `:226-242`：`RandomPickHero(NULL, grpID, 0)` `:229`；`un8AIChooseTimes >= tAiNextSelectHeroTime % 5` → `bIfHeroChoosed=TRUE` + `BroadMsgToGC_SelectHero` `:233`；否则次数++、`dis(1000,5000)` 延时 + `BroadMsgToGC_TrySelectHero` `:240` | `CHOOSE_TIMES_DIVISOR=5` / `RETRY_MIN_DELAY=1000` / `RETRY_RANGE=4001`；`AiHeroSelectTickSystem.java:76-85` → `BattleService.selectHero`（`:294`，21）/ `trySelectHero`（`:241`，28） | ✅ 已对齐（试选可多次、最终广播一次） |
+| 广播组包与 OB 分层 | `SSBattle_MsgPoster.cpp:43` `BroadMsgToGC_SelectHero` / `:34` `BroadMsgToGC_TrySelectHero`（声明 `SSBattle.h:470/471`）；真人入口 `SSBattle_AskHandler.cpp:75/88` | `NotifyTryToChooseHero`(28) `BattleService.java:278-279` + `sendMsgToOB`（`:282-286`）；`NotifyBattleHeroInfo`(21) `:331-332`；`common/src/main/proto/GSToGC.proto:30/37` | ✅ 已对齐（proto / 线格式未改） |
+| 全选 / 超时收敛 | `:245-285`：`ifAllUserSelect || now - m_tBattleStateTime > GetSelectHeroTimeMs()` `:260` → 未选且 `un32HeroTypeID==0` 者 `RandomPickHero` `:274-276` + 广播 `:280` → `SetBattleState(eSSBS_SelectRune)` `:284`；`c_tSelectHeroTime=60000`（`02` 主文档 §2.2） | 复用 `battle.getSelectHeroDeadline()`（`AiHeroSelectTickSystem.java:50-51`）、`BattleService.advanceBattlePhase:487-494` 的 `deadline || allChosen` 推进、`BattleService.selectHero:343-349` 推进 `SELECTING_RUNE` | ✅ 已对齐（两段协作，非逐句等价） |
+| 座位初始化 | 无「建战即已选」路径；AI 的 `bIfHeroChoosed` 由 `:232` / `:278` 置 TRUE，初值 FALSE（`SSBattle.h:94`） | `BattleMessageService.handleCreateBattle`：AI 只 `setLoadComplete(true)`（`:141-142`）、**不再** `setHeroChoosed(true)`；OB 仍已选 + 已加载（`:145-147`） | ✅ 已对齐（本轮修复的偏差） |
+| 状态归属 | `m_asBattleUserInfo[]` 座位级字段（`un32AIChooseRandomNum` / `tAiNextSelectHeroTime` / `un8AIChooseTimes`）随 `CSSBattle` 走 | `AiHeroSelectState`（`InBattlePojo`）+ `BattleInfo.java:57` `aiHeroSelectStates` / `:60` `aiHeroSelectRandom`；SHALL NOT 放 `BattleSession` 字段或进程级全局表 | ✅ 已对齐（战斗内状态、零额外加锁） |
+| 随机选池 | `SSBattle.cpp:179-204` `RandomPickHero`（池 `GetRobotUseHeroVec()` `:184`；排除判据 `:192-193`） | `AiHeroSelectTickSystem.pickHero`（`:90-114`）用 `UnitConfigManager.getRobotChooseHeroList()`，只排除「已最终锁定」英雄，池空/不足回退 `DEFAULT_HERO_TYPE_ID=10001` | ⚠️ 部分对齐·口径差异（【待确认】，见 35.5） |
+
+### 35.2 块二：英雄差异化装配（批次 A / 现象 #3，Java 侧装配接线）
+
+| 项 | C++ 原件 | Java 落点（2026-12-06 实测） | 状态 |
+| --- | --- | --- | --- |
+| 机器人英雄池与去重随机 | `SSBattle.cpp:179-204` `RandomPickHero`；池由 `AddHeroCfg` 按 `eOT ∈ [10000,15000)` 筛出（`SSCfgMgr.cpp:302`，见 `details/02-Battle主循环-地图默认英雄按mapId配置.md` §4） | `BattleHeroTypeAssigner.assign(seed, users, mapId)`：真人 `characterTypeId>0` 占坑、机器人从 `UnitConfigManager.getRobotChooseHeroList()` 池随机不重复取、池空/不足回退 10001 | ✅ 已实现（算法本身本轮未改） |
+| 工厂方法 / 显式装配 | C++ 无对应概念（Java 编译期 DI 图） | `SceneRuntimeBootstrap.java:180-184` 调 `SceneRuntimeConfiguration.battleHeroTypeAssigner(...)`（`:32-34`）并传入 `SceneServiceConfiguration.battleService(...)`（`:60`/`:66`）→ `BattleService.java:98`/`:104` 5 参构造器赋值 | ✅ 已对齐（本轮修复：工厂此前从未调用、`heroTypeAssigner` 恒 null；SHALL NOT setter 桥接 / 容器反查） |
+| 出场消费 / 6 座互异 | C++ 选人阶段写 `un32HeroTypeID` 座位字段（`:229`/`:274`） | `BattleService.java:959-960` `heroTypeAssigner.assign(...)` → `applyAssignedHeroTypeIds(...)` 回写 → GOAppear `setObjTypeId`；与 `details/02-Battle主循环-AI座位英雄类型回写与重连一致性.md` / §32 同源 | ✅ 已对齐（6 座最终互异由 bootstrap 保证） |
+| 回归 | — | `BattleHeroTypeAssignerWiringTest`（3 例）+ 真红（工厂传 null → `Failures: 1`）、`SceneConstructorInjectionTest`、定向 17 例全绿、门禁 `scanned=1293 violations=0` | ✅ 已验证 |
+
+### 35.3 块三：英雄能力域注入与配置驱动行为树（批次 C / 现象 #2）
+
+| 项 | C++ / 配置原件 | Java 落点（2026-12-06 实测） | 状态 |
+| --- | --- | --- | --- |
+| 装配期注入战斗级依赖 | C++ 单位是构造注入所属战斗（`SSGameObject.h` 的 `m_pcBattle` / `GetCurBattle()`，见 `details/02-Battle主循环-战斗内对象ID分配与单位所属战斗绑定.md`）；Java 对应 design D4 | `BattleUnitFactory.java:14-16` 契约；`createNpc`（`:61-65`）已传 `BattleCapabilityBundle battleContext`；**本轮修复** `createHero`（`:41-45`）补传 | ✅ 已对齐（一行改动，不改行为树 / 配置加载 / 线程模型） |
+| 配置树「进攻」分支 | `conf/CSBattleMgr/RobotAICfg.xml:1389-1423`：`10000` 进攻 Selector / `10001` 进攻等待 Sequence / `10002` 条件 80007 请求移动中 / `10003` 动作 90001 等待 / `10004` 动作 90005 `n32Value=1` 进攻寻路 | `RobotAiConfigManager.tryBuildBehaviorTreeForHero(hero, aiType)`（`:213`）→ `BehaviorTree("HeroRobotBT-Cfg", ...)`（`:279`）；`RobotHeroBehaviorTreeUtils.createForHero`（`:35-74`）门禁 `identity != null && config != null`，否则回退 `HeroRobotBT`（`:71`） | ✅ 已对齐（修复后配置树可用；此前静默回退兜底树、恒 Idle） |
+| aiType 分型 | 同一 XML 按三种 aiType 各加载一次（609 条，0=Guide / 1=PvE / 2=Match，`tasks.md` 3.1 日志实证）；C++ `SSHero.cpp ResetAI()` 的 `ERobotAIType` | `RobotAiConfigManager` 按 `parsed.aiType` 分桶（`:141-144`）；`RobotHeroBehaviorTreeUtils.resolveAiTypeFromBattle`（`:84-100`）→ `BattleTypeUtils.toRobotAiType`（`:61-71`，MATCH→2）；`RobotAiConsts.AI_TYPE_MATCH=2` | ✅ 已对齐 |
+| 路径点配置 | `RobotAIPathCfg` 按 mapId + camp 提供路径点（197 条含 mapId 1001，`tasks.md` 3.1） | `RobotAiConfigManager.pathByMapIdAndCamp`（`:52`）/ `getPathPoints`（`:61-99`）/ `loadRobotAIPathCfgList`（`:158-199`） | ✅ 已对齐 |
+| 移动输入 | 动作 90005「进攻寻路」→ `AskMovePos` | `RobotMoveByPathAction.java:68-71` `setMsgnum(...AskMovePos)` + `session.submitMessage(...)`；`RobotAiSystem.java:133` 挂树、`BattleUnitTickSystem` 每 tick 驱动；`AskMovePosMessageHandler` / `BattleMessageRoutingModule.java:146-147` 路由 | ✅ 已对齐（服务端链路实证完整） |
+| proto 契约 | `ThirdFunc/ProtoFile/` 线格式未变 | `common/src/main/proto/GCToSS.proto:35` `eMsgToGSToSSFromGC_AskMovePos = 16409`（未改）；16410 是 `AskAlwaysAutoAtk`（`:36`） | ✅ 未改动（口径勘误见 35.6） |
+| 回归 | — | `BattleUnitFactoryHeroContextTest`（2 例，真红移除注入 `Failures: 2`）；全量 `mvn test` 1770 例 0 失败；`battleId=12345` 局 `Unit 114~118 started moving (TARGET/TARGET+PATH), speed=720` + 英雄伤害效果，无相关 ERROR（修复前无英雄移动记录） | ✅ 已验证（服务端侧） |
+
+### 35.4 关键随机参数与配置节点（可复核清单）
+
+- `AiHeroSelectConsts` 六个常量 ↔ C++ 原式：`RANDOM_MIN=10001` / `RANDOM_RANGE=89999`
+  ↔ `dis(10001,99999)`（`SSBattle.cpp:219`，闭区间长度）；`FIRST_DELAY_BOUND=9000` ↔ `num % 9000`
+  （`:222`）；`CHOOSE_TIMES_DIVISOR=5` ↔ `tAiNextSelectHeroTime % 5`（`:230`，绝对 UTC 毫秒取模）；
+  `RETRY_MIN_DELAY=1000` / `RETRY_RANGE=4001` ↔ `dis(1000,5000)`（`:238`，闭区间长度）。
+- `RobotAICfg.xml` 「进攻」分支节点 10000/10001/10002(80007)/10003(90001)/10004(90005, `n32Value=1`)；
+  aiTypes 0=Guide / 1=PvE / 2=Match；`BattleTypeUtils.toRobotAiType` 把 MATCH 映射到 2。
+- 两条广播 msgId：`NotifyTryToChooseHero=28`（试选）、`NotifyBattleHeroInfo=21`（最终选定），
+  `GSToGC.proto:30/37`，均未改。
+
+### 35.5 【待确认】（规则 5，不写成确定结论）
+
+1. **Unity 真机选英雄 UI 未验证**：只有服务端广播日志实证（`battleId=7777` 的 21 ×2 / 28 ×1），
+   「客户端 UI 能看到 AI 选英雄」由广播等价性推断，SHALL NOT 写成「真机联调已通过」。
+2. **`pickHero` 与 C++ `RandomPickHero` 排除判据未做对抗验证**：C++ 按座位 `un32HeroTypeID`
+   （含试选临时值）且限同 `grpID` 排除（`SSBattle.cpp:192-193`），Java 只排除「已最终锁定」
+   且不分阵营；SHALL NOT 写成「逐句等价复刻」。最终互异由 `BattleHeroTypeAssigner` 保证，
+   该差异当前不影响出场结果。
+3. **`timeout` 分支广播时序未做真机对抗验证**：Java 在 `tick` 内逐个 `selectHero` 并广播 21，
+   C++ 在 `:263-285` 尾部循环强制指派；多 AI 同时超时的广播顺序 / 阶段推进时刻未逐帧核对。
+4. **客户端 16387/16409 上行真机未闭环**（`design.md` 剩余口径）：需 Unity 联调日志继续核
+   `VirtualStickUI` / `LocalPlayer`；SHALL NOT 写成「客户端移动已联调通过」。
+5. **609 条 / 197 条 / 三 aiType 完整加载** 来自 `tasks.md` 3.1 排查日志实证，本轮 doc-syncer
+   未重跑配置装载 / 重放日志；`RobotAICfg.xml` 的 `n32NodeID` / `n32Value` 与 Java 节点类型 /
+   mode 未逐项对抗验证，SHALL NOT 写成「整份配置已逐节点对齐」。
+6. **`details/02-Battle主循环-地图默认英雄按mapId配置.md` §10.2 不销项**：本轮解决的是
+   「分配器未装配」，不是「CS 是否下发 19999 英雄单位配置」，该 Open Question 仍留待后续 change。
+
+### 35.6 越界发现与交叉引用（本轮仅报告，未动手改）
+
+- **口径笔误（仅登记）**：change 行文 `AskMovePos(16410)` 与 proto 实测不符——
+  `GCToSS.proto:35` `AskMovePos=16409`、`:36` 16410=`AskAlwaysAutoAtk`；
+  `CSToSS.proto:34/35` 的 16409/16410 是 `NotifySkillModel*CfgList`（CS→SS 配置下发）。
+  「gate 已注册 16387/16409 转发器」（已按实测订正）指 `gate-server/.../SceneMessageForwarder.java:34,56`
+  的 `GCToSS.MsgNum` 两项，不同命名空间，SHALL NOT 混淆；归档 change / 既有原文按只增不改不动。
+- 交叉引用：§18（地图默认英雄 / 同一 `BattleHeroTypeAssigner` 分配链）、§32（分配结果回写座位
+  与重连一致性）、§23/§29（AI 域 POJO 与配置门禁）、§33/§34（最近两批次收尾）；
+  主文档 `02-C++战斗状态机与Battle生命周期.md` §16（§4 选人阶段的 Java 对齐）、
+  `06-C++AI系统.md` §10（能力域注入与配置树）。
+- 导航入口 `docs/cppToJava/servers/ss/00-索引.md`「移植结论沉淀记录（2026-12-06）」。
+- change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。

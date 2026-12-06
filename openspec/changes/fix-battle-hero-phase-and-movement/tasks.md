@@ -51,7 +51,7 @@
       - 小兵/野怪由 `createNpc` 创建且带能力域，故只有它们有 `AiBehaviorService MoveTar`。
       修复：`createHero` 传入 `battleContext`（一行），对齐类注释的 design D4
       「由本工厂在装配期注入战斗级依赖」与 `createNpc` 既有写法。
-      排查期间逐项排除过的路径：上行链路 16409/16410 已注册且全链路接线；
+      排查期间逐项排除过的路径：上行链路 `AskMoveDir`(16387)/`AskMovePos`(16409) 已注册且全链路接线；
       `UserBaseInfo.guid` / `CreateBattle.guid` / `GOAppear.masterguid` 同源（均为 1）；
       `RobotAiSystem.tick`、`ensureRobotBehaviorTreeForHeroIfNeeded`、`GameObject.activate` 均正常；
       `RobotAICfg.xml` 三份 aiType 完整加载（609 条）、`RobotAIPathCfg` 197 条含 mapId 1001。
