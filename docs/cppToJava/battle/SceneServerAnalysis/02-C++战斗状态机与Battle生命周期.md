@@ -523,3 +523,63 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
   SHALL NOT 写成「真机全流程联调已通过」；C++ 逐座位 N 次广播 vs Java 一次、
   6 秒 killer fallback、55 的 `pos`/`goodsinfo` 均未对抗验证。
 - change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
+
+## 20. 补充（2026-12-06）：泉水范围生命法力恢复（change `fix-battle-spring-recovery`）
+
+> openspec change `fix-battle-spring-recovery`（已实施、活动待归档）。
+> 本节按只增不改追加，登记与 §3「心跳入口」恢复分支相关的 Java 对齐结论；
+> 上文 §1~§19 原文一律不动、不重编号。C++ 只读绝对路径根
+> `C:/lastWar/Server_2015021/cpp_lastwar/`，Unity 只读
+> `C:/lastWar/Server_2015021/unity_lastwar/`；行号经 ss 专用检索脚本实测
+> （SCANNED FILES 349 / 199 / 129，非空）并逐段 Read 复核。细节沉淀
+> `details/02-Battle主循环-泉水范围生命法力恢复与CheckRecover.md`；
+> 对照表 `08-Java迁移代码对照表.md` §39。
+
+- **C++ 语义**：`SSGameUnit.cpp:98` `OnHeartBeat` 调
+  `CSSGameUnit::CheckRecover(TIME_TICK)`（`:107-175`；另有 `SSNPC.cpp:66` 调用点）。
+  `IsDead()` 短路（`:109-112`）后 `m_tRecoverTickCounter += tTickSpan`，
+  与 `m_tLastRecoverTime` 差 <1000 直接 return（**每秒一次**）；
+  HP 分支 `0 < HPRecoverRate && MaxHP > CurHP` 用 `n32WouldRec` +
+  `m_n32LastShouldRecHP`/`m_n32LastRecHP` 小数补偿；若 `IfHero()` 且
+  `!GetHeroBornPos().IsZero()` 且 `GetCurPos().CanWatch(500, GetHeroBornPos())`，
+  `n32RealRecover += MaxHP * 20 / 100.0f`（每秒 20% MaxHP）；
+  `ChangeCurHP(this, RecoverHurt, n32RealRecover)`；MP 分支同构
+  （`MaxMP * 20 / 100.0f`、`ChangeCurMP`）；收尾
+  `m_tLastRecoverTime = m_tRecoverTickCounter`。**泉水加成在 `HPRecoverRate > 0` 分支内部**。
+- **泉水 = 出生点 500 半径**：`Vector3D.h:49-57` `CanWatch` 为
+  `(dx*dx+dz*dz) < fSight*fSight`（XZ 平面、严格小于、忽略 Y）；
+  `SSBTreeCon_HeroInSpring.cpp:13`、`SSBTreeAct_MoveByPath.cpp:21` 同款判定
+  （条件节点由 `SSAI_HeroRobot.cpp:229` 实例化），佐证 500 是「在家/泉水」统一口径。
+- **根因与差异**：修复前 `logs/scene-server.log` 大量
+  `DEBUG BattleUnitCombatService - Unit 116 restored 1 HP, current HP 447` ⇒
+  基础恢复在跑但每秒仅 1 点（`GameUnit.java:327-328` 默认 `healthRecoverRate=1.0`/
+  `manaRecoverRate=1.0`），且 `GameUnit.java:221-229` 有 Java 自造
+  `healthRecoverDelay=5000`/`manaRecoverDelay=3000`（C++ 无此门禁），
+  对上千 MaxHP 英雄肉眼不可见、且缺 20%/秒泉水加成。
+- **Java 落点**：`BattleSystemConsts` 新增 `SPRING_RECOVER_RADIUS = 500.0` /
+  `SPRING_RECOVER_RATIO = 0.20`（`Consts` 顶层类，J1 豁免）；
+  `BattleUnitCombatService` 新增私有 `isHeroInSpring(GameUnit)`（`:955`）：
+  `instanceof Hero hero && hero.isBornPosInitialized()` 且
+  `(posX-bornX)^2+(posZ-bornZ)^2 < radius^2`；`recoverHealth`(`:797`) /
+  `recoverMana`(`:826`) 先算 `inSpring`，delay 门禁改为仅 `!inSpring` 生效，
+  `recoverRate` 在泉水内追加 `MaxHP*0.20`/`MaxMP*0.20`，其余 accumulator、
+  `restoreHealth`/`restoreMana`、下行链逐字不变。既有链
+  `BattleUnitTickSystem.processUnitHeartbeat:137-147` → `heartbeatCommon:967-978` →
+  `recoverHealth`/`recoverMana` → `restoreHealth:533`/`restoreMana:576` →
+  `UnitBroadcastListener` → `HPChange`(26)/`MPChange`(27) reason `RecoverHurt`
+  （`GSToGC.proto:35-36`）。出生点由 `HeroUtils.setBornPos:23-29` 在
+  `BattleService.bootstrapBattleWorldIfNeeded:1097` 入场写入，
+  `BattleRecoveryAppUtils:55` 复活复位已用该字段。`BattleSession` 保持薄 facade。
+- **回归 / 实证**：`BattleSpringRecoveryTest`（6 例：泉水内 HP 400→601、MP 100→201、
+  泉水外 delay 与 1 点/秒、bornPos 未初始化不触发、非英雄不触发、常量与源码锁），
+  真红 3 例后恢复重绿；全量 `mvn test` 1794 例 0 失败、`check_all.py` 12 步全绿、
+  `openspec validate --changes --specs` 165 passed。运行实证（`python scripts/lastwar.py
+  build` + `run`，注入 `CreateBattle battleId=89300`）预期 scene 日志 `restored`
+  不再恒为 1、gate `Forwarded message 26/27` 显著增长；最终数值由主 agent 补进
+  归档 `design.md`，本节以【待确认】留档、不编造。
+- **【待确认】（规则 5）**：C++ 每秒一次批量恢复 vs Java 每 tick accumulator 平滑累加
+  （总量等价但节拍不同）；真机全流程联调由用户实证给出，本轮以定向测试 + 生产落点 +
+  运行实证替代，SHALL NOT 写成「真机全流程联调已通过」；泉水加成在 C++ 依赖
+  `HPRecoverRate > 0`，Java 保留该门禁；Java 自造 delay 未整体删除；
+  `ifAced` 等战绩状态字段属上一轮 change 的后续批次。
+- change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
