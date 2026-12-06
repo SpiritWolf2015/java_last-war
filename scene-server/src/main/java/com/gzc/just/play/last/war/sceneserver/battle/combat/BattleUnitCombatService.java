@@ -800,14 +800,14 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             return;
         }
         boolean inSpring = isHeroInSpring(unit);
-        // 对齐 C++ SSGameUnit.cpp:109-174：CheckRecover 无受伤延迟门禁，泉水中立即恢复
+        // 对齐 C++ SSGameUnit.cpp:107-174：CheckRecover 无受伤延迟门禁，泉水中立即恢复
         if (!inSpring && unit.getHealthRecoverDelay() > 0 && unit.getLastDamageTakenTimeMillis() > 0
             && currentTime - unit.getLastDamageTakenTimeMillis() < unit.getHealthRecoverDelay()) {
             return;
         }
         double recoverRate = unit.getHealthRecoverRate();
         if (inSpring) {
-            // 对齐 C++ SSGameUnit.cpp:143：MaxHP * 20 / 100.0f，每秒额外补 20% 最大生命
+            // 对齐 C++ SSGameUnit.cpp:136：MaxHP * 20 / 100.0f，每秒额外补 20% 最大生命
             recoverRate += unit.getMaxHealth() * BattleSystemConsts.SPRING_RECOVER_RATIO;
         }
         double accumulator = unit.getHealthRecoverAccumulator()
@@ -829,14 +829,14 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             return;
         }
         boolean inSpring = isHeroInSpring(unit);
-        // 对齐 C++ SSGameUnit.cpp:109-174：CheckRecover 无法力消耗延迟门禁，泉水中立即恢复
+        // 对齐 C++ SSGameUnit.cpp:107-174：CheckRecover 无法力消耗延迟门禁，泉水中立即恢复
         if (!inSpring && unit.getManaRecoverDelay() > 0 && unit.getLastManaConsumeTimeMillis() > 0
             && currentTime - unit.getLastManaConsumeTimeMillis() < unit.getManaRecoverDelay()) {
             return;
         }
         double recoverRate = unit.getManaRecoverRate();
         if (inSpring) {
-            // 对齐 C++ SSGameUnit.cpp:161：MaxMP * 20 / 100.0f，每秒额外补 20% 最大法力
+            // 对齐 C++ SSGameUnit.cpp:162：MaxMP * 20 / 100.0f，每秒额外补 20% 最大法力
             recoverRate += unit.getMaxMana() * BattleSystemConsts.SPRING_RECOVER_RATIO;
         }
         double accumulator = unit.getManaRecoverAccumulator()
@@ -950,7 +950,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
     /**
      * 判定单位是否处于泉水（出生点）范围，对齐 C++ CSSGameUnit::CheckRecover 的
-     * `GetCurPos().CanWatch(500, GetHeroBornPos())`（SSGameUnit.cpp:139-145）。
+     * `GetCurPos().CanWatch(500, GetHeroBornPos())`（SSGameUnit.cpp:134-137）。
      */
     private boolean isHeroInSpring(GameUnit unit) {
         if (!(unit instanceof Hero hero) || !hero.isBornPosInitialized()) {
