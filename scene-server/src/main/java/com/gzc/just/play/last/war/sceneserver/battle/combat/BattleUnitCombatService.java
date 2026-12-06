@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -791,19 +792,26 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         skillManager.onOwnerAttackSpeedChanged(oldAttackSpeed, newAttackSpeed, currentTime);
     }
 
-    /** 生命值自动恢复，对齐迁移前 GameUnit.recoverHealth。 */
+    /** 生命值自动恢复，对齐迁移前 GameUnit.recoverHealth，叠加 C++ CheckRecover 泉水加成。 */
     @Override
     public void recoverHealth(GameUnit unit, long currentTime, long deltaTime) {
         if (unit.getCurrentHealth() >= unit.getMaxHealth()
             || unit.getHealthRecoverRate() <= 0 || deltaTime <= 0) {
             return;
         }
-        if (unit.getHealthRecoverDelay() > 0 && unit.getLastDamageTakenTimeMillis() > 0
+        boolean inSpring = isHeroInSpring(unit);
+        // 对齐 C++ SSGameUnit.cpp:109-174：CheckRecover 无受伤延迟门禁，泉水中立即恢复
+        if (!inSpring && unit.getHealthRecoverDelay() > 0 && unit.getLastDamageTakenTimeMillis() > 0
             && currentTime - unit.getLastDamageTakenTimeMillis() < unit.getHealthRecoverDelay()) {
             return;
         }
+        double recoverRate = unit.getHealthRecoverRate();
+        if (inSpring) {
+            // 对齐 C++ SSGameUnit.cpp:143：MaxHP * 20 / 100.0f，每秒额外补 20% 最大生命
+            recoverRate += unit.getMaxHealth() * BattleSystemConsts.SPRING_RECOVER_RATIO;
+        }
         double accumulator = unit.getHealthRecoverAccumulator()
-            + unit.getHealthRecoverRate() * (deltaTime / 1000.0);
+            + recoverRate * (deltaTime / 1000.0);
         int recoverAmount = (int) accumulator;
         if (recoverAmount > 0) {
             restoreHealth(unit, recoverAmount);
@@ -813,19 +821,26 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setHealthRecoverAccumulator(accumulator);
     }
 
-    /** 魔力自动恢复，对齐迁移前 GameUnit.recoverMana。 */
+    /** 魔力自动恢复，对齐迁移前 GameUnit.recoverMana，叠加 C++ CheckRecover 泉水加成。 */
     @Override
     public void recoverMana(GameUnit unit, long currentTime, long deltaTime) {
         if (unit.getCurrentMana() >= unit.getMaxMana()
             || unit.getManaRecoverRate() <= 0 || deltaTime <= 0) {
             return;
         }
-        if (unit.getManaRecoverDelay() > 0 && unit.getLastManaConsumeTimeMillis() > 0
+        boolean inSpring = isHeroInSpring(unit);
+        // 对齐 C++ SSGameUnit.cpp:109-174：CheckRecover 无法力消耗延迟门禁，泉水中立即恢复
+        if (!inSpring && unit.getManaRecoverDelay() > 0 && unit.getLastManaConsumeTimeMillis() > 0
             && currentTime - unit.getLastManaConsumeTimeMillis() < unit.getManaRecoverDelay()) {
             return;
         }
+        double recoverRate = unit.getManaRecoverRate();
+        if (inSpring) {
+            // 对齐 C++ SSGameUnit.cpp:161：MaxMP * 20 / 100.0f，每秒额外补 20% 最大法力
+            recoverRate += unit.getMaxMana() * BattleSystemConsts.SPRING_RECOVER_RATIO;
+        }
         double accumulator = unit.getManaRecoverAccumulator()
-            + unit.getManaRecoverRate() * (deltaTime / 1000.0);
+            + recoverRate * (deltaTime / 1000.0);
         int recoverAmount = (int) accumulator;
         if (recoverAmount > 0) {
             restoreMana(unit, recoverAmount);
@@ -931,6 +946,21 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             return;
         }
         heartbeatCommon(unit, currentTime, deltaTime);
+    }
+
+    /**
+     * 判定单位是否处于泉水（出生点）范围，对齐 C++ CSSGameUnit::CheckRecover 的
+     * `GetCurPos().CanWatch(500, GetHeroBornPos())`（SSGameUnit.cpp:139-145）。
+     */
+    private boolean isHeroInSpring(GameUnit unit) {
+        if (!(unit instanceof Hero hero) || !hero.isBornPosInitialized()) {
+            return false;
+        }
+        double dx = unit.getPosX() - hero.getBornX();
+        double dz = unit.getPosZ() - hero.getBornZ();
+        double radius = BattleSystemConsts.SPRING_RECOVER_RADIUS;
+        // 对齐 C++ Vector3D.h:49-55：XZ 平面平方距离严格小于半径平方，忽略 Y 轴
+        return dx * dx + dz * dz < radius * radius;
     }
 
     /** 通用心跳：恢复 / 移动 / 死亡检查，对齐迁移前 GameUnit.onHeartBeat。 */

@@ -47,6 +47,12 @@ public final class BattleSystemConsts {
 
     public static final double MAX_SIGHT_RANGE = 3000.0;
 
+    /** 对齐 C++ CheckRecover 泉水判定半径 500（SSGameUnit.cpp:141、SSBTreeCon_HeroInSpring.cpp:13）。 */
+    public static final double SPRING_RECOVER_RADIUS = 500.0;
+
+    /** 对齐 C++ `MaxHP * 20 / 100.0f`（SSGameUnit.cpp:143）：泉水中每秒补 20% 最大生命/法力。 */
+    public static final double SPRING_RECOVER_RATIO = 0.20;
+
     private BattleSystemConsts() {
     }
 }
