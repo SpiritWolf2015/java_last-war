@@ -175,7 +175,7 @@ public class ServerSession implements TcpSessionDao {
      */
     public void start() {
         running.set(true);
-        LOGGER.info("Started server session: {} for server: {} in thread: {}",
+        LOGGER.debug("Started server session: {} for server: {} in thread: {}",
             sessionId, serverType.getName(), Thread.currentThread().getName());
     }
 
@@ -196,7 +196,7 @@ public class ServerSession implements TcpSessionDao {
             }
         }
 
-        LOGGER.info("Stopped server session: {} for server: {}", sessionId, serverType.getName());
+        LOGGER.debug("Stopped server session: {} for server: {}", sessionId, serverType.getName());
     }
 
     /**
@@ -237,7 +237,7 @@ public class ServerSession implements TcpSessionDao {
      * 在专用的虚拟线程中运行
      */
     void processMessagesLoop() {
-        LOGGER.info("Started message processing loop for session: {} for server: {} in thread: {}",
+        LOGGER.debug("Started message processing loop for session: {} for server: {} in thread: {}",
             sessionId, serverType.getName(), Thread.currentThread().getName());
 
         try {
@@ -277,7 +277,7 @@ public class ServerSession implements TcpSessionDao {
                 }
             }
 
-            LOGGER.info("Stopped message processing loop for session: {} for server: {}",
+            LOGGER.debug("Stopped message processing loop for session: {} for server: {}",
                 sessionId, serverType.getName());
         }
     }

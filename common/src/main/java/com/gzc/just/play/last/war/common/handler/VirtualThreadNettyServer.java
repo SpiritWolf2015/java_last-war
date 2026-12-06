@@ -181,7 +181,7 @@ public abstract class VirtualThreadNettyServer {
         ctx.channel().attr(ServerAttributes.SESSION_ID).set(sessionId);
         activeConnections.put(sessionId, ctx);
 
-        LOGGER.info("Connection established: {} with session ID: {} for server: {}",
+        LOGGER.debug("Connection established: {} with session ID: {} for server: {}",
             ctx.channel().remoteAddress(), sessionId, getServerType().getName());
     }
 
@@ -194,7 +194,7 @@ public abstract class VirtualThreadNettyServer {
             framework.stopSession(sessionId);
             activeConnections.remove(sessionId);
 
-            LOGGER.info("Connection closed: {} with session ID: {} for server: {}",
+            LOGGER.debug("Connection closed: {} with session ID: {} for server: {}",
                 ctx.channel().remoteAddress(), sessionId, getServerType().getName());
         }
     }

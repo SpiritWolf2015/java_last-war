@@ -99,7 +99,7 @@ public class VirtualThreadServerFramework implements TcpSessionController {
 
         serverSessions.put(sessionId, session);
 
-        LOGGER.info("Started virtual thread session: {} for server: {}", sessionId, serverType.getName());
+        LOGGER.debug("Started virtual thread session: {} for server: {}", sessionId, serverType.getName());
 
         return sessionId;
     }
@@ -114,7 +114,7 @@ public class VirtualThreadServerFramework implements TcpSessionController {
             session.stop();
             serverSessions.remove(sessionId);
 
-            LOGGER.info("Stopped virtual thread session: {} for server: {}", sessionId, serverType.getName());
+            LOGGER.debug("Stopped virtual thread session: {} for server: {}", sessionId, serverType.getName());
         }
     }
 
