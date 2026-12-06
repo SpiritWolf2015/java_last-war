@@ -63,6 +63,8 @@
 
 ## 实施复核（2026-12-06 · 收尾前）
 
+> 以下全部验证的被测改动树为本地 commit `1d373eca`（基线 `9d96cf44`），仅本地提交、未 push。
+
 - `EnhancedBattleSessionManager.addPlayerToBattle` 的日志取值改为
   `Thread ownerThread = session.getProcessingThread()` +
   `ownerThread != null ? ownerThread.getName() : "pending-start"`，加中文注释说明装配期
