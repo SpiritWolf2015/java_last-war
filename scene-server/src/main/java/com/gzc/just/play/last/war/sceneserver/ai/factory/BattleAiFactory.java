@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.ai.factory;
 import com.gzc.just.play.last.war.sceneserver.ai.AIConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -44,8 +46,33 @@ public class BattleAiFactory implements InBattleService {
             return AIConfigUtils.createWildDefault();
         }
         if (kind == NpcAiKind.BUILDING) {
-            return AIConfigUtils.createBuildingDefault();
+            AIConfigUtils config = AIConfigUtils.createBuildingDefault();
+            applyBuildingRanges(config, npc);
+            return config;
         }
         return AIConfigUtils.createDefault();
+    }
+
+    /**
+     * 对齐 C++ CSSNPC::GetSight 与 CSSAI_Building：建筑索敌/开火距离来自 NPCCfg，
+     * 不用 AIConfigUtils 默认的 300/150（箭塔 n32GuardDist=n32AttackDist=1450）。
+     */
+    private void applyBuildingRanges(AIConfigUtils config, NPC npc) {
+        BattleConfigLookup lookup = GameUnitUtils.getConfigLookup(npc);
+        if (lookup == null || lookup.getUnitConfig() == null) {
+            return;
+        }
+
+        UnitConfig unitCfg = lookup.getUnitConfig().getConfig(npc);
+        if (unitCfg == null) {
+            return;
+        }
+
+        if (unitCfg.guardDist > 0) {
+            config.setDetectionRange(unitCfg.guardDist);
+        }
+        if (unitCfg.getBaseAttackDist() > 0) {
+            config.setAttackRange(unitCfg.getBaseAttackDist());
+        }
     }
 }
