@@ -583,3 +583,92 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
   `HPRecoverRate > 0`，Java 保留该门禁；Java 自造 delay 未整体删除；
   `ifAced` 等战绩状态字段属上一轮 change 的后续批次。
 - change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
+
+## 21. 补充（2026-12-07）：建筑 AI 索敌/攻击半径与 SNPCCfg 普攻技能配置链（change `fix-battle-building-ai-range`）
+
+> openspec change `fix-battle-building-ai-range`（已实施）。
+> 本节按只增不改追加，登记与 §3「心跳入口」AI 分支相关的 Java 对齐结论；
+> 上文 §1~§20 原文一律不动、不重编号。C++ 只读绝对路径根
+> `C:/lastWar/Server_2015021/cpp_lastwar/`，Unity 只读
+> `C:/lastWar/Server_2015021/unity_lastwar/`；行号经 ss 专用检索脚本与通用
+> `--server ss --regex` 脚本实测（SCANNED FILES 272 / 199 / 120 / 261 / 432，均非空）
+> 并逐段 Read 复核，排除 `CommonCPlus/` 与 `ThirdFunc/`。细节沉淀
+> `details/06-AI-箭塔索敌攻击半径与SNPCCfg普攻技能配置链.md`；
+> 对照表 `08-Java迁移代码对照表.md` §40。
+
+- **C++ 语义**：`SSGameUnit.cpp:83-105` `OnGameUnitHeartBeat` 在 `:99-100` 调
+  `m_pAI->HeartBeat`；`CSSAI_Building::HeartBeat`（`SSAI_Building.cpp:16-41`）
+  无普攻技能直接 return，`IfSkillUsable() == eNormal` 后
+  `LookForEnemy(NULL, 0, FatherHeroGUID>0)` 取目标，`pcTarGU = pEnemy`
+  并 `Start()`（失败返回 `rst` 等下一次心跳）。索敌半径来自
+  `CSSNPC::GetSight()`（`SSNPC.cpp:148-161`，`:160` 返回
+  `m_cpsNPCCfg->n32GuardDist`，`m_n32BelongPoint > 0` 时返回 `GetPursueDist()`），
+  `CSSNPC::LookForEnemy`（`:225-316`）在 `:233` 取 `fGOSight`、`:241` 用
+  `FindAroundEmemy(this, GetCurPos(), fGOSight, ...)` 收集候选
+  （`SSBattle.cpp:1244`），`:252-313` 按仇恨等级/最近距离挑目标。
+  `SSNPC.cpp:113-145` `LoadNPCCfg` 的 `IfNPC_Building()` →
+  `new CSSAI_Building(this)` + `SetNormalAttackSkill` + `SetAI`。
+- **配置口径**：`NPCCfg.xml:1246-1299` 的 21004（箭塔A）为
+  `n32AttackDist=1450` / `n32GuardDist=1450` / `n32MaxHP=2000` /
+  `un32SkillType1=1150501`；`:1300-1350` 的 21005（箭塔B）为
+  1450 / 1450 / `un32SkillType1=1150601`；
+  `SkillCfg_manager.xml:950-984` 的 1150501 是「箭塔A攻击」且
+  `<bIfNormalAttack>1</bIfNormalAttack>`；`MapObjCfg.xml` 的
+  `un32MapID=1001` 共 14 条静态对象、`un32ObjIdx=1..14`
+  （21004 在 4/5、21005 在 9/10），Java 同名资源逐条一致。
+- **G2 不是根因**（2026-12-07 10:34 决定性实证，临时日志已还原）：
+  `[DIAG_NPCCFG] eOT=21004, skillList=[1150501, 0, 0, 0, 0], guardDist=1450,
+  attackDist=1450, maxHP=2000`，21005 同构为 1150601；
+  `[DIAG_SKILLCFG] skill=1150501 present=true, normalAttack=true`；
+  `Load NPCCfg: ok=52 bad=0 total=52` / `Load NewSkillCfg: ok=268 bad=0 total=268`。
+  全链 `CsCfgManager.loadNpcCfg:162-214` → `CsCfgFanoutService.sendNpcCfg:80-85`
+  （`codec.encode(SNPCCfg)` → `NotifyNPCCfgList`, msgId=16393）→
+  `NotifyNPCCfgListHandler` → `UnitConfigManager.loadNpcCfgList:358-386` →
+  `toNpcConfig:504-531`（`cfg.guardDist`、`cfg.baseFp`、
+  `cfg.npcSkillList = src.skillList.clone()`）；
+  `SkillConfigManager.toSkillConfig:397-421` 用 `src.ifNomalAttack` 设置
+  `normalAttack`，故 `HeroAutoAttackUtils.resolveNormalAttackSkillId:52` 对 21004
+  返回 1150501。本轮只把该链做成源码锁回归门禁。
+- **根因与差异**：修复前运行日志 `AI xxx normalAttack(skill=...)` 473 条 /
+  60 个单位，**静态建筑 objGuid 1..14 命中 0 次**。
+  `AIConfigUtils.createBuildingDefault():84-93` 只设巡逻/追击开关，
+  `detectionRange=300` / `attackRange=150` 沿用 `AIConfigUtils:11-15` 默认值；
+  `AiBehaviorService` 三处门禁 `updateEnemiesInRange:180`、
+  `selectTarget:284`（`maxLockRange=attackRange`，因 `canChase=false`）、
+  `executeCombat:714` 都吃这两个值 ⇒ Java 建筑只在 300 内收集敌人、
+  150 内才攻击，对 1450 射程箭塔等于永不攻击。
+- **Java 落点**：唯一生产改动 `BattleAiFactory`：
+  `buildNpcConfig:37-54` 的 `BUILDING` 分支改为构造
+  `AIConfigUtils.createBuildingDefault()` 后调新增私有
+  `applyBuildingRanges(config, npc):60-77` 再返回；经
+  `GameUnitUtils.getConfigLookup(npc).getUnitConfig().getConfig(npc)` 取
+  `UnitConfig`（与 `HeroAutoAttackUtils.resolveNormalAttackSkillId:56-68` 同一入口），
+  `guardDist>0` → `setDetectionRange`，`getBaseAttackDist()>0` →
+  `setAttackRange`，配置缺失/为 0 回退默认。
+  非建筑（SOLDIER/WILD/DEFAULT）分支逐字不变，未改 `AIConfigUtils` 默认值、
+  未改 DI 装配、未新增 `static final` 常量（`BattleAiFactory` 声明
+  `InBattleService` 契约，J1）。既有装配链
+  `BattleWorldLifecycleService:99-101` → `BattleAiFactory.createForUnit:30-35`
+  → `AiBehaviorService`，由 `BattleUnitCombatService.heartBeat:855` 的 NPC 分支
+  `:936-941` 驱动；攻击表现落 `SkillStateSyncSystem.syncIfNeeded:50`、
+  `:183-218` 的 `UsingSkillState`(240) / `LastingSkillState`(241)。
+  `BattleSession` 保持薄 facade。
+- **回归 / 实证**：`BattleBuildingAiRangeTest`（5 例：建筑半径 1450、
+  非建筑不受影响、配置缺失/为 0 回退、工厂接线源码锁、G2 配置链源码锁；
+  专用 typeId 91021/91022 隔离共享 `UnitConfigManager` 单例），
+  真红 2 例后恢复重绿；全量 `mvn test` 1799 例 0 失败、
+  `check_all.py` 12 步全绿、`openspec validate --changes --specs` 166 passed。
+  运行实证（数值取自归档 `design.md`「实施与验证（2026-12-07 收尾）」）：
+  注入 `CreateBattle battleId=89400`，修复后 `AI 4 normalAttack(skill=1150501)`
+  5 次、`AI 9 normalAttack(skill=1150601)` 10 次，gate 出现
+  `UsingSkillState`(240) 1 次 / `LastingSkillState`(241) 8 次；
+  最终数值由主 agent 补进归档 `design.md`，本节不自行推断。
+- **【待确认】（规则 5）**：C++ 每秒一次 AI 心跳 vs Java 每 tick AI tick
+  的节拍差异（未逐帧对抗验证）；客户端「我方箭塔未实例化」是否按
+  `n32Camp` / `ReplaceID` 过滤（G4，本轮不动）；真机全流程联调由用户实证给出，
+  本轮以定向测试 + 生产落点 + 运行实证替代，SHALL NOT 写成
+  「真机全流程联调已通过」；`SkillStateSyncSystem` 攻击表现下发需 AI 真进入
+  技能状态；`GetSight` 的 `GetPursueDist()` 分支与 `n32AttackDist` →
+  `attackRange` 映射等价性未逐句验证。越界发现：归档 `design.md` 的 C++ 行号为
+  近似值，实测口径见新增 details 文档，归档文字按只增不改留档不动手改。
+- change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
