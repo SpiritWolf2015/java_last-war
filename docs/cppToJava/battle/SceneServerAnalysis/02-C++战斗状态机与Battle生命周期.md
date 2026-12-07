@@ -672,3 +672,79 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
   `attackRange` 映射等价性未逐句验证。越界发现：归档 `design.md` 的 C++ 行号为
   近似值，实测口径见新增 details 文档，归档文字按只增不改留档不动手改。
 - change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
+
+## 22. 补充（2026-12-07）：建筑 AI 开火节流与普攻释放距离边界对齐（change `align-battle-building-ai-parity`）
+
+> openspec change `align-battle-building-ai-parity`（活动、已实施完毕，主 agent 随后归档）。
+> 本节按只增不改追加，登记与 §3「心跳入口」AI 分支及 §21 建筑 AI 半径相关的 Java 对齐结论；
+> 上文 §1~§21 原文一律不动、不重编号（特别不改 §21【待确认】）。C++ / 配置只读
+> 绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`，Unity 只读
+> `C:/lastWar/Server_2015021/unity_lastwar/`；行号经 ss 专用检索脚本
+> （SCANNED FILES 26，非空）与通用 `--server ss --regex --include-docs`
+> （SCANNED FILES 433，非空）实测并逐段 Read 复核，排除 `CommonCPlus/`
+> 与 `ThirdFunc/`（`Vector3D.h` 仅作 `CanWatch` 契约核对例外）。
+> 细节沉淀 `details/06-AI-建筑AI开火节流与普攻释放距离边界对齐.md`；
+> 对照表 `08-Java迁移代码对照表.md` §41。本轮属 P2 逐句对抗验证收尾。
+
+- **C++ 语义（节拍）**：`SSGameUnit.cpp:83-105` `OnGameUnitHeartBeat` 在 `:98`
+  调 `CheckRecover(tTickSpan)`、`:99-100` `if (m_pAI != NULL) m_pAI->HeartBeat(...)`
+  ⇒ AI 心跳**每 tick**；1 秒节拍属于 `CheckRecover`（`:107-175`）。
+  Java `BattleUnitTickSystem` 每 tick → `AiBehaviorService.heartBeat` 与之同节拍。
+- **C++ 语义（节流与距离）**：`CSSAI_Building::HeartBeat`（`SSAI_Building.cpp:16-41`，
+  `:23` `IfSkillUsable()`）无独立节流；CD 由 `CSSSkill::DoCoolDown`
+  （`SSSkill.cpp:240-275`，普攻 `:250`）写入 `tCooldownMilsec`、
+  `IfInCD()`（`:277-304`，`:288`）判定，1150501/1150601 `n32CoolDown=1300`。
+  距离准入在 `CSSSkill::IfSkillUsableWithNowTarget`（`:206-238`，`:232`）→
+  `CSSGameUnit::IfInReleaseSkillRange`（`SSGameUnit.cpp:1197-1219`，
+  `:1209-1210` 生效式）用
+  `GetFPData(eEffectCAte_AttackDist) + sTarget->GetObjCollideRadius() + addedDist`
+  做 `CanWatch`；`Vector3D.h:49-53` 为 XZ 平方距离严格小于。
+  `SSGUParameterMgr.cpp:68` 把 `n32AttackDist` 装入属性组，
+  `SSGameObject.h:125` / `SSNPC.cpp:114` 提供 `GetObjCollideRadius()`。
+- **配置口径**：`NPCCfg.xml:1246-1299` 的 21004 为 1450/1450/150/1150501
+  （`:1257`/`:1261`/`:1282`/`:1289`），`:1300-1350` 的 21005 同构为 1150601；
+  `SkillCfg_manager.xml:950`/`:985` 的 1150501/1150601 均
+  `<bIfNormalAttack>1</bIfNormalAttack>`、`<n32CoolDown>1300</n32CoolDown>`
+  （`:955`/`:971`/`:990`/`:1006`）⇒ 有效射程 1600、开火间隔 1300ms。
+- **订正 / 销项（只增不改，不改写 §21【待确认】与 §40 原文）**：
+  ① 上一节「C++ 每秒一次 AI 心跳 vs Java 每 tick」是误述——两侧都是每 tick
+  调 AI 心跳，1 秒门禁属于 `CheckRecover`；
+  ② `n32AttackDist` → `attackRange` 映射等价性已逐句验证：数值同源 1450，
+  但 C++ 额外加 `GetObjCollideRadius()`（21004=150）并 `CanWatch` 严格小于；
+  Java 此前仅 1450、`<=` 准入、技能层无第二层距离校验，边界保守，本轮已对齐。
+- **Java 落点**（`git status --short` + 全库 grep 实证生产调用点齐全，4 个生产文件）：
+  `UnitConfig.java:15` 新增 `public int rawCollisionRadius`，
+  `UnitConfigManager.toNpcConfig:512` 赋 `Math.max(0, src.collideRadius)`
+  （`toWorldRadius:723-728` 除 100 的世界半径不改，150→1.50）；
+  `BattleAiFactory.applyBuildingRanges:61-79` 追加 `applyAttackIntervalFromSkill`
+  （`:78` 调用 / `:85-97` 方法体）：遍历 `npcSkillList` 取第一个
+  `isNormalAttack() && getCooldownTime() > 0` 的技能设 `attackInterval`，
+  配置缺失 / 为 0 保留 1000ms、非建筑不受影响；
+  `AiBehaviorService.isInAttackRange:1070-1081` + `resolveUnitConfig:1083-1093`，
+  BUILDING 用 `attackRange + target.rawCollisionRadius` 且 `distance < range`
+  （对齐 `CanWatch`），非 BUILDING 逐字保持 `distance <= config.getAttackRange()`；
+  `selectTarget:297`/`:307`、`executeCombat:718` 改经单点判定，
+  `canChase=true` 的 chaseRange 分支不变。未改协议、线程模型、
+  `BattleSession`（保持薄 facade），未新增 `static final` 常量（`BattleAiFactory`
+  声明 `InBattleService` 契约，J1）。
+- **回归 / 实证**：`BattleBuildingAiParityTest`（7 例，专用 typeId 91041~91046 /
+  skillId 91505xx 隔离共享 `UnitConfigManager` 单例）；真红组合注释 4 处得
+  4 FAILURES、单独把 `distance < range` 改 `<=` 得 2 FAILURES（精确命中
+  「SHALL 严格小于」断言）、恢复后 7 例重绿；全量 `mvn test` 1806 例
+  0 failures / 0 errors、`check_all.py` 12 步 ALL CHECKS PASSED、
+  `check_docs.py violations=0`、`openspec validate --changes --specs`
+  167 passed 0 failed。运行实证（`python scripts/lastwar.py build` + `run`）：
+  启动 `Load NPCCfg: ok=52` / `Load NewSkillCfg: ok=268`；注入
+  `CreateBattle battleId=89300` 后 `[BattleSession-89300]` 建筑
+  `AI 5 normalAttack(skill=1150501)` 4 次、`AI 8/10 normalAttack(skill=1150601)`
+  13 次（共 17 次），同塔相邻开火间隔约 1.30~1.34s（对齐 1300ms CD），
+  gate `Forwarded message 240/241 to client 1009` 共 3 条。
+- **【待确认】（规则 5）**：`addedDist` 本轮按 0 处理（`SSSkill.cpp:538` 有传 1000
+  的调用点）；`GetPursueDist()` 的 `GetSight` 分支属上一轮 change；
+  C++ `DoCoolDown:250` 攻速/前摇复合未逐帧对抗验证；真机全流程联调由用户实证给出，
+  本轮以定向测试 + 生产落点 + 运行实证替代，SHALL NOT 写成
+  「真机全流程联调已通过」；G4「我方箭塔未实例化」属 Unity 场景资源事实
+  （`pvp_001.prefab` 缺 1001 图 objIdx 8/10），Java 侧无修项。
+  越界发现：`SSSkill.cpp:538` 的 `addedDist=1000`、既有技能层 CD 口径差、
+  change `design.md` Java 行号为实施前快照（实测漂移），均仅登记不改码。
+- change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
