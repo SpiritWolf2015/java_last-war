@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.AIConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -73,6 +74,25 @@ public class BattleAiFactory implements InBattleService {
         }
         if (unitCfg.getBaseAttackDist() > 0) {
             config.setAttackRange(unitCfg.getBaseAttackDist());
+        }
+        applyAttackIntervalFromSkill(config, lookup, unitCfg);
+    }
+
+    /**
+     * 对齐 C++ CSSSkill::IfSkillUsable 的技能冷却：AI 层节流值与普攻技能 CD 同源，
+     * 不再用 AIConfigUtils 默认的 1000ms（箭塔 1150501/1150601 的 n32CoolDown=1300）。
+     */
+    private void applyAttackIntervalFromSkill(AIConfigUtils config, BattleConfigLookup lookup,
+        UnitConfig unitCfg) {
+        if (lookup.getSkillConfig() == null || unitCfg.npcSkillList == null) {
+            return;
+        }
+        for (int skillId : unitCfg.npcSkillList) {
+            SkillConfig skillCfg = lookup.getSkillConfig().getSkillConfig(skillId);
+            if (skillCfg != null && skillCfg.isNormalAttack() && skillCfg.getCooldownTime() > 0) {
+                config.setAttackInterval(skillCfg.getCooldownTime());
+                return;
+            }
         }
     }
 }

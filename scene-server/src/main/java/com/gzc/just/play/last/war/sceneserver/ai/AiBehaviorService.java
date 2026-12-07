@@ -15,11 +15,13 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -291,7 +293,8 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
                 && enemy != null
                 && !enemy.isDead()
                 && !shouldIgnoreEnemyForStrategy(enemy)
-                && getDistance(owner, enemy) <= maxLockRange) {
+                && (config.isCanChase() ? getDistance(owner, enemy) <= maxLockRange
+                    : isInAttackRange(enemy, getDistance(owner, enemy)))) {
                 highestThreat = threat;
                 bestTarget = enemy;
             }
@@ -300,7 +303,8 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
         // 如果当前目标已死亡、超出范围或不符合策略过滤，清除目标
         if (currentTarget != null
             && (currentTarget.isDead()
-                || getDistance(owner, currentTarget) > maxLockRange
+                || (config.isCanChase() ? getDistance(owner, currentTarget) > maxLockRange
+                    : !isInAttackRange(currentTarget, getDistance(owner, currentTarget)))
                 || shouldIgnoreEnemyForStrategy(currentTarget))) {
             currentTarget = null;
         }
@@ -711,7 +715,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
         // 对齐 C++：
         // - 禁止追击（站桩/守卫怪）时：不主动靠近
         // - 定身/禁锢时：不能追击移动，但若已在攻击距离内仍可攻击
-        if (distance > config.getAttackRange()) {
+        if (!isInAttackRange(currentTarget, distance)) {
             if (!config.isCanChase()) {
                 return;
             }
@@ -1057,6 +1061,35 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
             moveToPosition(targetX, targetZ);
         }
 
+    }
+
+    /**
+     * 对齐 C++ CSSGameUnit::IfInReleaseSkillRange：普攻距离计入目标碰撞半径，
+     * 且 CanWatch 为 XZ 距离严格小于；非建筑策略保持既有 {@code <=} 语义。
+     */
+    private boolean isInAttackRange(GameUnit target, float distance) {
+        if (npcStrategyType != NpcStrategyType.BUILDING) {
+            return distance <= config.getAttackRange();
+        }
+
+        float range = config.getAttackRange();
+        UnitConfig targetCfg = resolveUnitConfig(target);
+        if (targetCfg != null && targetCfg.rawCollisionRadius > 0) {
+            range += targetCfg.rawCollisionRadius;
+        }
+        return distance < range;
+    }
+
+    private UnitConfig resolveUnitConfig(GameUnit target) {
+        if (target == null || owner == null) {
+            return null;
+        }
+
+        BattleConfigLookup lookup = GameUnitUtils.getConfigLookup(owner);
+        if (lookup == null || lookup.getUnitConfig() == null) {
+            return null;
+        }
+        return lookup.getUnitConfig().getConfig(target);
     }
 
     /**

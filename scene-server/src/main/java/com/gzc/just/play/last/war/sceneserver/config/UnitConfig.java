@@ -11,6 +11,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 public final class UnitConfig {
     public double collisionRadius;
 
+    /** 对齐 C++ `SNPCCfg::n32CollideRadius` 原始值（未除以 100），供 `IfInReleaseSkillRange` 距离加成使用。 */
+    public int rawCollisionRadius;
+
     public ImpactType impactType;
 
     public ImpactGroup impactGroup;

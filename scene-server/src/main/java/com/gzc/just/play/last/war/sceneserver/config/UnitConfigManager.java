@@ -508,6 +508,8 @@ public class UnitConfigManager implements InBattleDao {
 
         UnitConfig cfg = new UnitConfig();
         cfg.collisionRadius = toWorldRadius(src.collideRadius);
+        // 保留 SNPCCfg 原始碰撞半径（C++ GetObjCollideRadius），与除以 100 的世界半径用途不同
+        cfg.rawCollisionRadius = Math.max(0, src.collideRadius);
         cfg.npcCate = src.npcCate;
         cfg.npcCateChild = src.npcCateChild;
         cfg.race = src.race;
