@@ -40,7 +40,7 @@ STATUS_VALUES = {"current", "legacy", "deprecated"}
 FM_REQUIRED = ("status", "owner", "token", "updated")
 
 INDEX_NAME_RE = re.compile(r"^00-索引.*\.md$")
-TOPIC_NAME_RE = re.compile(r"^\d{2}-.+\.md$")
+TOPIC_NAME_RE = re.compile(r"^\d{2}(?:\.\d+)*-.+\.md$")
 ALLOWED_TOP_NAMES = {"README.md", "MIGRATION.md"}
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 EXTERNAL_PREFIXES = ("http://", "https://", "mailto:", "data:", "ftp://")
@@ -258,7 +258,7 @@ def check_naming(subject: set[str]) -> list[str]:
         name = Path(rel).name
         if name in ALLOWED_TOP_NAMES or INDEX_NAME_RE.match(name) or TOPIC_NAME_RE.match(name):
             continue
-        violations.append("NAMING %s SHALL be README.md / MIGRATION.md / 00-索引*.md / NN-*.md" % rel)
+        violations.append("NAMING %s SHALL be README.md / MIGRATION.md / 00-索引*.md / NN-*.md / XX.Y.Z-*.md" % rel)
     return violations
 
 
@@ -453,6 +453,22 @@ def run_self_test() -> int:
                   {"docs/fileEncode/FILE_ENCODING.md"}, True)
         results.append(("DELETED_FILE_NO_NAMING",
                         not any(x.startswith("NAMING") for x in v5), v5))
+
+        # CASE 6：XX.Y.Z 层级编号 SHALL 合规；非法命名 SHALL 报 NAMING。
+        case6 = docs / "topics" / "06.1.1-层级编号.md"
+        case6.write_text(fm + "# hierarchy\n", encoding="utf-8")
+        v6 = scan(tmp, baseline, legacy_allowed,
+                  {"docs/topics/06.1.1-层级编号.md"}, True)
+        results.append(("HIERARCHY_NAMING_GREEN",
+                        not any(x.startswith("NAMING") for x in v6), v6))
+        case6.unlink()
+        case7 = docs / "topics" / "1-非法编号.md"
+        case7.write_text(fm + "# bad naming\n", encoding="utf-8")
+        v7 = scan(tmp, baseline, legacy_allowed,
+                  {"docs/topics/1-非法编号.md"}, True)
+        results.append(("INVALID_NAMING_RED",
+                        any(x.startswith("NAMING") for x in v7), v7))
+        case7.unlink()
 
     wiring = check_wiring()
     results.append(("WIRING_INJECTIONS", not wiring, wiring))

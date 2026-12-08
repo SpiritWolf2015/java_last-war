@@ -15,7 +15,7 @@
   - C++ `SSToCS::SyncAllBattleInfo` 重连对账（续号 + 孤儿战斗清理）
   - Java 两侧现状与三处自造逻辑的定位
 - **本文不覆盖**：
-  - battle 内 `objguid` / 效果实例 ID 的分配（见 `02-Battle主循环-战斗内对象ID分配与单位所属战斗绑定.md`）
+  - battle 内 `objguid` / 效果实例 ID 的分配（见 `02.4.1-Battle主循环-战斗内对象ID分配与单位所属战斗绑定.md`）
   - `FinishBattle` 结算链（见 `08-Java迁移代码对照表.md` §2.1 与
     `details/01-消息与线程模型-CS到SS到CS协议主链、支线与迁移收敛.md`）
   - `CSBattleMgr_GCMsg.cpp:106 AskAddRoom(pMsg->battleid())` 里「客户端房间号」的语义（未追）

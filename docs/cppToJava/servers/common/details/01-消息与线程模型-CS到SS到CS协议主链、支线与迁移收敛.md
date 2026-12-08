@@ -12,7 +12,7 @@
 本文不展开：
 
 - `GC -> GS -> SS` 进入战斗后的所有战斗内输入矩阵（移动、技能、物品、AI 等）
-- `AskEnterBattle / LoadBattleComplete` 之后的 AOI/world snapshot 恢复细节（这部分已在 `01-消息与线程模型-EnterBattle、Offline、Reconnect门禁与世界恢复边界.md` 与 `02-Battle主循环-重连世界快照与AOI恢复细节.md` 细讲）
+- `AskEnterBattle / LoadBattleComplete` 之后的 AOI/world snapshot 恢复细节（这部分已在 `01.1.1-消息与线程模型-EnterBattle、Offline、Reconnect门禁与世界恢复边界.md` 与 `02.2.2-Battle主循环-重连世界快照与AOI恢复细节.md` 细讲）
 - 伤害、移动、技能、Buff、视野等 battle 内部系统的运行细节
 
 ---

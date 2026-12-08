@@ -59,16 +59,16 @@ python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_ser
 
 ## 4. 当前 `details` 已覆盖主题（截至 2026-04-02）
 
-- `02-Battle主循环-生命周期与重连恢复.md`
-- `02-Battle主循环-重连世界快照与AOI恢复细节.md`
-- `03-伤害结算-公式层与最终扣血链.md`
-- `03-伤害结算-击杀与助攻归因链.md`
-- `04-移动系统-AStar寻路与位移执行链.md`
-- `04-移动系统-ForceMove边界与ResetPos.md`
-- `05-技能效果系统-状态机与效果链.md`
-- `05-被动技能-ChildSight与视野补发.md`
-- `06-AI-执行器与机器人行为树.md`
-- `07-视野系统-AOI与Watcher补发机制.md`
+- `02.2.1-Battle主循环-生命周期与重连恢复.md`
+- `02.2.2-Battle主循环-重连世界快照与AOI恢复细节.md`
+- `03.1.1-伤害结算-公式层与最终扣血链.md`
+- `03.1.2-伤害结算-击杀与助攻归因链.md`
+- `04.1.1-移动系统-AStar寻路与位移执行链.md`
+- `04.2.2-移动系统-ForceMove边界与ResetPos.md`
+- `05.2.1-技能效果系统-状态机与效果链.md`
+- `05.4.2-被动技能-ChildSight与视野补发.md`
+- `06.3.1-AI-执行器与机器人行为树.md`
+- `07.3.1-视野系统-AOI与Watcher补发机制.md`
 
 ## 5. 下一批高价值候选选题
 

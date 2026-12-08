@@ -285,7 +285,7 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 
 > 本节只增不改，不重编号。对应 openspec change `align-cpp-hero-intent-state-ownership`（已实施，未归档），
 > commits `f0e2ceee` → `f4c8b440`（58 文件，+1820 / -738）。完整论证见
-> `details/06-AI-CSSAI_Hero与CSSAI_HeroRobot的Java落点.md`。
+> `details/06.1.1-AI-CSSAI_Hero与CSSAI_HeroRobot的Java落点.md`。
 
 ### 8.1 C++ 的四层归属（行号均为 `grep -n` 实测）
 
@@ -334,7 +334,7 @@ Java 曾把这五类状态放进 battle 级 service 的 `Map<playerGuid, ...>`�
 ## 9. 2026-11-03 追加：`CSSHero::IfAI` 的 C++ 归属与 Java 落点（change `align-cpp-hero-ifai-ownership`）
 
 > 本节只增不改，不重编号。对应 openspec change `align-cpp-hero-ifai-ownership`（已实施未归档）。
-> 完整论证见 `details/06-AI-CSSAI_Hero与CSSAI_HeroRobot的Java落点.md` 第 13 节、
+> 完整论证见 `details/06.1.1-AI-CSSAI_Hero与CSSAI_HeroRobot的Java落点.md` 第 13 节、
 > `08-Java迁移代码对照表.md` 第 22 节。本节同时闭合 8.4 的最后一条「`playerIsAiRobot` 可再归位」。
 
 ### 9.1 C++ 的两份真值与传递链（行号均为 `grep -n` 实测）
@@ -387,7 +387,7 @@ SSBattleUserInfo.ifAI（SSBattle.h:88，玩家级；:96 构造初始化 FALSE、
 
 > openspec change `pojo-anemia-gap-audit` 批 5b / 6 / 7；纯 Java 贫血化治理、C++ 侧零语义变更、行为不变，
 > 按 `.codebuddy/rules/移植文档沉淀规则.md` 规则 1 回写。完整登记、C++ 原件绝对路径见
-> `details/10-POJO贫血化治理-C++语义对齐结论与Java落点.md` 与 `08-Java迁移代码对照表.md` §23。
+> `details/10.1.1-POJO贫血化治理-C++语义对齐结论与Java落点.md` 与 `08-Java迁移代码对照表.md` §23。
 
 - **仇恨等级（批 6）**：`battle/target/DefaultHatePolicy` 由 `InBattlePojo` 改判 `InBattleService`
   （无状态策略对象，57 行策略体含 `session.getUnit(atkGuid)` 跨对象查询原样保留、零逻辑改动），
@@ -412,8 +412,8 @@ SSBattleUserInfo.ifAI（SSBattle.h:88，玩家级；:96 构造初始化 FALSE、
 > 本节只登记与 §3「机器人英雄：`CSSAI_HeroRobot` 的行为树架构」/ §7「Java 对照与差异」相关的
 > 本轮结论；上文 §1~§9 与附录原文一律不动、不重编号。C++ / 配置只读绝对路径根
 > `C:/lastWar/Server_2015021/cpp_lastwar/`。细节沉淀
-> `details/06-AI-英雄能力域注入与配置驱动行为树进攻分支.md`、
-> `details/06-AI-执行器与机器人行为树.md` 文末指针；对照表 `08-Java迁移代码对照表.md` §35.3。
+> `details/06.1.3-AI-英雄能力域注入与配置驱动行为树进攻分支.md`、
+> `details/06.3.1-AI-执行器与机器人行为树.md` 文末指针；对照表 `08-Java迁移代码对照表.md` §35.3。
 
 - **现象 #2 根因（装配期能力域缺失）**：`BattleUnitFactory.createHero` 漏传
   `BattleCapabilityBundle`（同文件 `createNpc` 已传）⇒ 英雄

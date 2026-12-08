@@ -28,8 +28,8 @@ token→目录体系收敛，场景服与其它七服一样在 `servers/` 下有
 | `details/` 跨服公共主题 | 4 篇 | `servers/common/details/`，登记于 `servers/common/00-索引.md` |
 
 分流的 8 篇按内容主题判定，清单见 change `migrate-scene-docs-to-servers-scene`
-的 `design.md` §3。场景服主体文档（含 `02-Battle主循环-战斗结束规则与Finish结算链.md`、
-`05-技能系统-SSNewSkillCfg二进制布局与CS-SS编解码偏移.md`）仍留在 `servers/scene/`。
+的 `design.md` §3。场景服主体文档（含 `02.1.3-Battle主循环-战斗结束规则与Finish结算链.md`、
+`05.1.4-技能系统-SSNewSkillCfg二进制布局与CS-SS编解码偏移.md`）仍留在 `servers/scene/`。
 
 ## 目录改名与 token 边界
 

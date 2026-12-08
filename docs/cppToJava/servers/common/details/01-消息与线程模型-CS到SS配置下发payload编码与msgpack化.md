@@ -33,7 +33,7 @@ Java 移植版最初忠实复刻了这个形态：CS 侧用 `ByteBuffer + ByteOr
 
 **本文不覆盖**：
 - 22 条消息各自的业务装载规则（见 `08-Java迁移代码对照表.md` §12 与各 Manager）；
-- 逐字段的 C++ offset 表（另见 `docs/cppToJava/battle/cs-ss-config-struct-offset-reference.md`）；
+- 逐字段的 C++ offset 表（另见 `docs/cppToJava/battle/01-CS到SS配置下发-struct偏移对照表.md`）；
 - 单条消息损坏时的容错装载（见 `ConfigPayloadDecodeFailureTest`）。
 
 ## 2. 结论摘要
@@ -83,7 +83,7 @@ handler 内部再调 `ConfigPayloadCodec.decode` 并交给对应 Manager。
              resize(sizeof(cfg)) + memcpy(&cfg, sizeof(cfg))         CSBattleMgr.cpp:91-92
       -> GetCSKernelInstance()->PostMsgToSS(piSSInfo, sMsg, sMsg.msgid())
     SS 侧：OnMsgFromCS_Notify*CfgList -> memcpy 回读到同一个 struct（见
-           details/05-技能系统-SSNewSkillCfg二进制布局与CS-SS编解码偏移.md，SSCfgMgr.cpp:1116）
+           details/05.1.4-技能系统-SSNewSkillCfg二进制布局与CS-SS编解码偏移.md，SSCfgMgr.cpp:1116）
 
 ### 4.2 Java 主链（本轮改造后）
 
@@ -177,7 +177,7 @@ XML 加载逻辑（`CsCfgManager` / `CsSkillCfgManager` / `CfgXml` / `SkillEvent
 4. **版本前缀而不是协议版本号**：改 proto 要动 22 个 message 定义，成本高且容易漏；
    1 字节前缀是最小侵入方案，且失败时抛明确异常（`ConfigPayloadFormatException`）而不是解析出垃圾数值。
 5. **保留 POJO 上的 C++ 对照注释**：移植期的交叉验证能力不能因为换编码格式而丢失，
-   这也是另建 `cs-ss-config-struct-offset-reference.md` 的原因。
+   这也是另建 `01-CS到SS配置下发-struct偏移对照表.md` 的原因。
 
 ## 7. 优点 / 局限 / 坑点
 
@@ -204,7 +204,7 @@ XML 加载逻辑（`CsCfgManager` / `CsSkillCfgManager` / `CfgXml` / `SkillEvent
 
 判定标准：C++ 使用则 Java 使用，C++ 未使用则 Java 不使用。
 三处均在 C++ 第一方代码里检索到了使用点，逐项结论如下（完整 offset 背景见
-docs/cppToJava/battle/cs-ss-config-struct-offset-reference.md 第 6 节）。
+docs/cppToJava/battle/01-CS到SS配置下发-struct偏移对照表.md 第 6 节）。
 
 1. **SSkillEffectlBaseCfg.bIsCanMove / bIsCanBreak（base offset 19 / 20）——补齐正确**
    - C++ 使用点：SceneServer/SSBattleMgr/SSSkillEffect_Leading.h:19-20
@@ -238,7 +238,7 @@ docs/cppToJava/battle/cs-ss-config-struct-offset-reference.md 第 6 节）。
 - **升级 jackson 前先重测 msgpack**：这是本项目里唯一一处被 jackson 版本反向锁死的依赖。
 - **联调顺序建议**：先跑 all-in-one 冒烟确认全量配置到达、机器人可选英雄池非空、能进战斗，
   再确认第 8 节第 3 项（rangeType）是否另开 change 补齐。
-- **核对 C++ 数值时**用 `docs/cppToJava/battle/cs-ss-config-struct-offset-reference.md`，
+- **核对 C++ 数值时**用 `docs/cppToJava/battle/01-CS到SS配置下发-struct偏移对照表.md`，
   那份表是只读的，不参与编解码；冲突时以 C++ 原件 + POJO 为准。
 
 ## 10. 源码定位
@@ -255,6 +255,6 @@ docs/cppToJava/battle/cs-ss-config-struct-offset-reference.md 第 6 节）。
 | SS 解码入口 | `scene-server/.../config/SceneServerDeserializerConfig.java` + `handler/Notify*CfgListHandler.java` |
 | SS 装载 | `UnitConfigManager` / `SkillConfigManager` / `PassiveSkillConfigManager` / `ShopConfigManager` / `ai/robot/RobotAiConfigManager` |
 | 已删除的旧编码器（git 考古） | `git show d3f9a790:central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/cs/CsCfgCodecs.java` / `CsSkillCfgCodecs.java` |
-| 偏移表（只读参考） | `docs/cppToJava/battle/cs-ss-config-struct-offset-reference.md` |
-| 关联 details | `details/05-技能系统-SSNewSkillCfg二进制布局与CS-SS编解码偏移.md`（struct 时代的偏移考古与两次事故根因） |
+| 偏移表（只读参考） | `docs/cppToJava/battle/01-CS到SS配置下发-struct偏移对照表.md` |
+| 关联 details | `details/05.1.4-技能系统-SSNewSkillCfg二进制布局与CS-SS编解码偏移.md`（struct 时代的偏移考古与两次事故根因） |
 | 归属 change | `openspec/changes/switch-cs-ss-config-to-msgpack/` |

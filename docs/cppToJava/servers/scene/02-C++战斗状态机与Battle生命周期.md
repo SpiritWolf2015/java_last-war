@@ -162,7 +162,7 @@
     - `handleAskEnterBattle(...)` 在识别为 `isReconnect` 后，会额外构造 `NotifyReconnectInfo`，并由 `VirtualThreadBattleMessageProcessor` 先于 `HeroList/BattleStateChange` 下发；结合共享 proto 默认值、C++ 生成代码与客户端实际分发表，当前运行时口径已确认统一为 `eMsgToGCFromCS_NotifyReconnectInfo(115)`。
     - `handleLoadBattleComplete(...)` 在 battle command 内若发现玩家仍带 `reconnected` 标记且 battle 已处于 `IN_PROGRESS`，则进入 `BattleSession.sendReconnectWorldSnapshots(uid)`：先补 `BattleDelayTime(235)` 或 `BattleSpanTime(129)`，再重建 watcher AOI、显式回放 self `GOAppear`，复用现有 sight tick / `sendAppear(...)` 链补发当前可见对象的 `GOAppear -> HeroInfo -> SummonLife -> State -> AltarIcon`，随后广播 `BroadcastBattleHeroInfo(55)`，若自己英雄处于死亡/回生中则额外单播 `NotifyHeroRebornTimes(53)`，最后再接 `sendReconnectHeroPrivateSnapshots(...)` 补齐私有快照。
     - `BroadcastBattleHeroInfo.assist` 现已按 C++ 主干补齐：重连榜单优先读取 `BattleUserInfo.assists`，击杀时通过 10 秒最近受伤窗口归因 assist，排除 killer，召唤物回溯主人英雄，并单播 `HeroAssist(131)` 做实时增量；回归由 `BattleUnitEventBridgeServiceTest` 与 `BattleSessionReconnectWorldSnapshotsTest` 锁定。
-  - **分层补充（2026-04-03，文档验收）**：当前又进一步确认，`EnterBattle / Offline / Reconnect` 不能只被写成“重连恢复”的一个大主题，而要拆成三层边界：`NotifyUserOnline|Offline|NetInfoChange / OnUserOnline|OnUserOffline` 只负责 `guid <-> netInfo` 与离线标记，`PostMsgToGC_EnterBattleState / BattleEntryAppService.enterBattle(...)` 只负责 `NotifyReconnectInfo/HeroList/BattleStateChange` 等 phase 快照，而 `LoadBattleComplete -> UserReconnectToBattleSS/sendReconnectWorldSnapshots(...)` 才是 world snapshot replay 真正开始的闸门。细节沉淀见 `details/01-消息与线程模型-EnterBattle、Offline、Reconnect门禁与世界恢复边界.md`。
+  - **分层补充（2026-04-03，文档验收）**：当前又进一步确认，`EnterBattle / Offline / Reconnect` 不能只被写成“重连恢复”的一个大主题，而要拆成三层边界：`NotifyUserOnline|Offline|NetInfoChange / OnUserOnline|OnUserOffline` 只负责 `guid <-> netInfo` 与离线标记，`PostMsgToGC_EnterBattleState / BattleEntryAppService.enterBattle(...)` 只负责 `NotifyReconnectInfo/HeroList/BattleStateChange` 等 phase 快照，而 `LoadBattleComplete -> UserReconnectToBattleSS/sendReconnectWorldSnapshots(...)` 才是 world snapshot replay 真正开始的闸门。细节沉淀见 `details/01.1.1-消息与线程模型-EnterBattle、Offline、Reconnect门禁与世界恢复边界.md`。
 
 
 
@@ -177,7 +177,7 @@
 ## 9. 补充（2026-10-27）：战斗结束条件与 `Finish` 结算链
 
 > 本节是后续补充，不改动上面 1~8 节的原有内容。完整考古见
-> `details/02-Battle主循环-战斗结束规则与Finish结算链.md`。
+> `details/02.1.3-Battle主循环-战斗结束规则与Finish结算链.md`。
 
 ### 9.1 结束条件全集（关键结论：C++ 没有"全灭"也没有"打满 X 秒"）
 
@@ -229,7 +229,7 @@ C++ `EBattleEndType`（`eBattleEnd_Normal/Guide/Guide_AskGoHall`）在 Java 侧�
 
 > 本轮之前，第 5.2 节只讲了「`CheckLoadingTimeOut` 之后战斗进入 Playing」，
 > **没有覆盖「世界内容（静态建筑）何时被填充」**。这一节补齐该层，细节见
-> `details/02-Battle主循环-静态建筑创建与祭坛兵刷新链.md`。
+> `details/02.5.2-Battle主循环-静态建筑创建与祭坛兵刷新链.md`。
 
 ### 10.1 C++：静态建筑是 Loading 收敛的最后一件事
 
@@ -291,14 +291,14 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
 - **起点 112 是刻意偏离 C++ 的 60**：1000 图 objIdx 100~111 与从 61 起的动态计数段相交，
   C++ 在开战约 1~2 分钟后会持续丢兵（兵线 `AddNPC` 返回 NULL → `SSBattle_Func.cpp:132-141`
   ELOG + `continue`，且不推进 `SetNPCNextBornCDMisec` `:150/159/166`）；Java 取 112 规避。
-- 完整口径见 `details/02-Battle主循环-战斗内对象ID分配与单位所属战斗绑定.md`；
-  `details/02-Battle主循环-静态建筑创建与祭坛兵刷新链.md` §5.1/5.1.1 同批作废。
+- 完整口径见 `details/02.4.1-Battle主循环-战斗内对象ID分配与单位所属战斗绑定.md`；
+  `details/02.5.2-Battle主循环-静态建筑创建与祭坛兵刷新链.md` §5.1/5.1.1 同批作废。
 
 
 ## 12. 补充（2026-10-30）：撞号即创建失败 —— C++「硬失败」语义已在 Java 落地
 
 > openspec change `port-cpp-object-guid-conflict-fail-fast`（已实施、未归档），commit `fcb118ea`。
-> 本节只登记结论与落点，完整细节见 `details/02-Battle主循环-战斗内对象ID分配与单位所属战斗绑定.md` 第 11 节。
+> 本节只登记结论与落点，完整细节见 `details/02.4.1-Battle主循环-战斗内对象ID分配与单位所属战斗绑定.md` 第 11 节。
 
 - **C++ 事实（三处出入口 + 四条调用方）**：
   - `EnterBattle` 命中已存在 GUID 直接 `return eEC_GameObjectAlreadyExist`
@@ -326,7 +326,7 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
 > 本节只登记与 Battle 生命周期相关的部分：**实例的创建 / 销毁时机对齐 `CSSBattle` 的成员语义**，
 > 判定语义本身未变。完整审计见 `docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md` 第 11 节，
 > 落点状态见 `08-Java迁移代码对照表.md` 第 20 节，
-> `BattleFinishRulesService` 的逐项改动见 `details/02-Battle主循环-战斗结束规则与Finish结算链.md` 第 10 节。
+> `BattleFinishRulesService` 的逐项改动见 `details/02.1.3-Battle主循环-战斗结束规则与Finish结算链.md` 第 10 节。
 
 - **C++ 侧的事实**：`CSSBattle` 一场战斗一个实例（由 `CSSBattleMgr` 按 battleId 持有），
   战斗内运行态一律是它的**成员字段**——结束判定用的 `m_BattleFinishProtectTime`（`SSBattle.h:202`）、
@@ -361,7 +361,7 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
 > openspec change `fix-ai-seat-heroid-reconnect`（已实施、活动待归档；tasks 全勾）。
 > 本节只登记与 §4「选人阶段」/ §7「广播与同步（MsgPoster）」相关的一条数据同源结论；
 > 上文 §1~§13 原文一律不动、不重编号。C++ 只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`。
-> 细节沉淀 `details/02-Battle主循环-AI座位英雄类型回写与重连一致性.md`；对照表 `08-Java迁移代码对照表.md` §32。
+> 细节沉淀 `details/02.3.1-Battle主循环-AI座位英雄类型回写与重连一致性.md`；对照表 `08-Java迁移代码对照表.md` §32。
 
 - **C++ 侧的事实**：`m_asBattleUserInfo[i].un32HeroTypeID` 是**出场与重连共用的同一座位字段**——§4 选人阶段（`SSBattle.cpp:226-232` AI 到时随机挑选、`:269-278` 超时强制指派）把它写定，§7 `SSBattle_MsgPoster.cpp:235` `set_heroid(m_asBattleUserInfo[i].un32HeroTypeID)` 直接读它，`:236` `set_ifselected(bIfHeroChoosed)` 读同一结构的「已定英雄」标记（AI 座位在 `:232/278` 置 TRUE）。初值 `SSBattle.h:94` `un32HeroTypeID(0), bIfHeroChoosed(FALSE)`；hero panel 同源 `SSBattle_AskHandler.cpp:339`。⇒ C++ 不存在「出场是真实 heroTypeId、重连却是 0」的割裂。
 - **Java 侧此前的偏差**：`BattleHeroTypeAssigner` 的自动分配结果只接到 `GOAppear.setObjTypeId`，没有回写 `BattleUserInfo.characterTypeId`；而重连 `BattleReconnectAssembler` 读该字段，⇒ AI 座位（未主动选英雄）断线重连时 `heroid` 恒 0、`ifselected` 恒 false。
@@ -375,7 +375,7 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
 
 ## 15. 补充（2026-11-26）：SSFuncSwitch 三路开关与出生总闸门控
 
-> openspec change `port-ss-func-switch-gate`（已实施、活动待归档）。本节销项 §10.4 登记的「`SSGameFuncSwitch(16426)` 的 `solderSwitch/monsterSwitch/altarSolderSwitch` 只存字段、无消费方，C++ `OnAllNPCFunc` 三路门控与外门 `m_bIsCanRushNpc` 未落地」遗留项；上文 §1~§14 原文一律不动、不重编号。C++ 只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`，行号 2026-11-26 经 ss 专用检索脚本实测。细节沉淀 `details/09-出兵系统-SS功能开关与出生Tick门控.md`；对照表 `08-Java迁移代码对照表.md` §33。
+> openspec change `port-ss-func-switch-gate`（已实施、活动待归档）。本节销项 §10.4 登记的「`SSGameFuncSwitch(16426)` 的 `solderSwitch/monsterSwitch/altarSolderSwitch` 只存字段、无消费方，C++ `OnAllNPCFunc` 三路门控与外门 `m_bIsCanRushNpc` 未落地」遗留项；上文 §1~§14 原文一律不动、不重编号。C++ 只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`，行号 2026-11-26 经 ss 专用检索脚本实测。细节沉淀 `details/09.1.1-出兵系统-SS功能开关与出生Tick门控.md`；对照表 `08-Java迁移代码对照表.md` §33。
 
 - **C++ 两层门禁**：外门 `m_bIsCanRushNpc`（`SSBattle.cpp:553-568`，时间判据 `t - m_tBattleStateTime >= eDelay_Solder`，置位同时 `m_BattleRushNpcTime = t + GetUICInitSpanTime()`）gate 住整个 `OnAllNPCFunc(t)` 调用；内门 `OnAllNPCFunc`（`:588-604`）是 `solderSwitch/altarSwitch/monsterSwitch` 三个独立 if（无 else、无短路）。`SSFuncSwitch`（`SSCfgMgr.h:38-55`）构造 `clear()` 全 0 = 默认全关，靠 CS 16426（`CSToSS.proto:65-74`）→ SS 接收（`SSCfgMgr.cpp:1676-1693` 逐字段 `>0`）打开；CS 发送端 `CentralServer/CSBattleMgr/CSBattleMgr.cpp:688-699` 六字段取自 `conf/CSConfig/CSGlobalCfg.cfg:8-14`（线上三路=1 / log=1 / gm=1 / refresh=120000）。
 - **Java 落点（本轮实证）**：新增 `SceneFunctionSwitchManager implements InBattleDao`（6 字段默认全关、`update(SSGameFuncSwitch)` 逐字段 `>0`、`isSolder/Altar/Monster/Log/GmEnabled()`、`allEnabled()` 仅供测试）走编译期 DI 图装配（`SceneRuntimeBootstrap` 显式 new → `ProcessSingletonSeed` → `ProcessSingletonModule @Provides @Singleton` → `BattleSessionModule` → `BattleAssembler` → `BattleSpawnSystem`），SHALL NOT `@Component` / `getInstance()`；`NotifySSGameSwitchHandler` 改为薄转发 `update(msg)` + 日志。`BattleSpawnSystem#tick`：① 总闸 `if (spawnWindowUnlockAtMillis > 0 && nowMillis < spawnWindowUnlockAtMillis) return;`（对齐 `m_bIsCanRushNpc`，解锁时刻由 `initSolderBorn` 复用首兵延迟写入）；② 三路独立 gate：`isMonsterEnabled()`→`WILD_BORN`、`isAltarEnabled()`→`ALTAR_BORN`、`isSolderEnabled()`→`SOLDIER_BORN`；`GUIDE_BORN` 无条件。同批补齐 `CsCfgFanoutService#sendGameLogSwitch` 六字段（常量 `SS_FUNC_SWITCH_ON=1` / `SS_LOG_REFRESH_TIME_MILLIS=120000`，SHALL NOT 新增 `ServerConfig.xml` 键）。
@@ -390,8 +390,8 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
 > 本节只登记与 §4「选人阶段：`CheckSelectHeroTimeout`」/ §3「心跳入口」相关的 Java 对齐结论；
 > 上文 §1~§15 原文一律不动、不重编号。C++ 只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`，
 > 行号经 ss 专用检索脚本实测（SCANNED FILES 非空）。细节沉淀
-> `details/02-Battle主循环-AI选英雄阶段随机延时与广播.md`、
-> `details/02-Battle主循环-地图默认英雄按mapId配置.md` §12；对照表 `08-Java迁移代码对照表.md` §35。
+> `details/02.3.2-Battle主循环-AI选英雄阶段随机延时与广播.md`、
+> `details/02.3.3-Battle主循环-地图默认英雄按mapId配置.md` §12；对照表 `08-Java迁移代码对照表.md` §35。
 
 - **§4 的 C++ 语义已完整复刻到 Java**：`CheckSelectHeroTimeout`
   （`SSBattle.cpp:206-285`，由 `OnHeartBeat:172` 每 tick 调用）的三段语义——首轮随机延时
@@ -426,7 +426,7 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
 > 本节只登记与 §3「心跳入口」/ §15「出兵总闸」相关的开局路径 Java 对齐结论；
 > 上文 §1~§16 原文一律不动、不重编号。C++ 只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`，
 > 行号经 ss 专用检索脚本实测（SCANNED FILES 非空）。细节沉淀
-> `details/02-Battle主循环-英雄初始CP与开局四条同步.md`；对照表 `08-Java迁移代码对照表.md` §36。
+> `details/02.3.4-Battle主循环-英雄初始CP与开局四条同步.md`；对照表 `08-Java迁移代码对照表.md` §36。
 
 - **四条开局同步**：正常开局路径 SHALL 复刻 C++ `SSBattle.cpp:403-410` 英雄创建循环
   （`ChangeCP(400*1000)` → `SyncCpToCl` → `BroadTipsByType` → `SyncBattleDelayTime`）与 `:553-562`
@@ -475,9 +475,9 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
 - **Java 落点**：`UnitCfgConsts` 增 `NPC_CATE_CHILD_SUMMON=20` / `NPC_CATE_CHILD_SUMMON_END=30`；
   `NpcUtils.isNotNeedSynSight(NPC)`；`SightNotifyService.isSightSyncSuppressed` 的
   GOAppear / DisappearInfo 组包跳过抑制单位，保留 HPMP / HeroInfo / SummonLife / State / AltarIcon 快照。
-- 交叉引用：完整语义链 `details/07-视野系统-建筑NPC视野同步抑制与IfNotNeedSynSight门禁.md`；
+- 交叉引用：完整语义链 `details/07.5.2-视野系统-建筑NPC视野同步抑制与IfNotNeedSynSight门禁.md`；
   对照表 `08-Java迁移代码对照表.md` §37；
-  `details/02-Battle主循环-英雄初始CP与开局四条同步.md` 订正小节。
+  `details/02.3.4-Battle主循环-英雄初始CP与开局四条同步.md` 订正小节。
 - 【待确认】（规则 5）：Unity 真机全流程联调由用户实证给出，SHALL NOT 写成「联调已通过」；
   change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
 
@@ -489,7 +489,7 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
 > `C:/lastWar/Server_2015021/cpp_lastwar/`，Unity 只读
 > `C:/lastWar/Server_2015021/unity_lastwar/`；行号经 ss 专用检索脚本实测（SCANNED FILES 非空）
 > 并逐段 Read 复核。细节沉淀
-> `details/02-Battle主循环-开局英雄信息广播与击杀死亡战绩同步.md`；
+> `details/02.4.2-Battle主循环-开局英雄信息广播与击杀死亡战绩同步.md`；
 > 对照表 `08-Java迁移代码对照表.md` §38。
 
 - **三条 C++ 语义源**：`SSBattle.cpp:413-420` 英雄创建循环后逐座位
@@ -532,7 +532,7 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
 > `C:/lastWar/Server_2015021/cpp_lastwar/`，Unity 只读
 > `C:/lastWar/Server_2015021/unity_lastwar/`；行号经 ss 专用检索脚本实测
 > （SCANNED FILES 349 / 199 / 129，非空）并逐段 Read 复核。细节沉淀
-> `details/02-Battle主循环-泉水范围生命法力恢复与CheckRecover.md`；
+> `details/02.2.3-Battle主循环-泉水范围生命法力恢复与CheckRecover.md`；
 > 对照表 `08-Java迁移代码对照表.md` §39。
 
 - **C++ 语义**：`SSGameUnit.cpp:98` `OnHeartBeat` 调
@@ -593,7 +593,7 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
 > `C:/lastWar/Server_2015021/unity_lastwar/`；行号经 ss 专用检索脚本与通用
 > `--server ss --regex` 脚本实测（SCANNED FILES 272 / 199 / 120 / 261 / 432，均非空）
 > 并逐段 Read 复核，排除 `CommonCPlus/` 与 `ThirdFunc/`。细节沉淀
-> `details/06-AI-箭塔索敌攻击半径与SNPCCfg普攻技能配置链.md`；
+> `details/06.4.1-AI-箭塔索敌攻击半径与SNPCCfg普攻技能配置链.md`；
 > 对照表 `08-Java迁移代码对照表.md` §40。
 
 - **C++ 语义**：`SSGameUnit.cpp:83-105` `OnGameUnitHeartBeat` 在 `:99-100` 调
@@ -683,7 +683,7 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
 > （SCANNED FILES 26，非空）与通用 `--server ss --regex --include-docs`
 > （SCANNED FILES 433，非空）实测并逐段 Read 复核，排除 `CommonCPlus/`
 > 与 `ThirdFunc/`（`Vector3D.h` 仅作 `CanWatch` 契约核对例外）。
-> 细节沉淀 `details/06-AI-建筑AI开火节流与普攻释放距离边界对齐.md`；
+> 细节沉淀 `details/06.4.2-AI-建筑AI开火节流与普攻释放距离边界对齐.md`；
 > 对照表 `08-Java迁移代码对照表.md` §41。本轮属 P2 逐句对抗验证收尾。
 
 - **C++ 语义（节拍）**：`SSGameUnit.cpp:83-105` `OnGameUnitHeartBeat` 在 `:98`

@@ -3,7 +3,7 @@
 > 沉淀日期：2026-11-16
 > 关联 change：`openspec/changes/scene-global-actor-and-di-migration`（全局 actor + 编译期 DI 图 + 六服线程模型收敛，活动状态、待归档）
 > 本文所有 C++ 行号均为只读外部源绝对路径 `C:/lastWar/Server_2015021/cpp_lastwar/...:行号`，来源为 change `design.md` 的「C++ 线程模型对照」表与 D7.1~D7.4 逐服复核结论，并经本轮 Read/Grep 抽查各服入口主循环、`Start()`、`Update()/MainLoop()`、心跳注册点核实。
-> 与既有 `details/01-消息与线程模型-战斗状态线程归属与C++零同步原语设计.md` **互补、不覆盖**：那篇（2026-10-31，change `audit-battle-thread-ownership`）只讲「战斗内」N+1 / 零同步原语 / 战斗状态归属；本文讲「跨六服」入口线程模型异构 + 进程级全局 actor + 编译期 DI 图收敛。
+> 与既有 `details/01.3.1-消息与线程模型-战斗状态线程归属与C++零同步原语设计.md` **互补、不覆盖**：那篇（2026-10-31，change `audit-battle-thread-ownership`）只讲「战斗内」N+1 / 零同步原语 / 战斗状态归属；本文讲「跨六服」入口线程模型异构 + 进程级全局 actor + 编译期 DI 图收敛。
 
 ---
 
@@ -23,8 +23,8 @@ change `scene-global-actor-and-di-migration` 的 `design.md`（D7 要求「批�
 
 **本文不覆盖**：
 
-- 战斗内 N+1 的结构性隔离、`Buffer`、`m_pActive->Send()`、删战斗两阶段、同步原语清点 → `details/01-消息与线程模型-战斗状态线程归属与C++零同步原语设计.md` 与主文档 `01-C++消息与线程模型.md` §1~§6
-- 心跳内部各 `Check*` 业务语义 → `details/08-心跳架构对齐-C++OnHeartBeat到Java-onHeartBeat迁移记录.md`、`details/02-Battle主循环-生命周期与重连恢复.md`
+- 战斗内 N+1 的结构性隔离、`Buffer`、`m_pActive->Send()`、删战斗两阶段、同步原语清点 → `details/01.3.1-消息与线程模型-战斗状态线程归属与C++零同步原语设计.md` 与主文档 `01-C++消息与线程模型.md` §1~§6
+- 心跳内部各 `Check*` 业务语义 → `details/08.1.1-心跳架构对齐-C++OnHeartBeat到Java-onHeartBeat迁移记录.md`、`details/02.2.1-Battle主循环-生命周期与重连恢复.md`
 - 编译期 DI 图的逐批落地细节（`*ProcessSingletonSeed` / `*SingletonModule` / `*HandlerModule` / 注解清除）、`@Lazy` 循环依赖修复、启动冒烟 → change 自身的 `design.md` / `tasks.md`（本文只记 C++ 语义与 Java 承载点，不记 Java 工程化过程）
 
 ---
@@ -275,7 +275,7 @@ C++（只读，全部绝对路径；行号来自 design.md D7.1~D7.4 复核并�
 
 ## 11. 越界发现（本轮仅报告，未动手改）
 
-- **行号口径漂移**：既有 `details/01-消息与线程模型-战斗状态线程归属与C++零同步原语设计.md` §2/§4.1/§10.1 记 `CSSWorkThreadMgr::Start()` 为 `SSWorkThreadMgr.cpp:88`、`Update()` 为 `:241`、`GetMiniLoadActor()` 为 `BattleLogicThreadActor.cpp:16`；而本轮实测（及 change `design.md` D7.1）为 `Start():92-110`、`Update():281-295`、`GetMiniLoadActor():19-32`。同一批函数出现两套行号，可能是 `cpp_lastwar` 原件在两次考古之间被插入过内容，或两批 grep 口径不同 —— 原因未对抗验证。按「只增不改」不动既有文档，本文 §4/§9 一律以本轮实测绝对路径为准；建议另开 change 核对后行内标注（不覆盖原文）。【待确认】
+- **行号口径漂移**：既有 `details/01.3.1-消息与线程模型-战斗状态线程归属与C++零同步原语设计.md` §2/§4.1/§10.1 记 `CSSWorkThreadMgr::Start()` 为 `SSWorkThreadMgr.cpp:88`、`Update()` 为 `:241`、`GetMiniLoadActor()` 为 `BattleLogicThreadActor.cpp:16`；而本轮实测（及 change `design.md` D7.1）为 `Start():92-110`、`Update():281-295`、`GetMiniLoadActor():19-32`。同一批函数出现两套行号，可能是 `cpp_lastwar` 原件在两次考古之间被插入过内容，或两批 grep 口径不同 —— 原因未对抗验证。按「只增不改」不动既有文档，本文 §4/§9 一律以本轮实测绝对路径为准；建议另开 change 核对后行内标注（不覆盖原文）。【待确认】
 - **C++ 侧注释内含迁移叙事**：`C:/lastWar/Server_2015021/cpp_lastwar/Robot/RobotConsole/RobotConsole.cpp:26-29` 的 `#else` 分支注释直接提到「改用与 6 个服务器一致的 DbgLib Linux core dump 机制（见 design D7）」，`main.cpp` 系列也普遍有 `LASTWAR_NO_DBG_HANDLER`（ASan/gdb）注释。这些注释显然晚于原版 C++，说明 `cpp_lastwar` 原件在移植过程中被补过跨平台/调试注释 —— 与上一条行号漂移可能同源。仅登记，不据此改动任何 C++ 文件或既有文档。
 - 其余模块（消息路由、战斗结束、AOI、技能等）不在本轮主题范围，未做检查。
 
@@ -283,9 +283,9 @@ C++（只读，全部绝对路径；行号来自 design.md D7.1~D7.4 复核并�
 
 ## 12. 与其它文档的边界
 
-- 战斗内 N+1 / 零同步原语 / 战斗状态归属：`details/01-消息与线程模型-战斗状态线程归属与C++零同步原语设计.md`（互补，本文不覆盖）
+- 战斗内 N+1 / 零同步原语 / 战斗状态归属：`details/01.3.1-消息与线程模型-战斗状态线程归属与C++零同步原语设计.md`（互补，本文不覆盖）
 - 基础形态（actor / `Buffer` / 100ms 心跳 / 三张路由表）：`SceneServerAnalysis/01-C++消息与线程模型.md` §1~§6
-- 心跳业务语义：`details/08-心跳架构对齐-C++OnHeartBeat到Java-onHeartBeat迁移记录.md`
+- 心跳业务语义：`details/08.1.1-心跳架构对齐-C++OnHeartBeat到Java-onHeartBeat迁移记录.md`
 - 主文档追加小节：`01-C++消息与线程模型.md` §7（2026-11-16 追加）
 - 索引登记：`details/00-索引与写作约定.md`「01 - 消息与线程模型」章节
 - 对照表条目：`08-Java迁移代码对照表.md` §24
