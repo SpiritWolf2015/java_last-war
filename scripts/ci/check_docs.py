@@ -52,7 +52,7 @@ LEGACY_ALLOWLIST_NAME = "docs_legacy_allowlist.txt"
 WIRING_MARKER = "docs-information-architecture"
 
 # S1：ss 知识库「入口页 + 提示页」双轨收敛后必须存在的两个锚点。
-SS_ENTRY_REL = "docs/cppToJava/servers/ss/00-索引.md"
+SS_ENTRY_REL = "docs/cppToJava/servers/scene/00-索引.md"
 SS_MIGRATION_REL = "docs/cppToJava/battle/SceneServerAnalysis/MIGRATION.md"
 SS_MAIN_INDEX_NAME = "00-索引与术语对照.md"
 SS_DETAILS_INDEX_NAME = "00-索引与写作约定.md"

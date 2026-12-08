@@ -27,9 +27,9 @@ context: |
   - .codebuddy/rules/ — executable rules with rationale; they win over the principles doc on conflict.
   - docs/cppToJava/servers/00-服务器知识库索引与写作约定.md — per-server C++ knowledge base
     index (token -> directory map). Any C++ semantic conclusion MUST be written to the matching
-    server's knowledge base, not all into battle/SceneServerAnalysis/. For ss, the single
-    navigation entry is docs/cppToJava/servers/ss/00-索引.md while the 73 source docs stay in
-    place at battle/SceneServerAnalysis/ (not moved; see MIGRATION.md).
+    server's knowledge base, not all into servers/scene/. For ss, the single
+    navigation entry is docs/cppToJava/servers/scene/00-索引.md while the 82 source docs live at
+    servers/scene/ (physically migrated 2026-12-08; the old path keeps only MIGRATION.md).
 
   Hard facts that frequently cause wrong designs:
   - cpp_lastwar/ and unity_lastwar/ (siblings of this repo) are READ-ONLY reference sources.

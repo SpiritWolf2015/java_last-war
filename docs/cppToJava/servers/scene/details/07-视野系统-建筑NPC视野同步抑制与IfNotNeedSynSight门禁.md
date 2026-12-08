@@ -228,7 +228,7 @@ Java 落点（`scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver
 交叉引用：对照表 `08-Java迁移代码对照表.md` §37；订正段落
 `details/02-Battle主循环-英雄初始CP与开局四条同步.md`、
 `02-C++战斗状态机与Battle生命周期.md` §18；索引
-`details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/ss/00-索引.md`
+`details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/scene/00-索引.md`
 的「订正追加登记（2026-12-06）：change `fix-battle-building-sight-sync`」；
 活动 change `openspec/changes/fix-battle-building-sight-sync/` 的 `proposal.md` / `design.md` /
 `specs/*.md` 有完整证据。change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本文不涉。

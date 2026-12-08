@@ -23,7 +23,7 @@ updated: 2026-12-07
 
 上一轮 `fix-battle-building-ai-range` 把建筑索敌/攻击半径从 `AIConfigUtils` 默认 300/150
 改为由 NPCCfg 的 1450 注入，并锁定 SNPCCfg 普攻技能配置链；其 §40.4 与
-`docs/cppToJava/servers/ss/00-索引.md` 末尾留下两条 P2 待确认：
+`docs/cppToJava/servers/scene/00-索引.md` 末尾留下两条 P2 待确认：
 ①「C++ 每秒一次 AI 心跳 vs Java 每 tick AI tick 的节拍差异」；
 ②「`n32AttackDist` → `attackRange` 映射等价性未逐句验证」。
 本轮对这两条做逐句对抗验证并把确证的偏差对齐，范围收窄到**建筑 AI 的开火节流值与
@@ -226,7 +226,7 @@ CSSGameUnit::OnGameUnitHeartBeat                 (SSGameUnit.cpp:83-105)
 ## 订正 / 销项（2026-12-07，change `align-battle-building-ai-parity`）
 
 > 本节按「只增不改」以新章节说明销项：不改 `08-Java迁移代码对照表.md` §40.4、
-> `02-C++战斗状态机与Battle生命周期.md` §21、`docs/cppToJava/servers/ss/00-索引.md`
+> `02-C++战斗状态机与Battle生命周期.md` §21、`docs/cppToJava/servers/scene/00-索引.md`
 > 上一轮条目、以及 `details/06-AI-箭塔索敌攻击半径与SNPCCfg普攻技能配置链.md`
 > 的既有【待确认】段落文字与编号。
 
@@ -237,7 +237,7 @@ CSSGameUnit::OnGameUnitHeartBeat                 (SSGameUnit.cpp:83-105)
    此前归入 AI 心跳的「1 秒门禁」实为 `:98` 调的 `CheckRecover`（`:107-175`，
    由 `m_tRecoverTickCounter` 与 `m_tLastRecoverTime` 差 <1000 直接 return），
    与 AI 心跳无关。销项覆盖：`08` §40.4 第 1 条、`02` §21【待确认】第 1 条、
-   `servers/ss/00-索引.md`「移植结论沉淀记录（2026-12-07）：change
+   `servers/scene/00-索引.md`「移植结论沉淀记录（2026-12-07）：change
    `fix-battle-building-ai-range`」【待确认】第 1 条、上一轮 details 的
    【待确认】「AI 心跳节拍差异」条目。SHALL NOT 改写这些原文，本条为新增订正说明。
 2. **订正 / 销项：`n32AttackDist` → `attackRange` 映射等价性已逐句验证并对齐**。
@@ -250,7 +250,7 @@ CSSGameUnit::OnGameUnitHeartBeat                 (SSGameUnit.cpp:83-105)
    `SkillManager.startCastSkill` 无第二层技能距离校验，边界保守；本轮 BUILDING 分支
    已改为 `attackRange + target.rawCollisionRadius` 且 `distance < range`，
    非 BUILDING 逐字保持 `<=`。销项覆盖：`08` §40.4 第 6 条与 §40.1
-   「攻击半径来源」行的 ⚠️ 标注（原文不动），以及 `servers/ss/00-索引.md`
+   「攻击半径来源」行的 ⚠️ 标注（原文不动），以及 `servers/scene/00-索引.md`
    上一轮【待确认】里「`n32AttackDist` → `attackRange` 映射等价性未逐句验证」。
 3. **仍待确认项照实留档（不销项）**：`addedDist` 本轮按 0 处理；
    `GetPursueDist()` 的 `GetSight` 分支属上一轮 change 的待确认项；

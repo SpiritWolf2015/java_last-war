@@ -239,8 +239,8 @@ mvn test -pl scene-server -Dtest=GameObjectTest#someMethod
 - `docs/topics/network/` — 网络协议、连接架构、战斗与机器人链路分析（18 篇）
 - `docs/topics/thread/` — 虚拟线程模型与 battle 线程归属审计（13 篇）
 - `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md` — 按服务器分类的 C++→Java 知识库总索引
-- `docs/cppToJava/servers/ss/00-索引.md` — 场景服（`ss`）知识库单一导航入口
-- `docs/cppToJava/battle/SceneServerAnalysis/` — 场景服移植一手资料（73 篇事实来源，原地保留、不物理搬迁；`MIGRATION.md` 为迁移提示页）
+- `docs/cppToJava/servers/scene/00-索引.md` — 场景服（`ss`）知识库单一导航入口
+- `docs/cppToJava/servers/scene/` — 场景服移植一手资料（82 篇事实来源，2026-12-08 已物理归位；`MIGRATION.md` 为迁移提示页）
 - `docs/topics/cacheAndDB/02-缓存-ER图.md` — 数据模型 ER 图（`docs/all-in-one/` 早期文档已按批 2 消化删除）
 - `openspec/architecture-principles.md` — 设计原则与评审依据（SOLID 七原则 + 约束 A1–A10），
   在 `openspec/config.yaml`、`.codebuddy/workflows/change-review.js`、

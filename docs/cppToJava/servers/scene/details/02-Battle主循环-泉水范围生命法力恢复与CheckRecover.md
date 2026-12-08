@@ -215,7 +215,7 @@ Java 生产调用点已按「回写已实施前须实证复核」用 `git status
    bornPos 未初始化不触发、非英雄不触发、常量与接线源码锁；
    并以「真红 → 修复 → 重绿」验证测试有效性。
 6. 检索 C++ 时优先 `search_scene_server.py`（`--include-docs` 带上
-   `SceneServerAnalysis/*.md`），`SCANNED FILES: 0` 视为故障；
+   `servers/scene/*.md`），`SCANNED FILES: 0` 视为故障；
    排除 `CommonCPlus/` 与 `ThirdFunc/`，`Vector3D.h` 仅作契约核对例外。
 
 ## 本轮验证与运行实证
@@ -282,7 +282,7 @@ Java 生产调用点已按「回写已实施前须实证复核」用 `git status
 | C++ 第二调用点 | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSNPC.cpp:66` |
 | C++ 距离契约 | `C:/lastWar/Server_2015021/cpp_lastwar/CommonCPlus/CommonCPlus/WYYTools/Vector3D.h:49-57`（`CanWatch`，`CommonCPlus/` 契约核对例外） |
 | C++ 泉水口径佐证 | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBTreeCon_HeroInSpring.cpp:10-14`（`:13`）、`SSBTreeAct_MoveByPath.cpp:21`、`SSAI_HeroRobot.cpp:229`（条件节点实例化，活代码） |
-| C++ 既有总览 | `docs/cppToJava/battle/SceneServerAnalysis/03-C++单位与伤害结算.md` §3「HP/MP 恢复算法：`CheckRecover`」 |
+| C++ 既有总览 | `docs/cppToJava/servers/scene/03-C++单位与伤害结算.md` §3「HP/MP 恢复算法：`CheckRecover`」 |
 | 协议契约 | `java_last-war/common/src/main/proto/GSToGC.proto:35-36`（`NotifyHPChange=26` / `NotifyMPChange=27`）、`:1095-1107`（消息体） |
 | Java 常量 | `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleSystemConsts.java:50-55` |
 | Java 恢复主逻辑 | `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/combat/BattleUnitCombatService.java:955-965`（`isHeroInSpring`）、`:797-822`（`recoverHealth`）、`:826-851`（`recoverMana`）、`:967-978`（`heartbeatCommon`） |
@@ -291,4 +291,4 @@ Java 生产调用点已按「回写已实施前须实证复核」用 `git status
 | Java 下行广播 | `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/UnitBroadcastListener.java:41`、`:51`、`:106/:111/:117/:122` |
 | Java 默认属性 | `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java:221-229`（delay）、`:327-328`（rate 1.0） |
 | 定向测试 | `scene-server/src/test/java/com/gzc/just/play/last/war/sceneserver/battle/combat/BattleSpringRecoveryTest.java` |
-| 交叉引用 | `08-Java迁移代码对照表.md` §39；主文档 `02-C++战斗状态机与Battle生命周期.md` §20；索引登记 `details/00-索引与写作约定.md`、`docs/cppToJava/servers/ss/00-索引.md` 的本轮章节 |
+| 交叉引用 | `08-Java迁移代码对照表.md` §39；主文档 `02-C++战斗状态机与Battle生命周期.md` §20；索引登记 `details/00-索引与写作约定.md`、`docs/cppToJava/servers/scene/00-索引.md` 的本轮章节 |

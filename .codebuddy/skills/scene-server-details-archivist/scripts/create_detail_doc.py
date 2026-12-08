@@ -30,7 +30,7 @@ JAVA_ROOT = _resolve_java_root()
 # server token -> details 目录。与 docs/cppToJava/servers/00-服务器知识库索引与写作约定.md
 # 及 .codebuddy/rules/移植文档沉淀规则.md 第 0 节的映射表保持一致；修改时须三处同步。
 SERVER_DETAILS = {
-    "ss": JAVA_ROOT / "docs" / "cppToJava" / "battle" / "SceneServerAnalysis" / "details",
+    "ss": JAVA_ROOT / "docs" / "cppToJava" / "servers" / "scene" / "details",
     "cs": JAVA_ROOT / "docs" / "cppToJava" / "servers" / "central" / "details",
     "ls": JAVA_ROOT / "docs" / "cppToJava" / "servers" / "login" / "details",
     "gs": JAVA_ROOT / "docs" / "cppToJava" / "servers" / "gate" / "details",

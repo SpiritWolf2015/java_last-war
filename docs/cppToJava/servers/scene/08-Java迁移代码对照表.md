@@ -54,7 +54,7 @@ updated: 2026-11-28
   - **已补齐（2026-06-23，CSSBattle/CSSGuideBattle 子类分派边界）**：Java 侧新增 `GuideBattleSession extends BattleSession`，并由 `BattleSessionRuntimeFactory` 按 `BattleInfo.BattleType.GUIDE1` 创建 guide-specialized runtime；`FREE/ROOM/MATCH/GUIDE2` 仍走普通 `BattleSession`，对齐 C++ `OnMsgFromCS_CreateBattle` 仅 `eBattleType_Guide1 -> CSSGuideBattle` 的创建语义。`BattleSession.handleGuideStepComp(...)` 同步补齐 `supportsGuideBattleSpecialization() + BattleType.GUIDE1` 双重门禁，对齐 C++ `dynamic_cast<CSSGuideBattle*> + GetBattleType()==eBattleType_Guide1`，并保留 `BattleState` 共用契约。细节沉淀见 `details/02-Battle主循环-CSSBattle与CSSGuideBattle子类分派.md`。
   - **已补齐（2026-06-24，心跳架构对齐 C++ OnHeartBeat）**：Java 侧已完成 `processHeartbeat` → `onHeartBeat` 重命名，并删除 `NPC.processAI()` 抽象方法冗余。`GameUnit.onHeartBeat()` 现对齐 `CSSGameUnit::OnHeartBeat()`（恢复/移动/死亡检查，不含 AI）；`NPC.onHeartBeat()` 重写并调用 `aiController.heartBeat()`，对齐 `CSSNPC::OnHeartBeat()` → `m_pAI->HeartBeat()`；`Hero.onHeartBeat()` 重写但不调用 AI（玩家控制）。细节沉淀见 `details/08-心跳架构对齐-C++OnHeartBeat到Java-onHeartBeat迁移记录.md`。
   - **分层补充（2026-04-03，文档验收）**：当前已进一步确认"线程/消息模型"在 Java 侧至少拆成四层承载：`CreateBattleHandler/ReportGCMsgHandler/NotifyUserOnline|Offline|NetInfoChange/GSUserOfflineHandler` 负责外层收包，`BattleSessionRegistry` 负责 `battle/user` 稳定归属，`UserNetRegistry` 负责 `guid <-> (gsid,gcnid)` 快表，`GateServerManager` 负责 `gsid -> channel` 连接路由；而真正的 battle 线程门禁则由 `BattleSession + BattleActorRuntime + BattleInbox` 承接，并以 `command -> message -> tick` 的固定顺序串行执行。细节沉淀见 `details/01-消息与线程模型-外层路由表、门禁生命周期与出站回推.md`。
-  - **分层补充（2026-04-07，`CS <-> SS` 协议边界补完）**：在线程/路由层之外，Java 侧还应把 `CS -> SS -> CS` 的跨服务协议单独看成一层明确的应用边界：`CreateBattleHandler` 对应的是"接收 `CS` 下发的运行输入快照并建立 battle runtime"，不应退化成 `scene-server` 内部再去查用户与配置；而 `FinishBattle` 对应的结果回收则更适合收口到独立的 `BattleResultAppService/BattleSettlementAppService`，由其消费 `BattleUserData[]` 做账户、成长、战绩与后处理。当前更合理的保留协议是 `CreateBattle/CreateBattleResponse/FinishBattle/SyncAllBattleInfo`，`NotifyUserOnline/Offline` 则可逐步统一成净化后的在线态接口；`AskAllCfgList + Notify*CfgList`、`GameLogSwitch`、`AskAddGold/AskChangeFirstWinTime` 这类消息则应继续从 battle 协议面退出，分别收口到 `SceneConfigSyncService`、运维配置面与结算应用服务。细节沉淀见 `details/01-消息与线程模型-CS到SS到CS协议主链、支线与迁移收敛.md`。
+  - **分层补充（2026-04-07，`CS <-> SS` 协议边界补完）**：在线程/路由层之外，Java 侧还应把 `CS -> SS -> CS` 的跨服务协议单独看成一层明确的应用边界：`CreateBattleHandler` 对应的是"接收 `CS` 下发的运行输入快照并建立 battle runtime"，不应退化成 `scene-server` 内部再去查用户与配置；而 `FinishBattle` 对应的结果回收则更适合收口到独立的 `BattleResultAppService/BattleSettlementAppService`，由其消费 `BattleUserData[]` 做账户、成长、战绩与后处理。当前更合理的保留协议是 `CreateBattle/CreateBattleResponse/FinishBattle/SyncAllBattleInfo`，`NotifyUserOnline/Offline` 则可逐步统一成净化后的在线态接口；`AskAllCfgList + Notify*CfgList`、`GameLogSwitch`、`AskAddGold/AskChangeFirstWinTime` 这类消息则应继续从 battle 协议面退出，分别收口到 `SceneConfigSyncService`、运维配置面与结算应用服务。细节沉淀见 `servers/common/details/01-消息与线程模型-CS到SS到CS协议主链、支线与迁移收敛.md`。
   - **已补齐（2026-04-08，`FinishBattle` 结果快照 + Central 正式结算/任务/成就闭环）**：`scene-server` 已在 `BattleService.finishBattle(...)` 里按真实来源组装 `SSToCS.FinishBattle`，其中 `diamondused/goldused` 直接读取 `Hero.diamondUsed/goldSpent`，`destorybuilding/lasthitnum` 由 `BattleUnitEventBridgeService` 回写到 `BattleUserInfo`；`central-server` 则由 `FinishBattleHandler -> BattleManager.completeBattleFromSceneResult(...) -> BattleSettlementService -> UserStatusService/AsyncPersistenceManager` 正式消费并持久化 `BattleUserData[]`，累计胜负、局数、击杀、死亡、助攻、拆塔、补刀与资源消耗，并继续分发到 `QuestManager` 与 `BattleAchievementFacade`。本轮进一步收口后，`QuestManager` 已完全切到 `StatusRepository + StatusCache + User`，任务达标会自动完成并把金币/钻石/经验奖励直接写回 `User`；`BattleAchievementFacade` 也已接入 `PlayerAchievementRepository`，把默认战斗成就进度同步落到 `player_achievements`；`BattleRewardProperties` 则正式接入 `application.yml`，把奖励公式从硬编码提升为配置入口。相关定向回归 `BattleServiceFinishBattleReportTest`、`BattleUnitEventBridgeServiceTest`、`BattleSettlementServiceTest`、`BattleAchievementFacadeTest`、`BattleAchievementFacadePersistenceTest`、`QuestManagerTest` 与 `BattleManagerSceneFinishBattleTest` 已串行通过。
   - **已补齐（2026-04-09，scene 玩家 JPA 遗留层正式退出）**：在 `FinishBattle -> CentralServer` 结果主链已稳定承接的前提下，`scene-server` 已删除 `Player / PlayerAttribute` 及其 `PlayerService / PlayerAttributeService / PlayerRepository / PlayerAttributeRepository`，`SceneServerApplication` 不再声明 `@EntityScan`，`PerformanceConfig` 去掉了 `@EnableJpaRepositories / @EnableJpaAuditing`，`DatabaseConfig` 不再创建本地 JPA `EntityManager`，`SQLiteDataSourceConfig` 也移除了对 `sceneserver.entity` 的扫描；同时 `RedisConfig` 与旧 `CacheService` 中面向 `players / player-attributes / lastwar:player*` 的本地缓存残留、以及 `PlayerServiceIntegrationTest / PlayerRepositoryIntegrationTest` 两组集成测试已下线。定向回归 `BattleServiceFinishBattleReportTest`、`BattleUnitEventBridgeServiceTest`、`BattlePlayerMembershipServiceTest`、`BattlePlayerRuntimeServiceTest`、`BattleSessionRuntimeFactoryTest` 已通过，说明 scene battle 主链已不再依赖本地玩家 JPA 层；`central-server` 侧 `JdbcStatusRepository` 的 `total_*` SQLite 落盘基线继续保留。
   - **考古补充（2026-10-30，battleId 来源与 CS↔SS 建战 ID 对账；纯文档，无代码改动）**：C++ 的 `battleId`
@@ -69,16 +69,16 @@ updated: 2026-11-28
     `EnhancedBattleSessionManager.java:41` 的 `battleIdGenerator` 只做 `updateAndGet(max)`（`:69`）
     不产号；`SyncAllBattleInfo` 对账通道全库零命中；由此催生两处 C++ 没有的兜底建战
     （`BattleService.java:168-175`、`EnhancedBattleSessionManager.java:517-520`）。
-    细节沉淀见 `details/02-Battle主循环-battleId来源与CS-SS对账.md`。
+    细节沉淀见 `servers/central/details/02-Battle主循环-battleId来源与CS-SS对账.md`。
 
   - **已补齐（2026-11-01，建战状态推进 `Wait → Async → Play`；change `align-cpp-battle-state-progression`）**：
     建战状态推进 Wait→Async→Play | C++ `CSBattle.cpp:121-130`（`Assert state==Wait` `:126`、`ChangeState(Async)` `:127`、`ChangeBattleID` `:128`）＋`CSBattle.cpp:227-232`（`Assert state==Async` `:230`、`ChangeState(Play)` `:231`）＋`CSBattleMgr_SSMsg.cpp:66-71`（失败 `Abort()`→`erase`→`delete`，玩家 `Clear(1)` 见 `CSBattle.cpp:217`） | Java `BattleManager.markPlayersAsync:361` / `markPlayersInBattle:378` / `rollbackPlayersToWait:395`（调用点 `MatchmakingService.java:726/739/753/769`、`CreateBattleResponseHandler.java:50/52`） | ✅ 已对齐
-    细节沉淀见 `details/02-Battle主循环-CS侧建战状态机Wait-Async-Play.md`。两处刻意差异（发送失败回滚是 C++ 无对应物的补齐；`Assert` 降级为 warn/debug）与一处**非刻意差异**（Java 回滚到 `Match/Wait` vs C++ `Clear(1)` 打回 `Free/Free`）登记在该文。
+    细节沉淀见 `servers/central/details/02-Battle主循环-CS侧建战状态机Wait-Async-Play.md`。两处刻意差异（发送失败回滚是 C++ 无对应物的补齐；`Assert` 降级为 warn/debug）与一处**非刻意差异**（Java 回滚到 `Match/Wait` vs C++ `Clear(1)` 打回 `Free/Free`）登记在该文。
   - **已补齐（2026-11-01，Async 态超时兜底；change `add-async-state-timeout-guard`）**：
     Async 态超时兜底 | C++ **无对应物**（`m_ifAsync` 从未置 true——`CSBattle.cpp:225` 只置 false；`IfAsync()` 仅用于统计 `CSBattleMgr_RCMsg.cpp:26`；CS 侧无超时扫描，CSBattleMgr 域内 `AddTimer` 仅 `CSBattleMgr.cpp:30` / `CSKernel.cpp:170` / `CSUserMgr.cpp:142` 三处）
     | Java `BattleManager.rollbackExpiredAsyncBattles():435-454` + `Battle.asyncSinceMillis`（`Battle.java:54`）+ 5 秒周期任务（`ASYNC_GUARD_INTERVAL_MILLIS`，`BattleManager.java:80`；阈值 `lastwar.battle.async-timeout-millis` 默认 30s，`:76-77`）
     | ✅ 刻意补齐（非复刻）。
-    细节沉淀见 `details/02-Battle主循环-CS侧建战状态机Wait-Async-Play.md`《Async 超时兜底（C++ 无此能力，刻意补齐）》；
+    细节沉淀见 `servers/central/details/02-Battle主循环-CS侧建战状态机Wait-Async-Play.md`《Async 超时兜底（C++ 无此能力，刻意补齐）》；
     该节【待确认】第 1 条记录「周期任务在当前工作区尚未注册（`tasks.md` 2.3 已勾选但代码无对应语句）」，属待主 agent 处置的越界发现。
 
   - **已补齐（2026-04-09，scene 本地 DB/缓存依赖与配置壳层继续退出）**：本轮进一步把 `scene-server/pom.xml` 中对 `MySQL / JPA / Redis / Hikari / H2 / commons-pool2 / Jedis` 的显式依赖删除，并在 `common` 依赖上新增 `spring-boot-starter-data-jpa / jakarta.persistence-api / spring-boot-starter-data-redis / sqlite-jdbc / hibernate-community-dialects / caffeine` 的排除，避免这些 DB/缓存能力继续通过传递依赖进入场景服；同时 `application.yml` 与 `application-dev-all-in-one.yml` 已去掉本地 `datasource/jpa/redis/cache` 段，`DatabaseConfig / DatabasePoolConfig / RedisConfig / BaseRepository / BattleRepository` 五个只剩持久化含义的壳文件也已删除，`SceneServerApplication` 额外排除了 `RedisGateTokenService` 扫描，确保 scene 进程启动边界不再默认吸纳 Redis Bean。此后 Java `scene-server` 的工程基线已进一步收口为"只承载 battle runtime 与 `Scene <-> Central` 协议，不再自带本地 DB/缓存装配"。
@@ -1626,7 +1626,7 @@ updated: 2026-11-28
      落点 `PassiveSkillConfigManager.java:216`。
   3. `SPassiveSkillCfg.rangeType`（offset 28，`eRangeType`）——旧 CS 编码器漏写、SS 侧至今未读；
      属「Java 侧从未实现」，是否补实现待定。
-- 细节沉淀：`details/01-消息与线程模型-CS到SS配置下发payload编码与msgpack化.md`；
+- 细节沉淀：`servers/common/details/01-消息与线程模型-CS到SS配置下发payload编码与msgpack化.md`；
   只读 offset 参考：`docs/cppToJava/battle/cs-ss-config-struct-offset-reference.md`。
 
 ## 13. 战斗内 ID 分配与单位所属战斗绑定（2026-10-30，change `remove-unit-to-session-global-registry`）
@@ -1775,21 +1775,21 @@ updated: 2026-11-28
 
 ## 17. 对账通道触发时机与内容口径核实（2026-10-31，纯文档核实）
 
-> 完整推导与 C++ 证据见 `details/02-Battle主循环-battleId来源与CS-SS对账.md` §12；本节**只登记条目**，
+> 完整推导与 C++ 证据见 `servers/central/details/02-Battle主循环-battleId来源与CS-SS对账.md` §12；本节**只登记条目**，
 > 不改代码、不 commit、不动 openspec。C++ 行号均 `grep -n` 实测，检索范围排除 `CommonCPlus/` 与 `ThirdFunc/`。
 
 | 关注点 | C++ 原件（行号） | Java 落点 | 状态 |
 |---|---|---|---|
 | 对账（`SSToCS.SyncAllBattleInfo`）触发时机与内容口径 | **触发**：`SceneServer/SSBattleMgr/Net/CentralSession.cpp:41-44` `CCentralSession::OnRealEstablish()` 连发 `EVT_ON_CS_REGISTERED`(`:43`) 与 `EVT_SS2CS_SyncAllGameInfo`(`:44`)，重连会再次进入。**实际生效**的发送在 `SSWorkThreadMgr.cpp:274-277`：`set_maxbattleid(0)`(`:276`) 且**不填** `playbattle`。完整算法 `SSBattleMgr_MsgPoster.cpp:17-36`(`maxbattleid` `:20/25-27/34`、`playbattle` `:29-31`)由 `SSBattleMgr.cpp:117-124` 的 `CSSBattleMgr::OnEvent` 触发，而该 `OnEvent` **全库零调用点** ⇒ 死实现 | **触发**：`scene-server/.../connection/SceneServerConnector.java:50-64` 覆写 `onConnected`，`serverType==CENTRAL_SERVER` → `:60 battleSyncAllBattleInfoService.reportToCentral()`（建链/重连各一次）。**内容**：`scene-server/.../battle/service/BattleSyncAllBattleInfoService.java:47-85` 算真实 `maxBattleId`(`:70`)、`BattleState.IN_PROGRESS` 才 `addPlaybattle`(`:62-65`)。CS 侧 `central-server/.../handler/SyncAllBattleInfoHandler.java:34-49` → `BattleReconciliationService.java:44-60`(`raiseTo` `:45`) | 触发时机 ✅ **已对齐**（对齐 C++ `OnRealEstablish` 建链/重连语义，且有运行日志实证：`logs/scene-server.log:55` → `logs/central-server.log:47`/`:48`，2026-10-31 16:11:57）；内容口径 ⚠️ **已登记偏差**：Java 对齐的是 C++ **死实现**（算法更正确），**刻意不按 C++ 生效路径改成发 0** —— C++ 发 0 会让「续号」与「孤儿识别」同时失效（`CSBattleMgr_SSMsg.cpp:42-45` 对 0 永不成立；`:30-33` 差集不删任何元素 ⇒ `:35-40` 清掉该 SS 名下**全部**战斗），照抄即等于搬入 C++ 缺陷 |
 | 孤儿对账的 SS 归属过滤 | C++ `OnMsgFromSS_AllBattleInfo` 第 1 步**只收集属于上报方 SS 的战斗**：`CentralServer/CSBattleMgr/CSBattleMgr_SSMsg.cpp:19-26` 的 `if (pBattle->GetSSID() == piSSInfo->GetSSID())`（`:22`）才 `insert`（`:24`），差集 `:28-33` 与 `OnFinish(NULL)` `:35-40` 只作用于该子集 |
-| CS→SS 建战实例选路 | C++ `GetMiniBattleNumSS()`（`CentralServer/CSBattleMgr/CSKernel_MainThread.cpp:245-273`；判据 `:256` 网络态∈{Free,Busy} / `:259` ping 新鲜 20s / `:262` 已建连 / `:265-269` 取 `m_n32BattleNum` 最小且**平局取先**），全库仅 3 个调用点（匹配 `CSBattleMgr_AskHandler.cpp:31`、房间 `:255`、引导 `CSUserMgr_GCGuideMsg.cpp:73`）；归属落地 `CCSBattle::m_n32SSID = ssId`（`CSBattle.cpp:25`） | Java `SceneServerRegistry.selectLeastLoadedSsid()`（`central-server/.../connection/SceneServerRegistry.java:77`，`LinkedHashMap` 保注册顺序 + `channel.isActive()` + 严格小于才替换）+ 按 ssid 定向发送；归属写入 `MatchmakingService.java:743-756 selectedSceneSsId()` → `Battle.ssId`；回收 `BattleManager.java:339-344 releaseBattleSlot`（-1，`:317`/`:328` 两处） | ✅ **已对齐**（两处刻意差异见 details：**不做 C++ 的 ping 新鲜判据**——Java 的 `SsToCsHeartbeatHandler` 在 `common` 模块无法回调 central 注册表，改用 `channel.isActive()`；**承载计数双向**——不照抄 C++ `AddBattleNum` 只有 +1、无 -1 的缺陷）。**2026-10-31 复核**：三项已落地并复测——`sendCreateBattleToScene` 改为「选实例 → `findChannel` → `NetUtils.sendServerMessage` 定向发送」、成功后 `addBattleNum(+1)`；注册表**已登记实例**但无可用实例时显式失败，注册表**尚未登记任何实例**时退回按服务类型发送（保证未走注册流程的部署与既有单测不受影响）。新增 `SceneServerRegistryTest`（7 用例），全模块 `mvn test` 通过。完整考古与验收清单见 `details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md` §10 |
- Java `central-server/.../battle/BattleReconciliationService.java:44-60` 的 `reconcile(...)` 遍历 `battleManager.getBattleIds()`（`:52`；`BattleManager.java:287` 返回**全部** battleId）**不按 SS 归属过滤**；且 `BattleManager` / `Battle` 模型里**无 ssid 字段**（`grep -rnE "ssid\|ssId\|SSID\|sceneServerId\|sceneId" central-server/.../centralserver/battle/` **零命中**；2026-10-31 起该 grep 已非零命中，见状态列与 `details/02-...` §13.7） | ✅ **已对齐**（2026-10-31 修复，change `align-cpp-reconcile-ss-ownership`）：`central-server` 补齐 SS 归属过滤——`Battle` 新增归属字段 `ssId`（`null` = 未登记），上报方身份走**连接（channel）属性**、由 `SceneServerIdentity` 读写，`BattleReconciliationService.reconcile(playBattle, maxBattleId, reporterSsid)` **只把「归属 == 上报方」的战斗纳入孤儿差集**；上报方身份未知或战斗归属未登记时**跳过清理并记 warn**（漏删优于误删）；`maxbattleid` 续号**无条件保留**（C++ `:42-45` 也无归属条件）。修复前判定（原文保留）：单 SS / all-in-one 部署无影响，**多 SS 部署时任一台 SS 的对账会把其它 SS 名下的战斗误判为孤儿清掉**。实施落点与残余前置依赖见 `details/02-Battle主循环-battleId来源与CS-SS对账.md` §13.3（就地标注）/ §13.7 |
-| 孤儿清除的玩家状态回收（`FinishBattleResponse` / `ReCreateRoom()` / `ReCreateMatch()`） | C++ `CCSBattle::OnFinish(NULL)` 无条件执行三件事：`CSToSS::FinishBattleResponse` `CSBattle.cpp:237-240`、`ReCreateRoom()` `:252`（函数 `:436-449`，`m_Type==eBattleType_Room`）、`ReCreateMatch()` `:253`（函数 `:451-469`，`m_Type==eBattleType_Match`；离线 `TeamStopMatch`+`UserRemoveTeam` `:458-459`、在线 `UserStopTeam`+`ChangeTypeWithState(Match,Wait)` `:464-465`）；调用点 `CSBattleMgr_SSMsg.cpp:37`；不结算依据 `CSBattle.cpp:263` | Java `BattleManager.removeOrphanBattle`（`:309-322`，注释 `:295-300` 明确 SHALL NOT 结算 / 通知 SS）**只清表 + 解玩家归属 + 回收承载计数**，不碰玩家状态 | ✅ **已对齐**（2026-10-31，change `align-cpp-recreate-match-on-orphan`；P2 缺口已补）：`ReCreateMatch()` 两个分支**已补**——落点 `central-server/.../battle/BattleManager.java:362-397` `recycleMatchPlayers(Battle)`，由新增的 `takeOrphanBattle` `:328` 调用（`removeOrphanBattle` `:332-339` 委托之，对外行为不变）；类型来源**确定为战斗对象自带 `battleType`**（`Battle.java:47`，对齐 C++ `CSBattle.h:31`，写入 API `BattleManager.java:347-353`），理由：C++ `OnFinish` 步骤 ③ 已把玩家战斗信息 `Clear(2)`（`CSBattle.cpp:249`）后才进 ⑤ `:253`，按玩家状态反推**在 C++ 侧也不成立**。**`clear(2)` 口径修正**：不用 `changeTypeWithState(Free, Free)`（会抛 `IllegalStateException`，`UserBattleInfo.java:64-68`，即 C++ `Assert(type != eBattleType_Free)`），离线分支改走 `info.clear(2)`（`BattleManager.java:392`），与 C++ `CSBattle.cpp:249` 同参同义。`FinishBattleResponse` 与 `ReCreateRoom()` 维持**暂不补**（理由不变：SS 侧已无该战斗 / 房间战上游链路缺失）。完整实施记录、类型来源决策、越界发现与【待确认】见 `details/02-Battle主循环-battleId来源与CS-SS对账.md` **§13.9**（§13.8.4 已就地标注「已实施」，原文保留） |
+| CS→SS 建战实例选路 | C++ `GetMiniBattleNumSS()`（`CentralServer/CSBattleMgr/CSKernel_MainThread.cpp:245-273`；判据 `:256` 网络态∈{Free,Busy} / `:259` ping 新鲜 20s / `:262` 已建连 / `:265-269` 取 `m_n32BattleNum` 最小且**平局取先**），全库仅 3 个调用点（匹配 `CSBattleMgr_AskHandler.cpp:31`、房间 `:255`、引导 `CSUserMgr_GCGuideMsg.cpp:73`）；归属落地 `CCSBattle::m_n32SSID = ssId`（`CSBattle.cpp:25`） | Java `SceneServerRegistry.selectLeastLoadedSsid()`（`central-server/.../connection/SceneServerRegistry.java:77`，`LinkedHashMap` 保注册顺序 + `channel.isActive()` + 严格小于才替换）+ 按 ssid 定向发送；归属写入 `MatchmakingService.java:743-756 selectedSceneSsId()` → `Battle.ssId`；回收 `BattleManager.java:339-344 releaseBattleSlot`（-1，`:317`/`:328` 两处） | ✅ **已对齐**（两处刻意差异见 details：**不做 C++ 的 ping 新鲜判据**——Java 的 `SsToCsHeartbeatHandler` 在 `common` 模块无法回调 central 注册表，改用 `channel.isActive()`；**承载计数双向**——不照抄 C++ `AddBattleNum` 只有 +1、无 -1 的缺陷）。**2026-10-31 复核**：三项已落地并复测——`sendCreateBattleToScene` 改为「选实例 → `findChannel` → `NetUtils.sendServerMessage` 定向发送」、成功后 `addBattleNum(+1)`；注册表**已登记实例**但无可用实例时显式失败，注册表**尚未登记任何实例**时退回按服务类型发送（保证未走注册流程的部署与既有单测不受影响）。新增 `SceneServerRegistryTest`（7 用例），全模块 `mvn test` 通过。完整考古与验收清单见 `servers/central/details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md` §10 |
+ Java `central-server/.../battle/BattleReconciliationService.java:44-60` 的 `reconcile(...)` 遍历 `battleManager.getBattleIds()`（`:52`；`BattleManager.java:287` 返回**全部** battleId）**不按 SS 归属过滤**；且 `BattleManager` / `Battle` 模型里**无 ssid 字段**（`grep -rnE "ssid\|ssId\|SSID\|sceneServerId\|sceneId" central-server/.../centralserver/battle/` **零命中**；2026-10-31 起该 grep 已非零命中，见状态列与 `details/02-...` §13.7） | ✅ **已对齐**（2026-10-31 修复，change `align-cpp-reconcile-ss-ownership`）：`central-server` 补齐 SS 归属过滤——`Battle` 新增归属字段 `ssId`（`null` = 未登记），上报方身份走**连接（channel）属性**、由 `SceneServerIdentity` 读写，`BattleReconciliationService.reconcile(playBattle, maxBattleId, reporterSsid)` **只把「归属 == 上报方」的战斗纳入孤儿差集**；上报方身份未知或战斗归属未登记时**跳过清理并记 warn**（漏删优于误删）；`maxbattleid` 续号**无条件保留**（C++ `:42-45` 也无归属条件）。修复前判定（原文保留）：单 SS / all-in-one 部署无影响，**多 SS 部署时任一台 SS 的对账会把其它 SS 名下的战斗误判为孤儿清掉**。实施落点与残余前置依赖见 `servers/central/details/02-Battle主循环-battleId来源与CS-SS对账.md` §13.3（就地标注）/ §13.7 |
+| 孤儿清除的玩家状态回收（`FinishBattleResponse` / `ReCreateRoom()` / `ReCreateMatch()`） | C++ `CCSBattle::OnFinish(NULL)` 无条件执行三件事：`CSToSS::FinishBattleResponse` `CSBattle.cpp:237-240`、`ReCreateRoom()` `:252`（函数 `:436-449`，`m_Type==eBattleType_Room`）、`ReCreateMatch()` `:253`（函数 `:451-469`，`m_Type==eBattleType_Match`；离线 `TeamStopMatch`+`UserRemoveTeam` `:458-459`、在线 `UserStopTeam`+`ChangeTypeWithState(Match,Wait)` `:464-465`）；调用点 `CSBattleMgr_SSMsg.cpp:37`；不结算依据 `CSBattle.cpp:263` | Java `BattleManager.removeOrphanBattle`（`:309-322`，注释 `:295-300` 明确 SHALL NOT 结算 / 通知 SS）**只清表 + 解玩家归属 + 回收承载计数**，不碰玩家状态 | ✅ **已对齐**（2026-10-31，change `align-cpp-recreate-match-on-orphan`；P2 缺口已补）：`ReCreateMatch()` 两个分支**已补**——落点 `central-server/.../battle/BattleManager.java:362-397` `recycleMatchPlayers(Battle)`，由新增的 `takeOrphanBattle` `:328` 调用（`removeOrphanBattle` `:332-339` 委托之，对外行为不变）；类型来源**确定为战斗对象自带 `battleType`**（`Battle.java:47`，对齐 C++ `CSBattle.h:31`，写入 API `BattleManager.java:347-353`），理由：C++ `OnFinish` 步骤 ③ 已把玩家战斗信息 `Clear(2)`（`CSBattle.cpp:249`）后才进 ⑤ `:253`，按玩家状态反推**在 C++ 侧也不成立**。**`clear(2)` 口径修正**：不用 `changeTypeWithState(Free, Free)`（会抛 `IllegalStateException`，`UserBattleInfo.java:64-68`，即 C++ `Assert(type != eBattleType_Free)`），离线分支改走 `info.clear(2)`（`BattleManager.java:392`），与 C++ `CSBattle.cpp:249` 同参同义。`FinishBattleResponse` 与 `ReCreateRoom()` 维持**暂不补**（理由不变：SS 侧已无该战斗 / 房间战上游链路缺失）。完整实施记录、类型来源决策、越界发现与【待确认】见 `servers/central/details/02-Battle主循环-battleId来源与CS-SS对账.md` **§13.9**（§13.8.4 已就地标注「已实施」，原文保留） |
 
 > **附注：孤儿清除的玩家状态回收（2026-10-31，change `align-cpp-recreate-match-on-orphan`）**
 >
 > 上一行状态由「⚠️ 未对齐」更新为「✅ 已对齐」。完整落点与【待确认】见
-> `details/02-Battle主循环-battleId来源与CS-SS对账.md` §13.9；Java 行号均 `grep -n` 实测（change 未提交，行号可能漂移）。
+> `servers/central/details/02-Battle主循环-battleId来源与CS-SS对账.md` §13.9；Java 行号均 `grep -n` 实测（change 未提交，行号可能漂移）。
 >
 > - **越界发现（仅报告，未动手改）**：建战入口 `MatchmakingService` **未**在建战后调用
 >   `battleManager.setBattleType(battleId, BattleType.Match)` —— 全库 `grep -rn "setBattleType"` 在该文件零命中，
@@ -1805,7 +1805,7 @@ updated: 2026-11-28
 > **附注：孤儿对账 SS 归属过滤的实施要点（2026-10-31，change `align-cpp-reconcile-ss-ownership`）**
 >
 > 上一行状态由「⚠️ 未对齐」更新为「✅ 已对齐」。本节**只登记条目与实施要点**，完整落点表与残余依赖见
-> `details/02-Battle主循环-battleId来源与CS-SS对账.md` §13.7；所有 C++ / Java 行号均 `grep -n` 实测，
+> `servers/central/details/02-Battle主循环-battleId来源与CS-SS对账.md` §13.7；所有 C++ / Java 行号均 `grep -n` 实测，
 > 检索排除 `CommonCPlus/` 与 `ThirdFunc/`。
 >
 > - **C++ 依据（未变）**：`C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattleMgr_SSMsg.cpp:14-50`
@@ -2113,8 +2113,8 @@ Java `CampRelationService` 按「`ALL_PEACE` 不敌对、`ALL_ENEMY` 与所有�
 ## 24. 六服入口线程模型对照与全局 actor / 编译期 DI 图收敛（2026-11-16，change `scene-global-actor-and-di-migration`，活动未归档）
 
 > 本节只增不改、不重编号，关联 §2「战斗容器与线程/消息模型」与 §15「战斗状态线程归属与 volatile 对齐」。
-> C++ 来源定位统一以只读外部源根 `C:/lastWar/Server_2015021/cpp_lastwar/` 为基准，行号来自 change `design.md`「C++ 线程模型对照」表与 D7.1~D7.4 逐服复核并经本轮 Read/Grep 抽查；下表为可读性省略该统一前缀（与 08 全篇短路径惯例一致），逐条**完整绝对路径**见本轮 `details/01-消息与线程模型-六服入口线程模型对照与全局actor收敛.md` §9「源码定位」表。
-> 细节沉淀：`details/01-消息与线程模型-六服入口线程模型对照与全局actor收敛.md`；主文档追加：`01-C++消息与线程模型.md` §7。
+> C++ 来源定位统一以只读外部源根 `C:/lastWar/Server_2015021/cpp_lastwar/` 为基准，行号来自 change `design.md`「C++ 线程模型对照」表与 D7.1~D7.4 逐服复核并经本轮 Read/Grep 抽查；下表为可读性省略该统一前缀（与 08 全篇短路径惯例一致），逐条**完整绝对路径**见本轮 `servers/common/details/01-消息与线程模型-六服入口线程模型对照与全局actor收敛.md` §9「源码定位」表。
+> 细节沉淀：`servers/common/details/01-消息与线程模型-六服入口线程模型对照与全局actor收敛.md`；主文档追加：`01-C++消息与线程模型.md` §7。
 
 **核心结论**：只有 SceneServer 是 N+1（CPU 核数个 actor、每战斗固定归属一 actor 线程、战斗逻辑零锁）；其余 5 服（gate/login/central/balance/robot）都是单主线程 `while(true){ Update(); Sleep(1); }` 主循环；心跳语义逐服不同（gate 全局 100ms / central 每 tick+`m_BattleTimer` / balance·login·robot 无独立 timer / scene 每战斗 100ms）；网络 I/O 线程是各服共用基础设施、不进业务主循环；`LogServer`/`GSConsole` 是独立进程、Java 侧无对应项。
 
@@ -2132,7 +2132,7 @@ Java `CampRelationService` 按「`ALL_PEACE` 不敌对、`ALL_ENEMY` 与所有�
 | `LogServer` 独立进程 / `ELogging` 日志 actor / `GateServer/GSConsole` 独立进程 | `ELogging/ELogging/Logging.cpp:198`; `GateServer/GSConsole/main.cpp:13` | Java 9 个模块无对应项 | ❌ 未覆盖（范围外，仅登记，D7.3 判定 5） |
 | 死代码不移植（A6） | `GSKernel_UIThread.cpp`（全注释）、`SDKAsynHandler.cpp:780`（注释死代码）、`RobotMgr_NetThread.cpp`（零线程）、`SSWorkThreadMgr.cpp:78`（`ThreadNum` 死配置）、`async.cpp`（vendored Redis） | 均未移植 | ✅ 已对齐（按 A6 不照抄 C++ 无调用点死代码） |
 
-> 表中 C++ 路径省略统一前缀 `C:/lastWar/Server_2015021/cpp_lastwar/`；完整绝对路径逐条见 `details/01-消息与线程模型-六服入口线程模型对照与全局actor收敛.md` §9。
+> 表中 C++ 路径省略统一前缀 `C:/lastWar/Server_2015021/cpp_lastwar/`；完整绝对路径逐条见 `servers/common/details/01-消息与线程模型-六服入口线程模型对照与全局actor收敛.md` §9。
 
 ### 24.2 【待确认】（规则 5，不写成确定结论）
 
@@ -2155,7 +2155,7 @@ Java `CampRelationService` 按「`ALL_PEACE` 不敌对、`ALL_ENEMY` 与所有�
 > 本节只增不改、不重编号（承接 §24 之后新增 §25）。两批实施完成、全量回归通过，归档由主 agent 单点执行。
 > C++ 行号为本轮对只读外部源根 `C:/lastWar/Server_2015021/cpp_lastwar/` 的 Read / `grep -n` 实测，
 > 与 §17、§24 等既有条目的行号体系分别对应不同考古批次，引用时以本节标注为准。
-> 细节沉淀：`details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md` §12（含【待确认】与越界发现）、
+> 细节沉淀：`servers/central/details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md` §12（含【待确认】与越界发现）、
 > 索引 `details/00-索引与写作约定.md`「02 - Battle主循环」章节、主文档 `01-C++消息与线程模型.md` §8。
 
 ### 25.1 本轮涉及项对齐状态
@@ -2194,7 +2194,7 @@ Java `CampRelationService` 按「`ALL_PEACE` 不敌对、`ALL_ENEMY` 与所有�
 > §25.1 对齐表既有行一律不动。本轮（openspec change `align-cpp-heartbeat-ack-and-pong-time-facts`，
 > 用户裁定「只做登记更正、不动 Java 代码」）对只读原件 `C:/lastWar/Server_2015021/cpp_lastwar/` 做全库实证，
 > 把 §25.2 两点升级为确定结论、并推翻 2026-10-25 归档 change 的考古结论。完整证据链见该 change `design.md`
-> 及 `details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md` §13；**以本轮实测为准**。
+> 及 `servers/central/details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md` §13；**以本轮实测为准**。
 
 ### 26.1 §25.1 澄清（纠正上一轮口头报告）
 
@@ -2270,14 +2270,14 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
   **以本轮实测为准**；主 spec `openspec/specs/server-to-server-heartbeat/spec.md:8,13` 的
   「消息与回包 SHALL 与 C++ 一致」随之失效（由本 change 的 spec delta 订正，不在本文改动范围）。
 - **SHALL NOT 改写归档 change 的任何文件**（历史记录保留原貌）。
-- 配套登记：`details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md` §13、
+- 配套登记：`servers/central/details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md` §13、
   `details/00-索引与写作约定.md`「02 - Battle主循环」章节、`01-C++消息与线程模型.md` §8 末。
 
 ## 27. 后续实施结论（2026-11-17）：§26.4 四处已修正
 
 > 本节为文末「后续实施结论」追加小节，遵守只增不覆盖：**§26.4【待改文件清单】原文保留、不删、不改写**
 > （含 §26.3「本 change 按用户裁定不修」的历史口径）。
-> 依据 §26.4 / `details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md` §13.4 的 4 处清单，
+> 依据 §26.4 / `servers/central/details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md` §13.4 的 4 处清单，
 > openspec change `align-cpp-heartbeat-pong-time-echo` 已实施完成、全量回归通过并提交第一批代码（commit `6758dd31`）。
 > 本节与 `02-...选路与归属绑定.md` §14 逐条对应，可互为参照；后续以 §27 为准。
 
@@ -2350,7 +2350,7 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
 
 - 本 change：`openspec/changes/align-cpp-heartbeat-pong-time-echo/`（已实施、commit `6758dd31`）；
   delta spec 归档与主 spec 同步由主 agent 单点执行，本文不涉。
-- 同步登记：`details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md` 文末 **§14**、
+- 同步登记：`servers/central/details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md` 文末 **§14**、
   `details/00-索引与写作约定.md`「02 - Battle主循环」章节 2026-11-17 追加条目、
   `01-C++消息与线程模型.md` §8 末追加指向。
 - **SHALL NOT 改写归档 change 的任何文件**（历史记录保留原貌）；§26.4 / §13.4【待改文件清单】原文保留，
@@ -2480,7 +2480,7 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
 > 代码归属：阶段 1-3 由本 change `port-cpp-battle-id-single-source` 早期批次完成；
 > 5.1 → `2026-10-31-remove-dead-battle-id-generator`；5.2 / 5.3 / 5.4 → `2026-10-31-align-cpp-reject-duplicate-create-battle`；
 > 阶段 2 增强 → `2026-10-31-align-cpp-reconcile-ss-ownership`、`2026-10-31-fix-server-connection-manager-ambiguity`（均**已归档**）。
-> 细节沉淀见 `details/02-Battle主循环-battleId来源与CS-SS对账.md` §14；索引见 `details/00-索引与写作约定.md`「02」条目 2026-11-25 补充。
+> 细节沉淀见 `servers/central/details/02-Battle主循环-battleId来源与CS-SS对账.md` §14；索引见 `details/00-索引与写作约定.md`「02」条目 2026-11-25 补充。
 
 ## 31. 战斗状态线程归属收尾对齐与形态演化勘误（2026-11-25，change `align-cpp-battle-thread-ownership`）
 
@@ -2692,9 +2692,9 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
 
 ### 34.4 交叉引用与生效口径
 
-- 细节沉淀 `details/01-消息与线程模型-三作用域线程归属与零额外加锁门禁推广.md`；
+- 细节沉淀 `servers/common/details/01-消息与线程模型-三作用域线程归属与零额外加锁门禁推广.md`；
   索引 `details/00-索引与写作约定.md`「规则推广记录（2026-11-28）」；
-  导航入口 `docs/cppToJava/servers/ss/00-索引.md`「规则推广记录（2026-11-28）」。
+  导航入口 `docs/cppToJava/servers/scene/00-索引.md`「规则推广记录（2026-11-28）」。
 - common 侧互补：`docs/cppToJava/servers/common/details/02-线程模型-进程级与TCP会话级线程归属及命令通道.md`。
 - change 保持 ACTIVE，归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。
 
@@ -2787,7 +2787,7 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
   与重连一致性）、§23/§29（AI 域 POJO 与配置门禁）、§33/§34（最近两批次收尾）；
   主文档 `02-C++战斗状态机与Battle生命周期.md` §16（§4 选人阶段的 Java 对齐）、
   `06-C++AI系统.md` §10（能力域注入与配置树）。
-- 导航入口 `docs/cppToJava/servers/ss/00-索引.md`「移植结论沉淀记录（2026-12-06）」。
+- 导航入口 `docs/cppToJava/servers/scene/00-索引.md`「移植结论沉淀记录（2026-12-06）」。
 - change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。
 
 ## 36. 战斗开局经济与四条开局同步对齐（2026-12-06，change `fix-battle-static-and-economy-sync`，已实施、活动待归档）
@@ -2876,7 +2876,7 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
   §2.1 生命周期高层、`02` 主文档 §15 / §17；重连快照细节
   `details/02-Battle主循环-重连世界快照与AOI恢复细节.md`；`CurCP` helper
   `details/07-视野与广播系统-广播分层与消息路由.md`。
-- 导航入口 `docs/cppToJava/servers/ss/00-索引.md`「移植结论沉淀记录（2026-12-06）：change `fix-battle-static-and-economy-sync`」。
+- 导航入口 `docs/cppToJava/servers/scene/00-索引.md`「移植结论沉淀记录（2026-12-06）：change `fix-battle-static-and-economy-sync`」。
 - change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。
 
 ## 37. 订正（2026-12-06，change `fix-battle-building-sight-sync`）：建筑类 NPC 视野同步抑制对齐
@@ -2925,7 +2925,7 @@ eNPCCateChild != eNPCChild_Summon(20) && != eNPCChild_Summon_End(30)`，
 - 完整语义链：新增 details `07-视野系统-建筑NPC视野同步抑制与IfNotNeedSynSight门禁.md`；
   订正段落 `details/02-Battle主循环-英雄初始CP与开局四条同步.md`、
   主文档 `02-C++战斗状态机与Battle生命周期.md` §18；索引登记 `details/00-索引与写作约定.md`
-  与 `docs/cppToJava/servers/ss/00-索引.md` 的「订正追加登记（2026-12-06）」。
+  与 `docs/cppToJava/servers/scene/00-索引.md` 的「订正追加登记（2026-12-06）」。
 - §36.4 第 1 条按「只增不改留档」原文保留；其「客户端 output 资源包缺失」性质说明以 §37 为准，
   SHALL NOT 再据此得出「Java 侧无可修项」。§36.4 其余 3 条与 §36.1 其它行不变。
 - 【待确认】（规则 5）：Unity 真机全流程联调由用户实证给出，本轮以定向测试 + 生产落点 +
@@ -3038,7 +3038,7 @@ eNPCCateChild != eNPCChild_Summon(20) && != eNPCChild_Summon_End(30)`，
 - 交叉引用：§36（四条开局同步与 `CurCP` 唯一写入口）、§37（建筑视野抑制订正）；
   主文档 `02-C++战斗状态机与Battle生命周期.md` §19；新增 details
   `details/02-Battle主循环-开局英雄信息广播与击杀死亡战绩同步.md`；索引登记
-  `details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/ss/00-索引.md` 的本轮章节。
+  `details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/scene/00-索引.md` 的本轮章节。
 - change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。
 
 ## 39. 泉水范围生命法力恢复对齐（2026-12-06，change `fix-battle-spring-recovery`，已实施、活动待归档）
@@ -3158,7 +3158,7 @@ eNPCCateChild != eNPCChild_Summon(20) && != eNPCChild_Summon_End(30)`，
 - 交叉引用：既有总览 `03-C++单位与伤害结算.md` §3「HP/MP 恢复算法：`CheckRecover`」；
   新增 details `details/02-Battle主循环-泉水范围生命法力恢复与CheckRecover.md`；
   主文档 `02-C++战斗状态机与Battle生命周期.md` §20；索引登记
-  `details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/ss/00-索引.md` 的本轮章节；
+  `details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/scene/00-索引.md` 的本轮章节；
   §36/§37/§38 原文不动。
 - change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。
 
@@ -3309,11 +3309,11 @@ eNPCCateChild != eNPCChild_Summon(20) && != eNPCChild_Summon_End(30)`，
 - 交叉引用：新增 details
   `details/06-AI-箭塔索敌攻击半径与SNPCCfg普攻技能配置链.md`；
   主文档 `02-C++战斗状态机与Battle生命周期.md` §21；索引登记
-  `details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/ss/00-索引.md` 的本轮章节；
+  `details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/scene/00-索引.md` 的本轮章节；
   与 `details/07-视野系统-建筑NPC视野同步抑制与IfNotNeedSynSight门禁.md`（GOAppear 门禁）、
   `details/02-Battle主循环-静态建筑创建与祭坛兵刷新链.md`（14 条静态建筑与 objGUID）、
   `details/06-AI-执行器与机器人行为树.md`（AI 角色分工）、
-  `details/01-消息与线程模型-CS到SS配置下发payload编码与msgpack化.md`（配置线格式）
+  `servers/common/details/01-消息与线程模型-CS到SS配置下发payload编码与msgpack化.md`（配置线格式）
   互补、不覆盖；§36/§37/§38/§39 原文不动。
 - change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。
 
@@ -3386,7 +3386,7 @@ eNPCCateChild != eNPCChild_Summon(20) && != eNPCChild_Summon_End(30)`，
    是**误述**——`SSGameUnit.cpp:99-100` 与 Java `BattleUnitTickSystem` 都是每 tick
    调 AI 心跳，1 秒门禁属于 `CheckRecover`（`:98`、`:107-175`），不是 AI 心跳。
    该条及 `02-C++战斗状态机与Battle生命周期.md` §21【待确认】第 1 条、
-   `docs/cppToJava/servers/ss/00-索引.md` 上一轮【待确认】第 1 条、
+   `docs/cppToJava/servers/scene/00-索引.md` 上一轮【待确认】第 1 条、
    `details/06-AI-箭塔索敌攻击半径与SNPCCfg普攻技能配置链.md` 的对应条目
    **原文保留不改写**，销项以本节说明。
 2. **销项 §40.4 第 6 条与 §40.1「攻击半径来源」行**：`n32AttackDist` →
@@ -3457,7 +3457,7 @@ eNPCCateChild != eNPCChild_Summon(20) && != eNPCChild_Summon_End(30)`，
   属行号漂移、非代码缺陷；归档历史文字按「只增不改留档」SHALL NOT 修改。
 - 交叉引用：新增 details `details/06-AI-建筑AI开火节流与普攻释放距离边界对齐.md`；
   主文档 `02-C++战斗状态机与Battle生命周期.md` §22；索引登记
-  `details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/ss/00-索引.md` 的本轮章节；
+  `details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/scene/00-索引.md` 的本轮章节；
   与 `details/06-AI-箭塔索敌攻击半径与SNPCCfg普攻技能配置链.md`（上一轮 G1/G2）、
   `details/02-Battle主循环-泉水范围生命法力恢复与CheckRecover.md`（1 秒门禁归属）、
   `details/06-AI-SkillOutDist候选过滤与自动普攻执行器.md`（普攻射程属性组）

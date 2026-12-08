@@ -11,8 +11,8 @@
 - 后者只搜 SceneServer/SSBattleMgr 且按模块前缀过滤，专供战斗逻辑深挖；
 - 本脚本按服务器切换搜索根，搜该服务器下全部第一方源码，适合 CS/GS/LS/BS 等其它服务器。
 
-ss 知识库的导航入口是 java_last-war/docs/cppToJava/servers/ss/00-索引.md；
-73 篇事实来源仍原地保留在 docs/cppToJava/battle/SceneServerAnalysis/（不物理搬迁，
+ss 知识库的导航入口是 java_last-war/docs/cppToJava/servers/scene/00-索引.md；
+82 篇事实来源已物理归位到 docs/cppToJava/servers/scene/（2026-12-08 迁移，
 见该目录 MIGRATION.md）。本脚本 --include-docs 搜的是全库 docs，入口页无需硬编码路径。
 """
 import argparse

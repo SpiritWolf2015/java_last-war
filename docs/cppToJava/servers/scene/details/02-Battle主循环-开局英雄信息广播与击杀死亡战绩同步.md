@@ -320,6 +320,6 @@ Java 落点（`scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver
 交叉引用：对照表 `08-Java迁移代码对照表.md` §38；索引
 `details/00-索引与写作约定.md`「移植结论沉淀（2026-12-06）：change `fix-battle-hero-info-broadcast`」；
 主文档 `02-C++战斗状态机与Battle生命周期.md` §19；
-导航入口 `docs/cppToJava/servers/ss/00-索引.md` 同名登记章节；
+导航入口 `docs/cppToJava/servers/scene/00-索引.md` 同名登记章节；
 四条开局同步 `details/02-Battle主循环-英雄初始CP与开局四条同步.md`；
 击杀助攻归因 `details/03-伤害结算-击杀与助攻归因链.md`。

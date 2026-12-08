@@ -6,7 +6,7 @@
 > 关联文档：details/02-Battle主循环-战斗结束规则与Finish结算链.md（基地判定与 bulidguid）、
 > details/06-AI-小兵实体创建与CSSAI_Soldier巡线AI接管.md（AddNPC 工厂链与三条刷兵路径）、
 > details/09-出兵系统-小兵刷新触发与出生点.md（solderSwitch/altarSwitch/monsterSwitch）、
-> details/map-npc-management.md（BattleMapNpcManager 逐函数考古）
+> details/11-地图与NPC管理.md（BattleMapNpcManager 逐函数考古）
 
 ---
 

@@ -6,7 +6,7 @@
 > 关联文档：`details/09-出兵系统-小兵刷新触发与出生点.md`（C++ 考古主稿，**本文是它的落地记录**）、
 > `details/02-Battle主循环-静态建筑创建与祭坛兵刷新链.md`（祭坛兵为何必须玩家上报）、
 > `details/06-AI-小兵实体创建与CSSAI_Soldier巡线AI接管.md`（出兵后由谁接管 AI）、
-> `details/map-npc-management.md`（BattleSpawnSystem 逐函数考古）
+> `details/11-地图与NPC管理.md`（BattleSpawnSystem 逐函数考古）
 > 行号基于本机 C++ 原件 `C:/lastWar/Server_2015021/cpp_lastwar`（只读，GBK+CRLF）
 
 ---

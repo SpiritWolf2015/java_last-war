@@ -13,7 +13,7 @@ updated: 2026-11-28
 > `docs/cppToJava/servers/common/details/`；front matter `token: all` 与本目录 `00-索引.md`、
 > `details/01-跨服路由-guid与SUserNetInfo解耦.md` 保持一致。
 > 本文是**成文规则推广记录，不是新一轮 C++ 考古**：C++ 语义只引用既有审计结论、SHALL NOT 展开逐服行号复核。
-> 与 `docs/cppToJava/battle/SceneServerAnalysis/details/01-消息与线程模型-三作用域线程归属与零额外加锁门禁推广.md`
+> 与 `docs/cppToJava/servers/scene/details/01-消息与线程模型-三作用域线程归属与零额外加锁门禁推广.md`
 > **互补、不覆盖**：那篇是全库门禁 + 战斗内 + `MatchmakingService` 落地样本的主记录，本页只写
 > 「进程级 / TCP 会话级」两作用域以及 `common` 承载的**框架 command 通道本身**。
 
@@ -30,8 +30,8 @@ change `enforce-thread-ownership-no-lock` 把「层内单线程、零额外加�
 ① 进程级 / TCP 会话级的 owner 线程语义与 C++ 原型；② 框架 command 通道是**合法跨线程边界本身**，
 与业务运行态容器必须分开判定。
 
-**不覆盖**：战斗内 N+1 / 零同步原语 / 门禁全库化主记录 → `SceneServerAnalysis/details/01-消息与线程模型-三作用域线程归属与零额外加锁门禁推广.md`；
-六服入口主循环逐服对照 → `SceneServerAnalysis/details/01-消息与线程模型-六服入口线程模型对照与全局actor收敛.md`；
+**不覆盖**：战斗内 N+1 / 零同步原语 / 门禁全库化主记录 → `details/01-消息与线程模型-三作用域线程归属与零额外加锁门禁推广.md`；
+六服入口主循环逐服对照 → `details/01-消息与线程模型-六服入口线程模型对照与全局actor收敛.md`；
 协议线格式与 MsgID 全景 → 本目录 `00-索引.md`「已知事实」。
 
 ---
@@ -204,8 +204,8 @@ DI 作用域，**不说明**它可以被「消息线程 + 全局 actor」两条�
    结构变更（新增类 / `implements` / 注解值）按停服更新发布，SHALL NOT 走热更 patch。
 5. CI 报 `VIOLATION` 先判断是否越界写入，是则走 command 收口，不要加锁 / 扩基线；
    报 `STALE` 同步销项。本轮落地样本与门禁全库化主记录见
-   `docs/cppToJava/battle/SceneServerAnalysis/details/01-消息与线程模型-三作用域线程归属与零额外加锁门禁推广.md`、
-   `docs/cppToJava/battle/SceneServerAnalysis/08-Java迁移代码对照表.md` §34。
+   `docs/cppToJava/servers/scene/details/01-消息与线程模型-三作用域线程归属与零额外加锁门禁推广.md`、
+   `docs/cppToJava/servers/scene/08-Java迁移代码对照表.md` §34。
 
 ---
 
@@ -236,7 +236,7 @@ Java（现行落点，路径相对 `java_last-war/`）：
 
 权威 Java 结论文档（已在批 0-1 同步引用，本轮只增不改留档）：
 `docs/topics/thread/01-线程-战斗线程归属审计.md` §10、
-`docs/cppToJava/battle/SceneServerAnalysis/01-C++消息与线程模型.md` §6。
+`docs/cppToJava/servers/scene/01-C++消息与线程模型.md` §6。
 
 ---
 

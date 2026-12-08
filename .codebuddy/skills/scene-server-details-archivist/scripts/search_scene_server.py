@@ -63,7 +63,7 @@ def _resolve_roots() -> tuple[Path, Path]:
 
 CPP_ROOT, JAVA_ROOT = _resolve_roots()
 SCENE_SERVER_DIR = CPP_ROOT / "SceneServer" / "SSBattleMgr"
-ANALYSIS_DIR = JAVA_ROOT / "docs" / "cppToJava" / "battle" / "SceneServerAnalysis"
+ANALYSIS_DIR = JAVA_ROOT / "docs" / "cppToJava" / "servers" / "scene"
 DETAILS_DIR = ANALYSIS_DIR / "details"
 
 CPP_SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".inl"}
@@ -101,11 +101,11 @@ class Match:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Search focused SceneServer battle logic and optional SceneServerAnalysis docs."
+        description="Search focused SceneServer battle logic and optional servers/scene docs."
     )
     parser.add_argument("query", nargs="?", help="待搜索的关键字或正则")
     parser.add_argument("--module", default="", help="模块列表，逗号分隔；为空时搜索全部模块")
-    parser.add_argument("--include-docs", action="store_true", help="同时搜索 SceneServerAnalysis 文档")
+    parser.add_argument("--include-docs", action="store_true", help="同时搜索 servers/scene 文档")
     parser.add_argument("--regex", action="store_true", help="将 query 视为正则表达式")
     parser.add_argument("--ignore-case", action="store_true", help="忽略大小写")
     parser.add_argument("--word", action="store_true", help="按 whole-word 搜索")

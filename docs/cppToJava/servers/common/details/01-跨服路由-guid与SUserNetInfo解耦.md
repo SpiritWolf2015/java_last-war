@@ -15,7 +15,7 @@ updated: 2026-11-27
 
 按 `servers/common/00-索引.md`「纯跨服主题落本目录」的约定在此**新建**文档，
 不改写原报告；CS 侧事件驱动的权威源部分同时归 `servers/central/`，
-SS 侧双快表部分与 `battle/SceneServerAnalysis/` 的消息线程模型互为交叉引用。
+SS 侧双快表部分与 `servers/scene/` 的消息线程模型互为交叉引用。
 
 ## 结论摘要
 

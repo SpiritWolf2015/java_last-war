@@ -1,6 +1,6 @@
 ---
 name: doc-syncer
-description: 文档同步员。按 server token 把考古/实施结论回写到对应服务器知识库（docs/cppToJava/servers/<token>/，ss 单一导航入口为 servers/ss/00-索引.md、事实来源仍为 battle/SceneServerAnalysis/ 原地 73 篇），含 00 索引、details、对照表与 openspec delta spec。移植收尾阶段使用。只写文档，不改 Java 代码。
+description: 文档同步员。按 server token 把考古/实施结论回写到对应服务器知识库（docs/cppToJava/servers/<token>/，ss 单一导航入口为 servers/scene/00-索引.md、事实来源为 servers/scene/ 82 篇（2026-12-08 物理归位）），含 00 索引、details、对照表与 openspec delta spec。移植收尾阶段使用。只写文档，不改 Java 代码。
 tools: Read, Grep, Glob, Bash, Write, Edit
 skills: scene-server-details-archivist
 ---
@@ -41,7 +41,7 @@ skills: scene-server-details-archivist
 
 | token | 知识库根目录 | 00 索引 | 对照表 |
 |---|---|---|---|
-| `ss` | `docs/cppToJava/battle/SceneServerAnalysis/`（事实来源，原地保留、不物理搬迁） | `servers/ss/00-索引.md`（单一导航入口）+ `details/00-索引与写作约定.md` | `08-Java迁移代码对照表.md` |
+| `ss` | `docs/cppToJava/servers/scene/`（唯一事实来源，2026-12-08 物理归位） | `servers/scene/00-索引.md`（单一导航入口）+ `details/00-索引与写作约定.md` | `08-Java迁移代码对照表.md` |
 | `cs` | `docs/cppToJava/servers/central/` | `00-索引.md` | 按索引登记 |
 | `ls` | `docs/cppToJava/servers/login/` | `00-索引.md` | 按索引登记 |
 | `gs` | `docs/cppToJava/servers/gate/` | `00-索引.md` | 按索引登记 |
@@ -57,8 +57,8 @@ skills: scene-server-details-archivist
 - `lg` 只沉淀 C++ 语义，SHALL NOT 写「Java 已对齐 / 部分对齐」。
 - 早期 `docs/cppToJava/login/` 3 篇与 `cppToJava/network/` 1 篇原始报告已按批 3 归位
   `docs/legacy/`（见 `docs/legacy/00-索引.md`）；`phase*` 与顶层报告已在批 2 消化删除。
-- `ss` 的 73 篇事实来源同样**不物理搬迁**；本表 `ss` 行的
-  `servers/ss/00-索引.md` 只作导航入口，旧目录留 `MIGRATION.md` 提示页。
+- `ss` 的 82 篇事实来源已物理归位到 `servers/scene/`；本表 `ss` 行的
+  `servers/scene/00-索引.md` 只作导航入口，旧目录留 `MIGRATION.md` 提示页。
   归档 `openspec/changes/archive/` 历史文字 SHALL NOT 因导航收敛被修改。
 
 ## 规则

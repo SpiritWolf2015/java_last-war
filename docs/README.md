@@ -28,9 +28,9 @@ updated: 2026-11-27
 **批 3（2026-11-28）已物理归位**：顶层散目录 `network/` / `thread/` /
 `cacheAndDB/` / `nacos/` / `dev-workflow/` 收进 `topics/`（保留专题子目录、
 文件名统一 `NN-主题-子主题.md`）；`cpp/cppSrc/SSBattle.h接口分析.md` 归位
-`cppToJava/servers/ss/`；D4 四篇原始报告归位 `legacy/`。移动文件全量补齐
+`cppToJava/servers/scene/`；D4 四篇原始报告归位 `legacy/`。移动文件全量补齐
 front matter 并登记进最近一级索引。现行规则 / 主 spec / 架构原则的路径引用
-已同步；归档与 `SceneServerAnalysis/` 73 篇事实来源的历史文字引用按冻结原则
+已同步；归档与 `servers/scene/` 82 篇事实来源的历史文字引用按冻结原则
 保留原文。
 
 ## 状态三态图例
@@ -70,7 +70,7 @@ updated: 2026-11-27
 
 新增 / 改动文档的文件名 SHALL 为下列形态之一（`legacy/` 保留历史原名）：
 `README.md`、`MIGRATION.md`、`00-索引*.md`、`NN-主题-子主题.md`。
-沿用 `cppToJava/battle/SceneServerAnalysis/details/00-索引与写作约定.md` 的层级编号，
+沿用 `cppToJava/servers/scene/details/00-索引与写作约定.md` 的层级编号，
 SHALL NOT 另发明一套。
 
 ## 门禁与强制点
@@ -94,6 +94,6 @@ SHALL NOT 另发明一套。
 `openspec/changes/archive/` 里的历史文字引用 SHALL NOT 因本整改被修改，
 且 SHALL NOT 作为结构演进的阻断理由；归档引用也不计入死链。
 
-`ss` 已按「入口页 + 提示页」收敛：[servers/ss/00-索引.md](cppToJava/servers/ss/00-索引.md)
-为单一导航入口；73 篇事实来源仍原地保留在 `cppToJava/battle/SceneServerAnalysis/`，
+`ss` 已按「入口页 + 提示页」收敛：[servers/scene/00-索引.md](cppToJava/servers/scene/00-索引.md)
+为单一导航入口；82 篇事实来源已物理归位到 `cppToJava/servers/scene/`，
 旧目录留 [MIGRATION.md](cppToJava/battle/SceneServerAnalysis/MIGRATION.md) 提示页。

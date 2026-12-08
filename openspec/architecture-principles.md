@@ -164,7 +164,7 @@ DI 图承担，入口是各模块手写 `main()`，不经过 `SpringApplication.
 
 **A6 · 移植以完整复刻 C++ 语义为目标**（正确性 > 一切）
 不接受"最小可验证闭环"式移植；同时禁止把 C++ 侧查不到调用点的死代码照抄过来。
-移植收尾必须回写 `docs/cppToJava/battle/SceneServerAnalysis/`。
+移植收尾必须回写 `docs/cppToJava/servers/scene/`。
 细则：`.codebuddy/rules/移植文档沉淀规则.md`
 
 **A7 · 对外下发的实体 GUID 必须与客户端实体标识一致（对齐 C++）**

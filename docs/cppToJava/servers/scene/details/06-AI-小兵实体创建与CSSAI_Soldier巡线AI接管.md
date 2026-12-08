@@ -326,7 +326,7 @@ cross >= d2   → 取 P2
 | `n32MaxAtkSpeed = 5000` | `SSNPC.cpp:22` + `SSHero.cpp:25` | 无使用 |
 | 注释掉的新算法 X 轴判定 | `SSAI_Soldier.cpp:76-78` | 已废弃，不移植 |
 | `SetOccupyPath` 里注释掉的 `memcpy` / 长度裁剪分支 | `SSAI_Soldier.cpp` 开头 | 已废弃，不移植 |
-| `SetWildNPCGroupCurEnemy` | `SSBattle_Scene.cpp:337` | **活代码但半成品**（调用点：`SSAI_Wild.cpp:109`、`SSSkillEffect_Caculate.cpp:60`）。Java 侧 `MapNpcManagement.setWildNpcGroupCurEnemy` 已有对应实现，详见 `map-npc-management.md` |
+| `SetWildNPCGroupCurEnemy` | `SSBattle_Scene.cpp:337` | **活代码但半成品**（调用点：`SSAI_Wild.cpp:109`、`SSSkillEffect_Caculate.cpp:60`）。Java 侧 `MapNpcManagement.setWildNpcGroupCurEnemy` 已有对应实现，详见 `11-地图与NPC管理.md` |
 | `SendSummonLifeMsg` / `CheckSummonGUNEndLife` | `SSNPC.cpp:148` / `SSGameUnit.cpp:608` | **活代码** |
 
 ---

@@ -18,7 +18,7 @@ server token = `cs`。结论单一事实来源是 `design.md`「C++ 语义实证
 本文不展开：
 
 - 建战状态机 `Wait→Async→Play`、battleId 单点发号、SS 实例负载选路（已有部分结论在
-  `battle/SceneServerAnalysis/details/02-*.md`，见本服 `00-索引.md`「已有资料（不搬迁）」）。
+  `servers/scene/details/02-*.md`，见本服 `00-索引.md`「已有资料（不搬迁）」）。
 - 匹配超时 / 组队 / 房间状态机、战报与排行榜持久化、心跳应答语义（仍留 `00-索引.md`
   「待沉淀主题」候选）。
 - 匹配算法本身（`CMatchMgr` 各匹配类型的成局判定）、协议线格式。

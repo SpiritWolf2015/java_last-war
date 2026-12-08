@@ -82,7 +82,7 @@ const SERVERS = ['ss', 'cs', 'gs', 'ls', 'bs', 'lg', 'robot', 'share', 'ucore', 
 // docs/cppToJava/servers/00-服务器知识库索引与写作约定.md 的映射表保持一致，
 // 修改时 SHALL 同步该文档与 .codebuddy/rules/移植文档沉淀规则.md 第 0 节。
 const DOC_ROOTS = {
-  ss: 'docs/cppToJava/battle/SceneServerAnalysis/',
+  ss: 'docs/cppToJava/servers/scene/',
   cs: 'docs/cppToJava/servers/central/',
   ls: 'docs/cppToJava/servers/login/',
   gs: 'docs/cppToJava/servers/gate/',
@@ -97,7 +97,7 @@ const DOC_ROOTS = {
 // ss 的 00 索引在 details/ 下，其余服在知识库根目录
 function docIndex(server) {
   return server === 'ss'
-    ? 'docs/cppToJava/battle/SceneServerAnalysis/details/00-索引与写作约定.md'
+    ? 'docs/cppToJava/servers/scene/details/00-索引与写作约定.md'
     : DOC_ROOTS[server] + '00-索引.md'
 }
 

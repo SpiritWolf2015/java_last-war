@@ -1,15 +1,15 @@
 ---
 name: scene-server-cpp-java-migration
-description: (ss instance) Migrate C++ SceneServer combat logic to Java scene-server using SceneServerAnalysis docs (gap analysis, phased implementation, test backfill, doc sync). The ss navigation entry is docs/cppToJava/servers/ss/00-索引.md; the 73 source docs stay in place at battle/SceneServerAnalysis/ (not moved, see MIGRATION.md). Other servers: see docs/cppToJava/servers/00-服务器知识库索引与写作约定.md and .codebuddy/rules/移植文档沉淀规则.md.
+description: (ss instance) Migrate C++ SceneServer combat logic to Java scene-server using SceneServerAnalysis docs (gap analysis, phased implementation, test backfill, doc sync). The ss navigation entry is docs/cppToJava/servers/scene/00-索引.md; the 82 source docs now live at servers/scene/ (physically migrated 2026-12-08, see MIGRATION.md). Other servers: see docs/cppToJava/servers/00-服务器知识库索引与写作约定.md and .codebuddy/rules/移植文档沉淀规则.md.
 ---
 
 # Scene Server C++→Java Migration Skill
 
 ## Overview
 
-将 `java_last-war/docs/cppToJava/battle/SceneServerAnalysis` 作为场景服的迁移蓝图，按“先对照、后实现、再回归、最后文档同步”的固定节奏推进 C++ 场景服逻辑向 Java 场景服迁移。确保每轮改动均包含：语义对齐说明、最小可回归测试、对照文档更新。
+将 `java_last-war/docs/cppToJava/servers/scene/` 作为场景服的迁移蓝图，按“先对照、后实现、再回归、最后文档同步”的固定节奏推进 C++ 场景服逻辑向 Java 场景服迁移。确保每轮改动均包含：语义对齐说明、最小可回归测试、对照文档更新。
 
-**本技能是 `ss` 专用实例**：`SceneServerAnalysis` 只是场景服的迁移蓝图，不是全服唯一蓝图；73 篇事实来源原地保留、不物理搬迁，`ss` 的单一导航入口是 `docs/cppToJava/servers/ss/00-索引.md`，旧目录留 `MIGRATION.md` 提示页。其它服务器按 `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md` 的 token→目录映射定位各自知识库，收尾规则见 `.codebuddy/rules/移植文档沉淀规则.md`。下面的 SOP 步骤（先对照 → 实现 → 回归 → 文档同步）对其它服同样适用，只是文档落点不同。
+**本技能是 `ss` 专用实例**：`servers/scene/` 只是场景服的迁移蓝图，不是全服唯一蓝图；82 篇事实来源已于 2026-12-08 物理归位到 `servers/scene/`，`ss` 的单一导航入口是 `docs/cppToJava/servers/scene/00-索引.md`，旧路径留 `MIGRATION.md` 提示页。其它服务器按 `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md` 的 token→目录映射定位各自知识库，收尾规则见 `.codebuddy/rules/移植文档沉淀规则.md`。下面的 SOP 步骤（先对照 → 实现 → 回归 → 文档同步）对其它服同样适用，只是文档落点不同。
 
 ## When To Use
 
@@ -85,7 +85,7 @@ description: (ss instance) Migrate C++ SceneServer combat logic to Java scene-se
 
 每次迁移完成后，必须满足：
 
-- 已明确引用 `SceneServerAnalysis` 对应章节。
+- 已明确引用 `servers/scene/` 对应章节。
 - 代码改动与文档语义一一对应。
 - 至少一条定向测试新增或补强，并可复现验证。
 - `08-Java迁移代码对照表.md` 已更新对齐状态。

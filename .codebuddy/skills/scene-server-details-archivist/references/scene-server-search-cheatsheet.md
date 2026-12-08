@@ -8,8 +8,8 @@
 ## 1. 核心目录
 
 - `SceneServer/SSBattleMgr/`：C++ 场景服战斗主逻辑核心目录。
-- `java_last-war/docs/cppToJava/battle/SceneServerAnalysis/`：总览与迁移对照文档。
-- `java_last-war/docs/cppToJava/battle/SceneServerAnalysis/details/`：模块级深挖沉淀文档。
+- `java_last-war/docs/cppToJava/servers/scene/`：总览与迁移对照文档。
+- `java_last-war/docs/cppToJava/servers/scene/details/`：模块级深挖沉淀文档。
 
 ## 2. 模块 → 文件前缀 → 高频搜索词
 

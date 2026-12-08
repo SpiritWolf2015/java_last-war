@@ -36,7 +36,7 @@ AI 执行器与行为树总览（`details/06-AI-执行器与机器人行为树.m
 小兵/野怪/英雄 AI 主链、`SkillOutDist` 候选过滤与自动普攻执行器
 （`details/06-AI-SkillOutDist候选过滤与自动普攻执行器.md`）、
 CS→SS 配置下发 payload 编码与 msgpack 化
-（`details/01-消息与线程模型-CS到SS配置下发payload编码与msgpack化.md`）。
+（`servers/common/details/01-消息与线程模型-CS到SS配置下发payload编码与msgpack化.md`）。
 
 ## 结论摘要
 

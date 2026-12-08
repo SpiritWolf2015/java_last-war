@@ -1,3 +1,10 @@
+---
+status: current
+owner: lastwar-docs
+token: ss
+updated: 2026-12-08
+---
+
 # 地图与 NPC 管理模块分析文档
 
 > 本文档记录 Java `BattleMapNpcManager` 的设计决策、关键函数、算法语义、技术细节，以及与 C++ 5.9 节的对齐情况和已知差异。

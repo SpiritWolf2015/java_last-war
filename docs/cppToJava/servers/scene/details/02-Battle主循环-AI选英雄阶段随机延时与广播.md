@@ -356,4 +356,4 @@ BattleHeartbeatTickSystem → BattleService.advanceBattlePhase (BattleService.ja
 
 > 同步登记：`details/00-索引与写作约定.md`「移植结论沉淀（2026-12-06）」、
 > `08-Java迁移代码对照表.md` §35、`02-C++战斗状态机与Battle生命周期.md` §16、
-> `docs/cppToJava/servers/ss/00-索引.md`「移植结论沉淀记录（2026-12-06）」。
+> `docs/cppToJava/servers/scene/00-索引.md`「移植结论沉淀记录（2026-12-06）」。

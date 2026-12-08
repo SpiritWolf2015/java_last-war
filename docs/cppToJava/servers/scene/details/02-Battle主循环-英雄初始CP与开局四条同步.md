@@ -260,7 +260,7 @@ Java 落点（`scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver
 
 交叉引用：对照表 `08-Java迁移代码对照表.md` §36（§33 为 `m_bIsCanRushNpc` 总闸的既有口径）；
 索引 `details/00-索引与写作约定.md`「移植结论沉淀（2026-12-06）：change `fix-battle-static-and-economy-sync`」；
-主文档 `02-C++战斗状态机与Battle生命周期.md` §17；导航入口 `docs/cppToJava/servers/ss/00-索引.md`。
+主文档 `02-C++战斗状态机与Battle生命周期.md` §17；导航入口 `docs/cppToJava/servers/scene/00-索引.md`。
 change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。
 
 ## 订正（2026-12-06，change `fix-battle-building-sight-sync`）：#1 箭塔未实例化的定性纠正
@@ -298,5 +298,5 @@ change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单�
 - **交叉引用**：完整语义链见新增 details
   `07-视野系统-建筑NPC视野同步抑制与IfNotNeedSynSight门禁.md`；对照表
   `08-Java迁移代码对照表.md` §37、主文档 `02-C++战斗状态机与Battle生命周期.md` §18、
-  索引 `details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/ss/00-索引.md` 的订正追加登记。
+  索引 `details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/scene/00-索引.md` 的订正追加登记。
 - change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
