@@ -3463,3 +3463,111 @@ eNPCCateChild != eNPCChild_Summon(20) && != eNPCChild_Summon_End(30)`，
   `details/06.3.2-AI-SkillOutDist候选过滤与自动普攻执行器.md`（普攻射程属性组）
   互补、不覆盖；§36/§37/§38/§39/§40 原文不动。
 - change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。
+
+## 42. 视野下行消息唯一性与 BuffEffect 模型边界对齐（2026-12-09，change `fix-battle-client-downlink-errors`，已实施）
+
+> 本节为文末追加小节，遵守只增不改：上文 §1~§41 原文一律不动、不重编号。
+> C++ / 配置只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`，Unity 只读
+> `C:/lastWar/Server_2015021/unity_lastwar/`；C++ 行号经 ss 专用
+> `search_scene_server.py --regex`（SCANNED FILES 36 / 26，非空）与通用
+> `--server ss --regex`（SCANNED FILES 261，非空）实测并逐段 Read 复核，
+> 排除 `CommonCPlus/` 与 `ThirdFunc/`；Java 生产落点经 `git status --short` + 全库 grep
+> 复核（4 个本地 commit 已落地）。change 归档与 delta spec 同步主 spec
+> 由主 agent 单点执行，本节不涉。
+
+### 42.1 本轮对齐状态表
+
+| 项 | C++ 原件 | Java 落点（2026-12-09 实测） | 状态 |
+| --- | --- | --- | --- |
+| 立即 Appear 与可见登记同源 | `SSightMgr.cpp:82-98` `AddSightObject`：`:91` `info.AddSight(pSight)` 后 `:94` `pObject->OnAppearInSight(...)`；`CheckObjectInSight:278-289` 仅 `false == IfHasSight` 才发 | `SightSystem.addSightObject:2150`（`:2183` `addVisibleObjectForWatcher` 写 `playerVisibleObjGuids` 成功 → `:2184` `onAppearInSight`） | ✅ 本轮对齐（与 `bindChildSightObject:921` / `seedRangeToCurrentWatchers:1886` 共用判重） |
+| RangeEffect 唯一性 | `SSkillEffect_Range.cpp:257-280` `RangeEffect`(72) / `:282-292` `RangeEffectEnd`(73)，`uniqueid=m_un32UniqueID`；无 `uniqueid` 二次判重，依赖 sight 登记状态 | `seedRangeToCurrentWatchers:1828` 按 `addVisibleObjectForWatcher:1886` 收集 `needSendWatchers` 后批量 `sendRangeAppearToWatchers` | ✅ 本轮对齐（同一 watcher、同一 `uniqueid` 只发一次，定向测试真红 `expected 1 but was 2`） |
+| BuffEffect 下发边界 | `SSkillEffect_Buf.cpp:280-299`/`:302-321` 是 `GSToGC::BuffEffect`(76) 唯一效果类构造点，`m_pCfg` 为 `SSkillModelBufCfg`（`:21-28`） | `SightNotifyService.buildBuffMsg:720`（`:729-731` `!isSkillModelBufCfg()` 返回 null；`:733-735` `effectId<=0` 门禁）；调用方 `:463`/`:493` 判 null 不下发 | ✅ 本轮对齐（等价 C++「非 Buf 模型不发 BuffEffect」） |
+| `BuffEffect.effectid` 来源 | `SSkillEffect_Buf.cpp:290`/`:312` `set_effectid(m_pCfg->un32SkillModelID)`；配置链 `SSCfgMgr.cpp:1466-1482` → `AddSkillModelBufgCfg:560-563`（`eSkillEffectType_Buf`） | `EffectConfig.skillModelBufCfg`（`EffectConfig.java:28`/`:597`/`:601`）；`SkillConfigManager.toBufEffectConfig:1296` 由 `SSkillModelBufCfg.skillModelID` 置 `effectId` 并置位（调用点 `:674`） | ✅ 本轮对齐（`effectid = skillModelID = SkillCfg_buff.xml 的 un32ID`） |
+| 非 Buf 模型落到 `BUFF` | C++ `SSCfgMgr.cpp:421-422` 把 `SSkillModelAccountCfg` 登记为 `eSkillEffectType_Caculate`，不会构造 `CSSSkillEffect_Buf` | `SkillConfigManager.applyEffectCateToConfig:1370` 兜底成 `EffectType.BUFF`（内部属性链需要），仍会创建 `BuffInstance` | ✅ 刻意保留内部链，仅截断表现层下行（`EffectType` ≠ 模型类型两层契约） |
+| appear/disappear 语义 | `SSkillEffect_Buf.cpp:292`/`:314` `EBuffMsgStatus_Start/End`；`:289`/`:311` `uniqueid`；`:298`/`:320` `SendMsgToWatchers` | `buildBuffMsg` `state=0/1`、`uniqueid=buff.getBuffId()`、`time` appear 取剩余毫秒 / disappear 恒 0，`sendMsgToWatchersByType(SightMsgType.ALL, ...)` | ✅ state 0/1 语义未改；`time` 口径等价性见 42.4 |
+| 协议与线程边界 | `GSToGC.proto:79-80`/`:83`（72/73/76）、`:1522`/`:1533`/`:1552` | 未改 proto / 未改 `BattleSession` / 未起虚拟线程 / 未新增单例或全局反查表 | ✅ 未触及 A1 / A2 / A7 / A8 |
+
+### 42.2 关键语义与数值口径
+
+- **D1 决定性实证**：`SSightMgr.cpp:265-296` `CheckObjectInSight` 在
+  `pSight->IsInSight(pObject)` 且 `false == soInfo.IfHasSight(pSight)`（`:281`）时
+  才 `AddSight` + `OnAppearInSight` + childSet 遍历；`AddWatcherAndCheck:43-67`
+  与 `AddChildSightObject:101-119` 是另外两条入口，同样围绕同一份
+  `SSightObjectInfo`。⇒ C++ 的「谁可见」与「给谁发」是同一份状态。
+  Java 修复前 `addSightObject` 不写 `playerVisibleObjGuids`，
+  `seedRangeToCurrentWatchers` 按 `addVisibleObjectForWatcher` 恒判「新可见」，
+  造成同一 `RangeEffect.uniqueid` 双路径各发一次。
+- **D2 决定性实证**：ss 专用脚本 `--module skill --regex` 对
+  `BuffEffect|set_effectid|OnAppearInSight|OnDisappearInSight`（SCANNED FILES 36）
+  命中 `GSToGC::BuffEffect` 仅在 `SSkillEffect_Buf.cpp:287/309`；其余效果类
+  （`Caculate`/`Fly`/`Leading`/`Link`/`Move`/`Purification`/`Range`/`Summon`）
+  的 `set_effectid(m_pCfg->un32SkillModelID)` 组的是各自消息类型。
+- **客户端消费口径**：`EffectManager.cs:536-546` 用 `m_EffectMap` 按 `id` 去重，
+  重复即 `:544` `"the id: ... has already exsited in EffectManager::AddEffect"`；
+  `BuffManager.cs:105` `b.buffTypeID = typeID`，`:139`
+  `ConfigReader.GetBuffInfo(b.buffTypeID)`，`:157` `if (b != null && bi.eFlyEffectID != 0)`
+  未判 `bi` 空；`ConfigReader.cs:406` `ReadBuffConfig("Config/SkillCfg_buff")`、
+  `:411-419` 查不到返回 null。
+- **配置 ID 集合**：`SkillCfg_buff.xml` 三份实测 ——
+  `cpp_lastwar/conf/CSBattleMgr/NewSkill/` 302 条、
+  `central-server/src/main/resources/CSBattleMgr/NewSkill/` 302 条（与上者全等）、
+  `unity_lastwar/Assets/Resources/Config/` 311 条；服务端集合 ⊆ 客户端集合，
+  客户端多 160302~160310 九条。非 Buf 模型的 `skillModelID` 不在这 302 条内。
+- **消息 ID**：`72`=`eMsgToGCFromGS_NotifySkillModelRange`、
+  `73`=`...RangeEnd`、`76`=`eMsgToGCFromGS_NotifySkillModelBufEffect`
+  （`GSToGC.proto:79-80`/`:83`）；`RangeEffect`/`RangeEffectEnd` message 在 `:1522`/`:1533`。
+
+### 42.3 回归证据与运行实证
+
+- 定向测试 `SightRangeEffectVisibilityTest#rangeEffectShouldNotBeSentTwiceForSameUniqueId`
+  （旧行为真红 `expected 1 but was 2`）、
+  `SightBuffSyncTest#shouldNotSendBuffEffectForNonBufModelConfig`（旧行为真红）；
+  4 个本地 commit `24044533` / `ecb88196` / `207fb505` / `03558f4d`，
+  每批 `mvn -q -pl scene-server,gate-server -am test`、
+  `python scripts/ci/check_all.py` 12 步全绿、`openspec validate --changes` 通过。
+- 修复前运行实证（`logs/gate-server.log`，2026-12-09 19:00:08 起）：
+  `Forwarded message 72 to client 1023` 34 次、`Forwarded message 73` 32 次，
+  成对出现（如 `:1834`/`:1836`、`:1975`/`:1977`、`:2093`/`:2095`），
+  恰为 17 个 range 各重复一条；用户 Unity `output_log.txt` 对应
+  17 个 "already exsited" LogError、16 个 `BuffManager.cs:157` NRE
+  （105 个 NRE 中另 89 个是 `VirtualStickUI.cs:130`，属 C1 客户端固有缺陷）。
+- 修复后真机复测一局由用户重启服务后给出，本节 SHALL NOT 写成「日志已收敛 / 联调已通过」。
+
+### 42.4【待确认】
+
+1. C++ `SSightObjectInfo.sightArray`（per object×sight）与 Java
+   `playerVisibleObjGuids`（per watcher×object）在多 sight / 多 watcher 场景的等价性
+   未逐帧对抗验证；本轮只验证「17 个 range 不再重复」的结果面。
+2. `72` 34 次 / `73` 32 次相差 2 条，可推断为 2 个 range 在采样窗口内未消失，
+   未逐条核对实例生命周期，不写成确定结论。
+3. `BuffEffect.time`：C++ `GetUTCMiliSecond() - m_tBeginDotMilsec - n32EffectInterval`
+   （`SSkillEffect_Buf.cpp:291`/`:313`）与 Java 剩余毫秒（appear）/ 0（disappear）
+   等价性未逐句验证，本轮未改该字段。
+4. 客户端 `SkillCfg_buff.xml` 多出的 9 条 ID（160302~160310）来源与用途未实证，
+   不外推到其它配置表。
+5. Java `RangeSightObject` 侧除 `playerVisibleObjGuids` 外是否还有等效保护，
+   未做全链审计（C++ 无 `uniqueid` 二次判重）。
+6. C1 的 89 个 `VirtualStickUI.cs:130` 摇杆 NRE 属 Unity 只读固有缺陷，
+   本轮不改服务端时序（bootstrap 静默期属运行环境偶发）；是否另开 change 由用户裁定。
+
+### 42.5 越界发现与交叉引用
+
+- **行号口径（仅报告，未改码）**：`SightNotifyService.java:724` 注释与 change
+  `proposal.md` / `design.md` 写的 `SSSkillEffect_Buf.cpp:287/309` 是
+  `GSToGC::BuffEffect sMsg;` 构造行；`set_effectid` 实测 `:290`/`:312`，
+  函数体 `:280-299` / `:302-321`。属行号口径差异、非代码缺陷。
+- `SSkillEffect_Range.cpp:271` 的 `set_effectid(m_pCfg->un32SkillModelID)` 对应
+  `SSkillModelRangeCfg` / Range 表，与 `BuffEffect.effectid` 同名不同表；
+  Java Range 下行未做「是否 Range 型模型」的同类边界校验，本轮未动、仅登记。
+- 交叉引用：新增 details `details/07.3.3-视野与广播系统-RangeEffect唯一性与BuffEffect模型边界.md`；
+  主文档 `07-C++视野与广播系统.md` §7、`05-C++技能与效果系统.md` §10；
+  索引登记 `details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/scene/00-索引.md`
+  的本轮章节。与 `details/07.4.2-视野系统-AddSightObject函数分析与Java实现.md`、
+  `details/07.3.1-视野系统-AOI与Watcher补发机制.md`、
+  `details/05.3.1-Buff系统-互斥覆盖、周期触发与被动挂载边界.md`、
+  `details/05.1.4-技能系统-SSNewSkillCfg二进制布局与CS-SS编解码偏移.md` 互补、不覆盖。
+- change 的 D3（gate 断连上报 `GSToSS.UserOffLine(16388)`）与 D4（AI netinfo /
+  进战竞态日志）属 gs / ss 消息门面边界，不在本节两条契约内；按 token 路由
+  SHALL 各自落到对应服知识库。
+- 本轮 C++ / Unity / 配置原件只读、引用一律绝对路径；未改 Java 代码、未 commit、
+  未 push、未归档 change；归档由主 agent 单点执行。

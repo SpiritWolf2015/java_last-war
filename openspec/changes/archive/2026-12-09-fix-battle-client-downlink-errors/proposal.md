@@ -9,7 +9,7 @@ gate-server 在客户端退出后打印 201 条 `Client 1023 not found or discon
 scene-server 另有 6 条 WARN（5 条 AI `gameClientNetId=0`、1 条进战竞态）。
 
 只读取证（`cpp_lastwar` / `unity_lastwar` 只读，均未写入）：
-- C++ `SSSkillEffect_Buf.cpp:287/309` 只有 `CSSSkillEffect_Buf` 的
+- C++ `SSkillEffect_Buf.cpp:290/:312`（`set_effectid`，实测行号）只有 `CSSSkillEffect_Buf` 的
   `OnAppearInSight` / `OnDisappearInSight` 下发 `GSToGC::BuffEffect`，
   `effectid` 取 `m_pCfg->un32SkillModelID`（即 `SkillCfg_buff.xml` 的 `un32ID`）。
   客户端 `BuffManager.AddBuff` 把 `pMsg.effectid` 当 `buffTypeID`，

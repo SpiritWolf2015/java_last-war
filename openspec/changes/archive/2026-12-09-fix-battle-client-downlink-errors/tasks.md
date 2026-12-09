@@ -6,7 +6,7 @@
 ## 0. 立项与取证
 
 - [x] 0.1 读取 `logs/*.log` 与 Unity `output_log.txt`，按异常栈去重统计（105 NRE / 17 LogError / 201 ERROR / 6 WARN）。
-- [x] 0.2 C++ / Unity 只读取证：`SSSkillEffect_Buf.cpp:287/309`、`GSKernel_MainThread.cpp:274-289`、
+- [x] 0.2 C++ / Unity 只读取证：`SSkillEffect_Buf.cpp:290/:312`、`GSKernel_MainThread.cpp:274-289`、
       `SSBattleMgr_GCMsg.cpp:57-68`、`BuffManager.cs:126-167`、`EffectManager.cs:536-546`、
       `VirtualStickUI.cs:126-133`、`SkillCfg_buff.xml` 三处 ID 集合比对。
 - [x] 0.3 生成 `.openspec.yaml` / `proposal.md` / `design.md` / spec delta / `tasks.md`。
