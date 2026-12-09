@@ -49,6 +49,7 @@ class SightBuffSyncTest {
     private static EffectConfig newBuffCfg(int effectId, int durationMs) {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
+        cfg.setSkillModelBufCfg(true);
         cfg.setEffectName("buff#" + effectId);
         cfg.setEffectType(EffectType.BUFF);
         cfg.setDuration(durationMs);
@@ -192,5 +193,66 @@ class SightBuffSyncTest {
             && m.getTarguid() == targetGuid
             && m.getState() == 1);
         assertTrue(hasRemove, "Expect BUFF remove sent on disappear");
+    }
+
+    @Test
+    @DisplayName("非 SkillModelBufCfg 的 EffectConfig 不应下发 BuffEffect（对齐 C++ CSSSkillEffect_Buf）")
+    void shouldNotSendBuffEffectForNonBufModelConfig() throws Exception {
+        BattleSession session = BattleSessions.create(2L, "non-buf-model");
+
+        long playerGuid = 101L;
+        long heroGuid = 1001L;
+        long targetGuid = 2001L;
+
+        Map<Long, List<GSToGC.BuffEffect>> received = new HashMap<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE) {
+                try {
+                    GSToGC.BuffEffect msg = GSToGC.BuffEffect.parseFrom(payload);
+                    received.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            return true;
+        });
+
+        TestGameUnit hero =
+            new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
+        GameUnitUtils.getCombatAccess(hero).initialize(hero);
+        hero.setVisible(true);
+        hero.setActive(true);
+        hero.setPosX(0);
+        hero.setPosZ(0);
+
+        TestGameUnit target =
+            new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
+        GameUnitUtils.getCombatAccess(target).initialize(target);
+        target.setVisible(true);
+        target.setActive(true);
+        target.setPosX(10);
+        target.setPosZ(0);
+
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.getCapabilityBundle().registerUnit(hero);
+        session.getCapabilityBundle().registerUnit(target);
+
+        // 模拟 applyEffectCateToConfig 把 SkillModelAccountCfg 落到 EffectType.BUFF 的情形
+        EffectConfig nonBufCfg = new EffectConfig();
+        nonBufCfg.setEffectId(91001);
+        nonBufCfg.setEffectName("SkillModelAccount#91001");
+        nonBufCfg.setEffectType(EffectType.BUFF);
+        nonBufCfg.setBuffType(BuffType.ATTACK_BOOST);
+        nonBufCfg.setBaseValue(1);
+        nonBufCfg.setDuration(10_000);
+        assertTrue(target.getBuffManager().addBuff(nonBufCfg, hero, 1000));
+
+        session.getCapabilityBundle().getSightSystem().tick(1000,
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
+
+        List<GSToGC.BuffEffect> msgs = received.get(playerGuid);
+        assertTrue(msgs == null || msgs.stream().noneMatch(m -> m.getEffectid() == 91001),
+            "非 Buf 模型的 skillModelID 不在客户端 SkillCfg_buff.xml 里，不应下发 BuffEffect");
     }
 }

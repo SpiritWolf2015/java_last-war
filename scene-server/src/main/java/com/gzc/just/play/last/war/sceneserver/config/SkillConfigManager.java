@@ -1306,6 +1306,7 @@ public class SkillConfigManager implements InBattleDao {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
+        cfg.setSkillModelBufCfg(true);
         cfg.setEffectName("SkillModelBuff#" + effectId);
 
         // eBuffType：0=other，1=positive，2=negative

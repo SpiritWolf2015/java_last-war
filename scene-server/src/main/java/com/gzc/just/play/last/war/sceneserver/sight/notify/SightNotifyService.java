@@ -721,6 +721,14 @@ public final class SightNotifyService implements InBattleService {
         if (buff == null || buff.getEffectConfig() == null || buff.getTarget() == null) {
             return null;
         }
+        // 对齐 C++ SSSkillEffect_Buf.cpp:287/309：只有 CSSSkillEffect_Buf（SSkillModelBufCfg）
+        // 会在视野出现/消失时下发 BuffEffect，effectid 取 m_pCfg->un32SkillModelID。
+        // Java 侧 applyEffectCateToConfig 会把 Account 等非 Buf 模型也落到 EffectType.BUFF，
+        // 其 skillModelID 不在客户端 SkillCfg_buff.xml 里，下发后 GetBuffInfo 返回 null，
+        // RemoveBuff 访问 bi.eFlyEffectID 触发 NullReferenceException。
+        if (!buff.getEffectConfig().isSkillModelBufCfg()) {
+            return null;
+        }
         int effectId = buff.getEffectConfig().getEffectId();
         if (effectId <= 0) {
             return null;

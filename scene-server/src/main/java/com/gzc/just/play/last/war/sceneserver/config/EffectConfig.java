@@ -24,6 +24,9 @@ public class EffectConfig {
     // 基础信息
     private int effectId;                   // 效果ID
 
+    /** 是否由 SSkillModelBufCfg 转换而来；对齐 C++ 只有 CSSSkillEffect_Buf 才下发 BuffEffect。 */
+    private boolean skillModelBufCfg;
+
     private String effectName;              // 效果名称
 
     private EffectType effectType;          // 效果类型
@@ -589,6 +592,14 @@ public class EffectConfig {
 
     public void setEffectId(int effectId) {
         this.effectId = effectId;
+    }
+
+    public boolean isSkillModelBufCfg() {
+        return skillModelBufCfg;
+    }
+
+    public void setSkillModelBufCfg(boolean skillModelBufCfg) {
+        this.skillModelBufCfg = skillModelBufCfg;
     }
 
     public String getEffectName() {
