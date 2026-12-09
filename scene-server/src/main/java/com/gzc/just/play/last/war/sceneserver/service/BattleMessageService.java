@@ -119,9 +119,14 @@ public class BattleMessageService implements ProcessService {
                 }
                 bu.setUserId(guid);
 
-                // 建立/刷新 guid -> (gsid,gcnid) 映射（后续所有回推必须依赖它）
+                // 建立/刷新 guid -> (gsid,gcnid) 映射（后续所有回推必须依赖它）。
+                // AI / 占位玩家没有客户端连接，usernetinfo 字段存在但值为 0，SHALL NOT 登记：
+                // 否则 updateUserNetInfo 会为每个 AI 打一条 invalid args WARN，且无意义的
+                // (gsid,0) 反向索引会污染 netinfo -> guid 解析。
                 if (u.hasGuid() && u.hasUsernetinfo() && u.getUsernetinfo().hasN32GSID()
-                    && u.getUsernetinfo().hasN32GCNSID()) {
+                    && u.getUsernetinfo().hasN32GCNSID()
+                    && u.getUsernetinfo().getN32GSID() > 0
+                    && u.getUsernetinfo().getN32GCNSID() > 0) {
                     enhancedBattleSessionManager.updateUserNetInfo(
                         u.getGuid(),
                         u.getUsernetinfo().getN32GSID(),
