@@ -2165,7 +2165,9 @@ public class SightSystem implements InBattleService {
                 continue;
             }
 
-            // 对齐 C++ pSight->HasWatcher()：若该 sight 有观察者，立即发送 Appear
+            // 对齐 C++ pSight->HasWatcher()：若该 sight 有观察者，立即发送 Appear。
+            // 与 bindChildSightObject / seedRangeToCurrentWatchers 共用 playerVisibleObjGuids 判重，
+            // 否则同一对象会被 addSightObject 与后续补发路径各发一次 Appear（客户端特效重复）。
             if (sight.hasWatcher()) {
                 // getWatchers() 返回 Map<watcherGuid, Set<childObjGuid>>
                 for (Long watcherGuid : sight.getWatchers().keySet()) {
@@ -2173,7 +2175,14 @@ public class SightSystem implements InBattleService {
                         continue;
                     }
                     try {
-                        obj.onAppearInSight(watcherGuid, sightContext);
+                        Set<Long> visibleObjGuids = playerVisibleObjGuids.get(watcherGuid);
+                        if (visibleObjGuids == null) {
+                            visibleObjGuids = new HashSet<>();
+                            playerVisibleObjGuids.put(watcherGuid, visibleObjGuids);
+                        }
+                        if (addVisibleObjectForWatcher(watcherGuid, obj.getSightGuid(), visibleObjGuids, sight)) {
+                            obj.onAppearInSight(watcherGuid, sightContext);
+                        }
                     } catch (Exception e) {
                         // 记录日志，不抛出异常
                     }

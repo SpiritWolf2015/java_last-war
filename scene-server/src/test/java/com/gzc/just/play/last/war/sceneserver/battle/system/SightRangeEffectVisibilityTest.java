@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -374,5 +375,62 @@ class SightRangeEffectVisibilityTest {
         }
 
         assertTrue(appeared.contains(enemyGuid), "p1 应通过同阵营 light 并集看到敌人");
+    }
+
+    @Test
+    @DisplayName("RangeEffect：同一 uniqueid 对同一 watcher 只下发一次")
+    void rangeEffectShouldNotBeSentTwiceForSameUniqueId() throws Exception {
+        BattleSession session = BattleSessions.create(16L, "range-aoi-no-duplicate");
+
+        long playerGuid = 101L;
+        long watcherHeroGuid = 1001L;
+        long casterGuid = 2001L;
+
+        Map<Long, List<GSToGC.RangeEffect>> received = new HashMap<>();
+        session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
+            if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE) {
+                try {
+                    GSToGC.RangeEffect msg = GSToGC.RangeEffect.parseFrom(payload);
+                    received.computeIfAbsent(guid, k -> new ArrayList<>()).add(msg);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            return true;
+        });
+
+        TestGameUnit watcherHero =
+            new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        GameUnitUtils.getCombatAccess(watcherHero).initialize(watcherHero);
+        watcherHero.setVisible(true);
+        watcherHero.setActive(true);
+        watcherHero.setPosX(0);
+        watcherHero.setPosZ(0);
+
+        TestGameUnit caster =
+            new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+        GameUnitUtils.getCombatAccess(caster).initialize(caster);
+        caster.setVisible(true);
+        caster.setActive(true);
+        caster.setPosX(10000);
+        caster.setPosZ(0);
+
+        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, watcherHeroGuid);
+        session.getCapabilityBundle().registerUnit(watcherHero);
+        session.getCapabilityBundle().registerUnit(caster);
+
+        // 生产时序：battle tick 已把 watcher 注册进 CssSight，addSightObject 才会立即发 Appear
+        session.getCapabilityBundle().getSightSystem().tick(1000,
+            session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
+            session.getUnitRegistry().getUnitsMap());
+
+        received.clear();
+        session.getCapabilityBundle().notifySkillModelRange(casterGuid, 91001, 12345, new Vector3(1, 0, 0),
+            new Position(0, 0, 0));
+
+        List<GSToGC.RangeEffect> msgs = received.get(playerGuid);
+        assertNotNull(msgs, "应收到 RangeEffect");
+        assertEquals(1, msgs.stream().filter(m -> m.getUniqueid() == 12345).count(),
+            "addSightObject 与 seedRangeToCurrentWatchers 不应重复下发同一 uniqueid");
     }
 }
