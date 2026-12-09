@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
 import com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig;
 import com.gzc.just.play.last.war.gateserver.handler.ClientAttributes;
+import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 
 /**
  * Gate Server的Netty服务器实现
@@ -200,6 +201,34 @@ public class GateNettyServer extends VirtualThreadNettyServer {
         }
         super.onConnectionInactive(ctx);
         LOGGER.debug("Gate connection closed from: {} (session={})", ctx.channel().remoteAddress(), sessionId);
+        notifySceneUserOffline(sessionId);
+    }
+
+    /**
+     * 客户端断开后通知 Scene 清理 netinfo，对齐 C++ CGSKernel::OnUserLost
+     * （GSKernel_MainThread.cpp:274-289）的收口：否则 battle 仍按旧 (gsid,gcnid) 广播，
+     * Gate 侧会持续打印 Client not found or disconnected。
+     * C++ 走 GSToCS.UserOffLine -> CS -> CSToSS.NotifyUserOffline 中转；
+     * Java 侧 CS 用户会话表尚未移植，改用既有 GSToSS.UserOffLine(16388) 与
+     * GSUserOfflineHandler 直接通知 SS，最终效果等价（清 netinfo + 标记战斗内离线）。
+     *
+     * @param sessionId 断开的客户端 nsid
+     */
+    void notifySceneUserOffline(Long sessionId) {
+        if (sessionId == null || sessionId <= 0 || serverConnectionManager == null) {
+            return;
+        }
+        try {
+            GSToSS.UserOffLine msg = GSToSS.UserOffLine.newBuilder()
+                .setMgsid(GSToSS.MsgID.eMsgToSSFromGS_UserOffLine)
+                .setUsernetid(sessionId.intValue())
+                .build();
+            serverConnectionManager.sendMsg(ConnectionServerType.SCENE_SERVER,
+                GSToSS.MsgID.eMsgToSSFromGS_UserOffLine_VALUE, msg);
+            LOGGER.info("Notified Scene about user offline: nsid={}", sessionId);
+        } catch (Exception e) {
+            LOGGER.error("Failed to notify Scene about user offline: nsid={}", sessionId, e);
+        }
     }
 
     /**
