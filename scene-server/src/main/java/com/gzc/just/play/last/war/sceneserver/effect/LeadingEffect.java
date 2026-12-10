@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -52,12 +53,16 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
 
     private long casterGuid;
 
+    private final UnitCapabilityProvider capabilityProvider;
+
     private int effectId;
 
     private long leadingTargetGuid;
 
-    public LeadingEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
+    public LeadingEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime,
+        UnitCapabilityProvider capabilityProvider) {
         super(config, caster, targets, startTime);
+        this.capabilityProvider = capabilityProvider;
         this.endAtMillis = startTime;
     }
 
@@ -84,7 +89,7 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
             this.notifyGateway = GameUnitUtils.getNotifyGateway(caster);
             this.playerLookup = GameUnitUtils.getPlayerIntent(caster);
             this.intent = GameUnitUtils.getPlayerIntent(caster);
-            this.outbound = GameUnitUtils.getOutbound(caster);
+            this.outbound = capabilityProvider.getOutbound(caster);
         }
         this.leadingTarget = selectTarget();
         this.leadingTargetGuid = leadingTarget != null ? leadingTarget.getObjectId() : 0L;
@@ -108,7 +113,7 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
             notifyGateway = GameUnitUtils.getNotifyGateway(caster);
             playerLookup = GameUnitUtils.getPlayerIntent(caster);
             intent = GameUnitUtils.getPlayerIntent(caster);
-            outbound = GameUnitUtils.getOutbound(caster);
+            outbound = capabilityProvider.getOutbound(caster);
         }
 
         // ── 对齐 C++ Leading::Update 中断门 ──

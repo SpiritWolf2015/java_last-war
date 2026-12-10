@@ -311,16 +311,18 @@ def detail_lines(sources: dict[str, str], violations: dict[str, set],
 ALLOWLIST_NAME = "layer_hygiene_allowlist.txt"
 
 
-def load_allowlist() -> set:
-    """读取 J5 存量临时基线；每行一个相对 POSIX 路径，首个 # 之后是理由。"""
+def load_allowlist() -> dict:
+    """读取 J5 存量临时基线：path -> 登记时的字段数（fields=N），支持分批只减不增。"""
     path = Path(__file__).with_name(ALLOWLIST_NAME)
     if not path.is_file():
-        return set()
-    result = set()
+        return {}
+    result = {}
     for line in io.open(str(path), encoding="utf-8", errors="ignore").read().splitlines():
         item = line.split("#", 1)[0].strip()
-        if item:
-            result.add(item.replace("\\", "/"))
+        if not item:
+            continue
+        m = re.search(r"fields=(\d+)", line)
+        result[item.replace("\\", "/")] = int(m.group(1)) if m else 0
     return result
 
 
@@ -337,22 +339,27 @@ def changed_files(root: Path) -> set:
         return set()
 
 
-def evaluate(violations: dict[str, set], allowlist: set | None = None,
-             changed: set | None = None) -> list:
-    """J1~J4 纯全量硬门禁；J5 存量由只减不增的临时基线放行并 STALE 销项。
+def evaluate(violations: dict[str, set], allowlist: dict | None = None,
+             changed: set | None = None, field_counts: dict | None = None) -> list:
+    """J1~J4 纯全量硬门禁；J5 存量按「字段数只减不增」放行并 STALE 销项。
 
-    仅放行「基线内 + 未改动 + 只命中 J5」的文件；改动过的文件与其它判据一律阻断。
+    基线登记的是 J5 命中字段数；当前字段数 SHALL NOT 超过登记值，从而支持分批销项
+    且阻断任何新增能力域字段。改动过的文件同样不放行新增字段。
     """
-    allowlist = allowlist or set()
+    allowlist = allowlist or {}
     changed = changed or set()
+    field_counts = field_counts or {}
     problems = []
     for rel, rules in sorted(violations.items()):
-        if rules == {"J5"} and rel in allowlist and rel not in changed:
-            problems.append(("ALLOWLISTED", rel, "rules: J5 (temporary baseline)"))
+        current = field_counts.get(rel, 0)
+        if rules == {"J5"} and rel in allowlist and current <= allowlist[rel]:
+            problems.append(("ALLOWLISTED", rel,
+                             "rules: J5 (temporary baseline %d -> %d fields)"
+                             % (allowlist[rel], current)))
         else:
             problems.append(("VIOLATION", rel,
                              "rules: " + ",".join(sorted(rules))))
-    for rel in sorted(allowlist - set(violations)):
+    for rel in sorted(set(allowlist) - set(violations)):
         problems.append(("STALE", rel, "SHALL remove from " + ALLOWLIST_NAME))
     return problems
 
@@ -484,15 +491,15 @@ def run_self_test() -> int:
     # CASE 10：J5 临时基线只放行未改动的基线文件，改动过文件与 STALE 均阻断
     base = {"a/Unit.java": {"J5"}}
     cases.append(("J5_ALLOWLIST_GREEN",
-                  [p[0] for p in evaluate(base, {"a/Unit.java"}, set())] == ["ALLOWLISTED"]))
-    cases.append(("J5_CHANGED_FILE_TRUE_RED",
+                  [p[0] for p in evaluate(base, {"a/Unit.java": 1}, set(), {"a/Unit.java": 1})] == ["ALLOWLISTED"]))
+    cases.append(("J5_FIELD_COUNT_INCREASE_TRUE_RED",
                   any(p[0] == "VIOLATION"
-                      for p in evaluate(base, {"a/Unit.java"}, {"a/Unit.java"}))))
+                      for p in evaluate(base, {"a/Unit.java": 1}, {"a/Unit.java"}, {"a/Unit.java": 2}))))
     cases.append(("J5_STALE_TRUE_RED",
-                  any(p[0] == "STALE" for p in evaluate({}, {"a/Gone.java"}, set()))))
+                  any(p[0] == "STALE" for p in evaluate({}, {"a/Gone.java": 1}, set()))))
     cases.append(("J1_TO_J4_NOT_ALLOWLISTED",
                   any(p[0] == "VIOLATION"
-                      for p in evaluate({"a/A.java": {"J1"}}, {"a/A.java"}, set()))))
+                      for p in evaluate({"a/A.java": {"J1"}}, {"a/A.java": 1}, set()))))
 
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
@@ -524,7 +531,14 @@ def main() -> int:
     hidden = hidden_upper_interfaces(collect_infos(sources))
     violations = analyze(sources)
     allowlist = load_allowlist()
-    problems = evaluate(violations, allowlist, changed_files(root))
+    infos = collect_infos(sources)
+    field_counts = {}
+    for rel, rules in violations.items():
+        if "J5" in rules:
+            info = next((i for i in infos.values() if i.rel == rel), None)
+            if info is not None:
+                field_counts[rel] = sum(1 for f in info.fields if f in hidden)
+    problems = evaluate(violations, allowlist, changed_files(root), field_counts)
     details = detail_lines(sources, violations, hidden)
 
     blocks = [p for p in problems if p[0] in ("VIOLATION", "STALE")]

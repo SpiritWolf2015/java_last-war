@@ -14,11 +14,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
@@ -616,7 +614,7 @@ public final class GameUnitUtils {
         if (session == null && unit != null) {
             session = unit.getBattleSession();
         }
-        return session != null ? session : new BattleUnitCombatService();
+        return session != null ? session : new BattleUnitCombatService(new UnitCapabilityProvider());
     }
 
     // ====== 按能力域取用战斗上下文（阶段 C 4.1c' A-2 typed getter 层） ======
@@ -693,30 +691,12 @@ public final class GameUnitUtils {
         return direct != null ? direct : unit.getBattleSession();
     }
 
-    /** 单位生命周期能力：复活与重生。 */
-    public static BattleLifecycleAccess getLifecycle(GameUnit unit) {
-        if (unit == null) {
-            return null;
-        }
-        BattleLifecycleAccess direct = unit.getLifecycle();
-        return direct != null ? direct : unit.getBattleSession();
-    }
-
     /** 战斗通知能力。 */
     public static BattleNotifyGateway getNotifyGateway(GameUnit unit) {
         if (unit == null) {
             return null;
         }
         BattleNotifyGateway direct = unit.getNotifyGateway();
-        return direct != null ? direct : unit.getBattleSession();
-    }
-
-    /** 出站广播能力。 */
-    public static BattleOutboundGateway getOutbound(GameUnit unit) {
-        if (unit == null) {
-            return null;
-        }
-        BattleOutboundGateway direct = unit.getOutbound();
         return direct != null ? direct : unit.getBattleSession();
     }
 

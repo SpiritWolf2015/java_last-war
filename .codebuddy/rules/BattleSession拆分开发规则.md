@@ -77,7 +77,7 @@
 三套契约族（`InBattle*` / `Process*` / `TcpSession*`）的实现类 SHALL 同时满足五项卫生判据；
 判据由 `scripts/ci/check_layer_hygiene.py` 全量扫描，接入 `check_all.py` 第 11 步，
 存量已由 change `enforce-layer-hygiene` 逐批清零；J1~J4 为纯全量硬门禁（无基线、无豁免）。J5 为本轮新增判据，
-2 处存量由 `scripts/ci/layer_hygiene_allowlist.txt` 临时登记（只减不增、改动过文件不放行、STALE 强制销项），
+1 处存量由 `scripts/ci/layer_hygiene_allowlist.txt` 以 `fields=N` 临时登记（字段数只减不增、STALE 强制销项），
 随 change `eliminate-pojo-service-backrefs` 的代码层批次逐批销项至 0。
 
 | 判据 | 规则 | 反面样本 |
@@ -104,7 +104,7 @@ Why：
 How to apply：
 - 新增 / 改造四层类：常量放 `XxxConsts`、按职责声明恰好一个契约、类名后缀与层次一致、
   不写无序列化语义的 `transient`、pojo / dao 不持有由上层实现类承担的层间窄接口字段。
-- 新写代码即被门禁阻断：J1~J4 无基线可扩；J5 基线 SHALL NOT 追加新条目，唯一合规路径是让代码本身满足 J1~J5。
+- 新写代码即被门禁阻断：J1~J4 无基线可扩；J5 基线 SHALL NOT 追加新条目或抬高 `fields=N`，唯一合规路径是逐批减少字段直至销项。
 - 执行点（五处，全部随仓库分发）：`openspec/config.yaml` 的 context / design / tasks rules、
   `.codebuddy/workflows/change-review.js` 的 architecture-principles 维度、
   `.codebuddy/agents/{architecture-reviewer,rule-compliance-reviewer,java-implementer,hotswap-reviewer}.md`

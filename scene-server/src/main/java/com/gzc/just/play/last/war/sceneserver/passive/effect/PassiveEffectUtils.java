@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.passive.effect;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -10,7 +11,8 @@ public final class PassiveEffectUtils {
     private PassiveEffectUtils() {
     }
 
-    public static PassiveEffect create(PassiveEffectConfig cfg, GameUnit owner) {
+    public static PassiveEffect create(PassiveEffectConfig cfg, GameUnit owner,
+        UnitCapabilityProvider capabilityProvider) {
         if (cfg == null || cfg.getType() == null) {
             return null;
         }
@@ -20,7 +22,7 @@ public final class PassiveEffectUtils {
         } else if (switchKey == PassiveEffectType.REBOUND) {
             return new PassiveEffectRebound(cfg);
         } else if (switchKey == PassiveEffectType.RELIVE) {
-            return new PassiveEffectRelive(cfg, owner);
+            return new PassiveEffectRelive(cfg, owner, capabilityProvider);
         }
         throw new IllegalArgumentException("Unsupported switch value: " + switchKey);
     }

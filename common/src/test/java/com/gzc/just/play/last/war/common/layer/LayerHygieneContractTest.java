@@ -85,8 +85,8 @@ class LayerHygieneContractTest {
             "Scenario H3 自测 SHALL 含「同层窄接口报绿」断言");
         assertTrue(gate.contains("J5_MARKER_CONTRACT_NOT_NARROW"),
             "Scenario H3 标记契约接口 SHALL NOT 被当成层间窄接口");
-        assertTrue(gate.contains("changed_files"),
-            "Scenario H5 J5 基线 SHALL NOT 可扩：改动过文件不放行（真红：删增量判据 SHALL FAIL）");
+        assertTrue(gate.contains("field_counts"),
+            "Scenario H5 J5 基线 SHALL NOT 可扩：字段数只减不增（真红：删判据 SHALL FAIL）");
         assertTrue(gate.contains("STALE"),
             "Scenario H5 J5 基线 SHALL 有 STALE 销项（真红：删销项 SHALL FAIL）");
     }
@@ -100,8 +100,8 @@ class LayerHygieneContractTest {
         String gate = readRepo(GATE);
         assertTrue(gate.contains("load_allowlist"),
             "Scenario H5 门禁 SHALL 读取基线");
-        assertTrue(gate.contains("changed_files"),
-            "Scenario H5 改动过的文件 SHALL NOT 靠基线放行");
+        assertTrue(gate.contains("field_counts"),
+            "Scenario H5 基线 SHALL 按 J5 字段数只减不增判定（真红：删判据 SHALL FAIL）");
         assertTrue(gate.contains("STALE"),
             "Scenario H5 门禁 SHALL 保留 STALE 销项");
         assertTrue(gate.contains("VIOLATION"),
@@ -171,7 +171,7 @@ class LayerHygieneContractTest {
         assertTrue(config.contains("J1-J5"),
             "S4 config.yaml 规则注入 SHALL 存在（真红：删掉 SHALL FAIL）");
         assertTrue(config.contains("XxxConsts"), "S4 config.yaml SHALL 写明常量归位口径");
-        assertTrue(config.contains("隐性反向依赖"),
+        assertTrue(config.contains("J5 is new"),
             "Scenario H3 config.yaml SHALL 注入 J5 隐性反向依赖口径（真红：删掉 SHALL FAIL）");
 
         String review = readRepo(".codebuddy/workflows/change-review.js");

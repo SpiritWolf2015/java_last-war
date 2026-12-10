@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -70,7 +71,8 @@ class LeadingEffectTest {
         cfg.setDuration(1000);
         cfg.setEndNextEffectIds(List.of(90001));
 
-        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000);
+        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000,
+            new UnitCapabilityProvider());
         session.addEffect(leading, 1000);
 
         // 未到期：不触发
@@ -119,7 +121,8 @@ class LeadingEffectTest {
         cfg.setDuration(1000);
         cfg.setEndNextEffectIds(List.of(90001));
 
-        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000);
+        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000,
+            new UnitCapabilityProvider());
         session.addEffect(leading, 1000);
 
         // 第一帧就被中断：不触发 endNext
@@ -164,7 +167,8 @@ class LeadingEffectTest {
         cfg.setDuration(1000);
         cfg.setEndNextEffectIds(List.of(90001));
 
-        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000);
+        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000,
+            new UnitCapabilityProvider());
         session.addEffect(leading, 1000);
 
         session.getEffectManager().tick(1100, 100);
@@ -208,7 +212,8 @@ class LeadingEffectTest {
         cfg.setDuration(1000);
         cfg.setEndNextEffectIds(List.of(90001));
 
-        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000);
+        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000,
+            new UnitCapabilityProvider());
 
         // 构造后（对齐 C++ 构造函数中 m_isUsingSkill = TRUE）
         assertTrue(leading.isUsingSkillEffect(), "构造后应返回 true（对齐 C++ 构造初始化）");
@@ -264,7 +269,8 @@ class LeadingEffectTest {
         cfg.setDuration(5000); // 5s，足够长
         cfg.setEndNextEffectIds(List.of(90001));
 
-        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000);
+        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000,
+            new UnitCapabilityProvider());
         session.addEffect(leading, 1000);
 
         // 引导中
@@ -317,7 +323,8 @@ class LeadingEffectTest {
         leadCfg.setDuration(5000);
         leadCfg.setEndNextEffectIds(List.of(90001));
 
-        LeadingEffect leading = new LeadingEffect(leadCfg, caster, Collections.singletonList(target), 1000);
+        LeadingEffect leading = new LeadingEffect(leadCfg, caster, Collections.singletonList(target), 1000,
+            new UnitCapabilityProvider());
         session.addEffect(leading, 1000);
 
         // 手动创建一个依赖效果（长引导作为依赖者）
@@ -326,7 +333,8 @@ class LeadingEffectTest {
         depCfg.setEffectType(EffectType.LEADING);
         depCfg.setDuration(10000);
 
-        LeadingEffect depEffect = new LeadingEffect(depCfg, caster, Collections.singletonList(target), 1000);
+        LeadingEffect depEffect = new LeadingEffect(depCfg, caster, Collections.singletonList(target), 1000,
+            new UnitCapabilityProvider());
         session.addEffect(depEffect, 1000);
 
         // 建立依赖关系：leading 结束时应停止 depEffect
@@ -385,7 +393,8 @@ class LeadingEffectTest {
         cfg.setEndNextEffectIds(List.of(90001));
 
         // 传入空目标列表：selectTarget() 返回 null，对齐 C++ target==NULL 直接中断
-        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.emptyList(), 1000);
+        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.emptyList(), 1000,
+            new UnitCapabilityProvider());
         session.addEffect(leading, 1000);
 
         // 第一帧就应中断
@@ -431,7 +440,8 @@ class LeadingEffectTest {
         cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(5000);
 
-        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000);
+        LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000,
+            new UnitCapabilityProvider());
         session.addEffect(leading, 1000);
 
         session.getEffectManager().tick(1100, 100);

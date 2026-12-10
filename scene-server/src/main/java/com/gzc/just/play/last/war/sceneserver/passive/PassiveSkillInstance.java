@@ -10,6 +10,7 @@ import java.util.Random;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -28,6 +29,8 @@ public class PassiveSkillInstance implements InBattleService {
 
     private final BattleNotifyGateway notifyGateway;
 
+    private final UnitCapabilityProvider capabilityProvider;
+
     private long uniqueId;
 
     private GameUnit owner;
@@ -45,10 +48,12 @@ public class PassiveSkillInstance implements InBattleService {
     private final List<PassiveEffect> keepedEffects = new ArrayList<>();
 
     public PassiveSkillInstance(PassiveSkillConfig cfg,
-        BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway) {
+        BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway,
+        UnitCapabilityProvider capabilityProvider) {
         this.cfg = cfg;
         this.effectChain = effectChain;
         this.notifyGateway = notifyGateway;
+        this.capabilityProvider = capabilityProvider;
         this.lastEffectTimeMillis = 0;
         this.triggerTimesCounter = 0;
         this.expired = false;
@@ -287,7 +292,7 @@ public class PassiveSkillInstance implements InBattleService {
 
                 PassiveEffect pe = passiveEffectInstances.get(effectId);
                 if (pe == null) {
-                    pe = PassiveEffectUtils.create(pec, owner);
+                    pe = PassiveEffectUtils.create(pec, owner, capabilityProvider);
                     if (pe == null) {
                         continue;
                     }

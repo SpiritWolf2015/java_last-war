@@ -201,7 +201,7 @@ public class BattleAssembler {
         lookupGateway = new BattleLookupGatewayImpl(unitRegistry, playerRuntimeService, runtimeState,
             runtimeContext, robotSkillMemory, seed.getBattleId());
         capabilityProvider = new UnitCapabilityProvider();
-        combatService = new BattleUnitCombatService();
+        combatService = new BattleUnitCombatService(capabilityProvider);
         movementService = new BattleUnitMovementService(capabilityProvider);
         behaviorService = new BattleUnitBehaviorService();
         unitCapabilityGateway = new BattleUnitCapabilityGatewayImpl(combatService, movementService,
@@ -223,12 +223,14 @@ public class BattleAssembler {
         this.runtimeContext = runtimeContext;
         this.robotSkillMemory = robotSkillMemory;
         effectFactory = new BattleEffectFactory();
+        effectFactory.bindCapabilityProvider(capabilityProvider);
         skillFactory = new BattleSkillFactory(effectFactory);
         aiFactory = new BattleAiFactory();
         bundle = new BattleCapabilityBundle(unitCapabilityGateway, unitCapabilityGateway,
             unitCapabilityGateway, lookupGateway, unitSpaceLookup, messageHandle, playerIntentLookup,
             lookupGateway, configLookup, lookupGateway, effectChainAccess, lifecycleAccess,
             notifyHandle, notifyHandle, guideAccess, commandAccess);
+        capabilityProvider.bindBundle(bundle);
         unitFactory = new BattleUnitFactory(bundle);
         this.unitRegistry = unitRegistry;
         threadContext = new BattleThreadContext(seed.getBattleId(), seed.getBattleName());

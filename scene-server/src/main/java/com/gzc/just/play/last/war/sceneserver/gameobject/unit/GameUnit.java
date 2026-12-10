@@ -15,11 +15,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
@@ -70,12 +68,8 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     private final BattleRobotSkillMemoryAccess robotSkillMemory;
     /** 按能力域拆分的 BattleEffectChainAccess 句柄。 */
     private final BattleEffectChainAccess effectChain;
-    /** 按能力域拆分的 BattleLifecycleAccess 句柄。 */
-    private final BattleLifecycleAccess lifecycle;
     /** 按能力域拆分的 BattleNotifyGateway 句柄。 */
     private final BattleNotifyGateway notifyGateway;
-    /** 按能力域拆分的 BattleOutboundGateway 句柄。 */
-    private final BattleOutboundGateway outbound;
 
     /** 锁定目标 objguid：对齐 C++ CSSGameUnit::GetLockedTargetGUID / ClearLockedTargetGUID，0 表示未锁定。 */
     private long lockedTargetObjGuid;
@@ -281,9 +275,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         this.configLookup = battleSession;
         this.robotSkillMemory = battleSession;
         this.effectChain = battleSession;
-        this.lifecycle = battleSession;
         this.notifyGateway = battleSession;
-        this.outbound = battleSession;
 
         this.maxHealth = maxHealth;
         this.currentHealth = maxHealth;

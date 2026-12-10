@@ -51,7 +51,7 @@ per-unit 的 FORCE 位移持有者回调 `MoveHolder` 也由该 provider 以普�
 
 ### D2a · 本轮实施状态：门禁层先行 + 存量基线
 
-本轮交付 J5 判据、执行点、规范与语义锁；`GameUnit` 16 处与 `UnitMovementState` 1 处存量登记在 `scripts/ci/layer_hygiene_allowlist.txt`（只减不增、改动过文件不放行、STALE 强制销项）。新增同类反向依赖即被阻断，代码层按模块 / 调用点分批改造，每完成一批销项一条基线，最终清零后归档本 change。
+本轮交付 J5 判据、执行点、规范与语义锁；存量以 `fields=N` 登记在 `scripts/ci/layer_hygiene_allowlist.txt`，按 J5 命中字段数只减不增（支持分批销项、阻断新增）、STALE 强制销项。批 1 已销 `UnitMovementState`；批 2 把 `GameUnit` 从 16 降到 14。新增同类反向依赖即被阻断，代码层按模块 / 调用点分批改造，每完成一批销项一条基线，最终清零后归档本 change。
 
 ### D3 · 门禁判据落在 J5 + 语义锁，撤销单点豁免
 

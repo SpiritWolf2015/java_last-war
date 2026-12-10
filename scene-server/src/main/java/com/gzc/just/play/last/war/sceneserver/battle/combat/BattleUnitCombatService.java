@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -36,6 +37,13 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * 仅把隐式 this 换成显式 unit，确保战斗语义、数值与 C++ 对齐结论不变。
  */
 public class BattleUnitCombatService implements InBattleService, BattleCombatAccess {
+
+    private final UnitCapabilityProvider capabilityProvider;
+
+    public BattleUnitCombatService(UnitCapabilityProvider capabilityProvider) {
+        this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
+            "capabilityProvider");
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitCombatService.class);
 
@@ -471,14 +479,14 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             return;
         }
         if (!hero.isReliving()) {
-            BattleLifecycleAccess session = GameUnitUtils.getLifecycle(hero);
+            BattleLifecycleAccess session = capabilityProvider.getLifecycle(hero);
             if (session != null) {
                 session.beginReliving(hero, hero.getDeathTime() + hero.getReliveTimeMillis());
             }
             return;
         }
         if (System.currentTimeMillis() >= hero.getReliveEndTimeMillis()) {
-            BattleLifecycleAccess session = GameUnitUtils.getLifecycle(hero);
+            BattleLifecycleAccess session = capabilityProvider.getLifecycle(hero);
             if (session != null) {
                 session.rebornHero(hero.getObjectId());
             }

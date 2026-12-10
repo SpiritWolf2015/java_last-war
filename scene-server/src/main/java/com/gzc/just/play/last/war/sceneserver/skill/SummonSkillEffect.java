@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -35,14 +36,17 @@ public class SummonSkillEffect extends SkillEffect {
 
     private final long currentTime;
 
+    private final UnitCapabilityProvider capabilityProvider;
+
     public SummonSkillEffect(SkillEffectFactory owner, EffectConfig config, GameUnit caster,
-        List<GameUnit> targets, long currentTime) {
+        List<GameUnit> targets, long currentTime, UnitCapabilityProvider capabilityProvider) {
         super(config, caster, targets, currentTime);
         this.owner = owner;
         this.config = config;
         this.caster = caster;
         this.targets = targets;
         this.currentTime = currentTime;
+        this.capabilityProvider = capabilityProvider;
     }
 
     @Override
@@ -50,7 +54,7 @@ public class SummonSkillEffect extends SkillEffect {
         BattleIdentityAccess identity = GameUnitUtils.getIdentity(caster);
         BattleEffectChainAccess effectChain = GameUnitUtils.getEffectChain(caster);
         BattleUnitSpaceLookup space = GameUnitUtils.getUnitSpace(caster);
-        BattleOutboundGateway outbound = GameUnitUtils.getOutbound(caster);
+        BattleOutboundGateway outbound = capabilityProvider.getOutbound(caster);
         BattleNotifyGateway notifyGateway = GameUnitUtils.getNotifyGateway(caster);
         if (identity == null) {
             LOGGER.warn("SUMMON skipped (no session): caster={} effectId={} name={}",

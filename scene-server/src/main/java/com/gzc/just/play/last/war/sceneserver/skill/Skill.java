@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAcce
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
@@ -43,6 +44,8 @@ public class Skill implements InBattleService {
 
     private GameUnit caster;            // 施法者
     private final BattleEffectFactory effectFactory;
+
+    private final UnitCapabilityProvider capabilityProvider;
 
     private GameUnit target;            // 目标单位
 
@@ -105,10 +108,11 @@ public class Skill implements InBattleService {
      * 构造函数
      */
     public Skill(SkillConfig config, GameUnit caster) {
-        this(config, caster, new BattleEffectFactory());
+        this(config, caster, new BattleEffectFactory(), new UnitCapabilityProvider());
     }
 
-    public Skill(SkillConfig config, GameUnit caster, BattleEffectFactory effectFactory) {
+    public Skill(SkillConfig config, GameUnit caster, BattleEffectFactory effectFactory,
+        UnitCapabilityProvider capabilityProvider) {
         if (config == null) {
             throw new IllegalArgumentException("SkillConfig cannot be null");
         }
@@ -119,6 +123,7 @@ public class Skill implements InBattleService {
         this.config = config;
         this.caster = caster;
         this.effectFactory = effectFactory;
+        this.capabilityProvider = capabilityProvider;
         this.state = SkillState.FREE;
         this.running = false;
         this.interrupted = false;
@@ -1301,7 +1306,7 @@ public class Skill implements InBattleService {
             if (!GameUnitUtils.getCombatAccess(caster).changePersonalCp(caster, -consumeCp)) {
                 return false;
             }
-            BattleOutboundGateway outbound = GameUnitUtils.getOutbound(caster);
+            BattleOutboundGateway outbound = capabilityProvider.getOutbound(caster);
             if (outbound != null) {
                 outbound.notifyCurCp(caster.getObjectId(), caster.getPersonalCp(), caster.getTeamCp());
             }

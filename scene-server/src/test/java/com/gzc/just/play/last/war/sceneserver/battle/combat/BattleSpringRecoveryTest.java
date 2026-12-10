@@ -18,6 +18,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -33,7 +34,7 @@ class BattleSpringRecoveryTest {
 
     @BeforeEach
     void setUp() {
-        service = new BattleUnitCombatService();
+        service = new BattleUnitCombatService(new UnitCapabilityProvider());
         now = System.currentTimeMillis();
         hero = new Hero(1001L, 1L, 10001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 500);
         HeroUtils.setBornPos(hero, 0, 0, 0, 0);

@@ -18,11 +18,28 @@ public class UnitCapabilityProvider implements InBattleService {
 
     private final Map<Long, MoveHolder> moveHolders = new HashMap<>();
 
+    private BattleCapabilityBundle bundle;
+
+    /** 装配期绑定本场战斗的能力域集合（bundle 晚于本提供者构造）。 */
+    public void bindBundle(BattleCapabilityBundle bundle) {
+        this.bundle = bundle;
+    }
+
     /** 写入 FORCE 位移持有者回调，按单位 objGuid 归属本场战斗。 */
     public void setMoveHolder(GameUnit unit, MoveHolder holder) {
         if (unit != null) {
             moveHolders.put(unit.getObjectId(), holder);
         }
+    }
+
+    /** 单位生命周期能力：由本场 bundle 承担，standalone 时返回 null。 */
+    public BattleLifecycleAccess getLifecycle(GameUnit unit) {
+        return bundle != null ? bundle : (unit == null ? null : unit.getBattleSession());
+    }
+
+    /** 出站广播能力：由本场 bundle 承担，standalone 时返回 null。 */
+    public BattleOutboundGateway getOutbound(GameUnit unit) {
+        return bundle != null ? bundle : (unit == null ? null : unit.getBattleSession());
     }
 
     /** 读取 FORCE 位移持有者回调；未设置时返回 null，与迁出前语义一致。 */

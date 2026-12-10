@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -764,7 +765,7 @@ class GameUnitTest {
         assertTrue(gameUnit.isBlinded());
         assertTrue(gameUnit.isDisarmed());
 
-        new BattleUnitCombatService().heartBeat(gameUnit, now, 50);
+        new BattleUnitCombatService(new UnitCapabilityProvider()).heartBeat(gameUnit, now, 50);
 
         assertFalse(gameUnit.isStunned());
         assertFalse(gameUnit.isSilenced());
@@ -783,7 +784,7 @@ class GameUnitTest {
         GameUnitUtils.setBlinded(gameUnit, true, now + 5_000);
         GameUnitUtils.setDisarmed(gameUnit, true, now + 5_000);
 
-        new BattleUnitCombatService().heartBeat(gameUnit, now, 50);
+        new BattleUnitCombatService(new UnitCapabilityProvider()).heartBeat(gameUnit, now, 50);
 
         assertTrue(gameUnit.isStunned());
         assertTrue(gameUnit.isSilenced());

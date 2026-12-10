@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.passive.effect;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
@@ -16,15 +17,19 @@ public class PassiveEffectRelive implements InBattleService, PassiveEffect {
     /** owner 为 null 时，依然可以在 trigger 时从参数传入 owner。这里持有只是便于心跳时兜底。 */
     private final GameUnit ownerRef;
 
+    private final UnitCapabilityProvider capabilityProvider;
+
     private boolean triggered;
 
     private boolean finished;
 
     private long reliveAtMillis;
 
-    public PassiveEffectRelive(PassiveEffectConfig cfg, GameUnit ownerRef) {
+    public PassiveEffectRelive(PassiveEffectConfig cfg, GameUnit ownerRef,
+        UnitCapabilityProvider capabilityProvider) {
         this.cfg = cfg;
         this.ownerRef = ownerRef;
+        this.capabilityProvider = capabilityProvider;
         this.triggered = false;
         this.finished = false;
         this.reliveAtMillis = 0;
@@ -55,7 +60,7 @@ public class PassiveEffectRelive implements InBattleService, PassiveEffect {
         // 只有 NPC 才进入回生动作（TryCastToNPC 非空）。对英雄进入回生态会抢走
         // CSSHero::CheckDeadState 的死亡计时，导致英雄原地低血复活而不是泉水满血复活。
         if (o instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC) {
-            GameUnitUtils.getLifecycle(o).beginReliving(o, reliveAtMillis);
+            capabilityProvider.getLifecycle(o).beginReliving(o, reliveAtMillis);
         }
     }
 
@@ -89,7 +94,7 @@ public class PassiveEffectRelive implements InBattleService, PassiveEffect {
             GameUnitUtils.getCombatAccess(o).reviveTo(o, targetHp, targetMp);
         }
 
-        GameUnitUtils.getLifecycle(o).endReliving(o);
+        capabilityProvider.getLifecycle(o).endReliving(o);
         finished = true;
     }
 

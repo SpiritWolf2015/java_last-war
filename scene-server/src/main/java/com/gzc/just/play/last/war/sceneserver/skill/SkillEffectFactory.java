@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -30,6 +31,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 public class SkillEffectFactory implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SkillEffectFactory.class);
+
+    private UnitCapabilityProvider capabilityProvider = new UnitCapabilityProvider();
+
+    /** 装配期绑定本场战斗的能力域提供者。 */
+    public void bindCapabilityProvider(UnitCapabilityProvider capabilityProvider) {
+        this.capabilityProvider = capabilityProvider;
+    }
 
     /**
      * 创建技能效果
@@ -89,7 +97,7 @@ public class SkillEffectFactory implements InBattleService {
         }
         if (effectType == EffectType.LEADING) {
             return new com.gzc.just.play.last.war.sceneserver.effect.LeadingEffect(config, caster, targets,
-                currentTime);
+                currentTime, capabilityProvider);
         }
         if (effectType == EffectType.LINK) {
             return new com.gzc.just.play.last.war.sceneserver.effect.LinkEffect(config, caster, targets,
@@ -103,7 +111,7 @@ public class SkillEffectFactory implements InBattleService {
             return new PurifySkillEffect(this, config, caster, targets, currentTime);
         }
         if (effectType == EffectType.SUMMON) {
-            return new SummonSkillEffect(this, config, caster, targets, currentTime);
+            return new SummonSkillEffect(this, config, caster, targets, currentTime, capabilityProvider);
         }
         if (effectType == EffectType.MOVE) {
             return new MoveSkillEffect(this, config, caster, targets, currentTime);

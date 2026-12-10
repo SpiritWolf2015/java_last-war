@@ -174,7 +174,7 @@ def main() -> int:
              [sys.executable, str(docs_script), "--root", str(root)], root, env)
 
     # 四层架构卫生 J1~J5：静态常量归位 / 契约声明覆盖 / 类名后缀一致 / transient 有效性。
-    # --all 全量硬门禁 + 临时基线（layer_hygiene_allowlist.txt）STALE 逐批销项，
+    # --all 全量硬门禁 + 临时基线（layer_hygiene_allowlist.txt）字段数只减不增、STALE 逐批销项，
     # 脚本先跑十组二十断言真红自测；规范见 BattleSession拆分开发规则.md 4.1.2。
     run_step("[11/12] layer hygiene: constants/contracts/naming/transient (full)",
              [sys.executable, str(hygiene_script), "--root", str(root), "--all"], root, env)

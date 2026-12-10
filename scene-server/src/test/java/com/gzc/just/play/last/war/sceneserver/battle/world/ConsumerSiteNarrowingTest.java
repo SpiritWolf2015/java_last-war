@@ -121,15 +121,13 @@ class ConsumerSiteNarrowingTest {
             "public static BattleConfigLookup getConfigLookup(GameUnit unit)",
             "public static BattleRobotSkillMemoryAccess getRobotSkillMemory(GameUnit unit)",
             "public static BattleEffectChainAccess getEffectChain(GameUnit unit)",
-            "public static BattleLifecycleAccess getLifecycle(GameUnit unit)",
             "public static BattleNotifyGateway getNotifyGateway(GameUnit unit)",
-            "public static BattleOutboundGateway getOutbound(GameUnit unit)",
         };
         for (String signature : signatures) {
             assertTrue(source.contains(signature), "typed getter SHALL 存在：" + signature);
         }
-        assertEquals(11, count(source, "return direct != null ? direct : unit.getBattleSession();"),
-            "B2：12 个 typed getter SHALL 优先取能力域字段、兜底回聚合句柄");
+        assertEquals(9, count(source, "return direct != null ? direct : unit.getBattleSession();"),
+            "B2：剩余 9 个 typed getter SHALL 优先取能力域字段、兜底回聚合句柄");
         assertEquals(0, count(source, "return unit.getBattleSession();"),
             "A-4 SHALL 删除 getSession，不再有裸返回聚合契约的入口");
         assertFalse(source.contains("getSession(GameUnit unit)"),
@@ -150,7 +148,7 @@ class ConsumerSiteNarrowingTest {
             "B2：3 个 fallback SHALL 在能力域字段为空时兜底回聚合句柄");
         assertEquals(1, count(source, "return session != null ? session : new BattleUnitMovementService(new UnitCapabilityProvider());"));
         assertEquals(1, count(source, "return session != null ? session : new BattleUnitBehaviorService();"));
-        assertEquals(1, count(source, "return session != null ? session : new BattleUnitCombatService();"),
+        assertEquals(1, count(source, "return session != null ? session : new BattleUnitCombatService(new UnitCapabilityProvider());"),
             "D4：null 兜底与实例来源 SHALL 逐字保持");
     }
 

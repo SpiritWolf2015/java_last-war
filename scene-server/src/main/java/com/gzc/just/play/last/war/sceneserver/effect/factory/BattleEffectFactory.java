@@ -5,6 +5,7 @@ import java.util.List;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -26,6 +27,19 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
 public class BattleEffectFactory implements InBattleService {
 
     private final SkillEffectFactory effectFactoryDelegate = new SkillEffectFactory();
+
+    private UnitCapabilityProvider capabilityProvider = new UnitCapabilityProvider();
+
+    /** 装配期绑定本场战斗的能力域提供者。 */
+    public void bindCapabilityProvider(UnitCapabilityProvider capabilityProvider) {
+        this.capabilityProvider = capabilityProvider;
+        effectFactoryDelegate.bindCapabilityProvider(capabilityProvider);
+    }
+
+    /** 读取本场能力域提供者，供运行时工厂传递。 */
+    public UnitCapabilityProvider capabilityProvider() {
+        return capabilityProvider;
+    }
 
     /**
      * 按效果配置创建效果实例。
@@ -66,6 +80,6 @@ public class BattleEffectFactory implements InBattleService {
      */
     public PassiveSkillInstance createPassiveSkillInstance(PassiveSkillConfig cfg,
         BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway) {
-        return new PassiveSkillInstance(cfg, effectChain, notifyGateway);
+        return new PassiveSkillInstance(cfg, effectChain, notifyGateway, capabilityProvider);
     }
 }
