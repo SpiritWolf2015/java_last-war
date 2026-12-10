@@ -422,4 +422,49 @@ class BattleServiceHeroAppearNotifyTest {
                 "AI 入场即已确定英雄，ifselected SHALL 为 true（C++ SSBattle.cpp:232/278）");
         }
     }
+
+    private static void invokeEnterInProgress(BattleService svc, BattleInfo battle) {
+        try {
+            Method m = BattleService.class.getDeclaredMethod("enterInProgress",
+                BattleInfo.class, long.class, String.class);
+            m.setAccessible(true);
+            m.invoke(svc, battle, System.currentTimeMillis(), "test");
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to invoke enterInProgress", e);
+        }
+    }
+
+    @Test
+    @DisplayName("GOAppear SHALL 早于 eBS_Playing(state=3) 广播（对齐 C++ CheckLoadingTimeOut 顺序）")
+    void goAppearShouldBeSentBeforePlayingStateBroadcast() {
+        BattleInfo battle = buildBattle();
+        EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
+        GateServerManager gateServerManager = mock(GateServerManager.class);
+        BattleService svc = buildService(battle, mgr, gateServerManager);
+
+        invokeEnterInProgress(svc, battle);
+
+        ArgumentCaptor<byte[]> payload = ArgumentCaptor.forClass(byte[].class);
+        verify(gateServerManager, atLeastOnce()).sendToGateServer(any(Channel.class), anyInt(),
+            payload.capture());
+        List<Integer> downlinkIds = new ArrayList<>();
+        for (byte[] bytes : payload.getAllValues()) {
+            try {
+                SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.parseFrom(bytes);
+                int otherMsgId = order.getOthermsgid();
+                if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE
+                    || otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE) {
+                    downlinkIds.add(otherMsgId);
+                }
+            } catch (Exception ignore) {
+                // 非 OrderPostToGC 负载与本断言无关
+            }
+        }
+        int appearIdx = downlinkIds.indexOf(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE);
+        int stateIdx = downlinkIds.indexOf(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE);
+        assertTrue(appearIdx >= 0, "enterInProgress SHALL 下发英雄 GOAppear");
+        assertTrue(stateIdx >= 0, "enterInProgress SHALL 广播 IN_PROGRESS 状态");
+        assertTrue(appearIdx < stateIdx,
+            "GOAppear 必须先于 state=3 广播，否则客户端摇杆可拖时 LocalPlayer 尚未建立");
+    }
 }

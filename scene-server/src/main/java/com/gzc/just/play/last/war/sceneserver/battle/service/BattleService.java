@@ -879,9 +879,17 @@ public class BattleService implements InBattleService {
 
         BattleInfoUtils.setStatus(battle, BattleState.IN_PROGRESS);
         battle.setStartTime(now);
-        broadcastBattleStateChange(battle, BattleState.IN_PROGRESS, 0);
 
+        // 对齐 C++ CSSBattle::CheckLoadingTimeOut（SSBattle.cpp:428-438）：循环内先逐座位
+        // OnAppearInSight 下发英雄 GOAppear，最后才 SetBattleState(eSSBS_Playing) 广播状态。
+        // 顺序颠倒时客户端先收到 eBS_Playing 关掉 loading 遮罩、摇杆可拖，但本地玩家
+        // GOAppear 还在 bootstrap 里没发，VirtualStickUI.SendMove 会因
+        // PlayerManager.Instance.LocalPlayer 为 null 抛 NullReferenceException。
+        long bootstrapBegin = System.currentTimeMillis();
         bootstrapBattleWorldIfNeeded(battle, reason);
+        LOGGER.info("[BATTLE_BOOTSTRAP] enterInProgress bootstrap cost: battleId={}, costMs={}",
+            battle.getBattleId(), System.currentTimeMillis() - bootstrapBegin);
+        broadcastBattleStateChange(battle, BattleState.IN_PROGRESS, 0);
 
         // 关键：业务状态进入 IN_PROGRESS 后，同步启动 BattleSession 的战斗循环（否则不会 tick）。
         var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
