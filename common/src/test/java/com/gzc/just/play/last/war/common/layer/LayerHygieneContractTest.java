@@ -65,23 +65,45 @@ class LayerHygieneContractTest {
             "S1 门禁 SHALL 先跑自测（真红：删接入 SHALL FAIL）");
         assertTrue(gate.contains("def evaluate("),
             "S1 SHALL 有纯全量违规判定（违规即阻断）");
-        assertFalse(gate.contains("def load_allowlist("),
-            "S1 SHALL NOT 再读取基线文件（真红：恢复基线读取 SHALL FAIL）");
-        assertFalse(gate.contains("STALE"),
-            "S1 SHALL NOT 保留销项分支");
+        assertTrue(gate.contains("def load_allowlist("),
+            "Scenario H5 J1~J4 保持纯全量硬门禁，仅 J5 存量由临时基线登记（真红：删基线 SHALL FAIL）");
+        assertTrue(gate.contains("STALE"),
+            "Scenario H5 基线 SHALL 有 STALE 强制销项（真红：删销项 SHALL FAIL）");
     }
 
     @Test
-    @DisplayName("S2 存量清零后 SHALL 无基线文件、门禁为纯全量硬门禁")
-    void s2_noAllowlistMechanism() throws IOException {
-        Path root = repoRoot();
-        assertFalse(Files.isRegularFile(root.resolve(ALLOWLIST)),
-            "S2 基线文件 SHALL 删除（真红：恢复文件 SHALL FAIL）");
+    @DisplayName("S6 门禁 SHALL 含 J5 隐性反向依赖判据与真红自测（Scenario H3 / H5）")
+    void s6_hiddenLayerDependencyGate() throws IOException {
         String gate = readRepo(GATE);
-        assertFalse(gate.contains("load_allowlist"),
-            "S2 门禁 SHALL NOT 读取基线");
-        assertFalse(gate.contains("STALE"),
-            "S2 门禁 SHALL NOT 保留销项分支");
+        assertTrue(gate.contains("def hidden_upper_interfaces("),
+            "Scenario H3 J5 SHALL 解析窄接口背后实现类的层次（真红：删函数 SHALL FAIL）");
+        assertTrue(gate.contains("if contracts & {\"Pojo\", \"Dao\"}"),
+            "Scenario H3 J5 SHALL 只拦 pojo / dao 的隐性上层依赖（真红：删判据 SHALL FAIL）");
+        assertTrue(gate.contains("J5_POJO_HIDDEN_SERVICE_TRUE_RED"),
+            "Scenario H3 自测 SHALL 含「pojo 持有 service 实现的窄接口报红」真红断言");
+        assertTrue(gate.contains("J5_SAME_LAYER_INTERFACE_GREEN"),
+            "Scenario H3 自测 SHALL 含「同层窄接口报绿」断言");
+        assertTrue(gate.contains("J5_MARKER_CONTRACT_NOT_NARROW"),
+            "Scenario H3 标记契约接口 SHALL NOT 被当成层间窄接口");
+        assertTrue(gate.contains("changed_files"),
+            "Scenario H5 J5 基线 SHALL NOT 可扩：改动过文件不放行（真红：删增量判据 SHALL FAIL）");
+        assertTrue(gate.contains("STALE"),
+            "Scenario H5 J5 基线 SHALL 有 STALE 销项（真红：删销项 SHALL FAIL）");
+    }
+
+    @Test
+    @DisplayName("S2 J5 存量基线 SHALL 只减不增、改动文件不放行、STALE 强制销项")
+    void s2_allowlistMechanism() throws IOException {
+        Path root = repoRoot();
+        assertTrue(Files.isRegularFile(root.resolve(ALLOWLIST)),
+            "Scenario H5 J5 存量基线 SHALL 登记（真红：删文件 SHALL FAIL）");
+        String gate = readRepo(GATE);
+        assertTrue(gate.contains("load_allowlist"),
+            "Scenario H5 门禁 SHALL 读取基线");
+        assertTrue(gate.contains("changed_files"),
+            "Scenario H5 改动过的文件 SHALL NOT 靠基线放行");
+        assertTrue(gate.contains("STALE"),
+            "Scenario H5 门禁 SHALL 保留 STALE 销项");
         assertTrue(gate.contains("VIOLATION"),
             "S2 门禁 SHALL 直接报违规并阻断");
     }
@@ -146,9 +168,11 @@ class LayerHygieneContractTest {
             "S4 check_all SHALL 校验门禁脚本存在");
 
         String config = readRepo("openspec/config.yaml");
-        assertTrue(config.contains("J1-J4"),
+        assertTrue(config.contains("J1-J5"),
             "S4 config.yaml 规则注入 SHALL 存在（真红：删掉 SHALL FAIL）");
         assertTrue(config.contains("XxxConsts"), "S4 config.yaml SHALL 写明常量归位口径");
+        assertTrue(config.contains("隐性反向依赖"),
+            "Scenario H3 config.yaml SHALL 注入 J5 隐性反向依赖口径（真红：删掉 SHALL FAIL）");
 
         String review = readRepo(".codebuddy/workflows/change-review.js");
         assertTrue(review.contains("检查项 19 四层架构卫生"),

@@ -22,7 +22,7 @@ tools: Read, Grep, Glob, Bash
   - P6 `extends` / `implements` 变更。
   - P3 / P7：禁 lambda 与匿名类后已自然消解，仍作为审查项留意。
 
-四层架构卫生 J1~J4（静态常量归位 `XxxConsts`、契约声明覆盖、类名后缀一致、无序列化语义
+四层架构卫生 J1~J5（静态常量归位 `XxxConsts`、契约声明覆盖、类名后缀一致、无序列化语义
 的 `transient`）由 `check_all.py` 第 11 步的 `check_layer_hygiene.py` 独立强制，细则见
 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.2；本维度不重复报，但发现相关
 结构改动（`implements` / 类名变更）时 SHALL 在 P6 里如实记录。

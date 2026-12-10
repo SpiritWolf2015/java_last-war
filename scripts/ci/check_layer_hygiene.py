@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""四层架构卫生门禁：J1 静态常量位置 / J2 契约声明覆盖 / J3 类名后缀一致 / J4 transient 有效性。
+"""四层架构卫生门禁：J1 静态常量位置 / J2 契约声明覆盖 / J3 类名后缀一致 / J4 transient 有效性 / J5 隐性反向依赖。
 
 规范见 .codebuddy/rules/BattleSession拆分开发规则.md 4.1.2，接入 check_all.py 第 11 步。
 两套既有门禁都按「声明 / 构造点即纳入」：BattleLayerContractTest 只纳入已声明契约的类，
@@ -18,9 +18,13 @@ check_di_contract_coverage.py 只按 DI 构造点 + BUSINESS_SUFFIXES 后缀纳�
   J3 类名后缀与契约层次不一致 SHALL 报违规（Controller -> *Controller，Service -> *Service，
      Dao -> *Dao，Pojo -> *Pojo）。
   J4 未实现 Serializable / Externalizable（含继承链）的类上 SHALL NOT 出现 transient 字段。
+  J5 声明 InBattlePojo / InBattleDao（含继承链）的类 SHALL NOT 以字段引用「无契约窄接口
+     且该接口的实现类声明 Service / Controller 契约」的隐性上层依赖；按实现类层次判定，
+     不按接口是否带契约标记判定，SHALL NOT 提供可扩充的豁免清单。
 
-存量违规已由 change enforce-layer-hygiene 逐批清零，本门禁为纯全量硬门禁：
-任何 J1~J4 违规即阻断，无基线文件、无豁免、无销项分支。
+存量违规已由 change enforce-layer-hygiene 逐批清零，J1~J4 为纯全量硬门禁：
+任何 J1~J4 违规即阻断。J5 是本轮新增判据，2 处存量由 layer_hygiene_allowlist.txt
+临时登记（只减不增、改动过文件不放行、STALE 强制销项），逐批彻底消除后销项到 0。
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ import argparse
 import io
 import os
 import re
+import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -111,7 +116,8 @@ class ClassInfo:
     """单个顶层类型的形态摘要。"""
 
     def __init__(self, rel: str, kind: str, contracts: set, extends: str,
-                 serializable: bool, constants: list, transients: list):
+                 serializable: bool, constants: list, transients: list,
+                 impls: list, fields: list):
         self.rel = rel
         self.kind = kind
         self.contracts = contracts
@@ -119,6 +125,8 @@ class ClassInfo:
         self.serializable = serializable
         self.constants = constants
         self.transients = transients
+        self.impls = impls
+        self.fields = fields
 
 
 def simple_name(text: str) -> str:
@@ -171,8 +179,36 @@ def resolve_serializable(name: str, infos: dict[str, ClassInfo], seen: set | Non
     return resolve_serializable(info.extends, infos, seen | {name})
 
 
-def analyze(sources: dict[str, str]) -> dict[str, set]:
-    """返回 rel -> 命中的判据集合。sources 为相对 POSIX 路径到源码文本的映射。"""
+MARKER_CONTRACT_RE = re.compile(
+    r"^(?:InBattle|Process|TcpSession)(?:Controller|Service|Dao|Pojo)$")
+
+
+def hidden_upper_interfaces(infos: dict[str, ClassInfo]) -> dict[str, set]:
+    """返回「无契约窄接口 -> 其实现类的最高层次」映射，供 J5 判定隐性反向依赖。
+
+    标记契约接口本身不是层间窄接口，SHALL 排除；接口无任何实现类时不参与判定。
+    """
+    iface_impls: dict[str, set] = defaultdict(set)
+    for name, info in infos.items():
+        for parent in info.impls:
+            iface_impls[parent].add(name)
+    hidden: dict[str, set] = {}
+    for iface, impl_names in iface_impls.items():
+        if MARKER_CONTRACT_RE.match(iface):
+            continue
+        info = infos.get(iface)
+        if info is None or info.kind != "interface" or info.contracts:
+            continue
+        layers: set = set()
+        for name in impl_names:
+            layers |= resolve_contracts(name, infos)
+        if layers & {"Service", "Controller"}:
+            hidden[iface] = layers
+    return hidden
+
+
+def collect_infos(sources: dict[str, str]) -> dict[str, ClassInfo]:
+    """解析每个顶层类型的形态摘要，供 J1~J5 与明细行共用。"""
     infos: dict[str, ClassInfo] = {}
     for rel, text in sorted(sources.items()):
         code = strip_comments(text)
@@ -183,15 +219,17 @@ def analyze(sources: dict[str, str]) -> dict[str, set]:
         impl = IMPLEMENTS_RE.search(code)
         impl_text = impl.group(1) if impl else ""
         contracts = {m.group(1) for m in CONTRACT_RE.finditer(impl_text)}
+        impls = [simple_name(x) for x in impl_text.split(",") if x.strip()]
         ext = EXTENDS_RE.search(code)
         extends = simple_name(ext.group(1)) if ext else ""
         serializable = bool(SERIALIZABLE_RE.search(impl_text))
-        constants, transients = [], []
+        constants, transients, fields = [], [], []
         for line in code.splitlines():
             parsed = parse_field(line)
             if parsed is None:
                 continue
             modifiers, field_type, field_name = parsed
+            fields.append(simple_name(field_type))
             if ({"static", "final"}.issubset(modifiers)
                     and field_type in PRIMITIVE_TYPES
                     and field_name not in J1_EXEMPT_NAMES
@@ -200,8 +238,14 @@ def analyze(sources: dict[str, str]) -> dict[str, set]:
             if "transient" in modifiers:
                 transients.append(field_name)
         infos[name] = ClassInfo(rel, kind, contracts, extends, serializable,
-                                constants, transients)
+                                constants, transients, impls, fields)
+    return infos
 
+
+def analyze(sources: dict[str, str]) -> dict[str, set]:
+    """返回 rel -> 命中的判据集合。sources 为相对 POSIX 路径到源码文本的映射。"""
+    infos = collect_infos(sources)
+    hidden = hidden_upper_interfaces(infos)
     violations: dict[str, set] = defaultdict(set)
     for name, info in infos.items():
         if info.kind != "class":
@@ -218,10 +262,13 @@ def analyze(sources: dict[str, str]) -> dict[str, set]:
             violations[rel].add("J3")
         if info.transients and not resolve_serializable(name, infos):
             violations[rel].add("J4")
+        if contracts & {"Pojo", "Dao"} and any(field in hidden for field in info.fields):
+            violations[rel].add("J5")
     return dict(violations)
 
 
-def detail_lines(sources: dict[str, str], violations: dict[str, set]) -> dict[str, list]:
+def detail_lines(sources: dict[str, str], violations: dict[str, set],
+                 hidden: dict[str, set]) -> dict[str, list]:
     """为每个违规文件生成可读的判据明细。"""
     result: dict[str, list] = {}
     for rel, rules in violations.items():
@@ -242,23 +289,71 @@ def detail_lines(sources: dict[str, str], violations: dict[str, set]) -> dict[st
                 lines.append("J2 business-suffixed class declares no layer contract: " + name)
             elif rule == "J3":
                 lines.append("J3 class-name suffix mismatches declared contract layer: " + name)
-            else:
+            elif rule == "J4":
                 names = []
                 for line in code.splitlines():
                     parsed = parse_field(line)
                     if parsed and "transient" in parsed[0]:
                         names.append(parsed[2])
                 lines.append("J4 transient without Serializable: " + ", ".join(names))
+            else:
+                names = []
+                for line in code.splitlines():
+                    parsed = parse_field(line)
+                    if parsed and simple_name(parsed[1]) in hidden:
+                        names.append(parsed[2])
+                lines.append("J5 hidden upper-layer dependency via unmarked interface: "
+                             + ", ".join(names))
         result[rel] = lines
     return result
 
 
-def evaluate(violations: dict[str, set]) -> list:
-    """纯全量硬门禁：任何违规即阻断，返回 (级别, rel, 说明) 列表。"""
+ALLOWLIST_NAME = "layer_hygiene_allowlist.txt"
+
+
+def load_allowlist() -> set:
+    """读取 J5 存量临时基线；每行一个相对 POSIX 路径，首个 # 之后是理由。"""
+    path = Path(__file__).with_name(ALLOWLIST_NAME)
+    if not path.is_file():
+        return set()
+    result = set()
+    for line in io.open(str(path), encoding="utf-8", errors="ignore").read().splitlines():
+        item = line.split("#", 1)[0].strip()
+        if item:
+            result.add(item.replace("\\", "/"))
+    return result
+
+
+def changed_files(root: Path) -> set:
+    """相对 origin/main 有变更的文件；改动过的文件 SHALL NOT 靠基线蒙混。"""
+    try:
+        result = subprocess.run(["git", "diff", "--name-only", "origin/main"],
+                                cwd=str(root), capture_output=True, text=True, check=False)
+        if result.returncode != 0:
+            return set()
+        return {line.strip().replace("\\", "/") for line in result.stdout.splitlines()
+                if line.strip()}
+    except OSError:
+        return set()
+
+
+def evaluate(violations: dict[str, set], allowlist: set | None = None,
+             changed: set | None = None) -> list:
+    """J1~J4 纯全量硬门禁；J5 存量由只减不增的临时基线放行并 STALE 销项。
+
+    仅放行「基线内 + 未改动 + 只命中 J5」的文件；改动过的文件与其它判据一律阻断。
+    """
+    allowlist = allowlist or set()
+    changed = changed or set()
     problems = []
     for rel, rules in sorted(violations.items()):
-        problems.append(("VIOLATION", rel,
-                         "rules: " + ",".join(sorted(rules))))
+        if rules == {"J5"} and rel in allowlist and rel not in changed:
+            problems.append(("ALLOWLISTED", rel, "rules: J5 (temporary baseline)"))
+        else:
+            problems.append(("VIOLATION", rel,
+                             "rules: " + ",".join(sorted(rules))))
+    for rel in sorted(allowlist - set(violations)):
+        problems.append(("STALE", rel, "SHALL remove from " + ALLOWLIST_NAME))
     return problems
 
 
@@ -286,7 +381,7 @@ def java_main_sources(root: Path) -> dict[str, str]:
 
 
 def run_self_test() -> int:
-    """七组十二断言真红：锁定 J1~J4 判据、继承链、豁免与纯全量违规判定不被改空。"""
+    """十组十九断言真红：锁定 J1~J5 判据、继承链、豁免、基线销项与纯全量违规判定不被改空。"""
     cases = []
 
     # CASE 1：J1 静态常量真红 + Logger / 非契约类 / 常量类豁免绿
@@ -358,6 +453,47 @@ def run_self_test() -> int:
                   and combo_problems[0][0] == "VIOLATION"
                   and all(r in combo_problems[0][2] for r in ("J1", "J3", "J4"))))
 
+    # CASE 8：J5 pojo 经无契约窄接口隐性依赖 service 真红；同层 / 无实现类接口绿
+    red5 = {"a/Unit.java": "package a;\npublic class Unit implements InBattlePojo {\n"
+            "    private BattleCombatAccess combatAccess;\n}\n",
+            "a/BattleCombatAccess.java": "package a;\npublic interface BattleCombatAccess {\n}\n",
+            "a/CombatService.java": "package a;\npublic class CombatService "
+            "implements InBattleService, BattleCombatAccess {\n}\n"}
+    green5 = {"a/Unit.java": "package a;\npublic class Unit implements InBattlePojo {\n"
+              "    private ValueAccess value;\n}\n",
+              "a/ValueAccess.java": "package a;\npublic interface ValueAccess {\n}\n",
+              "a/ValueState.java": "package a;\npublic class ValueState "
+              "implements InBattlePojo, ValueAccess {\n}\n",
+              "a/Orphan.java": "package a;\npublic class Orphan implements InBattlePojo {\n"
+              "    private OrphanAccess orphan;\n}\n",
+              "a/OrphanAccess.java": "package a;\npublic interface OrphanAccess {\n}\n"}
+    cases.append(("J5_POJO_HIDDEN_SERVICE_TRUE_RED",
+                  "J5" in analyze(red5).get("a/Unit.java", set())))
+    cases.append(("J5_SAME_LAYER_INTERFACE_GREEN", analyze(green5) == {}))
+
+    # CASE 9：J5 违规经 evaluate 阻断，且标记契约接口不被当成层间窄接口
+    j5_result = analyze(red5)
+    cases.append(("J5_VIOLATION_TRUE_RED",
+                  any(p[0] == "VIOLATION" and "J5" in p[2]
+                      for p in evaluate(j5_result))))
+    marker = {"a/Unit.java": "package a;\npublic class Unit implements InBattlePojo {\n"
+              "    private InBattleService service;\n}\n",
+              "a/InBattleService.java": "package a;\npublic interface InBattleService {\n}\n"}
+    cases.append(("J5_MARKER_CONTRACT_NOT_NARROW", analyze(marker) == {}))
+
+    # CASE 10：J5 临时基线只放行未改动的基线文件，改动过文件与 STALE 均阻断
+    base = {"a/Unit.java": {"J5"}}
+    cases.append(("J5_ALLOWLIST_GREEN",
+                  [p[0] for p in evaluate(base, {"a/Unit.java"}, set())] == ["ALLOWLISTED"]))
+    cases.append(("J5_CHANGED_FILE_TRUE_RED",
+                  any(p[0] == "VIOLATION"
+                      for p in evaluate(base, {"a/Unit.java"}, {"a/Unit.java"}))))
+    cases.append(("J5_STALE_TRUE_RED",
+                  any(p[0] == "STALE" for p in evaluate({}, {"a/Gone.java"}, set()))))
+    cases.append(("J1_TO_J4_NOT_ALLOWLISTED",
+                  any(p[0] == "VIOLATION"
+                      for p in evaluate({"a/A.java": {"J1"}}, {"a/A.java"}, set()))))
+
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
         print("  %-28s %s" % (name, "OK" if ok else "FAIL"))
@@ -366,11 +502,11 @@ def run_self_test() -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="四层架构卫生门禁 J1~J4（跨平台）")
+    parser = argparse.ArgumentParser(description="四层架构卫生门禁 J1~J5（跨平台）")
     parser.add_argument("--root", default=None, help="仓库根目录，默认取本脚本所在仓库根")
     parser.add_argument("--all", action="store_true",
                         help="全量扫描（默认即为全量硬门禁，保留参数与其它门禁一致）")
-    parser.add_argument("--self-test", action="store_true", help="运行七组十二断言真红自测后退出")
+    parser.add_argument("--self-test", action="store_true", help="运行十组二十断言真红自测后退出")
     args = parser.parse_args()
 
     if args.self_test:
@@ -385,11 +521,13 @@ def main() -> int:
         return 1
 
     sources = java_main_sources(root)
+    hidden = hidden_upper_interfaces(collect_infos(sources))
     violations = analyze(sources)
-    problems = evaluate(violations)
-    details = detail_lines(sources, violations)
+    allowlist = load_allowlist()
+    problems = evaluate(violations, allowlist, changed_files(root))
+    details = detail_lines(sources, violations, hidden)
 
-    blocks = [p for p in problems if p[0] == "VIOLATION"]
+    blocks = [p for p in problems if p[0] in ("VIOLATION", "STALE")]
     for level, rel, why in problems:
         print("%s %s %s" % (level, rel, why))
         for line in details.get(rel, []):

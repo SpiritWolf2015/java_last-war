@@ -52,7 +52,7 @@ GUID 与线格式、JVM 热更友好结构）。
 - 层次契约是否提供了跨战斗全局反查入口（应为否）？
 - 空标记接口当前不声明方法是否保持，未被当作业务接口滥用？
 - 进程级 / TCP 会话类是否按 `Process*` / `TcpSession*` 四层契约声明、恰好一个且三套作用域不混用（规则 4.2）？
-- 四层架构卫生 J1~J4（规则 4.1.2，`check_layer_hygiene.py` / `check_all.py` 第 11 步）：
+- 四层架构卫生 J1~J5（规则 4.1.2；J5: pojo/dao 层类 SHALL NOT 以字段引用「无契约窄接口且实现类声明 Service/Controller 契约」的隐性反向依赖，按实现类层次判定，无豁免可扩，`check_layer_hygiene.py` / `check_all.py` 第 11 步）：
   声明契约的类是否仍混排 `static final` 静态常量（应迁到各模块 `XxxConsts`）；
   带 `Controller` / `Service` / `Dao` / `Pojo` / `Facade` / `Registry` / `Manager` / `Repository`
   后缀的业务类是否声明恰好一个契约（「声明即纳入」的门禁不覆盖从未声明的类）；
@@ -91,7 +91,7 @@ GUID 与线格式、JVM 热更友好结构）。
 18. A10：是否引入 P1/P5/P6 结构变更（增删方法/字段/接口、枚举值增删、`extends`/`implements` 变更）
     且本次要走 patch 发布？结构变更日常随停服更新不受限，只有 patch 发布才是阻断项，
     须给出拆分两次发布或改走停服更新的建议（详见 `.codebuddy/rules/JVM热更友好编码规范.md`）。
-19. A10 / 4.1.2：四层架构卫生 J1~J4 是否合规——静态常量是否迁出契约类到 `XxxConsts`、
+19. A10 / 4.1.2：四层架构卫生 J1~J5 是否合规——静态常量是否迁出契约类到 `XxxConsts`、
     带四层后缀的业务类是否声明恰好一个契约、类名后缀是否与层次一致、无序列化语义是否仍用 `transient`？
     核对 `scripts/ci/check_layer_hygiene.py`（`check_all.py` 第 11 步）纯全量硬门禁（无基线文件）。
 20. A10 / 规模规范：新增 / 修改的手写业务 Java 文件是否超出单类 2000 / 单方法 200 有效行

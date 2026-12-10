@@ -72,11 +72,13 @@
 - 与既有 `hasBusinessFeature` 方法体判据互补：前者管「有没有手写方法」，后者管
   「手写方法体里有没有业务逻辑」，SHALL NOT 互相替代。
 
-### 4.1.2 四层架构卫生（J1~J4，长期执行）
+### 4.1.2 四层架构卫生（J1~J5，长期执行）
 
-三套契约族（`InBattle*` / `Process*` / `TcpSession*`）的实现类 SHALL 同时满足四项卫生判据；
+三套契约族（`InBattle*` / `Process*` / `TcpSession*`）的实现类 SHALL 同时满足五项卫生判据；
 判据由 `scripts/ci/check_layer_hygiene.py` 全量扫描，接入 `check_all.py` 第 11 步，
-存量已由 change `enforce-layer-hygiene` 逐批清零，现为纯全量硬门禁：任何 J1~J4 违规即阻断，无基线文件、无豁免。
+存量已由 change `enforce-layer-hygiene` 逐批清零；J1~J4 为纯全量硬门禁（无基线、无豁免）。J5 为本轮新增判据，
+2 处存量由 `scripts/ci/layer_hygiene_allowlist.txt` 临时登记（只减不增、改动过文件不放行、STALE 强制销项），
+随 change `eliminate-pojo-service-backrefs` 的代码层批次逐批销项至 0。
 
 | 判据 | 规则 | 反面样本 |
 |---|---|---|
@@ -84,6 +86,7 @@
 | J2 契约声明覆盖 | 类名带 `Controller` / `Service` / `Dao` / `Pojo` / `Facade` / `Registry` / `Manager` / `Repository` 后缀却未声明任何契约 SHALL 报违规（装配类、框架类、`*Utils` 与 `BattleSession` facade 按脚本豁免）；继承基类契约的子类 SHALL 视为已声明且 SHALL NOT 重复声明 | `HeroAiController` 无 `implements`、27 个手写方法，绕过全部 POJO 贫血判据 |
 | J3 类名后缀一致 | `Controller` 后缀须声明 `*Controller` 契约，`Service` / `Dao` 后缀同理；带上述后缀却声明 `*Pojo` 亦报；状态载体 SHALL 用 `State` / `Info` / `Snapshot` 等后缀，SHALL NOT 用 `Controller` | `HeroRobotAiController implements InBattleService`（后缀与层次不符） |
 | J4 transient 有效性 | 未实现 `Serializable` / `Externalizable`（含继承链）的类上 SHALL NOT 出现 `transient` 字段；无 Java 原生序列化路径时该修饰符无效果且误导读者，注释里的「不参与序列化」SHALL NOT 作为保留理由 | `Hero#heroAi`、`GameUnit` 十余字段、`UnitMovementState` 7 字段 |
+| J5 隐性反向依赖 | 声明 `InBattlePojo` / `InBattleDao`（含继承链）的类 SHALL NOT 以字段引用「本身无契约、且实现类声明 `Service` / `Controller` 契约」的层间窄接口；依赖方向按实现类层次判定，SHALL NOT 以接口未带契约标记为由放行，SHALL NOT 提供可扩充的豁免清单 | `GameUnit`（`InBattlePojo`）16 个 `*Access` / `*Gateway` / `*Lookup` 字段、`UnitMovementState#moveHolder` |
 
 Why：
 1. 两套既有门禁都按「声明 / 构造点即纳入」——`BattleLayerContractTest.initLayerClasses()` 只纳入
@@ -94,11 +97,14 @@ Why：
    放行；`pojoClassesHoldNoHandwrittenMethods()` 只查手写方法，常量是字段不违规。
 3. POJO 贫血（4.1.1）管「手写方法」，规范里没有任何条款管常量位置、类名语义与 `transient`，
    三者都是规范空白而非被漏报的违规。
+4. `BattleLayerContractTest.pojoDoesNotDependOnUpperLayers()` 只按 `InBattleService.isAssignableFrom(字段类型)`
+   判定层次，能力域窄接口不带契约标记即被放行；`BattleCapabilityBundle` 还曾被显式豁免。J5 补的是
+   「经窄接口间接引用上层实现类」这一已承认缺口，与 DIP 的抽象层归属无关。
 
 How to apply：
 - 新增 / 改造四层类：常量放 `XxxConsts`、按职责声明恰好一个契约、类名后缀与层次一致、
-  不写无序列化语义的 `transient`。
-- 新写代码即被门禁阻断：无基线可扩、无存量可登记，唯一合规路径是让代码本身满足 J1~J4。
+  不写无序列化语义的 `transient`、pojo / dao 不持有由上层实现类承担的层间窄接口字段。
+- 新写代码即被门禁阻断：J1~J4 无基线可扩；J5 基线 SHALL NOT 追加新条目，唯一合规路径是让代码本身满足 J1~J5。
 - 执行点（五处，全部随仓库分发）：`openspec/config.yaml` 的 context / design / tasks rules、
   `.codebuddy/workflows/change-review.js` 的 architecture-principles 维度、
   `.codebuddy/agents/{architecture-reviewer,rule-compliance-reviewer,java-implementer,hotswap-reviewer}.md`

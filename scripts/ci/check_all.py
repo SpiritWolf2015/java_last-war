@@ -16,7 +16,7 @@ glob 展开；Windows 上 shutil.which("mvn") 返回的 mvn.CMD 也可直接执�
   - .codebuddy/rules/Java注释与日志语言规则.md（中文注释 / 英文运行时输出）
   - .codebuddy/rules/Java代码格式规范.md（spotless 增量门禁 / checkstyle 硬门禁）
   - .codebuddy/rules/BattleSession拆分开发规则.md 4.1 / 4.2（四层契约门禁测试）
-  - .codebuddy/rules/BattleSession拆分开发规则.md 4.1.2（四层架构卫生 J1~J4，scripts/ci/check_layer_hygiene.py）
+  - .codebuddy/rules/BattleSession拆分开发规则.md 4.1.2（四层架构卫生 J1~J5，scripts/ci/check_layer_hygiene.py）
   - .codebuddy/rules/线程归属与零额外加锁规则.md（三作用域层内单线程零锁）
   - .codebuddy/rules/JVM热更友好编码规范.md（静态形态：一文件一主体 / 禁 lambda·匿名类·enum switch）
   - .codebuddy/rules/JVM热更友好编码规范.md（结构变更 diff 审查：P1/P5/P6，patch 模式阻断）
@@ -173,9 +173,9 @@ def main() -> int:
     run_step("[10/12] docs information architecture (self-test + scan)",
              [sys.executable, str(docs_script), "--root", str(root)], root, env)
 
-    # 四层架构卫生 J1~J4：静态常量归位 / 契约声明覆盖 / 类名后缀一致 / transient 有效性。
+    # 四层架构卫生 J1~J5：静态常量归位 / 契约声明覆盖 / 类名后缀一致 / transient 有效性。
     # --all 全量硬门禁 + 临时基线（layer_hygiene_allowlist.txt）STALE 逐批销项，
-    # 脚本先跑七组十二断言真红自测；规范见 BattleSession拆分开发规则.md 4.1.2。
+    # 脚本先跑十组二十断言真红自测；规范见 BattleSession拆分开发规则.md 4.1.2。
     run_step("[11/12] layer hygiene: constants/contracts/naming/transient (full)",
              [sys.executable, str(hygiene_script), "--root", str(root), "--all"], root, env)
 

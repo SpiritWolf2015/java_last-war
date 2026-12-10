@@ -1,0 +1,34 @@
+# Tasks
+
+> 约定：所有 `mvn` / `python` 命令前置 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
+> 结构锁测试以注释或方法名携带 `Scenario <编号>`，使 requirement → scenario → test 可追溯。
+> 本 change 按实测规模分批：本轮交付门禁层 + 规范层 + 存量基线；代码层逐批销项基线至 0 后归档。
+
+## 1. 门禁先行：让隐性反向依赖可检出（本轮已完成）
+
+- [x] 1.1 在 `scripts/ci/check_layer_hygiene.py` 增加 J5「隐性反向依赖」判据与 `hidden_upper_interfaces()` / `collect_infos()`，对声明 `InBattlePojo` / `InBattleDao` 的类扫字段类型，若类型是无契约 `interface` 且其实现类层次含 `Service` / `Controller` 即报 `VIOLATION`。验证：`python scripts/ci/check_layer_hygiene.py --self-test` 19 断言全 OK；改动前 `--root . --all` 精确报出 `GameUnit`（16 字段）与 `UnitMovementState`（1 字段）两处 J5（Scenario H1 / H2 / L1 / L3）。
+- [x] 1.2 增加 `load_allowlist()` / `changed_files()` 与只减不增的 `scripts/ci/layer_hygiene_allowlist.txt`：仅放行「基线内 + 未改动 + 只命中 J5」的文件，STALE 强制销项，J1~J4 仍为纯全量硬门禁。验证：`--self-test` 的 `J5_ALLOWLIST_GREEN` / `J5_CHANGED_FILE_TRUE_RED` / `J5_STALE_TRUE_RED` / `J1_TO_J4_NOT_ALLOWLISTED` 四组真红通过（Scenario H5）。
+- [x] 1.3 在 `common/src/test/java/.../layer/LayerHygieneContractTest.java` 增 `s6_hiddenLayerDependencyGate`（Scenario H3 / H5），并把 S1 / S2 / S4 语义锁同步到 J5 与基线机制。验证：`mvn -q -pl common -Dtest=LayerHygieneContractTest test` 6 例通过；真红——删 J5 判据、删 `changed_files` 或删 STALE 即 FAIL。
+- [x] 1.4 将 J5 接入 `check_all.py` 第 11 步、`openspec/config.yaml`、`change-review.js`、4 个 agent 检查表、`architecture-principles.md` 检查项 19 与 `BattleSession拆分开发规则.md` 4.1.2（J1~J5 表格行、Why 第 4 条、How to apply）。验证：各执行点 `grep -c "J5"` ≥1；`python scripts/ci/check_docs.py --root .` 通过（Scenario H3）。
+
+## 2. 目标契约与规范同步（本轮已完成）
+
+- [x] 2.1 产出 4 份 delta spec（新增 `hidden-layer-dependency-gate`，修改 `battle-session-real-slimming` / `battle-unit-session-binding` / `battle-layer-contract`），锁定「单位不持有能力域句柄」「按实现类层次判定隐性依赖」「临时基线只减不增」。验证：`openspec validate --changes eliminate-pojo-service-backrefs` exit 0。
+- [x] 2.2 在 `design.md` / `proposal.md` 记录实测规模（1131 处调用点 / 202 文件）、ThreadLocal 与 per-unit 归属表两种尝试的失败结论（1338 例 / 176 失败）、目标方案 D2 与交付边界 D2a，以及刻意偏离 C++ `m_pcBattle` 的理由。验证：artifacts 与代码现状一致，无「已消除字段」的虚假描述。
+
+## 3. 代码层：分批显式化并销项基线（后续批次，未开始）
+
+- [ ] 3.1 按能力域分批把 `GameUnit` 的 16 个字段与 `UnitMovementState#moveHolder` 迁到 battle 级 `InBattleService` 提供者，调用点经装配 / 工厂构造点显式注入；每批 `git status --short` + 全库 grep 复核生产调用点，`mvn -pl scene-server -am test-compile` 与定向测试通过（Scenario S1 / L3 / U1 / U2）。
+- [ ] 3.2 同步 `Hero` / `NPC` / `BattleNpc` / `BattleUnitFactory` 构造链、`GameUnitUtils` 静态入口与 81 个测试类的结构锁断言；保持每单位 Mockito 桩指定的能力域语义，SHALL NOT 用单一 battle 级上下文替代（Scenario S2 / U3 / U4）。
+- [ ] 3.3 删除 `BattleLayerContractTest.isUpperLayer()` 的 `BattleCapabilityBundle` 单点豁免，使反射门禁与 J5 口径一致（Scenario H4 / L1）。
+- [ ] 3.4 每完成一批从 `layer_hygiene_allowlist.txt` 销项对应条目，最终清零（Scenario H5）；`check_all.py` 第 11 步以 `STALE` 强制阻断残留条目。
+
+## 4. 集成验证与归档（本轮验证已完成；归档待基线清零）
+
+- [x] 4.1 `python scripts/ci/check_all.py`（12 步）、全量 `mvn test`、`openspec validate`、`git diff --check`，记录命令、exit code、用例数与 commit hash。验证证据：check_all.py 12 步 exit 0（ALL CHECKS PASSED），第 11 步输出 2 条 ALLOWLISTED、violations=0、20 断言自测；全量 mvn test exit 0 / BUILD SUCCESS（1813 例，0 failures / 0 errors）；openspec validate exit 0；git diff --check exit 0。
+- [ ] 4.2 代码层批次全部完成后：勾选 3.x、同步 delta spec 到主 spec、归档 change、本地 commit（不 push），报告 commit hash 与「已留在本地，未推送」。
+
+## Workflow follow-up
+
+- 归档由主 agent 单点执行，且 SHALL NOT 在基线未清零前归档（避免把「可检出但未消除」记为「已对齐」）。
+- P1/P6 结构变更按停服更新发布，不走热更 patch；`HOTSWAP_PATCH_MODE=1` 下应被第 6 步阻断。

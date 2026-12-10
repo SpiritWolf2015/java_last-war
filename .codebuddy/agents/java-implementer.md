@@ -38,7 +38,8 @@ skills: scene-server-cpp-java-migration
 12. **四层架构卫生（规则 4.1.2，`check_all.py` 第 11 步）**：声明契约的类 SHALL NOT 承载
     `static final` 常量，常量放各模块 `XxxConsts`；带四层后缀的业务类 SHALL 声明恰好一个契约，
     类名后缀与契约层次一致（状态载体用 `State` / `Info` / `Snapshot`，SHALL NOT 叫 `XxxController`）；
-    未实现 `Serializable` 的类 SHALL NOT 写 `transient`；POJO 用 Lombok 注解生成访问器，零手写方法。
+    未实现 `Serializable` 的类 SHALL NOT 写 `transient`；POJO 用 Lombok 注解生成访问器，零手写方法；
+    J5：pojo / dao 类 SHALL NOT 以字段引用「无契约但由 service / controller 实现类承担」的层间窄接口。
 13. **Java 源文件规模（规则 `Java源文件规模规范.md`，`check_all.py` 第 12 步）**：新增 / 修改
     的类 SHALL NOT 超过 2000 有效行、方法 SHALL NOT 超过 200 有效行（只剔除注释与空行）；
     超标 SHALL 拆分到独立类 / 方法，SHALL NOT 把新违规加进 `java_size_allowlist.txt` 放行。
