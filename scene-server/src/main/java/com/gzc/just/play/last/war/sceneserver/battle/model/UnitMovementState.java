@@ -4,7 +4,6 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveHolder;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveMode;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
@@ -68,9 +67,6 @@ public class UnitMovementState implements InBattlePojo {
 
     /** FORCE 位移是否检测碰撞（对齐 C++ AskStartMoveForced 的 ifImpact）。 */
     public boolean forceMoveImpact = true;
-
-    /** FORCE 位移持有者回调（MoveEffect 结束/打断时清理状态）。 */
-    public MoveHolder moveHolder;
 
     /** FORCE 位移对应的 effectId。 */
     public int forceMoveEffectId = 0;

@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -54,6 +55,13 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
     private final Options aStarOptions = createAStarOptions();
 
+    private final UnitCapabilityProvider capabilityProvider;
+
+    public BattleUnitMovementService(UnitCapabilityProvider capabilityProvider) {
+        this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
+            "capabilityProvider");
+    }
+
     private Options createAStarOptions() {
         Options opt = new Options();
         opt.maxExpandedNodes = 3000;
@@ -76,7 +84,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         boolean wasMoving = GameUnitUtils.isMoving(unit);
         MoveMode prevMode = GameUnitUtils.getMoveMode(unit);
         int effectId = GameUnitUtils.getForceMoveEffectId(unit);
-        MoveHolder holder = GameUnitUtils.getMoveHolder(unit);
+        MoveHolder holder = capabilityProvider.getMoveHolder(unit);
 
         GameUnitUtils.setMoving(unit, false);
         GameUnitUtils.setMoveMode(unit, MoveMode.NONE);
@@ -130,7 +138,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         }
 
         GameUnitUtils.setForceMoveEffectId(unit, 0);
-        GameUnitUtils.setMoveHolder(unit, null);
+        capabilityProvider.setMoveHolder(unit, null);
 
         LOGGER.debug("Unit {} stopped moving (prevMode={}, finished={})", unit.getObjectId(), prevMode, finished);
     }
@@ -387,7 +395,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         state.underControl = true;
         state.forceMoveAppliedControl = true;
 
-        state.moveHolder = holder;
+        capabilityProvider.setMoveHolder(unit, holder);
         state.forceMoveEffectId = effectId;
 
         Vector3 dir = new Vector3(direction.x, direction.y, direction.z);

@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemor
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -264,11 +265,6 @@ public final class GameUnitUtils {
         movementOf(unit).forceMoveEffectId = forceMoveEffectId;
     }
 
-    /** 设置MoveHolder，按迁出前语义写入。 */
-    public static void setMoveHolder(GameUnit unit, MoveHolder moveHolder) {
-        movementOf(unit).moveHolder = moveHolder;
-    }
-
     /** 设置ForceMoveAppliedControl，按迁出前语义写入。 */
     public static void setForceMoveAppliedControl(GameUnit unit, boolean forceMoveAppliedControl) {
         movementOf(unit).forceMoveAppliedControl = forceMoveAppliedControl;
@@ -466,11 +462,6 @@ public final class GameUnitUtils {
         return movementOf(unit).forceMoveEffectId;
     }
 
-    /** 读取getMoveHolder，按迁出前语义委托 POJO 方法。 */
-    public static MoveHolder getMoveHolder(GameUnit unit) {
-        return movementOf(unit).moveHolder;
-    }
-
     /** 读取isForceMoveAppliedControl，按迁出前语义委托 POJO 方法。 */
     public static boolean isForceMoveAppliedControl(GameUnit unit) {
         return movementOf(unit).forceMoveAppliedControl;
@@ -607,7 +598,7 @@ public final class GameUnitUtils {
         if (session == null && unit != null) {
             session = unit.getBattleSession();
         }
-        return session != null ? session : new BattleUnitMovementService();
+        return session != null ? session : new BattleUnitMovementService(new UnitCapabilityProvider());
     }
 
     /** 读取getBehaviorAccess，按迁出前语义委托 POJO 方法。 */

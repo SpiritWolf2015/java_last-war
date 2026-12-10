@@ -59,6 +59,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -126,6 +127,7 @@ public class BattleAssembler {
     public BattleMessageGatewayHandle messageHandle;
     public BattleCommandAccessImpl commandAccess;
     public BattleCapabilityBundle bundle;
+    public UnitCapabilityProvider capabilityProvider;
     public BattleThreadContext threadContext;
     public BattleLifecycleState lifecycleState;
 
@@ -198,8 +200,9 @@ public class BattleAssembler {
         messageHandle = new BattleMessageGatewayHandle(session);
         lookupGateway = new BattleLookupGatewayImpl(unitRegistry, playerRuntimeService, runtimeState,
             runtimeContext, robotSkillMemory, seed.getBattleId());
+        capabilityProvider = new UnitCapabilityProvider();
         combatService = new BattleUnitCombatService();
-        movementService = new BattleUnitMovementService();
+        movementService = new BattleUnitMovementService(capabilityProvider);
         behaviorService = new BattleUnitBehaviorService();
         unitCapabilityGateway = new BattleUnitCapabilityGatewayImpl(combatService, movementService,
             behaviorService);

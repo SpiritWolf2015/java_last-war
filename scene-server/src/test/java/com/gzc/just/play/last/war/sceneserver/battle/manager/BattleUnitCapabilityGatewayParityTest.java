@@ -346,7 +346,7 @@ class BattleUnitCapabilityGatewayParityTest {
         assertTrue(gatewaySource.contains("BattleUnitBehaviorAccess, InBattleController"));
 
         assertTrue(assembler.contains("combatService = new BattleUnitCombatService();"));
-        assertTrue(assembler.contains("movementService = new BattleUnitMovementService();"));
+        assertTrue(assembler.contains("movementService = new BattleUnitMovementService(capabilityProvider);"));
         assertTrue(assembler.contains("behaviorService = new BattleUnitBehaviorService();"));
         assertTrue(assembler.contains("unitCapabilityGateway = new BattleUnitCapabilityGatewayImpl("));
     }

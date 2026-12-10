@@ -16,12 +16,13 @@
 - [x] 2.1 产出 4 份 delta spec（新增 `hidden-layer-dependency-gate`，修改 `battle-session-real-slimming` / `battle-unit-session-binding` / `battle-layer-contract`），锁定「单位不持有能力域句柄」「按实现类层次判定隐性依赖」「临时基线只减不增」。验证：`openspec validate --changes eliminate-pojo-service-backrefs` exit 0。
 - [x] 2.2 在 `design.md` / `proposal.md` 记录实测规模（1131 处调用点 / 202 文件）、ThreadLocal 与 per-unit 归属表两种尝试的失败结论（1338 例 / 176 失败）、目标方案 D2 与交付边界 D2a，以及刻意偏离 C++ `m_pcBattle` 的理由。验证：artifacts 与代码现状一致，无「已消除字段」的虚假描述。
 
-## 3. 代码层：分批显式化并销项基线（后续批次，未开始）
+## 3. 代码层：分批显式化并销项基线
 
-- [ ] 3.1 按能力域分批把 `GameUnit` 的 16 个字段与 `UnitMovementState#moveHolder` 迁到 battle 级 `InBattleService` 提供者，调用点经装配 / 工厂构造点显式注入；每批 `git status --short` + 全库 grep 复核生产调用点，`mvn -pl scene-server -am test-compile` 与定向测试通过（Scenario S1 / L3 / U1 / U2）。
-- [ ] 3.2 同步 `Hero` / `NPC` / `BattleNpc` / `BattleUnitFactory` 构造链、`GameUnitUtils` 静态入口与 81 个测试类的结构锁断言；保持每单位 Mockito 桩指定的能力域语义，SHALL NOT 用单一 battle 级上下文替代（Scenario S2 / U3 / U4）。
-- [ ] 3.3 删除 `BattleLayerContractTest.isUpperLayer()` 的 `BattleCapabilityBundle` 单点豁免，使反射门禁与 J5 口径一致（Scenario H4 / L1）。
-- [ ] 3.4 每完成一批从 `layer_hygiene_allowlist.txt` 销项对应条目，最终清零（Scenario H5）；`check_all.py` 第 11 步以 `STALE` 强制阻断残留条目。
+- [x] 3.1 **批 1（`UnitMovementState#moveHolder`，已销项 1 条基线）**：新建 `scene-server/.../battle/world/UnitCapabilityProvider.java`（`InBattleService`、battle 级、`HashMap`、owner=`BattleActorRuntime` 单虚拟线程、A10 / J1~J5 / 规模规范合规）承接 FORCE 位移持有者回调；`BattleUnitMovementService` 构造注入 provider 并改 3 处读写；`BattleAssembler` 装配 provider；`GameUnitUtils` 删除 `setMoveHolder` / `getMoveHolder` 静态入口；`UnitMovementState` 删 `moveHolder` 字段与 import；同步 `BattleLayerContractTest` / `BattleUnitCapabilityGatewayParityTest` / `ConsumerSiteNarrowingTest` 三处结构锁（含 `Scenario L3` 引用）；从 `layer_hygiene_allowlist.txt` 销项 `UnitMovementState.java`。验证证据：`mvn -pl scene-server -am test-compile` exit 0；`check_layer_hygiene.py --root . --all` 仅剩 `GameUnit.java` 1 条 ALLOWLISTED、violations=0、无 STALE；`check_all.py` 12 步 `ALL CHECKS PASSED`；全量 `mvn test` `BUILD SUCCESS`。
+- [ ] 3.2 **批 2（`GameUnit` 16 个能力域字段）**：按能力域分批把字段迁到 `UnitCapabilityProvider`，调用点经装配 / 工厂构造点显式注入；每批 `git status --short` + 全库 grep 复核生产调用点，`mvn -pl scene-server -am test-compile` 与定向测试通过（Scenario S1 / L3 / U1 / U2）。
+- [ ] 3.3 同步 `Hero` / `NPC` / `BattleNpc` / `BattleUnitFactory` 构造链、`GameUnitUtils` 静态入口与 81 个测试类的结构锁断言；保持每单位 Mockito 桩指定的能力域语义，SHALL NOT 用单一 battle 级上下文替代（Scenario S2 / U3 / U4）。
+- [ ] 3.4 删除 `BattleLayerContractTest.isUpperLayer()` 的 `BattleCapabilityBundle` 单点豁免，使反射门禁与 J5 口径一致（Scenario H4 / L1）。
+- [ ] 3.5 从 `layer_hygiene_allowlist.txt` 销项 `GameUnit.java`，基线清零；`check_all.py` 第 11 步以 `STALE` 强制阻断残留条目（Scenario H5）。
 
 ## 4. 集成验证与归档（本轮验证已完成；归档待基线清零）
 

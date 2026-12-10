@@ -3,4 +3,3 @@
 # 条目对应文件已消除 J5 后由门禁报 STALE 并失败，SHALL 销项；条目只减不增。
 # 由 change eliminate-pojo-service-backrefs 登记，后续分批彻底消除时逐批销项至 0。
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java # 16 个能力域窄接口字段，待分批改为显式依赖
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/UnitMovementState.java # moveHolder 回调字段，待随能力域改造一并迁出

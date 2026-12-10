@@ -71,6 +71,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMess
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.UserNetInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.damage.CombatResult;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
@@ -1031,7 +1032,7 @@ class BattleLayerContractTest {
             .collect(Collectors.toSet());
         for (String name : List.of("setSpeed", "setMoving", "setMoveSpeed", "setMoveMode",
             "setHasMoveTarget", "setForceMoveEndTimeMillis", "setForceMoveSpeed", "setForceMoveImpact",
-            "setMovePath", "setMovePathIndex", "setForceMoveEffectId", "setMoveHolder",
+            "setMovePath", "setMovePathIndex", "setForceMoveEffectId",
             "setForceMoveAppliedControl", "setLastPathFailStartTimeMillis", "setNavMap",
             "setCriticalRate", "setCritRate")) {
             assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
@@ -1131,7 +1132,7 @@ class BattleLayerContractTest {
             .map(Method::getName)
             .collect(Collectors.toSet());
         for (String name : List.of("getSpeed", "isUnderControl", "isMoving", "getMoveSpeed",
-            "getMoveMode", "isForceMoveImpact", "getForceMoveEffectId", "getMoveHolder",
+            "getMoveMode", "isForceMoveImpact", "getForceMoveEffectId",
             "isForceMoveAppliedControl", "getNavMap")) {
             assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
         }
@@ -1156,7 +1157,8 @@ class BattleLayerContractTest {
         assertTrue(GameUnitUtils.isForceMoveAppliedControl(unit));
         movement.moveMode = MoveMode.FORCE;
         assertEquals(MoveMode.FORCE, GameUnitUtils.getMoveMode(unit));
-        assertNull(GameUnitUtils.getMoveHolder(unit));
+        assertNull(new UnitCapabilityProvider().getMoveHolder(unit),
+            "Scenario L3 FORCE 位移持有者 SHALL 由 service 层提供者承载");
         GridNavMap map = new GridNavMapFactory().createDefaultBattleMap();
         movement.navMap = map;
         assertSame(map, GameUnitUtils.getNavMap(unit));

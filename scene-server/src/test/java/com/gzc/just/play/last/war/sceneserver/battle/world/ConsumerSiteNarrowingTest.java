@@ -148,7 +148,7 @@ class ConsumerSiteNarrowingTest {
             "3 个 fallback SHALL NOT 再声明聚合契约局部变量");
         assertEquals(3, count(source, "session = unit.getBattleSession();"),
             "B2：3 个 fallback SHALL 在能力域字段为空时兜底回聚合句柄");
-        assertEquals(1, count(source, "return session != null ? session : new BattleUnitMovementService();"));
+        assertEquals(1, count(source, "return session != null ? session : new BattleUnitMovementService(new UnitCapabilityProvider());"));
         assertEquals(1, count(source, "return session != null ? session : new BattleUnitBehaviorService();"));
         assertEquals(1, count(source, "return session != null ? session : new BattleUnitCombatService();"),
             "D4：null 兜底与实例来源 SHALL 逐字保持");
