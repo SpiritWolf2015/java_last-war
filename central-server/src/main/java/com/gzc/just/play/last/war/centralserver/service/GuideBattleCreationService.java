@@ -99,8 +99,8 @@ public class GuideBattleCreationService implements ProcessService {
      * <p>校验顺序：地图配置非空 → 玩家未处于战斗 → 存在可用 SceneServer →
      * 玩家战斗类型为 Free → 引导类型合法；任一失败回 {@code AskRet} 且 SHALL NOT 发号。
      * 成功后依次推进玩家状态、发号、下发 {@code CreateBattle}、登记战斗快照、
-     * 回写战斗类型、登记 SS 承载计数、下发 {@code BattleBaseInfo} /
-     * {@code BattleSeatPosInfo} 给客户端。</p>
+     * 回写战斗类型、登记 SS 承载计数、下发 {@code BattleSeatPosInfo} 给客户端。
+     * {@code BattleBaseInfo} 由 SS 建战成功后下发，SHALL NOT 在此提前下发。</p>
      *
      * @param userId 玩家 id
      * @param nsid Gate 连接 id
@@ -194,8 +194,9 @@ public class GuideBattleCreationService implements ProcessService {
 
         // C++ CCSBattle::Start()（CSBattle.cpp:125-157）：非房间类型补发完整座位表，
         // 客户端只有在收到座位表后才会建立 LocalAccount，否则选英雄会空引用。
+        // BattleBaseInfo(8) SHALL NOT 在此下发：C++ 由 SS 建战成功后发
+        // （SSBattleMgr_CSMsg.cpp:268-276），Java 对应 BattleMessageService.sendBattleBaseInfo。
         if (gateCtx != null && gateCtx.channel() != null && gateCtx.channel().isActive()) {
-            sendBattleBaseInfo(gateCtx, nsid, battleId, mapId);
             sendBattleSeatPosInfo(gateCtx, nsid,
                 buildBattleSeatPosInfo(userId, nsid, user, aiRobots, aiIdentities));
         }
@@ -330,17 +331,6 @@ public class GuideBattleCreationService implements ProcessService {
                 .setGold(0));
         }
         return seatMsg.build();
-    }
-
-    /** 下发战斗基本信息给客户端（经 Gate 转发的 CSToGS.OrderPostToGC）。 */
-    private void sendBattleBaseInfo(ChannelHandlerContext gateCtx, int nsid, long battleId, int mapId) {
-        sendToClient(gateCtx, nsid, GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleBaseInfo_VALUE,
-            GSToGC.BattleBaseInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleBaseInfo)
-                .setBattleid(battleId)
-                .setMapid(mapId)
-                .setIfReconnect(false)
-                .build());
     }
 
     /** 下发战斗座位表给客户端（经 Gate 转发的 CSToGS.OrderPostToGC）。 */

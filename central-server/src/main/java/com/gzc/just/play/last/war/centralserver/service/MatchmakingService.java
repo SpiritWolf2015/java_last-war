@@ -267,36 +267,6 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
         }
     }
 
-    /**
-     * 发送战斗基本信息给客户端
-     */
-    private void sendBattleBaseInfo(ChannelHandlerContext gateCtx, int nsid, long battleId, int mapId) {
-        try {
-            GSToGC.BattleBaseInfo battleInfo = GSToGC.BattleBaseInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleBaseInfo)
-                .setBattleid(battleId)
-                .setMapid(mapId)
-                .setIfReconnect(false)
-                .build();
-
-            CSToGS.OrderPostToGC.UserNetInfo userNetInfo = CSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                .setGcnid(nsid)
-                .build();
-
-            CSToGS.OrderPostToGC order = CSToGS.OrderPostToGC.newBuilder()
-                .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
-                .addUsernetinfo(userNetInfo)
-                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleBaseInfo_VALUE)
-                .setOthermsg(battleInfo.toByteString())
-                .build();
-
-            NetUtils.sendMsg(gateCtx.channel(), 24581, order);
-            LOGGER.info("Sent BattleBaseInfo to nsid {}, battleId={}, mapId={}", nsid, battleId, mapId);
-        } catch (Exception e) {
-            LOGGER.error("Failed to send BattleBaseInfo", e);
-        }
-    }
-
     private CentralServerConnector centralServerConnector;
 
     private SceneServerRegistry sceneServerRegistry;
@@ -395,17 +365,19 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
         // 必须在 registerBattleSnapshot 之后——按 battleId 推进需要战斗已在战斗表里。
         battleManager.markPlayersAsync(battleId);
 
-        // 2. 向所有匹配的玩家发送 BattleBaseInfo 与 BattleSeatPosInfo
+        // 2. 向所有匹配的玩家发送 BattleSeatPosInfo（只发 MsgId 9）
         //    移植 C++ CCSBattle::Start()（CSBattle.cpp:91-130）：非房间类型在向 SceneServer
         //    发 CreateBattle 之后，给每个真人玩家补发一份完整座位表（真人 + AI 补位）。
         //    客户端只有在收到 MsgId 9 后才会建立 PlayerManager.LocalAccount，
         //    否则选英雄界面点击英雄时会用 null key 查字典并抛 ArgumentNullException。
+        //    BattleBaseInfo（MsgId 8）SHALL NOT 在此下发：C++ 由 SS 建战成功后发
+        //    （SSBattleMgr_CSMsg.cpp:268-276），Java 对应 BattleMessageService.sendBattleBaseInfo
+        //    在 startBattle 之后下发。CS 提前发会让客户端在 netinfo 登记前 AskEnterBattle 而被拒。
         GSToGC.BattleSeatPosInfo seatInfo = buildBattleSeatPosInfo(players, aiRobots, aiIdentities);
 
         for (PlayerQueueInfo player : players) {
             ChannelHandlerContext gateCtx = player.getGateCtx();
             if (gateCtx != null && gateCtx.channel().isActive()) {
-                sendBattleBaseInfo(gateCtx, player.getNsid(), battleId, mapId);
                 sendBattleSeatPosInfo(gateCtx, player.getNsid(), seatInfo);
             }
         }

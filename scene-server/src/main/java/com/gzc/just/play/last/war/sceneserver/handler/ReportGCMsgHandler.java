@@ -173,10 +173,11 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             Integer gsid = resolveGsidFromGateChannel(ctx);
             Long guid = (gsid != null) ? enhancedBattleSessionManager.resolveGuidByNetInfo(gsid, nsid) : null;
             if (guid == null) {
-                // 竞态：客户端 AskEnterBattle 可能早于 CS->SS CreateBattle 登记 netinfo 到达。
-                // 回 AskRet(2) 让客户端重试即可（实测 254ms 后重试成功），SHALL NOT 记为 WARN：
+                // 防御性兜底：BattleBaseInfo(8) 只由 SS 建战成功后下发，正常时序下 netinfo 已登记，
+                // 本分支不应出现；一旦出现即代表建战时序被破坏，需 WARN 可观测，不靠客户端重试覆盖。
                 // C++ 分发层同样要求 (piGSInfo, n32GCNSID) 先解析出用户，未登记时消息不入 battle。
-                LOGGER.info("[BATTLE_FLOW] EnterBattle deferred to client retry: gsid={}, nsid={}", gsid, nsid);
+                LOGGER.warn("[BATTLE_FLOW] EnterBattle ignored: cannot resolve guid by netinfo: gsid={}, nsid={}",
+                    gsid, nsid);
                 sendAskRet(ctx, nsid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, 2);
                 return;
             }

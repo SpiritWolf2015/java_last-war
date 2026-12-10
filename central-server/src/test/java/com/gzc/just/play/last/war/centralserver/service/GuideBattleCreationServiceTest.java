@@ -217,7 +217,7 @@ class GuideBattleCreationServiceTest {
     }
 
     @Test
-    @DisplayName("S5 CreateBattle / BattleBaseInfo / BattleSeatPosInfo / 状态推进 SHALL 对齐 C++ Start（真红：删座位表下发）")
+    @DisplayName("S5 CreateBattle / BattleSeatPosInfo / 状态推进 SHALL 对齐 C++ Start，且 CS 不下发 BattleBaseInfo")
     void s5_createBattleShallCarryGuideTypeAndNotifyClient() throws Exception {
         GuideBattleCreationService service = buildService();
         when(mapLogicCfgManager.getMapLogicCfg(anyInt())).thenReturn(newCfg());
@@ -252,17 +252,12 @@ class GuideBattleCreationServiceTest {
 
         ArgumentCaptor<Object> orders = ArgumentCaptor.forClass(Object.class);
         netUtils.verify(() -> NetUtils.sendMsg(any(Channel.class), eq(MSG_ID_ORDER_POST_TO_GC),
-            orders.capture()), times(2));
-        int baseInfoCount = 0;
+            orders.capture()), times(1));
         int seatInfoCount = 0;
         for (Object sent : orders.getAllValues()) {
             CSToGS.OrderPostToGC order = (CSToGS.OrderPostToGC) sent;
-            if (order.getOthermsgid() == GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleBaseInfo_VALUE) {
-                baseInfoCount++;
-                GSToGC.BattleBaseInfo base = GSToGC.BattleBaseInfo.parseFrom(order.getOthermsg());
-                assertEquals(1L, base.getBattleid());
-                assertEquals(MAP_ID, base.getMapid());
-            }
+            assertTrue(order.getOthermsgid() != GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleBaseInfo_VALUE,
+                "CS SHALL NOT 下发 BattleBaseInfo(8)：msg 8 只由 SS 建战成功后下发");
             if (order.getOthermsgid() == GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSeatPosInfo_VALUE) {
                 seatInfoCount++;
                 GSToGC.BattleSeatPosInfo seat = GSToGC.BattleSeatPosInfo.parseFrom(order.getOthermsg());
@@ -271,7 +266,6 @@ class GuideBattleCreationServiceTest {
                 assertEquals(USER_ID, seat.getPosinfo(0).getGuid());
             }
         }
-        assertEquals(1, baseInfoCount, "SHALL 下发一份 BattleBaseInfo");
         assertEquals(1, seatInfoCount, "SHALL 下发一份 BattleSeatPosInfo");
     }
 
