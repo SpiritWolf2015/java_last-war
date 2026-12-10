@@ -1,0 +1,95 @@
+# Tasks
+
+## 0. 公共约束（适用于本文件所有创建 / 编辑 Java 源文件的任务）
+
+- 环境与验证前缀：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
+- A10：每个 `.java` 恰好一个顶层类型，无 lambda / 方法引用 / 匿名类 / 嵌套类型 / 任何 switch 语法；每个任务在正文声明该文件的单一顶层类型，验证含 `python scripts/ci/check_hotswap_shape.py --all`。
+- 线程归属：新增运行态类 scope=`battle`、owner=`BattleActorRuntime` 单虚拟线程；容器一律普通 `HashMap`，SHALL NOT 加锁 / volatile / 原子类 / 并发容器；验证含 `python scripts/ci/check_thread_ownership_no_lock.py --self-test` 与 `python scripts/ci/check_all.py` 第 3 步。
+- 规模：单类 ≤2000 有效行、单方法 ≤200 有效行（只剔除注释与空行），新类均为短小门面 / 表 / 视图 / 判据，SHALL NOT 把新违规加入 `java_size_allowlist.txt`；验证含 `python scripts/ci/check_java_size.py --all`。
+- 层次：新增 dao 类 SHALL `implements InBattleDao` 且只声明这一个契约；视图与身份接口不带四层契约；满足 J1~J5 与新增 J6/J7；验证含 `python scripts/ci/check_layer_hygiene.py --all --self-test`。
+- 每个测试类 / 方法名或紧邻短注释 SHALL 携带其对应场景引用（见 §5 追溯表），使 requirement → scenario → test 可追溯。
+
+## 1. 批 1 · 骨架与门禁（零存量调用点改动）
+
+- [ ] 1.1 新增 `scene-server/.../battle/layer/InBattleEntity.java`：单一顶层类型 `InBattleEntity`，只声明 `long getId()`，类级中文 Javadoc 明确「角色接口，非四层契约」；验证：`mvn -pl scene-server -Dtest=InBattleEntityContractTest test` + `check_hotswap_shape.py --all` + `check_java_size.py --all`。
+  - 落点 `battle/layer/`；规模：接口仅 1 方法，远低于阈值；不持有运行态，无线程归属约束。
+- [ ] 1.2 新增 `scene-server/.../battle/world/BattleDataSource.java`（单一顶层类型 `BattleDataSource`，`implements InBattleDao`）与 `UnitTable.java`（单一顶层类型 `UnitTable`，`implements InBattleDao`）：门面只做路由、`find` / `allOf` 只读视图、`register` / `unregister` / `clear`；表以普通 `HashMap<Long, GameUnit>` 存引用并提供首批具名 `updateXxx(long id, ...)`；两处 `@BattleScope` 由 `BattleContextModule` 提供；验证：`mvn -pl scene-server -Dtest=BattleDataSourceTest,UnitTableTest test` + `check_hotswap_shape.py --all` + `check_java_size.py --all` + `check_thread_ownership_no_lock.py --self-test`。
+  - 落点 `battle/world/`（dao 行状态仓储）；scope=`battle`、owner=`BattleActorRuntime`；撞号拒绝与整表清空语义对应 `battle-state-datasource` R2；`allOf` 返回只读 Collection，SHALL NOT 返回可写容器。
+- [ ] 1.3 新增首批只读视图 `scene-server/.../battle/world/UnitVitalsView.java`（单一顶层类型 `UnitVitalsView`）：只暴露内聚字段 getter、无 setter、接口方法数 ≤15；门面 `find` 返回该视图类型；验证：`mvn -pl scene-server -Dtest=UnitVitalsViewTest test` + `check_hotswap_shape.py --all` + `check_layer_hygiene.py --all`。
+  - 落点 `battle/world/`（能力域窄接口）；不持有运行态。
+- [ ] 1.4 扩 `scripts/ci/check_layer_hygiene.py` 增 J6（实体类字段类型 ∈ 声明 `InBattleEntity` 的类型集合）与 J7（controller / service 层源码出现由实体字段名推导的 `.setXxx(` 调用），两者纯全量硬门禁、无基线；`--self-test` 各补一组真红；验证：`python scripts/ci/check_layer_hygiene.py --all --self-test` 与 `mvn -pl scene-server -Dtest=LayerHygieneContractTest test`。
+  - 真红验证：临时从脚本删掉 J6 的字段类型匹配（或 J7 的 setter 调用匹配），`--self-test` 对应断言 SHALL FAIL；逐字恢复后 GREEN；另在 `src/main` 注入一处 J6 / J7 违规，门禁 SHALL 以非零码失败，删除后 GREEN。
+- [ ] 1.5 扩 `scripts/ci/check_di_contract_coverage.py` 的 `BUSINESS_SUFFIXES` 补 `Table`，`--self-test` 增加表类构造点 CASE；验证：`python scripts/ci/check_di_contract_coverage.py --self-test` 与 `mvn -pl common -Dtest=DiContractCoverageContractTest test`。
+  - 真红验证：临时去掉 `Table` 后缀，`--self-test` 的 S11 用例 SHALL FAIL；恢复后 GREEN。
+- [ ] 1.6 同步执行点：`openspec/config.yaml` 的 context / design / tasks rules、`.codebuddy/workflows/change-review.js` 的 architecture-principles 维度、`.codebuddy/agents/{architecture-reviewer,rule-compliance-reviewer,java-implementer,hotswap-reviewer}.md` 检查表、`.codebuddy/rules/BattleSession拆分开发规则.md` 4.1 dao 行与 4.1.2 判据表、`openspec/architecture-principles.md` 检查项 19；验证：`python scripts/ci/check_all.py` 与 `openspec validate --changes`。
+  - 不涉及 `docs/` 下 `.md`，不触发 docs-information-architecture 契约。
+- [ ] 1.7 补 `scene-server/src/test/.../layer/LayerHygieneJ6J7Test.java` 与 `InBattleEntityContractTest.java`：语义锁断言 J6/J7 接线、身份接口零手写方法、视图非拷贝；验证：`mvn -pl scene-server -Dtest=LayerHygieneJ6J7Test,InBattleEntityContractTest test`，并记录 §6 证据。
+
+## 2. 批 2 · 首批写入收口
+
+- [ ] 2.1 为 `UnitTable` 补第一组内聚字段的具名更新方法与对应只读视图（每个新 `.java` 单一顶层类型、A10 合规、落点 `battle/world/`）；把 353 处 setter 调用中该组字段的调用点改为以主键调用 `updateXxx(id, ...)`；验证：`mvn -pl scene-server -Dtest=UnitTableTest,BattleUnitBehaviorServiceTest test` + `check_layer_hygiene.py --all` + `check_hotswap_shape.py --all` + `check_java_size.py --all`。
+  - 规模：每个 update 方法 ≤20 有效行；scope=`battle`、owner=`BattleActorRuntime`。
+- [ ] 2.2 把 `GameUnitUtils` 中该组字段的读写静态方法按视图分组迁到就近静态 service（每个新文件单一顶层类型，落点 `battle/world/` 或 `battle/system/*Service`），调用点改走新 service；验证：`mvn -pl scene-server -Dtest=GameUnitUtilsMigrationTest test` + `check_hotswap_shape.py --all` + `check_java_size.py --all`。
+  - 真红验证：临时把一处调用点改回直接 `unit.setXxx(...)`，J7 门禁 SHALL FAIL 且对应测试 SHALL FAIL；恢复后 GREEN。
+- [ ] 2.3 补 `BattleDataSourceWriteContractTest`：断言「更新后同一主键读取立即生效、无需写回」（`battle-state-datasource` R1/R3）与「视图非快照、旧视图立即可见」（`battle-entity-view-contract` R3）；验证：`mvn -pl scene-server -Dtest=BattleDataSourceWriteContractTest test`，记录 §6 证据。
+
+## 3. 批 3 · 逐组扩展与查询入口收口
+
+- [ ] 3.1 按内聚字段组逐组补其余 `*Table.java`、只读视图与具名更新方法（每个文件单一顶层类型、A10 合规、落点 `battle/world/`），每组独立定向回归与单独本地 commit；验证：`mvn -pl scene-server -Dtest=UnitTableTest,PlayerBindingTableTest test` + `check_hotswap_shape.py --all` + `check_java_size.py --all` + `check_layer_hygiene.py --all`。
+- [ ] 3.2 把 114 处查询入口调用点（`getUnit` / `getAllUnits` / `getUnitsMap`）改为门面 `find` / `allOf` 只读视图，涉及 `SightSystem` / `BattleSpaceService` / `BattleWorldLifecycleService` 等文件保持单一顶层类型与 A10 合规；验证：`mvn -pl scene-server -Dtest=SightSystemTest,BattleSpaceServiceTest,BattleWorldLifecycleServiceTest test` + `check_layer_hygiene.py --all` + `check_hotswap_shape.py --all`。
+  - 真红验证：临时让 `allOf` 返回可写容器，对应只读视图测试 SHALL FAIL；恢复后 GREEN。
+- [ ] 3.3 同步 `src/test` 结构锁断言与 mock（由 `when(...getUnitsMap())` 改为 mock 只读视图）；验证：`mvn -pl scene-server -Dtest=SightBlastHurtSyncTest,LinkSightCouplingTest,RemoveUserFromSightCallTest test`。
+- [ ] 3.4 补 `BattleIsolationContractTest`：两场战斗同主键实体互不干扰、无跨战斗反查入口（`battle-state-datasource` R4、`battle-layer-isolation-gate`）；验证：`mvn -pl scene-server -Dtest=BattleIsolationContractTest test`，记录 §6 证据。
+
+## 4. 批 4 · 收口与全量验证
+
+- [ ] 4.1 删除 `UnitRegistry#getUnitsMap()` 可写视图泄漏、把 `PlayerRegistry` / `BattlePlayerRuntimeService` 状态迁入门面表（触及文件保持单一顶层类型、A10 合规、落点 `battle/world/`）；验证：`mvn -pl scene-server -Dtest=UnitRegistryTest,PlayerRegistryTest,BattlePlayerRuntimeServiceTest test` + `check_layer_hygiene.py --all` + `check_hotswap_shape.py --all` + `check_java_size.py --all`。
+- [ ] 4.2 门面 `clear()` 接入 `BattleLifecycleCoordinator` 既有清理点，不改 tick 时序；验证：`mvn -pl scene-server -Dtest=BattleLifecycleCoordinatorTest,BattleDataSourceTest test`。
+  - 真红验证：临时跳过 `clear()` 调用，整表清空测试 SHALL FAIL；恢复后 GREEN。
+- [ ] 4.3 补 `BattleDataSourceThreadContractTest`：跨线程命令只带主键、数据源零额外同步原语（scope=`battle`、owner=`BattleActorRuntime`）；验证：`mvn -pl scene-server -Dtest=BattleDataSourceThreadContractTest test` + `python scripts/ci/check_thread_ownership_no_lock.py --self-test` + `check_all.py` 第 3 步。
+- [ ] 4.4 全量回归与门禁复核（ broader integration ）：`python scripts/ci/check_all.py`、`mvn test`（与定向测试同一 commit），勾选时按 §6 记录命令、exit code、用例数与被测 commit hash；SHALL NOT 把不可测区域写成已覆盖。
+
+## 5. 场景 → 测试追溯表
+
+下表把 5 份 delta 的 32 个 `#### Scenario` 全部映射到具名测试；测试类名或方法名 / 紧邻短注释 SHALL 携带对应引用。
+
+| Spec / Requirement | Scenario | 测试（名称含引用） |
+|---|---|---|
+| battle-state-datasource R1 | 可写容器视图不再外泄 | `BattleDataSourceTest#allOfReturnsReadOnlyView_R1S1` |
+| battle-state-datasource R1 | 更新即时生效且无需写回 | `BattleDataSourceWriteContractTest#updateVisibleWithoutSave_R1S2` |
+| battle-state-datasource R2 | 主键撞号被拒绝 | `UnitTableTest#duplicateIdRejected_R2S1` |
+| battle-state-datasource R2 | 长期未访问实体仍存活 | `UnitTableTest#noEvictionDuringBattle_R2S2` |
+| battle-state-datasource R2 | 战斗结束整表清空 | `BattleLifecycleCoordinatorTest#clearOnBattleEnd_R2S3` |
+| battle-state-datasource R3 | 具名更新后读取一致 | `BattleDataSourceWriteContractTest#namedUpdateScopedToId_R3S1` |
+| battle-state-datasource R3 | 业务侧直接写实体被阻断 | `LayerHygieneJ6J7Test#j7BlocksServiceSetter_R3S2` |
+| battle-state-datasource R4 | 两场战斗同主键互不干扰 | `BattleIsolationContractTest#sameIdInTwoBattles_R4S1` |
+| battle-state-datasource R4 | 无跨战斗反查入口 | `BattleIsolationContractTest#noCrossBattleLookup_R4S2` |
+| battle-state-datasource R5 | 跨线程命令只带主键 | `BattleDataSourceThreadContractTest#commandCarriesIdOnly_R5S1` |
+| battle-state-datasource R5 | 无额外同步原语 | `BattleDataSourceThreadContractTest#noSyncPrimitives_R5S2` |
+| battle-entity-view-contract R1 | 实体以 Lombok 访问器满足身份契约 | `InBattleEntityContractTest#lombokIdAccessor_R1S1` |
+| battle-entity-view-contract R1 | 值载体被排除 | `InBattleEntityContractTest#valueTypesExcluded_R1S2` |
+| battle-entity-view-contract R2 | 单一万能视图被阻断 | `UnitVitalsViewTest#noGodView_R2S1` |
+| battle-entity-view-contract R2 | 视图无写入能力 | `UnitVitalsViewTest#viewHasNoSetter_R2S2` |
+| battle-entity-view-contract R3 | 视图不是拷贝 | `BattleDataSourceWriteContractTest#viewIsSameInstance_R3S1` |
+| battle-entity-view-contract R3 | 更新后旧视图立即可见 | `BattleDataSourceWriteContractTest#heldViewSeesUpdate_R3S2` |
+| battle-entity-view-contract R4 | 实体对象引用字段被拦截 | `LayerHygieneJ6J7Test#j6BlocksEntityField_R4S1` |
+| battle-entity-view-contract R4 | 改为主键后恢复合规 | `LayerHygieneJ6J7Test#j6GreenAfterIdField_R4S2` |
+| battle-pojo-anemia MODIFIED | 调用方经 service 访问状态变更 | `GameUnitUtilsMigrationTest#callerUsesNamedUpdate_M1S1` |
+| battle-pojo-anemia MODIFIED | 迁移前后计数与联动结果一致 | `GameUnitUtilsMigrationTest#behaviorUnchanged_M1S2` |
+| battle-pojo-anemia MODIFIED | service 经访问器操作状态 | `GameUnitUtilsMigrationTest#daoUsesAccessors_M1S3` |
+| layer-hygiene ADDED J6 | 实体对象引用字段被拦截 | `LayerHygieneJ6J7Test#j6ViolationFails_J6S1` |
+| layer-hygiene ADDED J6 | 改为主键后恢复绿灯 | `LayerHygieneJ6J7Test#j6GreenAfterFix_J6S2` |
+| layer-hygiene ADDED J7 | 业务侧直接写实体被拦截 | `LayerHygieneJ6J7Test#j7ViolationFails_J7S1` |
+| layer-hygiene ADDED J7 | 改用具名更新入口后恢复绿灯 | `LayerHygieneJ6J7Test#j7GreenAfterFix_J7S2` |
+| layer-hygiene ADDED 接线 | 真红锁定 J6 与 J7 | `LayerHygieneContractTest#selfTestLocksJ6J7_G1S1` |
+| layer-hygiene ADDED 接线 | 无基线豁免 | `LayerHygieneContractTest#noAllowlistForJ6J7_G1S2` |
+| di-contract-coverage S8 | 手写 new 构造点 SHALL 被捕获且作用域不误判 | `DiContractCoverageContractTest#s8TableAndServiceCaptured` |
+| di-contract-coverage S9 | 非 DI 对象 SHALL NOT 被纳入构造点 | `DiContractCoverageContractTest#s9NonDiExcluded` |
+| di-contract-coverage S10 | 门禁自身 SHALL 有可回归自测且 STALE 销项生效 | `DiContractCoverageContractTest#s10StaleEviction` |
+| di-contract-coverage S11 | 表类构造点 SHALL 被捕获且作用域与契约匹配 | `DiContractCoverageContractTest#s11TableScopeAndContract` |
+
+## 6. 验证证据记录（勾选验证任务时填写）
+
+- 每个验证任务勾选时 SHALL 记录：完整命令、exit code、测试用例数、被测树的 commit hash；全量 `mvn test` SHALL 与定向测试基于同一 commit。
+- 不可测区域 SHALL 保持未勾选并写明原因，SHALL NOT 声称全覆盖。
+- 按 `Git操作边界规则.md` 只做本地 commit，不 push；每批单独本地 commit，change 保持活动直到 4 批全部完成。
