@@ -745,6 +745,11 @@ public class TestCapabilitySource implements BattleCombatAccess, BattleMovementA
     }
 
     @Override
+    public UnitCapabilityProvider capabilityProvider() {
+        return bundle().capabilityProvider();
+    }
+
+    @Override
     public BattleFinishRulesService getFinishRules() {
         return session.getFinishRules();
     }

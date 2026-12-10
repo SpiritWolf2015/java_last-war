@@ -18,6 +18,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 
@@ -48,11 +50,12 @@ class NPCTest {
             200,                 // maxMana
             60.0,                // attack
             30.0,                // defense
-            40.0                 // speed
+            40.0,                // speed
+            BattleSessions.create(54321L, "npc-test").getCapabilityBundle()
         );
 
         // 设置 mock AiBehaviorService
-        npc.setAiController(mockAiBehaviorService);
+        GameUnitUtils.setAiController(npc, mockAiBehaviorService);
     }
 
     @Test
@@ -279,8 +282,10 @@ class NPCTest {
         private boolean deathProcessed = false;
 
         public TestNPC(long objectId, int npcTypeId, String npcName, GameObjectCamp camp,
-            int maxHealth, int maxMana, double attack, double defense, double speed) {
-            super(objectId, npcTypeId, npcName, camp, maxHealth, maxMana, attack, defense, speed);
+            int maxHealth, int maxMana, double attack, double defense, double speed,
+            BattleCapabilityBundle battleSession) {
+            super(objectId, npcTypeId, npcName, camp, maxHealth, maxMana, attack, defense, speed,
+                battleSession);
         }
 
         public void onDeath() {

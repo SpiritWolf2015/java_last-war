@@ -46,7 +46,7 @@ class AIManagerTest {
         cfg.setCanPatrol(false);
 
         AiBehaviorService controller = new AiBehaviorService(owner, cfg);
-        owner.setAiController(controller);
+        GameUnitUtils.setAiController(owner, controller);
 
         session.getCapabilityBundle().registerUnit(owner);
         session.getCapabilityBundle().registerUnit(enemy);

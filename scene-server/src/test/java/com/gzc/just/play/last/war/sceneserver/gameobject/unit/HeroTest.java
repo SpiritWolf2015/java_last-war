@@ -52,7 +52,7 @@ class HeroTest {
         );
 
         // 设置 mock AiBehaviorService（用于测试 Hero.onHeartBeat() 不调用 AI 逻辑）
-        hero.setAiController(mockAiBehaviorService);
+        GameUnitUtils.setAiController(hero, mockAiBehaviorService);
     }
 
     @Test

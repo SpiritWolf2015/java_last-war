@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -30,6 +31,12 @@ class SightStealthVisibilityTest {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
             int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
+        }
+
+        public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
+            int maxHealth, int maxMana, double attack, double defense, double speed,
+            BattleCapabilityBundle battleSession) {
+            super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, battleSession);
         }
 
     }
@@ -89,7 +96,8 @@ class SightStealthVisibilityTest {
         heroBlue.setPosZ(0);
 
         TestGameUnit stealthUnit =
-            new TestGameUnit(stealthGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
+            new TestGameUnit(stealthGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10,
+                session.getCapabilityBundle());
         GameUnitUtils.getCombatAccess(stealthUnit).initialize(stealthUnit);
         stealthUnit.setVisible(true);
         stealthUnit.setActive(true);
@@ -105,7 +113,7 @@ class SightStealthVisibilityTest {
 
         long t0 = 1000;
         EffectConfig stealthCfg = newStealthBuffCfg(9001, 10_000);
-        assertTrue(stealthUnit.getBuffManager().addBuff(stealthCfg, heroBlue, t0));
+        assertTrue(GameUnitUtils.getBuffManager(stealthUnit).addBuff(stealthCfg, heroBlue, t0));
 
         session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),

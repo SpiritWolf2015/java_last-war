@@ -152,4 +152,9 @@ public class BattleEffectChainAccessImpl implements BattleEffectChainAccess, InB
     public BattleEffectFactory getEffectFactory() {
         return session.getPartialGateway().getEffectFactory();
     }
+
+    @Override
+    public UnitCapabilityProvider capabilityProvider() {
+        return session.getCapabilityBundle().capabilityProvider();
+    }
 }

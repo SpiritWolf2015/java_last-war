@@ -96,8 +96,8 @@ public class BattleWorldLifecycleService implements InBattleService {
         sightSystem.onUnitRegistered(unit);
         robotAiSystem.ensureRobotBehaviorTreeForHeroIfNeeded(unit);
 
-        if (GameUnitUtils.isNPC(unit) && unit.getAiController() == null) {
-            unit.setAiController(effectChain.getAiFactory().createForUnit(unit));
+        if (GameUnitUtils.isNPC(unit) && GameUnitUtils.getAiController(unit) == null) {
+            GameUnitUtils.setAiController(unit, effectChain.getAiFactory().createForUnit(unit));
         }
 
         if (isSummon) {

@@ -861,8 +861,8 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
     /** 战斗心跳，对齐迁移前 GameUnit.heartBeat。 */
     @Override
     public void heartBeat(GameUnit unit, long currentTime, int tickSpan) {
-        if (unit.getBuffManager() != null) {
-            unit.getBuffManager().heartBeat(currentTime, tickSpan);
+        if (GameUnitUtils.getBuffManager(unit) != null) {
+            GameUnitUtils.getBuffManager(unit).heartBeat(currentTime, tickSpan);
         }
         GameUnitUtils.updateShieldState(unit, currentTime);
         updateControlStates(unit, currentTime);
@@ -941,7 +941,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
                 return;
             }
             heartbeatCommon(unit, currentTime, deltaTime);
-            AiBehaviorAccess ai = npc.getAiController();
+            AiBehaviorAccess ai = GameUnitUtils.getAiController(npc);
             if (ai != null) {
                 try {
                     int tickSpan = (deltaTime > Integer.MAX_VALUE) ? Integer.MAX_VALUE

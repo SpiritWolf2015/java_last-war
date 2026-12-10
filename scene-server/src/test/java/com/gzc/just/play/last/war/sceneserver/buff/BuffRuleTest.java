@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.config.DebuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -22,6 +23,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 @DisplayName("Buff 互斥/覆盖/堆叠规则测试")
 class BuffRuleTest {
+
+    private final UnitCapabilityProvider provider = new UnitCapabilityProvider();
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
@@ -82,10 +85,10 @@ class BuffRuleTest {
         EffectConfig b2 = newBuffCfg(5002, 1000);
         b2.setRejectId(10);
 
-        assertTrue(target.getBuffManager().addBuff(b1, target, 1000));
-        assertFalse(target.getBuffManager().addBuff(b2, target, 1000));
+        assertTrue(provider.getBuffManager(target).addBuff(b1, target, 1000));
+        assertFalse(provider.getBuffManager(target).addBuff(b2, target, 1000));
 
-        assertEquals(1, target.getBuffManager().getTotalBuffCount());
+        assertEquals(1, provider.getBuffManager(target).getTotalBuffCount());
     }
 
     @Test
@@ -97,13 +100,13 @@ class BuffRuleTest {
         EffectConfig newBuff = newBuffCfg(5002, 1000);
         newBuff.setReplaceId(20);
 
-        assertTrue(target.getBuffManager().addBuff(oldBuff, target, 1000));
-        assertTrue(target.getBuffManager().addBuff(newBuff, target, 1000));
+        assertTrue(provider.getBuffManager(target).addBuff(oldBuff, target, 1000));
+        assertTrue(provider.getBuffManager(target).addBuff(newBuff, target, 1000));
 
         // 对齐 C++：旧 buff 不会在 addBuff 中立刻移除，而是 SetExpired 后在下一次 update 结束
-        target.getBuffManager().heartBeat(1000, 50);
+        provider.getBuffManager(target).heartBeat(1000, 50);
 
-        List<BuffInstance> all = new java.util.ArrayList<>(target.getBuffManager().getAllBuffs());
+        List<BuffInstance> all = new java.util.ArrayList<>(provider.getBuffManager(target).getAllBuffs());
         assertEquals(1, all.size());
         assertEquals(5002, all.get(0).getEffectConfig().getEffectId());
 
@@ -125,17 +128,17 @@ class BuffRuleTest {
 
         long t0 = 1000;
         long t1 = 1200;
-        assertTrue(target.getBuffManager().addBuff(old1, target, t0));
-        assertTrue(target.getBuffManager().addBuff(old2, target, t1));
-        assertTrue(target.getBuffManager().addBuff(newer, target, t1));
+        assertTrue(provider.getBuffManager(target).addBuff(old1, target, t0));
+        assertTrue(provider.getBuffManager(target).addBuff(old2, target, t1));
+        assertTrue(provider.getBuffManager(target).addBuff(newer, target, t1));
 
         // addBuff 里只做 SetExpired，不会立刻移除旧 buff
-        assertEquals(3, target.getBuffManager().getTotalBuffCount());
+        assertEquals(3, provider.getBuffManager(target).getTotalBuffCount());
 
         // 下一次心跳：已过期实例统一结束，仅保留最新实例
-        target.getBuffManager().heartBeat(t1, 50);
+        provider.getBuffManager(target).heartBeat(t1, 50);
 
-        List<BuffInstance> all = new java.util.ArrayList<>(target.getBuffManager().getAllBuffs());
+        List<BuffInstance> all = new java.util.ArrayList<>(provider.getBuffManager(target).getAllBuffs());
         assertEquals(1, all.size());
         assertEquals(5103, all.get(0).getEffectConfig().getEffectId());
     }
@@ -146,10 +149,10 @@ class BuffRuleTest {
         EffectConfig cfg = newBuffCfg(5003, 1000);
         cfg.setReplaceType(ReplaceType.FORBID);
 
-        assertTrue(target.getBuffManager().addBuff(cfg, target, 1000));
-        assertFalse(target.getBuffManager().addBuff(cfg, target, 1200));
+        assertTrue(provider.getBuffManager(target).addBuff(cfg, target, 1000));
+        assertFalse(provider.getBuffManager(target).addBuff(cfg, target, 1200));
 
-        assertEquals(1, target.getBuffManager().getTotalBuffCount());
+        assertEquals(1, provider.getBuffManager(target).getTotalBuffCount());
     }
 
     @Test
@@ -162,14 +165,14 @@ class BuffRuleTest {
         cfg.setMaxStacks(3);
 
         long t0 = 1000;
-        assertTrue(target.getBuffManager().addBuff(cfg, target, t0));
+        assertTrue(provider.getBuffManager(target).addBuff(cfg, target, t0));
 
         // 第二次添加：应当刷新旧 buff 的持续时间，且层数 +1
         long t1 = 1500;
-        assertTrue(target.getBuffManager().addBuff(cfg, target, t1));
+        assertTrue(provider.getBuffManager(target).addBuff(cfg, target, t1));
 
-        assertEquals(1, target.getBuffManager().getTotalBuffCount());
-        BuffInstance only = target.getBuffManager().getAllBuffs().iterator().next();
+        assertEquals(1, provider.getBuffManager(target).getTotalBuffCount());
+        BuffInstance only = provider.getBuffManager(target).getAllBuffs().iterator().next();
         assertEquals(2, only.getCurrentStacks());
 
         // 刷新后：剩余时间应接近 duration（这里直接验证：在 t1 时刻剩余应为 1000ms）
@@ -183,11 +186,11 @@ class BuffRuleTest {
         cfg.setReplaceType(ReplaceType.SINGLE_CALCULATE);
         cfg.setReplaceTimes(2);
 
-        assertTrue(target.getBuffManager().addBuff(cfg, target, 1000));
-        assertTrue(target.getBuffManager().addBuff(cfg, target, 1100));
-        assertFalse(target.getBuffManager().addBuff(cfg, target, 1200));
+        assertTrue(provider.getBuffManager(target).addBuff(cfg, target, 1000));
+        assertTrue(provider.getBuffManager(target).addBuff(cfg, target, 1100));
+        assertFalse(provider.getBuffManager(target).addBuff(cfg, target, 1200));
 
-        assertEquals(2, target.getBuffManager().getTotalBuffCount());
+        assertEquals(2, provider.getBuffManager(target).getTotalBuffCount());
     }
 
     @Test
@@ -202,12 +205,12 @@ class BuffRuleTest {
         EffectConfig ctrl = newControlCfg(6001, 1000, DebuffType.STUN);
 
         long now = System.currentTimeMillis();
-        assertTrue(target.getBuffManager().addBuff(ctrl, caster, now));
+        assertTrue(provider.getBuffManager(target).addBuff(ctrl, caster, now));
         assertTrue(target.isStunned(), "CONTROL(STUN) 应使目标进入眩晕状态");
 
         // 不在单测中 sleep，直接移除 buff 验证卸载对称性。
-        BuffInstance only = target.getBuffManager().getAllBuffs().iterator().next();
-        assertTrue(target.getBuffManager().removeBuff(only.getBuffId(), now));
+        BuffInstance only = provider.getBuffManager(target).getAllBuffs().iterator().next();
+        assertTrue(provider.getBuffManager(target).removeBuff(only.getBuffId(), now));
         assertFalse(target.isStunned(), "控制 debuff 被移除后应解除");
     }
 
@@ -221,13 +224,13 @@ class BuffRuleTest {
         caster.setActive(true);
 
         EffectConfig cfg = newBuffCfg(7001, 5000);
-        assertTrue(target.getBuffManager().addBuff(cfg, caster, 1000));
-        assertEquals(1, target.getBuffManager().getTotalBuffCount());
+        assertTrue(provider.getBuffManager(target).addBuff(cfg, caster, 1000));
+        assertEquals(1, provider.getBuffManager(target).getTotalBuffCount());
 
         caster.setDead(true);
-        target.getBuffManager().heartBeat(1100, 50);
+        provider.getBuffManager(target).heartBeat(1100, 50);
 
-        assertEquals(0, target.getBuffManager().getTotalBuffCount());
+        assertEquals(0, provider.getBuffManager(target).getTotalBuffCount());
     }
 
     @Test
@@ -240,12 +243,12 @@ class BuffRuleTest {
         caster.setActive(true);
 
         EffectConfig cfg = newBuffCfg(7002, 5000);
-        assertTrue(target.getBuffManager().addBuff(cfg, caster, 1000));
+        assertTrue(provider.getBuffManager(target).addBuff(cfg, caster, 1000));
 
         caster.setDead(true);
-        target.getBuffManager().heartBeat(1100, 50);
+        provider.getBuffManager(target).heartBeat(1100, 50);
 
-        assertEquals(1, target.getBuffManager().getTotalBuffCount());
+        assertEquals(1, provider.getBuffManager(target).getTotalBuffCount());
     }
 
     @Test
@@ -260,11 +263,11 @@ class BuffRuleTest {
         EffectConfig cfg = newBuffCfg(7003, 5000);
         cfg.setClearAtDie(true);
 
-        assertTrue(target.getBuffManager().addBuff(cfg, caster, 1000));
+        assertTrue(provider.getBuffManager(target).addBuff(cfg, caster, 1000));
         target.setDead(true);
-        target.getBuffManager().heartBeat(1100, 50);
+        provider.getBuffManager(target).heartBeat(1100, 50);
 
-        assertEquals(0, target.getBuffManager().getTotalBuffCount());
+        assertEquals(0, provider.getBuffManager(target).getTotalBuffCount());
     }
 
     @Test
@@ -279,11 +282,11 @@ class BuffRuleTest {
         EffectConfig cfg = newBuffCfg(7004, 5000);
         cfg.setClearAtDie(false);
 
-        assertTrue(target.getBuffManager().addBuff(cfg, caster, 1000));
+        assertTrue(provider.getBuffManager(target).addBuff(cfg, caster, 1000));
         target.setDead(true);
-        target.getBuffManager().heartBeat(1100, 50);
+        provider.getBuffManager(target).heartBeat(1100, 50);
 
-        assertEquals(1, target.getBuffManager().getTotalBuffCount());
+        assertEquals(1, provider.getBuffManager(target).getTotalBuffCount());
     }
 
 }

@@ -79,9 +79,9 @@ class SightBuffSyncTest {
 
         EffectConfig buffCfg = newBuffCfg(7011, 10_000);
         long nowMillis = 1000L;
-        assertTrue(owner.getBuffManager().addBuff(buffCfg, owner, nowMillis));
+        assertTrue(GameUnitUtils.getBuffManager(owner).addBuff(buffCfg, owner, nowMillis));
 
-        BuffInstance buff = owner.getBuffManager().getAllBuffs().iterator().next();
+        BuffInstance buff = GameUnitUtils.getBuffManager(owner).getAllBuffs().iterator().next();
         boolean registered = session.getCapabilityBundle().getSightSystem().getSightObjectRegistry()
             .snapshotObjectGuids().stream()
             .map(guid -> session.getCapabilityBundle().getSightSystem().getSightObjectRegistry()
@@ -93,7 +93,7 @@ class SightBuffSyncTest {
 
         assertTrue(registered, "Buff 应注册为显式 BuffSightObject");
 
-        assertTrue(owner.getBuffManager().removeBuff(buff.getBuffId(), nowMillis + 500));
+        assertTrue(GameUnitUtils.getBuffManager(owner).removeBuff(buff.getBuffId(), nowMillis + 500));
 
         boolean stillRegistered = session.getCapabilityBundle().getSightSystem().getSightObjectRegistry()
             .snapshotObjectGuids().stream()
@@ -156,7 +156,7 @@ class SightBuffSyncTest {
         // 先给 target 挂一个 buff（此时还没跑视野 tick，玩家“尚未 Appear 到该单位”）
         EffectConfig buffCfg = newBuffCfg(7001, 10_000);
         long t0 = 1000;
-        assertTrue(target.getBuffManager().addBuff(buffCfg, hero, t0));
+        assertTrue(GameUnitUtils.getBuffManager(target).addBuff(buffCfg, hero, t0));
 
         // 跑一次视野 tick：触发 target Appear，并补发 buff 快照
         session.getCapabilityBundle().getSightSystem().tick(t0,
@@ -245,7 +245,7 @@ class SightBuffSyncTest {
         nonBufCfg.setBuffType(BuffType.ATTACK_BOOST);
         nonBufCfg.setBaseValue(1);
         nonBufCfg.setDuration(10_000);
-        assertTrue(target.getBuffManager().addBuff(nonBufCfg, hero, 1000));
+        assertTrue(GameUnitUtils.getBuffManager(target).addBuff(nonBufCfg, hero, 1000));
 
         session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),

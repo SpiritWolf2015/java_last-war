@@ -40,7 +40,7 @@ class AiBehaviorServiceChaseBoundaryTest {
         cfg.setChaseRange(10f);
 
         AiBehaviorService ai = new AiBehaviorService(owner, cfg);
-        owner.setAiController(ai);
+        GameUnitUtils.setAiController(owner, ai);
 
         session.getCapabilityBundle().registerUnit(owner);
         session.getCapabilityBundle().registerUnit(enemy);

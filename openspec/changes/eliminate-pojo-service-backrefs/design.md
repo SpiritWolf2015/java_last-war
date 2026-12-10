@@ -111,3 +111,17 @@ per-unit 的 FORCE 位移持有者回调 `MoveHolder` 也由该 provider 以普�
 6. 全量 `mvn test` + `python scripts/ci/check_all.py` + `openspec validate`；勾选 tasks、同步 delta spec、归档、本地 commit（不 push）。
 
 回滚：按上述批次保留独立本地 commit，可 `git revert` 逐批回退；门禁与规范为纯增量，不影响运行时行为。
+
+## 批 4 终态订正（2026-12-10）
+
+首轮一次性方案（ThreadLocal / objGuid 归属表）实测 1338 例 / 176 失败后回滚，改按 4 批销项 J5 基线。
+批 4 终态与上文「刻意偏离 C++ `m_pcBattle`」「删除 `isUpperLayer` 豁免」「`BattleCapabilityContext`」等描述不一致，
+以本节与 4 份 delta spec 为准（历史文字按只增不改留档）：
+
+- `GameUnit` 16 个能力域窄接口字段与 `UnitMovementState#moveHolder` 全部消除，J5 基线销项至 0，全库 violations=0。
+- 保留唯一聚合句柄 `battleSession`（`BattleCapabilityBundle`），对齐 C++ `CSSGameObject::m_pcBattle`；
+  `BattleLayerContractTest.isUpperLayer()` 的 bundle 豁免据此保留，由 `battle-unit-session-binding` delta 保护。
+- 每单位独立运行态由 battle 级 `UnitCapabilityProvider` 按 objGuid 持有，`GameUnitUtils` 静态入口经
+  `getEffectChain(unit).capabilityProvider()` 解析本场提供者；`BattleEffectChainAccess` 增加 `capabilityProvider()`。
+- 未引入 `BattleCapabilityContext`，未删除 `isUpperLayer` 豁免；迁移计划第 2 / 4 步按此订正执行。
+- 本轮为纯重构 / 纯门禁，不涉及 C++ 语义移植，按 `移植文档沉淀规则.md` 不回写服务器知识库。

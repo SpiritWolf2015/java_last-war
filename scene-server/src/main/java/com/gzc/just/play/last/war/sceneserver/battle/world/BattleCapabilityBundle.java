@@ -8,6 +8,7 @@ import java.util.Set;
 
 import com.google.protobuf.Message;
 import io.netty.channel.ChannelHandlerContext;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
@@ -63,6 +64,9 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
     BattleUnitLookup, BattleUnitSpaceLookup, BattleMessageGateway, BattlePlayerIntentLookup, BattleIdentityAccess,
     BattleConfigLookup, BattleRobotSkillMemoryAccess, BattleEffectChainAccess, BattleLifecycleAccess,
     BattleNotifyGateway, BattleOutboundGateway, BattleGuideAccess, BattleCommandAccess, InBattleService {
+
+    @Getter(AccessLevel.NONE)
+    private UnitCapabilityProvider capabilityProvider = new UnitCapabilityProvider();
 
     private BattleCombatAccess combatAccess;
     private BattleMovementAccess movementAccess;
@@ -923,6 +927,17 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
     @Override
     public BattleAiFactory getAiFactory() {
         return effectChain.getAiFactory();
+    }
+
+    /** 装配期绑定本场能力域提供者。 */
+    public void bindCapabilityProvider(UnitCapabilityProvider capabilityProvider) {
+        this.capabilityProvider = capabilityProvider;
+    }
+
+    /** 读取本场能力域提供者（未绑定时返回默认实例）。 */
+    @Override
+    public UnitCapabilityProvider capabilityProvider() {
+        return capabilityProvider;
     }
 
     @Override

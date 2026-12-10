@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.DebuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -18,6 +19,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 @DisplayName("Buff ResetTime 不重置 interval 计时（对齐 C++）")
 class BuffResetTimeIntervalConsistencyTest {
+
+    private final UnitCapabilityProvider provider = new UnitCapabilityProvider();
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
@@ -59,23 +62,23 @@ class BuffResetTimeIntervalConsistencyTest {
         EffectConfig cfg = newDotDebuffCfg(6001, 5000, 1000);
 
         long t0 = 1000;
-        assertTrue(target.getBuffManager().addBuff(cfg, target, t0));
+        assertTrue(provider.getBuffManager(target).addBuff(cfg, target, t0));
 
-        BuffInstance inst = target.getBuffManager().getAllBuffs().iterator().next();
+        BuffInstance inst = provider.getBuffManager(target).getAllBuffs().iterator().next();
         assertEquals(t0 - 1000, inst.getLastTickTime(), "对齐 C++：首次 interval 应尽快触发");
 
         // 第一次心跳：应立即触发一次 interval，使 lastTickTime 变为 t0
-        target.getBuffManager().heartBeat(t0, 50);
+        provider.getBuffManager(target).heartBeat(t0, 50);
         assertEquals(t0, inst.getLastTickTime());
 
         // 重复施加同 buff（Reset）：刷新持续时间，但不应改 lastTickTime
         long t1 = 1500;
-        assertTrue(target.getBuffManager().addBuff(cfg, target, t1));
+        assertTrue(provider.getBuffManager(target).addBuff(cfg, target, t1));
         assertEquals(t0, inst.getLastTickTime(), "对齐 C++ ResetTime：不重置 interval 计时");
 
         // 若 interval 未被重置，则在 t0+1000 时应再次触发
         long t2 = 2000;
-        target.getBuffManager().heartBeat(t2, 50);
+        provider.getBuffManager(target).heartBeat(t2, 50);
         assertEquals(t2, inst.getLastTickTime(), "t0+interval 时应触发下一次 interval");
     }
 
@@ -85,18 +88,18 @@ class BuffResetTimeIntervalConsistencyTest {
         EffectConfig cfg = newDotDebuffCfg(6002, 8000, 1000);
 
         long t0 = 1000;
-        assertTrue(target.getBuffManager().addBuff(cfg, target, t0));
+        assertTrue(provider.getBuffManager(target).addBuff(cfg, target, t0));
 
-        BuffInstance inst = target.getBuffManager().getAllBuffs().iterator().next();
+        BuffInstance inst = provider.getBuffManager(target).getAllBuffs().iterator().next();
         assertEquals(0, inst.getLastTickTime(), "构造后应按 startTime-interval 建立首跳基准");
 
         // 一次大步长心跳跨过多个 interval：对齐 C++，本拍只结算一次，但 lastTickTime 只前进一个 interval。
-        target.getBuffManager().heartBeat(2500, 1500);
+        provider.getBuffManager(target).heartBeat(2500, 1500);
         assertEquals(1000, inst.getLastTickTime(),
             "大步长 tick 后应只推进一个固定 interval，保留后续逐拍追平 backlog 的能力");
 
         // 下一拍仍应继续追平 backlog，而不是因为 lastTickTime 被直接设为 now 而跳过。
-        target.getBuffManager().heartBeat(2600, 100);
+        provider.getBuffManager(target).heartBeat(2600, 100);
         assertEquals(2000, inst.getLastTickTime(),
             "下一拍应继续按固定 interval 追平 backlog，而不是整体向后漂移");
     }

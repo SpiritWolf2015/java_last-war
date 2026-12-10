@@ -668,7 +668,7 @@ class GameUnitTest {
         cfg.setSkillUseProbability(0);
 
         AiBehaviorService controller = new AiBehaviorService(ai, cfg);
-        ai.setAiController(controller);
+        GameUnitUtils.setAiController(ai, controller);
 
         SkillManager sm = session.getCapabilityBundle().getSkillManager(ai.getObjectId());
         assertNotNull(sm, "战斗内注册 unit 后应创建 SkillManager");

@@ -1267,7 +1267,6 @@ class BattleLayerContractTest {
         GameUnitUtils.getShieldValueRaw(unit);
         verify(unit).getShieldValue();
         GameUnitUtils.hasBuffType(unit, null);
-        verify(unit).getBuffManager();
         GameUnitUtils.canRevealInvisibleForSight(unit);
         verify(unit).getSightRevealCounter();
         GameUnitUtils.setCollisionRadius(unit, 0.5);

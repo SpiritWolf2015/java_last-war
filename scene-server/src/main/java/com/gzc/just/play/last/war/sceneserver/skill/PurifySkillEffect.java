@@ -45,11 +45,11 @@ public class PurifySkillEffect extends SkillEffect {
             if (!owner.isTargetAllowed(config, caster, t)) {
                 continue;
             }
-            if (t.getBuffManager() == null) {
+            if (GameUnitUtils.getBuffManager(t) == null) {
                 continue;
             }
 
-            int removed = t.getBuffManager().purify(config, startTime);
+            int removed = GameUnitUtils.getBuffManager(t).purify(config, startTime);
 
             if (removed > 0) {
                 if (notifyGateway != null) {

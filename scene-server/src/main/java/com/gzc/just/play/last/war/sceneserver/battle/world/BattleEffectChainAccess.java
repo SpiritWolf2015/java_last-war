@@ -55,4 +55,6 @@ public interface BattleEffectChainAccess {
     BattleAiFactory getAiFactory();
 
     BattleEffectFactory getEffectFactory();
+
+    UnitCapabilityProvider capabilityProvider();
 }

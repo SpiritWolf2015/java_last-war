@@ -101,14 +101,14 @@ class AiBehaviorServiceNpcStrategyTest {
         session.getCapabilityBundle().registerUnit(altarWild);
 
         assertEquals(GameObjectType.SOLDIER, soldier.getObjectType());
-        assertEquals(NpcStrategyType.SOLDIER, soldier.getAiController().getNpcStrategyType());
+        assertEquals(NpcStrategyType.SOLDIER, GameUnitUtils.getAiController(soldier).getNpcStrategyType());
 
         assertEquals(GameObjectType.BUILDING, building.getObjectType());
-        assertEquals(NpcStrategyType.BUILDING, building.getAiController().getNpcStrategyType());
+        assertEquals(NpcStrategyType.BUILDING, GameUnitUtils.getAiController(building).getNpcStrategyType());
 
         assertEquals(GameObjectType.MONSTER, altarWild.getObjectType(), "祭坛归属野怪仍保留 MONSTER 类型");
         assertTrue(NpcAiKindUtils.isSoldier(altarWild), "祭坛归属野怪应按 Soldier 语义处理");
-        assertEquals(NpcStrategyType.SOLDIER, altarWild.getAiController().getNpcStrategyType());
+        assertEquals(NpcStrategyType.SOLDIER, GameUnitUtils.getAiController(altarWild).getNpcStrategyType());
     }
 
     @Test
@@ -129,7 +129,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setCanUseSkills(false);
 
         AiBehaviorService controller = new AiBehaviorService(soldier, cfg);
-        soldier.setAiController(controller);
+        GameUnitUtils.setAiController(soldier, controller);
         session.getCapabilityBundle().registerUnit(soldier);
 
         // 第一次心跳：AI 决策沿 occupyPath 巡逻，设置 moving=true 和 moveTarget
@@ -165,7 +165,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setCanUseSkills(false);
 
         AiBehaviorService controller = new AiBehaviorService(wild, cfg);
-        wild.setAiController(controller);
+        GameUnitUtils.setAiController(wild, controller);
 
         session.getCapabilityBundle().registerUnit(wild);
         session.getCapabilityBundle().registerUnit(enemy);
@@ -209,7 +209,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setCanUseSkills(false);
 
         AiBehaviorService controller = new AiBehaviorService(wild, cfg);
-        wild.setAiController(controller);
+        GameUnitUtils.setAiController(wild, controller);
 
         session.getCapabilityBundle().registerUnit(wild);
         session.getCapabilityBundle().registerUnit(attackerNpc);
@@ -247,7 +247,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setCanUseSkills(false);
 
         AiBehaviorService controller = new AiBehaviorService(building, cfg);
-        building.setAiController(controller);
+        GameUnitUtils.setAiController(building, controller);
 
         session.getCapabilityBundle().registerUnit(building);
         session.getCapabilityBundle().registerUnit(enemy);
@@ -280,7 +280,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setCanUseSkills(false);
 
         AiBehaviorService controller = new AiBehaviorService(building, cfg);
-        building.setAiController(controller);
+        GameUnitUtils.setAiController(building, controller);
 
         session.getCapabilityBundle().registerUnit(building);
         session.getCapabilityBundle().registerUnit(wildEnemy);
@@ -315,7 +315,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setCanUseSkills(false);
 
         AiBehaviorService controller = new AiBehaviorService(summonedBuilding, cfg);
-        summonedBuilding.setAiController(controller);
+        GameUnitUtils.setAiController(summonedBuilding, controller);
 
         session.getCapabilityBundle().registerUnit(ownerHero);
         session.getCapabilityBundle().registerUnit(summonedBuilding);
@@ -347,7 +347,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setThreatDecayRate(0.1f);
 
         AiBehaviorService controller = new AiBehaviorService(owner, cfg);
-        owner.setAiController(controller);
+        GameUnitUtils.setAiController(owner, controller);
 
         session.getCapabilityBundle().registerUnit(owner);
         session.getCapabilityBundle().registerUnit(enemy);
@@ -390,7 +390,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setAttackRange(10f);
 
         AiBehaviorService controller = new AiBehaviorService(owner, cfg);
-        owner.setAiController(controller);
+        GameUnitUtils.setAiController(owner, controller);
 
         session.getCapabilityBundle().registerUnit(owner);
         session.getCapabilityBundle().registerUnit(enemy);
@@ -428,7 +428,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setAttackRange(10f);
 
         AiBehaviorService controller = new AiBehaviorService(owner, cfg);
-        owner.setAiController(controller);
+        GameUnitUtils.setAiController(owner, controller);
 
         session.getCapabilityBundle().registerUnit(owner);
         session.getCapabilityBundle().registerUnit(enemy);

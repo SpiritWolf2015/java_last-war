@@ -231,6 +231,7 @@ public class BattleAssembler {
             lookupGateway, configLookup, lookupGateway, effectChainAccess, lifecycleAccess,
             notifyHandle, notifyHandle, guideAccess, commandAccess);
         capabilityProvider.bindBundle(bundle);
+        bundle.bindCapabilityProvider(capabilityProvider);
         unitFactory = new BattleUnitFactory(bundle);
         this.unitRegistry = unitRegistry;
         threadContext = new BattleThreadContext(seed.getBattleId(), seed.getBattleName());

@@ -913,7 +913,7 @@ public class BattleSpawnSystem implements InBattleService {
         }
         registerWildMonsterBornInfo(belongPoint, npcTypeId, nextBornTimeCfgMillis);
 
-        var ai = npc.getAiController();
+        var ai = GameUnitUtils.getAiController(npc);
         if (ai != null) {
             Position wmBornPos = NpcUtils.getWmBornPos(npc);
             ai.setPatrolCenter((float) wmBornPos.getX(), (float) wmBornPos.getZ(), 50f);

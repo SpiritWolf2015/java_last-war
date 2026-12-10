@@ -210,8 +210,10 @@ class LayerHygieneContractTest {
             "S5 BuffManager SHALL NOT 回退到 dao 绕路（真红：改回 dao SHALL FAIL）");
 
         String unit = readRepo(UNIT_PKG + "GameUnit.java");
-        assertTrue(unit.contains("private BuffManagerAccess buffManager;"),
-            "S5 GameUnit SHALL 经窄接口持有 BuffManager（真红：改回具体类型 SHALL FAIL）");
+        assertFalse(unit.contains("private BuffManagerAccess buffManager;"),
+            "Scenario L3 GameUnit SHALL NOT 再持有能力域窄接口字段（真红：加回字段 SHALL FAIL）");
+        assertTrue(unit.contains("implements InBattlePojo"),
+            "Scenario L3 GameUnit SHALL 保持 pojo 层声明");
 
         String ai = readRepo(AI_PKG + "AiBehaviorService.java");
         assertTrue(ai.contains("implements InBattleService, AiBehaviorAccess"),

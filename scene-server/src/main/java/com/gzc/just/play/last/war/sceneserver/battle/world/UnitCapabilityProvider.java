@@ -3,7 +3,11 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.buff.BuffManager;
+import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
+import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveHolder;
 
@@ -18,6 +22,10 @@ public class UnitCapabilityProvider implements InBattleService {
 
     private final Map<Long, MoveHolder> moveHolders = new HashMap<>();
 
+    private final Map<Long, BuffManagerAccess> buffManagers = new HashMap<>();
+
+    private final Map<Long, AiBehaviorAccess> aiControllers = new HashMap<>();
+
     private BattleCapabilityBundle bundle;
 
     /** 装配期绑定本场战斗的能力域集合（bundle 晚于本提供者构造）。 */
@@ -29,6 +37,33 @@ public class UnitCapabilityProvider implements InBattleService {
     public void setMoveHolder(GameUnit unit, MoveHolder holder) {
         if (unit != null) {
             moveHolders.put(unit.getObjectId(), holder);
+        }
+    }
+
+    /** 读取单位 BUFF 管理器，首次取用时按本场效果工厂懒创建。 */
+    public BuffManagerAccess getBuffManager(GameUnit unit) {
+        if (unit == null) {
+            return null;
+        }
+        BuffManagerAccess manager = buffManagers.get(unit.getObjectId());
+        if (manager == null) {
+            BattleEffectFactory factory = bundle != null ? bundle.getEffectFactory()
+                : new BattleEffectFactory();
+            manager = new BuffManager(unit, factory);
+            buffManagers.put(unit.getObjectId(), manager);
+        }
+        return manager;
+    }
+
+    /** 读取通用 NPC AI 句柄。 */
+    public AiBehaviorAccess getAiController(GameUnit unit) {
+        return unit == null ? null : aiControllers.get(unit.getObjectId());
+    }
+
+    /** 写入通用 NPC AI 句柄。 */
+    public void setAiController(GameUnit unit, AiBehaviorAccess controller) {
+        if (unit != null) {
+            aiControllers.put(unit.getObjectId(), controller);
         }
     }
 

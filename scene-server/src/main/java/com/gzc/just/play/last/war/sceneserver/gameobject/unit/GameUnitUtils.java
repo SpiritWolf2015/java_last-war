@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleModelConsts;
@@ -655,6 +656,32 @@ public final class GameUnitUtils {
         return unit == null ? null : unit.getBattleSession();
     }
 
+    /** 解析本场能力域提供者，供就近业务入口复用。 */
+    public static UnitCapabilityProvider capabilityOf(GameUnit unit) {
+        BattleEffectChainAccess chain = getEffectChain(unit);
+        return chain == null ? null : chain.capabilityProvider();
+    }
+
+    /** 读取单位 BUFF 管理器。 */
+    public static BuffManagerAccess getBuffManager(GameUnit unit) {
+        UnitCapabilityProvider provider = capabilityOf(unit);
+        return provider != null ? provider.getBuffManager(unit) : null;
+    }
+
+    /** 读取通用 NPC AI 句柄。 */
+    public static AiBehaviorAccess getAiController(GameUnit unit) {
+        UnitCapabilityProvider provider = capabilityOf(unit);
+        return provider != null ? provider.getAiController(unit) : null;
+    }
+
+    /** 写入通用 NPC AI 句柄。 */
+    public static void setAiController(GameUnit unit, AiBehaviorAccess controller) {
+        UnitCapabilityProvider provider = capabilityOf(unit);
+        if (provider != null) {
+            provider.setAiController(unit, controller);
+        }
+    }
+
     /** 读取isHero，按迁出前语义委托 POJO 方法。 */
     public static boolean isHero(GameUnit unit) {
         return unit.getObjectType() == GameObjectType.HERO;
@@ -696,8 +723,8 @@ public final class GameUnitUtils {
 
     /** 读取hasBuffType，按迁出前语义委托 POJO 方法。 */
     public static boolean hasBuffType(GameUnit unit, BuffType buffType) {
-        BuffManagerAccess manager = unit.getBuffManager();
-        return manager != null && manager.hasBuffType(buffType);
+        UnitCapabilityProvider provider = capabilityOf(unit);
+        return provider != null && provider.getBuffManager(unit).hasBuffType(buffType);
     }
 
     /** 读取canAttemptPathFind，按迁出前语义委托 POJO 方法。 */

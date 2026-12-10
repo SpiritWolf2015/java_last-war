@@ -314,15 +314,15 @@ class PassiveSkillSystemTest {
         buffCfg.setBaseValue(passiveId);
 
         long now = 1000;
-        assertTrue(owner.getBuffManager().addBuff(buffCfg, owner, now));
+        assertTrue(GameUnitUtils.getBuffManager(owner).addBuff(buffCfg, owner, now));
 
         session.triggeredEffectIds.clear();
         pm.trigger(owner, PassiveSkillTriggerType.MOVE, owner, 0, 0, 0, now + 1);
         assertEquals(1, session.triggeredEffectIds.size());
         assertEquals(99001, session.triggeredEffectIds.get(0));
 
-        BuffInstance inst = owner.getBuffManager().getAllBuffs().iterator().next();
-        assertTrue(owner.getBuffManager().removeBuff(inst.getBuffId(), now + 2));
+        BuffInstance inst = GameUnitUtils.getBuffManager(owner).getAllBuffs().iterator().next();
+        assertTrue(GameUnitUtils.getBuffManager(owner).removeBuff(inst.getBuffId(), now + 2));
         pm.tick(now + 3, 1);
 
         session.triggeredEffectIds.clear();
@@ -357,10 +357,10 @@ class PassiveSkillSystemTest {
 
         long t0 = 1000;
         long t1 = 1200;
-        assertTrue(owner.getBuffManager().addBuff(buffCfg, owner, t0));
-        assertTrue(owner.getBuffManager().addBuff(buffCfg, owner, t1));
+        assertTrue(GameUnitUtils.getBuffManager(owner).addBuff(buffCfg, owner, t0));
+        assertTrue(GameUnitUtils.getBuffManager(owner).addBuff(buffCfg, owner, t1));
 
-        assertEquals(1, owner.getBuffManager().getTotalBuffCount());
+        assertEquals(1, GameUnitUtils.getBuffManager(owner).getTotalBuffCount());
         assertEquals(1, pm.snapshotInstances().size());
     }
 

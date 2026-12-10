@@ -104,12 +104,12 @@ public class BuffSkillEffect extends SkillEffect {
             if (!owner.isTargetAllowed(config, caster, t)) {
                 continue;
             }
-            if (t.getBuffManager() == null) {
+            if (GameUnitUtils.getBuffManager(t) == null) {
                 continue;
             }
 
             GameUnit startSkillUnitForTarget = (this.startSkillUnit != null) ? this.startSkillUnit : t;
-            t.getBuffManager().addBuff(config, caster, startTime, startSkillUnitForTarget, sourceSkill);
+            GameUnitUtils.getBuffManager(t).addBuff(config, caster, startTime, startSkillUnitForTarget, sourceSkill);
         }
     }
 

@@ -2,4 +2,4 @@
 # 登记 fields=N（登记时 J5 命中字段数）；当前字段数 SHALL NOT 超过 N，支持分批只减不增且阻断新增。
 # 条目对应文件已消除 J5 后由门禁报 STALE 并失败，SHALL 销项；条目只减不增。
 # 由 change eliminate-pojo-service-backrefs 登记，后续分批彻底消除时逐批销项至 0。
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java # fields=16 # 初始 16 个能力域窄接口字段，逐批消除（当前 14）
+# J5 存量已全部销项（change eliminate-pojo-service-backrefs 批 4）；本文件仅保留格式说明，无条目。
