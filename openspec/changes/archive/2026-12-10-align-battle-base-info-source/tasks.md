@@ -21,4 +21,4 @@
 - [x] 2.1 central-server 定向测试集 + scene-server `ReportGCMsgHandler` 相关定向测试全绿。
 - [x] 2.2 `python scripts/ci/check_all.py` 12 步全绿；`openspec validate --changes --specs` 通过。
 - [x] 2.3 按 `.codebuddy/rules/移植文档沉淀规则.md` 派 doc-syncer 回写 `cs` / `ss` 知识库（含 msg 8 唯一来源、254ms 重试根因、【待确认】真机复测项）。
-- [ ] 2.4 `openspec archive` 同步主 spec、回填 Purpose、本地 commit（不 push）。
+- [x] 2.4 `openspec archive` 同步主 spec、回填 Purpose、本地 commit（不 push）。
