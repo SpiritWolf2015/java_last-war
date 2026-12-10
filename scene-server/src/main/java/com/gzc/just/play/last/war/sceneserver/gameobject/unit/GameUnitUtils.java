@@ -592,28 +592,19 @@ public final class GameUnitUtils {
 
     /** 读取getMovementAccess，按迁出前语义委托 POJO 方法。 */
     public static BattleMovementAccess getMovementAccess(GameUnit unit) {
-        BattleMovementAccess session = unit == null ? null : unit.getMovementAccess();
-        if (session == null && unit != null) {
-            session = unit.getBattleSession();
-        }
+        BattleMovementAccess session = unit == null ? null : unit.getBattleSession();
         return session != null ? session : new BattleUnitMovementService(new UnitCapabilityProvider());
     }
 
     /** 读取getBehaviorAccess，按迁出前语义委托 POJO 方法。 */
     public static BattleUnitBehaviorAccess getBehaviorAccess(GameUnit unit) {
-        BattleUnitBehaviorAccess session = unit == null ? null : unit.getBehaviorAccess();
-        if (session == null && unit != null) {
-            session = unit.getBattleSession();
-        }
+        BattleUnitBehaviorAccess session = unit == null ? null : unit.getBattleSession();
         return session != null ? session : new BattleUnitBehaviorService();
     }
 
     /** 读取getCombatAccess，按迁出前语义委托 POJO 方法。 */
     public static BattleCombatAccess getCombatAccess(GameUnit unit) {
-        BattleCombatAccess session = unit == null ? null : unit.getCombatAccess();
-        if (session == null && unit != null) {
-            session = unit.getBattleSession();
-        }
+        BattleCombatAccess session = unit == null ? null : unit.getBattleSession();
         return session != null ? session : new BattleUnitCombatService(new UnitCapabilityProvider());
     }
 
@@ -621,83 +612,47 @@ public final class GameUnitUtils {
 
     /** 单位只读查询能力：按 objguid 取单位与单位组件。 */
     public static BattleUnitLookup getUnitLookup(GameUnit unit) {
-        if (unit == null) {
-            return null;
-        }
-        BattleUnitLookup direct = unit.getUnitLookup();
-        return direct != null ? direct : unit.getBattleSession();
+        return unit == null ? null : unit.getBattleSession();
     }
 
     /** 单位与空间落点能力：ResetPos、导航与单位注册。 */
     public static BattleUnitSpaceLookup getUnitSpace(GameUnit unit) {
-        if (unit == null) {
-            return null;
-        }
-        BattleUnitSpaceLookup direct = unit.getUnitSpace();
-        return direct != null ? direct : unit.getBattleSession();
+        return unit == null ? null : unit.getBattleSession();
     }
 
     /** 战斗消息入站能力。 */
     public static BattleMessageGateway getMessageGateway(GameUnit unit) {
-        if (unit == null) {
-            return null;
-        }
-        BattleMessageGateway direct = unit.getMessageGateway();
-        return direct != null ? direct : unit.getBattleSession();
+        return unit == null ? null : unit.getBattleSession();
     }
 
     /** 玩家意图查询能力。 */
     public static BattlePlayerIntentLookup getPlayerIntent(GameUnit unit) {
-        if (unit == null) {
-            return null;
-        }
-        BattlePlayerIntentLookup direct = unit.getPlayerIntent();
-        return direct != null ? direct : unit.getBattleSession();
+        return unit == null ? null : unit.getBattleSession();
     }
 
     /** 战斗运行态与随机源能力。 */
     public static BattleIdentityAccess getIdentity(GameUnit unit) {
-        if (unit == null) {
-            return null;
-        }
-        BattleIdentityAccess direct = unit.getIdentity();
-        return direct != null ? direct : unit.getBattleSession();
+        return unit == null ? null : unit.getBattleSession();
     }
 
     /** 进程级配置查询能力。 */
     public static BattleConfigLookup getConfigLookup(GameUnit unit) {
-        if (unit == null) {
-            return null;
-        }
-        BattleConfigLookup direct = unit.getConfigLookup();
-        return direct != null ? direct : unit.getBattleSession();
+        return unit == null ? null : unit.getBattleSession();
     }
 
     /** 机器人技能态容器能力。 */
     public static BattleRobotSkillMemoryAccess getRobotSkillMemory(GameUnit unit) {
-        if (unit == null) {
-            return null;
-        }
-        BattleRobotSkillMemoryAccess direct = unit.getRobotSkillMemory();
-        return direct != null ? direct : unit.getBattleSession();
+        return unit == null ? null : unit.getBattleSession();
     }
 
     /** 效果链与被动管理能力。 */
     public static BattleEffectChainAccess getEffectChain(GameUnit unit) {
-        if (unit == null) {
-            return null;
-        }
-        BattleEffectChainAccess direct = unit.getEffectChain();
-        return direct != null ? direct : unit.getBattleSession();
+        return unit == null ? null : unit.getBattleSession();
     }
 
     /** 战斗通知能力。 */
     public static BattleNotifyGateway getNotifyGateway(GameUnit unit) {
-        if (unit == null) {
-            return null;
-        }
-        BattleNotifyGateway direct = unit.getNotifyGateway();
-        return direct != null ? direct : unit.getBattleSession();
+        return unit == null ? null : unit.getBattleSession();
     }
 
     /** 读取isHero，按迁出前语义委托 POJO 方法。 */

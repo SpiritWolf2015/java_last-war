@@ -11,18 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -45,31 +33,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     /** 所属战斗：对齐 C++ CSSGameObject::m_pcBattle，构造时注入，生命周期内不变。 */
     private final BattleCapabilityBundle battleSession;
-
-    /** 按能力域拆分的 BattleCombatAccess 句柄。 */
-    private final BattleCombatAccess combatAccess;
-    /** 按能力域拆分的 BattleMovementAccess 句柄。 */
-    private final BattleMovementAccess movementAccess;
-    /** 按能力域拆分的 BattleUnitBehaviorAccess 句柄。 */
-    private final BattleUnitBehaviorAccess behaviorAccess;
-    /** 按能力域拆分的 BattleUnitLookup 句柄。 */
-    private final BattleUnitLookup unitLookup;
-    /** 按能力域拆分的 BattleUnitSpaceLookup 句柄。 */
-    private final BattleUnitSpaceLookup unitSpace;
-    /** 按能力域拆分的 BattleMessageGateway 句柄。 */
-    private final BattleMessageGateway messageGateway;
-    /** 按能力域拆分的 BattlePlayerIntentLookup 句柄。 */
-    private final BattlePlayerIntentLookup playerIntent;
-    /** 按能力域拆分的 BattleIdentityAccess 句柄。 */
-    private final BattleIdentityAccess identity;
-    /** 按能力域拆分的 BattleConfigLookup 句柄。 */
-    private final BattleConfigLookup configLookup;
-    /** 按能力域拆分的 BattleRobotSkillMemoryAccess 句柄。 */
-    private final BattleRobotSkillMemoryAccess robotSkillMemory;
-    /** 按能力域拆分的 BattleEffectChainAccess 句柄。 */
-    private final BattleEffectChainAccess effectChain;
-    /** 按能力域拆分的 BattleNotifyGateway 句柄。 */
-    private final BattleNotifyGateway notifyGateway;
 
     /** 锁定目标 objguid：对齐 C++ CSSGameUnit::GetLockedTargetGUID / ClearLockedTargetGUID，0 表示未锁定。 */
     private long lockedTargetObjGuid;
@@ -264,18 +227,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         BattleCapabilityBundle battleSession) {
         super(objectId, objectType, camp);
         this.battleSession = battleSession;
-        this.combatAccess = battleSession;
-        this.movementAccess = battleSession;
-        this.behaviorAccess = battleSession;
-        this.unitLookup = battleSession;
-        this.unitSpace = battleSession;
-        this.messageGateway = battleSession;
-        this.playerIntent = battleSession;
-        this.identity = battleSession;
-        this.configLookup = battleSession;
-        this.robotSkillMemory = battleSession;
-        this.effectChain = battleSession;
-        this.notifyGateway = battleSession;
 
         this.maxHealth = maxHealth;
         this.currentHealth = maxHealth;
