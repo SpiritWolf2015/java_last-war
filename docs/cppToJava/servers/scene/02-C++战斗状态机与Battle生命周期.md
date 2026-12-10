@@ -748,3 +748,57 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
   越界发现：`SSSkill.cpp:538` 的 `addedDist=1000`、既有技能层 CD 口径差、
   change `design.md` Java 行号为实施前快照（实测漂移），均仅登记不改码。
 - change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
+## 23. 订正追加：入场状态广播顺序（2026-12-10，change `fix-battle-enter-state-broadcast-order`）
+
+> 本节按「只增不改、文末追加」登记上一轮结论的订正；上文 §1~§22 原文不动、不重编号。
+> 归档 change `2026-12-09-fix-battle-client-downlink-errors/design.md` D4
+> 「客户端固有缺陷、Unity 只读不可改」的历史文字按只增不改留档冻结，
+> SHALL NOT 改写或删除。本轮 change 已实施、commit `b83b9b14`；归档与
+> delta spec 同步主 spec 由主 agent 单点执行，doc-syncer 不涉。
+
+- **定性纠错**：用户实证「同一个 Unity exe 连 C++ 服务器玩不报 89 个摇杆
+  `NullReferenceException`、连 Java 服务器才报」推翻上一轮定性：
+  **89 个 `VirtualStickUI.cs:130` NRE 属 Java 侧入场通知顺序偏差，
+  非客户端固有缺陷；Unity 仍只读**。`logs/scene-server.log` 全程
+  ERROR 0 条（WARN 6 条为上一轮已处理噪音）⇒ 不是「有报错」，
+  是「通知消息晚发 / 顺序颠倒」。
+- **C++ 状态机侧顺序**（`C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattle.cpp`）：
+  `CheckLoadingTimeOut`（`:302-442`，由 `:174` `OnHeartBeat` 驱动）
+  在 `:327` `LoadMapConfigNpc()`、`:329-412` 创建英雄、
+  `:413-420` `PostMsgToGC_BattleHeroInfo` 之后，
+  `:421-437` 逐座位 `:431-432` 构造只含该玩家的 `cTempUserMap`、
+  `:433` `pcHero->OnAppearInSight(cTempUserMap)` 下发 GOAppear、
+  `:435` `AddISSUserToSight`，**最后** `:438` `SetBattleState(eSSBS_Playing)`；
+  `SetBattleState`（`:144-162`）`:150` 组 `BattleStateChange`、
+  `:160` `BroadMsgToGC` 广播全体。即「GOAppear 先、Playing 广播后」
+  与本文档 §5.2「`CheckLoadingTimeOut` 之后进入 Playing」不矛盾，
+  但本节补上了此前未登记的**入场广播内部时序**。
+  `SSBattle_MsgPoster.cpp:243-304` `PostMsgToGC_EnterBattleState`
+  （`:260-269` / `:304` `case eSSBS_Playing`）是单用户进场状态回执口径，
+  与 `:438` 广播不是同一条链。
+- **Java 落点（本轮 change 名 / commit / 关键落点登记）**：change
+  `fix-battle-enter-state-broadcast-order`、commit `b83b9b14`、
+  `BattleService.enterInProgress`（`BattleService.java:864`，修复后
+  `:888-892`）：把 `broadcastBattleStateChange(IN_PROGRESS, 0)` 移到
+  `bootstrapBattleWorldIfNeeded` 之后，并加
+  `[BATTLE_BOOTSTRAP] enterInProgress bootstrap cost` 耗时日志；
+  `setStatus(IN_PROGRESS)`（`:880`）与 `session.startBattle()` 时机不变。
+  定向测试 `BattleServiceHeroAppearNotifyTest#goAppearShouldBeSentBeforePlayingStateBroadcast`
+  断言 GOAppear(12) 早于 state=3(10)，旧顺序真红。
+- **运行实证（修复前）**：`logs/gate-server.log:323-324` state=3 于
+  `18:59:40.829` 到客户端、`:337` 首个 GOAppear(12) 于 `18:59:48.188`
+  才到 ⇒ 7.36 秒窗口；`logs/scene-server.log:648-702` bootstrap 7 秒构成
+  （`18:59:40.827` → `18:59:42.120` 首个静态建筑 1.29s →
+  `18:59:42.597` 建筑完成 → `18:59:48.047` 首个英雄 5.45s 静默 →
+  `18:59:48.073` done → `18:59:48.188` GOAppear）；bootstrap 全为纯内存操作，
+  剩余延迟属 JVM 层、靠新增耗时日志下一局实证。
+- **【待确认】（规则 5）**：修复后真机复测一局由用户重启服务后给出，
+  SHALL NOT 写成「真机复测已通过 / 报错已全部消除」；
+  bootstrap 5.45s 静默的 JVM 层归因未实证；C++ `cTempUserMap` 只发本玩家
+  vs Java `broadcastToBattle` 广播全体的收件人集合 / 视野建立时机等价性
+  未逐帧对抗验证，本轮未改该出口。
+- 交叉引用：`details/07.3.3-视野与广播系统-RangeEffect唯一性与BuffEffect模型边界.md`
+  文末「入场状态广播顺序订正（2026-12-10）」、`07-C++视野与广播系统.md` §8、
+  `08-Java迁移代码对照表.md` §43、`details/02.2.1-Battle主循环-生命周期与重连恢复.md`。
+  C++ / Unity 原件只读、引用一律绝对路径；本轮未改 Java 代码、未 commit、
+  未 push、未归档 change。

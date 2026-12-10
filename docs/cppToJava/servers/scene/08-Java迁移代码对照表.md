@@ -3571,3 +3571,109 @@ eNPCCateChild != eNPCChild_Summon(20) && != eNPCChild_Summon_End(30)`，
   SHALL 各自落到对应服知识库。
 - 本轮 C++ / Unity / 配置原件只读、引用一律绝对路径；未改 Java 代码、未 commit、
   未 push、未归档 change；归档由主 agent 单点执行。
+## 43. 入场状态广播顺序订正（2026-12-10，change `fix-battle-enter-state-broadcast-order`，commit `b83b9b14`）
+
+> 本节为文末追加小节，遵守只增不改：上文 §1~§42（含 §42.4 第 6 条
+> 「C1 的 89 个摇杆 NRE 属 Unity 只读固有缺陷」）原文一律不动、不重编号。
+> C++ / Unity 只读绝对路径根分别为 `C:/lastWar/Server_2015021/cpp_lastwar/`
+> 与 `C:/lastWar/Server_2015021/unity_lastwar/`；行号经 ss 专用
+> `search_scene_server.py --module battle --regex --include-docs`
+> （SCANNED FILES 28，非空）与通用 `search_cpp_server.py --server ss --regex`
+> （SCANNED FILES 436，非空）实测并逐段 Read 复核；Unity `.cs` 按 BOM
+> （UTF-16 BOM / UTF-8 BOM）用 Python 解码后核对行号，
+> 排除 `CommonCPlus/` 与 `ThirdFunc/`。change 归档与 delta spec 同步主 spec
+> 由主 agent 单点执行，本节不涉。
+
+### 43.1 定性纠错与根因
+
+- **用户实证推翻上一轮定性**：同一个 Unity exe 连 C++ 服务器玩不报 89 个
+  `VirtualStickUI.cs:130` 摇杆 `NullReferenceException`、连 Java 服务器才报。
+  ⇒ **89 个摇杆 NRE 属 Java 侧入场通知顺序偏差，非客户端固有缺陷；
+  Unity 仍只读、未改、也不需改**。归档 change
+  `2026-12-09-fix-battle-client-downlink-errors/design.md` D4 的历史定性
+  按「只增不改留档」冻结、SHALL NOT 改写或删除，以本节为准。
+- 根因是「通知消息晚发 / 顺序颠倒」，不是服务端异常：
+  `logs/scene-server.log` 全程 ERROR 0 条（WARN 6 条为上一轮已处理的
+  netinfo / AI 噪音）。
+- C++ 不变量：`C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattle.cpp:302-442`
+  `CheckLoadingTimeOut` 在 `:327` `LoadMapConfigNpc()` 后，于 `:421-437`
+  逐座位 `:431-432` 构造只含该玩家的 `cTempUserMap`、`:433`
+  `pcHero->OnAppearInSight(cTempUserMap)` 下发英雄 GOAppear，
+  `:435` `AddISSUserToSight`，**最后** `:438` `SetBattleState(eSSBS_Playing)`
+  → `:144-162` `:150` 组 `BattleStateChange`、`:160` `BroadMsgToGC` 广播全体。
+- 客户端口径：`C:/lastWar/Server_2015021/unity_lastwar/Assets/Scripts/GameLogic/CGLCtrl_GameLogic_MsgHandler.cs`
+  `:3114-3122`（GOAppear 只在 `GS_Play` 处理）、`:3178-3181`
+  （`masterguid` 命中 `IsLocalPlayer` 才写 `LocalPlayer`）、`:3281`
+  `OnNetMsg_NotifyBattleStateChange` 的非重连分支 `:3378-3384`
+  `eBS_Loading` 发 `eGameEvent_Loading`（`NextState=GS_Play`）、
+  `:3385-3403` `eBS_Playing` 在 `curState >= GS_Play` 时
+  `:3396-3401` `CloseLoading()`；
+  `Assets/Scripts/Guis/UIPlay/VirtualStickUI.cs:126-133` `SendMove`
+  在 `:130` 不判空直取 `LocalPlayer.RealEntity`。
+
+### 43.2 本轮对齐状态表（登记 change / commit / 关键落点）
+
+| 项 | C++ 原件 | Java 落点（2026-12-10 实测） | 状态 |
+| --- | --- | --- | --- |
+| 入场顺序：GOAppear 先、Playing 广播后 | `SSBattle.cpp:421-438`：`:433` 逐座位 `OnAppearInSight(cTempUserMap)` 后才 `:438` `SetBattleState(eSSBS_Playing)` → `:160` `BroadMsgToGC` | `BattleService.enterInProgress`（`BattleService.java:864`，修复后 `:888-892`）：`bootstrapBattleWorldIfNeeded` 后再 `broadcastBattleStateChange(IN_PROGRESS, 0)`（`:892`）；GOAppear 在 `bootstrapBattleWorldIfNeeded:908` 末尾 `broadcastToBattle`（`:1125`） | ✅ 本轮对齐（commit `b83b9b14`，定向测试 `BattleServiceHeroAppearNotifyTest#goAppearShouldBeSentBeforePlayingStateBroadcast` 旧顺序真红） |
+| bootstrap 耗时可观测 | C++ 无对应日志（同一 actor 线程内顺序执行） | `:888` `bootstrapBegin` + `:890-891` `[BATTLE_BOOTSTRAP] enterInProgress bootstrap cost` INFO | ✅ 刻意补齐（Java 工程化差异，用于下一局实证 5.45s 静默） |
+| `setStatus` 写入时机 | `SetBattleState` 在 `:438` 一次性写状态并广播 | `setStatus(IN_PROGRESS)` 仍在 bootstrap 之前（`:880`，供 bootstrap 内部判定） | ✅ 刻意保留（只调整广播语句顺序，不改状态写入 / `startBattle()`） |
+| 协议与内容 | `GSToGC::BattleStateChange`（msgid 10）、`GOAppear` 由 `ISSightObject::OnAppearInSight` 组包 | `common/src/main/proto/GSToGC.proto:19`/`:21`（10/12）；`battle/model/BattleState.java:26` `IN_PROGRESS(3)` ↔ `eSSBS_Playing` | ✅ 未改协议、未改 GOAppear 组包内容与 `masterguid` |
+| A1 / A2 / A3 / A8 边界 | actor 线程内顺序执行 | 未改 `BattleSession` / 未起虚拟线程 / 未新增单例或全局反查表 / 未改 msgpack 与线格式 | ✅ 未触及 |
+
+### 43.3 回归证据与运行实证
+
+- 修复前 `logs/gate-server.log:323-324` `18:59:40.829` 转发 `msgId=10`
+  （state=3）给 client 1023；`:337` `18:59:48.188` 才
+  `Forwarded message 12`（首个 GOAppear）⇒ **7.36 秒窗口**（7.359s）；
+  `logs/scene-server.log:648-649` `18:59:40.827`
+  `Broadcast battle state change: battleId=1, state=3`。
+- bootstrap 7 秒构成（`logs/scene-server.log:650-702` 实测）：
+  `18:59:40.827` state=3 → `18:59:42.120` 首个静态建筑（1.29s）→
+  `18:59:42.597` `loadMapConfigNpc success ... created=14` →
+  `18:59:48.047` 首个英雄 `Initialized GameUnit: 113`（5.45s 静默）→
+  `18:59:48.073` `[BATTLE_BOOTSTRAP] done` → `18:59:48.188` GOAppear 到客户端。
+  逐行核对 bootstrap 全为纯内存操作（配置管理器启动期加载、
+  `loadMapConfigNpc` / `heroTypeAssigner.assign` / `calcHeroSpawn` /
+  `initHeroRuntime` 无 sleep / wait / IO），剩余延迟属 JVM 层，靠新增耗时日志
+  下一局实证，SHALL NOT 写成确定结论。
+- 定向测试 `BattleServiceHeroAppearNotifyTest#goAppearShouldBeSentBeforePlayingStateBroadcast`
+  （抓 `OrderPostToGC.othermsgid`，断言 GOAppear(12) 早于 state=3(10)），
+  旧顺序真红；入场相关测试集与 `check_all.py` 全绿。
+- `SSBattle_MsgPoster.cpp:243-304` `PostMsgToGC_EnterBattleState` 的
+  `:260-269` 状态取值与 `:304` `case eSSBS_Playing` 属**单用户进场/重连
+  当前状态回执**，不是 `:438` 的入场广播，本轮未改。
+
+### 43.4【待确认】
+
+1. 修复后真机复测一局由用户重启 Java 服务后给出（89 个摇杆 NRE 收敛、
+   state=3 与 GOAppear 到达序）；本轮以定向测试 + 生产落点 + 修复前日志
+   实证替代，SHALL NOT 写成「真机复测已通过 / 报错已全部消除」。
+2. bootstrap 内部 5.45s 静默的 JVM 层归因未实证：只确认 bootstrap 全为
+   纯内存操作，未锁定 GC / JIT / 类加载 / 线程调度等具体来源；
+   本轮不压缩入场语义、不猜测，等 `[BATTLE_BOOTSTRAP] ... cost` 下一局实证。
+3. C++ `SSBattle.cpp:431-433` 的 `cTempUserMap` **只含该玩家**、逐座位
+   `OnAppearInSight`；Java `broadcastToBattle`（`BattleService.java:1125`）
+   把聚合 `appearBuilder` **广播全体战斗用户**。两者在「GOAppear 早于状态
+   广播」时序契约上一致，但 per-player 私有下发 vs 全体广播的收件人集合、
+   视野建立时机（`AddISSUserToSight` `:435`）等价性未逐帧对抗验证，
+   本轮未改该出口，SHALL NOT 写成已完整对齐。
+
+### 43.5 越界发现与交叉引用
+
+- 归档 change `2026-12-09-fix-battle-client-downlink-errors/design.md` 的 D4
+  「客户端固有缺陷、Unity 只读不可改」已被用户实证推翻；归档历史文字
+  SHALL NOT 修改，以本节与事实来源侧订正节为准。
+- 行号漂移（仅报告，未改码）：本轮 change `design.md` 写 bootstrap
+  GOAppear 在 `:1117`，当前 `BattleService.java` 实测 `:1125`
+  （bootstrap `:908`、`broadcastBattleStateChange` `:1295`）；属实施前快照差异。
+- 交叉引用：`details/07.3.3-视野与广播系统-RangeEffect唯一性与BuffEffect模型边界.md`
+  文末「入场状态广播顺序订正（2026-12-10）」；主文档
+  `07-C++视野与广播系统.md` §8、`02-C++战斗状态机与Battle生命周期.md` §23；
+  索引登记 `details/00-索引与写作约定.md` 与
+  `docs/cppToJava/servers/scene/00-索引.md` 的本轮章节。
+  与 `details/07.3.2-视野与广播系统-广播分层与消息路由.md`、
+  `details/02.2.1-Battle主循环-生命周期与重连恢复.md` 互补、不覆盖；
+  §36/§37/§38/§39/§40/§41/§42 原文不动。
+- 本轮 C++ / Unity / 配置原件只读、引用一律绝对路径；未改 Java 代码、
+  未 commit、未 push、未归档 change；归档由主 agent 单点执行。
