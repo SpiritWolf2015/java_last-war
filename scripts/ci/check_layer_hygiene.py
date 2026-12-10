@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""四层架构卫生门禁：J1 静态常量位置 / J2 契约声明覆盖 / J3 类名后缀一致 / J4 transient 有效性 / J5 隐性反向依赖。
+"""四层架构卫生门禁：J1 静态常量位置 / J2 契约声明覆盖 / J3 类名后缀一致 / J4 transient 有效性 / J5 隐性反向依赖 / J6 实体间对象引用 / J7 业务侧直接写实体。
 
 规范见 .codebuddy/rules/BattleSession拆分开发规则.md 4.1.2，接入 check_all.py 第 11 步。
 两套既有门禁都按「声明 / 构造点即纳入」：BattleLayerContractTest 只纳入已声明契约的类，
@@ -21,6 +21,10 @@ check_di_contract_coverage.py 只按 DI 构造点 + BUSINESS_SUFFIXES 后缀纳�
   J5 声明 InBattlePojo / InBattleDao（含继承链）的类 SHALL NOT 以字段引用「无契约窄接口
      且该接口的实现类声明 Service / Controller 契约」的隐性上层依赖；按实现类层次判定，
      不按接口是否带契约标记判定，SHALL NOT 提供可扩充的豁免清单。
+  J6 声明 InBattleEntity（含继承链）的类 SHALL NOT 以字段持有任何实体类型；跨实体引用
+     SHALL 只用基本类型主键。实体类型集合由身份契约声明推导，判据随实体接入自动生效。
+  J7 controller / service 层源码 SHALL NOT 出现实体 setter 调用；setter 名由实体字段名按
+     Lombok 规则推导（Lombok 生成的方法在源码不可见），状态变更 SHALL 走 dao 具名更新入口。
 
 存量违规已由 change enforce-layer-hygiene 逐批清零，J1~J4 为纯全量硬门禁：
 任何 J1~J4 违规即阻断。J5 是本轮新增判据，2 处存量由 layer_hygiene_allowlist.txt
@@ -66,6 +70,11 @@ J2_EXEMPT_SUFFIXES = (
     "Comparator", "Utils", "Helper", "View", "Access", "Gateway", "Parser", "Encoder",
     "Decoder", "Codec", "Server", "Client", "Connector", "Test")
 J2_EXEMPT_NAMES = {"BattleSession"}
+
+# 实体身份角色接口（非四层契约）：声明它的类才纳入 J6 实体类型集合与 J7 setter 名推导。
+ENTITY_CONTRACT = "InBattleEntity"
+# Lombok 生成的 setter 在源码不可见，J7 只按调用点与实体字段名推导的名字判定。
+SETTER_CALL_RE = re.compile(r"\.set([A-Z]\w*)\s*\(")
 
 # J1 只数不可变的基本类型 / String 常量。
 PRIMITIVE_TYPES = {"boolean", "byte", "short", "int", "long", "char", "float", "double",
@@ -117,7 +126,7 @@ class ClassInfo:
 
     def __init__(self, rel: str, kind: str, contracts: set, extends: str,
                  serializable: bool, constants: list, transients: list,
-                 impls: list, fields: list):
+                 impls: list, fields: list, field_names: list):
         self.rel = rel
         self.kind = kind
         self.contracts = contracts
@@ -127,6 +136,7 @@ class ClassInfo:
         self.transients = transients
         self.impls = impls
         self.fields = fields
+        self.field_names = field_names
 
 
 def simple_name(text: str) -> str:
@@ -223,13 +233,14 @@ def collect_infos(sources: dict[str, str]) -> dict[str, ClassInfo]:
         ext = EXTENDS_RE.search(code)
         extends = simple_name(ext.group(1)) if ext else ""
         serializable = bool(SERIALIZABLE_RE.search(impl_text))
-        constants, transients, fields = [], [], []
+        constants, transients, fields, field_names = [], [], [], []
         for line in code.splitlines():
             parsed = parse_field(line)
             if parsed is None:
                 continue
             modifiers, field_type, field_name = parsed
             fields.append(simple_name(field_type))
+            field_names.append(field_name)
             if ({"static", "final"}.issubset(modifiers)
                     and field_type in PRIMITIVE_TYPES
                     and field_name not in J1_EXEMPT_NAMES
@@ -238,14 +249,48 @@ def collect_infos(sources: dict[str, str]) -> dict[str, ClassInfo]:
             if "transient" in modifiers:
                 transients.append(field_name)
         infos[name] = ClassInfo(rel, kind, contracts, extends, serializable,
-                                constants, transients, impls, fields)
+                                constants, transients, impls, fields, field_names)
     return infos
+
+
+def entity_types(infos: dict[str, ClassInfo]) -> set:
+    """返回声明实体身份角色接口（含 extends 链）的类名集合，供 J6 / J7 判定。
+
+    骨架阶段尚无实体声明该接口时集合为空，两项判据不误报存量；实体接入后自动生效。
+    """
+
+    def inherits(name: str, seen: set) -> bool:
+        if name in seen:
+            return False
+        info = infos.get(name)
+        if info is None:
+            return False
+        if ENTITY_CONTRACT in info.impls:
+            return True
+        return bool(info.extends) and inherits(info.extends, seen | {name})
+
+    return {name for name, info in infos.items()
+            if info.kind == "class" and inherits(name, set())}
+
+
+def entity_setter_names(infos: dict[str, ClassInfo], entities: set) -> set:
+    """由实体字段名按 Lombok 规则推导 setter 名集合（生成的方法源码不可见）。"""
+    names = set()
+    for name in entities:
+        info = infos.get(name)
+        if info is None:
+            continue
+        for field_name in info.field_names:
+            names.add("set" + field_name[:1].upper() + field_name[1:])
+    return names
 
 
 def analyze(sources: dict[str, str]) -> dict[str, set]:
     """返回 rel -> 命中的判据集合。sources 为相对 POSIX 路径到源码文本的映射。"""
     infos = collect_infos(sources)
     hidden = hidden_upper_interfaces(infos)
+    entities = entity_types(infos)
+    setters = entity_setter_names(infos, entities)
     violations: dict[str, set] = defaultdict(set)
     for name, info in infos.items():
         if info.kind != "class":
@@ -264,11 +309,19 @@ def analyze(sources: dict[str, str]) -> dict[str, set]:
             violations[rel].add("J4")
         if contracts & {"Pojo", "Dao"} and any(field in hidden for field in info.fields):
             violations[rel].add("J5")
+        if entities and (name in entities or contracts & {"Pojo", "Dao"}) \
+                and any(field in entities for field in info.fields):
+            violations[rel].add("J6")
+        if contracts & {"Service", "Controller"} and setters:
+            code = strip_comments(sources.get(rel, ""))
+            if any("set" + m.group(1) in setters for m in SETTER_CALL_RE.finditer(code)):
+                violations[rel].add("J7")
     return dict(violations)
 
 
 def detail_lines(sources: dict[str, str], violations: dict[str, set],
-                 hidden: dict[str, set]) -> dict[str, list]:
+                 hidden: dict[str, set], entities: set | None = None,
+                 setters: set | None = None) -> dict[str, list]:
     """为每个违规文件生成可读的判据明细。"""
     result: dict[str, list] = {}
     for rel, rules in violations.items():
@@ -296,7 +349,7 @@ def detail_lines(sources: dict[str, str], violations: dict[str, set],
                     if parsed and "transient" in parsed[0]:
                         names.append(parsed[2])
                 lines.append("J4 transient without Serializable: " + ", ".join(names))
-            else:
+            elif rule == "J5":
                 names = []
                 for line in code.splitlines():
                     parsed = parse_field(line)
@@ -304,6 +357,20 @@ def detail_lines(sources: dict[str, str], violations: dict[str, set],
                         names.append(parsed[2])
                 lines.append("J5 hidden upper-layer dependency via unmarked interface: "
                              + ", ".join(names))
+            elif rule == "J6":
+                names = []
+                for line in code.splitlines():
+                    parsed = parse_field(line)
+                    if parsed and simple_name(parsed[1]) in (entities or set()):
+                        names.append(parsed[2])
+                lines.append("J6 entity field holds another entity type: " + ", ".join(names))
+            elif rule == "J7":
+                names = []
+                for match in SETTER_CALL_RE.finditer(code):
+                    setter = "set" + match.group(1)
+                    if setter in (setters or set()):
+                        names.append(setter)
+                lines.append("J7 service/controller directly writes entity: " + ", ".join(names))
         result[rel] = lines
     return result
 
@@ -388,7 +455,7 @@ def java_main_sources(root: Path) -> dict[str, str]:
 
 
 def run_self_test() -> int:
-    """十组十九断言真红：锁定 J1~J5 判据、继承链、豁免、基线销项与纯全量违规判定不被改空。"""
+    """十二组真红：锁定 J1~J7 判据、继承链、豁免、基线销项与纯全量违规判定不被改空。"""
     cases = []
 
     # CASE 1：J1 静态常量真红 + Logger / 非契约类 / 常量类豁免绿
@@ -501,6 +568,38 @@ def run_self_test() -> int:
                   any(p[0] == "VIOLATION"
                       for p in evaluate({"a/A.java": {"J1"}}, {"a/A.java": 1}, set()))))
 
+    # CASE 11：J6 实体间对象引用真红；改为主键后绿
+    red6 = {"a/InBattleEntity.java": "package a;\npublic interface InBattleEntity {\n"
+            "    long getId();\n}\n",
+            "a/Unit.java": "package a;\npublic class Unit implements InBattlePojo, InBattleEntity {\n"
+            "    private long id;\n    private Other other;\n}\n",
+            "a/Other.java": "package a;\npublic class Other implements InBattleEntity {\n"
+            "    private long id;\n}\n"}
+    cases.append(("J6_ENTITY_FIELD_TRUE_RED", "J6" in analyze(red6).get("a/Unit.java", set())))
+    green6 = dict(red6)
+    green6["a/Unit.java"] = "package a;\npublic class Unit implements InBattlePojo, InBattleEntity {\n" \
+        "    private long id;\n    private long otherId;\n}\n"
+    cases.append(("J6_ID_FIELD_GREEN", "J6" not in analyze(green6).get("a/Unit.java", set())))
+
+    # CASE 12：J7 业务侧直接写实体真红；dao 层具名更新与骨架阶段绿
+    red7 = dict(red6)
+    red7["a/CombatService.java"] = "package a;\npublic class CombatService implements InBattleService {\n" \
+        "    void tick(Unit unit) { unit.setId(1L); }\n}\n"
+    cases.append(("J7_SERVICE_SETTER_TRUE_RED",
+                  "J7" in analyze(red7).get("a/CombatService.java", set())))
+    green7 = dict(red7)
+    green7["a/CombatService.java"] = "package a;\npublic class CombatService implements InBattleService {\n" \
+        "    void tick(long id) { }\n}\n"
+    cases.append(("J7_NAMED_UPDATE_GREEN",
+                  "J7" not in analyze(green7).get("a/CombatService.java", set())))
+    dao7 = dict(red7)
+    dao7["a/UnitDao.java"] = "package a;\npublic class UnitDao implements InBattleDao {\n" \
+        "    void update(long id, Unit unit) { unit.setId(id); }\n}\n"
+    cases.append(("J7_DAO_WRITER_GREEN", "J7" not in analyze(dao7).get("a/UnitDao.java", set())))
+    skeleton = {"a/CombatService.java": "package a;\npublic class CombatService implements InBattleService {\n" \
+        "    void tick(Unit unit) { unit.setId(1L); }\n}\n"}
+    cases.append(("J6_J7_SKELETON_GREEN", analyze(skeleton) == {}))
+
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
         print("  %-28s %s" % (name, "OK" if ok else "FAIL"))
@@ -509,11 +608,11 @@ def run_self_test() -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="四层架构卫生门禁 J1~J5（跨平台）")
+    parser = argparse.ArgumentParser(description="四层架构卫生门禁 J1~J7（跨平台）")
     parser.add_argument("--root", default=None, help="仓库根目录，默认取本脚本所在仓库根")
     parser.add_argument("--all", action="store_true",
                         help="全量扫描（默认即为全量硬门禁，保留参数与其它门禁一致）")
-    parser.add_argument("--self-test", action="store_true", help="运行十组二十断言真红自测后退出")
+    parser.add_argument("--self-test", action="store_true", help="运行十二组真红自测后退出")
     args = parser.parse_args()
 
     if args.self_test:
@@ -528,10 +627,12 @@ def main() -> int:
         return 1
 
     sources = java_main_sources(root)
-    hidden = hidden_upper_interfaces(collect_infos(sources))
+    infos = collect_infos(sources)
+    hidden = hidden_upper_interfaces(infos)
+    entities = entity_types(infos)
+    setters = entity_setter_names(infos, entities)
     violations = analyze(sources)
     allowlist = load_allowlist()
-    infos = collect_infos(sources)
     field_counts = {}
     for rel, rules in violations.items():
         if "J5" in rules:
@@ -539,7 +640,7 @@ def main() -> int:
             if info is not None:
                 field_counts[rel] = sum(1 for f in info.fields if f in hidden)
     problems = evaluate(violations, allowlist, changed_files(root), field_counts)
-    details = detail_lines(sources, violations, hidden)
+    details = detail_lines(sources, violations, hidden, entities, setters)
 
     blocks = [p for p in problems if p[0] in ("VIOLATION", "STALE")]
     for level, rel, why in problems:

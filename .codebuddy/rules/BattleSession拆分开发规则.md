@@ -42,7 +42,7 @@
 |---|---|---|---|
 | controller | `InBattleController` | `battle/processor/`、`battle/processor/handler/` | 入站消息入口、分发、协议适配 |
 | service | `InBattleService` | `battle/system/*Service`、`*AppService`、`battle/world/*Service` | 非 tick 业务编排 |
-| dao | `InBattleDao` | `battle/world/*Registry`、状态仓储 | 战斗状态访问（内存仓储，不引持久化 DAO） |
+| dao | `InBattleDao` | `battle/world/*Registry`、状态仓储 | 战斗状态访问与变更入口唯一收口（内存仓储，不引持久化 DAO） |
 | pojo | `InBattlePojo` | `battle/model/`、`gameobject/` | 纯数据载体 |
 
 - 四个契约接口位于 `battle/layer/`，按 ISP 永久保持为空标记接口，不声明任何方法：
@@ -72,13 +72,16 @@
 - 与既有 `hasBusinessFeature` 方法体判据互补：前者管「有没有手写方法」，后者管
   「手写方法体里有没有业务逻辑」，SHALL NOT 互相替代。
 
-### 4.1.2 四层架构卫生（J1~J5，长期执行）
+### 4.1.2 四层架构卫生（J1~J7，长期执行）
 
-三套契约族（`InBattle*` / `Process*` / `TcpSession*`）的实现类 SHALL 同时满足五项卫生判据；
+三套契约族（`InBattle*` / `Process*` / `TcpSession*`）的实现类 SHALL 同时满足七项卫生判据；
 判据由 `scripts/ci/check_layer_hygiene.py` 全量扫描，接入 `check_all.py` 第 11 步，
 存量已由 change `enforce-layer-hygiene` 逐批清零；J1~J4 为纯全量硬门禁（无基线、无豁免）。J5 为本轮新增判据，
 1 处存量由 `scripts/ci/layer_hygiene_allowlist.txt` 以 `fields=N` 临时登记（字段数只减不增、STALE 强制销项），
 随 change `eliminate-pojo-service-backrefs` 的代码层批次逐批销项至 0。
+J6 / J7 由 change `consolidate-battle-state-datasource` 新增，同为纯全量硬门禁（无基线、无豁免）：
+实体类型集合由 `InBattleEntity` 身份契约声明推导，setter 名由实体字段名按 Lombok 规则推导
+（生成的方法源码不可见），骨架阶段无实体声明时两项判据不误报存量，实体接入后自动生效。
 
 | 判据 | 规则 | 反面样本 |
 |---|---|---|
@@ -87,6 +90,8 @@
 | J3 类名后缀一致 | `Controller` 后缀须声明 `*Controller` 契约，`Service` / `Dao` 后缀同理；带上述后缀却声明 `*Pojo` 亦报；状态载体 SHALL 用 `State` / `Info` / `Snapshot` 等后缀，SHALL NOT 用 `Controller` | `HeroRobotAiController implements InBattleService`（后缀与层次不符） |
 | J4 transient 有效性 | 未实现 `Serializable` / `Externalizable`（含继承链）的类上 SHALL NOT 出现 `transient` 字段；无 Java 原生序列化路径时该修饰符无效果且误导读者，注释里的「不参与序列化」SHALL NOT 作为保留理由 | `Hero#heroAi`、`GameUnit` 十余字段、`UnitMovementState` 7 字段 |
 | J5 隐性反向依赖 | 声明 `InBattlePojo` / `InBattleDao`（含继承链）的类 SHALL NOT 以字段引用「本身无契约、且实现类声明 `Service` / `Controller` 契约」的层间窄接口；依赖方向按实现类层次判定，SHALL NOT 以接口未带契约标记为由放行，SHALL NOT 提供可扩充的豁免清单 | `GameUnit`（`InBattlePojo`）16 个 `*Access` / `*Gateway` / `*Lookup` 字段、`UnitMovementState#moveHolder` |
+| J6 实体间只存主键 | 声明 `InBattleEntity`（含继承链）的类 SHALL NOT 以字段持有任何实体类型；跨实体引用 SHALL 只用基本类型主键，取值经数据源按主键解析，被注销实体 SHALL NOT 残留悬垂对象引用 | `GameUnit#currentTarget` 以 `GameUnit` 为类型，而 `lockedTargetObjGuid` 已是正确的 long 主键形态 |
+| J7 变更入口收口 | `controller` / `service` 层源码 SHALL NOT 出现实体 setter 调用；状态变更 SHALL 经 dao 层以主键定位的具名更新入口，SHALL NOT 接受函数式参数 / lambda / 匿名类（A10） | service 里 `unit.setCurrentHealth(v)` 应改为 `unitTable.updateVitals(id, ...)` |
 
 Why：
 1. 两套既有门禁都按「声明 / 构造点即纳入」——`BattleLayerContractTest.initLayerClasses()` 只纳入

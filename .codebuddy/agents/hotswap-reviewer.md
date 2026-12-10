@@ -24,7 +24,8 @@ tools: Read, Grep, Glob, Bash
 
 四层架构卫生 J1~J5（静态常量归位 `XxxConsts`、契约声明覆盖、类名后缀一致、无序列化语义
 的 `transient`）由 `check_all.py` 第 11 步的 `check_layer_hygiene.py` 独立强制，细则见
-`.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.2；本维度不重复报，但发现相关
+`.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.2；J6（实体间只存主键）与 J7（业务侧
+不直接写实体、状态变更走 dao 具名更新入口）同由该门禁强制；本维度不重复报，但发现相关
 结构改动（`implements` / 类名变更）时 SHALL 在 P6 里如实记录。
 
 Java 源文件规模（单类 2000 / 单方法 200 有效行，只剔除注释与空行）由

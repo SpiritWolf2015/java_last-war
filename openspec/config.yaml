@@ -80,6 +80,15 @@ context: |
     typed as unmarked narrow interfaces whose implementors declare Service/Controller contracts.
     Existing J5 violations are registered in scripts/ci/layer_hygiene_allowlist.txt with fields=N;
     the gate SHALL block any increase in field count and SHALL report STALE until the entry is retired.
+    J6/J7 are new (change consolidate-battle-state-datasource): classes declaring InBattleEntity
+    SHALL NOT hold fields typed as another entity type (cross-entity references SHALL use primitive
+    id keys); controller/service sources SHALL NOT call entity setters, state changes SHALL go
+    through dao named update methods keyed by id. Both are pure full-scan hard gates driven by
+    the entity identity contract, with --self-test true-red cases and no allowlist.
+  - Battle state datasource (change consolidate-battle-state-datasource): each battle SHALL have
+    one datasource holding entity references in ordinary HashMap tables; service side SHALL hold
+    only id keys and read-only capability views, SHALL NOT write entities directly. No eviction,
+    expiry, locks or concurrent containers; cross-thread commands SHALL carry id keys only.
   - Java source size (rule .codebuddy/rules/Java源文件规模规范.md): a single class SHALL NOT
     exceed 2000 effective lines and a single method SHALL NOT exceed 200 effective lines.
     Effective lines exclude comments and blank lines only — imports, package declarations,
@@ -149,7 +158,10 @@ rules:
       constants in contract-declaring classes (use XxxConsts), exactly one layer contract for
       business-suffixed classes, class-name suffix matching the declared layer, and no transient
       fields without Serializable. Cite .codebuddy/rules/BattleSession拆分开发规则.md section 4.1.2
-      and scripts/ci/check_layer_hygiene.py (step 11 of check_all.py).
+      and scripts/ci/check_layer_hygiene.py (step 11 of check_all.py). J6/J7 additionally require
+      entity classes to hold only primitive id keys for cross-entity references and forbid
+      controller/service sources from calling entity setters; state changes SHALL go through dao
+      named update methods keyed by id, never through functional interfaces or lambda.
     - >-
       New or edited Java files SHALL stay within the source-size limits: <=2000 effective lines
       per class and <=200 effective lines per method, where effective lines exclude only comments

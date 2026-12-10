@@ -60,7 +60,8 @@ ASSEMBLY_ANNOTATIONS = ("@Module", "@Component", "@Subcomponent", "@Component.Bu
 # 纯接口 / 装配类自身。判据基于被构造类型的名字与其在项目内的源文件。
 NEW_EXPR_RE = re.compile(r"\bnew\s+([A-Z]\w*)\s*\(")
 BUSINESS_SUFFIXES = (
-    "Service", "Dao", "Registry", "Manager", "Facade", "Repository", "Coordinator")
+    "Service", "Dao", "Registry", "Manager", "Facade", "Repository", "Coordinator",
+    "Table")
 NON_DI_SUFFIXES = (
     "Handler", "Task", "Command", "Listener", "Config", "Properties", "Pojo",
     "Dto", "DTO", "Info", "Snapshot", "Request", "Response", "Server", "Connector",
@@ -406,6 +407,16 @@ def build_fixture(root: Path) -> None:
         "    @Provides BattleSession provideSession() { return null; }\n"
         "    @Provides DupType provideDup() { return null; }\n}\n",
         encoding="utf-8")
+    # S11：战斗装配类手写 new 一个 *Table，作用域 SHALL 判 battle 且未声明契约报 MISSING
+    sb = (root / "scene-server" / "src" / "main" / "java" / "com" / "gzc" / "just"
+          / "play" / "last" / "war" / "sceneserver" / "battle")
+    sb.mkdir(parents=True, exist_ok=True)
+    (sb / "UnitTable.java").write_text(
+        "package com.gzc.just.play.last.war.sceneserver.battle;\npublic class UnitTable { }\n",
+        encoding="utf-8")
+    (sb / "BattleModule.java").write_text(
+        "package com.gzc.just.play.last.war.sceneserver.battle;\npublic class BattleModule {\n"
+        "    void wire() { new UnitTable(); }\n}\n", encoding="utf-8")
     ci = root / "scripts" / "ci"
     ci.mkdir(parents=True, exist_ok=True)
     (ci / "di_contract_allowlist.txt").write_text(ALLOWLIST_HEADER, encoding="utf-8")
@@ -441,6 +452,21 @@ def run_self_test() -> int:
         results.append(("MISSING_REPORTED",
             any("MISSING" in line and "BizService" in line for line in violations),
             "未声明契约 SHALL 报 MISSING"))
+        results.append(("S11_TABLE_CAPTURED",
+            "UnitTable" in points and points["UnitTable"]["scope"] == "battle",
+            "*Table 手写 new 构造点 SHALL 被捕获且作用域判 battle（真红：删 Table 后缀 SHALL FAIL）"))
+        results.append(("S11_TABLE_MISSING",
+            any("MISSING" in line and "UnitTable" in line for line in violations),
+            "未声明契约的表类构造点 SHALL 报 MISSING"))
+        table = (root / "scene-server" / "src" / "main" / "java" / "com" / "gzc" / "just"
+                 / "play" / "last" / "war" / "sceneserver" / "battle" / "UnitTable.java")
+        table.write_text("package com.gzc.just.play.last.war.sceneserver.battle;\n"
+            "public class UnitTable implements InBattleDao { }\n", encoding="utf-8")
+        _, buckets_table, _, _, violations_table, _ = evaluate(root, allowlist_path)
+        results.append(("S11_TABLE_COMPLIANT",
+            any(i["type"] == "UnitTable" for i in buckets_table["compliant"])
+            and not any("UnitTable" in line for line in violations_table),
+            "补齐 InBattleDao 后表类 SHALL 合规"))
 
         biz = root / "central-server" / "src" / "main" / "java" / "com" / "example" / "battle" / "BizService.java"
         biz.write_text("package com.example.battle;\n"

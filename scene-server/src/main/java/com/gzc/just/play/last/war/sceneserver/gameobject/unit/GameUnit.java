@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitVitalsView;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -27,7 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  */
 @Getter
 @Setter
-public abstract class GameUnit extends GameObject implements InBattlePojo {
+public abstract class GameUnit extends GameObject implements InBattlePojo, UnitVitalsView {
 
     /** 所属战斗：对齐 C++ CSSGameObject::m_pcBattle，构造时注入，生命周期内不变。 */
     private final BattleCapabilityBundle battleSession;

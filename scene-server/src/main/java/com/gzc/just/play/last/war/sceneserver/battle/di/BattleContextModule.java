@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContex
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
@@ -17,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemor
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
@@ -154,5 +156,19 @@ public final class BattleContextModule {
     @BattleScope
     BattleRobotSkillMemoryAccess provideRobotSkillMemoryAccess(RobotSkillMemory robotSkillMemory) {
         return new BattleRobotSkillMemoryAccessImpl(robotSkillMemory);
+    }
+
+    /** 单位表由图提供，是本场战斗唯一持有单位实体引用的 dao 层内存表。 */
+    @Provides
+    @BattleScope
+    UnitTable provideUnitTable() {
+        return new UnitTable();
+    }
+
+    /** 统一数据源门面由图提供，只做路由与单行委托，跨战斗不共享。 */
+    @Provides
+    @BattleScope
+    BattleDataSource provideBattleDataSource(UnitTable unitTable) {
+        return new BattleDataSource(unitTable);
     }
 }

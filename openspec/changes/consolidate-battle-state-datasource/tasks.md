@@ -11,19 +11,19 @@
 
 ## 1. 批 1 · 骨架与门禁（零存量调用点改动）
 
-- [ ] 1.1 新增 `scene-server/.../battle/layer/InBattleEntity.java`：单一顶层类型 `InBattleEntity`，只声明 `long getId()`，类级中文 Javadoc 明确「角色接口，非四层契约」；验证：`mvn -pl scene-server -Dtest=InBattleEntityContractTest test` + `check_hotswap_shape.py --all` + `check_java_size.py --all`。
+- [x] 1.1 新增 `scene-server/.../battle/layer/InBattleEntity.java`：单一顶层类型 `InBattleEntity`，只声明 `long getId()`，类级中文 Javadoc 明确「角色接口，非四层契约」；验证：`mvn -pl scene-server -Dtest=InBattleEntityContractTest test` + `check_hotswap_shape.py --all` + `check_java_size.py --all`。
   - 落点 `battle/layer/`；规模：接口仅 1 方法，远低于阈值；不持有运行态，无线程归属约束。
-- [ ] 1.2 新增 `scene-server/.../battle/world/BattleDataSource.java`（单一顶层类型 `BattleDataSource`，`implements InBattleDao`）与 `UnitTable.java`（单一顶层类型 `UnitTable`，`implements InBattleDao`）：门面只做路由、`find` / `allOf` 只读视图、`register` / `unregister` / `clear`；表以普通 `HashMap<Long, GameUnit>` 存引用并提供首批具名 `updateXxx(long id, ...)`；两处 `@BattleScope` 由 `BattleContextModule` 提供；验证：`mvn -pl scene-server -Dtest=BattleDataSourceTest,UnitTableTest test` + `check_hotswap_shape.py --all` + `check_java_size.py --all` + `check_thread_ownership_no_lock.py --self-test`。
+- [x] 1.2 新增 `scene-server/.../battle/world/BattleDataSource.java`（单一顶层类型 `BattleDataSource`，`implements InBattleDao`）与 `UnitTable.java`（单一顶层类型 `UnitTable`，`implements InBattleDao`）：门面只做路由、`find` / `allOf` 只读视图、`register` / `unregister` / `clear`；表以普通 `HashMap<Long, GameUnit>` 存引用并提供首批具名 `updateXxx(long id, ...)`；两处 `@BattleScope` 由 `BattleContextModule` 提供；验证：`mvn -pl scene-server -Dtest=BattleDataSourceTest,UnitTableTest test` + `check_hotswap_shape.py --all` + `check_java_size.py --all` + `check_thread_ownership_no_lock.py --self-test`。
   - 落点 `battle/world/`（dao 行状态仓储）；scope=`battle`、owner=`BattleActorRuntime`；撞号拒绝与整表清空语义对应 `battle-state-datasource` R2；`allOf` 返回只读 Collection，SHALL NOT 返回可写容器。
-- [ ] 1.3 新增首批只读视图 `scene-server/.../battle/world/UnitVitalsView.java`（单一顶层类型 `UnitVitalsView`）：只暴露内聚字段 getter、无 setter、接口方法数 ≤15；门面 `find` 返回该视图类型；验证：`mvn -pl scene-server -Dtest=UnitVitalsViewTest test` + `check_hotswap_shape.py --all` + `check_layer_hygiene.py --all`。
+- [x] 1.3 新增首批只读视图 `scene-server/.../battle/world/UnitVitalsView.java`（单一顶层类型 `UnitVitalsView`）：只暴露内聚字段 getter、无 setter、接口方法数 ≤15；门面 `find` 返回该视图类型；验证：`mvn -pl scene-server -Dtest=UnitVitalsViewTest test` + `check_hotswap_shape.py --all` + `check_layer_hygiene.py --all`。
   - 落点 `battle/world/`（能力域窄接口）；不持有运行态。
-- [ ] 1.4 扩 `scripts/ci/check_layer_hygiene.py` 增 J6（实体类字段类型 ∈ 声明 `InBattleEntity` 的类型集合）与 J7（controller / service 层源码出现由实体字段名推导的 `.setXxx(` 调用），两者纯全量硬门禁、无基线；`--self-test` 各补一组真红；验证：`python scripts/ci/check_layer_hygiene.py --all --self-test` 与 `mvn -pl scene-server -Dtest=LayerHygieneContractTest test`。
+- [x] 1.4 扩 `scripts/ci/check_layer_hygiene.py` 增 J6（实体类字段类型 ∈ 声明 `InBattleEntity` 的类型集合）与 J7（controller / service 层源码出现由实体字段名推导的 `.setXxx(` 调用），两者纯全量硬门禁、无基线；`--self-test` 各补一组真红；验证：`python scripts/ci/check_layer_hygiene.py --all --self-test` 与 `mvn -pl common -Dtest=LayerHygieneContractTest test`。
   - 真红验证：临时从脚本删掉 J6 的字段类型匹配（或 J7 的 setter 调用匹配），`--self-test` 对应断言 SHALL FAIL；逐字恢复后 GREEN；另在 `src/main` 注入一处 J6 / J7 违规，门禁 SHALL 以非零码失败，删除后 GREEN。
-- [ ] 1.5 扩 `scripts/ci/check_di_contract_coverage.py` 的 `BUSINESS_SUFFIXES` 补 `Table`，`--self-test` 增加表类构造点 CASE；验证：`python scripts/ci/check_di_contract_coverage.py --self-test` 与 `mvn -pl common -Dtest=DiContractCoverageContractTest test`。
+- [x] 1.5 扩 `scripts/ci/check_di_contract_coverage.py` 的 `BUSINESS_SUFFIXES` 补 `Table`，`--self-test` 增加表类构造点 CASE；验证：`python scripts/ci/check_di_contract_coverage.py --self-test` 与 `mvn -pl common -Dtest=DiContractCoverageContractTest test`。
   - 真红验证：临时去掉 `Table` 后缀，`--self-test` 的 S11 用例 SHALL FAIL；恢复后 GREEN。
-- [ ] 1.6 同步执行点：`openspec/config.yaml` 的 context / design / tasks rules、`.codebuddy/workflows/change-review.js` 的 architecture-principles 维度、`.codebuddy/agents/{architecture-reviewer,rule-compliance-reviewer,java-implementer,hotswap-reviewer}.md` 检查表、`.codebuddy/rules/BattleSession拆分开发规则.md` 4.1 dao 行与 4.1.2 判据表、`openspec/architecture-principles.md` 检查项 19；验证：`python scripts/ci/check_all.py` 与 `openspec validate --changes`。
+- [x] 1.6 同步执行点：`openspec/config.yaml` 的 context / design / tasks rules、`.codebuddy/workflows/change-review.js` 的 architecture-principles 维度、`.codebuddy/agents/{architecture-reviewer,rule-compliance-reviewer,java-implementer,hotswap-reviewer}.md` 检查表、`.codebuddy/rules/BattleSession拆分开发规则.md` 4.1 dao 行与 4.1.2 判据表、`openspec/architecture-principles.md` 检查项 19；验证：`python scripts/ci/check_all.py` 与 `openspec validate --changes`。
   - 不涉及 `docs/` 下 `.md`，不触发 docs-information-architecture 契约。
-- [ ] 1.7 补 `scene-server/src/test/.../layer/LayerHygieneJ6J7Test.java` 与 `InBattleEntityContractTest.java`：语义锁断言 J6/J7 接线、身份接口零手写方法、视图非拷贝；验证：`mvn -pl scene-server -Dtest=LayerHygieneJ6J7Test,InBattleEntityContractTest test`，并记录 §6 证据。
+- [x] 1.7 补 `scene-server/src/test/.../layer/LayerHygieneJ6J7Test.java` 与 `InBattleEntityContractTest.java`：语义锁断言 J6/J7 接线、身份接口零手写方法、视图非拷贝；验证：`mvn -pl scene-server -Dtest=LayerHygieneJ6J7Test,InBattleEntityContractTest,BattleDataSourceTest,UnitTableTest,UnitVitalsViewTest,BattleLayerContractTest test`，并记录 §6 证据。
 
 ## 2. 批 2 · 首批写入收口
 
@@ -81,15 +81,27 @@
 | layer-hygiene ADDED J6 | 改为主键后恢复绿灯 | `LayerHygieneJ6J7Test#j6GreenAfterFix_J6S2` |
 | layer-hygiene ADDED J7 | 业务侧直接写实体被拦截 | `LayerHygieneJ6J7Test#j7ViolationFails_J7S1` |
 | layer-hygiene ADDED J7 | 改用具名更新入口后恢复绿灯 | `LayerHygieneJ6J7Test#j7GreenAfterFix_J7S2` |
-| layer-hygiene ADDED 接线 | 真红锁定 J6 与 J7 | `LayerHygieneContractTest#selfTestLocksJ6J7_G1S1` |
-| layer-hygiene ADDED 接线 | 无基线豁免 | `LayerHygieneContractTest#noAllowlistForJ6J7_G1S2` |
-| di-contract-coverage S8 | 手写 new 构造点 SHALL 被捕获且作用域不误判 | `DiContractCoverageContractTest#s8TableAndServiceCaptured` |
-| di-contract-coverage S9 | 非 DI 对象 SHALL NOT 被纳入构造点 | `DiContractCoverageContractTest#s9NonDiExcluded` |
-| di-contract-coverage S10 | 门禁自身 SHALL 有可回归自测且 STALE 销项生效 | `DiContractCoverageContractTest#s10StaleEviction` |
-| di-contract-coverage S11 | 表类构造点 SHALL 被捕获且作用域与契约匹配 | `DiContractCoverageContractTest#s11TableScopeAndContract` |
+| layer-hygiene ADDED 接线 | 真红锁定 J6 与 J7 | `LayerHygieneJ6J7Test#selfTestLocksJ6J7_G1S1` |
+| layer-hygiene ADDED 接线 | 无基线豁免 | `LayerHygieneJ6J7Test#noAllowlistForJ6J7_G1S2` |
+| di-contract-coverage S8 | 手写 new 构造点 SHALL 被捕获且作用域不误判 | `--self-test` 的 `NEW_CAPTURED` / `SCOPE_NOT_MISJUDGED`（`DiContractCoverageContractTest#scenarioS2_gateKeepsFullJudgement` 锁接线） |
+| di-contract-coverage S9 | 非 DI 对象 SHALL NOT 被纳入构造点 | `--self-test` 的 `NON_DI_EXCLUDED` |
+| di-contract-coverage S10 | 门禁自身 SHALL 有可回归自测且 STALE 销项生效 | `--self-test` 的 `STALE_DETECTED` |
+| di-contract-coverage S11 | 表类构造点 SHALL 被捕获且作用域与契约匹配 | `--self-test` 的 `S11_TABLE_CAPTURED` / `S11_TABLE_MISSING` / `S11_TABLE_COMPLIANT` |
 
 ## 6. 验证证据记录（勾选验证任务时填写）
 
 - 每个验证任务勾选时 SHALL 记录：完整命令、exit code、测试用例数、被测树的 commit hash；全量 `mvn test` SHALL 与定向测试基于同一 commit。
 - 不可测区域 SHALL 保持未勾选并写明原因，SHALL NOT 声称全覆盖。
 - 按 `Git操作边界规则.md` 只做本地 commit，不 push；每批单独本地 commit，change 保持活动直到 4 批全部完成。
+
+### 批 1 证据（2026-12-10）
+
+- 被测树：HEAD `3ec7c2a5`（规格变更）之后的本地工作树，未 push。
+- `mvn -pl scene-server -am compile -DskipTests`：exit 0；`mvn spotless:apply`：exit 0。
+- `mvn -pl scene-server "-Dtest=InBattleEntityContractTest,LayerHygieneJ6J7Test,BattleDataSourceTest,UnitTableTest,UnitVitalsViewTest,BattleLayerContractTest" test`：exit 0，`Tests run: 55, Failures: 0, Errors: 0, Skipped: 0`，BUILD SUCCESS。
+- `mvn -pl common -Dtest=LayerHygieneContractTest test`：exit 0；`mvn -pl common -Dtest=DiContractCoverageContractTest test`：exit 0。
+- `python scripts/ci/check_all.py`：exit 0，12 步 `ALL CHECKS PASSED`；第 11 步 self-test `cases=26 failed=0`、`scanned=1301 violations=0`；第 12 步 `cases=10 failed=0`、`violations=0 stale=0`；第 4 步 di-contract `cases=14 failed=0`、`violations=0 stale=0`。
+- `python scripts/ci/check_layer_hygiene.py --all --self-test`：exit 0，`cases=26 failed=0`；`python scripts/ci/check_di_contract_coverage.py --self-test`：exit 0，`cases=14 failed=0`。
+- 真红验证：临时删除 J6/J7 判据 → `--self-test` `cases=26 failed=2`（`J6_ENTITY_FIELD_TRUE_RED` / `J7_SERVICE_SETTER_TRUE_RED` FAIL）；临时去掉 `Table` 后缀 → `cases=14 failed=3`（`S11_*` FAIL）；逐字恢复后两者均 `failed=0`。
+- `openspec validate --changes`：exit 0（1 passed, 0 failed）。
+- 未测区域：批次 2~4 的存量调用点改造与全量 `mvn test` 未执行，相关验证任务保持未勾选。
