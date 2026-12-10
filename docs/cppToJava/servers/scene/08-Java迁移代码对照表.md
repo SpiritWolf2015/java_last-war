@@ -3677,3 +3677,112 @@ eNPCCateChild != eNPCChild_Summon(20) && != eNPCChild_Summon_End(30)`，
   §36/§37/§38/§39/§40/§41/§42 原文不动。
 - 本轮 C++ / Unity / 配置原件只读、引用一律绝对路径；未改 Java 代码、
   未 commit、未 push、未归档 change；归档由主 agent 单点执行。
+
+## 44. BattleBaseInfo(8) 唯一来源与进战时序订正（2026-12-10，change `align-battle-base-info-source`，commit `f2070370`）
+
+> 本节为文末追加小节，遵守只增不改：上文 §1~§43（含 §42.4 第 6 条与 §43
+> 既有结论）原文一律不动、不重编号。C++ / Unity 只读绝对路径根分别为
+> `C:/lastWar/Server_2015021/cpp_lastwar/` 与
+> `C:/lastWar/Server_2015021/unity_lastwar/`；行号经 ss 专用
+> `search_scene_server.py --module battle --regex`（SCANNED FILES 20，非空）与
+> 通用 `search_cpp_server.py --server cs`（SCANNED FILES 117 / MATCHES 0，
+> 非空、真零命中）实测并逐段 Read 复核；Unity `.cs` 按 BOM（UTF-16 LE）用
+> Python 解码后核对行号；Java 行号经 `grep -n` 实测、生产调用点经全库 grep +
+> `git status --short` 复核，排除 `CommonCPlus/` 与 `ThirdFunc/`。
+> change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
+
+### 44.1 竞态根因与 C++ 唯一归属（D1）
+
+- **日志时序实证**（`18:59:11.0 - 11.6`，`proposal.md` 重建）：
+  CS `18:59:11.163` 提前发 msg 8 → 客户端 `18:59:11.207`
+  `AskEnterBattle`(16386) → SS `18:59:11.210`
+  `EnterBattle ignored: cannot resolve guid by netinfo: gsid=1, nsid=1023`
+  回 `AskRet(2)` → SS `18:59:11.413/.414` `initSolderBorn` /
+  `Created new battle session` → SS `18:59:11.439` 再发 msg 8 →
+  客户端 `18:59:11.461/.464` 重试成功 ⇒ **254ms 重试是覆盖手段而非修复**。
+- C++ 唯一来源：`C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattleMgr_CSMsg.cpp:262-280`
+  （`:263` 组 `CreateBattleResponse`、`:266` `PostMsgToCS`、`:268`
+  `GSToGC::BattleBaseInfo sMsgBattle`、`:269-271` 填 battleid/mapid/
+  `ifreconnect=false`、`:272-276` 循环、`:275`
+  `PostMsgToGCLIULU` 逐真人下发）；
+  `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattle.cpp:123-180`
+  `CCSBattle::Start()` 只发 msg 9 与 `CSToSS.CreateBattle`
+  （`:169` `PostMsgToGC(sBattleSeatPosInfoMsg, ...)`），
+  `cpp_lastwar/CentralServer` 全库 `BattleBaseInfo` **零命中**
+  （`--server cs` SCANNED FILES 117 / MATCHES 0）。
+- C++ GS 绑定：`C:/lastWar/Server_2015021/cpp_lastwar/GateServer/GSKernel/GSKernel_MainThread_SSMsgHandler.cpp:19-32`
+  （`:27` 判 msg 8、`:29` `m_User2SSInfoMap[n32GcNetID] = piSSInfo`、
+  `:31` `PostToGameClient`）、`GSKernel_MainThread_GCMsgHandler.cpp:118-119`
+  （`:124` `TransToSS`）⇒ 「可以进战」与「路由已就绪」同绑一条来自 SS 的 msg 8。
+- 客户端口径：`C:/lastWar/Server_2015021/unity_lastwar/Assets/Scripts/GameLogic/CGLCtrl_GameLogic_MsgHandler.cs:3439-3461`
+  `OnNetMsg_NotifyBattleBaseInfo`，`:3458` 非重连分支立刻
+  `EmsgToss_AskEnterBattle(pMsg.battleid)`，无延时/重试前置判断。
+
+### 44.2 本轮对齐状态表
+
+| 项 | C++ 原件 | Java 落点（2026-12-10 实测） | 状态 |
+| --- | --- | --- | --- |
+| msg 8 唯一来源 | `SSBattleMgr_CSMsg.cpp:268-276` 由 SS 建战成功后 `PostMsgToGCLIULU` 下发；`cpp_lastwar/CentralServer` 零命中 | 删除 `MatchmakingService.createBattle` 与 `GuideBattleCreationService.create` 的 `sendBattleBaseInfo` 调用及私有方法；全库生产构造点只剩 `BattleMessageService.sendBattleBaseInfo`（`:170` 调用、`:220` 方法、`:239-245`/`:254-259` 组包） | ✅ 本轮对齐（commit `f2070370`，`MatchmakingServiceBattleBaseInfoSourceTest` 真红验证 `expected: <true> but was: <false>`） |
+| CS 座位表下发 | `CSBattle.cpp:125` / `:169` `PostMsgToGC(BattleSeatPosInfo)`（msg 9） | `MatchmakingService` `:368-381`（私有 `sendBattleSeatPosInfo` `:437`）、`GuideBattleCreationService` `:195-201`（私有 `:337`）保留；组包 / `CSToSS.CreateBattle` / 实例选择 / `registerBattleSnapshot` / `markPlayersAsync` 未改 | ✅ 未改（spec delta「座位表下发不受影响」Scenario） |
+| SS 建战收尾顺序 | `SSBattleMgr_CSMsg.cpp:266` 先回 CS、`:268-276` 再发 msg 8 | `BattleMessageService` `:126-134` `updateUserNetInfo` → `:155` `addPlayerToBattle` → `:168` `startBattle` → `:169-171` `sendBattleBaseInfo` → `:173` `sendCreateBattleResponse`（本轮未改） | ✅ 既有即正确（msg 8 发出时 `(gsid,gcnid)` 必然可解析） |
+| 进战兜底可观测 | C++ 分发层要求 `(piGSInfo, n32GCNSID)` 先解析出用户，未登记消息不入 battle | `ReportGCMsgHandler.handleAskEnterBattle`（`:168`，兜底 `:175-183`）：由 INFO `EnterBattle deferred to client retry` 恢复为 `:179` `LOGGER.warn("[BATTLE_FLOW] EnterBattle ignored: ...")` + 防御性注释（`:176-178`），`:181` `sendAskRet(..., 2)` 不变 | ✅ 本轮订正（上一轮 INFO 降级属噪音处理，非根治） |
+| 协议常量 | `GSToGC::NotifyBattleBaseInfo` = 8、`NotifyBattleSeatPosInfo` = 9 | `common/src/main/proto/GSToGC.proto:17`/`:18`（未改） | ✅ 未触及 |
+| A1 / A5 / A6 / A8 边界 | SS 唯一持有 msg 8、CS 无该下行 | 未改 `BattleSession` 线程边界 / 未起虚拟线程 / 未新增单例或全局反查表 / 未改 msgpack 与两种线格式 / 未照抄 C++ 无调用点死代码 | ✅ 未触及 |
+
+### 44.3 Java SS 侧正确链与回归证据
+
+- 顺序不变量（`BattleMessageService.java`，`grep -n` 实测）：`:122-134`
+  `guid -> (gsid,gcnid)` 映射（`:126-129` 五重门禁、`:130-133`
+  `updateUserNetInfo`，AI/占位玩家不登记）→ `:155` `addPlayerToBattle` →
+  `:161-164` `pendingBaseInfo` 延后下发 → `:168` `startBattle` →
+  `:169-171` 循环 `sendBattleBaseInfo` → `:173` `sendCreateBattleResponse`。
+  `sendBattleBaseInfo`（`:220`）组 `GSToGC.BattleBaseInfo`（`:241` msgid、
+  `:243` `setIfReconnect(false)`）与 `SSToGS.OrderPostToGC`
+  （`:257` `setOthermsgid(...NotifyBattleBaseInfo_VALUE)`），`:261-266` 定向或广播下发。
+- 唯一归属实证：全库 `grep -rnE --include=*.java`（`central-server` /
+  `scene-server` / `gate-server` / `common` 的 `src/main`）对
+  `sendBattleBaseInfo` / `NotifyBattleBaseInfo` /
+  `eMsgToGCFromGS_NotifyBattleBaseInfo` 只剩 `central-server` 两处注释引用
+  （`MatchmakingService.java:374`、`GuideBattleCreationService.java:198`）与
+  `scene-server/BattleMessageService.java` 的 `:170`/`:220`/`:241`/`:257`。
+- 定向测试：`MatchmakingServiceBattleBaseInfoSourceTest`（`createBattle`
+  SHALL NOT 下发 msg 8、SHALL 仍下发 msg 9）、`GuideBattleCreationServiceTest`
+  S5 改为「`times(1)` 且 CS 不下发 msg 8」；`tasks.md` 2.1/2.2 已勾
+  （`check_all.py` 12 步全绿、`openspec validate --changes --specs` 通过），
+  2.3 文档回写、2.4 归档未勾。本轮已本地 commit `f2070370`、工作区干净、
+  change 活动待归档。
+
+### 44.4【待确认】（规则 5，共 2 项）
+
+1. 修复后真机复测一局由用户重启 Java 服务后给出：客户端首次
+   `AskEnterBattle` 一次成功、`[BATTLE_FLOW] EnterBattle ignored: cannot resolve
+   guid by netinfo` 不再出现、无需 254ms 重试；本轮以定向测试 + 生产落点 +
+   修复前日志实证 + 全库构造点归零替代，SHALL NOT 写成「真机复测已通过 /
+   竞态已实测消除」。
+2. C++ GS `m_User2SSInfoMap` 客户端→SS 路由登记在 Java 侧无等价物：
+   `gate-server/.../SceneMessageForwarder.java:107-110` 按
+   `ConnectionServerType.SCENE_SERVER` 转发，无 `(nsid -> SS 实例)` 映射。
+   日志实证 `18:59:11.207` 第一次 `AskEnterBattle` 已正确到 SS、只因 netinfo
+   未登记被回 `AskRet(2)`、`18:59:11.464` 第二次成功 ⇒ 不属本轮成因；
+   补等价映射属多实例路由治理，另开 change（design.md D3），本轮不改 gate
+   路由，SHALL NOT 写成「Java 已完成等价对齐」。
+
+### 44.5 越界发现与交叉引用
+
+- 本轮改动跨 `cs`（建战时序）与 `ss`（进战通知）两服；按
+  `.codebuddy/rules/移植文档沉淀规则.md` token 路由，CS 侧结论 SHALL 另落
+  `docs/cppToJava/servers/central/`，不得全部堆到 `ss`；`proposal.md` Impact
+  亦写「回写 `cs`（建战时序）与 `ss`（进战通知）知识库」。本节只登记 `ss` 份，
+  不改 `servers/central/` 下任何文件，由主 agent 另行派单。
+- 上一轮 change `fix-battle-client-downlink-errors` 把该 WARN 降级 INFO 的措辞
+  「实测 254ms 后重试成功即可」随本轮源头修复失效；归档历史文字按
+  「只增不改留档」SHALL NOT 改写或删除，以本节与事实来源侧订正节为准。
+- 交叉引用：`details/07.3.3-视野与广播系统-RangeEffect唯一性与BuffEffect模型边界.md`
+  文末「BattleBaseInfo(8) 唯一来源与进战时序订正（2026-12-10）」；索引登记
+  `details/00-索引与写作约定.md` 与 `docs/cppToJava/servers/scene/00-索引.md`
+  的本轮章节。与 `details/07.3.2-视野与广播系统-广播分层与消息路由.md`、
+  `details/01.1.1-消息与线程模型-EnterBattle、Offline、Reconnect门禁与世界恢复边界.md`、
+  `details/02-Battle主循环-CS侧建战状态机Wait-Async-Play.md` 互补、不覆盖；
+  §36/§37/§38/§39/§40/§41/§42/§43 原文不动。
+- 本轮 C++ / Unity / 配置原件只读、引用一律绝对路径；未改 Java 代码、
+  未 commit、未 push、未归档 change；归档由主 agent 单点执行。

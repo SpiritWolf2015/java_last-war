@@ -727,3 +727,28 @@ C++ 引用一律绝对路径，根 `C:/lastWar/Server_2015021/cpp_lastwar/Centra
 - 旧行号来源未实证：可能来自另一版本 C++ 原件或不同分支，本轮只按当前只读原件订正，SHALL NOT 臆测来源。
 - 其余 73 篇同类引用未全库核对：本轮按用户裁定「同批全订正」仅覆盖本文与 `details/00-索引与写作约定.md` 里这两个 C++ 文件的引用，其它篇留后续 change 处理。
 - 不涉真机：本轮为纯文档行号订正，未做 Unity 真机引导战全流程联调，SHALL NOT 写成已验证。
+
+## 后续结论（2026-12-10，只增不改）：§4.3 `pBattle->Start()` 的下行归属
+
+> 本节为活动 change `align-battle-base-info-source` 的文档回写，只追加、不改写上文任何段落；
+> 上文 §4.3 / §4.4 的选路、计数与归属结论不因本轮改动变化。
+
+- §4.3 步骤 ② 的 `pBattle->Start()` 内部下行形态本轮逐行复核：
+  `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattle.cpp:123-224`
+  只在 `:169` 逐真人 `PostMsgToGC(BattleSeatPosInfo)`（msg 9）、在 `:221-222`
+  `PostMsgToSS(CSToSS.CreateBattle)`；本轮 `search_cpp_server.py BattleBaseInfo --server cs`
+  实测 `SCANNED FILES: 117` / `MATCHES: 0`，CS 侧从不构造 msg 8。
+  `CSBattle.cpp:275-286` 的 `OnCreate()` 只把用户状态 Async → Play。
+- msg 8 由 SS 建战成功后发
+  （`C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattleMgr_CSMsg.cpp:268-276`），
+  Java 侧唯一生产构造点为 `BattleMessageService.java:239`；本轮删除
+  `MatchmakingService.createBattle`（`MatchmakingService.java:368-383`）与
+  `GuideBattleCreationService.create`（`GuideBattleCreationService.java:195-202`）
+  两处 CS 自造的 msg 8 下行，只留 msg 9。
+- 因此本轮**不改** §4.4 的 Java 侧选路主链（`selectedSceneSsId()` →
+  `registerBattleSnapshot` → `sendCreateBattleToScene` → `releaseBattleSlot`），
+  也不改 `AddBattleNum` 计数、§5.2 负载阈值、§12 ping 新鲜判据与 §14 回包 time 结论。
+- 254ms 进战竞态的全服务日志时序、A5 唯一归属复核、GS `m_User2SSInfoMap` 差异、
+  【待确认】3 条与越界发现见本服新增
+  `details/07-匹配与建战-NotifyBattleBaseInfo唯一来源与建战时序.md`；
+  引导战同一修正见 `details/03-引导战-CS建战入口与发号归属.md` 末尾「后续修正」小节。
