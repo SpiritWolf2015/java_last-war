@@ -6,8 +6,8 @@
 
 ## What Changes
 
-- 让容器形态下的服务监听 `0.0.0.0` 而非 `127.0.0.1`：实证各服启动壳把 `*.server.host` 传入 `VirtualThreadNettyServer.configure` 的链路后，SHALL 用环境变量覆盖绑定地址（与 `NACOS_SERVER_ADDR` / `NACOS_REGISTER_IP` 同范式），SHALL NOT 直接改 `ServerConfig.xml` 的默认值而破坏本机 ALL_IN_ONE。
-- compose 给 `central-server` 补 `60002:60002` 端口映射，生成器 `scripts/docker/update_docker.py` 同源；不改其它 4 服端口映射、`command`、`-exec.jar` 清单、`NACOS_*` 环境变量与 SQLite 数据卷。
+- `ServerConfigXml` 增单点 `serverBindHost(ServerConfig, String key)`：用 `Environment` 读 `SERVER_BIND_HOST`，非空则覆盖，否则回落 `textConfig(config, key, "127.0.0.1")`；5 个启动壳各一处改为调用它（central 的 60001 / 60002 共用同一 `host`），与 `NACOS_SERVER_ADDR` / `NACOS_REGISTER_IP` 同范式，SHALL NOT 直接改 `ServerConfig.xml` 的默认值而破坏本机 ALL_IN_ONE。
+- compose 的 5 服注入 `SERVER_BIND_HOST=0.0.0.0`（其它 4 服同样需从宿主机网关被访问），`central-server` 补 `60002:60002` 端口映射，生成器 `scripts/docker/update_docker.py` 同源；不改其它 4 服端口映射、`command`、`-exec.jar` 清单、`NACOS_*` 环境变量与 SQLite 数据卷。
 - 保持 Nacos-only 强制架构，SHALL NOT 加静态地址兜底或缩短等待。
 
 ## Capabilities

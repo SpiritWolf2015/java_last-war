@@ -150,7 +150,7 @@ public class GateRuntimeBootstrap implements ProcessController {
             collectionConfig.messageDeserializerScanner(deserializerCollection);
 
         int port = configXml.intConfig(config, "gate.server.port", 40001);
-        String host = configXml.textConfig(config, "gate.server.host", "127.0.0.1");
+        String host = configXml.serverBindHost(config, "gate.server.host");
         nettyServer.configure(config, port, host, handlerScanner, deserializerScanner, serviceRegistry);
         nettyServer.start();
 

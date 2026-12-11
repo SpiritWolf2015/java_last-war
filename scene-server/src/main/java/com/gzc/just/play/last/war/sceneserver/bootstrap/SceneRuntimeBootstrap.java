@@ -132,7 +132,7 @@ public class SceneRuntimeBootstrap implements ProcessController {
         LOGGER.info("Starting SceneServer runtime assembly, mode={}", mode);
 
         int port = configXml.intConfig(config, "scene.server.port", 50001);
-        String host = configXml.textConfig(config, "scene.server.host", "127.0.0.1");
+        String host = configXml.serverBindHost(config, "scene.server.host");
         int ssid = configXml.intConfig(config, "scene.server.id", 1);
         String password = configXml.textConfig(config, "scene.server.password", "scene_password");
         boolean nacosEnabled = configXml.boolConfig(config, "spring.cloud.nacos.discovery.enabled", true);

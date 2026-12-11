@@ -86,6 +86,24 @@ public class ServerConfigXml implements ProcessDao {
     }
 
     /**
+     * 取服务监听地址，容器部署形态允许 SERVER_BIND_HOST 环境变量覆盖。
+     *
+     * <p>键名由各启动壳按服务器类型传入，覆盖只作用于该键；未配置环境变量时回落到
+     * XML 的默认值，保持本机 ALL_IN_ONE 形态不变。
+     *
+     * @param config 启动配置快照
+     * @param key 监听地址配置键
+     * @return 服务监听地址
+     */
+    public String serverBindHost(ServerConfig config, String key) {
+        String override = new Environment().getProperty("SERVER_BIND_HOST");
+        if (override != null && !override.isBlank()) {
+            return override.trim();
+        }
+        return textConfig(config, key, "127.0.0.1");
+    }
+
+    /**
      * 取 int 配置，缺失或非法时返回 defaultValue。
      *
      * @param config 配置快照

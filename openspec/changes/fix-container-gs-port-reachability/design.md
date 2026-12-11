@@ -16,17 +16,24 @@
 
 ## Decisions
 
-### D1 · 先实证绑定地址读取链
+### D1 · `SERVER_BIND_HOST` 单点覆盖 + 5 壳收敛（定稿）
 
-`VirtualThreadNettyServer.configure(config, listeningPort, host, ...)` 的 `host` 由各服启动壳传入，`getNettyHost()` 直接返回 `serverHost`，Netty 的 bind 用它。实施前 SHALL 全库定位 5 个启动壳的 `configure` 调用点与 `*.server.host` 读取点，判断能否在 `ServerConfigXml` 增加单点 `serverBindHost(ServerConfig, key)` 方法（与 `nacosServerAddr` / `nacosRegisterIp` 同范式），由环境变量覆盖，SHALL NOT 直接改 XML。
+实证（1.1）：`VirtualThreadNettyServer.configure(config, listeningPort, host, ...)` 的 `host` 由 5 个启动壳各自以 `configXml.textConfig(config, "<module>.server.host", "127.0.0.1")` 取得，`getNettyHost()` 返回 `serverHost` 并由 `bootstrap.bind(getNettyHost(), port)` 使用；`CentralRuntimeBootstrap` 的 60001 / 60002 两个 server 共用同一 `host`。
 
-### D2 · compose 只补 central 的 60002 映射
+定稿方案：
+1. `ServerConfigXml` 增单点实例方法 `serverBindHost(ServerConfig config, String key)`：用 `common/compat/Environment` 读 `SERVER_BIND_HOST`，非空则覆盖，否则回落 `textConfig(config, key, "127.0.0.1")`；与既有 `nacosServerAddr` / `nacosRegisterIp` 同范式，键仍由各启动壳传入（各服键名不同），`textConfig` 语义不变。
+2. 5 个启动壳各一处改为 `configXml.serverBindHost(config, "<module>.server.host")`；不改 `configure` 签名、端口、Netty bind 逻辑与 `ServerConfig.xml` 默认值。
+3. compose 的 5 服注入 `SERVER_BIND_HOST=0.0.0.0`（不只是 central：其它 4 服同样需从宿主机网关被访问），`central-server` 另补 `60002:60002` 端口映射。
 
-`central-server` 的 `ports` 增 `- "60002:60002"`，生成器同源；其余 4 服不变。再生成以 `newline="\n"` 写出，SHALL 先读后写恢复 CRLF。
+SHALL NOT 在 Java 侧硬编码 `0.0.0.0` 或容器地址，SHALL NOT 直接改 XML 破坏本机 ALL_IN_ONE。
+
+### D2 · compose 补 5 服绑定地址与 central 的 60002 映射
+
+5 服 `environment` 各增 `- SERVER_BIND_HOST=0.0.0.0`，`central-server` 的 `ports` 增 `- "60002:60002"`，生成器同源；其余 4 服端口映射、`command`、`volumes` 与 `NACOS_*` 注入不变。再生成以 `newline="\n"` 写出，SHALL 先读后写恢复 CRLF。
 
 ### D3 · 验收走 compose 原生形态
 
-`docker compose config` / `up -d` / `ps` / `logs` / `down`，以 `Successfully connected to` 非零与 `Failed to connect to` 归零为互联验收；Nacos 实例列表与 5 端口断言沿用既有口径。
+`docker compose config` / `up -d` / `ps` / `logs` / `down`，以 `Failed to connect to` 归零、从其它服务容器 TCP 探测 `host.docker.internal:60002` 成功、central 容器内 60002 绑全地址为互联验收；Nacos 实例列表与端口断言沿用既有口径。实测 Log4j2 的 INFO 业务日志在 exec jar 的 console 输出中不稳定（`Successfully connected to` 0 命中），故 SHALL NOT 以 INFO 日志条数作为唯一验收载体。
 
 ## Risks / Trade-offs
 

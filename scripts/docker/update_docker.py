@@ -49,6 +49,7 @@ services:
     environment:
       - NACOS_SERVER_ADDR=nacos:8848
       - NACOS_REGISTER_IP=host.docker.internal
+      - SERVER_BIND_HOST=0.0.0.0
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -67,6 +68,7 @@ services:
     environment:
       - NACOS_SERVER_ADDR=nacos:8848
       - NACOS_REGISTER_IP=host.docker.internal
+      - SERVER_BIND_HOST=0.0.0.0
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -85,6 +87,7 @@ services:
     environment:
       - NACOS_SERVER_ADDR=nacos:8848
       - NACOS_REGISTER_IP=host.docker.internal
+      - SERVER_BIND_HOST=0.0.0.0
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -98,12 +101,14 @@ services:
       dockerfile: scripts/docker/Dockerfile
     ports:
       - "60001:60001"
+      - "60002:60002"
     volumes:
       - ./logs:/app/logs
       - ../../data:/app/data
     environment:
       - NACOS_SERVER_ADDR=nacos:8848
       - NACOS_REGISTER_IP=host.docker.internal
+      - SERVER_BIND_HOST=0.0.0.0
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -122,6 +127,7 @@ services:
     environment:
       - NACOS_SERVER_ADDR=nacos:8848
       - NACOS_REGISTER_IP=host.docker.internal
+      - SERVER_BIND_HOST=0.0.0.0
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

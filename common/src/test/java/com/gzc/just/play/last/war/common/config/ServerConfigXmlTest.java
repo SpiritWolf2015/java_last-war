@@ -109,6 +109,38 @@ class ServerConfigXmlTest {
         }
     }
 
+    /**
+     * [G1.1] SERVER_BIND_HOST 覆盖优先，且只作用于传入的监听地址键。
+     * 真红：让 serverBindHost 忽略环境变量，本断言 MUST FAIL。
+     */
+    @Test
+    void serverBindHostUsesEnvironmentOverride() {
+        String key = "SERVER_BIND_HOST";
+        String previous = System.getProperty(key);
+        try {
+            System.setProperty(key, "0.0.0.0");
+            ServerConfig config = reader.load();
+            assertEquals("0.0.0.0", reader.serverBindHost(config, "scene.server.host"));
+            assertEquals("127.0.0.1", reader.textConfig(config, "scene.server.host", ""));
+        } finally {
+            restoreProperty(key, previous);
+        }
+    }
+
+    /** [G1.1] 未配置覆盖时回落到 XML 的监听地址，本机 ALL_IN_ONE 形态不变。 */
+    @Test
+    void serverBindHostFallsBackToXmlValueWhenNoOverride() {
+        String key = "SERVER_BIND_HOST";
+        String previous = System.getProperty(key);
+        try {
+            System.clearProperty(key);
+            ServerConfig config = reader.load();
+            assertEquals("127.0.0.1", reader.serverBindHost(config, "scene.server.host"));
+        } finally {
+            restoreProperty(key, previous);
+        }
+    }
+
     /** 恢复系统属性，避免测试间互相污染。 */
     private void restoreProperty(String key, String previous) {
         if (previous == null) {

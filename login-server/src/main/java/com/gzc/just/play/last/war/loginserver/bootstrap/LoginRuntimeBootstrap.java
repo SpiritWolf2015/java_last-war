@@ -119,7 +119,7 @@ public class LoginRuntimeBootstrap implements ProcessController {
             collectionConfig.messageDeserializerScanner(deserializerCollection);
 
         int port = configXml.intConfig(config, "login.server.port", 31001);
-        String host = configXml.textConfig(config, "login.server.host", "127.0.0.1");
+        String host = configXml.serverBindHost(config, "login.server.host");
         nettyServer = beanFactory.loginNettyServer();
         nettyServer.configure(config, port, host, messageHandlerScanner, deserializerScanner, serviceRegistry);
         nettyServer.start();

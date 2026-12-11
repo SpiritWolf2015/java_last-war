@@ -17,18 +17,18 @@
 
 ### Requirement: compose SHALL 映射 GS 端口
 
-`central-server` 服务 SHALL 增加 `60002:60002` 端口映射，生成器再生成 SHALL NOT 回退；其它 4 服端口映射、`command`、`volumes` 与 `NACOS_*` 注入 SHALL 保持不变。
+`central-server` 服务 SHALL 增加 `60002:60002` 端口映射，5 服 SHALL 注入 `SERVER_BIND_HOST=0.0.0.0`，生成器再生成 SHALL NOT 回退；其它 4 服端口映射、`command`、`volumes` 与 `NACOS_*` 注入 SHALL 保持不变。
 
 #### Scenario: 端口映射与生成器同源（G2.1）
 - **WHEN** 执行 `docker compose -f scripts/docker/docker-compose.yml config` 并运行生成器
-- **THEN** `central-server` SHALL 含 `target: 60002`、`published: "60002"` 的端口映射
+- **THEN** `central-server` SHALL 含 `target: 60002`、`published: "60002"` 的端口映射，5 服 `environment.SERVER_BIND_HOST` SHALL 均为 `0.0.0.0`
 - **AND THEN** 再生成后忽略行尾内容 SHALL 一致，部署文件 SHALL 保持 CRLF
 
 ### Requirement: compose 形态 SHALL 建立跨服连接
 
-配合 compose 的 `nacos` 服务，`docker compose up -d` 后 5 服 SHALL 成功建立到 `central-server-gs` 等依赖服务的连接，日志 SHALL NOT 出现 `Failed to connect to`。
+配合 compose 的 `nacos` 服务，`docker compose up -d` 后 `central-server-gs` 的 60002 SHALL 在容器内绑全地址、SHALL 有端口映射且从其它服务容器可 TCP 到达，日志 SHALL NOT 出现 `Failed to connect to`。
 
 #### Scenario: 互联成功与回归（G3.1）
 - **WHEN** 在具备 Docker 的 Linux 主机上 `docker compose up -d` 并等待编排完成
-- **THEN** `Successfully connected to` SHALL 非零且 `Failed to connect to` SHALL 归零，31001 / 40001 / 50001 / 60001 / 7001 SHALL 全部 LISTENING
+- **THEN** `Failed to connect to` SHALL 归零，从其它服务容器 TCP 探测 `host.docker.internal:60002` SHALL 成功，central 容器内 60002 SHALL 绑全地址，31001 / 40001 / 50001 / 60001 / 60002 / 7001 SHALL 全部 LISTENING
 - **AND THEN** `python scripts/ci/check_all.py` 12 步与 `openspec validate --changes --specs` SHALL 全绿，按服务名精确 `docker compose down` 后端口 SHALL 全部释放

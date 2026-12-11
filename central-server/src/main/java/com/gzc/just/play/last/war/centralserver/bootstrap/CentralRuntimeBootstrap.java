@@ -321,7 +321,7 @@ public class CentralRuntimeBootstrap implements ProcessController {
         MessageDeserializerScanner deserializerScanner =
             collectionConfig.messageDeserializerScanner(deserializerCollection);
 
-        String host = configXml.textConfig(config, "central.server.host", "127.0.0.1");
+        String host = configXml.serverBindHost(config, "central.server.host");
         int mainPort = configXml.intConfig(config, "central.server.port", 60001);
         int gsPort = configXml.intConfig(config, "central.server.gs-port", 60002);
         centralNettyServer = nettyFactory.centralNettyServer();

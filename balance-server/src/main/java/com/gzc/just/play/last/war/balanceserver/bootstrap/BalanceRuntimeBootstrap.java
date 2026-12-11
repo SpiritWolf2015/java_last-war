@@ -126,7 +126,7 @@ public class BalanceRuntimeBootstrap implements ProcessController {
             collectionConfig.messageDeserializerScanner(deserializerCollection);
 
         int port = configXml.intConfig(config, "balance.server.port", 7001);
-        String host = configXml.textConfig(config, "balance.server.host", "127.0.0.1");
+        String host = configXml.serverBindHost(config, "balance.server.host");
         nettyServer = beanFactory.balanceNettyServer();
         nettyServer.configure(config, port, host, handlerScanner, deserializerScanner, serviceRegistry);
         nettyServer.start();
