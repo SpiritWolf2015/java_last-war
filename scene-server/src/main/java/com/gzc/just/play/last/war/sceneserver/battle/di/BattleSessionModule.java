@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 
@@ -42,6 +43,7 @@ public final class BattleSessionModule {
      * @param robotSkillMemory 由图提供的机器人技能态容器
      * @param navMapManager 导航网格管理器
      * @param functionSwitch 场景功能开关
+     * @param unitTable 由图提供的 L0 单位表
      * @return 已装配的战斗根对象
      */
     @Provides
@@ -50,7 +52,7 @@ public final class BattleSessionModule {
         BattlePlayerRuntimeService playerRuntimeService, BattleConfigLookup configLookup,
         BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext,
         RobotSkillMemory robotSkillMemory, NavMapManager navMapManager,
-        SceneFunctionSwitchManager functionSwitch) {
+        SceneFunctionSwitchManager functionSwitch, UnitTable unitTable) {
         BattleSession session;
         if (seed.getBattleType() == SceneBattleType.GUIDE1) {
             session = new GuideBattleSession(seed.getBattleId(), seed.getBattleName(), seed.getMiniBattleObjNum());
@@ -59,7 +61,7 @@ public final class BattleSessionModule {
         }
         BattleAssembler assembler = new BattleAssembler(session, seed, configLookup,
             navMapManager, functionSwitch, unitRegistry, playerRuntimeService, runtimeState,
-            runtimeContext, robotSkillMemory);
+            runtimeContext, robotSkillMemory, unitTable);
         session.attachServices(assembler);
         if (assembler.guideAccess.supportsGuideBattleSpecialization()) {
             session.getCapabilityBundle().enableGuideBattleEventRule();

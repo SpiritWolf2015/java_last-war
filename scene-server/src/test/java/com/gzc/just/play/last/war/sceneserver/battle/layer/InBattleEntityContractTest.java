@@ -30,7 +30,7 @@ class InBattleEntityContractTest {
     void lombokIdAccessor_R1S1() {
         Method[] methods = InBattleEntity.class.getDeclaredMethods();
         assertEquals(1, methods.length, "R1S1 身份接口 SHALL 只声明一个方法");
-        assertEquals("getId", methods[0].getName(), "R1S1 唯一方法 SHALL 是主键访问器");
+        assertEquals("getObjectId", methods[0].getName(), "R1S1 唯一方法 SHALL 与 Lombok 主键访问器同名");
         assertEquals(long.class, methods[0].getReturnType(), "R1S1 主键 SHALL 为基本类型 long");
         assertTrue(UnitVitalsView.class.isAssignableFrom(GameUnit.class),
             "R1S1 GameUnit SHALL 由 Lombok 生成的 getter 满足只读视图");

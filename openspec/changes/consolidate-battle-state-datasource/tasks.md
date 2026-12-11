@@ -25,13 +25,16 @@
   - 不涉及 `docs/` 下 `.md`，不触发 docs-information-architecture 契约。
 - [x] 1.7 补 `scene-server/src/test/.../layer/LayerHygieneJ6J7Test.java` 与 `InBattleEntityContractTest.java`：语义锁断言 J6/J7 接线、身份接口零手写方法、视图非拷贝；验证：`mvn -pl scene-server -Dtest=LayerHygieneJ6J7Test,InBattleEntityContractTest,BattleDataSourceTest,UnitTableTest,UnitVitalsViewTest,BattleLayerContractTest test`，并记录 §6 证据。
 
-## 2. 批 2 · 首批写入收口
+## 2. 批 2 · 变更入口收口与身份契约接入
 
-- [ ] 2.1 为 `UnitTable` 补第一组内聚字段的具名更新方法与对应只读视图（每个新 `.java` 单一顶层类型、A10 合规、落点 `battle/world/`）；把 353 处 setter 调用中该组字段的调用点改为以主键调用 `updateXxx(id, ...)`；验证：`mvn -pl scene-server -Dtest=UnitTableTest,BattleUnitBehaviorServiceTest test` + `check_layer_hygiene.py --all` + `check_hotswap_shape.py --all` + `check_java_size.py --all`。
-  - 规模：每个 update 方法 ≤20 有效行；scope=`battle`、owner=`BattleActorRuntime`。
-- [ ] 2.2 把 `GameUnitUtils` 中该组字段的读写静态方法按视图分组迁到就近静态 service（每个新文件单一顶层类型，落点 `battle/world/` 或 `battle/system/*Service`），调用点改走新 service；验证：`mvn -pl scene-server -Dtest=GameUnitUtilsMigrationTest test` + `check_hotswap_shape.py --all` + `check_java_size.py --all`。
-  - 真红验证：临时把一处调用点改回直接 `unit.setXxx(...)`，J7 门禁 SHALL FAIL 且对应测试 SHALL FAIL；恢复后 GREEN。
-- [ ] 2.3 补 `BattleDataSourceWriteContractTest`：断言「更新后同一主键读取立即生效、无需写回」（`battle-state-datasource` R1/R3）与「视图非快照、旧视图立即可见」（`battle-entity-view-contract` R3）；验证：`mvn -pl scene-server -Dtest=BattleDataSourceWriteContractTest test`，记录 §6 证据。
+> 范围调整（用户 2026-12-10 决策）：采用「J7 精确化 + 能力域提供者注入」，一次性改完实体实例写再接入身份契约，
+> 不做 15 个类的构造参数改造（实测会牵动 139 处构造点）。
+
+- [x] 2.1 精确化 J7 判据：排除 `*Utils` 静态工具调用、非实体类型接收者与继承子类自有字段，setter 名只由身份契约直接声明者的字段名推导；J6 收窄到 spec 定义的「声明身份契约的类」；同步修订 `layer-hygiene` delta spec、`--self-test`（30 断言）与 `LayerHygieneJ6J7Test`；验证：`python scripts/ci/check_layer_hygiene.py --all --self-test` + `mvn -pl scene-server -Dtest=LayerHygieneJ6J7Test test`。
+  - 真红：临时删 J6/J7 判据 → 自测 FAIL；注入 `unit.setCurrentHealth(1)` 到 service 层 → 全量门禁报 J7 并以非零码失败；恢复后 GREEN。
+- [x] 2.2 落 65 个具名更新入口：`UnitTable` 65 个 `updateXxx(long id, ...)` 与 `GameUnitUtils` 65 个 `updateXxx(GameUnit, ...)`（表未命中时回退直接写，保证实体尚未接入数据源时行为不变）；`UnitTable` 由 `BattleContextModule` 提供、经 `BattleAssembler` 绑定到 `BattleCapabilityBundle`，`UnitCapabilityProvider#getUnitTable` 与 `GameUnitUtils#getUnitTable` 提供取用途径；验证：`mvn -pl scene-server -am compile -DskipTests` + `check_hotswap_shape.py --all` + `check_java_size.py --all`。
+  - 规模：每个 update 方法 ≤10 有效行；scope=`battle`、owner=`BattleActorRuntime`；普通 `HashMap`，无锁 / 原子类 / 并发容器。
+- [x] 2.3 一次性把 131 处实体实例写（8 个 service 契约文件）改为 `GameUnitUtils.updateXxx(...)`；随后 `InBattleEntity` 主键访问器改为 `getObjectId()`、`GameUnit` 接入身份契约、`currentTarget` 对象字段改为 `long currentTargetObjGuid`（J6 反例销项），同步 `GameUnitTest` / `BattleLayerContractTest` / `BattleContextViewContractTest` 结构锁；验证：`mvn -pl scene-server test`（1353 用例）+ `python scripts/ci/check_all.py`，证据见 §6。
 
 ## 3. 批 3 · 逐组扩展与查询入口收口
 
@@ -105,3 +108,14 @@
 - 真红验证：临时删除 J6/J7 判据 → `--self-test` `cases=26 failed=2`（`J6_ENTITY_FIELD_TRUE_RED` / `J7_SERVICE_SETTER_TRUE_RED` FAIL）；临时去掉 `Table` 后缀 → `cases=14 failed=3`（`S11_*` FAIL）；逐字恢复后两者均 `failed=0`。
 - `openspec validate --changes`：exit 0（1 passed, 0 failed）。
 - 未测区域：批次 2~4 的存量调用点改造与全量 `mvn test` 未执行，相关验证任务保持未勾选。
+
+### 批 2 证据（2026-12-10）
+
+- 被测树：HEAD `fbbd33d0`（批 1）之后的本地工作树，未 push。
+- 实测基线：J7 原按 setter 名命中 231 处 / 15 文件（其中 100 处为 `GameUnitUtils.setXxx` 静态工具误报）、64 个 setter 名；15 个类的构造点共 139 处。精确化后实体实例写 131 处 / 8 文件。
+- `python scripts/ci/check_layer_hygiene.py --all --self-test`：exit 0，`cases=30 failed=0`；全量 `scanned=1301 violations=0`（身份契约已接入、J6/J7 生效）。
+- 真红：临时注入 `unit.setCurrentHealth(1)` 到 `BattleUnitCombatService` → `VIOLATION ... rules: J7`、`violations=1`、exit 1；删除后 `violations=0`。临时删 J6/J7 判据与 `Table` 后缀的真红已在批 1 验证并持续有效。
+- `mvn -pl scene-server test`：exit 0，`Tests run: 1353, Failures: 0, Errors: 0, Skipped: 0`，BUILD SUCCESS。
+- `python scripts/ci/check_all.py`：exit 0，12 步 `ALL CHECKS PASSED`；第 3 步 `violations=0 stale=0`、第 4 步 `violations=0 stale=0`、第 5 步 `violations=0`、第 11 步 `violations=0`、第 12 步 `violations=0 stale=0`。
+- `openspec validate --changes`：exit 0。
+- 未测区域：批次 3 的查询入口收口、批次 4 的 `UnitRegistry` 收口与全仓库 `mvn test` 未执行；`GameUnitUtils` 的 standalone 回退直接写按 design 留后续批次收敛。

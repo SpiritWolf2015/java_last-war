@@ -214,9 +214,9 @@ public class BuffEffect extends SkillEffect implements InBattleService {
         }
         if (attributeType == EffectAttributeType.DODGE_RATE) {
             if (isMultiplicative) {
-                target.setDodgeRate(Math.round(target.getDodgeRate() * (1.0f + value)));
+                GameUnitUtils.updateDodgeRate(target, Math.round(target.getDodgeRate() * (1.0f + value)));
             } else {
-                target.setDodgeRate(target.getDodgeRate() + Math.round(value));
+                GameUnitUtils.updateDodgeRate(target, target.getDodgeRate() + Math.round(value));
             }
             return;
         }
@@ -330,9 +330,9 @@ public class BuffEffect extends SkillEffect implements InBattleService {
         }
         if (attributeType == EffectAttributeType.DODGE_RATE) {
             if (isMultiplicative) {
-                target.setDodgeRate(Math.round(target.getDodgeRate() / (1.0f + value)));
+                GameUnitUtils.updateDodgeRate(target, Math.round(target.getDodgeRate() / (1.0f + value)));
             } else {
-                target.setDodgeRate(target.getDodgeRate() - Math.round(value));
+                GameUnitUtils.updateDodgeRate(target, target.getDodgeRate() - Math.round(value));
             }
             return;
         }

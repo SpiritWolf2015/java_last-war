@@ -70,6 +70,8 @@
 - `check_di_contract_coverage.py` 的 `BUSINESS_SUFFIXES` 补 `Table`，使新增表类构造点被捕获并要求声明 `InBattleDao`；作用域按模块与包路径反推为战斗内。
 - `LayerHygieneContractTest` 锁定 J6 / J7 接线；`openspec/config.yaml`、`.codebuddy/workflows/change-review.js`、4 个 agent 检查表、`openspec/architecture-principles.md` 检查项同步。
 
+**批 2 实施补记（用户决策 2026-12-10）**：接入身份契约前实测 J7 按 setter 名命中 231 处，其中 100 处是 `GameUnitUtils.setXxx` 静态工具误报；逐个给 15 个类注入数据源会牵动 139 处构造点。用户选择「精确化 + 能力域提供者注入」，故 J7 收敛为「身份契约直接声明者的字段名 + 声明为实体类型的接收者」，J6 收敛为 spec 文本的「声明身份契约的类」；`UnitTable` 由 `BattleContextModule` 提供、经 `BattleAssembler` 绑定 `BattleCapabilityBundle`，`UnitCapabilityProvider#getUnitTable` 与 `GameUnitUtils#getUnitTable` 提供取用途径，避开构造点改造。`GameUnitUtils.updateXxx` 在表未命中时回退直接写，保证实体接入数据源（批次 4 收口 `UnitRegistry`）之前行为逐字不变；该回退属渐进过渡，由 design 的后续批次登记，不视为 J7 违规。
+
 ### D6 · 配置管理器与能力聚合器保持不动
 
 `config/*ConfigManager` 契约归位与 `GameUnit#battleSession` 反向引用都另开 change。后者在归档 `eliminate-pojo-service-backrefs` D2 已实测：438 处生产 + 693 处测试调用点、202 文件，ThreadLocal / 按 objGuid 归属表方案全量测试 176 失败，属显式化多批次改造，本 change 不承接。
@@ -126,7 +128,7 @@
 按 4 批推进，每批独立跑定向测试与 `python scripts/ci/check_all.py`，单独本地 commit，change 保持活动直到全部批次完成才同步主 spec 并归档：
 
 1. **骨架**：`InBattleEntity` + `BattleDataSource` 门面 + 首个 `UnitTable` + 首个只读视图 + J6/J7 判据与真红自测 + `BUSINESS_SUFFIXES` 补 `Table` + 规则文档 / config / 工作流 / agent 检查表 / 架构原则检查项同步；零存量调用点改动。
-2. **首批写入收口**：`UnitTable` 具名 update 方法组 + 353 处 setter 调用中第一组内聚字段的调用点改造 + 对应视图与 `GameUnitUtils` 分组。
+2. **变更入口收口与身份契约接入**（按用户决策调整）：J7 精确化到「身份契约直接声明者 + 实体类型接收者」（排除 `*Utils` 静态工具、非实体接收者与继承子类自有字段）；`UnitTable` 挂到 `BattleCapabilityBundle` / `UnitCapabilityProvider` 避免 139 处构造点改造；落 65 个具名更新入口并一次性改造 131 处实体实例写；最后 `GameUnit` 接入身份契约、`currentTarget` 改 long 主键使 J6/J7 生效。
 3. **逐组扩展**：其余字段组、视图与表类，同步 114 处门面查询入口调用点与测试结构锁。
 4. **收口与验证**：删除 `getUnitsMap()` 可写视图泄漏、整表清空接入生命周期协调器、全量回归与门禁复核。
 

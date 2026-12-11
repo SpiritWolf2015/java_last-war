@@ -84,16 +84,17 @@ class BattleContextViewContractTest {
             "getUnitLookup[]", "getUnitSpace[]", "getMessageGateway[]", "getPlayerIntent[]",
             "getIdentity[]", "getConfigLookup[]", "getRobotSkillMemory[]", "getEffectChain[]",
             "getLifecycle[]", "getNotifyGateway[]", "getOutbound[]", "getGuideAccess[]",
-            "getCommandAccess[]",
-            "bindCapabilityProvider[class com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider]"));
+            "getCommandAccess[]", "getUnitTable[]",
+            "bindCapabilityProvider[class com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider]",
+            "bindUnitTable[class com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable]"));
         assertTrue(orphan.isEmpty(), "B4：能力域集合的委托方法 SHALL 全部来自窄接口: " + orphan);
     }
 
     @Test
     @DisplayName("聚合契约 SHALL NOT 重复声明 3 个父契约的方法")
     void contextShouldNotRedeclareParentMethods() {
-        assertEquals(247, BattleCapabilityBundle.class.getDeclaredMethods().length,
-            "B4：能力域集合 SHALL 逐字发布 229 个委托方法 + 16 个能力域 getter + 2 个能力域提供者方法，"
+        assertEquals(249, BattleCapabilityBundle.class.getDeclaredMethods().length,
+            "B4：能力域集合 SHALL 逐字发布 229 个委托方法 + 17 个能力域 getter + 3 个能力域提供者方法，"
                 + "不重复声明父契约方法");
     }
 

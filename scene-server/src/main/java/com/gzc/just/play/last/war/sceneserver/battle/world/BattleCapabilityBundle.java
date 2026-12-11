@@ -85,6 +85,9 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
     private BattleGuideAccess guideAccess;
     private BattleCommandAccess commandAccess;
 
+    /** 本场单位表（dao 层内存表），装配期绑定，供变更入口收口取用。 */
+    private UnitTable unitTable;
+
     public BattleCapabilityBundle(
         BattleCombatAccess combatAccess,
         BattleMovementAccess movementAccess,
@@ -932,6 +935,11 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
     /** 装配期绑定本场能力域提供者。 */
     public void bindCapabilityProvider(UnitCapabilityProvider capabilityProvider) {
         this.capabilityProvider = capabilityProvider;
+    }
+
+    /** 装配期绑定本场单位表，使变更入口可经能力域集合取用 dao 层具名更新方法。 */
+    public void bindUnitTable(UnitTable unitTable) {
+        this.unitTable = unitTable;
     }
 
     /** 读取本场能力域提供者（未绑定时返回默认实例）。 */

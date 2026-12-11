@@ -63,7 +63,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         int sourceType = classifyHurtSourceType(attacker);
         long attackerGuid = (attacker != null) ? Math.max(0L, attacker.getObjectId()) : 0L;
         int pos = unit.getHurtRecordPos();
-        unit.setHurtRecordPos(pos + 1);
+        GameUnitUtils.updateHurtRecordPos(unit, pos + 1);
         int idx = pos & (unit.getHurtTimesMillis().length - 1);
         unit.getHurtTimesMillis()[idx] = nowMillis;
         unit.getHurtAmounts()[idx] = actualDamage;
@@ -77,7 +77,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         Arrays.fill(unit.getHurtAmounts(), 0);
         Arrays.fill(unit.getHurtSourceTypes(), 0);
         Arrays.fill(unit.getHurtAttackerObjGuids(), 0L);
-        unit.setHurtRecordPos(0);
+        GameUnitUtils.updateHurtRecordPos(unit, 0);
     }
 
     @Override
@@ -105,10 +105,10 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         hero.setLevel(hero.getLevel() + 1);
         hero.setExperience(hero.getExperience() - hero.getNextLevelExp());
         hero.setNextLevelExp((long) (hero.getNextLevelExp() * 1.2));
-        hero.setMaxHealth((int) (hero.getMaxHealth() * 1.1));
-        hero.setMaxMana((int) (hero.getMaxMana() * 1.1));
-        hero.setAttack(hero.getAttack() * 1.05);
-        hero.setDefense(hero.getDefense() * 1.05);
+        GameUnitUtils.updateMaxHealth(hero, (int) (hero.getMaxHealth() * 1.1));
+        GameUnitUtils.updateMaxMana(hero, (int) (hero.getMaxMana() * 1.1));
+        GameUnitUtils.updateAttack(hero, hero.getAttack() * 1.05);
+        GameUnitUtils.updateDefense(hero, hero.getDefense() * 1.05);
         LOGGER.info("Hero {} leveled up to {}", hero.getUserId(), hero.getLevel());
     }
 

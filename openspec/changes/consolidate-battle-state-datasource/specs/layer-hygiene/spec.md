@@ -18,7 +18,7 @@
 
 ### Requirement: 业务侧 SHALL NOT 直接调用实体的状态写入方法（J7）
 
-卫生门禁 SHALL 检出 controller / service 层源码里对实体状态写入方法的调用并报 J7 违规；状态变更 SHALL 只经 dao 层以主键定位的具名更新入口。该判据 SHALL 为纯全量硬门禁，无基线、无登记豁免。
+卫生门禁 SHALL 检出 controller / service 层源码里对实体实例的状态写入方法调用并报 J7 违规；`*Utils` 静态工具调用不是实体实例写，SHALL NOT 计入 J7；状态变更 SHALL 只经 dao 层以主键定位的具名更新入口。该判据 SHALL 为纯全量硬门禁，无基线、无登记豁免。
 
 #### Scenario: 业务侧直接写实体被拦截
 

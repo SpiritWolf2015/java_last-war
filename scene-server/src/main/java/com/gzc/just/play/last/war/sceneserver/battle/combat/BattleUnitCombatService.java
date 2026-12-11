@@ -54,8 +54,8 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
      * @param reliveEndTimeMillis 回生到期时间（毫秒），负值按 0 处理
      */
     public void beginReliving(GameUnit unit, long reliveEndTimeMillis) {
-        unit.setReliving(true);
-        unit.setReliveEndTimeMillis(Math.max(0, reliveEndTimeMillis));
+        GameUnitUtils.updateReliving(unit, true);
+        GameUnitUtils.updateReliveEndTimeMillis(unit, Math.max(0, reliveEndTimeMillis));
     }
 
     /**
@@ -64,8 +64,8 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
      * @param unit 目标单位
      */
     public void endReliving(GameUnit unit) {
-        unit.setReliving(false);
-        unit.setReliveEndTimeMillis(0);
+        GameUnitUtils.updateReliving(unit, false);
+        GameUnitUtils.updateReliveEndTimeMillis(unit, 0);
     }
 
     /** 受到伤害（无攻击者），对齐迁移前 GameUnit.takeDamage(int)。 */
@@ -123,20 +123,20 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         int actualDamage = damage;
         int beforeHp = unit.getCurrentHealth();
         long now = System.currentTimeMillis();
-        unit.setLastDamageTakenTimeMillis(now);
-        unit.setHealthRecoverAccumulator(0);
-        unit.setLastHealthRecoverTime(now);
+        GameUnitUtils.updateLastDamageTakenTimeMillis(unit, now);
+        GameUnitUtils.updateHealthRecoverAccumulator(unit, 0);
+        GameUnitUtils.updateLastHealthRecoverTime(unit, now);
 
         // 护盾吸收：先扣护盾，再扣血（对齐 C++ 吸收/护盾类语义的最小闭环）。
         GameUnitUtils.updateShieldState(unit, now);
         int absorbed = 0;
         if (GameUnitUtils.getShieldValueRaw(unit) > 0) {
             absorbed = Math.min(GameUnitUtils.getShieldValueRaw(unit), actualDamage);
-            unit.setShieldValue(GameUnitUtils.getShieldValueRaw(unit) - absorbed);
+            GameUnitUtils.updateShieldValue(unit, GameUnitUtils.getShieldValueRaw(unit) - absorbed);
             actualDamage -= absorbed;
             if (GameUnitUtils.getShieldValueRaw(unit) <= 0) {
-                unit.setShieldValue(0);
-                unit.setShieldExpireTimeMillis(0);
+                GameUnitUtils.updateShieldValue(unit, 0);
+                GameUnitUtils.updateShieldExpireTimeMillis(unit, 0);
             }
         }
 
@@ -147,11 +147,11 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             return;
         }
 
-        unit.setCurrentHealth(unit.getCurrentHealth() - actualDamage);
-        unit.setTotalDamageReceived(unit.getTotalDamageReceived() + actualDamage);
+        GameUnitUtils.updateCurrentHealth(unit, unit.getCurrentHealth() - actualDamage);
+        GameUnitUtils.updateTotalDamageReceived(unit, unit.getTotalDamageReceived() + actualDamage);
 
         // 记录 HP 变化原因（用于广播 reason）：对齐 C++ ChangeCurHP(..., SkillHurt, -value) 的默认口径。
-        unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.SkillHurt);
+        GameUnitUtils.updateLastHpChangeReason(unit, GSToGC.HPMPChangeReason.SkillHurt);
 
         // 对齐 C++ CSSNPC::ChangeCurHP：NPC 在“被扣血但未死亡”时，会把 CurEnemyGUID 记为伤害来源。
         if (attacker != null && actualDamage > 0 && GameUnitUtils.isNPC(unit) && unit.getCurrentHealth() > 0) {
@@ -208,20 +208,20 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         long now = currentTimeMillis > 0 ? currentTimeMillis : System.currentTimeMillis();
         int beforeHp = unit.getCurrentHealth();
         int remaining = damage;
-        unit.setLastDamageTakenTimeMillis(now);
-        unit.setHealthRecoverAccumulator(0);
-        unit.setLastHealthRecoverTime(now);
+        GameUnitUtils.updateLastDamageTakenTimeMillis(unit, now);
+        GameUnitUtils.updateHealthRecoverAccumulator(unit, 0);
+        GameUnitUtils.updateLastHealthRecoverTime(unit, now);
 
         // 护盾吸收：先扣护盾，再扣血（对齐 C++ 吸收/护盾类语义的最小闭环）。
         GameUnitUtils.updateShieldState(unit, now);
         int absorbed = 0;
         if (GameUnitUtils.getShieldValueRaw(unit) > 0) {
             absorbed = Math.min(GameUnitUtils.getShieldValueRaw(unit), remaining);
-            unit.setShieldValue(GameUnitUtils.getShieldValueRaw(unit) - absorbed);
+            GameUnitUtils.updateShieldValue(unit, GameUnitUtils.getShieldValueRaw(unit) - absorbed);
             remaining -= absorbed;
             if (GameUnitUtils.getShieldValueRaw(unit) <= 0) {
-                unit.setShieldValue(0);
-                unit.setShieldExpireTimeMillis(0);
+                GameUnitUtils.updateShieldValue(unit, 0);
+                GameUnitUtils.updateShieldExpireTimeMillis(unit, 0);
             }
         }
 
@@ -233,7 +233,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         }
 
         int appliedDamage = remaining;
-        unit.setCurrentHealth(unit.getCurrentHealth() - appliedDamage);
+        GameUnitUtils.updateCurrentHealth(unit, unit.getCurrentHealth() - appliedDamage);
 
         boolean died = false;
         if (unit.getCurrentHealth() <= 0) {
@@ -248,7 +248,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         int actualDamage = Math.max(0, beforeHp - afterHp);
 
         if (actualDamage > 0) {
-            unit.setTotalDamageReceived(unit.getTotalDamageReceived() + actualDamage);
+            GameUnitUtils.updateTotalDamageReceived(unit, unit.getTotalDamageReceived() + actualDamage);
         }
 
         // 对齐 C++ ApplyHurt：attacker.CurAtkGUID / victim.CurEnemyGUID 仅在有效扣血时更新。
@@ -260,11 +260,11 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         // 记录 HP 变化原因（用于广播 reason）：对齐 C++ ApplyHurt。
         if (actualDamage > 0) {
             if (normalAttack) {
-                unit.setLastHpChangeReason(critical
+                GameUnitUtils.updateLastHpChangeReason(unit, critical
                     ? GSToGC.HPMPChangeReason.BloastHurt
                     : GSToGC.HPMPChangeReason.NormalHurt);
             } else {
-                unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.SkillHurt);
+                GameUnitUtils.updateLastHpChangeReason(unit, GSToGC.HPMPChangeReason.SkillHurt);
             }
         }
 
@@ -338,10 +338,10 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             return;
         }
         int oldHealth = unit.getCurrentHealth();
-        unit.setCurrentHealth(Math.min(unit.getMaxHealth(), unit.getCurrentHealth() + amount));
+        GameUnitUtils.updateCurrentHealth(unit, Math.min(unit.getMaxHealth(), unit.getCurrentHealth() + amount));
         int actualHeal = unit.getCurrentHealth() - oldHealth;
         if (actualHeal > 0) {
-            unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.RecoverHurt);
+            GameUnitUtils.updateLastHpChangeReason(unit, GSToGC.HPMPChangeReason.RecoverHurt);
             GameUnitUtils.notifyHealthRestored(unit, actualHeal);
         }
     }
@@ -363,11 +363,11 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         long now = System.currentTimeMillis();
         GameUnitUtils.getMovementAccess(unit).stopMove(unit, false);
         GameUnitUtils.setTarget(unit, null);
-        unit.setAlive(false);
-        unit.setDead(true);
-        unit.setDeathTime(now);
-        unit.setCurrentHealth(0);
-        unit.setDeathCount(unit.getDeathCount() + 1);
+        GameUnitUtils.updateAlive(unit, false);
+        GameUnitUtils.updateDead(unit, true);
+        GameUnitUtils.updateDeathTime(unit, now);
+        GameUnitUtils.updateCurrentHealth(unit, 0);
+        GameUnitUtils.updateDeathCount(unit, unit.getDeathCount() + 1);
         GameUnitUtils.setCurrentAttackerObjGuid(unit, 0);
         GameUnitUtils.setCurrentEnemyObjGuid(unit, 0);
         GameUnitUtils.getBehaviorAccess(unit).clearSkillSyncState(unit);
@@ -377,7 +377,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         GameUnitUtils.setSilenced(unit, false, 0);
         GameUnitUtils.setRooted(unit, false, 0);
         GameUnitUtils.setBlinded(unit, false, 0);
-        unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.NormalHurt);
+        GameUnitUtils.updateLastHpChangeReason(unit, GSToGC.HPMPChangeReason.NormalHurt);
         GameUnitUtils.notifyDead(unit, killer);
         if (unit instanceof Hero hero) {
             GameUnitUtils.getBehaviorAccess(hero).resetKillStreak(hero);
@@ -393,9 +393,9 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         GameUnitUtils.getMovementAccess(unit).stopMove(unit, false);
         GameUnitUtils.setTarget(unit, null);
         clearShield(unit);
-        unit.setAlive(true);
-        unit.setDead(false);
-        unit.setDeathTime(0);
+        GameUnitUtils.updateAlive(unit, true);
+        GameUnitUtils.updateDead(unit, false);
+        GameUnitUtils.updateDeathTime(unit, 0);
         GameUnitUtils.setCurrentAttackerObjGuid(unit, 0);
         GameUnitUtils.setCurrentEnemyObjGuid(unit, 0);
         GameUnitUtils.getBehaviorAccess(unit).clearSkillSyncState(unit);
@@ -404,13 +404,13 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         GameUnitUtils.setSilenced(unit, false, 0);
         GameUnitUtils.setRooted(unit, false, 0);
         GameUnitUtils.setBlinded(unit, false, 0);
-        unit.setCurrentHealth(Math.max(1, (int) (unit.getMaxHealth() * healthPercent / 100.0)));
-        unit.setCurrentMana(unit.getMaxMana());
+        GameUnitUtils.updateCurrentHealth(unit, Math.max(1, (int) (unit.getMaxHealth() * healthPercent / 100.0)));
+        GameUnitUtils.updateCurrentMana(unit, unit.getMaxMana());
         resetPositionAfterRevive(unit);
-        unit.setReliving(false);
-        unit.setReliveEndTimeMillis(0);
-        unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.RecoverHurt);
-        unit.setLastMpChangeReason(GSToGC.HPMPChangeReason.RecoverHurt);
+        GameUnitUtils.updateReliving(unit, false);
+        GameUnitUtils.updateReliveEndTimeMillis(unit, 0);
+        GameUnitUtils.updateLastHpChangeReason(unit, GSToGC.HPMPChangeReason.RecoverHurt);
+        GameUnitUtils.updateLastMpChangeReason(unit, GSToGC.HPMPChangeReason.RecoverHurt);
         GameUnitUtils.notifyRevived(unit);
     }
 
@@ -423,9 +423,9 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         GameUnitUtils.getMovementAccess(unit).stopMove(unit, false);
         GameUnitUtils.setTarget(unit, null);
         clearShield(unit);
-        unit.setAlive(true);
-        unit.setDead(false);
-        unit.setDeathTime(0);
+        GameUnitUtils.updateAlive(unit, true);
+        GameUnitUtils.updateDead(unit, false);
+        GameUnitUtils.updateDeathTime(unit, 0);
         GameUnitUtils.setCurrentAttackerObjGuid(unit, 0);
         GameUnitUtils.setCurrentEnemyObjGuid(unit, 0);
         GameUnitUtils.getBehaviorAccess(unit).clearSkillSyncState(unit);
@@ -434,13 +434,13 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         GameUnitUtils.setSilenced(unit, false, 0);
         GameUnitUtils.setRooted(unit, false, 0);
         GameUnitUtils.setBlinded(unit, false, 0);
-        unit.setCurrentHealth(Math.max(1, Math.min(unit.getMaxHealth(), targetHp)));
-        unit.setCurrentMana(Math.max(0, Math.min(unit.getMaxMana(), targetMp)));
+        GameUnitUtils.updateCurrentHealth(unit, Math.max(1, Math.min(unit.getMaxHealth(), targetHp)));
+        GameUnitUtils.updateCurrentMana(unit, Math.max(0, Math.min(unit.getMaxMana(), targetMp)));
         resetPositionAfterRevive(unit);
-        unit.setReliving(false);
-        unit.setReliveEndTimeMillis(0);
-        unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.RecoverHurt);
-        unit.setLastMpChangeReason(GSToGC.HPMPChangeReason.RecoverHurt);
+        GameUnitUtils.updateReliving(unit, false);
+        GameUnitUtils.updateReliveEndTimeMillis(unit, 0);
+        GameUnitUtils.updateLastHpChangeReason(unit, GSToGC.HPMPChangeReason.RecoverHurt);
+        GameUnitUtils.updateLastMpChangeReason(unit, GSToGC.HPMPChangeReason.RecoverHurt);
         GameUnitUtils.notifyRevived(unit);
     }
 
@@ -502,8 +502,8 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
     /** 清空护盾，对齐迁移前 GameUnit.clearShield()。 */
     public void clearShield(GameUnit unit) {
-        unit.setShieldValue(0);
-        unit.setShieldExpireTimeMillis(0);
+        GameUnitUtils.updateShieldValue(unit, 0);
+        GameUnitUtils.updateShieldExpireTimeMillis(unit, 0);
     }
 
     /** 施加护盾，对齐迁移前 GameUnit.applyShield(int, long, long, boolean)。 */
@@ -519,16 +519,16 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         long expireAt = (durationMillis > 0) ? (now + durationMillis) : Long.MAX_VALUE;
         GameUnitUtils.updateShieldState(unit, now);
         if (GameUnitUtils.getShieldValueRaw(unit) <= 0) {
-            unit.setShieldValue(amount);
-            unit.setShieldExpireTimeMillis(expireAt);
+            GameUnitUtils.updateShieldValue(unit, amount);
+            GameUnitUtils.updateShieldExpireTimeMillis(unit, expireAt);
             return;
         }
         if (stackable) {
-            unit.setShieldValue(GameUnitUtils.getShieldValueRaw(unit) + amount);
-            unit.setShieldExpireTimeMillis(Math.max(unit.getShieldExpireTimeMillis(), expireAt));
+            GameUnitUtils.updateShieldValue(unit, GameUnitUtils.getShieldValueRaw(unit) + amount);
+            GameUnitUtils.updateShieldExpireTimeMillis(unit, Math.max(unit.getShieldExpireTimeMillis(), expireAt));
         } else {
-            unit.setShieldValue(Math.max(GameUnitUtils.getShieldValueRaw(unit), amount));
-            unit.setShieldExpireTimeMillis(Math.max(unit.getShieldExpireTimeMillis(), expireAt));
+            GameUnitUtils.updateShieldValue(unit, Math.max(GameUnitUtils.getShieldValueRaw(unit), amount));
+            GameUnitUtils.updateShieldExpireTimeMillis(unit, Math.max(unit.getShieldExpireTimeMillis(), expireAt));
         }
     }
 
@@ -546,10 +546,10 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             return;
         }
         int oldHealth = unit.getCurrentHealth();
-        unit.setCurrentHealth(Math.min(unit.getCurrentHealth() + amount, unit.getMaxHealth()));
+        GameUnitUtils.updateCurrentHealth(unit, Math.min(unit.getCurrentHealth() + amount, unit.getMaxHealth()));
         int actualRestore = unit.getCurrentHealth() - oldHealth;
         if (actualRestore > 0) {
-            unit.setLastHpChangeReason(reason != null ? reason : GSToGC.HPMPChangeReason.RecoverHurt);
+            GameUnitUtils.updateLastHpChangeReason(unit, reason != null ? reason : GSToGC.HPMPChangeReason.RecoverHurt);
             LOGGER.debug("Unit {} restored {} HP, current HP {}", unit.getObjectId(), actualRestore,
                 unit.getCurrentHealth());
             GameUnitUtils.notifyHealthRestored(unit, actualRestore);
@@ -568,11 +568,11 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             return false;
         }
         long now = System.currentTimeMillis();
-        unit.setLastDamageTakenTimeMillis(now);
-        unit.setHealthRecoverAccumulator(0);
-        unit.setLastHealthRecoverTime(now);
-        unit.setCurrentHealth(unit.getCurrentHealth() - amount);
-        unit.setLastHpChangeReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume);
+        GameUnitUtils.updateLastDamageTakenTimeMillis(unit, now);
+        GameUnitUtils.updateHealthRecoverAccumulator(unit, 0);
+        GameUnitUtils.updateLastHealthRecoverTime(unit, now);
+        GameUnitUtils.updateCurrentHealth(unit, unit.getCurrentHealth() - amount);
+        GameUnitUtils.updateLastHpChangeReason(unit, reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume);
         GameUnitUtils.notifyDamageTaken(unit, amount);
         if (unit.getCurrentHealth() <= 0) {
             die(unit);
@@ -591,9 +591,9 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         int oldMana = unit.getCurrentMana();
         if (amount < 0) {
             long now = System.currentTimeMillis();
-            unit.setLastManaConsumeTimeMillis(now);
-            unit.setManaRecoverAccumulator(0);
-            unit.setLastManaRecoverTime(now);
+            GameUnitUtils.updateLastManaConsumeTimeMillis(unit, now);
+            GameUnitUtils.updateManaRecoverAccumulator(unit, 0);
+            GameUnitUtils.updateLastManaRecoverTime(unit, now);
         }
         int next = unit.getCurrentMana() + amount;
         if (next < 0) {
@@ -601,10 +601,10 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         } else if (next > unit.getMaxMana()) {
             next = unit.getMaxMana();
         }
-        unit.setCurrentMana(next);
+        GameUnitUtils.updateCurrentMana(unit, next);
         int delta = unit.getCurrentMana() - oldMana;
         if (delta != 0) {
-            unit.setLastMpChangeReason(amount < 0
+            GameUnitUtils.updateLastMpChangeReason(unit, amount < 0
                 ? GSToGC.HPMPChangeReason.SkillConsume
                 : GSToGC.HPMPChangeReason.RecoverHurt);
             LOGGER.debug("Unit {} mana changed by {}, current mana {}", unit.getObjectId(), delta,
@@ -626,33 +626,33 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             return;
         }
         if (type == AttributeType.ATTACK) {
-            unit.setAttack(unit.getAttack() + delta);
+            GameUnitUtils.updateAttack(unit, unit.getAttack() + delta);
         } else if (type == AttributeType.DEFENSE) {
-            unit.setDefense(unit.getDefense() + delta);
+            GameUnitUtils.updateDefense(unit, unit.getDefense() + delta);
         } else if (type == AttributeType.SPEED) {
             GameUnitUtils.setSpeed(unit, GameUnitUtils.getSpeed(unit) + delta);
         } else if (type == AttributeType.MAX_HEALTH) {
-            unit.setMaxHealth(Math.max(1, (int) (unit.getMaxHealth() + delta)));
+            GameUnitUtils.updateMaxHealth(unit, Math.max(1, (int) (unit.getMaxHealth() + delta)));
             if (unit.getCurrentHealth() > unit.getMaxHealth()) {
-                unit.setCurrentHealth(unit.getMaxHealth());
+                GameUnitUtils.updateCurrentHealth(unit, unit.getMaxHealth());
             }
         } else if (type == AttributeType.CURRENT_HEALTH) {
-            unit.setCurrentHealth(Math.max(0,
+            GameUnitUtils.updateCurrentHealth(unit, Math.max(0,
                 Math.min(unit.getMaxHealth(), (int) (unit.getCurrentHealth() + delta))));
         } else if (type == AttributeType.HEALTH_RECOVER_RATE) {
-            unit.setHealthRecoverRate(Math.max(0, unit.getHealthRecoverRate() + delta));
+            GameUnitUtils.updateHealthRecoverRate(unit, Math.max(0, unit.getHealthRecoverRate() + delta));
         } else if (type == AttributeType.HEALTH_RECOVER_DELAY) {
             GameUnitUtils.setHealthRecoverDelay(unit, Math.max(0, unit.getHealthRecoverDelay() + (long) delta));
         } else if (type == AttributeType.MAX_MANA) {
-            unit.setMaxMana(Math.max(0, (int) (unit.getMaxMana() + delta)));
+            GameUnitUtils.updateMaxMana(unit, Math.max(0, (int) (unit.getMaxMana() + delta)));
             if (unit.getCurrentMana() > unit.getMaxMana()) {
-                unit.setCurrentMana(unit.getMaxMana());
+                GameUnitUtils.updateCurrentMana(unit, unit.getMaxMana());
             }
         } else if (type == AttributeType.CURRENT_MANA) {
-            unit.setCurrentMana(Math.max(0,
+            GameUnitUtils.updateCurrentMana(unit, Math.max(0,
                 Math.min(unit.getMaxMana(), (int) (unit.getCurrentMana() + delta))));
         } else if (type == AttributeType.MANA_RECOVER_RATE) {
-            unit.setManaRecoverRate(Math.max(0, unit.getManaRecoverRate() + delta));
+            GameUnitUtils.updateManaRecoverRate(unit, Math.max(0, unit.getManaRecoverRate() + delta));
         } else if (type == AttributeType.MANA_RECOVER_DELAY) {
             GameUnitUtils.setManaRecoverDelay(unit, Math.max(0, unit.getManaRecoverDelay() + (long) delta));
         } else if (type == AttributeType.CRITICAL_RATE) {
@@ -660,7 +660,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         } else if (type == AttributeType.CRITICAL_DAMAGE) {
             GameUnitUtils.setCritDamage(unit, Math.max(0, Math.min(100000, unit.getCritDamage() + (int) delta)));
         } else if (type == AttributeType.DODGE_RATE) {
-            unit.setDodgeRate(Math.max(0, Math.min(10000, unit.getDodgeRate() + (int) delta)));
+            GameUnitUtils.updateDodgeRate(unit, Math.max(0, Math.min(10000, unit.getDodgeRate() + (int) delta)));
         } else if (type == AttributeType.DAMAGE_REDUCE_RATE) {
             GameUnitUtils.setDamageReduceRate(unit, Math.max(0,
                 Math.min(10000, unit.getDamageReduceRate() + (int) delta)));
@@ -674,42 +674,42 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
     /** 属性增减：以下 12 个方法对齐迁移前 GameUnit 的同名方法。 */
     @Override
     public void addPhysicalAttack(GameUnit unit, int value) {
-        unit.setPhysicalAttack(unit.getPhysicalAttack() + value);
+        GameUnitUtils.updatePhysicalAttack(unit, unit.getPhysicalAttack() + value);
     }
 
     @Override
     public void multiplyPhysicalAttack(GameUnit unit, float multiplier) {
-        unit.setPhysicalAttack(Math.round(unit.getPhysicalAttack() * multiplier));
+        GameUnitUtils.updatePhysicalAttack(unit, Math.round(unit.getPhysicalAttack() * multiplier));
     }
 
     @Override
     public void addMagicAttack(GameUnit unit, int value) {
-        unit.setMagicAttack(unit.getMagicAttack() + value);
+        GameUnitUtils.updateMagicAttack(unit, unit.getMagicAttack() + value);
     }
 
     @Override
     public void multiplyMagicAttack(GameUnit unit, float multiplier) {
-        unit.setMagicAttack(Math.round(unit.getMagicAttack() * multiplier));
+        GameUnitUtils.updateMagicAttack(unit, Math.round(unit.getMagicAttack() * multiplier));
     }
 
     @Override
     public void addPhysicalDefense(GameUnit unit, int value) {
-        unit.setPhysicalDefense(unit.getPhysicalDefense() + value);
+        GameUnitUtils.updatePhysicalDefense(unit, unit.getPhysicalDefense() + value);
     }
 
     @Override
     public void multiplyPhysicalDefense(GameUnit unit, float multiplier) {
-        unit.setPhysicalDefense(Math.round(unit.getPhysicalDefense() * multiplier));
+        GameUnitUtils.updatePhysicalDefense(unit, Math.round(unit.getPhysicalDefense() * multiplier));
     }
 
     @Override
     public void addMagicDefense(GameUnit unit, int value) {
-        unit.setMagicDefense(unit.getMagicDefense() + value);
+        GameUnitUtils.updateMagicDefense(unit, unit.getMagicDefense() + value);
     }
 
     @Override
     public void multiplyMagicDefense(GameUnit unit, float multiplier) {
-        unit.setMagicDefense(Math.round(unit.getMagicDefense() * multiplier));
+        GameUnitUtils.updateMagicDefense(unit, Math.round(unit.getMagicDefense() * multiplier));
     }
 
     @Override
@@ -726,7 +726,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
     public void addAttackSpeed(GameUnit unit, int value) {
         int oldAttackSpeed = unit.getAttackSpeed();
         int newAttackSpeed = oldAttackSpeed + value;
-        unit.setAttackSpeed(newAttackSpeed);
+        GameUnitUtils.updateAttackSpeed(unit, newAttackSpeed);
         notifyAttackSpeedChanged(unit, oldAttackSpeed, newAttackSpeed);
     }
 
@@ -734,7 +734,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
     public void multiplyAttackSpeed(GameUnit unit, float multiplier) {
         int oldAttackSpeed = unit.getAttackSpeed();
         int newAttackSpeed = Math.round(oldAttackSpeed * multiplier);
-        unit.setAttackSpeed(newAttackSpeed);
+        GameUnitUtils.updateAttackSpeed(unit, newAttackSpeed);
         notifyAttackSpeedChanged(unit, oldAttackSpeed, newAttackSpeed);
     }
 
@@ -762,7 +762,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
     /** 加入击杀统计，对齐迁移前 GameUnit.addKill(GameUnit)。 */
     @Override
     public void addKill(GameUnit unit, GameUnit victim) {
-        unit.setKillCount(unit.getKillCount() + 1);
+        GameUnitUtils.updateKillCount(unit, unit.getKillCount() + 1);
         LOGGER.debug("Unit {} killed {}, total kills: {}", unit.getObjectId(), victim.getObjectId(),
             unit.getKillCount());
         GameUnitUtils.notifyKillAchieved(unit, victim);
@@ -824,9 +824,9 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (recoverAmount > 0) {
             restoreHealth(unit, recoverAmount);
             accumulator -= recoverAmount;
-            unit.setLastHealthRecoverTime(currentTime);
+            GameUnitUtils.updateLastHealthRecoverTime(unit, currentTime);
         }
-        unit.setHealthRecoverAccumulator(accumulator);
+        GameUnitUtils.updateHealthRecoverAccumulator(unit, accumulator);
     }
 
     /** 魔力自动恢复，对齐迁移前 GameUnit.recoverMana，叠加 C++ CheckRecover 泉水加成。 */
@@ -853,9 +853,9 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (recoverAmount > 0) {
             restoreMana(unit, recoverAmount);
             accumulator -= recoverAmount;
-            unit.setLastManaRecoverTime(currentTime);
+            GameUnitUtils.updateLastManaRecoverTime(unit, currentTime);
         }
-        unit.setManaRecoverAccumulator(accumulator);
+        GameUnitUtils.updateManaRecoverAccumulator(unit, accumulator);
     }
 
     /** 战斗心跳，对齐迁移前 GameUnit.heartBeat。 */
@@ -896,10 +896,10 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
     @Override
     public void initialize(GameUnit unit) {
         LOGGER.info("Initialized GameUnit: {}", unit.getObjectId());
-        unit.setAlive(true);
-        unit.setDead(false);
-        unit.setCurrentHealth(unit.getMaxHealth());
-        unit.setCurrentMana(unit.getMaxMana());
+        GameUnitUtils.updateAlive(unit, true);
+        GameUnitUtils.updateDead(unit, false);
+        GameUnitUtils.updateCurrentHealth(unit, unit.getMaxHealth());
+        GameUnitUtils.updateCurrentMana(unit, unit.getMaxMana());
         GameUnitUtils.getBehaviorAccess(unit).activate(unit);
         if (unit instanceof Hero hero) {
             LOGGER.info("Initialized Hero: userId={}, heroId={}, heroName={}, nickname={}",
@@ -919,8 +919,8 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             LOGGER.info("Destroyed NPC: npcId={}, npcName={}", npc.getNpcTypeId(), npc.getNpcName());
         }
         LOGGER.info("Destroyed GameUnit: {}", unit.getObjectId());
-        unit.setAlive(false);
-        unit.setDead(true);
+        GameUnitUtils.updateAlive(unit, false);
+        GameUnitUtils.updateDead(unit, true);
         unit.getListeners().clear();
         GameUnitUtils.getBehaviorAccess(unit).deactivate(unit);
     }

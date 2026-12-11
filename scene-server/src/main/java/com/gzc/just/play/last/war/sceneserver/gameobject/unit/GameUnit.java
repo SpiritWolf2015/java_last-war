@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleEntity;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
@@ -28,7 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  */
 @Getter
 @Setter
-public abstract class GameUnit extends GameObject implements InBattlePojo, UnitVitalsView {
+public abstract class GameUnit extends GameObject implements InBattlePojo, InBattleEntity, UnitVitalsView {
 
     /** 所属战斗：对齐 C++ CSSGameObject::m_pcBattle，构造时注入，生命周期内不变。 */
     private final BattleCapabilityBundle battleSession;
@@ -111,7 +112,8 @@ public abstract class GameUnit extends GameObject implements InBattlePojo, UnitV
 
     // 战斗相关
 
-    private GameUnit currentTarget;     // 当前目标
+    /** 当前目标 objguid：对齐「实体间只存主键」，0 表示无目标（J6）。 */
+    private long currentTargetObjGuid;
 
     /**
      * 对齐 C++ `CurAtkGUID`：当前正在攻击的目标 objGuid。
@@ -239,7 +241,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo, UnitV
 
         movement.moveSpeed = speed;
 
-        this.currentTarget = null;
+        this.currentTargetObjGuid = 0L;
         this.totalDamageDealt = 0;
         this.totalDamageReceived = 0;
         this.killCount = 0;

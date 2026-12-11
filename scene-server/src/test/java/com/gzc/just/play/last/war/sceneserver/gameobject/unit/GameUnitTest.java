@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Method;
@@ -460,11 +459,11 @@ class GameUnitTest {
     @Test
     @DisplayName("测试15: 设置目标")
     void testSetTarget() {
-        assertNull(gameUnit.getCurrentTarget());
+        assertEquals(0L, gameUnit.getCurrentTargetObjGuid());
         GameUnitUtils.setTarget(gameUnit, enemy);
-        assertEquals(enemy, gameUnit.getCurrentTarget());
+        assertEquals(enemy.getObjectId(), gameUnit.getCurrentTargetObjGuid());
         GameUnitUtils.setTarget(gameUnit, null);
-        assertNull(gameUnit.getCurrentTarget());
+        assertEquals(0L, gameUnit.getCurrentTargetObjGuid());
     }
 
     // ========== 属性访问 ==========

@@ -38,6 +38,8 @@ class LayerHygieneJ6J7Test {
             "G1S1 自测 SHALL 含 J7 真红断言");
         assertTrue(gate.contains("J6_J7_SKELETON_GREEN"),
             "G1S1 自测 SHALL 锁定骨架阶段不误报存量");
+        assertTrue(gate.contains("J7_STATIC_UTILS_NOT_ENTITY_WRITE"),
+            "G1S1 自测 SHALL 锁定 *Utils 静态工具调用不计入 J7");
     }
 
     @Test

@@ -23,8 +23,10 @@ check_di_contract_coverage.py 只按 DI 构造点 + BUSINESS_SUFFIXES 后缀纳�
      不按接口是否带契约标记判定，SHALL NOT 提供可扩充的豁免清单。
   J6 声明 InBattleEntity（含继承链）的类 SHALL NOT 以字段持有任何实体类型；跨实体引用
      SHALL 只用基本类型主键。实体类型集合由身份契约声明推导，判据随实体接入自动生效。
-  J7 controller / service 层源码 SHALL NOT 出现实体 setter 调用；setter 名由实体字段名按
-     Lombok 规则推导（Lombok 生成的方法在源码不可见），状态变更 SHALL 走 dao 具名更新入口。
+  J7 controller / service 层源码 SHALL NOT 出现声明为实体类型的接收者上的 setter 调用；
+     setter 名由实体字段名按 Lombok 规则推导（生成的方法在源码不可见），接收者集合由局部类型
+     声明推导，静态工具调用与非实体类型的同名 setter SHALL NOT 计入 J7；状态变更 SHALL 走 dao
+     具名更新入口。
 
 存量违规已由 change enforce-layer-hygiene 逐批清零，J1~J4 为纯全量硬门禁：
 任何 J1~J4 违规即阻断。J5 是本轮新增判据，2 处存量由 layer_hygiene_allowlist.txt
@@ -73,8 +75,9 @@ J2_EXEMPT_NAMES = {"BattleSession"}
 
 # 实体身份角色接口（非四层契约）：声明它的类才纳入 J6 实体类型集合与 J7 setter 名推导。
 ENTITY_CONTRACT = "InBattleEntity"
-# Lombok 生成的 setter 在源码不可见，J7 只按调用点与实体字段名推导的名字判定。
-SETTER_CALL_RE = re.compile(r"\.set([A-Z]\w*)\s*\(")
+# Lombok 生成的 setter 在源码不可见，J7 只按调用点与实体字段名推导的名字判定；
+# 捕获接收者以排除 *Utils 静态工具调用（那不是业务侧直接写实体实例）。
+SETTER_CALL_RE = re.compile(r"([A-Za-z_]\w*)\s*\.\s*set([A-Z]\w*)\s*\(")
 
 # J1 只数不可变的基本类型 / String 常量。
 PRIMITIVE_TYPES = {"boolean", "byte", "short", "int", "long", "char", "float", "double",
@@ -273,10 +276,25 @@ def entity_types(infos: dict[str, ClassInfo]) -> set:
             if info.kind == "class" and inherits(name, set())}
 
 
-def entity_setter_names(infos: dict[str, ClassInfo], entities: set) -> set:
-    """由实体字段名按 Lombok 规则推导 setter 名集合（生成的方法源码不可见）。"""
+def entity_variables(entities: set, code: str) -> set:
+    """返回源码里声明为实体类型的变量名集合，供 J7 排除同名 setter 的非实体接收者。"""
+    if not entities:
+        return set()
+    pattern = "|".join(re.escape(name) for name in sorted(entities))
+    return {m.group(2) for m in
+            re.finditer(r"\b(" + pattern + r")\s+([a-z]\w*)\b", code)}
+
+
+def direct_entities(infos: dict[str, ClassInfo]) -> set:
+    """返回直接声明身份契约的类；继承子类自有字段尚未接入数据源，SHALL NOT 扩大判据覆盖。"""
+    return {name for name, info in infos.items()
+            if info.kind == "class" and ENTITY_CONTRACT in info.impls}
+
+
+def entity_setter_names(infos: dict[str, ClassInfo], declared: set) -> set:
+    """由身份契约直接声明者的字段名按 Lombok 规则推导 setter 名集合。"""
     names = set()
-    for name in entities:
+    for name in declared:
         info = infos.get(name)
         if info is None:
             continue
@@ -290,7 +308,8 @@ def analyze(sources: dict[str, str]) -> dict[str, set]:
     infos = collect_infos(sources)
     hidden = hidden_upper_interfaces(infos)
     entities = entity_types(infos)
-    setters = entity_setter_names(infos, entities)
+    declared = direct_entities(infos)
+    setters = entity_setter_names(infos, declared)
     violations: dict[str, set] = defaultdict(set)
     for name, info in infos.items():
         if info.kind != "class":
@@ -309,12 +328,13 @@ def analyze(sources: dict[str, str]) -> dict[str, set]:
             violations[rel].add("J4")
         if contracts & {"Pojo", "Dao"} and any(field in hidden for field in info.fields):
             violations[rel].add("J5")
-        if entities and (name in entities or contracts & {"Pojo", "Dao"}) \
-                and any(field in entities for field in info.fields):
+        if entities and name in entities and any(field in entities for field in info.fields):
             violations[rel].add("J6")
         if contracts & {"Service", "Controller"} and setters:
             code = strip_comments(sources.get(rel, ""))
-            if any("set" + m.group(1) in setters for m in SETTER_CALL_RE.finditer(code)):
+            entity_vars = entity_variables(entities, code)
+            if any("set" + m.group(2) in setters and m.group(1) in entity_vars
+                   for m in SETTER_CALL_RE.finditer(code)):
                 violations[rel].add("J7")
     return dict(violations)
 
@@ -366,9 +386,10 @@ def detail_lines(sources: dict[str, str], violations: dict[str, set],
                 lines.append("J6 entity field holds another entity type: " + ", ".join(names))
             elif rule == "J7":
                 names = []
+                entity_vars = entity_variables(entities or set(), code)
                 for match in SETTER_CALL_RE.finditer(code):
-                    setter = "set" + match.group(1)
-                    if setter in (setters or set()):
+                    setter = "set" + match.group(2)
+                    if setter in (setters or set()) and match.group(1) in entity_vars:
                         names.append(setter)
                 lines.append("J7 service/controller directly writes entity: " + ", ".join(names))
         result[rel] = lines
@@ -599,6 +620,29 @@ def run_self_test() -> int:
     skeleton = {"a/CombatService.java": "package a;\npublic class CombatService implements InBattleService {\n" \
         "    void tick(Unit unit) { unit.setId(1L); }\n}\n"}
     cases.append(("J6_J7_SKELETON_GREEN", analyze(skeleton) == {}))
+    static7 = dict(red7)
+    static7["a/CombatService.java"] = "package a;\npublic class CombatService implements InBattleService {\n" \
+        "    void tick(Unit unit) { GameUnitUtils.setId(unit, 1L); }\n}\n"
+    cases.append(("J7_STATIC_UTILS_NOT_ENTITY_WRITE",
+                  "J7" not in analyze(static7).get("a/CombatService.java", set())))
+    other7 = dict(red7)
+    other7["a/CombatService.java"] = "package a;\npublic class CombatService implements InBattleService {\n" \
+        "    void tick(BattleUserInfo u) { u.setId(1L); }\n}\n"
+    cases.append(("J7_NON_ENTITY_RECEIVER_GREEN",
+                  "J7" not in analyze(other7).get("a/CombatService.java", set())))
+
+    # CASE 13：判据边界——非实体 pojo 与继承子类自有字段 SHALL NOT 扩大 J6 / J7 覆盖
+    boundary = dict(red6)
+    boundary["a/ValuePojo.java"] = "package a;\npublic class ValuePojo implements InBattlePojo {\n" \
+        "    private Unit ref;\n}\n"
+    cases.append(("J6_NON_ENTITY_POJO_GREEN",
+                  "J6" not in analyze(boundary).get("a/ValuePojo.java", set())))
+    sub = dict(red6)
+    sub["a/Hero.java"] = "package a;\npublic class Hero extends Unit {\n    private int experience;\n}\n"
+    sub["a/CombatService.java"] = "package a;\npublic class CombatService implements InBattleService {\n" \
+        "    void tick(Hero hero) { hero.setExperience(1); }\n}\n"
+    cases.append(("J7_SUBCLASS_OWN_FIELD_GREEN",
+                  "J7" not in analyze(sub).get("a/CombatService.java", set())))
 
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
@@ -630,7 +674,8 @@ def main() -> int:
     infos = collect_infos(sources)
     hidden = hidden_upper_interfaces(infos)
     entities = entity_types(infos)
-    setters = entity_setter_names(infos, entities)
+    declared = direct_entities(infos)
+    setters = entity_setter_names(infos, declared)
     violations = analyze(sources)
     allowlist = load_allowlist()
     field_counts = {}

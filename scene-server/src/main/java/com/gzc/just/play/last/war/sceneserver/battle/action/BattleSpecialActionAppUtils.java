@@ -58,13 +58,13 @@ public class BattleSpecialActionAppUtils implements InBattleService {
             int percentDelta = add ? entry.percent : -entry.percent;
             var switchKey = ec;
             if (switchKey == 5) {
-                hero.setPhysicalAttack(hero.getPhysicalAttack() + delta);
+                GameUnitUtils.updatePhysicalAttack(hero, hero.getPhysicalAttack() + delta);
             } else if (switchKey == 6) {
-                hero.setMagicAttack(hero.getMagicAttack() + delta);
+                GameUnitUtils.updateMagicAttack(hero, hero.getMagicAttack() + delta);
             } else if (switchKey == 7) {
-                hero.setPhysicalDefense(hero.getPhysicalDefense() + delta);
+                GameUnitUtils.updatePhysicalDefense(hero, hero.getPhysicalDefense() + delta);
             } else if (switchKey == 8) {
-                hero.setMagicDefense(hero.getMagicDefense() + delta);
+                GameUnitUtils.updateMagicDefense(hero, hero.getMagicDefense() + delta);
             } else if (switchKey == 9) {
                 GameUnitUtils.getCombatAccess(hero).addMoveSpeed(hero, delta);
             } else if (switchKey == 10) {

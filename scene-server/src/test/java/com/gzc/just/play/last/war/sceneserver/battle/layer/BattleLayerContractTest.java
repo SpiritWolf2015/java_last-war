@@ -1118,7 +1118,7 @@ class BattleLayerContractTest {
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：直接写 POJO 裸 setter
         GameUnitUtils.setTarget(unit, null);
-        verify(unit).setCurrentTarget(null);
+        verify(unit).setCurrentTargetObjGuid(0L);
         GameUnitUtils.setSummonTotalLife(unit, 100, 500L);
         verify(unit).setSummonTotalLifeTimeMs(100);
         verify(unit).setSummonExpireAtMillis(600L);

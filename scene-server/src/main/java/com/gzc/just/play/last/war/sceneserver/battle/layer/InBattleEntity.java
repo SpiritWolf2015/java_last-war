@@ -15,9 +15,12 @@ package com.gzc.just.play.last.war.sceneserver.battle.layer;
 public interface InBattleEntity {
 
     /**
-     * 返回本实体在战斗数据源中的主键。
+     * 返回本实体在战斗数据源中的主键（objGuid）。
+     *
+     * <p>方法名与 {@code GameObject} 由 Lombok 生成的主键访问器一致，实现类 SHALL NOT
+     * 为此新增手写方法。
      *
      * @return 实体主键，正值表示合法
      */
-    long getId();
+    long getObjectId();
 }

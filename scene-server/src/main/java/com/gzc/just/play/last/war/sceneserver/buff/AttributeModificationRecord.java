@@ -53,13 +53,13 @@ public class AttributeModificationRecord implements InBattleService {
 
         // 恢复物理攻击力
         if (physicalAttackModification != 0) {
-            unit.setPhysicalAttack(unit.getPhysicalAttack() - physicalAttackModification);
+            GameUnitUtils.updatePhysicalAttack(unit, unit.getPhysicalAttack() - physicalAttackModification);
             LOGGER.debug("Restored physical attack of unit {}: -{}", unit.getObjectId(), physicalAttackModification);
         }
 
         // 恢复物理防御力
         if (physicalDefenseModification != 0) {
-            unit.setPhysicalDefense(unit.getPhysicalDefense() - physicalDefenseModification);
+            GameUnitUtils.updatePhysicalDefense(unit, unit.getPhysicalDefense() - physicalDefenseModification);
             LOGGER.debug("Restored physical defense of unit {}: -{}", unit.getObjectId(), physicalDefenseModification);
         }
 

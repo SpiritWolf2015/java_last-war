@@ -81,4 +81,12 @@ public class UnitCapabilityProvider implements InBattleService {
     public MoveHolder getMoveHolder(GameUnit unit) {
         return unit == null ? null : moveHolders.get(unit.getObjectId());
     }
+
+    /** 读取本场单位表（dao 层变更入口），standalone 单位回退到其战斗上下文。 */
+    public UnitTable getUnitTable(GameUnit unit) {
+        if (bundle != null) {
+            return bundle.getUnitTable();
+        }
+        return unit == null || unit.getBattleSession() == null ? null : unit.getBattleSession().getUnitTable();
+    }
 }

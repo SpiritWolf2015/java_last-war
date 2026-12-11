@@ -61,6 +61,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
@@ -181,7 +182,7 @@ public class BattleAssembler {
             SceneFunctionSwitchManager.allEnabled(), standaloneUnitRegistry,
             new BattlePlayerRuntimeService(), new BattleRuntimeState(),
             new BattleRuntimeContext(seed.getBattleId(), seed.getMiniBattleObjNum()),
-            new RobotSkillMemory());
+            new RobotSkillMemory(), new UnitTable());
     }
 
     public BattleAssembler(BattleSession session, BattleSeed seed,
@@ -189,7 +190,7 @@ public class BattleAssembler {
         NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch,
         UnitRegistry unitRegistry, BattlePlayerRuntimeService playerRuntimeService,
         BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext,
-        RobotSkillMemory robotSkillMemory) {
+        RobotSkillMemory robotSkillMemory, UnitTable unitTable) {
         effectChainAccess = new BattleEffectChainAccessImpl(session);
         unitSpaceLookup = new BattleUnitSpaceLookupImpl(session);
         guideAccess = new BattleGuideAccessImpl(session, session instanceof GuideBattleSession);
@@ -232,6 +233,7 @@ public class BattleAssembler {
             notifyHandle, notifyHandle, guideAccess, commandAccess);
         capabilityProvider.bindBundle(bundle);
         bundle.bindCapabilityProvider(capabilityProvider);
+        bundle.bindUnitTable(unitTable);
         unitFactory = new BattleUnitFactory(bundle);
         this.unitRegistry = unitRegistry;
         threadContext = new BattleThreadContext(seed.getBattleId(), seed.getBattleName());

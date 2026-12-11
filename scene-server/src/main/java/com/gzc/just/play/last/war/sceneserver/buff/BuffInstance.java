@@ -220,11 +220,11 @@ public class BuffInstance implements InBattleService {
         if (buffType == BuffType.ATTACK_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordPhysicalAttack(delta);
-            target.setPhysicalAttack(target.getPhysicalAttack() + delta);
+            GameUnitUtils.updatePhysicalAttack(target, target.getPhysicalAttack() + delta);
         } else if (buffType == BuffType.DEFENSE_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordPhysicalDefense(delta);
-            target.setPhysicalDefense(target.getPhysicalDefense() + delta);
+            GameUnitUtils.updatePhysicalDefense(target, target.getPhysicalDefense() + delta);
         } else if (buffType == BuffType.SPEED_BOOST) {
             double delta = effectConfig.getBaseValue();
             modificationRecord.recordMoveSpeed(delta);
@@ -254,12 +254,12 @@ public class BuffInstance implements InBattleService {
             int oldValue = target.getPhysicalAttack();
             int newValue = Math.max(1, oldValue - (int) effectConfig.getBaseValue());
             modificationRecord.recordPhysicalAttack(newValue - oldValue);
-            target.setPhysicalAttack(newValue);
+            GameUnitUtils.updatePhysicalAttack(target, newValue);
         } else if (debuffType == DebuffType.DEFENSE_REDUCTION) {
             int oldValue = target.getPhysicalDefense();
             int newValue = Math.max(0, oldValue - (int) effectConfig.getBaseValue());
             modificationRecord.recordPhysicalDefense(newValue - oldValue);
-            target.setPhysicalDefense(newValue);
+            GameUnitUtils.updatePhysicalDefense(target, newValue);
         } else if (debuffType == DebuffType.SPEED_REDUCTION) {
             double oldValue = GameUnitUtils.getMoveSpeed(target);
             double newValue = Math.max(0, oldValue - effectConfig.getBaseValue());
