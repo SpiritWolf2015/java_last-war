@@ -7,6 +7,9 @@ WORKDIR /app
 # 创建日志目录
 RUN mkdir -p /app/logs
 
+# 创建 SQLite 数据目录
+RUN mkdir -p /app/data
+
 # 复制所有可执行 jar（maven-shade-plugin 产物）
 COPY gate-server/target/gate-server-1.0.0-exec.jar .
 COPY scene-server/target/scene-server-1.0.0-exec.jar .
