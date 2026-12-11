@@ -6,9 +6,10 @@
 
 ## What Changes
 
-- 让 compose 原生形态下的 5 服能连到 Nacos：明确 Nacos 地址在容器网络内的可达方案（把 Nacos 纳入 compose 网络并给出服务可解析的地址，或等价的配置注入），SHALL NOT 依赖 `127.0.0.1` 落到容器自身。
+- 补齐 `NACOS_SERVER_ADDR` 环境变量覆盖入口：在 `ServerConfigXml` 增加单点方法，`NacosServiceRegistry` / `NacosServiceDiscovery` 的 `configure` 改为调用它；`textConfig` 泛用语义与 `ServerConfig.xml` 的默认值均不变，本机 ALL_IN_ONE 形态不受影响。
+- compose 新增 `nacos` 服务（standalone，8848/9848）并与 5 服同处 `docker_default`；5 服注入 `NACOS_SERVER_ADDR=nacos:8848`，以 `depends_on` 的健康条件保证注册前 Nacos 就绪。SHALL NOT 依赖 `127.0.0.1` 落到容器自身，SHALL NOT 用 `network_mode: host` 或转发伪装 loopback。
 - 保持 Nacos-only 强制架构：SHALL NOT 增加静态 host/port 兜底、缩短等待或静默降级；`spring.cloud.nacos.discovery.enabled=false` 仍须显式失败。
-- 同步生成器 `scripts/docker/update_docker.py`，使再生成不回退；不改端口映射、`command`、`-exec.jar` 清单、SQLite 数据卷与其它服务的 `volumes`。
+- 同步生成器 `scripts/docker/update_docker.py`，使再生成不回退；不改 5 服端口映射、`command`、`-exec.jar` 清单、SQLite 数据卷与其它服务的 `volumes`。
 
 ## Capabilities
 
@@ -20,6 +21,6 @@
 
 ## Impact
 
-- 代码面：`scripts/docker/docker-compose.yml` 与生成器（必要时触及 `ServerConfig.xml` 的键读取机制，需另行论证）；不新增或编辑 Java 业务类。
-- 验证面：虚拟机 `docker compose config` / `up -d` 后 5 端口 LISTENING、5 服日志无 `Failed to register ... to Nacos` 与 `Client not connected`、`docker compose down` 端口释放；本机 `python scripts/ci/check_all.py` 12 步与 `openspec validate --changes --specs`。
-- 本 change 只登记问题与方案，实施留待后续轮次；`git push` 由用户手动执行。
+- 代码面：`common` 的 `ServerConfigXml` / `NacosServiceRegistry` / `NacosServiceDiscovery` 与一份语义锁测试；`scripts/docker/docker-compose.yml` 与生成器 `update_docker.py`；不改 `ServerConfig.xml`、端口映射与 `command`。
+- 验证面：重建 `-exec.jar` 后虚拟机 `docker compose config` / `up -d`，5 端口 LISTENING、5 服日志无 `Failed to register ... to Nacos` 与 `Client not connected`、`docker compose down` 端口释放；本机 `python scripts/ci/check_all.py` 12 步、定向测试与 `openspec validate --changes --specs`。
+- `git push` 由用户手动执行，本 change 只做本地 commit。

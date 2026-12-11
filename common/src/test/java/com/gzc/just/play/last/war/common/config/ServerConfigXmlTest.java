@@ -45,6 +45,47 @@ class ServerConfigXmlTest {
         assertFalse(reader.boolConfig(config, "no.such.key", false));
     }
 
+    /**
+     * [N2.1] NACOS_SERVER_ADDR 覆盖优先，且只作用于 Nacos 地址键。
+     * 真红：让 nacosServerAddr 忽略环境变量，本断言 MUST FAIL。
+     */
+    @Test
+    void nacosServerAddrUsesEnvironmentOverride() {
+        String key = "NACOS_SERVER_ADDR";
+        String previous = System.getProperty(key);
+        try {
+            System.setProperty(key, "nacos:8848");
+            ServerConfig config = reader.load();
+            assertEquals("nacos:8848", reader.nacosServerAddr(config));
+            assertEquals("127.0.0.1:8848", reader.textConfig(config, "spring.cloud.nacos.discovery.server-addr", ""));
+        } finally {
+            restoreProperty(key, previous);
+        }
+    }
+
+    /** [N2.1] 未配置覆盖时回落到 XML 的 server-addr，本机 ALL_IN_ONE 形态不变。 */
+    @Test
+    void nacosServerAddrFallsBackToXmlValueWhenNoOverride() {
+        String key = "NACOS_SERVER_ADDR";
+        String previous = System.getProperty(key);
+        try {
+            System.clearProperty(key);
+            ServerConfig config = reader.load();
+            assertEquals("127.0.0.1:8848", reader.nacosServerAddr(config));
+        } finally {
+            restoreProperty(key, previous);
+        }
+    }
+
+    /** 恢复系统属性，避免测试间互相污染。 */
+    private void restoreProperty(String key, String previous) {
+        if (previous == null) {
+            System.clearProperty(key);
+        } else {
+            System.setProperty(key, previous);
+        }
+    }
+
     /** C++ 原件可读：legacy/SSKernelCfg.xml 的 CSPort 为 10001。 */
     @Test
     void legacyCppXmlIsReadable() {

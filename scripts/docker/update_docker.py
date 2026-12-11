@@ -46,6 +46,11 @@ services:
       - "40001:40001"
     volumes:
       - ./logs:/app/logs
+    environment:
+      - NACOS_SERVER_ADDR=nacos:8848
+    depends_on:
+      nacos:
+        condition: service_healthy
     command: ["java", "-jar", "gate-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
 
   scene-server:
@@ -56,6 +61,11 @@ services:
       - "50001:50001"
     volumes:
       - ./logs:/app/logs
+    environment:
+      - NACOS_SERVER_ADDR=nacos:8848
+    depends_on:
+      nacos:
+        condition: service_healthy
     command: ["java", "-jar", "scene-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
 
   login-server:
@@ -66,6 +76,11 @@ services:
       - "31001:31001"
     volumes:
       - ./logs:/app/logs
+    environment:
+      - NACOS_SERVER_ADDR=nacos:8848
+    depends_on:
+      nacos:
+        condition: service_healthy
     command: ["java", "-jar", "login-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
 
   central-server:
@@ -77,6 +92,11 @@ services:
     volumes:
       - ./logs:/app/logs
       - ../../data:/app/data
+    environment:
+      - NACOS_SERVER_ADDR=nacos:8848
+    depends_on:
+      nacos:
+        condition: service_healthy
     command: ["java", "-jar", "central-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
 
   balance-server:
@@ -87,7 +107,27 @@ services:
       - "7001:7001"
     volumes:
       - ./logs:/app/logs
+    environment:
+      - NACOS_SERVER_ADDR=nacos:8848
+    depends_on:
+      nacos:
+        condition: service_healthy
     command: ["java", "-jar", "balance-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
+
+  nacos:
+    image: nacos/nacos-server:v2.5.2
+    environment:
+      - MODE=standalone
+      - PREFER_HOST_MODE=hostname
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8848/nacos/v1/console/health/readiness > /dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
 """
 
 dockerfile_path = os.path.join(root, "scripts", "docker", "Dockerfile")

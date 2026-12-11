@@ -39,7 +39,7 @@ public class NacosServiceRegistry implements ServiceRegistry, ProcessDao {
      */
     public void configure(ServerConfig config) {
         ServerConfigXml xml = new ServerConfigXml();
-        this.serverAddr = xml.textConfig(config, "spring.cloud.nacos.discovery.server-addr", "127.0.0.1:8848");
+        this.serverAddr = xml.nacosServerAddr(config);
         this.namespace = xml.textConfig(config, "spring.cloud.nacos.discovery.namespace", "");
         this.group = xml.textConfig(config, "spring.cloud.nacos.discovery.group", "DEFAULT_GROUP");
         this.enabled = xml.boolConfig(config, "spring.cloud.nacos.discovery.enabled", true);

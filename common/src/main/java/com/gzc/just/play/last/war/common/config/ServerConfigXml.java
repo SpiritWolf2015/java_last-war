@@ -7,6 +7,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+import com.gzc.just.play.last.war.common.compat.Environment;
 import com.gzc.just.play.last.war.common.config.cs.CfgXml;
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 
@@ -48,6 +49,23 @@ public class ServerConfigXml implements ProcessDao {
     public String textConfig(ServerConfig config, String key, String defaultValue) {
         String value = config.getValues().get(key);
         return value == null || value.isEmpty() ? defaultValue : value;
+    }
+
+    /**
+     * 取 Nacos 服务地址，容器部署形态允许 NACOS_SERVER_ADDR 环境变量覆盖。
+     *
+     * <p>覆盖只作用于 Nacos 地址键，其它配置键仍由 {@link #textConfig} 按 XML 快照取值；
+     * 未配置环境变量时回落到 XML 的默认值，保持本机 ALL_IN_ONE 形态不变。
+     *
+     * @param config 启动配置快照
+     * @return Nacos 服务地址
+     */
+    public String nacosServerAddr(ServerConfig config) {
+        String override = new Environment().getProperty("NACOS_SERVER_ADDR");
+        if (override != null && !override.isBlank()) {
+            return override.trim();
+        }
+        return textConfig(config, "spring.cloud.nacos.discovery.server-addr", "127.0.0.1:8848");
     }
 
     /**
