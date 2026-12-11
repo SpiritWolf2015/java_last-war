@@ -37,7 +37,7 @@
 ## 6. 收尾
 
 - [x] 6.1 归档前确认无 C++ 语义变更，不适用 `.codebuddy/rules/移植文档沉淀规则.md`，并在归档说明中注明；验证 `openspec validate --changes` 通过。 — 证据：本 change 仅改构建配置、配置加载调用点与测试，无 C++ 语义变更，不适用 `.codebuddy/rules/移植文档沉淀规则.md`；归档说明注明「无 C++ 语义变更，不同步对应服务器知识库」；`openspec validate --changes` 2 passed / 0 failed。
-- [ ] 6.2 本地 `git commit`（不 push），报告 commit hash 与「已留在本地，未推送」。
+- [x] 6.2 本地 `git commit`（不 push），报告 commit hash 与「已留在本地，未推送」。 — 证据：`git add -A && git commit` 生成 c121d35a（41 文件、694 增 / 101 删，含两个 change 的实施与产物），工作区干净；**已留在本地，未推送**，由用户手动 push。
 
 ## 场景 → 验收项映射
 
