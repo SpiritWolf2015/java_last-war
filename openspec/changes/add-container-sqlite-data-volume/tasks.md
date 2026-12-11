@@ -30,7 +30,7 @@
 ## 5. 收尾
 
 - [x] 5.1 归档前确认无 C++ 语义变更，不适用 `.codebuddy/rules/移植文档沉淀规则.md`，并在归档说明中注明；验证 `openspec validate --changes` 通过。 — 证据：本轮改动仅 `scripts/docker/{Dockerfile,docker-compose.yml,update_docker.py}` 与 openspec 文档，无 Java 源码 / proto / 配置语义变更，不引用 `cpp_lastwar` 行号 ⇒ 无 C++ 语义变更，不适用移植文档沉淀规则；后续归档说明 SHALL 注明「无 C++ 语义变更，不同步对应服务器知识库」。`openspec validate --changes` exit=0，`Totals: 4 passed, 0 failed`（4 个活动 change 全通过）；`openspec validate --changes --specs` 177 passed / 0 failed。本轮不归档，change 保持活动（与 `upgrade-jdk-to-25`、`fix-linux-container-deployment` 一致）。
-- [ ] 5.2 本地 `git commit`（不 push），报告 commit hash 与「已留在本地，未推送」。
+- [x] 5.2 本地 `git commit`（不 push），报告 commit hash 与「已留在本地，未推送」。 — 证据：本地 commit `e1fc1e80`（14 files changed, 354 insertions），含 3 个部署文件与 `add-container-sqlite-data-volume/`、`fix-compose-nacos-connectivity/` 两个 change 目录；`git status --short` 提交后干净（本条勾选证据另作一笔提交）。已留在本地，未推送，由用户手动 push。
 
 ## 场景 → 验收项映射
 
