@@ -38,11 +38,11 @@ C++ 老服（`cpp_lastwar`，同机只读参考）的 Java 移植目标：一个
 
 ## 环境要求
 
-1. **JDK 21**。默认 `JAVA_HOME` 指向 Java 11 会编译失败，先切换：
+1. **JDK 25**。默认 `JAVA_HOME` 指向 Java 11 会编译失败，先切换：
 
    ```bash
    # Windows (Git Bash)
-   export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"
+   export JAVA_HOME=/d/soft/green/jdk/konaJdk/25 && export PATH="$JAVA_HOME/bin:$PATH"
    ```
 
 2. **Nacos 服务运行中**。服务器寻址全部通过原生 `NamingService` 完成，关掉 Nacos 或直接启动会
@@ -132,7 +132,7 @@ python scripts/lastwar.py doctor          # JDK / Maven / 端口 / 产物自检
 restart / status / logs / test / check / format / docker / doctor / env-check / bench /
 version / help。清理类命令带 `--dry-run`（只列清单不删文件）；`stop` 只按 pid 文件逐进程
 停止，SHALL NOT 批量 pkill / 按进程名终止，以免误杀同机 Nacos。`build` / `test` 等需要
-JDK 21 的命令会显式校验并给出修正提示，SHALL NOT 静默沿用默认的 JDK 11。
+JDK 25 的命令会显式校验并给出修正提示，SHALL NOT 静默沿用默认的 JDK 11。
 
 ### 机器人客户端
 
@@ -214,7 +214,7 @@ mvn test -pl scene-server -Dtest=GameObjectTest#someMethod
 
 - `all-in-one/pom.xml` 的 surefire 硬编码 `<skipTests>true</skipTests>`，`-DskipTests=false` 无法覆盖。
 - `scene-server` 自建 surefire（3.2.5），`argLine=-Djdk.net.URLClassPath.disableClassPathURLCheck=true`
-  + `LOG_PATH` 是 Windows + JDK 21 的必要兜底，不要覆盖；它还把 `../common/target/classes` 与
+  + `LOG_PATH` 是 Windows + JDK 25 的必要兜底，不要覆盖；它还把 `../common/target/classes` 与
   `../common/target/generated-sources/protobuf/java` 追加到 classpath。
 - `scene-server/src/test` 下的 `*Benchmark.java` 是 JMH，命名不匹配 surefire 默认 include，不会执行。
 - 全库静态门禁：`python scripts/ci/check_all.py`（8 步：编码 / 中文注释·英文日志双向扫描 /
@@ -245,4 +245,4 @@ mvn test -pl scene-server -Dtest=GameObjectTest#someMethod
 - `openspec/architecture-principles.md` — 设计原则与评审依据（SOLID 七原则 + 约束 A1–A10），
   在 `openspec/config.yaml`、`.codebuddy/workflows/change-review.js`、
   `.codebuddy/agents/architecture-reviewer.md` 三处强制执行
-- `CODEBUDDY.md` — 供 AI 编码助手使用的项目指引（含 JDK 21、只读外部源码、Git 边界等约定）
+- `CODEBUDDY.md` — 供 AI 编码助手使用的项目指引（含 JDK 25、只读外部源码、Git 边界等约定）

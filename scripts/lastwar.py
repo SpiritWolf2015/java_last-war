@@ -99,7 +99,7 @@ def java_major(java_home: str) -> int | None:
 
 
 def resolve_java_home(explicit: str | None = None):
-    """返回 (java_home, warnings)。JDK 非 21 时给显式提示，SHALL NOT 静默沿用 JDK 11。"""
+    """返回 (java_home, warnings)。JDK 非 25 时给显式提示，SHALL NOT 静默沿用 JDK 11。"""
     candidates = []
     if explicit:
         candidates.append(explicit)
@@ -109,15 +109,15 @@ def resolve_java_home(explicit: str | None = None):
         candidates.append(os.environ["JAVA_HOME"])
     for home in candidates:
         major = java_major(home)
-        if major == 21:
+        if major == 25:
             return home, []
         if major is not None:
-            return None, ["JAVA_HOME points to JDK %s, expected 21" % major]
-    return None, ["no JDK 21 detected; set LASTWAR_JAVA_HOME=<jdk21 home>"]
+            return None, ["JAVA_HOME points to JDK %s, expected 25" % major]
+    return None, ["no JDK 25 detected; set LASTWAR_JAVA_HOME=<jdk25 home>"]
 
 
 def build_env(java_home: str | None) -> dict:
-    """构造子进程环境变量，把 JDK 21 的 bin 前置到 PATH。"""
+    """构造子进程环境变量，把 JDK 25 的 bin 前置到 PATH。"""
     env = os.environ.copy()
     if java_home:
         env["JAVA_HOME"] = java_home
@@ -126,7 +126,7 @@ def build_env(java_home: str | None) -> dict:
 
 
 def java_executable(env: dict) -> str:
-    """返回已校验 JDK 21 的 java 绝对路径。
+    """返回已校验 JDK 25 的 java 绝对路径。
 
     Windows 下 CreateProcess 的可执行文件搜索用调用进程的 PATH，不读子进程 env，
     故 SHALL NOT 依赖裸 java，也 SHALL NOT 按 PATH 查 java。
@@ -144,13 +144,13 @@ def run_command(argv: list[str], env: dict | None = None) -> int:
         return 127
 
 
-def require_jdk21(explicit: str | None = None):
-    """需要真正调用 Maven / Java 的命令 SHALL 先确认 JDK 21。"""
+def require_jdk25(explicit: str | None = None):
+    """需要真正调用 Maven / Java 的命令 SHALL 先确认 JDK 25。"""
     java_home, warnings = resolve_java_home(explicit)
     if java_home is None:
         for warning in warnings:
             emit("ERROR: " + warning)
-        emit("HINT: export JAVA_HOME=/path/to/jdk21 && export PATH=\"$JAVA_HOME/bin:$PATH\"")
+        emit("HINT: export JAVA_HOME=/path/to/jdk25 && export PATH=\"$JAVA_HOME/bin:$PATH\"")
         return None, 2
     return build_env(java_home), 0
 
@@ -321,10 +321,10 @@ def report_environment() -> int:
     """env-check：报告 JDK / Maven / Docker，缺项以 WARN 标记但退出码为 0。"""
     java_home, warnings = resolve_java_home()
     if java_home:
-        emit("JDK 21: OK (" + java_home + ")")
+        emit("JDK 25: OK (" + java_home + ")")
     else:
         for warning in warnings:
-            emit("JDK 21: WARN " + warning)
+            emit("JDK 25: WARN " + warning)
     mvn = mvn_executable()
     emit("Maven: " + ("OK (" + mvn + ")" if mvn else "WARN not found on PATH"))
     docker = shutil.which("docker")
@@ -350,7 +350,7 @@ def doctor() -> int:
 # ---------------------------------------------------------------------------
 
 def cmd_build(args) -> int:
-    env, err = require_jdk21(args.java_home)
+    env, err = require_jdk25(args.java_home)
     if err:
         return err
     mvn = mvn_executable()
@@ -371,7 +371,7 @@ def cmd_build(args) -> int:
 def cmd_clean(args) -> int:
     if args.dry_run:
         return apply_clean(clean_targets(), True, "clean")
-    env, err = require_jdk21(args.java_home)
+    env, err = require_jdk25(args.java_home)
     if err:
         return err
     mvn = mvn_executable()
@@ -394,7 +394,7 @@ def cmd_clean_logs(args) -> int:
 
 def cmd_run(args) -> int:
     """run：前台运行 all-in-one 单进程。"""
-    env, err = require_jdk21(args.java_home)
+    env, err = require_jdk25(args.java_home)
     if err:
         return err
     jar = exec_jar("all-in-one")
@@ -407,7 +407,7 @@ def cmd_run(args) -> int:
 
 def cmd_run_cluster(args) -> int:
     """run-cluster / start：按依赖顺序后台启动 5 个独立服务并记录 pid。"""
-    env, err = require_jdk21(args.java_home)
+    env, err = require_jdk25(args.java_home)
     if err:
         return err
     for module in CLUSTER_MODULES:
@@ -459,7 +459,7 @@ def cmd_logs(args) -> int:
 
 
 def cmd_test(args) -> int:
-    env, err = require_jdk21(args.java_home)
+    env, err = require_jdk25(args.java_home)
     if err:
         return err
     mvn = mvn_executable()
@@ -480,7 +480,7 @@ def cmd_check(args) -> int:
 
 
 def cmd_format(args) -> int:
-    env, err = require_jdk21(args.java_home)
+    env, err = require_jdk25(args.java_home)
     if err:
         return err
     mvn = mvn_executable()
@@ -524,7 +524,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="lastwar.py",
         description="Last War unified dev/ops entry (cross-platform Python).",
     )
-    parser.add_argument("--java-home", default=None, help="explicit JDK 21 home")
+    parser.add_argument("--java-home", default=None, help="explicit JDK 25 home")
     sub = parser.add_subparsers(dest="command")
 
     p_build = sub.add_parser("build", help="compile and install all modules")

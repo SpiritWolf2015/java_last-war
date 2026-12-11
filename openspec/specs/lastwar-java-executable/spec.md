@@ -2,12 +2,12 @@
 
 ## Purpose
 
-保证统一运维入口启动 Java 时用已校验的 JDK 21 绝对路径，不依赖调用进程 PATH，
+保证统一运维入口启动 Java 时用已校验的 JDK 25 绝对路径，不依赖调用进程 PATH，
 使任一终端都能直接启动 all-in-one 而不受系统默认 JDK 版本影响。
 
 ## Requirements
 
-### Requirement: 统一运维入口 SHALL 使用已校验 JDK 21 的 java 绝对路径
+### Requirement: 统一运维入口 SHALL 使用已校验 JDK 25 的 java 绝对路径
 
 `run` 与 `run-cluster`/`start` 启动 Java SHALL 用 `java_executable(env)` 从 `env["JAVA_HOME"]` 拼出的绝对路径，SHALL NOT 依赖调用进程 PATH 解析裸 `java`。
 

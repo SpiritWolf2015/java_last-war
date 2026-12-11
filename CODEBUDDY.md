@@ -2,7 +2,7 @@
 
 This file provides guidance to CodeBuddy Code when working with code in this repository.
 
-Last War 游戏服务器（Java 21 + Netty 4.1.115 + Dagger 编译期 DI 图 + 原生 JDBC，多模块 Maven，根包 `com.gzc.just.play.last.war`）。
+Last War 游戏服务器（Java 25 + Netty 4.1.115 + Dagger 编译期 DI 图 + 原生 JDBC，多模块 Maven，根包 `com.gzc.just.play.last.war`）。
 
 > **去 Spring Boot 目标态（change `remove-spring-boot` 已归档，6 批完成；后续
 > `wire-runtime-assembly` 已归档，6 子批完成）**：本工程不以 Spring Boot 为启动壳。
@@ -15,15 +15,15 @@ Last War 游戏服务器（Java 21 + Netty 4.1.115 + Dagger 编译期 DI 图 + �
 > `openspec/changes/archive/2026-11-24-wire-runtime-assembly/`。
 > 新增 / 修改代码 SHALL 按目标态编写，不得新增 Spring 容器注解或 `application*.yml`。
 
-## 环境前提：必须先切 JDK 21
+## 环境前提：必须先切 JDK 25
 
-`pom.xml` 固定 `maven.compiler.source/target=21`，且代码大量使用虚拟线程（`Thread.ofVirtual()`）。
-默认 `JAVA_HOME` 指向 **Java 11**（`D:\soft\green\jdk\konaJdk\11`），直接跑 `mvn` 一定编译失败。
+`pom.xml` 固定 `maven.compiler.source/target=25`，且代码大量使用虚拟线程（`Thread.ofVirtual()`）。
+环境里 `PATH` 中的 `java` 可能仍是 **Java 11**（`D:\soft\green\jdk\konaJdk\11`），不显式前置 JDK 25 的 bin 会编译失败。
 
-JDK 21 在 `D:\soft\green\jdk\konaJdk\21`。Bash 下每个命令前置覆盖（不污染全局）：
+JDK 25 在 `D:\soft\green\jdk\konaJdk\25`。Bash 下每个命令前置覆盖（不污染全局）：
 
 ```bash
-export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH" && java -version
+export JAVA_HOME=/d/soft/green/jdk/konaJdk/25 && export PATH="$JAVA_HOME/bin:$PATH" && java -version
 ```
 
 ## 铁律：外部源码目录只读（C++ 服务器 + Unity 客户端）
@@ -129,7 +129,7 @@ mvn test -pl common -Dtest=ByteOrderTest
   `robot-client` 18 / 5、`all-in-one` 16 / 5；全量合计 1518 个用例（300 个测试类）。
 - `all-in-one/pom.xml` 的 surefire 硬编码 `<skipTests>true</skipTests>`，`-DskipTests=false` 无法覆盖。
 - `scene-server/pom.xml` 自建 surefire（3.2.5），`argLine=-Djdk.net.URLClassPath.disableClassPathURLCheck=true`
-  + `systemPropertyVariables/LOG_PATH`，是 Windows+JDK21 的必要兜底——**不要覆盖 argLine**，否则 Windows 下报
+  + `systemPropertyVariables/LOG_PATH`，是 Windows+JDK25 的必要兜底——**不要覆盖 argLine**，否则 Windows 下报
   URLClassPath / Log4j2 `InvalidPathException`。它还把 `../common/target/classes` 和
   `../common/target/generated-sources/protobuf/java` 追加到 classpath。
 - `scene-server/src/test` 下的 `*Benchmark.java` 是 JMH，命名不匹配默认 include，**不会被 surefire 执行**。
@@ -138,7 +138,7 @@ mvn test -pl common -Dtest=ByteOrderTest
 ### Lint / 静态分析
 
 **没有任何** spotbugs / PMD / enforcer。JaCoCo（0.8.8，含 80% 覆盖率 check）在
-`login-server` / `central-server` / `balance-server` 中存在但已注释禁用（注释原因：Java 21 不兼容）。
+`login-server` / `central-server` / `balance-server` 中存在但已注释禁用（注释原因：Java 25 不兼容）。
 格式与结构检查走 **Spotless + Checkstyle**（root pom 的 `pluginManagement`，配置见
 `config/eclipse-java-formatter.xml` 与 `config/checkstyle.xml`）：
 - `mvn spotless:check` 绑 `validate`，`ratchetFrom=origin/main` 只对变更文件生效（CI 需 `fetch-depth: 0`）。

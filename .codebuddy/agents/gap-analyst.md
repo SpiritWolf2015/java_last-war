@@ -23,7 +23,7 @@ skills: scene-server-cpp-java-migration
    不得基于空检索结果下任何结论。**
 4. 检索范围排除 `CommonCPlus/` 与 `ThirdFunc/`（第三方库，噪声极大，不是移植对象）。
 5. **禁止照抄 C++ 死代码**：判定某段逻辑值得移植前，先确认它在 C++ 侧确有调用点。
-6. Batch 下跑 mvn 必须前置：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`
+6. Batch 下跑 mvn 必须前置：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/25 && export PATH="$JAVA_HOME/bin:$PATH"`
    （默认 JAVA_HOME 是 JDK11，不切一定编译失败）。
 7. **禁止 git push** 及任何把改动发到远端的动作。**也不要 git commit**（提交由主 agent 单点执行）。
 8. 红线：`BattleSession` 只做线程边界+系统装配+facade（见 `.codebuddy/rules/BattleSession拆分开发规则.md`）；

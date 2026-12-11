@@ -68,7 +68,7 @@ const BRIEF = `【项目约束 · 违反即为缺陷】
 4. 检索范围排除 CommonCPlus/ 与 ThirdFunc/（第三方库，噪声极大，不是移植对象）。
    例外：协议契约在 ThirdFunc/ProtoFile，查协议用 --server proto。
 5. 禁止照抄 C++ 死代码：判定某段逻辑值得移植前，先确认它在 C++ 侧确有调用点。
-6. 跑 mvn 必须前置 export JAVA_HOME=/d/soft/green/jdk/konaJdk/21（默认是 JDK11，不切必挂）。
+6. 跑 mvn 必须前置 export JAVA_HOME=/d/soft/green/jdk/konaJdk/25（默认是 JDK11，不切必挂）。
 7. 禁止 git push 及任何把改动发到远端的动作；也不要 git commit。
 8. 红线：BattleSession 只做线程边界+系统装配+facade；虚拟线程必须走 VirtualExecutors；
    禁止手写 static getInstance() 单例。

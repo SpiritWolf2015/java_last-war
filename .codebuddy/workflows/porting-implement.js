@@ -46,7 +46,7 @@ const GROUPS = [
       '4. 英雄池取注入的 UnitConfigManager#getRobotChooseHeroList()，**不得**调用 getInstance()。\n' +
       '5. 新建单测 scene-server/src/test/java/.../battle/entry/BattleHeroTypeAssignerTest.java，\n' +
       '   覆盖 tasks 3.2-3.5：固定 seed 下两两不同、真人自选被保留、同 seed 两次一致、池空/池不足降级不抛异常。\n' +
-      '6. 跑定向测试：export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="\$JAVA_HOME/bin:\$PATH" &&\n' +
+      '6. 跑定向测试：export JAVA_HOME=/d/soft/green/jdk/konaJdk/25 && export PATH="\$JAVA_HOME/bin:\$PATH" &&\n' +
       '   mvn -pl scene-server -Dtest=BattleHeroTypeAssignerTest test\n\n' +
       '**不要碰 battle/service/BattleService.java**（那是 group-B 的文件）。',
   },
@@ -92,8 +92,8 @@ const verifyTask =
   COLLAB + '\n\n' +
   '【你的任务：合并后定向验证】\n' +
   '两组实施已完成，现在验证 openspec change「' + change + '」的代码是否成立。\n\n' +
-  '执行（务必前置 JDK21）：\n' +
-  'export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="\$JAVA_HOME/bin:\$PATH" &&\n' +
+  '执行（务必前置 JDK25）：\n' +
+  'export JAVA_HOME=/d/soft/green/jdk/konaJdk/25 && export PATH="\$JAVA_HOME/bin:\$PATH" &&\n' +
   'mvn -pl scene-server -Dtest=BattleHeroTypeAssignerTest,BattleServiceHeroAppearNotifyTest test\n\n' +
   '判定：\n' +
   '- 两个测试类都通过 -> 报告通过，并说明覆盖了哪些语义。\n' +

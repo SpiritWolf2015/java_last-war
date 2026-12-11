@@ -28,7 +28,7 @@
 - **THEN** 该测试 SHALL NOT 被计入「语义已锁住」，须补断言后复验
 
 ### Requirement: 验证项 SHALL 记录证据锚点而非仅标记通过
-`openspec/config.yaml` 的 `rules.tasks` SHALL 要求验证任务在勾选时记录确切命令（前置 export JDK 21）、退出码、用例数与被测代码树的 commit hash，而非仅写「通过」；全量 `mvn test` SHALL 与定向测试基于同一次提交；不可测项 SHALL 保持未勾选并写明原因，SHALL NOT 宣称全覆盖。
+`openspec/config.yaml` 的 `rules.tasks` SHALL 要求验证任务在勾选时记录确切命令（前置 export JDK 25）、退出码、用例数与被测代码树的 commit hash，而非仅写「通过」；全量 `mvn test` SHALL 与定向测试基于同一次提交；不可测项 SHALL 保持未勾选并写明原因，SHALL NOT 宣称全覆盖。
 
 #### Scenario: 生成 tasks 时注入证据锚点规则
 - **WHEN** 执行 `openspec instructions tasks --change <任意 change> --json`

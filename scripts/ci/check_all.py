@@ -36,17 +36,17 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Windows 本机 JDK21 的固定位置（见 CODEBUDDY.md）。Linux 上该路径不存在，
+# Windows 本机 JDK25 的固定位置（见 CODEBUDDY.md）。Linux 上该路径不存在，
 # 会自动回落到 setup-java 设置的 JAVA_HOME；可用环境变量显式覆盖。
-LOCAL_JDK21_CANDIDATES = ("D:/soft/green/jdk/konaJdk/21",)
-JDK21_PATTERN = re.compile(r'"(2[1-9]|[3-9][0-9])\.')
+LOCAL_JDK25_CANDIDATES = ("D:/soft/green/jdk/konaJdk/25",)
+JDK25_PATTERN = re.compile(r'"25\.')
 
 
 def resolve_java_home() -> Path | None:
     """按「显式覆盖 → 本机已知路径 → 现有 JAVA_HOME」顺序定位 JDK。"""
-    override = os.environ.get("LASTWAR_JDK21_HOME")
+    override = os.environ.get("LASTWAR_JDK25_HOME")
     candidates = [override] if override else []
-    candidates.extend(LOCAL_JDK21_CANDIDATES)
+    candidates.extend(LOCAL_JDK25_CANDIDATES)
     for item in candidates:
         if item and Path(item).is_dir():
             return Path(item).resolve()
@@ -57,7 +57,7 @@ def resolve_java_home() -> Path | None:
 
 
 def build_env(java_home: Path | None) -> dict[str, str]:
-    """构造子进程环境：把 JDK21 的 bin 前置到 PATH（os.pathsep 兼容平台）。"""
+    """构造子进程环境：把 JDK25 的 bin 前置到 PATH（os.pathsep 兼容平台）。"""
     env = os.environ.copy()
     if java_home:
         env["JAVA_HOME"] = str(java_home)
@@ -102,8 +102,8 @@ def main() -> int:
     output = version.stderr or version.stdout or ""
     version_line = output.splitlines()[0] if output.splitlines() else ""
     print("JDK: " + version_line, flush=True)
-    if not JDK21_PATTERN.search(version_line):
-        fail("JDK 21+ required (pom.xml maven.compiler.source=21)")
+    if not JDK25_PATTERN.search(version_line):
+        fail("JDK 25 required (pom.xml maven.compiler.source=25)")
 
     mvn = shutil.which("mvn", path=env["PATH"])
     if not mvn:

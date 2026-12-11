@@ -87,10 +87,11 @@ public class CsUserCfgManager implements ProcessDao {
             cfg.showInShop = CfgXml.boolOf(info, "bIsShowInShop", false);
 
             // un8ConsumeType 与 n32Price 两个列表按位配对；长度不等则终止（C++ 为 break）
-            int[] types = CfgXml.intListOf(info, "un8ConsumeType", Integer.MAX_VALUE / 4);
-            int[] prices = CfgXml.intListOf(info, "n32Price", Integer.MAX_VALUE / 4);
-            int pairs = Math.min(CfgXml.listSize(CfgXml.textOf(info, "un8ConsumeType", "")),
-                CfgXml.listSize(CfgXml.textOf(info, "n32Price", "")));
+            String typesText = CfgXml.textOf(info, "un8ConsumeType", "");
+            String pricesText = CfgXml.textOf(info, "n32Price", "");
+            int[] types = CfgXml.parseIntList(typesText, CfgXml.listSize(typesText));
+            int[] prices = CfgXml.parseIntList(pricesText, CfgXml.listSize(pricesText));
+            int pairs = Math.min(CfgXml.listSize(typesText), CfgXml.listSize(pricesText));
             for (int i = 0; i < pairs && i < types.length && i < prices.length; i++) {
                 cfg.consumeList.add(new ConsumeStruct(types[i], prices[i]));
             }

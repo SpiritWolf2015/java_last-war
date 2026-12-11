@@ -5,7 +5,7 @@ schema: spec-driven
 context: |
   Project: Last War game server (C++ server suite -> Java port: SceneServer, CentralServer,
     GateServer, LoginServer, BalanceServer, Robot, Share/UCore/Proto; not just SceneServer).
-  Stack: Java 21 (virtual threads), Netty 4.1.115, compile-time Dagger DI graph, multi-module
+  Stack: Java 25 (virtual threads), Netty 4.1.115, compile-time Dagger DI graph, multi-module
   Maven, root package com.gzc.just.play.last.war. NO Spring Boot dependency: startup config is
   XML (copied from C++ conf/ plus per-module ServerConfig.xml, read via common/config/CfgXml),
   process/TCP-session wiring is the compile-time DI graph, and each module starts from a
@@ -40,7 +40,7 @@ context: |
     with [int32LE msgId][protobuf payload]; server<->server uses ServerMessage(msgId, payload).
   - Naming collisions: MessageHandler / MessageDeserializer / SimpleMessageHandler /
     SerializerFactory each exist in 2-3 packages. Always verify the fully qualified name.
-  - Run mvn with JAVA_HOME=/d/soft/green/jdk/konaJdk/21 (default JDK 11 fails to compile).
+  - Run mvn with JAVA_HOME=/d/soft/green/jdk/konaJdk/25 (default JDK 11 fails to compile).
   - New/edited Java code SHALL declare exactly one top-level type per .java and SHALL NOT use
     lambda, method references, anonymous/nested types or any switch syntax (A10). Structural changes
     (methods/fields/enum constants/implements) are only blocked for patch releases, not for
@@ -191,7 +191,7 @@ rules:
       FAIL afterwards (established precedent: fix-objguid-sign-bit-overflow task 4.3). A test that
       also passes on the old or broken behaviour proves nothing.
     - >-
-      Include verification steps (targeted mvn -pl <module> -Dtest=XxxTest, with JDK 21 exported
+      Include verification steps (targeted mvn -pl <module> -Dtest=XxxTest, with JDK 25 exported
       first). Each verification task MUST, when checked off, record evidence rather than just
       "passed": exact command, exit code, test case count, and the commit hash of the tree tested.
       A full mvn test MUST be based on the same commit as the targeted runs. Leave untestable areas

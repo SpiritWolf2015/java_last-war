@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""检查统一运维入口用已校验 JDK 21 的 java 绝对路径启动，而非裸 java。
+"""检查统一运维入口用已校验 JDK 25 的 java 绝对路径启动，而非裸 java。
 
 Windows 下 CreateProcess 的可执行文件搜索用调用进程 PATH，不读子进程 env，
 裸 java 会解析到 PATH 里的 JDK 11 并报 UnsupportedClassVersionError。

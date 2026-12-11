@@ -9,8 +9,8 @@ import os
 
 root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-dockerfile_content = """# 使用 Java 21 作为基础镜像
-FROM openjdk:21-jre-slim
+dockerfile_content = """# 使用 Java 25 作为基础镜像
+FROM eclipse-temurin:25-jre
 
 # 设置工作目录
 WORKDIR /app
@@ -37,7 +37,7 @@ docker_compose_content = """version: '3'
 services:
   gate-server:
     build:
-      context: ..
+      context: ../..
       dockerfile: scripts/docker/Dockerfile
     ports:
       - "40001:40001"
@@ -47,7 +47,7 @@ services:
 
   scene-server:
     build:
-      context: ..
+      context: ../..
       dockerfile: scripts/docker/Dockerfile
     ports:
       - "50001:50001"
@@ -57,7 +57,7 @@ services:
 
   login-server:
     build:
-      context: ..
+      context: ../..
       dockerfile: scripts/docker/Dockerfile
     ports:
       - "31001:31001"
@@ -67,7 +67,7 @@ services:
 
   central-server:
     build:
-      context: ..
+      context: ../..
       dockerfile: scripts/docker/Dockerfile
     ports:
       - "60001:60001"
@@ -77,7 +77,7 @@ services:
 
   balance-server:
     build:
-      context: ..
+      context: ../..
       dockerfile: scripts/docker/Dockerfile
     ports:
       - "7001:7001"

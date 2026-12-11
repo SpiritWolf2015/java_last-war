@@ -23,7 +23,7 @@ GUID 与线格式、JVM 热更友好结构）。
    python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_server.py <关键字> --include-docs
    SCANNED FILES: 0 视为故障，必须停下来排查，不得基于空检索结果下结论。
 4. 检索排除 CommonCPlus/ 与 ThirdFunc/（第三方库，不是移植对象）。
-5. Batch 下跑 mvn 必须前置 export JAVA_HOME=/d/soft/green/jdk/konaJdk/21。
+5. Batch 下跑 mvn 必须前置 export JAVA_HOME=/d/soft/green/jdk/konaJdk/25。
 6. **禁止 git push / commit**（提交由主 agent 单点执行）。
 7. **只做自己那份工作**：发现别维度的问题 -> 写进 findings 并标明类别，不要越界深挖、不要动手改。
 

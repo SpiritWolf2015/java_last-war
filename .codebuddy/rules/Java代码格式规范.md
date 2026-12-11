@@ -249,7 +249,7 @@ SHALL NOT 保留「注释描述 A、代码做 B」的状态。
 ### 5.2 日常命令（两级：轻量门禁 + 完整重排）
 
 ```bash
-export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"
+export JAVA_HOME=/d/soft/green/jdk/konaJdk/25 && export PATH="$JAVA_HOME/bin:$PATH"
 
 # 【一级·日常】只处理本次改动过的文件，改动极小：
 #   import 排序 + 去未用 import + 去行尾空格 + 末尾补换行

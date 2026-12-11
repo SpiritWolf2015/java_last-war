@@ -3,47 +3,47 @@ version: '3'
 services:
   gate-server:
     build:
-      context: ..
+      context: ../..
       dockerfile: scripts/docker/Dockerfile
     ports:
       - "40001:40001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "gate-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
-  
+
   scene-server:
     build:
-      context: ..
+      context: ../..
       dockerfile: scripts/docker/Dockerfile
     ports:
       - "50001:50001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "scene-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
-  
+
   login-server:
     build:
-      context: ..
+      context: ../..
       dockerfile: scripts/docker/Dockerfile
     ports:
       - "31001:31001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "login-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
-  
+
   central-server:
     build:
-      context: ..
+      context: ../..
       dockerfile: scripts/docker/Dockerfile
     ports:
       - "60001:60001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "central-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
-  
+
   balance-server:
     build:
-      context: ..
+      context: ../..
       dockerfile: scripts/docker/Dockerfile
     ports:
       - "7001:7001"

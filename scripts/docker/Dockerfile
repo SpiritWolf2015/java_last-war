@@ -1,5 +1,5 @@
-# 使用 Java 21 作为基础镜像
-FROM openjdk:21-jre-slim
+# 使用 Java 25 作为基础镜像
+FROM eclipse-temurin:25-jre
 
 # 设置工作目录
 WORKDIR /app

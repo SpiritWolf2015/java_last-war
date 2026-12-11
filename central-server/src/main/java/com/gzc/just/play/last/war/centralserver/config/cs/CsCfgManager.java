@@ -351,9 +351,9 @@ public class CsCfgManager implements ProcessDao {
                     || CfgXml.listSize(itemText) != CfgXml.listSize(costText)) {
                     break;
                 }
-                int[] items = CfgXml.parseIntList(itemText, Integer.MAX_VALUE / 4);
-                int[] types = CfgXml.parseIntList(typeText, Integer.MAX_VALUE / 4);
-                int[] costs = CfgXml.parseIntList(costText, Integer.MAX_VALUE / 4);
+                int[] items = CfgXml.parseIntList(itemText, CfgXml.listSize(itemText));
+                int[] types = CfgXml.parseIntList(typeText, CfgXml.listSize(typeText));
+                int[] costs = CfgXml.parseIntList(costText, CfgXml.listSize(costText));
                 // C++ 缺陷复刻：每页只占用一个 sGoodCPInfo 下标，且同一页内后一个元素覆盖前一个，
                 // 因此实际生效的是该页列表的最后一个元素。
                 int last = Math.min(items.length, Math.min(types.length, costs.length)) - 1;
