@@ -13,8 +13,11 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 
 @DisplayName("BattleLifecycleCoordinator：生命周期总编排")
 class BattleLifecycleCoordinatorTest {
@@ -31,6 +34,7 @@ class BattleLifecycleCoordinatorTest {
 
         BattleLifecycleCoordinator coordinator =
             new BattleLifecycleCoordinator(session, actorRuntime, membershipService, unitRegistry,
+                new BattleDataSource(new UnitTable(), new PlayerBindingTable()),
                 new BattleLifecycleState());
 
         when(membershipService.getPlayerCount()).thenReturn(1);
@@ -87,6 +91,7 @@ class BattleLifecycleCoordinatorTest {
 
         BattleLifecycleCoordinator coordinator =
             new BattleLifecycleCoordinator(session, actorRuntime, membershipService, unitRegistry,
+                new BattleDataSource(new UnitTable(), new PlayerBindingTable()),
                 new BattleLifecycleState());
         coordinator.stopInBattleThread();
 

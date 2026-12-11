@@ -15,7 +15,7 @@ class BattlePlayerRuntimeServiceTest {
     @Test
     @DisplayName("应维护玩家与英雄绑定、锁定目标和 observer 状态")
     void shouldManagePlayerBindingsLockedTargetAndObserverState() {
-        BattlePlayerRuntimeService service = new BattlePlayerRuntimeService();
+        BattlePlayerRuntimeService service = new BattlePlayerRuntimeService(new PlayerBindingTable());
         long playerGuid = 101L;
         long oldHeroGuid = 1001L;
         long newHeroGuid = 1002L;
@@ -50,7 +50,7 @@ class BattlePlayerRuntimeServiceTest {
     @Test
     @DisplayName("应维护 HeroRuntime 初始化与位置更新")
     void shouldManageHeroRuntimeLifecycle() {
-        BattlePlayerRuntimeService service = new BattlePlayerRuntimeService();
+        BattlePlayerRuntimeService service = new BattlePlayerRuntimeService(new PlayerBindingTable());
         long heroGuid = 3001L;
 
         service.initHeroRuntime(heroGuid, 1, 13001, 10, 20, 30);

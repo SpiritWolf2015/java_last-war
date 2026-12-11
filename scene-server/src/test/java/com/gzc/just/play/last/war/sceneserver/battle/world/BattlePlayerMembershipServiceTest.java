@@ -30,7 +30,7 @@ class BattlePlayerMembershipServiceTest {
     @Test
     @DisplayName("应维护玩家加入离开，并在离场时联动清理 runtime/sight/robotAI")
     void shouldManagePlayerMembershipAndCleanupOnRemove() {
-        BattlePlayerRuntimeService runtimeService = new BattlePlayerRuntimeService();
+        BattlePlayerRuntimeService runtimeService = new BattlePlayerRuntimeService(new PlayerBindingTable());
         BattlePlayerMembershipService service =
             new BattlePlayerMembershipService(runtimeService, sightSystem, robotAiSystem);
         long battleId = 9001L;
@@ -58,7 +58,8 @@ class BattlePlayerMembershipServiceTest {
     @DisplayName("应拒绝非 PREPARING 入场与重复入场")
     void shouldRejectDuplicateOrNonPreparingPlayers() {
         BattlePlayerMembershipService service =
-            new BattlePlayerMembershipService(new BattlePlayerRuntimeService(), sightSystem, robotAiSystem);
+            new BattlePlayerMembershipService(new BattlePlayerRuntimeService(new PlayerBindingTable()),
+                sightSystem, robotAiSystem);
         long battleId = 9002L;
         long playerGuid = 102L;
 
@@ -72,7 +73,8 @@ class BattlePlayerMembershipServiceTest {
     @DisplayName("AI 标记查询应透传到 RobotAiSystem")
     void shouldDelegateAiFlagsToRobotAiSystem() {
         BattlePlayerMembershipService service =
-            new BattlePlayerMembershipService(new BattlePlayerRuntimeService(), sightSystem, robotAiSystem);
+            new BattlePlayerMembershipService(new BattlePlayerRuntimeService(new PlayerBindingTable()),
+                sightSystem, robotAiSystem);
         long playerGuid = 103L;
 
         service.setPlayerIsAi(playerGuid, true);

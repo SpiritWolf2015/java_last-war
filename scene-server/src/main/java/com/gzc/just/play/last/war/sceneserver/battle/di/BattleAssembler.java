@@ -44,6 +44,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundl
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccessImpl;
@@ -59,6 +60,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
@@ -176,13 +178,16 @@ public class BattleAssembler {
             new MapObjConfigManager(), new AltarBornNpcConfigManager(),
             new CommonWildMonsterConfigManager(), new GuideHurtBuildConfigManager(),
             new GuideBornNpcConfigManager(), new MapBaseConfigManager());
+        UnitTable standaloneUnitTable = new UnitTable();
+        PlayerBindingTable standaloneBindingTable = new PlayerBindingTable();
+        BattleDataSource standaloneDatasource = new BattleDataSource(standaloneUnitTable, standaloneBindingTable);
         UnitRegistry standaloneUnitRegistry = new UnitRegistry(standaloneConfig.getSkillConfig(),
-            new BattleIdSupplier(seed), new BattleSkillFactory(new BattleEffectFactory()), new UnitTable());
+            new BattleIdSupplier(seed), new BattleSkillFactory(new BattleEffectFactory()), standaloneUnitTable);
         return new BattleAssembler(session, seed, standaloneConfig, null,
             SceneFunctionSwitchManager.allEnabled(), standaloneUnitRegistry,
-            new BattlePlayerRuntimeService(), new BattleRuntimeState(),
+            new BattlePlayerRuntimeService(standaloneBindingTable), new BattleRuntimeState(),
             new BattleRuntimeContext(seed.getBattleId(), seed.getMiniBattleObjNum()),
-            new RobotSkillMemory(), new UnitTable());
+            new RobotSkillMemory(), standaloneUnitTable, standaloneDatasource);
     }
 
     public BattleAssembler(BattleSession session, BattleSeed seed,
@@ -190,7 +195,7 @@ public class BattleAssembler {
         NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch,
         UnitRegistry unitRegistry, BattlePlayerRuntimeService playerRuntimeService,
         BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext,
-        RobotSkillMemory robotSkillMemory, UnitTable unitTable) {
+        RobotSkillMemory robotSkillMemory, UnitTable unitTable, BattleDataSource datasource) {
         effectChainAccess = new BattleEffectChainAccessImpl(session);
         unitSpaceLookup = new BattleUnitSpaceLookupImpl(session);
         guideAccess = new BattleGuideAccessImpl(session, session instanceof GuideBattleSession);
@@ -301,7 +306,7 @@ public class BattleAssembler {
             seed.getBattleOutbound(), seed.getBattleUnicastOutbound());
         effectChainFacade = new BattleEffectChainFacade(threadContext, effectChainService);
         lifecycleCoordinator = new BattleLifecycleCoordinator(session, actorRuntime, playerMembershipService,
-            unitRegistry, lifecycleState);
+            unitRegistry, datasource, lifecycleState);
         tickDispatcher.bindActorTickDelegate(new ActorTickDelegate(lifecycleCoordinator));
         tickDispatcher.bindHeartbeatDelegate(new SessionHeartbeatDelegate(session));
         partialGateway = new BattlePartialCapabilityGatewayImpl(spaceService, hurtRuleService,

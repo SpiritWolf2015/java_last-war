@@ -29,7 +29,7 @@ class BattleDataSourceTest {
     @DisplayName("R1S1 全量遍历 SHALL 只给只读视图，SHALL NOT 交出可写容器")
     void allOfReturnsReadOnlyView_R1S1() {
         UnitTable table = new UnitTable();
-        BattleDataSource datasource = new BattleDataSource(table);
+        BattleDataSource datasource = new BattleDataSource(table, new PlayerBindingTable());
         datasource.register(unit(31L));
         Collection<UnitVitalsView> views = datasource.allOf();
         assertThrows(UnsupportedOperationException.class,
@@ -39,7 +39,7 @@ class BattleDataSourceTest {
     @Test
     @DisplayName("R1S2 具名更新后读取 SHALL 立即生效且无需写回")
     void updateVisibleWithoutSave_R1S2() {
-        BattleDataSource datasource = new BattleDataSource(new UnitTable());
+        BattleDataSource datasource = new BattleDataSource(new UnitTable(), new PlayerBindingTable());
         GameUnit value = unit(32L);
         assertTrue(datasource.register(value));
         datasource.updateVitals(32L, 70, 40);
@@ -51,7 +51,7 @@ class BattleDataSourceTest {
     @Test
     @DisplayName("R3S1 注销后 SHALL 不再可查询")
     void unregisterRemovesView_R3S1() {
-        BattleDataSource datasource = new BattleDataSource(new UnitTable());
+        BattleDataSource datasource = new BattleDataSource(new UnitTable(), new PlayerBindingTable());
         datasource.register(unit(33L));
         datasource.unregister(33L);
         assertNull(datasource.find(33L), "R3S1 注销后 SHALL 不可访问");

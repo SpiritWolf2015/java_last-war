@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.Map;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
@@ -9,96 +8,150 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 /**
  * 玩家运行态 / 英雄运行态服务。
  *
- * <p>职责边界：只托管两类「按 guid 索引、且不由单位自身持有」的运行态——
- * <ol>
- *   <li>{@link PlayerRegistry}：玩家 guid 与英雄 objguid 的双向绑定、OB 标记；</li>
- *   <li>{@code heroRuntimes}：英雄出生点与当前位置快照（按英雄 objguid 索引）。</li>
- * </ol>
+ * <p>职责边界：只做既有调用面的薄转发，SHALL NOT 再持有状态容器——玩家 guid 与英雄 objguid
+ * 的双向绑定、OB / AI 标记与英雄运行时快照统一由 {@link PlayerBindingTable}（dao 层内存表）持有。
  *
- * <p>已迁出、本类 SHALL NOT 再持有的状态（均在 C++ 里挂在单位或其 AI 组件上，
- * 此前按玩家 guid 建索引只是因为 Java 缺少对应层级）：
- * <ul>
- *   <li>锁定目标 → {@link com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit}
- *       （对齐 C++ {@code CSSGameUnit::GetLockedTargetGUID}）；</li>
- *   <li>自动普攻 / 站立普攻 / 追击施法 →
- *       {@link com.gzc.just.play.last.war.sceneserver.ai.HeroAiState}
- *       （对齐 C++ {@code CSSAI_Hero}）；</li>
- *   <li>按路径移动 / 机器人行为树 →
- *       {@link com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState}
- *       （对齐 C++ {@code CSSAI_HeroRobot}）。</li>
- * </ul>
- *
- * <p>容器为普通 {@code HashMap}：本类状态只被 battle owner 线程读写，
- * 外部线程写入 SHALL 经 battle command 通道，不得依赖并发容器兜底。
+ * <p>容器为普通 {@code HashMap}：本类状态只被 battle owner 线程读写，外部线程写入 SHALL 经
+ * battle command 通道，不得依赖并发容器兜底。
  */
 public class BattlePlayerRuntimeService implements InBattleService {
 
-    private final PlayerRegistry playerRegistry = new PlayerRegistry();
+    /** 本场唯一的玩家级状态表，装配期注入。 */
+    private final PlayerBindingTable table;
 
-    private final Map<Long, HeroRuntime> heroRuntimes = new HashMap<>();
+    /** 既有窄接口承载者，与表共享同一实例。 */
+    private final PlayerRegistry playerRegistry;
 
+    /**
+     * @param table 由图提供的本场玩家绑定表
+     */
+    public BattlePlayerRuntimeService(PlayerBindingTable table) {
+        this.table = table;
+        this.playerRegistry = new PlayerRegistry(table);
+    }
+
+    /**
+     * 返回既有玩家查询窄接口承载者。
+     *
+     * @return 玩家注册表
+     */
     public PlayerRegistry getPlayerRegistry() {
-
         return playerRegistry;
     }
 
+    /**
+     * 返回玩家 guid -> 英雄 objguid 的只读映射。
+     *
+     * @return 不可修改的绑定映射
+     */
     public Map<Long, Long> getPlayerToHeroObjGuidMap() {
-        return playerRegistry.getPlayerToHeroObjGuidMap();
+        return table.allOf();
     }
 
+    /**
+     * 按玩家主键移除绑定、标记与英雄运行时快照。
+     *
+     * @param playerGuid 玩家 guid
+     */
     public void removePlayer(long playerGuid) {
-        Long heroObjGuid = playerRegistry.getPlayerHeroObjGuid(playerGuid);
-        playerRegistry.removePlayer(playerGuid);
-
+        Long heroObjGuid = table.unbind(playerGuid);
         if (heroObjGuid != null && heroObjGuid > 0) {
-            heroRuntimes.remove(heroObjGuid);
+            table.clearHeroRuntime(heroObjGuid);
         }
-
     }
 
+    /**
+     * 具名更新：绑定玩家与英雄 objguid。
+     *
+     * @param playerGuid 玩家 guid
+     * @param heroObjGuid 英雄 objguid
+     */
     public void bindPlayerHeroObjGuid(long playerGuid, long heroObjGuid) {
-        playerRegistry.bindPlayerHeroObjGuid(playerGuid, heroObjGuid);
+        table.bind(playerGuid, heroObjGuid);
     }
 
+    /**
+     * 按玩家主键查英雄 objguid。
+     *
+     * @param playerGuid 玩家 guid
+     * @return 英雄 objguid，不存在时返回 null
+     */
     public Long getPlayerHeroObjGuid(long playerGuid) {
-        return playerRegistry.getPlayerHeroObjGuid(playerGuid);
+        return table.find(playerGuid);
     }
 
+    /**
+     * 按英雄 objguid 反查玩家 guid。
+     *
+     * @param heroObjGuid 英雄 objguid
+     * @return 玩家 guid，不存在时返回 null
+     */
     public Long resolvePlayerGuidByHeroObjGuid(long heroObjGuid) {
-        return playerRegistry.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
+        return table.resolveByHero(heroObjGuid);
     }
 
+    /**
+     * 具名更新 OB / 旁观者标记。
+     *
+     * @param playerGuid 玩家 guid
+     * @param isObserver 是否为 OB
+     */
     public void setPlayerObserver(long playerGuid, boolean isObserver) {
-        playerRegistry.setObserver(playerGuid, isObserver);
+        table.setObserver(playerGuid, isObserver);
     }
 
+    /**
+     * 返回玩家是否为 OB / 旁观者。
+     *
+     * @param playerGuid 玩家 guid
+     * @return 是 OB 时返回 true
+     */
     public boolean isPlayerObserver(long playerGuid) {
-        return playerRegistry.isObserver(playerGuid);
+        return table.isObserver(playerGuid);
     }
 
+    /**
+     * 具名更新英雄运行时快照。
+     *
+     * @param heroObjGuid 英雄 objguid
+     * @param camp 阵营
+     * @param heroTypeId 英雄类型
+     * @param x 出生 X
+     * @param z 出生 Z
+     * @param angle 出生朝向
+     */
     public void initHeroRuntime(long heroObjGuid, int camp, int heroTypeId, int x, int z, int angle) {
-        if (heroObjGuid <= 0) {
-            return;
-        }
-        heroRuntimes.put(heroObjGuid, new HeroRuntime(heroObjGuid, camp, heroTypeId, x, z, angle));
+        table.initHeroRuntime(heroObjGuid, camp, heroTypeId, x, z, angle);
     }
 
+    /**
+     * 具名更新英雄运行时位置。
+     *
+     * @param heroObjGuid 英雄 objguid
+     * @param x 当前 X
+     * @param z 当前 Z
+     * @param angle 当前朝向
+     */
     public void updateHeroPos(long heroObjGuid, int x, int z, int angle) {
-        if (heroObjGuid <= 0) {
-            return;
-        }
-        HeroRuntime runtime = heroRuntimes.get(heroObjGuid);
-        if (runtime != null) {
-            runtime.setPos(x, z, angle);
-        }
+        table.updateHeroPos(heroObjGuid, x, z, angle);
     }
 
+    /**
+     * 按主键查询英雄运行时快照。
+     *
+     * @param heroObjGuid 英雄 objguid
+     * @return 运行时快照，不存在时返回 null
+     */
     public HeroRuntime getHeroRuntime(long heroObjGuid) {
-        return heroRuntimes.get(heroObjGuid);
+        return table.getHeroRuntime(heroObjGuid);
     }
 
+    /**
+     * 全量英雄运行时只读视图。
+     *
+     * @return 不可修改的运行时集合
+     */
     public Collection<HeroRuntime> getAllHeroRuntimes() {
-        return heroRuntimes.values();
+        return table.allHeroRuntimes();
     }
-
 }

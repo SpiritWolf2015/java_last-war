@@ -20,11 +20,16 @@ public class BattleDataSource implements InBattleDao {
     /** 单位表：本门面当前路由的唯一实体表，后续表类按能力域逐个接入。 */
     private final UnitTable unitTable;
 
+    /** 玩家绑定表：承载玩家级运行态，随战斗生命周期一同清空。 */
+    private final PlayerBindingTable playerBindingTable;
+
     /**
      * @param unitTable 由图提供的本场单位表
+     * @param playerBindingTable 由图提供的本场玩家绑定表
      */
-    public BattleDataSource(UnitTable unitTable) {
+    public BattleDataSource(UnitTable unitTable, PlayerBindingTable playerBindingTable) {
         this.unitTable = unitTable;
+        this.playerBindingTable = playerBindingTable;
     }
 
     /**
@@ -76,8 +81,9 @@ public class BattleDataSource implements InBattleDao {
         unitTable.updateVitals(id, currentHealth, currentMana);
     }
 
-    /** 清空本场全部实体；由既有生命周期清理点调用，不改变 tick 时序。 */
+    /** 清空本场全部实体与玩家级状态；由既有生命周期清理点调用，不改变 tick 时序。 */
     public void clear() {
         unitTable.clear();
+        playerBindingTable.clear();
     }
 }

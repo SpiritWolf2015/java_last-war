@@ -1,90 +1,96 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
-import java.util.HashMap;
 import java.util.Map;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 
 /**
  * 玩家与英雄/锁定目标等索引管理。
- * <p>
- * 说明：容器为普通 HashMap（对齐 C++ battle 逻辑层无锁），所有读写 SHALL 发生在 battle 线程；
+ *
+ * <p>本类 SHALL NOT 再持有状态容器：玩家级运行态统一由 {@link PlayerBindingTable}（dao 层内
+ * 存表）持有，本类只做既有窄接口 {@link BattlePlayerLookup} 的薄转发。
+ *
+ * <p>容器为普通 HashMap（对齐 C++ battle 逻辑层无锁），所有读写 SHALL 发生在 battle 线程；
  * 外部线程写入 SHALL 经 battle command 通道，不得依赖并发容器兜底。
  */
 public class PlayerRegistry implements BattlePlayerLookup, InBattleDao {
 
-    /** 玩家 guid -> 英雄 objguid 映射（用于把输入消息路由到战斗实体）。 */
-    private final Map<Long, Long> playerToHeroObjGuid = new HashMap<>();
-
-    /** 英雄 objguid -> 玩家 guid（便于从单位反查玩家）。 */
-    private final Map<Long, Long> heroObjGuidToPlayerGuid = new HashMap<>();
-
-    /** 玩家 guid -> 是否为 OB/旁观者（上帝视角）。 */
-    private final Map<Long, Boolean> playerIsObserver = new HashMap<>();
+    /** 本场唯一的玩家级状态表，装配期注入。 */
+    private final PlayerBindingTable table;
 
     /**
-     * 玩家 guid -> 是否为 AI 机器人。
-     *
-     * <p>与 {@code playerIsObserver} 同属玩家级属性：在英雄单位创建之前就已由建战流程确定，
-     * 且 OB 玩家根本没有英雄，无法挂在单位上。英雄创建后的等价判定是
-     * {@link com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero#isAiControlled()}
-     * （对齐 C++ {@code CSSHero::IfAI()}）。
+     * @param table 由图提供的本场玩家绑定表
      */
-    private final Map<Long, Boolean> playerIsAiRobot = new HashMap<>();
+    public PlayerRegistry(PlayerBindingTable table) {
+        this.table = table;
+    }
 
+    /**
+     * 返回玩家 guid -> 英雄 objguid 的只读映射（用于把输入消息路由到战斗实体）。
+     *
+     * @return 不可修改的绑定映射
+     */
     public Map<Long, Long> getPlayerToHeroObjGuidMap() {
-        return playerToHeroObjGuid;
+        return table.allOf();
     }
 
+    /**
+     * 按玩家主键移除绑定与玩家级标记。
+     *
+     * @param playerGuid 玩家 guid
+     */
     public void removePlayer(long playerGuid) {
-        if (playerGuid <= 0) {
-            return;
-        }
-        Long heroObjGuid = playerToHeroObjGuid.remove(playerGuid);
-        playerIsObserver.remove(playerGuid);
-        playerIsAiRobot.remove(playerGuid);
-        if (heroObjGuid != null && heroObjGuid > 0) {
-            heroObjGuidToPlayerGuid.remove(heroObjGuid, playerGuid);
-        }
+        table.unbind(playerGuid);
     }
 
+    /**
+     * 具名更新：绑定玩家与英雄 objguid。
+     *
+     * @param playerGuid 玩家 guid
+     * @param heroObjGuid 英雄 objguid，0 用于 OB / 旁观者
+     */
     public void bindPlayerHeroObjGuid(long playerGuid, long heroObjGuid) {
-        if (playerGuid <= 0) {
-            return;
-        }
-
-        // 允许 heroObjGuid==0：用于 OB/旁观者（没有可控英雄但需要加入 watcher 集合）。
-        Long oldHero = playerToHeroObjGuid.put(playerGuid, heroObjGuid);
-        if (oldHero != null && oldHero > 0 && oldHero != heroObjGuid) {
-            heroObjGuidToPlayerGuid.remove(oldHero, playerGuid);
-        }
-
-        if (heroObjGuid > 0) {
-            heroObjGuidToPlayerGuid.put(heroObjGuid, playerGuid);
-        }
+        table.bind(playerGuid, heroObjGuid);
     }
 
+    /**
+     * 按玩家主键查英雄 objguid。
+     *
+     * @param playerGuid 玩家 guid
+     * @return 英雄 objguid，不存在时返回 null
+     */
     public Long getPlayerHeroObjGuid(long playerGuid) {
-        return playerToHeroObjGuid.get(playerGuid);
+        return table.find(playerGuid);
     }
 
+    /**
+     * 按英雄 objguid 反查玩家 guid。
+     *
+     * @param heroObjGuid 英雄 objguid
+     * @return 玩家 guid，不存在时返回 null
+     */
     public Long resolvePlayerGuidByHeroObjGuid(long heroObjGuid) {
-        return heroObjGuidToPlayerGuid.get(heroObjGuid);
+        return table.resolveByHero(heroObjGuid);
     }
 
+    /**
+     * 标记玩家是否为 OB / 旁观者。
+     *
+     * @param playerGuid 玩家 guid
+     * @param isObserver 是否为 OB
+     */
     public void setObserver(long playerGuid, boolean isObserver) {
-        if (playerGuid <= 0) {
-            return;
-        }
-        if (isObserver) {
-            playerIsObserver.put(playerGuid, Boolean.TRUE);
-        } else {
-            playerIsObserver.remove(playerGuid);
-        }
+        table.setObserver(playerGuid, isObserver);
     }
 
+    /**
+     * 返回玩家是否为 OB / 旁观者。
+     *
+     * @param playerGuid 玩家 guid
+     * @return 是 OB 时返回 true
+     */
     public boolean isObserver(long playerGuid) {
-        return Boolean.TRUE.equals(playerIsObserver.get(playerGuid));
+        return table.isObserver(playerGuid);
     }
 
     /**
@@ -102,17 +108,10 @@ public class PlayerRegistry implements BattlePlayerLookup, InBattleDao {
      * 标记玩家是否为 AI 机器人。
      *
      * @param playerGuid 玩家 guid
-     * @param isAiRobot  是否为 AI 机器人
+     * @param isAiRobot 是否为 AI 机器人
      */
     public void setAiRobot(long playerGuid, boolean isAiRobot) {
-        if (playerGuid <= 0) {
-            return;
-        }
-        if (isAiRobot) {
-            playerIsAiRobot.put(playerGuid, Boolean.TRUE);
-            return;
-        }
-        playerIsAiRobot.remove(playerGuid);
+        table.setAiRobot(playerGuid, isAiRobot);
     }
 
     /**
@@ -122,6 +121,6 @@ public class PlayerRegistry implements BattlePlayerLookup, InBattleDao {
      * @return 被标记为 AI 机器人时返回 true
      */
     public boolean isAiRobot(long playerGuid) {
-        return playerGuid > 0 && Boolean.TRUE.equals(playerIsAiRobot.get(playerGuid));
+        return table.isAiRobot(playerGuid);
     }
 }

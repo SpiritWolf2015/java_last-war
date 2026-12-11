@@ -104,7 +104,8 @@ class BattleContextGraphAcyclicTest {
         assertNoReverseDependency(lookup);
 
         String service = providerSignature(source, PLAYER_SERVICE_PROVIDER);
-        assertTrue(service.contains("()"), "service provider SHALL 为无参叶子构造");
+        assertTrue(service.contains("PlayerBindingTable"),
+            "service provider SHALL 由 dao 层玩家绑定表注入，避免两份实例");
         assertNoReverseDependency(service);
     }
 

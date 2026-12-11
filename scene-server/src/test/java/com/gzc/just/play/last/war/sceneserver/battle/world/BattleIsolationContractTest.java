@@ -31,8 +31,8 @@ class BattleIsolationContractTest {
     @Test
     @DisplayName("R4S1 两场战斗同主键实体 SHALL 互不干扰")
     void sameIdInTwoBattles_R4S1() {
-        BattleDataSource first = new BattleDataSource(new UnitTable());
-        BattleDataSource second = new BattleDataSource(new UnitTable());
+        BattleDataSource first = new BattleDataSource(new UnitTable(), new PlayerBindingTable());
+        BattleDataSource second = new BattleDataSource(new UnitTable(), new PlayerBindingTable());
         GameUnit firstUnit = unit(7L);
         GameUnit secondUnit = unit(7L);
         assertTrue(first.register(firstUnit));

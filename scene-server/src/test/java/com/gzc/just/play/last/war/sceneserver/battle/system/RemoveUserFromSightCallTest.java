@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
@@ -51,7 +52,7 @@ class RemoveUserFromSightCallTest {
             () -> session.getCapabilityBundle().getBattleId(),
             new BattleSkillFactory(new BattleEffectFactory()), new UnitTable());
         unitRegistry.registerUnit(hero, null);
-        PlayerRegistry playerRegistry = new PlayerRegistry();
+        PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
 
         when(session.getPlayerRegistry()).thenReturn(playerRegistry);
@@ -88,7 +89,7 @@ class RemoveUserFromSightCallTest {
             () -> session.getCapabilityBundle().getBattleId(),
             new BattleSkillFactory(new BattleEffectFactory()), new UnitTable());
         unitRegistry.registerUnit(hero, null);
-        PlayerRegistry playerRegistry = new PlayerRegistry();
+        PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
 

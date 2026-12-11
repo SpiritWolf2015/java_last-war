@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleServiceConsts
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 
 /** 开局经济与时间同步：初始 CP / CurCP / BattleDelayTime / BattleSpanTime 与 C++ 对齐的门禁。 */
@@ -46,7 +47,7 @@ class BattleOpeningEconomySyncTest {
         unicast = mock(BattleUnicastOutbound.class);
         BattleOutboundGateway outbound = mock(BattleOutboundGateway.class);
         when(outbound.getBattleUnicastOutboundInternal()).thenReturn(unicast);
-        playerRegistry = new PlayerRegistry();
+        playerRegistry = new PlayerRegistry(new PlayerBindingTable());
         playerRegistry.bindPlayerHeroObjGuid(1L, 101L);
         playerRegistry.bindPlayerHeroObjGuid(2L, 102L);
         BattlePlayerRuntimeService playerRuntimeService = mock(BattlePlayerRuntimeService.class);

@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 
@@ -27,17 +28,21 @@ public class BattleLifecycleCoordinator implements InBattleService {
 
     private final UnitRegistry unitRegistry;
 
+    private final BattleDataSource datasource;
+
     private final BattleLifecycleState state;
 
     public BattleLifecycleCoordinator(BattleSession session,
         BattleActorRuntime actorRuntime,
         BattlePlayerMembershipService playerMembershipService,
         UnitRegistry unitRegistry,
+        BattleDataSource datasource,
         BattleLifecycleState state) {
         this.session = Objects.requireNonNull(session, "session");
         this.actorRuntime = Objects.requireNonNull(actorRuntime, "actorRuntime");
         this.playerMembershipService = Objects.requireNonNull(playerMembershipService, "playerMembershipService");
         this.unitRegistry = Objects.requireNonNull(unitRegistry, "unitRegistry");
+        this.datasource = Objects.requireNonNull(datasource, "datasource");
         this.state = Objects.requireNonNull(state, "state");
     }
 
@@ -87,6 +92,7 @@ public class BattleLifecycleCoordinator implements InBattleService {
         actorRuntime.markStoppedInBattleThread();
         state.markFinished();
         session.onBattleFinished();
+        datasource.clear();
     }
 
     private void updateBattleState(long nowMillis) {

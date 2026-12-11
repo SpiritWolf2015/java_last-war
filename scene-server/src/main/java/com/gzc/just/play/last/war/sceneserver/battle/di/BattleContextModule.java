@@ -98,8 +98,8 @@ public final class BattleContextModule {
      */
     @Provides
     @BattleScope
-    BattlePlayerRuntimeService providePlayerRuntimeService() {
-        return new BattlePlayerRuntimeService();
+    BattlePlayerRuntimeService providePlayerRuntimeService(PlayerBindingTable playerBindingTable) {
+        return new BattlePlayerRuntimeService(playerBindingTable);
     }
 
     /** 把只读玩家查询窄接口绑定到 service 持有的权威实现，保证与运行时同一实例。 */
@@ -169,8 +169,9 @@ public final class BattleContextModule {
     /** 统一数据源门面由图提供，只做路由与单行委托，跨战斗不共享。 */
     @Provides
     @BattleScope
-    BattleDataSource provideBattleDataSource(UnitTable unitTable) {
-        return new BattleDataSource(unitTable);
+    BattleDataSource provideBattleDataSource(UnitTable unitTable,
+        PlayerBindingTable playerBindingTable) {
+        return new BattleDataSource(unitTable, playerBindingTable);
     }
 
     /** 玩家绑定表由图提供，per-battle 作用域内复用，跨场隔离。 */

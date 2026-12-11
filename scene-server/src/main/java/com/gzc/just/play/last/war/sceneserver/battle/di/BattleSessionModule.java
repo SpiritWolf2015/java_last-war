@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
@@ -44,6 +45,7 @@ public final class BattleSessionModule {
      * @param navMapManager 导航网格管理器
      * @param functionSwitch 场景功能开关
      * @param unitTable 由图提供的 L0 单位表
+     * @param datasource 由图提供的本场统一数据源
      * @return 已装配的战斗根对象
      */
     @Provides
@@ -52,7 +54,8 @@ public final class BattleSessionModule {
         BattlePlayerRuntimeService playerRuntimeService, BattleConfigLookup configLookup,
         BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext,
         RobotSkillMemory robotSkillMemory, NavMapManager navMapManager,
-        SceneFunctionSwitchManager functionSwitch, UnitTable unitTable) {
+        SceneFunctionSwitchManager functionSwitch, UnitTable unitTable,
+        BattleDataSource datasource) {
         BattleSession session;
         if (seed.getBattleType() == SceneBattleType.GUIDE1) {
             session = new GuideBattleSession(seed.getBattleId(), seed.getBattleName(), seed.getMiniBattleObjNum());
@@ -61,7 +64,7 @@ public final class BattleSessionModule {
         }
         BattleAssembler assembler = new BattleAssembler(session, seed, configLookup,
             navMapManager, functionSwitch, unitRegistry, playerRuntimeService, runtimeState,
-            runtimeContext, robotSkillMemory, unitTable);
+            runtimeContext, robotSkillMemory, unitTable, datasource);
         session.attachServices(assembler);
         if (assembler.guideAccess.supportsGuideBattleSpecialization()) {
             session.getCapabilityBundle().enableGuideBattleEventRule();

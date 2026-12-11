@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitVitalsView;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -64,7 +65,7 @@ class InBattleEntityContractTest {
     @DisplayName("R3S1 数据源查询 SHALL 返回同一实体的接口视图而非拷贝")
     void viewIsSameInstance_R3S1() {
         UnitTable table = new UnitTable();
-        BattleDataSource datasource = new BattleDataSource(table);
+        BattleDataSource datasource = new BattleDataSource(table, new PlayerBindingTable());
         GameUnit unit = Mockito.mock(GameUnit.class);
         Mockito.when(unit.getObjectId()).thenReturn(42L);
         assertTrue(datasource.register(unit), "R3S1 合法主键 SHALL 注册成功");

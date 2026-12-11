@@ -50,11 +50,11 @@
 
 ## 4. 批 4 · 收口与全量验证
 
-- [ ] 4.1 把 `PlayerRegistry` / `BattlePlayerRuntimeService` 状态迁入 `PlayerBindingTable` 与门面表（`getUnitsMap()` 可写视图泄漏已在批 3 消除）（触及文件保持单一顶层类型、A10 合规、落点 `battle/world/`）；验证：`mvn -pl scene-server -Dtest=UnitRegistryTest,PlayerRegistryTest,BattlePlayerRuntimeServiceTest test` + `check_layer_hygiene.py --all` + `check_hotswap_shape.py --all` + `check_java_size.py --all`。
-- [ ] 4.2 门面 `clear()` 接入 `BattleLifecycleCoordinator` 既有清理点，不改 tick 时序；验证：`mvn -pl scene-server -Dtest=BattleLifecycleCoordinatorTest,BattleDataSourceTest test`。
+- [x] 4.1 把 `PlayerRegistry` / `BattlePlayerRuntimeService` 状态迁入 `PlayerBindingTable` 与门面表（`getUnitsMap()` 可写视图泄漏已在批 3 消除）（触及文件保持单一顶层类型、A10 合规、落点 `battle/world/`）；验证：批 4 定向集 `mvn -pl scene-server -Dtest=BattleDataSourceThreadContractTest,BattleLifecycleCoordinatorTest,BattleDataSourceTest,BattleIsolationContractTest,PlayerBindingTableTest,BattlePlayerRuntimeServiceTest,BattlePlayerMembershipServiceTest,RemoveUserFromSightCallTest,BattleOpeningEconomySyncTest test`（29 用例）+ `python scripts/ci/check_all.py`。
+- [x] 4.2 门面 `clear()` 接入 `BattleLifecycleCoordinator` 既有清理点，不改 tick 时序；验证：`mvn -pl scene-server -Dtest=BattleLifecycleCoordinatorTest,BattleDataSourceTest test`。
   - 真红验证：临时跳过 `clear()` 调用，整表清空测试 SHALL FAIL；恢复后 GREEN。
-- [ ] 4.3 补 `BattleDataSourceThreadContractTest`：跨线程命令只带主键、数据源零额外同步原语（scope=`battle`、owner=`BattleActorRuntime`）；验证：`mvn -pl scene-server -Dtest=BattleDataSourceThreadContractTest test` + `python scripts/ci/check_thread_ownership_no_lock.py --self-test` + `check_all.py` 第 3 步。
-- [ ] 4.4 全量回归与门禁复核（ broader integration ）：`python scripts/ci/check_all.py`、`mvn test`（与定向测试同一 commit），勾选时按 §6 记录命令、exit code、用例数与被测 commit hash；SHALL NOT 把不可测区域写成已覆盖。
+- [x] 4.3 补 `BattleDataSourceThreadContractTest`：跨线程命令只带主键、数据源零额外同步原语（scope=`battle`、owner=`BattleActorRuntime`）；验证：`mvn -pl scene-server -Dtest=BattleDataSourceThreadContractTest test` + `python scripts/ci/check_thread_ownership_no_lock.py --self-test` + `check_all.py` 第 3 步。
+- [x] 4.4 全量回归与门禁复核（ broader integration ）：`python scripts/ci/check_all.py`、`mvn test`（与定向测试同一 commit），勾选时按 §6 记录命令、exit code、用例数与被测 commit hash；SHALL NOT 把不可测区域写成已覆盖。
 
 ## 5. 场景 → 测试追溯表
 
@@ -133,3 +133,15 @@
 - `python scripts/ci/check_all.py`：exit 0，12 步 `ALL CHECKS PASSED`；`scanned=1302`、各门禁 `violations=0 stale=0`；第 4 步 `points=177 compliant=153`（`PlayerBindingTable` 已声明 `InBattleDao`）。
 - `openspec validate --changes`：exit 0。
 - 未测区域：调用点改能力域视图（另开后续 change）、批次 4 的 `PlayerRegistry` 状态迁入与全仓库 `mvn test` 未执行。
+
+### 批 4 证据（2026-12-10）
+
+- 被测树：HEAD `b3723604`（批 3）之后的本地工作树，定向与全量测试基于同一棵树，未 push。
+- `PlayerBindingTable` 扩为承载玩家级 5 类状态（正查 / 反查 / OB / AI / 英雄运行时），`PlayerRegistry` 与 `BattlePlayerRuntimeService` 删除自有 Map 改为委托；同步 `BattleContextModule` / `BattleAssembler.forStandalone` / `BattleSessionModule` 与 10 处测试构造点。
+- `BattleDataSource.clear()` 接入 `BattleLifecycleCoordinator#stopInBattleThread()` 既有清理点，同时清 `UnitTable` 与 `PlayerBindingTable`，tick 时序未改。
+- 批 4 定向集：exit 0，`Tests run: 29, Failures: 0, Errors: 0, Skipped: 0`（含 `BattleDataSourceThreadContractTest` 2 用例）。
+- `mvn test`（全仓库 8 模块）：exit 0，各模块 `159 / 1360 / 25 / 15 / 229 / 13 / 18 / 16`，合计 **1835 用例，0 失败**，BUILD SUCCESS。
+- `python scripts/ci/check_all.py`：exit 0，12 步 `ALL CHECKS PASSED`；`scanned=1302`，第 3 步 `violations=0 stale=0`、第 4 步 `violations=0 stale=0`、第 5 步 `violations=0`、第 11 步 `violations=0`、第 12 步 `violations=0 stale=0`。
+- `openspec validate --changes`：exit 0。
+- 真红/结构锁演进：`BattleContextGraphAcyclicTest#playerLookupBindsToServiceOwnedRegistry` 断言由「无参叶子构造」改为「由 dao 层 `PlayerBindingTable` 注入且无反向依赖」（`assertNoReverseDependency` 保留），随装配结构演进同步。
+- 未测区域：调用点改用能力域视图另开后续 change；本 change 4 批任务已全部勾选，主 spec 同步与归档按流程单独执行。
