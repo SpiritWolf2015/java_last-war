@@ -36,17 +36,21 @@
   - 规模：每个 update 方法 ≤10 有效行；scope=`battle`、owner=`BattleActorRuntime`；普通 `HashMap`，无锁 / 原子类 / 并发容器。
 - [x] 2.3 一次性把 131 处实体实例写（8 个 service 契约文件）改为 `GameUnitUtils.updateXxx(...)`；随后 `InBattleEntity` 主键访问器改为 `getObjectId()`、`GameUnit` 接入身份契约、`currentTarget` 对象字段改为 `long currentTargetObjGuid`（J6 反例销项），同步 `GameUnitTest` / `BattleLayerContractTest` / `BattleContextViewContractTest` 结构锁；验证：`mvn -pl scene-server test`（1353 用例）+ `python scripts/ci/check_all.py`，证据见 §6。
 
-## 3. 批 3 · 逐组扩展与查询入口收口
+## 3. 批 3 · 数据所有权收口（用户 2026-12-10 决策：数据所有权先行）
 
-- [ ] 3.1 按内聚字段组逐组补其余 `*Table.java`、只读视图与具名更新方法（每个文件单一顶层类型、A10 合规、落点 `battle/world/`），每组独立定向回归与单独本地 commit；验证：`mvn -pl scene-server -Dtest=UnitTableTest,PlayerBindingTableTest test` + `check_hotswap_shape.py --all` + `check_java_size.py --all` + `check_layer_hygiene.py --all`。
-- [ ] 3.2 把 114 处查询入口调用点（`getUnit` / `getAllUnits` / `getUnitsMap`）改为门面 `find` / `allOf` 只读视图，涉及 `SightSystem` / `BattleSpaceService` / `BattleWorldLifecycleService` 等文件保持单一顶层类型与 A10 合规；验证：`mvn -pl scene-server -Dtest=SightSystemTest,BattleSpaceServiceTest,BattleWorldLifecycleServiceTest test` + `check_layer_hygiene.py --all` + `check_hotswap_shape.py --all`。
-  - 真红验证：临时让 `allOf` 返回可写容器，对应只读视图测试 SHALL FAIL；恢复后 GREEN。
-- [ ] 3.3 同步 `src/test` 结构锁断言与 mock（由 `when(...getUnitsMap())` 改为 mock 只读视图）；验证：`mvn -pl scene-server -Dtest=SightBlastHurtSyncTest,LinkSightCouplingTest,RemoveUserFromSightCallTest test`。
-- [ ] 3.4 补 `BattleIsolationContractTest`：两场战斗同主键实体互不干扰、无跨战斗反查入口（`battle-state-datasource` R4、`battle-layer-isolation-gate`）；验证：`mvn -pl scene-server -Dtest=BattleIsolationContractTest test`，记录 §6 证据。
+> 实测 125 处查询入口 / 63 文件（getUnit 79、getAllUnits 31、getUnitsMap 15），其中 65 处赋值需要 `GameUnit`
+> 完整能力、15 处传给需要 `Map<Long, GameUnit>` 的方法；门面只读视图 `UnitVitalsView` 只有 12 个 getter，
+> 直接视图化会破坏调用点。用户选择「数据所有权先行」，调用点改用能力域视图另开后续 change。
+
+- [x] 3.1 `UnitTable` 补 dao 级只读 / 遍历方法（`getUnit` / `allUnits` / `unitCount` / `snapshotIds` / `asMap`）；新增 `PlayerBindingTable`（`InBattleDao`，普通 `HashMap`，具名 `bind` / `unbind` / `find` / `allOf` / `clear`），由 `BattleContextModule` 按 `@BattleScope` 提供；新增 `PlayerBindingTableTest`；验证：`mvn -pl scene-server -Dtest=UnitTableTest,PlayerBindingTableTest test` + `check_hotswap_shape.py --all` + `check_java_size.py --all` + `check_layer_hygiene.py --all`。
+- [x] 3.2 `UnitRegistry` 删除自有 `units` Map、构造注入 `UnitTable` 并全面委托，使 `UnitTable` 成为本场唯一持有单位实体引用的存储；`getUnitsMap()` 改为 `UnitTable.asMap()` 的只读 Map 视图，消除可写容器泄漏；125 处查询调用点保持 `GameUnit` 类型、行为不变；同步 `BattleContextModule` / `BattleAssembler` / `RemoveUserFromSightCallTest` 4 处构造点；验证：`mvn -pl scene-server test`（1358 用例）+ `check_layer_hygiene.py --all` + `check_hotswap_shape.py --all`。
+  - 真红：`PlayerBindingTableTest#allOfIsReadOnly` 与 `BattleDataSourceTest#allOfReturnsReadOnlyView_R1S1` 断言只读视图不可写（真红：改回可写容器 SHALL FAIL）。
+- [x] 3.3 同步 `src/test` 构造点（`RemoveUserFromSightCallTest` 两处 `new UnitRegistry(...)` 补 `new UnitTable()`）；验证：`mvn -pl scene-server test`（1358 用例，覆盖构造点同步后的测试结构锁），证据见 §6。
+- [x] 3.4 补 `BattleIsolationContractTest`：两场战斗同主键实体互不干扰、无静态全局表 / 按战斗标识反查入口（`battle-state-datasource` R4、`battle-layer-isolation-gate`）；验证：`mvn -pl scene-server -Dtest=BattleIsolationContractTest test`，证据见 §6。
 
 ## 4. 批 4 · 收口与全量验证
 
-- [ ] 4.1 删除 `UnitRegistry#getUnitsMap()` 可写视图泄漏、把 `PlayerRegistry` / `BattlePlayerRuntimeService` 状态迁入门面表（触及文件保持单一顶层类型、A10 合规、落点 `battle/world/`）；验证：`mvn -pl scene-server -Dtest=UnitRegistryTest,PlayerRegistryTest,BattlePlayerRuntimeServiceTest test` + `check_layer_hygiene.py --all` + `check_hotswap_shape.py --all` + `check_java_size.py --all`。
+- [ ] 4.1 把 `PlayerRegistry` / `BattlePlayerRuntimeService` 状态迁入 `PlayerBindingTable` 与门面表（`getUnitsMap()` 可写视图泄漏已在批 3 消除）（触及文件保持单一顶层类型、A10 合规、落点 `battle/world/`）；验证：`mvn -pl scene-server -Dtest=UnitRegistryTest,PlayerRegistryTest,BattlePlayerRuntimeServiceTest test` + `check_layer_hygiene.py --all` + `check_hotswap_shape.py --all` + `check_java_size.py --all`。
 - [ ] 4.2 门面 `clear()` 接入 `BattleLifecycleCoordinator` 既有清理点，不改 tick 时序；验证：`mvn -pl scene-server -Dtest=BattleLifecycleCoordinatorTest,BattleDataSourceTest test`。
   - 真红验证：临时跳过 `clear()` 调用，整表清空测试 SHALL FAIL；恢复后 GREEN。
 - [ ] 4.3 补 `BattleDataSourceThreadContractTest`：跨线程命令只带主键、数据源零额外同步原语（scope=`battle`、owner=`BattleActorRuntime`）；验证：`mvn -pl scene-server -Dtest=BattleDataSourceThreadContractTest test` + `python scripts/ci/check_thread_ownership_no_lock.py --self-test` + `check_all.py` 第 3 步。
@@ -119,3 +123,13 @@
 - `python scripts/ci/check_all.py`：exit 0，12 步 `ALL CHECKS PASSED`；第 3 步 `violations=0 stale=0`、第 4 步 `violations=0 stale=0`、第 5 步 `violations=0`、第 11 步 `violations=0`、第 12 步 `violations=0 stale=0`。
 - `openspec validate --changes`：exit 0。
 - 未测区域：批次 3 的查询入口收口、批次 4 的 `UnitRegistry` 收口与全仓库 `mvn test` 未执行；`GameUnitUtils` 的 standalone 回退直接写按 design 留后续批次收敛。
+
+### 批 3 证据（2026-12-10）
+
+- 被测树：HEAD `ec461b36`（批 2）之后的本地工作树，未 push。
+- 实测基线：查询入口 125 处 / 63 文件；`new UnitRegistry(` 构造点 4 处（2 生产 + 2 测试）；`getUnitsMap()` 外部调用点无 `put` / `remove`，改只读 Map 视图安全。
+- `mvn -pl scene-server "-Dtest=PlayerBindingTableTest,BattleIsolationContractTest,UnitTableTest,BattleDataSourceTest,InBattleEntityContractTest,LayerHygieneJ6J7Test" test`：exit 0，`Tests run: 18, Failures: 0, Errors: 0, Skipped: 0`。
+- `mvn -pl scene-server test`：exit 0，`Tests run: 1358, Failures: 0, Errors: 0, Skipped: 0`，BUILD SUCCESS（数据所有权切换后行为不变）。
+- `python scripts/ci/check_all.py`：exit 0，12 步 `ALL CHECKS PASSED`；`scanned=1302`、各门禁 `violations=0 stale=0`；第 4 步 `points=177 compliant=153`（`PlayerBindingTable` 已声明 `InBattleDao`）。
+- `openspec validate --changes`：exit 0。
+- 未测区域：调用点改能力域视图（另开后续 change）、批次 4 的 `PlayerRegistry` 状态迁入与全仓库 `mvn test` 未执行。

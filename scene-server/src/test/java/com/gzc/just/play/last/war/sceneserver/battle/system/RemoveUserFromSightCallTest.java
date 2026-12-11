@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -48,7 +49,7 @@ class RemoveUserFromSightCallTest {
         Hero hero = new Hero(2001L, playerGuid, 10001, "hero", "test", camp, 1000, 100);
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(),
             () -> session.getCapabilityBundle().getBattleId(),
-            new BattleSkillFactory(new BattleEffectFactory()));
+            new BattleSkillFactory(new BattleEffectFactory()), new UnitTable());
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry();
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
@@ -85,7 +86,7 @@ class RemoveUserFromSightCallTest {
         Hero hero = new Hero(2001L, playerGuid, 10001, "hero", "test", camp, 1000, 100);
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(),
             () -> session.getCapabilityBundle().getBattleId(),
-            new BattleSkillFactory(new BattleEffectFactory()));
+            new BattleSkillFactory(new BattleEffectFactory()), new UnitTable());
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry();
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());

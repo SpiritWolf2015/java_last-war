@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
@@ -79,8 +80,8 @@ public final class BattleContextModule {
     @Provides
     @BattleScope
     UnitRegistry provideUnitRegistry(SkillConfigManager skillConfig, BattleSeed seed,
-        BattleSkillFactory skillFactory) {
-        return new UnitRegistry(skillConfig, new BattleIdSupplier(seed), skillFactory);
+        BattleSkillFactory skillFactory, UnitTable unitTable) {
+        return new UnitRegistry(skillConfig, new BattleIdSupplier(seed), skillFactory, unitTable);
     }
 
     /** 把只读单位查询窄接口绑定到 L0 权威实现，使窄接口成为编译期图里的真实节点。 */
@@ -170,5 +171,12 @@ public final class BattleContextModule {
     @BattleScope
     BattleDataSource provideBattleDataSource(UnitTable unitTable) {
         return new BattleDataSource(unitTable);
+    }
+
+    /** 玩家绑定表由图提供，per-battle 作用域内复用，跨场隔离。 */
+    @Provides
+    @BattleScope
+    PlayerBindingTable providePlayerBindingTable() {
+        return new PlayerBindingTable();
     }
 }

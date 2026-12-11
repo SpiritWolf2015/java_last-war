@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -83,6 +85,52 @@ public class UnitTable implements InBattleDao {
      */
     public boolean contains(long id) {
         return units.containsKey(id);
+    }
+
+    /**
+     * 按主键取单位实体引用，供同层 dao / 查询实现委托使用，SHALL NOT 作为门面对外出口。
+     *
+     * @param id 单位主键
+     * @return 单位实体，不存在时返回 null
+     */
+    public GameUnit getUnit(long id) {
+        return id <= 0 ? null : units.get(id);
+    }
+
+    /**
+     * 全量单位实体只读视图，元素是同一实体实例。
+     *
+     * @return 不可修改的单位集合
+     */
+    public Collection<GameUnit> allUnits() {
+        return Collections.unmodifiableCollection(new ArrayList<>(units.values()));
+    }
+
+    /**
+     * 返回本表登记的实体数量。
+     *
+     * @return 实体数量
+     */
+    public int unitCount() {
+        return units.size();
+    }
+
+    /**
+     * 返回主键集合快照，供调用方在遍历期间不受表变更影响。
+     *
+     * @return 主键集合副本
+     */
+    public Set<Long> snapshotIds() {
+        return new HashSet<>(units.keySet());
+    }
+
+    /**
+     * 返回按主键索引的只读 Map 视图，消除既有可写容器视图泄漏。
+     *
+     * @return 不可修改的主键到实体引用映射
+     */
+    public Map<Long, GameUnit> asMap() {
+        return Collections.unmodifiableMap(units);
     }
 
     /**

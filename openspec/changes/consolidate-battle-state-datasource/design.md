@@ -129,7 +129,7 @@
 
 1. **骨架**：`InBattleEntity` + `BattleDataSource` 门面 + 首个 `UnitTable` + 首个只读视图 + J6/J7 判据与真红自测 + `BUSINESS_SUFFIXES` 补 `Table` + 规则文档 / config / 工作流 / agent 检查表 / 架构原则检查项同步；零存量调用点改动。
 2. **变更入口收口与身份契约接入**（按用户决策调整）：J7 精确化到「身份契约直接声明者 + 实体类型接收者」（排除 `*Utils` 静态工具、非实体接收者与继承子类自有字段）；`UnitTable` 挂到 `BattleCapabilityBundle` / `UnitCapabilityProvider` 避免 139 处构造点改造；落 65 个具名更新入口并一次性改造 131 处实体实例写；最后 `GameUnit` 接入身份契约、`currentTarget` 改 long 主键使 J6/J7 生效。
-3. **逐组扩展**：其余字段组、视图与表类，同步 114 处门面查询入口调用点与测试结构锁。
+3. **数据所有权收口**（按用户决策调整）：`UnitRegistry` 删除自有 `units` Map 并委托 `UnitTable`，使表成为本场唯一持有单位实体引用的存储；`getUnitsMap()` 改只读 Map 视图消除可写泄漏；补 `PlayerBindingTable` 与 `BattleIsolationContractTest`。实测 125 处查询入口中 65 处赋值需要 `GameUnit` 完整能力、15 处传给 `Map<Long, GameUnit>` 参数，故调用点改用能力域视图另开后续 change，不在本批降级 spec 语义。
 4. **收口与验证**：删除 `getUnitsMap()` 可写视图泄漏、整表清空接入生命周期协调器、全量回归与门禁复核。
 
 回滚：每批都是独立本地 commit（不 push），回滚到上一批 commit 即可；门面与表类为 `@BattleScope` 新对象，删除后既有 `UnitRegistry` / `PlayerRegistry` 路径未变，无运行期数据迁移。

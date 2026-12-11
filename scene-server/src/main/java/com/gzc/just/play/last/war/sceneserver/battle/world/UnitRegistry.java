@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.LongSupplier;
@@ -39,7 +38,7 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
     private final LongSupplier battleIdSupplier;
     private final BattleSkillFactory skillFactory;
 
-    private final Map<Long, GameUnit> units = new HashMap<>();
+    private final UnitTable unitTable;
 
     private final Map<Long, SkillManager> unitSkillManagers = new HashMap<>();
 
@@ -48,35 +47,37 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
     /**
      * @param skillConfig 技能配置（进程级单例，装配期注入）
      * @param battleIdSupplier battleId 延迟取值（构造期 battleId 尚未赋值）
+     * @param unitTable 本场唯一持有单位实体引用的 dao 层内存表
      */
     public UnitRegistry(SkillConfigManager skillConfig, LongSupplier battleIdSupplier,
-        BattleSkillFactory skillFactory) {
+        BattleSkillFactory skillFactory, UnitTable unitTable) {
         this.skillConfig = skillConfig;
         this.battleIdSupplier = battleIdSupplier;
         this.skillFactory = skillFactory;
+        this.unitTable = unitTable;
     }
 
     public Map<Long, GameUnit> getUnitsMap() {
-        return units;
+        return unitTable.asMap();
     }
 
     public Collection<GameUnit> getAllUnits() {
-        return units.values();
+        return unitTable.allUnits();
     }
 
     public GameUnit getUnit(long objGuid) {
         if (objGuid <= 0) {
             return null;
         }
-        return units.get(objGuid);
+        return unitTable.getUnit(objGuid);
     }
 
     public int getUnitCount() {
-        return units.size();
+        return unitTable.unitCount();
     }
 
     public Set<Long> snapshotUnitIds() {
-        return new HashSet<>(units.keySet());
+        return unitTable.snapshotIds();
     }
 
     public SkillManager getSkillManager(long objGuid) {
@@ -111,7 +112,7 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
         // 对齐 C++ AddNPC/EnterBattle 的查重（eEC_GameObjectAlreadyExist）：
         // 静态建筑的 objguid 由配置的 objIdx 决定，重复 objIdx 会让后注册的静默顶掉前一个，
         // 这里至少把覆盖暴露出来（C++ 是直接失败，Java 侧暂保持覆盖语义只加日志）。
-        GameUnit previous = units.get(objGuid);
+        GameUnit previous = unitTable.getUnit(objGuid);
         if (previous != null) {
             if (previous == unit) {
                 return true;
@@ -121,7 +122,9 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
             return false;
         }
 
-        units.put(objGuid, unit);
+        if (!unitTable.register(unit)) {
+            return false;
+        }
 
         if (!unitSkillManagers.containsKey(objGuid)) {
             unitSkillManagers.put(objGuid,
@@ -159,7 +162,7 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
             return null;
         }
 
-        GameUnit removed = units.remove(objGuid);
+        GameUnit removed = unitTable.unregister(objGuid);
 
         unitSkillManagers.remove(objGuid);
         unitStatusEffectManagers.remove(objGuid);

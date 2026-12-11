@@ -177,7 +177,7 @@ public class BattleAssembler {
             new CommonWildMonsterConfigManager(), new GuideHurtBuildConfigManager(),
             new GuideBornNpcConfigManager(), new MapBaseConfigManager());
         UnitRegistry standaloneUnitRegistry = new UnitRegistry(standaloneConfig.getSkillConfig(),
-            new BattleIdSupplier(seed), new BattleSkillFactory(new BattleEffectFactory()));
+            new BattleIdSupplier(seed), new BattleSkillFactory(new BattleEffectFactory()), new UnitTable());
         return new BattleAssembler(session, seed, standaloneConfig, null,
             SceneFunctionSwitchManager.allEnabled(), standaloneUnitRegistry,
             new BattlePlayerRuntimeService(), new BattleRuntimeState(),
