@@ -26,7 +26,7 @@
 ## 5. 收尾
 
 - [x] 5.1 确认无 C++ 语义变更，不适用 `.codebuddy/rules/移植文档沉淀规则.md`；`openspec validate --changes` 通过。 — 证据：本轮改动为 `common` 的监听地址配置读取补齐环境变量覆盖、5 个启动壳调用点收敛、测试与 compose 编排，未搬运 C++ 原件逻辑、未引用 `cpp_lastwar` 行号、未改 proto / 线格式 ⇒ 无 C++ 语义变更，不适用移植文档沉淀规则；后续归档说明 SHALL 注明「无 C++ 语义变更，不同步对应服务器知识库」。`openspec validate --changes` exit=0，6 passed / 0 failed；`openspec validate --changes --specs` 179 passed / 0 failed；`git diff --check` exit=0。本轮不归档，change 保持活动。
-- [ ] 5.2 本地 `git commit`（不 push），报告 commit hash 与「已留在本地，未推送」。
+- [x] 5.2 本地 `git commit`（不 push），报告 commit hash 与「已留在本地，未推送」。 — 证据：本地 commit `b7e0a6b0`（13 files changed, 96 insertions(+), 27 deletions(-)），含 `common` 与 5 个启动壳、2 个部署文件与 4 份 change artifacts；`git status --short` 提交后干净（本条勾选证据另作一笔提交）。已留在本地，未推送，由用户手动 push。
 
 ## 场景 → 验收项映射
 
