@@ -69,6 +69,23 @@ public class ServerConfigXml implements ProcessDao {
     }
 
     /**
+     * 取注册实例 IP，容器部署形态允许 NACOS_REGISTER_IP 环境变量覆盖。
+     *
+     * <p>覆盖只作用于注册 IP 键，其它配置键仍由 {@link #textConfig} 按 XML 快照取值；
+     * 未配置环境变量时回落到 XML 的默认值，保持本机 ALL_IN_ONE 形态不变。
+     *
+     * @param config 启动配置快照
+     * @return 注册实例 IP
+     */
+    public String nacosRegisterIp(ServerConfig config) {
+        String override = new Environment().getProperty("NACOS_REGISTER_IP");
+        if (override != null && !override.isBlank()) {
+            return override.trim();
+        }
+        return textConfig(config, "nacos.service.register.ip", "127.0.0.1");
+    }
+
+    /**
      * 取 int 配置，缺失或非法时返回 defaultValue。
      *
      * @param config 配置快照

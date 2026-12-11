@@ -102,7 +102,7 @@ public abstract class VirtualThreadNettyServer {
         this.workerThreads = xml.intConfig(config, "server.worker-threads", 4);
         this.idleTime = xml.intConfig(config, "server.idle-time", 300);
         this.nacosEnabled = xml.boolConfig(config, "spring.cloud.nacos.discovery.enabled", true);
-        this.nacosRegisterIp = xml.textConfig(config, "nacos.service.register.ip", "127.0.0.1");
+        this.nacosRegisterIp = xml.nacosRegisterIp(config);
         this.nettyAutoStart = xml.boolConfig(config, "lastwar.netty.auto-start", true);
         this.messageHandlerScanner = handlerScanner;
         this.messageDeserializerScanner = deserializerScanner;

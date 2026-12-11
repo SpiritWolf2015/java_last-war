@@ -48,6 +48,9 @@ services:
       - ./logs:/app/logs
     environment:
       - NACOS_SERVER_ADDR=nacos:8848
+      - NACOS_REGISTER_IP=host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       nacos:
         condition: service_healthy
@@ -63,6 +66,9 @@ services:
       - ./logs:/app/logs
     environment:
       - NACOS_SERVER_ADDR=nacos:8848
+      - NACOS_REGISTER_IP=host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       nacos:
         condition: service_healthy
@@ -78,6 +84,9 @@ services:
       - ./logs:/app/logs
     environment:
       - NACOS_SERVER_ADDR=nacos:8848
+      - NACOS_REGISTER_IP=host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       nacos:
         condition: service_healthy
@@ -94,6 +103,9 @@ services:
       - ../../data:/app/data
     environment:
       - NACOS_SERVER_ADDR=nacos:8848
+      - NACOS_REGISTER_IP=host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       nacos:
         condition: service_healthy
@@ -109,6 +121,9 @@ services:
       - ./logs:/app/logs
     environment:
       - NACOS_SERVER_ADDR=nacos:8848
+      - NACOS_REGISTER_IP=host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       nacos:
         condition: service_healthy

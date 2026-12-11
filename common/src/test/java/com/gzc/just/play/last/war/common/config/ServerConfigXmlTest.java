@@ -77,6 +77,38 @@ class ServerConfigXmlTest {
         }
     }
 
+    /**
+     * [A1.1] NACOS_REGISTER_IP 覆盖优先，且只作用于注册 IP 键。
+     * 真红：让 nacosRegisterIp 忽略环境变量，本断言 MUST FAIL。
+     */
+    @Test
+    void nacosRegisterIpUsesEnvironmentOverride() {
+        String key = "NACOS_REGISTER_IP";
+        String previous = System.getProperty(key);
+        try {
+            System.setProperty(key, "host.docker.internal");
+            ServerConfig config = reader.load();
+            assertEquals("host.docker.internal", reader.nacosRegisterIp(config));
+            assertEquals("127.0.0.1", reader.textConfig(config, "nacos.service.register.ip", ""));
+        } finally {
+            restoreProperty(key, previous);
+        }
+    }
+
+    /** [A1.1] 未配置覆盖时回落到 XML 的注册 IP，本机 ALL_IN_ONE 形态不变。 */
+    @Test
+    void nacosRegisterIpFallsBackToXmlValueWhenNoOverride() {
+        String key = "NACOS_REGISTER_IP";
+        String previous = System.getProperty(key);
+        try {
+            System.clearProperty(key);
+            ServerConfig config = reader.load();
+            assertEquals("127.0.0.1", reader.nacosRegisterIp(config));
+        } finally {
+            restoreProperty(key, previous);
+        }
+    }
+
     /** 恢复系统属性，避免测试间互相污染。 */
     private void restoreProperty(String key, String previous) {
         if (previous == null) {

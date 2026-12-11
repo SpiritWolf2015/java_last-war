@@ -76,7 +76,7 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
         this.namespace = xml.textConfig(config, "spring.cloud.nacos.discovery.namespace", "");
         this.group = xml.textConfig(config, "spring.cloud.nacos.discovery.group", "DEFAULT_GROUP");
         this.enabled = xml.boolConfig(config, "spring.cloud.nacos.discovery.enabled", true);
-        this.nacosRegisterIp = xml.textConfig(config, "nacos.service.register.ip", "127.0.0.1");
+        this.nacosRegisterIp = xml.nacosRegisterIp(config);
     }
 
     /**
