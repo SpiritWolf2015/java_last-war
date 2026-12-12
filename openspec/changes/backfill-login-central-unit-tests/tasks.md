@@ -19,7 +19,7 @@
 
 - [x] 3.1 【C2.1】解除三份模块 pom 的 check 留白注释（规则与 0.80 阈值不变），`./mvnw verify` 确认三处 check 执行且无 `Rule violated`。 — 证据 [C2.1]：三个 pom 各删 2 行注释（留白说明 + `-->`），`<execution><id>check</id>` 与 `minimum 0.80` 原样保留；`./mvnw verify` exit=0 BUILD SUCCESS，输出三处 `--- jacoco:0.8.16:check (check) @ login-server / central-server / balance-server ---`，无 `Rule violated`。期间修复 `SdkConnectorTest.shouldCheckLoginAsync` 的虚拟线程清理时序竞态（等待 pending 清零）。
 - [x] 3.2 【C3.1】`check_all.py` 12 步、`openspec validate --changes --specs`、重建 `-exec.jar` 后容器 smoke（6 端口 / 6 容器 / 日志禁用错误 0 命中 / down 清理）。 — 证据 [C3.1]：`check_all.py` exit=0 ALL CHECKS PASSED；`openspec validate --changes --specs` exit=0、182 passed / 0 failed；`git diff --check` exit=0；全量 `verify` 的 package 阶段已重建 7 个 `-exec.jar`。**显式留白**：容器 smoke 本轮未执行——虚拟机 192.168.56.12 ping 通但 SSH 报 `kex_exchange_identification: Connection closed by remote host`（sshd 侧问题，与本次仅新增测试 / 解除注释的改动无关），同步与 compose 验证待环境恢复后补做。
-- [x] 3.3 确认无 C++ 语义变更，不适用 `.codebuddy/rules/移植文档沉淀规则.md`；本地 `git commit`（不 push），报告 commit hash。 — 证据：本轮改动仅 `src/test/java` 新增测试、三个 pom 解除 check 注释、CODEBUDDY.md 口径更新与 change artifacts，不搬运 C++ 原件逻辑、不引用 `cpp_lastwar` 行号、不改 proto / 线格式 ⇒ 无 C++ 语义变更，不适用移植文档沉淀规则；后续归档说明 SHALL 注明「无 C++ 语义变更，不同步对应服务器知识库」。本地 commit 见提交结果，未 push。
+- [x] 3.3 确认无 C++ 语义变更，不适用 `.codebuddy/rules/移植文档沉淀规则.md`；本地 `git commit`（不 push），报告 commit hash。 — 证据：本轮改动仅 `src/test/java` 新增测试、三个 pom 解除 check 注释、CODEBUDDY.md 口径更新与 change artifacts，不搬运 C++ 原件逻辑、不引用 `cpp_lastwar` 行号、不改 proto / 线格式 ⇒ 无 C++ 语义变更，不适用移植文档沉淀规则；后续归档说明 SHALL 注明「无 C++ 语义变更，不同步对应服务器知识库」。本地 commit `8fff4f24`（11 files changed, 428 insertions(+)），未 push，由用户手动推送。
 
 ## 场景 → 验收项映射
 
