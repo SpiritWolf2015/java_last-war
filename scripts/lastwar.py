@@ -156,7 +156,10 @@ def require_jdk25(explicit: str | None = None):
 
 
 def mvn_executable() -> str | None:
-    """解析 mvn（Windows 下是 mvn.CMD，列表形式可直接执行）。"""
+    """优先用项目 Maven Wrapper 锁定 3.9.9，缺失时回落 PATH 的 mvn.CMD。"""
+    wrapper = ROOT / ("mvnw.cmd" if os.name == "nt" else "mvnw")
+    if wrapper.is_file():
+        return str(wrapper)
     return shutil.which("mvn")
 
 

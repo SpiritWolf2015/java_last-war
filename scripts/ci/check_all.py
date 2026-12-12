@@ -4,7 +4,8 @@
 跨平台约定：项目在 Windows 与 Linux 上都会开发，检查逻辑优先用 Python / Node.js
 这类跨平台脚本，只有确实无法替代时才用 PowerShell / bash。本脚本用 subprocess
 的列表形式调用外部命令，不经过 shell，因此 `-Dtest=*ContractTest` 的星号不会被
-glob 展开；Windows 上 shutil.which("mvn") 返回的 mvn.CMD 也可直接执行。
+glob 展开；Maven 调用优先走项目根目录的 Maven Wrapper（Windows 为 mvnw.cmd，
+其它平台为 mvnw）以锁定 3.9.9，缺失时才回落到 shutil.which("mvn") 的 mvn.CMD。
 
 用法：
 
@@ -65,6 +66,14 @@ def build_env(java_home: Path | None) -> dict[str, str]:
     return env
 
 
+def resolve_mvn(root: Path, env: dict[str, str]) -> str | None:
+    """优先用项目 Maven Wrapper 锁定 3.9.9，缺失时回落到 PATH 的 mvn。"""
+    wrapper = root / ("mvnw.cmd" if os.name == "nt" else "mvnw")
+    if wrapper.is_file():
+        return str(wrapper)
+    return shutil.which("mvn", path=env["PATH"])
+
+
 def fail(message: str) -> None:
     """打印错误并以退出码 1 终止。"""
     print("ERROR: " + message, file=sys.stderr)
@@ -105,9 +114,9 @@ def main() -> int:
     if not JDK25_PATTERN.search(version_line):
         fail("JDK 25 required (pom.xml maven.compiler.source=25)")
 
-    mvn = shutil.which("mvn", path=env["PATH"])
+    mvn = resolve_mvn(root, env)
     if not mvn:
-        fail("mvn not found in PATH")
+        fail("Maven Wrapper and mvn not found")
 
     encoding_script = Path(__file__).with_name("check_encoding.py")
     language_script = Path(__file__).with_name("check_language.py")

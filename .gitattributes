@@ -1,0 +1,5 @@
+# Maven Wrapper 官方启动器：POSIX 脚本必须 LF 且可执行，Windows 批处理保持 CRLF。
+# core.autocrlf=true 的开发机会把无扩展名的 mvnw 当文本转成 CRLF，导致 Linux 上
+# shebang 变成 /bin/sh^M 而无法执行，故在此显式锁定行尾。
+mvnw text eol=lf
+mvnw.cmd text eol=crlf

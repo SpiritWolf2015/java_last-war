@@ -12,7 +12,7 @@ C++ 老服（`cpp_lastwar`，同机只读参考）的 Java 移植目标：一个
 | DI | Dagger 2.51.1（编译期 DI 图）+ `javax.inject` |
 | protobuf | 3.6.1（proto2，26 个 `.proto`） |
 | 服务发现 | Nacos 2.5.2，**原生 `NamingService`**（Nacos-only，无静态 host/port 兜底） |
-| 构建 | Maven 3.9.9（无 mvnw、无 `.mvn/maven.config`） |
+| 构建 | Maven 3.9.9（Maven Wrapper `./mvnw` / `mvnw.cmd` 锁定版本；无 `.mvn/maven.config`） |
 | 启动参数 | Picocli 4.7.7（`info.picocli:picocli`，`@Command` / `@Option`） |
 | 数据 / 缓存 | ALL_IN_ONE：SQLite + Caffeine；CLUSTER：MySQL（原生 JDBC）+ Redis（Jedis） |
 
@@ -55,9 +55,13 @@ C++ 老服（`cpp_lastwar`，同机只读参考）的 Java 移植目标：一个
 ### 编译
 
 ```bash
-mvn clean install -DskipTests                          # 全量构建安装（输出 mvn_build_all_install.log）
-mvn -pl scene-server -am clean compile -DskipTests      # 单模块（含依赖）
+./mvnw clean install -DskipTests                       # 全量构建安装（输出 mvn_build_all_install.log）
+./mvnw -pl scene-server -am clean compile -DskipTests  # 单模块（含依赖）
 ```
+
+Maven 版本由仓库根目录的 `mvnw`（Linux / macOS）与 `mvnw.cmd`（Windows）统一锁定为 3.9.9，
+首次运行会把发行包下载到 `~/.m2/wrapper/dists`；Windows 下把 `./mvnw` 换成 `mvnw.cmd` 即可，
+也可用 `python scripts/lastwar.py build` 走统一运维入口；项目规则门禁 `scripts/ci/check_all.py` 同样优先调用 wrapper。
 
 等价的统一入口命令见下方「统一运维入口」（`python scripts/lastwar.py build`）；
 单模块编译用 `python scripts/lastwar.py build --module scene-server`。
@@ -111,7 +115,9 @@ java -jar balance-server/target/balance-server-1.0.0-exec.jar --mode=ALL_IN_ONE
 ## 统一运维入口
 
 全部运维动作收敛到单一跨平台脚本 `scripts/lastwar.py`（Python 3，无第三方依赖）。
-仓库已删除所有 `.bat` / `.ps1` / `.sh` 与 `scripts/python/` 下的历史一次性脚本。
+仓库已删除所有 `.bat` / `.ps1` / `.sh` 与 `scripts/python/` 下的历史一次性脚本；
+唯一的例外是 Maven Wrapper 官方启动器 `mvnw` / `mvnw.cmd`，它是 IDE / CI 按文件名识别的
+构建入口而非运维脚本，无法用 Python 替代该约定，用于锁定 Maven 3.9.9（见「编译」）。
 
 ```bash
 python scripts/lastwar.py --help            # 列出全部子命令
@@ -202,10 +208,10 @@ boss/worker 只拆帧；`ServerSession` 构造时由 `Thread.ofVirtual()` 起一
 ## 测试与质量门禁
 
 ```bash
-mvn test                                          # 全量
-mvn test -pl scene-server                         # 单模块
-mvn test -pl scene-server -Dtest=GameObjectTest     # 单个测试类
-mvn test -pl scene-server -Dtest=GameObjectTest#someMethod
+./mvnw test                                        # 全量
+./mvnw test -pl scene-server                       # 单模块
+./mvnw test -pl scene-server -Dtest=GameObjectTest   # 单个测试类
+./mvnw test -pl scene-server -Dtest=GameObjectTest#someMethod
 ```
 
 测试分布（用例数，实测）：`scene-server` 1147、`central-server` 174、`common` 117、

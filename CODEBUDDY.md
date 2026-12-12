@@ -66,8 +66,10 @@ python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_ser
 
 ## 常用命令
 
-无 mvnw、无 `.mvn/maven.config`。Windows 平台，Maven 3.9.9；
-CI 由 `.github/workflows/ci.yml` 承载（GitHub Actions，GitCode → GitHub 同步由用户配置）。
+仓库根目录有 Maven Wrapper `mvnw`（Linux / macOS）与 `mvnw.cmd`（Windows），
+由 `.mvn/wrapper/maven-wrapper.properties` 锁定 Maven 3.9.9；无 `.mvn/maven.config`。
+Windows 平台；CI 由 `.github/workflows/ci.yml` 承载（GitHub Actions，GitCode → GitHub 同步由用户配置）。
+下文 `mvn` 示例一律可用 `./mvnw`（Windows 用 `mvnw.cmd`）替代，以统一 Maven 版本。
 
 ### 脚本选型（跨平台，长期执行）
 
@@ -78,7 +80,10 @@ SHALL 优先用 **Python / Node.js** 这类跨平台实现；只有确实无法�
 **统一运维入口**：`scripts/lastwar.py`（2026-11-25 起唯一入口），子命令覆盖
 build / clean / clean-db / clean-logs / run / run-cluster / start / stop / restart /
 status / logs / test / check / format / docker / doctor / env-check / bench / version / help；
-全部 `.bat` / `.ps1` / `.sh` 与 `scripts/python/` 历史一次性脚本已删除。进程启动参数
+全部 `.bat` / `.ps1` / `.sh` 与 `scripts/python/` 历史一次性脚本已删除；唯一例外是 Maven Wrapper
+官方启动器 `mvnw` / `mvnw.cmd`（IDE / CI 按文件名识别的构建入口，非运维脚本，Python 无法替代该约定）。
+`scripts/ci/check_all.py` 的 Maven 调用优先走 wrapper（Windows 为 `mvnw.cmd`，其它平台为 `mvnw`），
+缺失时才回落 PATH 的 `mvn`。进程启动参数
 由 Picocli 4.7.7（`info.picocli:picocli`，版本在 root pom 管理）解析：
 `--mode=ALL_IN_ONE|CLUSTER`、`--help` / `--version`、`@Command` / `@Option` 声明式定义。
 
@@ -90,17 +95,17 @@ status / logs / test / check / format / docker / doctor / env-check / bench / ve
 Windows 侧写 Python 脚本的实测要点：用 `D:/...` 形式的绝对路径（Git Bash 的 `/d/...`
 形式 Python 不识别）；`os.pathsep` 拼 `PATH`；`shutil.which()` 解析外部命令（`mvn` 在
 Windows 下是 `mvn.CMD`，`subprocess` 列表形式可直接执行）；`sys.executable` 调用其它
-Python 脚本；外部命令一律用列表形式、不经过 shell，避免 `-Dtest=*ContractTest` 这类
-参数被 glob 展开。
+Python 脚本（`mvnw.cmd` 同样可被列表形式直接执行）；外部命令一律用列表形式、不经过 shell，
+避免 `-Dtest=*ContractTest` 这类参数被 glob 展开。
 
 ### 构建
 
 ```bash
 # 全量构建安装（等价统一入口命令见下方「脚本选型」）
-mvn clean install -DskipTests
+./mvnw clean install -DskipTests
 
 # 单模块（含依赖模块）
-mvn -pl scene-server -am clean compile -DskipTests
+./mvnw -pl scene-server -am clean compile -DskipTests
 
 # 统一跨平台入口（Win / Linux / macOS 同一套，详见 README「统一运维入口」）
 python scripts/lastwar.py --help
@@ -117,11 +122,11 @@ python scripts/lastwar.py --help
 Surefire 默认 include 模式（`Test*` / `*Test` / `*Tests` / `*TestCase`），无自定义 includes。全仓库**无 failsafe**。
 
 ```bash
-mvn test                                          # 全量
-mvn test -pl scene-server                         # 单模块
-mvn test -pl scene-server -Dtest=GameObjectTest     # 单个测试类
-mvn test -pl scene-server -Dtest=GameObjectTest#someMethod   # 单个方法
-mvn test -pl common -Dtest=ByteOrderTest
+./mvnw test                                        # 全量
+./mvnw test -pl scene-server                       # 单模块
+./mvnw test -pl scene-server -Dtest=GameObjectTest   # 单个测试类
+./mvnw test -pl scene-server -Dtest=GameObjectTest#someMethod   # 单个方法
+./mvnw test -pl common -Dtest=ByteOrderTest
 ```
 
 - 测试分布（实测，用例数 / 测试类数）：`scene-server` 1147 / 210、`central-server` 174 / 41、
