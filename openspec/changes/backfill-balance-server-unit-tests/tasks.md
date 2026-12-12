@@ -17,7 +17,7 @@
 ## 3. 收尾
 
 - [x] 3.1 确认无 C++ 语义变更，不适用 `.codebuddy/rules/移植文档沉淀规则.md`；`openspec validate --changes` 通过。 — 证据：本轮只新增单测与 change artifacts，不搬运 C++ 原件逻辑、不引用 `cpp_lastwar` 行号、不改 proto / 线格式 ⇒ 无 C++ 语义变更，不适用移植文档沉淀规则；后续归档说明 SHALL 注明「无 C++ 语义变更，不同步对应服务器知识库」。`openspec validate --changes` exit=0、3 passed / 0 failed。本轮不归档，change 保持活动。
-- [ ] 3.2 本地 `git commit`（不 push），报告 commit hash 与「已留在本地，未推送」。
+- [x] 3.2 本地 `git commit`（不 push），报告 commit hash 与「已留在本地，未推送」。 — 证据：本地 commit `af58070f`（13 files changed, 706 insertions(+)），含 7 个新测试类与 6 份 change artifacts；`git status --short` 提交后干净（本条勾选证据另作一笔提交）。已留在本地，未推送，由用户手动 push。
 
 ## 场景 → 验收项映射
 
