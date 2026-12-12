@@ -86,6 +86,10 @@ class SdkConnectorTest {
             request(UserPlatform.PC, "token-1", "device-1"));
         LoginResponse response = future.get();
         assertTrue(response.isSuccess());
+        // 清理在虚拟线程的 finally 中执行，等待其完成后再断言，避免调度时序竞态。
+        for (int i = 0; i < 100 && connector.getPendingRequestCount() > 0; i++) {
+            Thread.sleep(10);
+        }
         assertEquals(0, connector.getPendingRequestCount());
         assertFalse(connector.cancelPendingRequest(1001));
     }

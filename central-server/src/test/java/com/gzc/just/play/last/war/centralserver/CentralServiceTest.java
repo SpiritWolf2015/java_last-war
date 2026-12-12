@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
 
 import java.lang.reflect.Field;
 import java.util.List;
@@ -84,13 +83,13 @@ class CentralServiceTest {
         });
     }
 
-    /** 缓存管理器的用户 / 角色 / 会话 / 计数器入口（Redis 用 mock）。 */
+    /** 缓存管理器的用户 / 角色 / 会话 / 计数器入口（Redis 用内存实现）。 */
     @Test
     void shouldCoverCacheManager() throws Exception {
         CacheManager manager = new CacheManager();
         Field field = CacheManager.class.getDeclaredField("redisTemplate");
         field.setAccessible(true);
-        field.set(manager, mock(RedisTemplate.class));
+        field.set(manager, new RedisTemplate<String, Object>());
 
         User user = new User();
         user.setUserId(1L);

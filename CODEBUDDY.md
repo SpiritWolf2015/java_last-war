@@ -143,9 +143,9 @@ Surefire 默认 include 模式（`Test*` / `*Test` / `*Tests` / `*TestCase`）�
 ### Lint / 静态分析
 
 **没有任何** spotbugs / PMD / enforcer。JaCoCo 0.8.16 在 `login-server` / `central-server` /
-`balance-server` 中启用 `prepare-agent` / `report`（已支持 Java 25 / class file 69）；
-80% INSTRUCTION `check` 执行以注释显式留白（实测覆盖率 0.28 / 0.53 / 0.27，均未达 0.80），
-规则文本与阈值保留，SHALL NOT 静默降阈值；`check` 绑定 `verify`，留白后日常 `install` 不受影响。
+`balance-server` 中启用 `prepare-agent` / `report` 与 80% INSTRUCTION `check`（已支持 Java 25 /
+class file 69）；三模块实测覆盖率 0.8278 / 0.8019 / 0.8132，`check` 绑定 `verify` 使日常
+`install` 必经覆盖率门禁。规则文本与 0.80 阈值保留，SHALL NOT 静默降阈值。
 格式与结构检查走 **Spotless + Checkstyle**（root pom 的 `pluginManagement`，配置见
 `config/eclipse-java-formatter.xml` 与 `config/checkstyle.xml`）：
 - `mvn spotless:check` 绑 `validate`，`ratchetFrom=origin/main` 只对变更文件生效（CI 需 `fetch-depth: 0`）。

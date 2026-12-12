@@ -159,6 +159,21 @@ class JdbcStatusRepositoryTest {
         assertTrue(hasColumn(columns, "password_hash"));
     }
 
+    @Test
+    @DisplayName("init：旧 id 列触发表重建与迁移 SQL 构造")
+    void initShouldRebuildLegacyIdTable() {
+        JdbcTemplate jdbcTemplate = createJdbcTemplate(tempDir.resolve("legacy-id.db"));
+        jdbcTemplate.execute("CREATE TABLE players (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, "
+            + "status TEXT NOT NULL DEFAULT 'OFFLINE', rank_score INTEGER, create_time TEXT NOT NULL, "
+            + "maxPower INTEGER, exp INTEGER)");
+
+        JdbcStatusRepository repository = new JdbcStatusRepository(jdbcTemplate);
+        repository.init();
+
+        List<Map<String, Object>> columns = jdbcTemplate.queryForList("PRAGMA table_info('players')");
+        assertTrue(hasColumn(columns, "username"));
+    }
+
     private JdbcStatusRepository createRepository(Path dbPath) {
         JdbcTemplate jdbcTemplate = createJdbcTemplate(dbPath);
         JdbcStatusRepository repository = new JdbcStatusRepository(jdbcTemplate);
