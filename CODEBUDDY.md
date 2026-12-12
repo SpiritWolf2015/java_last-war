@@ -17,7 +17,7 @@ Last War 游戏服务器（Java 25 + Netty 4.1.115 + Dagger 编译期 DI 图 + �
 
 ## 环境前提：必须先切 JDK 25
 
-`pom.xml` 固定 `maven.compiler.source/target=25`，且代码大量使用虚拟线程（`Thread.ofVirtual()`）。
+`pom.xml` 固定 `maven.compiler.release=25`（`maven-compiler-plugin` 用 `--release` 严格校验 JDK API 面，产物仍为 class file 69），且代码大量使用虚拟线程（`Thread.ofVirtual()`）。
 环境里 `PATH` 中的 `java` 可能仍是 **Java 11**（`D:\soft\green\jdk\konaJdk\11`），不显式前置 JDK 25 的 bin 会编译失败。
 
 JDK 25 在 `D:\soft\green\jdk\konaJdk\25`。Bash 下每个命令前置覆盖（不污染全局）：
@@ -67,7 +67,7 @@ python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_ser
 ## 常用命令
 
 仓库根目录有 Maven Wrapper `mvnw`（Linux / macOS）与 `mvnw.cmd`（Windows），
-由 `.mvn/wrapper/maven-wrapper.properties` 锁定 Maven 3.9.9；无 `.mvn/maven.config`。
+由 `.mvn/wrapper/maven-wrapper.properties` 锁定 Maven 3.9.16；无 `.mvn/maven.config`。
 Windows 平台；CI 由 `.github/workflows/ci.yml` 承载（GitHub Actions，GitCode → GitHub 同步由用户配置）。
 下文 `mvn` 示例一律可用 `./mvnw`（Windows 用 `mvnw.cmd`）替代，以统一 Maven 版本。
 
@@ -142,8 +142,10 @@ Surefire 默认 include 模式（`Test*` / `*Test` / `*Tests` / `*TestCase`）�
 
 ### Lint / 静态分析
 
-**没有任何** spotbugs / PMD / enforcer。JaCoCo（0.8.8，含 80% 覆盖率 check）在
-`login-server` / `central-server` / `balance-server` 中存在但已注释禁用（注释原因：Java 25 不兼容）。
+**没有任何** spotbugs / PMD / enforcer。JaCoCo 0.8.16 在 `login-server` / `central-server` /
+`balance-server` 中启用 `prepare-agent` / `report`（已支持 Java 25 / class file 69）；
+80% INSTRUCTION `check` 执行以注释显式留白（实测覆盖率 0.28 / 0.53 / 0.27，均未达 0.80），
+规则文本与阈值保留，SHALL NOT 静默降阈值；`check` 绑定 `verify`，留白后日常 `install` 不受影响。
 格式与结构检查走 **Spotless + Checkstyle**（root pom 的 `pluginManagement`，配置见
 `config/eclipse-java-formatter.xml` 与 `config/checkstyle.xml`）：
 - `mvn spotless:check` 绑 `validate`，`ratchetFrom=origin/main` 只对变更文件生效（CI 需 `fetch-depth: 0`）。

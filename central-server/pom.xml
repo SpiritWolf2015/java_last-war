@@ -110,12 +110,10 @@
     <build>
         <plugins>
 
-            <!-- JaCoCo Maven plugin for code coverage - DISABLED due to Java 21 incompatibility -->
-            <!--
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
-                <version>0.8.8</version>
+                <version>0.8.16</version>
                 <executions>
                     <execution>
                         <goals>
@@ -129,6 +127,7 @@
                             <goal>report</goal>
                         </goals>
                     </execution>
+                    <!-- 覆盖率门禁显式留白：JaCoCo 0.8.16 实测 INSTRUCTION 覆盖率为 0.28 / 0.53 / 0.27，均未达 0.80；规则与阈值保留，待覆盖率补齐后启用，SHALL NOT 降阈值。
                     <execution>
                         <id>check</id>
                         <goals>
@@ -149,9 +148,9 @@
                             </rules>
                         </configuration>
                     </execution>
+                    -->
                 </executions>
             </plugin>
-            -->
             <!-- 可执行 fat jar 配置由 root pom 的 pluginManagement 提供 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

@@ -5,7 +5,7 @@
 这类跨平台脚本，只有确实无法替代时才用 PowerShell / bash。本脚本用 subprocess
 的列表形式调用外部命令，不经过 shell，因此 `-Dtest=*ContractTest` 的星号不会被
 glob 展开；Maven 调用优先走项目根目录的 Maven Wrapper（Windows 为 mvnw.cmd，
-其它平台为 mvnw）以锁定 3.9.9，缺失时才回落到 shutil.which("mvn") 的 mvn.CMD。
+其它平台为 mvnw）以锁定 3.9.16，缺失时才回落到 shutil.which("mvn") 的 mvn.CMD。
 
 用法：
 
@@ -67,7 +67,7 @@ def build_env(java_home: Path | None) -> dict[str, str]:
 
 
 def resolve_mvn(root: Path, env: dict[str, str]) -> str | None:
-    """优先用项目 Maven Wrapper 锁定 3.9.9，缺失时回落到 PATH 的 mvn。"""
+    """优先用项目 Maven Wrapper 锁定 3.9.16，缺失时回落到 PATH 的 mvn。"""
     wrapper = root / ("mvnw.cmd" if os.name == "nt" else "mvnw")
     if wrapper.is_file():
         return str(wrapper)
@@ -112,7 +112,7 @@ def main() -> int:
     version_line = output.splitlines()[0] if output.splitlines() else ""
     print("JDK: " + version_line, flush=True)
     if not JDK25_PATTERN.search(version_line):
-        fail("JDK 25 required (pom.xml maven.compiler.source=25)")
+        fail("JDK 25 required (pom.xml maven.compiler.release=25)")
 
     mvn = resolve_mvn(root, env)
     if not mvn:
