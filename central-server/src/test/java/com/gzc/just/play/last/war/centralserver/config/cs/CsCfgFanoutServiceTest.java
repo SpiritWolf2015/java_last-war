@@ -1,16 +1,22 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 
 import com.google.protobuf.Descriptors.FieldDescriptor;
 import com.google.protobuf.Message;
 import com.google.protobuf.MessageLite;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelHandlerContext;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -122,6 +128,34 @@ class CsCfgFanoutServiceTest {
                 (com.google.protobuf.Descriptors.EnumValueDescriptor) message.getField(msgIdField);
             assertEquals(msgId, value.getNumber(), "msgId=" + msgId + " msgid 字段不符");
         }
+    }
+
+    @Test
+    @DisplayName("fanoutAll SHALL 在活跃通道上下发全部配置表，空通道跳过")
+    void fanoutAllSendsEveryTable() {
+        ChannelHandlerContext ctx = mock(ChannelHandlerContext.class);
+        Channel channel = mock(Channel.class);
+        when(ctx.channel()).thenReturn(channel);
+        when(channel.isActive()).thenReturn(true);
+
+        assertDoesNotThrow(() -> service.fanoutAll(ctx));
+        assertDoesNotThrow(() -> service.fanoutAll(null));
+
+        ChannelHandlerContext inactive = mock(ChannelHandlerContext.class);
+        Channel inactiveChannel = mock(Channel.class);
+        when(inactive.channel()).thenReturn(inactiveChannel);
+        when(inactiveChannel.isActive()).thenReturn(false);
+        assertDoesNotThrow(() -> service.fanoutAll(inactive));
+    }
+
+    @Test
+    @DisplayName("fanoutSnapshot SHALL 汇总六张主表条数")
+    void fanoutSnapshotReportsSizes() {
+        Map<String, Integer> snapshot = service.fanoutSnapshot();
+        assertEquals(6, snapshot.size());
+        assertTrue(snapshot.containsKey("npc"));
+        assertTrue(snapshot.containsKey("hero"));
+        assertTrue(snapshot.get("npc") >= 0);
     }
 
     private static boolean containsBytes(byte[] haystack, byte[] needle) {

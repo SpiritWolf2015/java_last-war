@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.repository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
@@ -116,6 +117,46 @@ class JdbcStatusRepositoryTest {
         assertTrue(hasColumn(columns, "total_last_hits"));
         assertTrue(hasColumn(columns, "total_diamond_used"));
         assertTrue(hasColumn(columns, "total_gold_used"));
+    }
+
+    @Test
+    @DisplayName("查询 / 存在性 / 删除 / 昵称列表")
+    void shouldRunQueryAndDeleteApis() {
+        JdbcStatusRepository repository = createRepository(tempDir.resolve("crud.db"));
+        User user = buildUser("crud_user");
+        repository.save(user);
+
+        assertTrue(repository.findById(user.getUserId()).isPresent());
+        assertTrue(repository.findByUsername("crud_user").isPresent());
+        assertTrue(repository.existsById(user.getUserId()));
+        assertFalse(repository.existsById(999999L));
+        assertTrue(repository.findAllNicknames().contains("nick-crud_user"));
+
+        repository.deleteById(user.getUserId());
+        assertFalse(repository.existsById(user.getUserId()));
+    }
+
+    @Test
+    @DisplayName("init：重复执行幂等")
+    void initShouldBeIdempotent() {
+        JdbcStatusRepository repository = createRepository(tempDir.resolve("idempotent.db"));
+        repository.init();
+        repository.init();
+    }
+
+    @Test
+    @DisplayName("init：旧 password 字段走重建表迁移")
+    void initShouldMigrateLegacyPasswordField() {
+        JdbcTemplate jdbcTemplate = createJdbcTemplate(tempDir.resolve("legacy-password.db"));
+        jdbcTemplate.execute("CREATE TABLE players (player_id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, "
+            + "password TEXT NOT NULL, create_time TEXT NOT NULL)");
+
+        JdbcStatusRepository repository = new JdbcStatusRepository(jdbcTemplate);
+        repository.init();
+
+        List<Map<String, Object>> columns = jdbcTemplate.queryForList("PRAGMA table_info('players')");
+        assertFalse(hasColumn(columns, "password"));
+        assertTrue(hasColumn(columns, "password_hash"));
     }
 
     private JdbcStatusRepository createRepository(Path dbPath) {
