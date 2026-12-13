@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 
-/** PathSelection（自 RobotPathRuntimeUtils 拆分出的顶层类型）。 */
+/** PathSelection（自 RobotPathRuntimeService 拆分出的顶层类型）。 */
 public final class PathSelection {
     final int pathIndex;
 
@@ -12,7 +12,7 @@ public final class PathSelection {
 
     final Position target;
 
-    PathSelection(int pathIndex, int nodeIndex, boolean forward, Position target) {
+    public PathSelection(int pathIndex, int nodeIndex, boolean forward, Position target) {
         this.pathIndex = pathIndex;
         this.nodeIndex = nodeIndex;
         this.forward = forward;

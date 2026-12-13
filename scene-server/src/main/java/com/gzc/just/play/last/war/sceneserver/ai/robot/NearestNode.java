@@ -1,12 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
-/** NearestNode（自 RobotPathRuntimeUtils 拆分出的顶层类型）。 */
+/** NearestNode（自 RobotPathRuntimeService 拆分出的顶层类型）。 */
 public class NearestNode {
-    final int pathIndex;
+    public final int pathIndex;
 
-    final int nodeIndex;
+    public final int nodeIndex;
 
-    NearestNode(int pathIndex, int nodeIndex) {
+    public NearestNode(int pathIndex, int nodeIndex) {
         this.pathIndex = pathIndex;
         this.nodeIndex = nodeIndex;
     }

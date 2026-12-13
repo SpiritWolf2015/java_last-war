@@ -120,7 +120,7 @@ class BattleBuildingAiRangeTest {
         assertTrue(skillCfg.contains("cfg.setNormalAttack(normalAttack)"));
 
         String autoAttack = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/"
-            + "battle/combat/HeroAutoAttackUtils.java");
+            + "battle/system/HeroAutoAttackService.java");
         assertTrue(autoAttack.contains("slots = (npcCfg != null) ? npcCfg.npcSkillList : null"));
 
         String npcCfgXml = read("central-server/src/main/resources/CSBattleMgr/NPCCfg.xml");

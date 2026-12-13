@@ -8,6 +8,8 @@ public final class BattleModelConsts {
 
     /** waypoint 认为到达的距离阈值（平方），用于推进到下一个路径点。 */
     public static final double PATH_WAYPOINT_REACH_DIST2 = 0.25;
+    /** 进入战斗结果：成功码。 */
+    public static final int ERR_OK = 0;
 
     private BattleModelConsts() {
     }

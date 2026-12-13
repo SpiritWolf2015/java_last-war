@@ -16,8 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConstants;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveByPathAction;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPathRuntimeUtils;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
@@ -41,6 +39,10 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 单位主流水线系统：集中管理 unit heartbeat、技能推进、状态/移动同步与生命周期扫尾。
  */
 public class BattleUnitTickSystem implements InBattleService {
+
+    private final HeroAutoAttackService heroAutoAttackService = new HeroAutoAttackService();
+
+    private final RobotPathRuntimeService robotPathRuntimeService = new RobotPathRuntimeService();
 
     private final HeroSkillChaseService heroSkillChaseService = new HeroSkillChaseService();
 
@@ -230,7 +232,7 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        HeroAutoAttackUtils.processAutoAttack(space, config, hero, null, null, nowMillis);
+        heroAutoAttackService.processAutoAttack(space, config, hero, null, null, nowMillis);
     }
 
     protected void processHeroStandNormalAttack(GameUnit unit, long nowMillis) {
@@ -252,7 +254,7 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         SkillManager skillManager = unitRegistry.getSkillManager(hero.getObjectId());
-        int normalAttackSkillId = HeroAutoAttackUtils.resolveNormalAttackSkillId(config, hero);
+        int normalAttackSkillId = heroAutoAttackService.resolveNormalAttackSkillId(config, hero);
         Skill normalAttackSkill = (skillManager != null && normalAttackSkillId > 0)
             ? skillManager.ensureSkill(normalAttackSkillId)
             : null;
@@ -336,7 +338,7 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        Position nodePos = RobotPathRuntimeUtils.resolveNodePosition(identity, config, hero,
+        Position nodePos = robotPathRuntimeService.resolveNodePosition(identity, config, hero,
             robotAi.getPathIndex(), robotAi.getNodeIndex());
         if (nodePos == null) {
             HeroAiStateUtils.stopMoveByPath(robotAi);
@@ -344,8 +346,8 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         if (!GameUnitUtils.isMoving(hero)) {
-            if (RobotPathRuntimeUtils.hasReachedNode(hero, nodePos)) {
-                Integer nextNodeIndex = RobotPathRuntimeUtils.resolveNextNodeIndex(
+            if (robotPathRuntimeService.hasReachedNode(hero, nodePos)) {
+                Integer nextNodeIndex = robotPathRuntimeService.resolveNextNodeIndex(
                     identity,
                     config,
                     hero,
@@ -363,11 +365,11 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        if (!RobotPathRuntimeUtils.hasReachedNode(hero, nodePos)) {
+        if (!robotPathRuntimeService.hasReachedNode(hero, nodePos)) {
             return;
         }
 
-        Integer nextNodeIndex = RobotPathRuntimeUtils.resolveNextNodeIndex(
+        Integer nextNodeIndex = robotPathRuntimeService.resolveNextNodeIndex(
             identity,
             config,
             hero,
@@ -392,7 +394,7 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         Position nextNode =
-            RobotPathRuntimeUtils.resolveNodePosition(identity, config, hero, robotAi.getPathIndex(), nodeIndex);
+            robotPathRuntimeService.resolveNodePosition(identity, config, hero, robotAi.getPathIndex(), nodeIndex);
         if (nextNode == null) {
             HeroAiStateUtils.stopMoveByPath(robotAi);
             return;

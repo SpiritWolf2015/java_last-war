@@ -29,6 +29,8 @@ public final class BattleMoveConsts {
 
     /** 当前 Java 侧尚无单位碰撞半径数据，这里先用常量近似。 */
     public static final double DEFAULT_UNIT_RADIUS = 0.40;
+    /** 移动方向归一化结果：成功码。 */
+    public static final int ERR_OK = 0;
 
     private BattleMoveConsts() {
     }

@@ -51,6 +51,10 @@
 
 `battle/goods/` 既有 3 个 service 是否同批迁到 `battle/system/`：**不同批**，避免首批扩散；但本批新增类严格落在白名单目录，后续批次按同一落点纪律收敛。
 
+### D3.1 · 常量迁移与跨包可见性（3.1 子批 2 实施订正）
+
+5 个含 `static final` 常量的纯静态类归位前，常量 SHALL 迁到就近**既有** `XxxConsts`（`BattleMoveConsts` / `BattleModelConsts` / `RobotAiConsts` / `BattleSystemConsts`），SHALL NOT 新建近义常量类；实测 4 个目标类内零重复定义。归位到 `battle/system/` 后，原 `ai/robot/` 包的 2 个包级私有条件类（`RobotAlwaysCondition` / `RobotHasLockedTargetCondition`）与 `NearestNode` / `PathSelection` 的构造器 / 字段需升为 `public`，调用侧改用既有 getter；这是跨包归位的必要可见性适配，SHALL NOT 扩大到其它成员。
+
 ### D4 · 分批顺序与门禁前置
 
 1. **门禁先行**（批 0）：J8 判据 + `--self-test` 真红 + `LayerHygieneContractTest` 语义锁 + 44 条只减不增存量基线（STALE 销项、相对 `origin/main` 变更文件 CHANGED 阻断）+ 五处执行点接线。CI 保持绿，新写业务 Utils 即被拦。

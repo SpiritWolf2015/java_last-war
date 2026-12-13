@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConsts;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHeroBehaviorTreeUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -64,7 +64,7 @@ public class BattleUnitFactoryHeroContextTest {
             GameObjectCamp.CAMP_1, 1000, 100);
         hero.setHeroAi(new HeroRobotAiState(hero));
 
-        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
+        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
 
         assertNotNull(tree);
         assertEquals("HeroRobotBT-Cfg", tree.getTreeId(), "AI 英雄应使用配置树而非兜底树");

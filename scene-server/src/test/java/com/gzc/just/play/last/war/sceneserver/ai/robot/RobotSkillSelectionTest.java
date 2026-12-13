@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -120,7 +121,7 @@ class RobotSkillSelectionTest {
 
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
+        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         boolean sent = session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE);
@@ -149,7 +150,7 @@ class RobotSkillSelectionTest {
         session.getCapabilityBundle().registerUnit(hero);
         hero.setCurrentHealth(200);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
+        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         assertEquals(Result.SUCCESS, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, session.lastMessageId, "低血且无敌时应优先回城");
         assertEquals(RobotAiConstants.TRANS_HOME_SKILL_ID,
@@ -191,7 +192,7 @@ class RobotSkillSelectionTest {
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
+        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         assertEquals(Result.RUNNING, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, session.lastMessageId, "低血且附近有敌时应优先路径撤退");
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
@@ -230,7 +231,7 @@ class RobotSkillSelectionTest {
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
+        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         assertEquals(Result.RUNNING, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, session.lastMessageId, "技能超距时应进入追击分支而不是直接放技能");
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
@@ -271,7 +272,7 @@ class RobotSkillSelectionTest {
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
         session.getCapabilityBundle().setAutoAttack(playerGuid, enemyGuid, System.currentTimeMillis());
 
-        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
+        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         assertEquals(Result.RUNNING, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, session.lastMessageId, "自动普攻运行态应优先续打，不应改走追击移动");
         assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE),

@@ -7,12 +7,14 @@ import io.netty.channel.ChannelHandlerContext;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
-import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResultUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageOutbound;
+import com.gzc.just.play.last.war.sceneserver.battle.system.EnterBattleResultService;
 
 /** AskEnterBattle：进战结果回包 + 委托。 */
 public final class AskEnterBattleMessageHandler implements BattleMessageHandler, InBattleController {
+
+    private final EnterBattleResultService enterBattleResultService = new EnterBattleResultService();
 
     private final BattleEntryMessageService service;
 
@@ -31,7 +33,7 @@ public final class AskEnterBattleMessageHandler implements BattleMessageHandler,
         GCToSS.AskEnterBattle msg = GCToSS.AskEnterBattle.parseFrom(messageBytes);
         var result = service.handleAskEnterBattle(playerId, msg.getBattleid(),
             "Player_" + playerId, playerId, msg.hasClientTime() ? msg.getClientTime() : null);
-        if (!EnterBattleResultUtils.isSuccess(result)) {
+        if (!enterBattleResultService.isSuccess(result)) {
             outbound.sendAskRet(playerId,
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, result.getErrorCode());
             return;

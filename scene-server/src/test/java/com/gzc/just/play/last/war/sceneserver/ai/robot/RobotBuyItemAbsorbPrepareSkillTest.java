@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -158,7 +159,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
         session.getCapabilityBundle().registerUnit(hero);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
+        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE), "应发送 AskBuyGoods");
@@ -206,7 +207,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.getCapabilityBundle().registerUnit(monster);
         session.getCapabilityBundle().setLockedTarget(playerGuid, monsterGuid);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
+        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE),

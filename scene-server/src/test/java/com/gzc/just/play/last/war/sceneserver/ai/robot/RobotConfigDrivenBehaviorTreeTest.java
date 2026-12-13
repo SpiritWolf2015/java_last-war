@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -123,7 +124,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         // 测试环境不消费 LockTar 输入消息，因此直接设置锁定目标
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
+        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");
@@ -169,7 +170,7 @@ class RobotConfigDrivenBehaviorTreeTest {
 
         session.getCapabilityBundle().initHeroRuntime(heroGuid, GameObjectCamp.CAMP_1.getCode(), 1, 0, 0, 0);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
+        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
 
         tree.tick(System.currentTimeMillis());
 
@@ -224,7 +225,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         session.getCapabilityBundle().registerUnit(hero);
         session.getCapabilityBundle().registerUnit(enemy);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
+        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         Long locked = session.getLockedTarget(playerGuid);

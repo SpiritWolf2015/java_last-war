@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroSkillChaseService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
@@ -31,6 +32,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * battle combat 应用服务：负责攻击输入与锁定目标写入的 battle/session 定位与 battle-command 编排。
  */
 public class BattleCombatAppService implements InBattleService {
+
+    private final HeroAutoAttackService heroAutoAttackService = new HeroAutoAttackService();
 
     private final HeroSkillChaseService heroSkillChaseService = new HeroSkillChaseService();
 
@@ -266,7 +269,7 @@ public class BattleCombatAppService implements InBattleService {
         startAutoAttack(attacker, targetObjGuid, nowMillis);
         stopSkillChase(attacker);
 
-        HeroAutoAttackUtils.processAutoAttack(session.getCapabilityBundle(),
+        heroAutoAttackService.processAutoAttack(session.getCapabilityBundle(),
             session.getCapabilityBundle(), attacker, skillManager, normalAttackSkill, nowMillis);
     }
 

@@ -1,8 +1,12 @@
-package com.gzc.just.play.last.war.sceneserver.ai.robot;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.List;
 import java.util.Random;
 
+import com.gzc.just.play.last.war.sceneserver.ai.robot.NearestNode;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.PathSelection;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConsts;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
@@ -14,16 +18,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 /**
  * `MoveByPath(90005)` 的共享路径辅助逻辑。
  */
-public final class RobotPathRuntimeUtils {
-
-    private static final double HOME_RANGE2 = 500.0 * 500.0;
-
-    private static final double PATH_NODE_REACH_DIST2 = 300.0 * 300.0;
-
-    private RobotPathRuntimeUtils() {
-    }
-
-    public static PathSelection selectInitialPathTarget(BattleIdentityAccess identity, BattleConfigLookup config,
+public class RobotPathRuntimeService implements InBattleService {
+    public PathSelection selectInitialPathTarget(BattleIdentityAccess identity, BattleConfigLookup config,
         BattlePlayerIntentLookup intent, GameUnit unit, int mode) {
         if (identity == null || unit == null || unit.isDead()) {
             return null;
@@ -43,7 +39,7 @@ public final class RobotPathRuntimeUtils {
         return null;
     }
 
-    public static Position resolveNodePosition(BattleIdentityAccess identity, BattleConfigLookup config,
+    public Position resolveNodePosition(BattleIdentityAccess identity, BattleConfigLookup config,
         GameUnit unit, int pathIndex, int nodeIndex) {
         List<Position> path = resolvePath(identity, config, unit, pathIndex);
         if (path == null || nodeIndex < 0 || nodeIndex >= path.size()) {
@@ -52,7 +48,7 @@ public final class RobotPathRuntimeUtils {
         return path.get(nodeIndex);
     }
 
-    public static Integer resolveNextNodeIndex(BattleIdentityAccess identity, BattleConfigLookup config,
+    public Integer resolveNextNodeIndex(BattleIdentityAccess identity, BattleConfigLookup config,
         GameUnit unit,
         int pathIndex,
         int currentNodeIndex,
@@ -69,14 +65,14 @@ public final class RobotPathRuntimeUtils {
         return next >= 0 ? next : null;
     }
 
-    public static boolean hasReachedNode(GameUnit unit, Position nodePos) {
+    public boolean hasReachedNode(GameUnit unit, Position nodePos) {
         if (unit == null || nodePos == null) {
             return false;
         }
-        return dist2(unit, nodePos) <= PATH_NODE_REACH_DIST2;
+        return dist2(unit, nodePos) <= RobotAiConsts.PATH_NODE_REACH_DIST2;
     }
 
-    private static PathSelection selectForwardTarget(BattleIdentityAccess identity,
+    private PathSelection selectForwardTarget(BattleIdentityAccess identity,
         BattlePlayerIntentLookup intent, GameUnit unit, List<List<Position>> paths) {
         int pathIndex;
         int nodeIndex;
@@ -104,7 +100,7 @@ public final class RobotPathRuntimeUtils {
         return new PathSelection(pathIndex, nodeIndex, true, path.get(nodeIndex));
     }
 
-    private static PathSelection selectBackwardTarget(GameUnit unit, List<List<Position>> paths) {
+    private PathSelection selectBackwardTarget(GameUnit unit, List<List<Position>> paths) {
         NearestNode nearest = findNearestPathNode(unit, paths);
         if (nearest == null) {
             return null;
@@ -121,7 +117,7 @@ public final class RobotPathRuntimeUtils {
         return new PathSelection(pathIndex, nodeIndex, false, path.get(nodeIndex));
     }
 
-    private static List<List<Position>> getPathVec(BattleIdentityAccess identity,
+    private List<List<Position>> getPathVec(BattleIdentityAccess identity,
         BattleConfigLookup config, GameUnit unit) {
         if (identity == null || unit == null) {
             return java.util.Collections.emptyList();
@@ -133,12 +129,12 @@ public final class RobotPathRuntimeUtils {
         return config.getRobotAiConfig().getPathVec(mapId, campId);
     }
 
-    private static List<Position> resolvePath(BattleIdentityAccess identity,
+    private List<Position> resolvePath(BattleIdentityAccess identity,
         BattleConfigLookup config, GameUnit unit, int pathIndex) {
         return resolvePath(getPathVec(identity, config, unit), pathIndex);
     }
 
-    private static List<Position> resolvePath(List<List<Position>> paths, int pathIndex) {
+    private List<Position> resolvePath(List<List<Position>> paths, int pathIndex) {
         if (paths == null || pathIndex < 0 || pathIndex >= paths.size()) {
             return null;
         }
@@ -146,7 +142,7 @@ public final class RobotPathRuntimeUtils {
         return path == null || path.isEmpty() ? null : path;
     }
 
-    private static boolean isAtHome(BattlePlayerIntentLookup intent, GameUnit unit) {
+    private boolean isAtHome(BattlePlayerIntentLookup intent, GameUnit unit) {
         if (intent == null || unit == null) {
             return false;
         }
@@ -156,16 +152,16 @@ public final class RobotPathRuntimeUtils {
         }
         double dx = unit.getPosX() - rt.getBornX();
         double dz = unit.getPosZ() - rt.getBornZ();
-        return dx * dx + dz * dz <= HOME_RANGE2;
+        return dx * dx + dz * dz <= RobotAiConsts.HOME_RANGE2;
     }
 
-    private static double dist2(GameUnit unit, Position p) {
+    private double dist2(GameUnit unit, Position p) {
         double dx = unit.getPosX() - p.getX();
         double dz = unit.getPosZ() - p.getZ();
         return dx * dx + dz * dz;
     }
 
-    private static NearestNode findNearestPathNode(GameUnit unit, List<List<Position>> paths) {
+    private NearestNode findNearestPathNode(GameUnit unit, List<List<Position>> paths) {
         if (unit == null || paths == null || paths.isEmpty()) {
             return null;
         }

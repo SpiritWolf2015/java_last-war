@@ -5,18 +5,13 @@
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIConfigUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/BehaviorNodeUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/HeroAiStateUtils.java # business utils in battle core package tree
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotHeroBehaviorTreeUtils.java # business utils in battle core package tree
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotPathRuntimeUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/attribute/AttributeValueUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/action/BattleSpecialActionAppUtils.java # business utils in battle core package tree
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/combat/HeroAutoAttackUtils.java # business utils in battle core package tree | adapter: 3.1 调用方适配期，后续批次销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/HeroGoodsSlotUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleInfoUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleTypeUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleUserInfoUtils.java # business utils in battle core package tree
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/EnterBattleResultUtils.java # business utils in battle core package tree
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/BattleMovementAppUtils.java # business utils in battle core package tree
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/MoveDirResultUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/BattleMovementAppUtils.java # business utils in battle core package tree | adapter: 3.1 调用方适配期，混合类子批销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/recovery/BattleRecoveryAppUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/space/BattleUnitImpactUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/space/CampRelationUtils.java # business utils in battle core package tree

@@ -59,18 +59,18 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
-import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResultUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
-import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResultUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeModifierService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.DamageResultService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.EnterBattleResultService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GoodsTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirResultService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NavMapSnapshotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
@@ -741,13 +741,13 @@ class BattleLayerContractTest {
         }
         // 就近 service 的判定语义
         EnterBattleResult enter = new EnterBattleResult();
-        assertTrue(EnterBattleResultUtils.isSuccess(enter));
+        assertTrue(new EnterBattleResultService().isSuccess(enter));
         enter.setErrorCode(1);
-        assertFalse(EnterBattleResultUtils.isSuccess(enter));
+        assertFalse(new EnterBattleResultService().isSuccess(enter));
         MoveDirResult move = new MoveDirResult();
-        assertTrue(MoveDirResultUtils.isSuccess(move));
+        assertTrue(new MoveDirResultService().isSuccess(move));
         move.setErrorCode(1);
-        assertFalse(MoveDirResultUtils.isSuccess(move));
+        assertFalse(new MoveDirResultService().isSuccess(move));
         NavMapSnapshot snapshot = new NavMapSnapshot(Map.of());
         assertEquals(0, new NavMapSnapshotService().size(snapshot));
         assertTrue(new NavMapSnapshotService().get(snapshot, 1) == null);

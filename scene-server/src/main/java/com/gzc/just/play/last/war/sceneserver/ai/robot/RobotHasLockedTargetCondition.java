@@ -10,9 +10,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 /**
  * Java 侧硬编码兜底树辅助条件：当前仍持有一个有效敌方锁定目标。
  */
-final class RobotHasLockedTargetCondition extends ConditionNode {
+public final class RobotHasLockedTargetCondition extends ConditionNode {
 
-    RobotHasLockedTargetCondition(String name) {
+    public RobotHasLockedTargetCondition(String name) {
         super(name);
     }
 

@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.system.RobotPathRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
@@ -15,6 +16,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * 对齐 C++ `CSSBTreeAct_MoveByPath(90005)`：只负责选起始路点并进入持续路径推进态。
  */
 public class RobotMoveByPathAction extends ActionNode {
+
+    private final RobotPathRuntimeService robotPathRuntimeService = new RobotPathRuntimeService();
 
     private final int mode;
 
@@ -39,7 +42,7 @@ public class RobotMoveByPathAction extends ActionNode {
         }
 
         PathSelection selection =
-            RobotPathRuntimeUtils.selectInitialPathTarget(identity, config, intent, unit, mode);
+            robotPathRuntimeService.selectInitialPathTarget(identity, config, intent, unit, mode);
         if (selection == null || selection.getTarget() == null) {
             intent.clearMoveByPath(playerGuid);
             return Result.FAILURE;

@@ -1,9 +1,9 @@
-package com.gzc.just.play.last.war.sceneserver.battle.combat;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroSkillChaseService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * - `Pursue`：超距时以 500ms 节流刷新追击目标点；
  * - `UseSkill`：进入普攻距离后停移，并在普攻技能可起手时交给 `SkillManager.startCastSkill(...)`。
  */
-public final class HeroAutoAttackUtils {
+public class HeroAutoAttackService implements InBattleService {
 
     /**
      * 兜底普攻技能 ID。
@@ -33,13 +33,6 @@ public final class HeroAutoAttackUtils {
      * 真实普攻技能是按单位配置表解析出来的（见 {@link #resolveNormalAttackSkillId}）。
      * 该常量仅为兼容既有 robot-AI 判定链路保留，战斗主链路不得再直接使用。
      */
-    public static final int NORMAL_ATTACK_SKILL_ID = 1001;
-
-    public static final long AUTO_ATTACK_MOVE_REFRESH_MS = 500L;
-
-    private HeroAutoAttackUtils() {
-    }
-
     /**
      * 解析单位的普攻技能 ID（对齐 C++ CSSHero::LoadHeroCfg / CSSNPC::LoadNPCCfg）。
      *
@@ -50,7 +43,7 @@ public final class HeroAutoAttackUtils {
      *
      * @return 普攻技能 ID；解析不到返回 0（调用方按「无普攻技能」处理）
      */
-    public static int resolveNormalAttackSkillId(BattleConfigLookup config, GameUnit unit) {
+    public int resolveNormalAttackSkillId(BattleConfigLookup config, GameUnit unit) {
         if (config == null || unit == null) {
             return 0;
         }
@@ -74,8 +67,8 @@ public final class HeroAutoAttackUtils {
         }
         // 兜底：单位配置表尚未下发（离线/单测环境）时回退到历史常量，
         // 但仅当该技能确实存在于配置表时才采用 —— 生产配置表（268 条）里没有 1001，不会命中。
-        return (skillConfig != null && skillConfig.getSkillConfig(NORMAL_ATTACK_SKILL_ID) != null)
-            ? NORMAL_ATTACK_SKILL_ID
+        return (skillConfig != null && skillConfig.getSkillConfig(BattleSystemConsts.NORMAL_ATTACK_SKILL_ID) != null)
+            ? BattleSystemConsts.NORMAL_ATTACK_SKILL_ID
             : 0;
     }
 
@@ -85,7 +78,7 @@ public final class HeroAutoAttackUtils {
      * @param slots 单位配置表的技能槽（可为 null）
      * @return 普攻技能 ID；没有则返回 0
      */
-    public static int pickNormalAttackSkillId(int[] slots, SkillConfigManager skillConfig) {
+    public int pickNormalAttackSkillId(int[] slots, SkillConfigManager skillConfig) {
         if (slots == null || skillConfig == null) {
             return 0;
         }
@@ -101,7 +94,7 @@ public final class HeroAutoAttackUtils {
         return 0;
     }
 
-    public static void processAutoAttack(BattleUnitLookup unitLookup, BattleConfigLookup config,
+    public void processAutoAttack(BattleUnitLookup unitLookup, BattleConfigLookup config,
         GameUnit attacker,
         SkillManager skillManager,
         Skill normalAttackSkill,
@@ -162,7 +155,7 @@ public final class HeroAutoAttackUtils {
         }
     }
 
-    private static boolean isAutoAttackAllowed(GameUnit attacker,
+    private boolean isAutoAttackAllowed(GameUnit attacker,
         SkillManager skillManager,
         Skill normalAttackSkill) {
         if (attacker == null || skillManager == null || normalAttackSkill == null || attacker.isDead()) {
@@ -179,7 +172,7 @@ public final class HeroAutoAttackUtils {
         return !skillManager.hasSameRunningSkill(normalAttackSkill.getSkillId());
     }
 
-    private static GameUnit resolveCurrentTarget(BattleUnitLookup lookup,
+    private GameUnit resolveCurrentTarget(BattleUnitLookup lookup,
         GameUnit attacker,
         HeroAiState heroAi,
         long nowMillis) {
@@ -209,7 +202,7 @@ public final class HeroAutoAttackUtils {
         return target;
     }
 
-    private static boolean shouldRefreshPursueMove(GameUnit attacker,
+    private boolean shouldRefreshPursueMove(GameUnit attacker,
         HeroAiState heroAi,
         GameUnit target,
         long nowMillis) {
@@ -219,7 +212,7 @@ public final class HeroAutoAttackUtils {
         if (!GameUnitUtils.isMoving(attacker)) {
             return true;
         }
-        if (nowMillis - heroAi.getAutoAttackMoveIssueMillis() <= AUTO_ATTACK_MOVE_REFRESH_MS) {
+        if (nowMillis - heroAi.getAutoAttackMoveIssueMillis() <= BattleSystemConsts.AUTO_ATTACK_MOVE_REFRESH_MS) {
             return false;
         }
         return Double.compare(target.getPosX(), heroAi.getAutoAttackTargetX()) != 0
@@ -232,11 +225,11 @@ public final class HeroAutoAttackUtils {
      * @param unit 战斗单位
      * @return 英雄 AI 组件；单位不是英雄时返回 null
      */
-    private static HeroAiState heroAiOf(GameUnit unit) {
+    private HeroAiState heroAiOf(GameUnit unit) {
         return unit instanceof Hero hero ? hero.getHeroAi() : null;
     }
 
-    private static void clearAutoAttack(GameUnit attacker) {
+    private void clearAutoAttack(GameUnit attacker) {
         HeroAiState heroAi = heroAiOf(attacker);
         if (heroAi != null) {
             HeroAiStateUtils.stopAutoAttack(heroAi);

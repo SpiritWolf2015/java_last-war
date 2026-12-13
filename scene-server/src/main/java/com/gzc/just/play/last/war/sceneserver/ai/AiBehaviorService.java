@@ -12,9 +12,9 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -46,6 +46,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * @since 2025-01-07
  */
 public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
+
+    private final HeroAutoAttackService heroAutoAttackService = new HeroAutoAttackService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AiBehaviorService.class);
 
@@ -978,7 +980,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
         // 对齐 AskAttack：走“普攻技能”入口，避免旁路写伤害。
         // 普攻技能 ID 按单位配置表解析（C++ LoadNPCCfg 取 aun32SkillList 里 bIfNomalAttack 的那条），
         // 不是全局常量 1001。
-        int normalAttackSkillId = HeroAutoAttackUtils.resolveNormalAttackSkillId(
+        int normalAttackSkillId = heroAutoAttackService.resolveNormalAttackSkillId(
             GameUnitUtils.getConfigLookup(owner), owner);
         if (normalAttackSkillId <= 0) {
             return;

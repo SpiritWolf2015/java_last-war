@@ -52,6 +52,10 @@ public final class BattleSystemConsts {
 
     /** 对齐 C++ `MaxHP * 20 / 100.0f`（SSGameUnit.cpp:136）：泉水中每秒补 20% 最大生命/法力。 */
     public static final double SPRING_RECOVER_RATIO = 0.20;
+    /** 普通攻击技能 ID。 */
+    public static final int NORMAL_ATTACK_SKILL_ID = 1001;
+    /** 自动攻击移动指令刷新间隔。 */
+    public static final long AUTO_ATTACK_MOVE_REFRESH_MS = 500L;
 
     private BattleSystemConsts() {
     }

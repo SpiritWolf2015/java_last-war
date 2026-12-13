@@ -10,9 +10,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 用于在对齐 C++ Sequence“必须包含非 Action 节点”约束时，
  * 给纯动作分支补一个稳定 guard。
  */
-final class RobotAlwaysCondition extends ConditionNode {
+public final class RobotAlwaysCondition extends ConditionNode {
 
-    RobotAlwaysCondition(String name) {
+    public RobotAlwaysCondition(String name) {
         super(name);
     }
 

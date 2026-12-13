@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirResultService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
@@ -26,6 +27,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * {@link NavigationService} 与 {@link MoveRejectStateSyncService} 等需要它的服务。
  */
 public class BattleMovementAppUtils {
+
+    private final MoveDirResultService moveDirResultService = new MoveDirResultService();
 
     private static final int ERR_OK = 0;
 
@@ -63,7 +66,7 @@ public class BattleMovementAppUtils {
 
     public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ, double defaultSpeed) {
         MoveDirResult result = normalizeMoveDir(userId, dirX, dirZ, defaultSpeed);
-        if (MoveDirResultUtils.isSuccess(result)) {
+        if (moveDirResultService.isSuccess(result)) {
             moveByDirection(userId, result.getNormalizedDirX(), result.getNormalizedDirZ(), defaultSpeed);
         }
         return result;

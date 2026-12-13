@@ -1,8 +1,29 @@
-package com.gzc.just.play.last.war.sceneserver.ai.robot;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAcquireTargetAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConsts;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAlwaysCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAutoAttackAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAutoAttackingCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasLockedTargetCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasTargetCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotIdleAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotInAttackRangeCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveByPathAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveToLockedTargetAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNoEnemyCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPrepareSkillCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSelfHPLowerCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillHasCostCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillInDistCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillNotCdCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillOutDistCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotTransHomeAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUseSkillAction;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleTypeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
@@ -16,23 +37,14 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 /**
  * Hero 机器人行为树工厂：优先复用配置树，缺失时退回 Java 侧兜底战斗决策树。
  */
-public final class RobotHeroBehaviorTreeUtils {
+public class RobotHeroBehaviorTreeService implements InBattleService {
 
     /**
      * 索敌半径系数，单位是【米】；使用方按 C++ 语义换算成世界单位：radius = factor * 100。
      * 真值来自 C++ conf/CSBattleMgr/RobotAICfg.xml 中 n32FunctionID=80025（CSSBTreeCon_HasTarget）
      * 的 8 处 n32Value，全部为 20,<类型>（即 20 米 = 2000 世界单位），无一处为 1。
      */
-    private static final int DEFAULT_SCAN_RADIUS_FACTOR = 20;
-
-    private static final int ENEMY_HERO_TARGET_TYPE = 2;
-
-    private static final int RETREAT_HP_THRESHOLD = 30;
-
-    private RobotHeroBehaviorTreeUtils() {
-    }
-
-    public static BehaviorTree createForHero(GameUnit heroUnit) {
+    public BehaviorTree createForHero(GameUnit heroUnit) {
         if (heroUnit == null) {
             throw new IllegalArgumentException("heroUnit is null");
         }
@@ -81,7 +93,7 @@ public final class RobotHeroBehaviorTreeUtils {
      * - Match 模式 → eRobotAIType_Match (2)
      * - Guide 模式 → eRobotAIType_Guide (0)
      */
-    private static int resolveAiTypeFromBattle(BattleIdentityAccess session) {
+    private int resolveAiTypeFromBattle(BattleIdentityAccess session) {
         if (session == null) {
             return RobotAiConsts.AI_TYPE_MATCH; // 默认 Match AI
         }
@@ -99,22 +111,22 @@ public final class RobotHeroBehaviorTreeUtils {
         return BattleTypeUtils.toRobotAiType(battleType);
     }
 
-    private static SequenceNode createTransHomeRetreatBranch() {
+    private SequenceNode createTransHomeRetreatBranch() {
         SequenceNode retreat = new SequenceNode("RetreatTransHome");
-        retreat.addChild(new RobotSelfHPLowerCondition("LowHpForTransHome", RETREAT_HP_THRESHOLD));
-        retreat.addChild(new RobotNoEnemyCondition("NoEnemyForTransHome", DEFAULT_SCAN_RADIUS_FACTOR));
+        retreat.addChild(new RobotSelfHPLowerCondition("LowHpForTransHome", RobotAiConsts.RETREAT_HP_THRESHOLD));
+        retreat.addChild(new RobotNoEnemyCondition("NoEnemyForTransHome", RobotAiConsts.DEFAULT_SCAN_RADIUS_FACTOR));
         retreat.addChild(new RobotTransHomeAction("TransHome"));
         return retreat;
     }
 
-    private static SequenceNode createMoveByPathRetreatBranch() {
+    private SequenceNode createMoveByPathRetreatBranch() {
         SequenceNode retreat = new SequenceNode("RetreatMoveByPath");
-        retreat.addChild(new RobotSelfHPLowerCondition("LowHpForMoveByPath", RETREAT_HP_THRESHOLD));
+        retreat.addChild(new RobotSelfHPLowerCondition("LowHpForMoveByPath", RobotAiConsts.RETREAT_HP_THRESHOLD));
         retreat.addChild(new RobotMoveByPathAction("MoveByPath", 2));
         return retreat;
     }
 
-    private static SequenceNode createDirectUseSkillBranch() {
+    private SequenceNode createDirectUseSkillBranch() {
         SequenceNode useSkill = new SequenceNode("UseSkill");
         useSkill.addChild(new RobotPrepareSkillCondition("PrepareSkill"));
         useSkill.addChild(new RobotSkillNotCdCondition("SkillNotCD"));
@@ -124,31 +136,33 @@ public final class RobotHeroBehaviorTreeUtils {
         return useSkill;
     }
 
-    private static SequenceNode createRetargetUseSkillBranch() {
+    private SequenceNode createRetargetUseSkillBranch() {
         SequenceNode useSkill = new SequenceNode("RetargetUseSkill");
         useSkill.addChild(new RobotPrepareSkillCondition("PrepareSkillRetarget"));
         useSkill.addChild(new RobotSkillNotCdCondition("SkillNotCDRetarget"));
         useSkill.addChild(new RobotSkillHasCostCondition("SkillHasCostRetarget"));
         useSkill.addChild(
-            new RobotHasTargetCondition("HasTargetForSkill", DEFAULT_SCAN_RADIUS_FACTOR, ENEMY_HERO_TARGET_TYPE));
+            new RobotHasTargetCondition("HasTargetForSkill",
+                RobotAiConsts.DEFAULT_SCAN_RADIUS_FACTOR, RobotAiConsts.ENEMY_HERO_TARGET_TYPE));
         useSkill.addChild(new RobotSkillInDistCondition("SkillInDistRetarget"));
         useSkill.addChild(new RobotUseSkillAction("UseSkillRetarget", 2));
         return useSkill;
     }
 
-    private static SequenceNode createRetargetSkillChaseBranch() {
+    private SequenceNode createRetargetSkillChaseBranch() {
         SequenceNode chase = new SequenceNode("RetargetSkillChase");
         chase.addChild(new RobotPrepareSkillCondition("PrepareSkillForChase"));
         chase.addChild(new RobotSkillNotCdCondition("SkillNotCDForChase"));
         chase.addChild(new RobotSkillHasCostCondition("SkillHasCostForChase"));
         chase.addChild(
-            new RobotHasTargetCondition("HasTargetForSkillChase", DEFAULT_SCAN_RADIUS_FACTOR, ENEMY_HERO_TARGET_TYPE));
+            new RobotHasTargetCondition("HasTargetForSkillChase",
+                RobotAiConsts.DEFAULT_SCAN_RADIUS_FACTOR, RobotAiConsts.ENEMY_HERO_TARGET_TYPE));
         chase.addChild(new RobotSkillOutDistCondition("SkillOutDist", 0));
         chase.addChild(new RobotMoveToLockedTargetAction("MoveToSkillTarget"));
         return chase;
     }
 
-    private static SequenceNode createLockedSkillChaseBranch() {
+    private SequenceNode createLockedSkillChaseBranch() {
         SequenceNode chase = new SequenceNode("LockedSkillChase");
         chase.addChild(new RobotPrepareSkillCondition("PrepareSkillForLockedChase"));
         chase.addChild(new RobotSkillNotCdCondition("SkillNotCDForLockedChase"));
@@ -159,32 +173,34 @@ public final class RobotHeroBehaviorTreeUtils {
         return chase;
     }
 
-    private static SequenceNode createContinueAutoAttackBranch() {
+    private SequenceNode createContinueAutoAttackBranch() {
         SequenceNode branch = new SequenceNode("ContinueAutoAttack");
         branch.addChild(new RobotAutoAttackingCondition("AutoAttacking"));
         branch.addChild(new RobotAutoAttackAction("NormalAttackWhileAutoAttacking"));
         return branch;
     }
 
-    private static SequenceNode createRetargetNormalAttackBranch() {
+    private SequenceNode createRetargetNormalAttackBranch() {
         SequenceNode attack = new SequenceNode("RetargetNormalAttack");
         attack.addChild(
-            new RobotHasTargetCondition("HasTargetForAttack", DEFAULT_SCAN_RADIUS_FACTOR, ENEMY_HERO_TARGET_TYPE));
+            new RobotHasTargetCondition("HasTargetForAttack",
+                RobotAiConsts.DEFAULT_SCAN_RADIUS_FACTOR, RobotAiConsts.ENEMY_HERO_TARGET_TYPE));
         attack.addChild(new RobotInAttackRangeCondition("InAttackRangeRetarget"));
         attack.addChild(new RobotAutoAttackAction("NormalAttackRetarget"));
         return attack;
     }
 
-    private static SequenceNode createRetargetNormalAttackChaseBranch() {
+    private SequenceNode createRetargetNormalAttackChaseBranch() {
         SequenceNode chase = new SequenceNode("RetargetNormalAttackChase");
         chase.addChild(
-            new RobotHasTargetCondition("HasTargetForAttackChase", DEFAULT_SCAN_RADIUS_FACTOR, ENEMY_HERO_TARGET_TYPE));
+            new RobotHasTargetCondition("HasTargetForAttackChase",
+                RobotAiConsts.DEFAULT_SCAN_RADIUS_FACTOR, RobotAiConsts.ENEMY_HERO_TARGET_TYPE));
         chase.addChild(new RobotSkillOutDistCondition("NormalAttackOutDistRetarget", 1));
         chase.addChild(new RobotMoveToLockedTargetAction("MoveToNormalAttackTarget"));
         return chase;
     }
 
-    private static SequenceNode createLockedNormalAttackBranch() {
+    private SequenceNode createLockedNormalAttackBranch() {
         SequenceNode attack = new SequenceNode("LockedNormalAttack");
         attack.addChild(new RobotHasLockedTargetCondition("HasLockedTargetForAttack"));
         attack.addChild(new RobotInAttackRangeCondition("InAttackRangeLocked"));
@@ -192,7 +208,7 @@ public final class RobotHeroBehaviorTreeUtils {
         return attack;
     }
 
-    private static SequenceNode createLockedNormalAttackChaseBranch() {
+    private SequenceNode createLockedNormalAttackChaseBranch() {
         SequenceNode chase = new SequenceNode("LockedNormalAttackChase");
         chase.addChild(new RobotHasLockedTargetCondition("HasLockedTargetForAttackChase"));
         chase.addChild(new RobotSkillOutDistCondition("NormalAttackOutDistLocked", 1));
@@ -200,7 +216,7 @@ public final class RobotHeroBehaviorTreeUtils {
         return chase;
     }
 
-    private static SequenceNode createAcquireTargetBranch() {
+    private SequenceNode createAcquireTargetBranch() {
         SequenceNode acquireTarget = new SequenceNode("AcquireTarget");
         acquireTarget.addChild(new RobotAlwaysCondition("AlwaysAcquire"));
         acquireTarget.addChild(new RobotAcquireTargetAction("AcquireTarget"));
