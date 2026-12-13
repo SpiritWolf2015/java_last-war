@@ -12,7 +12,6 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConstants;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveByPathAction;
@@ -38,6 +37,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 单位主流水线系统：集中管理 unit heartbeat、技能推进、状态/移动同步与生命周期扫尾。
  */
 public class BattleUnitTickSystem implements InBattleService {
+
+    private final HeroAiStateService heroAiStateService = new HeroAiStateService();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -167,17 +168,17 @@ public class BattleUnitTickSystem implements InBattleService {
         SkillManager skillManager = unitRegistry.getSkillManager(hero.getObjectId());
         Skill skill = skillManager != null ? skillManager.ensureSkill(heroAi.getChaseSkillId()) : null;
         if (!heroSkillChaseService.isSkillRequestAllowed(hero, skill, skillManager, nowMillis)) {
-            HeroAiStateUtils.stopSkillChase(heroAi);
+            heroAiStateService.stopSkillChase(heroAi);
             return;
         }
         if (skillManager == null || skillManager.hasOtherRunningSkill(heroAi.getChaseSkillId())) {
-            HeroAiStateUtils.stopSkillChase(heroAi);
+            heroAiStateService.stopSkillChase(heroAi);
             return;
         }
 
         GameUnit target = unitRegistry.getUnit(heroAi.getChaseTargetObjGuid());
         if (target == null || target.isDead() || target.isReliving()) {
-            HeroAiStateUtils.stopSkillChase(heroAi);
+            heroAiStateService.stopSkillChase(heroAi);
             return;
         }
 
@@ -193,20 +194,20 @@ public class BattleUnitTickSystem implements InBattleService {
                 (float) target.getPosZ(),
                 nowMillis);
             if (started) {
-                HeroAiStateUtils.stopSkillChase(heroAi);
+                heroAiStateService.stopSkillChase(heroAi);
                 return;
             }
         }
 
         if (!heroSkillChaseService.shouldEnterWantUseSkill(skill, hero, target)) {
-            HeroAiStateUtils.stopSkillChase(heroAi);
+            heroAiStateService.stopSkillChase(heroAi);
             return;
         }
 
         if (shouldRefreshWantUseSkillMove(hero, heroAi, target, nowMillis)) {
             GameUnitUtils.getMovementAccess(hero).moveToPosition(hero, target.getPosX(), target.getPosZ(),
                 GameUnitUtils.getSpeed(hero));
-            HeroAiStateUtils.refreshSkillChaseMoveTarget(heroAi, target.getPosX(), target.getPosZ(), nowMillis);
+            heroAiStateService.refreshSkillChaseMoveTarget(heroAi, target.getPosX(), target.getPosZ(), nowMillis);
         }
     }
 
@@ -243,11 +244,11 @@ public class BattleUnitTickSystem implements InBattleService {
 
         HeroAiState heroAi = hero.getHeroAi();
         if (HeroUtils.isAiControlled(hero)) {
-            HeroAiStateUtils.stopStandAttack(heroAi);
+            heroAiStateService.stopStandAttack(heroAi);
             return;
         }
         if (heroAi.isAutoAttacking() || heroAi.isChasingSkill()) {
-            HeroAiStateUtils.stopStandAttack(heroAi);
+            heroAiStateService.stopStandAttack(heroAi);
             return;
         }
         if (GameUnitUtils.isMoving(hero)) {
@@ -260,12 +261,12 @@ public class BattleUnitTickSystem implements InBattleService {
             ? skillManager.ensureSkill(normalAttackSkillId)
             : null;
         if (skillManager == null || normalAttackSkill == null) {
-            HeroAiStateUtils.stopStandAttack(heroAi);
+            heroAiStateService.stopStandAttack(heroAi);
             return;
         }
         if (normalAttackSkill.isRunning()) {
             if (!heroAi.isStandAttacking()) {
-                HeroAiStateUtils.enterStandAttack(heroAi, nowMillis);
+                heroAiStateService.enterStandAttack(heroAi, nowMillis);
             }
             return;
         }
@@ -297,7 +298,7 @@ public class BattleUnitTickSystem implements InBattleService {
             (float) target.getPosZ(),
             nowMillis);
         if (started) {
-            HeroAiStateUtils.enterStandAttack(heroAi, nowMillis);
+            heroAiStateService.enterStandAttack(heroAi, nowMillis);
             return;
         }
 
@@ -314,7 +315,7 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
         if (normalAttackSkill.getRemainingCooldown(nowMillis) <= BattleSystemConsts.STAND_ATTACK_COOLDOWN_TAIL_MS) {
-            HeroAiStateUtils.stopStandAttack(heroAi);
+            heroAiStateService.stopStandAttack(heroAi);
         }
     }
 
@@ -335,14 +336,14 @@ public class BattleUnitTickSystem implements InBattleService {
 
         if (GameUnitUtils.isInSkillSyncState(hero)
             && hero.getSkillSyncSkillId() == RobotAiConstants.NORMAL_ATTACK_SKILL_ID) {
-            HeroAiStateUtils.stopMoveByPath(robotAi);
+            heroAiStateService.stopMoveByPath(robotAi);
             return;
         }
 
         Position nodePos = robotPathRuntimeService.resolveNodePosition(identity, config, hero,
             robotAi.getPathIndex(), robotAi.getNodeIndex());
         if (nodePos == null) {
-            HeroAiStateUtils.stopMoveByPath(robotAi);
+            heroAiStateService.stopMoveByPath(robotAi);
             return;
         }
 
@@ -356,7 +357,7 @@ public class BattleUnitTickSystem implements InBattleService {
                     robotAi.getNodeIndex(),
                     robotAi.isPathForward());
                 if (nextNodeIndex == null) {
-                    HeroAiStateUtils.stopMoveByPath(robotAi);
+                    heroAiStateService.stopMoveByPath(robotAi);
                     return;
                 }
                 issueMoveByPath(robotAi, nextNodeIndex, nowMillis, hero);
@@ -382,7 +383,7 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        HeroAiStateUtils.stopMoveByPath(robotAi);
+        heroAiStateService.stopMoveByPath(robotAi);
         messageGateway.submitMessage(hero.getUserId(), GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE, new byte[0]);
     }
 
@@ -397,14 +398,14 @@ public class BattleUnitTickSystem implements InBattleService {
         Position nextNode =
             robotPathRuntimeService.resolveNodePosition(identity, config, hero, robotAi.getPathIndex(), nodeIndex);
         if (nextNode == null) {
-            HeroAiStateUtils.stopMoveByPath(robotAi);
+            heroAiStateService.stopMoveByPath(robotAi);
             return;
         }
 
-        HeroAiStateUtils.startMoveByPath(robotAi, robotAi.getPathIndex(), nodeIndex,
+        heroAiStateService.startMoveByPath(robotAi, robotAi.getPathIndex(), nodeIndex,
             robotAi.isPathForward(), nowMillis);
         if (!RobotMoveByPathAction.submitMove(messageGateway, hero.getUserId(), nextNode)) {
-            HeroAiStateUtils.stopMoveByPath(robotAi);
+            heroAiStateService.stopMoveByPath(robotAi);
         }
     }
 

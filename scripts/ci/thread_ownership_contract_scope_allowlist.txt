@@ -43,4 +43,4 @@ scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/NavMapManager.jav
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/NavMapSnapshot.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/TriBlockDir.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/WorldPoint.java # declared=battle measured=process
-scene-server/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillManager.java # declared=process measured=battle
+scene-server/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillManager.java # declared=process measured=battle | adapter: 3.2 调用方适配期，后续批次销项

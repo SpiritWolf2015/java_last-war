@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -24,7 +25,6 @@ import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
@@ -79,10 +79,10 @@ class SkillMasterRemapTest {
         int passiveSkillId = 98121;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(passiveSkillId);
-        PassiveSkillConfigUtils.addTriggerType(passiveCfg, PassiveSkillTriggerType.USE_SKILL);
-        PassiveSkillConfigUtils.setTriggerRatePermille(passiveCfg, 1000);
-        PassiveSkillConfigUtils.setTargetType(passiveCfg, PassiveSkillTargetType.SELF);
-        PassiveSkillConfigUtils.setTriggerNextEffectIds(passiveCfg, List.of(passiveEffectId));
+        new PassiveSkillConfigService().addTriggerType(passiveCfg, PassiveSkillTriggerType.USE_SKILL);
+        new PassiveSkillConfigService().setTriggerRatePermille(passiveCfg, 1000);
+        new PassiveSkillConfigService().setTargetType(passiveCfg, PassiveSkillTargetType.SELF);
+        new PassiveSkillConfigService().setTriggerNextEffectIds(passiveCfg, List.of(passiveEffectId));
         session.getCapabilityBundle().getPassiveSkillConfig().register(passiveCfg);
         session.getPassiveSkillManager().addPassiveSkill(hero, passiveSkillId, 900L);
 

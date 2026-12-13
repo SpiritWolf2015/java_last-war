@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
@@ -21,6 +20,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
  * <p>依赖经构造器显式声明：玩家注册表与单位注册表由装配方注入，本类 SHALL NOT 持有战斗根对象。
  */
 public class RobotAiSystem implements InBattleService {
+
+    private final HeroAiStateService heroAiStateService = new HeroAiStateService();
 
     private final RobotHeroBehaviorTreeService robotHeroBehaviorTreeService = new RobotHeroBehaviorTreeService();
 
@@ -146,7 +147,7 @@ public class RobotAiSystem implements InBattleService {
                 continue;
             }
             if (hero.getHeroAi() instanceof HeroRobotAiState robotAi) {
-                HeroAiStateUtils.tickBehaviorTree(robotAi, nowMillis);
+                heroAiStateService.tickBehaviorTree(robotAi, nowMillis);
             }
         }
     }

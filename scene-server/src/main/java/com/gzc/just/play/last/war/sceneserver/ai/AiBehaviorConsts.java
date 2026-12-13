@@ -10,6 +10,8 @@ public final class AiBehaviorConsts {
      * 小兵走到距当前路径点 250 以内即认为「已看到该点」，游标推进到下一个路径点。
      */
     public static final float SOLDIER_PATH_POINT_WATCH_DIST = 250.0f;
+    /** 英雄 AI 心跳 tick 间隔（毫秒）。 */
+    public static final long AI_TICK_INTERVAL_MS = 100L;
 
     private AiBehaviorConsts() {
     }

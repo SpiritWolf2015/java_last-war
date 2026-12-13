@@ -75,6 +75,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampServic
 import com.gzc.just.play.last.war.sceneserver.battle.system.GoodsTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirResultService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NavMapSnapshotService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
@@ -105,11 +107,9 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshot;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
-import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -801,24 +801,24 @@ class BattleLayerContractTest {
         }
         // 就近 service 的不变量语义
         PassiveEffectConfig pec = new PassiveEffectConfig();
-        PassiveEffectConfigUtils.setPercentPermille(pec, 2000);
+        new PassiveEffectConfigService().setPercentPermille(pec, 2000);
         assertEquals(1000, pec.getPercentPermille());
-        PassiveEffectConfigUtils.setPercentPermille(pec, -5);
+        new PassiveEffectConfigService().setPercentPermille(pec, -5);
         assertEquals(0, pec.getPercentPermille());
-        PassiveEffectConfigUtils.setWaitMillis(pec, -3);
+        new PassiveEffectConfigService().setWaitMillis(pec, -3);
         assertEquals(0, pec.getWaitMillis());
         PassiveSkillConfig psc = new PassiveSkillConfig();
-        PassiveSkillConfigUtils.setTriggerRatePermille(psc, 5000);
+        new PassiveSkillConfigService().setTriggerRatePermille(psc, 5000);
         assertEquals(1000, psc.getTriggerRatePermille());
-        PassiveSkillConfigUtils.setTriggerInterval(psc, 0);
+        new PassiveSkillConfigService().setTriggerInterval(psc, 0);
         assertEquals(1, psc.getTriggerInterval());
-        PassiveSkillConfigUtils.setTargetType(psc, null);
+        new PassiveSkillConfigService().setTargetType(psc, null);
         assertEquals(PassiveSkillTargetType.SELF, psc.getTargetType());
-        PassiveSkillConfigUtils.addTriggerType(psc, PassiveSkillTriggerType.NONE);
-        assertTrue(PassiveSkillConfigUtils.getTriggerTypes(psc).isEmpty());
-        PassiveSkillConfigUtils.addTriggerType(psc, PassiveSkillTriggerType.MOVE);
-        assertEquals(1, PassiveSkillConfigUtils.getTriggerTypes(psc).size());
-        assertTrue(PassiveSkillConfigUtils.getPassiveEffects(psc).isEmpty());
+        new PassiveSkillConfigService().addTriggerType(psc, PassiveSkillTriggerType.NONE);
+        assertTrue(new PassiveSkillConfigService().getTriggerTypes(psc).isEmpty());
+        new PassiveSkillConfigService().addTriggerType(psc, PassiveSkillTriggerType.MOVE);
+        assertEquals(1, new PassiveSkillConfigService().getTriggerTypes(psc).size());
+        assertTrue(new PassiveSkillConfigService().getPassiveEffects(psc).isEmpty());
     }
 
     @Test

@@ -1,24 +1,22 @@
-package com.gzc.just.play.last.war.sceneserver.passive.effect;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveConsts;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 
 /**
  * 被动效果配置的不变量约束服务。
  *
  * <p>{@link PassiveEffectConfig} 是纯数据载体，其千分比截断与非负约束按贫血化判据落在服务层。
  */
-public final class PassiveEffectConfigUtils {
-
-    private static final int PERMILLE_MAX = 1000;
-
-    private PassiveEffectConfigUtils() {
-    }
-
+public class PassiveEffectConfigService implements InBattleService {
     /**
      * 设置基础比例，截断到 0~1000。
      *
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public static void setPercentPermille(PassiveEffectConfig cfg, int value) {
+    public void setPercentPermille(PassiveEffectConfig cfg, int value) {
         cfg.setPercentPermille(clampPermille(value));
     }
 
@@ -28,7 +26,7 @@ public final class PassiveEffectConfigUtils {
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public static void setTargetMaxHpPercentPermille(PassiveEffectConfig cfg, int value) {
+    public void setTargetMaxHpPercentPermille(PassiveEffectConfig cfg, int value) {
         cfg.setTargetMaxHpPercentPermille(clampPermille(value));
     }
 
@@ -38,7 +36,7 @@ public final class PassiveEffectConfigUtils {
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public static void setSelfMaxHpPercentPermille(PassiveEffectConfig cfg, int value) {
+    public void setSelfMaxHpPercentPermille(PassiveEffectConfig cfg, int value) {
         cfg.setSelfMaxHpPercentPermille(clampPermille(value));
     }
 
@@ -48,7 +46,7 @@ public final class PassiveEffectConfigUtils {
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public static void setWaitMillis(PassiveEffectConfig cfg, int value) {
+    public void setWaitMillis(PassiveEffectConfig cfg, int value) {
         cfg.setWaitMillis(Math.max(0, value));
     }
 
@@ -58,7 +56,7 @@ public final class PassiveEffectConfigUtils {
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public static void setHpBase(PassiveEffectConfig cfg, int value) {
+    public void setHpBase(PassiveEffectConfig cfg, int value) {
         cfg.setHpBase(Math.max(0, value));
     }
 
@@ -68,7 +66,7 @@ public final class PassiveEffectConfigUtils {
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public static void setHpPercentPermille(PassiveEffectConfig cfg, int value) {
+    public void setHpPercentPermille(PassiveEffectConfig cfg, int value) {
         cfg.setHpPercentPermille(clampPermille(value));
     }
 
@@ -78,7 +76,7 @@ public final class PassiveEffectConfigUtils {
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public static void setMpBase(PassiveEffectConfig cfg, int value) {
+    public void setMpBase(PassiveEffectConfig cfg, int value) {
         cfg.setMpBase(Math.max(0, value));
     }
 
@@ -88,17 +86,17 @@ public final class PassiveEffectConfigUtils {
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public static void setMpPercentPermille(PassiveEffectConfig cfg, int value) {
+    public void setMpPercentPermille(PassiveEffectConfig cfg, int value) {
         cfg.setMpPercentPermille(clampPermille(value));
     }
 
     /** 千分比截断：小于 0 取 0，大于 1000 取 1000。 */
-    private static int clampPermille(int value) {
+    private int clampPermille(int value) {
         if (value < 0) {
             return 0;
         }
-        if (value > PERMILLE_MAX) {
-            return PERMILLE_MAX;
+        if (value > PassiveConsts.PERMILLE_MAX) {
+            return PassiveConsts.PERMILLE_MAX;
         }
         return value;
     }

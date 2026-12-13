@@ -3,10 +3,10 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -21,6 +21,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * <p>对齐 D4：原 guardVoid 的 shouldSkip 参数校验逐字保留，门禁投递与命令类退场。
  */
 public class BattleCommandAccessImpl implements BattleCommandAccess, InBattleService {
+
+    private final HeroAiStateService heroAiStateService = new HeroAiStateService();
 
     private final BattleSession session;
 
@@ -159,7 +161,7 @@ public class BattleCommandAccessImpl implements BattleCommandAccess, InBattleSer
         }
         HeroAiState heroAi = session.getHeroAiQueryService().resolveHeroAi(playerId);
         if (heroAi != null) {
-            HeroAiStateUtils.startSkillChase(heroAi, skillId, targetObjGuid, targetX, targetZ, nowMillis);
+            heroAiStateService.startSkillChase(heroAi, skillId, targetObjGuid, targetX, targetZ, nowMillis);
         }
     }
 
@@ -170,7 +172,7 @@ public class BattleCommandAccessImpl implements BattleCommandAccess, InBattleSer
         }
         HeroAiState heroAi = session.getHeroAiQueryService().resolveHeroAi(playerId);
         if (heroAi != null) {
-            HeroAiStateUtils.refreshSkillChaseMoveTarget(heroAi, targetX, targetZ, nowMillis);
+            heroAiStateService.refreshSkillChaseMoveTarget(heroAi, targetX, targetZ, nowMillis);
         }
     }
 
@@ -181,7 +183,7 @@ public class BattleCommandAccessImpl implements BattleCommandAccess, InBattleSer
         }
         HeroAiState heroAi = session.getHeroAiQueryService().resolveHeroAi(playerId);
         if (heroAi != null) {
-            HeroAiStateUtils.stopSkillChase(heroAi);
+            heroAiStateService.stopSkillChase(heroAi);
         }
     }
 
@@ -192,7 +194,7 @@ public class BattleCommandAccessImpl implements BattleCommandAccess, InBattleSer
         }
         HeroRobotAiState robotAi = session.getHeroAiQueryService().resolveRobotAi(playerId);
         if (robotAi != null) {
-            HeroAiStateUtils.startMoveByPath(robotAi, pathIndex, nodeIndex, forward, nowMillis);
+            heroAiStateService.startMoveByPath(robotAi, pathIndex, nodeIndex, forward, nowMillis);
         }
     }
 
@@ -203,7 +205,7 @@ public class BattleCommandAccessImpl implements BattleCommandAccess, InBattleSer
         }
         HeroRobotAiState robotAi = session.getHeroAiQueryService().resolveRobotAi(playerId);
         if (robotAi != null) {
-            HeroAiStateUtils.stopMoveByPath(robotAi);
+            heroAiStateService.stopMoveByPath(robotAi);
         }
     }
 
@@ -214,7 +216,7 @@ public class BattleCommandAccessImpl implements BattleCommandAccess, InBattleSer
         }
         HeroAiState heroAi = session.getHeroAiQueryService().resolveHeroAi(playerId);
         if (heroAi != null) {
-            HeroAiStateUtils.startAutoAttack(heroAi, targetObjGuid, nowMillis);
+            heroAiStateService.startAutoAttack(heroAi, targetObjGuid, nowMillis);
         }
     }
 
@@ -225,7 +227,7 @@ public class BattleCommandAccessImpl implements BattleCommandAccess, InBattleSer
         }
         HeroAiState heroAi = session.getHeroAiQueryService().resolveHeroAi(playerId);
         if (heroAi != null) {
-            HeroAiStateUtils.stopAutoAttack(heroAi);
+            heroAiStateService.stopAutoAttack(heroAi);
         }
     }
 
@@ -236,7 +238,7 @@ public class BattleCommandAccessImpl implements BattleCommandAccess, InBattleSer
         }
         HeroAiState heroAi = session.getHeroAiQueryService().resolveHeroAi(playerId);
         if (heroAi != null) {
-            HeroAiStateUtils.enterStandAttack(heroAi, nowMillis);
+            heroAiStateService.enterStandAttack(heroAi, nowMillis);
         }
     }
 
@@ -247,7 +249,7 @@ public class BattleCommandAccessImpl implements BattleCommandAccess, InBattleSer
         }
         HeroAiState heroAi = session.getHeroAiQueryService().resolveHeroAi(playerId);
         if (heroAi != null) {
-            HeroAiStateUtils.stopStandAttack(heroAi);
+            heroAiStateService.stopStandAttack(heroAi);
         }
     }
 

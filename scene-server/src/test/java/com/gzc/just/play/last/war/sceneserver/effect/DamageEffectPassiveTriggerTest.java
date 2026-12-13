@@ -16,6 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
@@ -29,7 +30,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -62,9 +62,9 @@ class DamageEffectPassiveTriggerTest {
     private static PassiveSkillConfig passive(int id, PassiveSkillTriggerType trigger, int effectId) {
         PassiveSkillConfig ps = new PassiveSkillConfig();
         ps.setPassiveSkillId(id);
-        PassiveSkillConfigUtils.addTriggerType(ps, trigger);
-        PassiveSkillConfigUtils.setTargetType(ps, PassiveSkillTargetType.SELF);
-        PassiveSkillConfigUtils.setTriggerNextEffectIds(ps, List.of(effectId));
+        new PassiveSkillConfigService().addTriggerType(ps, trigger);
+        new PassiveSkillConfigService().setTargetType(ps, PassiveSkillTargetType.SELF);
+        new PassiveSkillConfigService().setTriggerNextEffectIds(ps, List.of(effectId));
         return ps;
     }
 

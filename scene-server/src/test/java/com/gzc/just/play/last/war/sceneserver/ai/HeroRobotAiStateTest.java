@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -38,14 +39,14 @@ class HeroRobotAiStateTest {
 
         assertFalse(robotAi.isMovingByPath(), "初始不应处于按路径移动中");
 
-        HeroAiStateUtils.startMoveByPath(robotAi, 2, 5, false, 3234L);
+        new HeroAiStateService().startMoveByPath(robotAi, 2, 5, false, 3234L);
         assertTrue(robotAi.isMovingByPath());
         assertEquals(2, robotAi.getPathIndex());
         assertEquals(5, robotAi.getNodeIndex());
         assertFalse(robotAi.isPathForward());
         assertEquals(3234L, robotAi.getPathMoveIssueMillis());
 
-        HeroAiStateUtils.stopMoveByPath(robotAi);
+        new HeroAiStateService().stopMoveByPath(robotAi);
         assertFalse(robotAi.isMovingByPath());
     }
 
@@ -55,10 +56,10 @@ class HeroRobotAiStateTest {
         Hero hero = newHero();
         HeroRobotAiState robotAi = GameUnitUtils.getBehaviorAccess(hero).ensureRobotAi(hero);
 
-        HeroAiStateUtils.startMoveByPath(robotAi, -1, 5, false, 1000L);
+        new HeroAiStateService().startMoveByPath(robotAi, -1, 5, false, 1000L);
         assertFalse(robotAi.isMovingByPath(), "路径编号非法时不应进入");
 
-        HeroAiStateUtils.startMoveByPath(robotAi, 2, -1, false, 1000L);
+        new HeroAiStateService().startMoveByPath(robotAi, 2, -1, false, 1000L);
         assertFalse(robotAi.isMovingByPath(), "节点编号非法时不应进入");
     }
 
@@ -70,7 +71,7 @@ class HeroRobotAiStateTest {
 
         assertNotNull(robotAi);
 
-        HeroAiStateUtils.tickBehaviorTree(robotAi, 1000L);
+        new HeroAiStateService().tickBehaviorTree(robotAi, 1000L);
         assertEquals(0L, robotAi.getLastTickMillis(), "无行为树时心跳应直接返回");
     }
 }

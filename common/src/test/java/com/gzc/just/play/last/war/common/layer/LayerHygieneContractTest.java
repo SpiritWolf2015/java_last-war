@@ -31,6 +31,9 @@ class LayerHygieneContractTest {
     private static final String AI_PKG =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/";
 
+    private static final String SYSTEM_PKG =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/";
+
     private static final String UNIT_PKG =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/";
 
@@ -146,11 +149,11 @@ class LayerHygieneContractTest {
         assertFalse(HANDWRITTEN_METHOD.matcher(robot).find(),
             "S3 HeroRobotAiState SHALL 零手写方法");
 
-        String utils = readRepo(AI_PKG + "HeroAiStateUtils.java");
-        assertEquals(15, countOccurrences(utils, "public static void "),
-            "S3 HeroAiStateUtils SHALL 承载 15 个迁出方法");
-        assertTrue(utils.contains("AI_TICK_INTERVAL_MS"),
-            "S3 AI_TICK_INTERVAL_MS SHALL 迁出契约类");
+        String utils = readRepo(SYSTEM_PKG + "HeroAiStateService.java");
+        assertEquals(15, countOccurrences(utils, "public void "),
+            "S3 HeroAiStateService SHALL 承载 15 个迁出方法（实例方法）");
+        assertTrue(readRepo(AI_PKG + "AiBehaviorConsts.java").contains("AI_TICK_INTERVAL_MS"),
+            "S3 AI_TICK_INTERVAL_MS SHALL 迁到 AiBehaviorConsts");
 
         assertFalse(Files.isRegularFile(root.resolve(AI_PKG + "HeroAiController.java")),
             "S3 旧 HeroAiController.java SHALL 删除");

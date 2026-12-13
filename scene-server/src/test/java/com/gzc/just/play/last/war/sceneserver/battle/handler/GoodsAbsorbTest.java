@@ -32,6 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GoodsSlotTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
@@ -51,7 +52,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -178,7 +178,7 @@ class GoodsAbsorbTest {
         int passiveSkillId = 98501;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(passiveSkillId);
-        PassiveSkillConfigUtils.addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
+        new PassiveSkillConfigService().addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
         battleSession.getCapabilityBundle().getPassiveSkillConfig().register(passiveCfg);
 
         GoodsBuyConfig goodsCfg = new GoodsBuyConfig();
@@ -279,7 +279,7 @@ class GoodsAbsorbTest {
         int passiveSkillId = 98502;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(passiveSkillId);
-        PassiveSkillConfigUtils.addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
+        new PassiveSkillConfigService().addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
         battleSession.getCapabilityBundle().getPassiveSkillConfig().register(passiveCfg);
 
         GoodsBuyConfig firstGoodsCfg = new GoodsBuyConfig();

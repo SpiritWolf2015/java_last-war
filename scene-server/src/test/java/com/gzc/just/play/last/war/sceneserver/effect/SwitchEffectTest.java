@@ -13,13 +13,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
@@ -74,9 +74,9 @@ class SwitchEffectTest {
         // 1) 注册一个被动配置：UseSkill 时对 SELF 触发 effectId=90001
         PassiveSkillConfig ps = new PassiveSkillConfig();
         ps.setPassiveSkillId(1001);
-        PassiveSkillConfigUtils.addTriggerType(ps, PassiveSkillTriggerType.USE_SKILL);
-        PassiveSkillConfigUtils.setTargetType(ps, PassiveSkillTargetType.SELF);
-        PassiveSkillConfigUtils.setTriggerNextEffectIds(ps, List.of(90001));
+        new PassiveSkillConfigService().addTriggerType(ps, PassiveSkillTriggerType.USE_SKILL);
+        new PassiveSkillConfigService().setTargetType(ps, PassiveSkillTargetType.SELF);
+        new PassiveSkillConfigService().setTriggerNextEffectIds(ps, List.of(90001));
         RecordingSession session = new RecordingSession(11L, "switch-test");
         session.getCapabilityBundle().getPassiveSkillConfig().register(ps);
 

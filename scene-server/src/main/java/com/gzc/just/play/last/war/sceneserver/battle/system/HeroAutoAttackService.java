@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
@@ -24,6 +23,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * - `UseSkill`：进入普攻距离后停移，并在普攻技能可起手时交给 `SkillManager.startCastSkill(...)`。
  */
 public class HeroAutoAttackService implements InBattleService {
+
+    private final HeroAiStateService heroAiStateService = new HeroAiStateService();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -131,7 +132,7 @@ public class HeroAutoAttackService implements InBattleService {
         }
 
         if (new HeroSkillChaseService().canStartSkillNow(effectiveNormalAttackSkill, attacker, target)) {
-            HeroAiStateUtils.enterUseSkill(heroAi);
+            heroAiStateService.enterUseSkill(heroAi);
             if (GameUnitUtils.isMoving(attacker)) {
                 GameUnitUtils.getMovementAccess(attacker).stopMove(attacker, false);
             }
@@ -148,11 +149,11 @@ public class HeroAutoAttackService implements InBattleService {
             return;
         }
 
-        HeroAiStateUtils.enterPursue(heroAi, target.getPosX(), target.getPosZ());
+        heroAiStateService.enterPursue(heroAi, target.getPosX(), target.getPosZ());
         if (shouldRefreshPursueMove(attacker, heroAi, target, nowMillis)) {
             GameUnitUtils.getMovementAccess(attacker).moveToPosition(attacker, target.getPosX(), target.getPosZ(),
                 GameUnitUtils.getSpeed(attacker));
-            HeroAiStateUtils.markAutoAttackMoveIssued(heroAi, target.getPosX(), target.getPosZ(), nowMillis);
+            heroAiStateService.markAutoAttackMoveIssued(heroAi, target.getPosX(), target.getPosZ(), nowMillis);
         }
     }
 
@@ -198,7 +199,7 @@ public class HeroAutoAttackService implements InBattleService {
         }
 
         if (desiredTargetObjGuid != heroAi.getAutoAttackTargetObjGuid()) {
-            HeroAiStateUtils.retargetAutoAttack(heroAi, desiredTargetObjGuid, nowMillis);
+            heroAiStateService.retargetAutoAttack(heroAi, desiredTargetObjGuid, nowMillis);
         }
         return target;
     }
@@ -233,7 +234,7 @@ public class HeroAutoAttackService implements InBattleService {
     private void clearAutoAttack(GameUnit attacker) {
         HeroAiState heroAi = heroAiOf(attacker);
         if (heroAi != null) {
-            HeroAiStateUtils.stopAutoAttack(heroAi);
+            heroAiStateService.stopAutoAttack(heroAi);
         }
         if (attacker != null && GameUnitUtils.isMoving(attacker)) {
             GameUnitUtils.getMovementAccess(attacker).stopMove(attacker, false);

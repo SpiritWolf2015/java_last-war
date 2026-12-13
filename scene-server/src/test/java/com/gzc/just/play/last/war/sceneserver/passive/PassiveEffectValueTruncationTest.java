@@ -5,13 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectBloodSeek;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
-import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectRebound;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
 
@@ -36,9 +36,9 @@ class PassiveEffectValueTruncationTest {
         PassiveEffectConfig cfg = new PassiveEffectConfig();
         cfg.setType(PassiveEffectType.BLOOD_SEEK);
         cfg.setBase(0);
-        PassiveEffectConfigUtils.setPercentPermille(cfg, 1);
-        PassiveEffectConfigUtils.setTargetMaxHpPercentPermille(cfg, 0);
-        PassiveEffectConfigUtils.setSelfMaxHpPercentPermille(cfg, 0);
+        new PassiveEffectConfigService().setPercentPermille(cfg, 1);
+        new PassiveEffectConfigService().setTargetMaxHpPercentPermille(cfg, 0);
+        new PassiveEffectConfigService().setSelfMaxHpPercentPermille(cfg, 0);
 
         PassiveEffectBloodSeek pe = new PassiveEffectBloodSeek(cfg);
 
@@ -63,9 +63,9 @@ class PassiveEffectValueTruncationTest {
         PassiveEffectConfig cfg = new PassiveEffectConfig();
         cfg.setType(PassiveEffectType.REBOUND);
         cfg.setBase(0);
-        PassiveEffectConfigUtils.setPercentPermille(cfg, 0);
-        PassiveEffectConfigUtils.setTargetMaxHpPercentPermille(cfg, 0);
-        PassiveEffectConfigUtils.setSelfMaxHpPercentPermille(cfg, 1000);
+        new PassiveEffectConfigService().setPercentPermille(cfg, 0);
+        new PassiveEffectConfigService().setTargetMaxHpPercentPermille(cfg, 0);
+        new PassiveEffectConfigService().setSelfMaxHpPercentPermille(cfg, 1000);
 
         PassiveEffectRebound pe = new PassiveEffectRebound(cfg);
 

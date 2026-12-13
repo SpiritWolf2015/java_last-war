@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -103,7 +104,7 @@ class PassiveSkillChildSightTest {
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(5001);
         cfg.setHasStartEffect(true);
-        PassiveSkillConfigUtils.addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
+        new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
         session.getCapabilityBundle().getPassiveSkillConfig().register(cfg);
 
         // 挂载被动
@@ -200,7 +201,7 @@ class PassiveSkillChildSightTest {
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(5002);
         cfg.setHasStartEffect(false);
-        PassiveSkillConfigUtils.addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
+        new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
         session.getCapabilityBundle().getPassiveSkillConfig().register(cfg);
 
         PassiveSkillManager pm = session.getPassiveSkillManager();

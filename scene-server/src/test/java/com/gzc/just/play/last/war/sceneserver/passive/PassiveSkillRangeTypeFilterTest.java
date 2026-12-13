@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.SPassiveSkillCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
@@ -162,8 +163,8 @@ class PassiveSkillRangeTypeFilterTest {
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(PASSIVE_ID);
         cfg.setRangeType(rangeType);
-        PassiveSkillConfigUtils.addTriggerType(cfg, PassiveSkillTriggerType.SKILL_HURT);
-        PassiveSkillConfigUtils.setTriggerRatePermille(cfg, 1000);
+        new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.SKILL_HURT);
+        new PassiveSkillConfigService().setTriggerRatePermille(cfg, 1000);
         PassiveSkillConfigManager cfgMgr = new PassiveSkillConfigManager();
         cfgMgr.register(cfg);
         return cfgMgr;

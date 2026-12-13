@@ -8,6 +8,8 @@ public final class PassiveConsts {
 
     /** 攻击方式无法判定（配置入口或单位配置缺失）时的哨兵值，合法攻击方式为 0/1/2。 */
     public static final int ATTACK_WAY_UNKNOWN = -1;
+    /** 千分比上限，配置率归一化用。 */
+    public static final int PERMILLE_MAX = 1000;
 
     private PassiveConsts() {
     }

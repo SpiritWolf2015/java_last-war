@@ -4,11 +4,8 @@
 # 相对 origin/main 有变更的文件一律 CHANGED 阻断，SHALL 归位四层后销项。
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIConfigUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/BehaviorNodeUtils.java # business utils in battle core package tree
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/HeroAiStateUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/action/BattleSpecialActionAppUtils.java # business utils in battle core package tree | adapter: 3.2 调用方适配期，后续批次销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/recovery/BattleRecoveryAppUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/base/GameObjectUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnitUtils.java # business utils in battle core package tree | adapter: 3.1 调用方适配期，后续批次销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/HeroUtils.java # business utils in battle core package tree
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillConfigUtils.java # business utils in battle core package tree
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/effect/PassiveEffectConfigUtils.java # business utils in battle core package tree

@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -30,6 +31,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * - 心跳驱动：处理延迟删除 +（可选）心跳触发
  */
 public class PassiveSkillManager implements ProcessService {
+
+    private final PassiveSkillConfigService passiveSkillConfigService = new PassiveSkillConfigService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillManager.class);
 
@@ -115,7 +118,7 @@ public class PassiveSkillManager implements ProcessService {
         inst.setOwner(owner);
 
         // 注册触发索引（对齐 C++ AddPassiveSkill -> owner.AddPassiveSkill(eType, uniqueId)）
-        for (PassiveSkillTriggerType t : PassiveSkillConfigUtils.getTriggerTypes(cfg)) {
+        for (PassiveSkillTriggerType t : passiveSkillConfigService.getTriggerTypes(cfg)) {
             if (t == null || t == PassiveSkillTriggerType.NONE) {
                 continue;
             }

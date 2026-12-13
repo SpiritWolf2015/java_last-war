@@ -9,6 +9,7 @@ import java.util.Random;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
@@ -22,6 +23,8 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig
  * 被动技能运行时实例（对齐 C++ CSSPassiveSkill）。
  */
 public class PassiveSkillInstance implements InBattleService {
+
+    private final PassiveSkillConfigService passiveSkillConfigService = new PassiveSkillConfigService();
 
     private final PassiveEffectService passiveEffectService = new PassiveEffectService();
 
@@ -281,7 +284,7 @@ public class PassiveSkillInstance implements InBattleService {
         }
 
         // 4) 触发“被动效果对象”（SSPassitiveEffect_*）
-        List<PassiveEffectConfig> peList = PassiveSkillConfigUtils.getPassiveEffects(cfg);
+        List<PassiveEffectConfig> peList = passiveSkillConfigService.getPassiveEffects(cfg);
         if (!peList.isEmpty()) {
             for (PassiveEffectConfig pec : peList) {
                 if (pec == null) {

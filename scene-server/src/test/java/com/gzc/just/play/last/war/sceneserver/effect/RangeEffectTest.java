@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -26,7 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -431,10 +431,10 @@ class RangeEffectTest {
 
         PassiveSkillConfig passive = new PassiveSkillConfig();
         passive.setPassiveSkillId(97001);
-        PassiveSkillConfigUtils.addTriggerType(passive, PassiveSkillTriggerType.SKILL_ATTACK);
-        PassiveSkillConfigUtils.setTriggerRatePermille(passive, 1000);
-        PassiveSkillConfigUtils.setTargetType(passive, PassiveSkillTargetType.SELF);
-        PassiveSkillConfigUtils.setTriggerNextEffectIds(passive, List.of(99001));
+        new PassiveSkillConfigService().addTriggerType(passive, PassiveSkillTriggerType.SKILL_ATTACK);
+        new PassiveSkillConfigService().setTriggerRatePermille(passive, 1000);
+        new PassiveSkillConfigService().setTargetType(passive, PassiveSkillTargetType.SELF);
+        new PassiveSkillConfigService().setTriggerNextEffectIds(passive, List.of(99001));
 
         session.getCapabilityBundle().getPassiveSkillConfig().register(passive);
         session.getPassiveSkillManager().addPassiveSkill(caster, 97001, 1000);

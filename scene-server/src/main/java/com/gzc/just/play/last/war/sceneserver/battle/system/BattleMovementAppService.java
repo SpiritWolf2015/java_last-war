@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import java.util.function.LongFunction;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -33,6 +32,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * {@link NavigationService} 与 {@link MoveRejectStateSyncService} 等需要它的服务。
  */
 public class BattleMovementAppService implements InBattleService {
+
+    private final HeroAiStateService heroAiStateService = new HeroAiStateService();
 
     private final MoveDirResultService moveDirResultService = new MoveDirResultService();
 
@@ -109,11 +110,11 @@ public class BattleMovementAppService implements InBattleService {
             return;
         }
         HeroAiState heroAi = hero.getHeroAi();
-        HeroAiStateUtils.stopSkillChase(heroAi);
-        HeroAiStateUtils.stopAutoAttack(heroAi);
-        HeroAiStateUtils.stopStandAttack(heroAi);
+        heroAiStateService.stopSkillChase(heroAi);
+        heroAiStateService.stopAutoAttack(heroAi);
+        heroAiStateService.stopStandAttack(heroAi);
         if (heroAi instanceof HeroRobotAiState robotAi) {
-            HeroAiStateUtils.stopMoveByPath(robotAi);
+            heroAiStateService.stopMoveByPath(robotAi);
         }
     }
 
