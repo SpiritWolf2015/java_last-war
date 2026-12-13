@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -32,7 +33,7 @@ class AiBehaviorServiceChaseBoundaryTest {
         // 距离=8（attackRange=5 之外，但在 detectionRange 内）
         GameObjectUtils.setPosition(enemy, new Position(8, 0, 0));
 
-        AIConfigUtils cfg = AIConfigUtils.createDefault();
+        AIConfigService cfg = new AIConfigService().createDefault();
         cfg.setCanPatrol(false);
         cfg.setCanChase(false);
         cfg.setDetectionRange(100f);

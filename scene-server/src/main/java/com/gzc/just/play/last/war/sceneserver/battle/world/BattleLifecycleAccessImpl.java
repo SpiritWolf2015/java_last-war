@@ -5,7 +5,7 @@ import java.util.List;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -17,6 +17,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class BattleLifecycleAccessImpl implements BattleLifecycleAccess, InBattleService {
 
+    private final BattleRecoveryAppService battleRecoveryAppService = new BattleRecoveryAppService();
+
     private final BattleSession session;
 
     public BattleLifecycleAccessImpl(BattleSession session) {
@@ -25,7 +27,7 @@ public class BattleLifecycleAccessImpl implements BattleLifecycleAccess, InBattl
 
     @Override
     public boolean rebornHero(long heroObjGuid) {
-        return BattleRecoveryAppUtils.autoRebornHero(session, heroObjGuid);
+        return battleRecoveryAppService.autoRebornHero(session, heroObjGuid);
     }
 
     @Override

@@ -72,7 +72,7 @@ class QueryGetterMigrationTest {
     void queryGetterMigrated_callSitesUseCarrier() throws IOException {
         Path root = repoRoot();
         String[] prod = {
-            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/action/BattleSpecialActionAppUtils.java",
+            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleSpecialActionAppService.java",
             "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsService.java"};
         int direct = 0;
         for (String rel : prod) {

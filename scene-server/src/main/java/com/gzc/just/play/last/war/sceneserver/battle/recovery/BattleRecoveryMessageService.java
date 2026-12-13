@@ -4,6 +4,7 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
 
 /**
  * 回生类入站消息编排服务（service 层）。
@@ -16,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 public class BattleRecoveryMessageService implements InBattleService {
 
     /** 复活子域服务：扣钻石与回生计数。 */
-    private final BattleRecoveryAppUtils battleRecoveryAppService;
+    private final BattleRecoveryAppService battleRecoveryAppService;
 
     /**
      * 由 Dagger 战斗对象图构造。
@@ -24,7 +25,7 @@ public class BattleRecoveryMessageService implements InBattleService {
      * @param battleRecoveryAppService 复活子域服务
      */
     @Inject
-    public BattleRecoveryMessageService(BattleRecoveryAppUtils battleRecoveryAppService) {
+    public BattleRecoveryMessageService(BattleRecoveryAppService battleRecoveryAppService) {
         this.battleRecoveryAppService = battleRecoveryAppService;
     }
 

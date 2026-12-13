@@ -9,9 +9,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 public final class RobotInAttackRangeConditionFallbackRange {
 
     /** 普攻技能 ID（对齐宿主常量）。 */
-    static final int NORMAL_ATTACK_SKILL_ID = 1001;
     static double getNormalAttackRangeOrFallback(GameUnit unit) {
-        SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(NORMAL_ATTACK_SKILL_ID);
+        SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(RobotAiConstants.NORMAL_ATTACK_SKILL_ID);
         if (cfg != null && cfg.getCastRange() > 0f) {
             return cfg.getCastRange();
         }

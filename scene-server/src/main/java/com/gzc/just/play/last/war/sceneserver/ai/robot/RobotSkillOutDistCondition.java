@@ -14,9 +14,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * 语义：常用于驱动“追击/走位”分支：当距离外时返回 SUCCESS。
  */
 public class RobotSkillOutDistCondition extends ConditionNode {
-
-    private static final int NORMAL_ATTACK_SKILL_ID = 1001;
-
     /** parameters[0]==1 表示按普攻距离判断（对齐 C++ SkillInDist 的特殊分支）。 */
     private final int mode;
 
@@ -96,7 +93,7 @@ public class RobotSkillOutDistCondition extends ConditionNode {
         // Java fallback 树仍保留 mode!=1/2 的 selectedSkill 判距兜底，避免一次性改坏现有分支。
         int skillId = mem.getSelectedSkillId();
         if (skillId <= 0) {
-            SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(NORMAL_ATTACK_SKILL_ID);
+            SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(RobotAiConstants.NORMAL_ATTACK_SKILL_ID);
             float r = (cfg != null && cfg.getCastRange() > 0f) ? cfg.getCastRange() : 4.5f;
             return d2 > (double) r * (double) r ? Result.SUCCESS : Result.FAILURE;
         }

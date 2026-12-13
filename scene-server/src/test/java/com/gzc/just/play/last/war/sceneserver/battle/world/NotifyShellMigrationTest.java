@@ -72,9 +72,9 @@ class NotifyShellMigrationTest {
         Path root = repoRoot();
         int directCalls = 0;
         for (String rel : new String[] {
-            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/action/BattleSpecialActionAppUtils.java",
+            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleSpecialActionAppService.java",
             "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsService.java",
-            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/recovery/BattleRecoveryAppUtils.java"}) {
+            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleRecoveryAppService.java"}) {
             String source = Files.readString(root.resolve(rel), StandardCharsets.UTF_8);
             for (String name : MIGRATED) {
                 directCalls += count(source, "session." + name + "(");

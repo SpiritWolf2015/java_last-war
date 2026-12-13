@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.ai.factory;
 
-import com.gzc.just.play.last.war.sceneserver.ai.AIConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -15,12 +15,14 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
  * AI 运行时工厂：承接 {@link AiBehaviorService} 的创建。
  *
  * <p>对齐 design D4：AiBehaviorService 带运行时参数（owner）创建，构造器注入不适用；
- * 由本工厂按 owner 的 NPC 类型装配对应的 {@link AIConfigUtils}，对外暴露带运行时参数的创建方法。
+ * 由本工厂按 owner 的 NPC 类型装配对应的 {@link AIConfigService}，对外暴露带运行时参数的创建方法。
  * 调用方 SHALL NOT 再直接 new AiBehaviorService 或经静态入口创建。
  *
  * <p>per-battle 实例：每场战斗一份，由 BattleSession 持有，后续阶段迁入 BattleComponent 图。
  */
 public class BattleAiFactory implements InBattleService {
+
+    private final AIConfigService aIConfigService = new AIConfigService();
 
     /**
      * 按单位类型创建 NPC AI 控制器。
@@ -32,33 +34,33 @@ public class BattleAiFactory implements InBattleService {
         if (owner instanceof NPC npc) {
             return new AiBehaviorService(owner, buildNpcConfig(npc));
         }
-        return new AiBehaviorService(owner, AIConfigUtils.createDefault());
+        return new AiBehaviorService(owner, aIConfigService.createDefault());
     }
 
-    private AIConfigUtils buildNpcConfig(NPC npc) {
+    private AIConfigService buildNpcConfig(NPC npc) {
         if (npc == null) {
-            return AIConfigUtils.createDefault();
+            return aIConfigService.createDefault();
         }
         NpcAiKind kind = GameUnitUtils.getBehaviorAccess(npc).resolveAiKind(npc);
         if (kind == NpcAiKind.SOLDIER) {
-            return AIConfigUtils.createSoldierDefault();
+            return aIConfigService.createSoldierDefault();
         }
         if (kind == NpcAiKind.WILD) {
-            return AIConfigUtils.createWildDefault();
+            return aIConfigService.createWildDefault();
         }
         if (kind == NpcAiKind.BUILDING) {
-            AIConfigUtils config = AIConfigUtils.createBuildingDefault();
+            AIConfigService config = aIConfigService.createBuildingDefault();
             applyBuildingRanges(config, npc);
             return config;
         }
-        return AIConfigUtils.createDefault();
+        return aIConfigService.createDefault();
     }
 
     /**
      * 对齐 C++ CSSNPC::GetSight 与 CSSAI_Building：建筑索敌/开火距离来自 NPCCfg，
-     * 不用 AIConfigUtils 默认的 300/150（箭塔 n32GuardDist=n32AttackDist=1450）。
+     * 不用 AIConfigService 默认的 300/150（箭塔 n32GuardDist=n32AttackDist=1450）。
      */
-    private void applyBuildingRanges(AIConfigUtils config, NPC npc) {
+    private void applyBuildingRanges(AIConfigService config, NPC npc) {
         BattleConfigLookup lookup = GameUnitUtils.getConfigLookup(npc);
         if (lookup == null || lookup.getUnitConfig() == null) {
             return;
@@ -80,9 +82,9 @@ public class BattleAiFactory implements InBattleService {
 
     /**
      * 对齐 C++ CSSSkill::IfSkillUsable 的技能冷却：AI 层节流值与普攻技能 CD 同源，
-     * 不再用 AIConfigUtils 默认的 1000ms（箭塔 1150501/1150601 的 n32CoolDown=1300）。
+     * 不再用 AIConfigService 默认的 1000ms（箭塔 1150501/1150601 的 n32CoolDown=1300）。
      */
-    private void applyAttackIntervalFromSkill(AIConfigUtils config, BattleConfigLookup lookup,
+    private void applyAttackIntervalFromSkill(AIConfigService config, BattleConfigLookup lookup,
         UnitConfig unitCfg) {
         if (lookup.getSkillConfig() == null || unitCfg.npcSkillList == null) {
             return;

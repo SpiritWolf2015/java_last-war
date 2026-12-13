@@ -13,12 +13,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.gzc.just.play.last.war.sceneserver.ai.AIConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
@@ -657,7 +657,7 @@ class GameUnitTest {
         session.getCapabilityBundle().registerUnit(ai);
         session.getCapabilityBundle().registerUnit(target);
 
-        AIConfigUtils cfg = AIConfigUtils.createDefault();
+        AIConfigService cfg = new AIConfigService().createDefault();
         cfg.setDetectionRange(1000);
         cfg.setAttackRange(1000);
         cfg.setChaseRange(1000);

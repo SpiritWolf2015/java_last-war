@@ -20,11 +20,11 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.sceneserver.ai.AIConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.ai.NpcStrategyType;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -75,7 +75,7 @@ class BattleBuildingAiParityTest {
         registerNpcConfig(BUILDING_TYPE_ID, 3, SKILL_ID);
         registerSkill(SKILL_ID, true, EXPECTED_INTERVAL);
 
-        AIConfigUtils building = factory.createForUnit(newNpc(4L, BUILDING_TYPE_ID,
+        AIConfigService building = factory.createForUnit(newNpc(4L, BUILDING_TYPE_ID,
             GameObjectType.BUILDING)).getConfig();
 
         assertEquals(EXPECTED_INTERVAL, building.getAttackInterval(),
@@ -85,9 +85,9 @@ class BattleBuildingAiParityTest {
         assertFalse(building.isCanChase(), "建筑 SHALL 保持站桩开火");
 
         registerNpcConfig(SOLDIER_TYPE_ID, 2, SKILL_ID);
-        AIConfigUtils soldier = factory.createForUnit(newNpc(120L, SOLDIER_TYPE_ID,
+        AIConfigService soldier = factory.createForUnit(newNpc(120L, SOLDIER_TYPE_ID,
             GameObjectType.SOLDIER)).getConfig();
-        assertEquals(AIConfigUtils.createSoldierDefault().getAttackInterval(), soldier.getAttackInterval(),
+        assertEquals(new AIConfigService().createSoldierDefault().getAttackInterval(), soldier.getAttackInterval(),
             "非建筑策略 SHALL NOT 被技能 CD 覆盖");
     }
 
@@ -137,7 +137,7 @@ class BattleBuildingAiParityTest {
         UnitConfig targetCfg = unitConfigManager.getNpcConfigByTypeId(TARGET_TYPE_ID);
         targetCfg.rawCollisionRadius = RAW_COLLIDE_RADIUS;
 
-        AIConfigUtils cfg = AIConfigUtils.createBuildingDefault();
+        AIConfigService cfg = new AIConfigService().createBuildingDefault();
         cfg.setAttackRange(ATTACK_RANGE);
         NPC owner = newNpc(4L, BUILDING_TYPE_ID, GameObjectType.BUILDING);
         AiBehaviorService ai = new AiBehaviorService(owner, cfg);
@@ -162,7 +162,7 @@ class BattleBuildingAiParityTest {
         UnitConfig targetCfg = unitConfigManager.getNpcConfigByTypeId(TARGET_TYPE_ID);
         targetCfg.rawCollisionRadius = RAW_COLLIDE_RADIUS;
 
-        AIConfigUtils cfg = AIConfigUtils.createSoldierDefault();
+        AIConfigService cfg = new AIConfigService().createSoldierDefault();
         cfg.setAttackRange(20f);
         NPC owner = newNpc(120L, SOLDIER_TYPE_ID, GameObjectType.SOLDIER);
         AiBehaviorService ai = new AiBehaviorService(owner, cfg);

@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BehaviorNodeService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -20,7 +21,7 @@ public class BehaviorTree {
 
     private String treeId;
 
-    private BehaviorNodeUtils rootNode;
+    private BehaviorNodeService rootNode;
 
     private GameUnit owner;
 
@@ -35,7 +36,7 @@ public class BehaviorTree {
      * @param owner 行为树所属的游戏单位
      * @param rootNode 根节点
      */
-    public BehaviorTree(String treeId, GameUnit owner, BehaviorNodeUtils rootNode) {
+    public BehaviorTree(String treeId, GameUnit owner, BehaviorNodeService rootNode) {
         this.treeId = treeId;
         this.owner = owner;
         this.rootNode = rootNode;
@@ -96,7 +97,7 @@ public class BehaviorTree {
      *
      * @return 根节点
      */
-    public BehaviorNodeUtils getRootNode() {
+    public BehaviorNodeService getRootNode() {
         return rootNode;
     }
 

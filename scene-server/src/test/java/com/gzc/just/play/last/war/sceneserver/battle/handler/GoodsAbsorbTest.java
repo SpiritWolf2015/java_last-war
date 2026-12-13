@@ -18,7 +18,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
-import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
@@ -31,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
@@ -102,7 +102,7 @@ class GoodsAbsorbTest {
         BattleGoodsService battleGoodsService = new BattleGoodsService();
         ReflectionTestUtils.setField(battleGoodsService, "battleCommandExecutor", battleCommandExecutor);
 
-        BattleSpecialActionAppUtils battleSpecialActionAppService = new BattleSpecialActionAppUtils();
+        BattleSpecialActionAppService battleSpecialActionAppService = new BattleSpecialActionAppService();
         ReflectionTestUtils.setField(battleSpecialActionAppService, "battleCommandExecutor", battleCommandExecutor);
         specialActionHandler = new BattleSpecialActionMessageService(battleSpecialActionAppService);
 

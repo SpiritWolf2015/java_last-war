@@ -25,10 +25,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
-import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -67,7 +67,7 @@ class RebornTest {
         ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager",
             enhancedBattleSessionManager);
 
-        BattleRecoveryAppUtils battleRecoveryAppService = new BattleRecoveryAppUtils();
+        BattleRecoveryAppService battleRecoveryAppService = new BattleRecoveryAppService();
         ReflectionTestUtils.setField(battleRecoveryAppService, "battleCommandExecutor", battleCommandExecutor);
         recoveryHandler = new BattleRecoveryMessageService(battleRecoveryAppService);
 

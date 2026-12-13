@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
-import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.DaggerBattleRootComponent;
@@ -23,9 +22,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
@@ -63,7 +63,7 @@ class CreateBattleThreadStartOrderTest {
             new PassiveSkillConfigManager(), new SkillConfigManager(), new UnitConfigManager(),
             mock(EnhancedBattleSessionManager.class), mock(BattleFinishProtectConfig.class),
             new MapBaseConfigManager(), mock(BattleService.class), mock(BattleGoodsService.class),
-            mock(BattleRecoveryAppUtils.class), mock(BattleSpecialActionAppUtils.class),
+            mock(BattleRecoveryAppService.class), mock(BattleSpecialActionAppService.class),
             mock(BattleCombatAppService.class), mock(BattleEntryAppService.class),
             mock(BattlePhaseAppService.class), mock(GateServerManager.class), new SceneFunctionSwitchManager());
         BattleComponent.Factory componentFactory = DaggerBattleRootComponent.builder()

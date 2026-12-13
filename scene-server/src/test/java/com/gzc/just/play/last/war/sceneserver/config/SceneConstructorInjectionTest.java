@@ -42,9 +42,9 @@ class SceneConstructorInjectionTest {
 
     /** 45 个由显式工厂构造、已补构造注入的进程级类。 */
     private static final String[] INJECTED_CLASSES = {
-        "RobotAiConfigManager", "BattleSpecialActionAppUtils", "BattleCombatAppService",
+        "RobotAiConfigManager", "BattleSpecialActionAppService", "BattleCombatAppService",
         "BattleEntryAppService", "BattleGoodsService", "BattlePhaseAppService",
-        "BattleRecoveryAppUtils", "BattleService", "BattleCommandExecutor", "ShopConfigManager",
+        "BattleRecoveryAppService", "BattleService", "BattleCommandExecutor", "ShopConfigManager",
         "SkillConfigManager", "UnitConfigManager", "GateServerHandler", "AskSelectHeroHandler",
         "AskTrySelectHeroHandler", "CreateBattleHandler", "GSUserOfflineHandler",
         "NotifyGoodsCfgListHandler", "NotifyHeroCfgListHandler", "NotifyNPCCfgListHandler",

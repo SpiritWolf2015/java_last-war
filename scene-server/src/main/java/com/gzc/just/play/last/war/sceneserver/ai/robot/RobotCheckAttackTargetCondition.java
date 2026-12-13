@@ -11,9 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * 当前攻击目标存在，且与 LockedTarget 一致时成功。
  */
 public class RobotCheckAttackTargetCondition extends ConditionNode {
-
-    private static final int NORMAL_ATTACK_SKILL_ID = 1001;
-
     public RobotCheckAttackTargetCondition(String name) {
         super(name);
     }
@@ -37,7 +34,7 @@ public class RobotCheckAttackTargetCondition extends ConditionNode {
 
         long attackTarget = unit.getCurrentAttackerObjGuid();
         if (attackTarget <= 0 && GameUnitUtils.isInSkillSyncState(unit)
-            && unit.getSkillSyncSkillId() == NORMAL_ATTACK_SKILL_ID) {
+            && unit.getSkillSyncSkillId() == RobotAiConstants.NORMAL_ATTACK_SKILL_ID) {
             attackTarget = unit.getSkillSyncTargetGuid();
         }
 

@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
@@ -47,6 +48,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
 
+    private final AIConfigService aIConfigService = new AIConfigService();
+
     private final CampRelationService campRelationService = new CampRelationService();
 
     private final NpcService npcService = new NpcService();
@@ -58,7 +61,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
     // 基本属性
     private final GameUnit owner;
 
-    private AIConfigUtils config;
+    private AIConfigService config;
 
     private final NpcStrategyType npcStrategyType;
 
@@ -97,9 +100,9 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
 
     private float combatAnchorX, combatAnchorZ;
 
-    public AiBehaviorService(GameUnit owner, AIConfigUtils config) {
+    public AiBehaviorService(GameUnit owner, AIConfigService config) {
         this.owner = owner;
-        this.config = config != null ? config : AIConfigUtils.createDefault();
+        this.config = config != null ? config : aIConfigService.createDefault();
         this.npcStrategyType = resolveNpcStrategyType(owner);
         this.currentState = AIState.IDLE;
         this.stateStartTime = System.currentTimeMillis();
@@ -1161,11 +1164,11 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
         return npcStrategyType;
     }
 
-    public AIConfigUtils getConfig() {
+    public AIConfigService getConfig() {
         return config;
     }
 
-    public void setConfig(AIConfigUtils config) {
+    public void setConfig(AIConfigService config) {
         this.config = config;
     }
 

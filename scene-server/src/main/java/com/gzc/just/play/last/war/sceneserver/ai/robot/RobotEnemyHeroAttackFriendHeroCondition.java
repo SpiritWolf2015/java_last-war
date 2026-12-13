@@ -17,9 +17,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
 
     private final CampRelationService campRelationService = new CampRelationService();
-
-    private static final long HURT_WINDOW_MS = 3000;
-
     private final int radiusFactor;
 
     public RobotEnemyHeroAttackFriendHeroCondition(String name, int radiusFactor) {
@@ -56,7 +53,7 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
                 continue;
             }
             enemyHeroAttackers.addAll(GameUnitUtils.getBehaviorAccess(around)
-                .getRecentHeroAttackerObjGuidsForRobotAi(around, HURT_WINDOW_MS, now));
+                .getRecentHeroAttackerObjGuidsForRobotAi(around, RobotAiConsts.HURT_WINDOW_MS, now));
         }
 
         for (Long attackerGuid : enemyHeroAttackers) {

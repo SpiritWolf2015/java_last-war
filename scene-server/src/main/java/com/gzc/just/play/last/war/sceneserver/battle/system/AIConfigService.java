@@ -1,11 +1,14 @@
-package com.gzc.just.play.last.war.sceneserver.ai;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.sceneserver.ai.AIType;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
 /**
  * AI配置类
  *
  * 定义AI的行为参数
  */
-public class AIConfigUtils {
+public class AIConfigService implements InBattleService {
 
     // 检测和攻击范围
     private float detectionRange = 300.0f;      // 检测范围
@@ -50,15 +53,15 @@ public class AIConfigUtils {
     /**
      * 创建默认配置
      */
-    public static AIConfigUtils createDefault() {
-        return new AIConfigUtils();
+    public AIConfigService createDefault() {
+        return new AIConfigService();
     }
 
     /**
      * C++ Soldier：沿路径推进、允许追击，归位后继续压线。
      */
-    public static AIConfigUtils createSoldierDefault() {
-        AIConfigUtils config = new AIConfigUtils();
+    public AIConfigService createSoldierDefault() {
+        AIConfigService config = new AIConfigService();
         config.patrolRadius = 0.0f;
         config.canPatrol = true;
         config.canChase = true;
@@ -69,8 +72,8 @@ public class AIConfigUtils {
     /**
      * C++ Wild：被动唤醒、允许追击，但回出生点时不做随机巡逻。
      */
-    public static AIConfigUtils createWildDefault() {
-        AIConfigUtils config = new AIConfigUtils();
+    public AIConfigService createWildDefault() {
+        AIConfigService config = new AIConfigService();
         config.patrolRadius = 0.0f;
         config.canPatrol = false;
         config.canChase = true;
@@ -81,8 +84,8 @@ public class AIConfigUtils {
     /**
      * C++ Building：站桩找敌，不做巡逻/追击。
      */
-    public static AIConfigUtils createBuildingDefault() {
-        AIConfigUtils config = new AIConfigUtils();
+    public AIConfigService createBuildingDefault() {
+        AIConfigService config = new AIConfigService();
         config.patrolRadius = 0.0f;
         config.canPatrol = false;
         config.canChase = false;
@@ -94,8 +97,8 @@ public class AIConfigUtils {
     /**
      * 创建被动型AI配置
      */
-    public static AIConfigUtils createPassive() {
-        AIConfigUtils config = new AIConfigUtils();
+    public AIConfigService createPassive() {
+        AIConfigService config = new AIConfigService();
         config.aiType = AIType.PASSIVE;
         config.detectionRange = 100.0f;
         config.chaseRange = 200.0f;
@@ -107,8 +110,8 @@ public class AIConfigUtils {
     /**
      * 创建激进型AI配置
      */
-    public static AIConfigUtils createAggressive() {
-        AIConfigUtils config = new AIConfigUtils();
+    public AIConfigService createAggressive() {
+        AIConfigService config = new AIConfigService();
         config.aiType = AIType.AGGRESSIVE;
         config.detectionRange = 500.0f;
         config.chaseRange = 800.0f;
@@ -122,8 +125,8 @@ public class AIConfigUtils {
     /**
      * 创建防御型AI配置
      */
-    public static AIConfigUtils createDefensive() {
-        AIConfigUtils config = new AIConfigUtils();
+    public AIConfigService createDefensive() {
+        AIConfigService config = new AIConfigService();
         config.aiType = AIType.DEFENSIVE;
         config.detectionRange = 200.0f;
         config.chaseRange = 300.0f;
@@ -137,8 +140,8 @@ public class AIConfigUtils {
     /**
      * 创建狂战士型AI配置
      */
-    public static AIConfigUtils createBerserker() {
-        AIConfigUtils config = new AIConfigUtils();
+    public AIConfigService createBerserker() {
+        AIConfigService config = new AIConfigService();
         config.aiType = AIType.BERSERKER;
         config.detectionRange = 400.0f;
         config.chaseRange = 600.0f;
@@ -312,7 +315,7 @@ public class AIConfigUtils {
 
     @Override
     public String toString() {
-        return String.format("AIConfigUtils{type=%s, detection=%.1f, attack=%.1f, chase=%.1f}",
+        return String.format("AIConfigService{type=%s, detection=%.1f, attack=%.1f, chase=%.1f}",
             aiType, detectionRange, attackRange, chaseRange);
     }
 }

@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -37,7 +38,7 @@ class AIManagerTest {
         GameObjectUtils.setPosition(owner, new Position(0, 0, 0));
         GameObjectUtils.setPosition(enemy, new Position(200, 0, 0)); // 在 detectionRange 内，但不在 attackRange 内
 
-        AIConfigUtils cfg = AIConfigUtils.createDefault();
+        AIConfigService cfg = new AIConfigService().createDefault();
         cfg.setDetectionRange(300.0f);
         cfg.setAttackRange(50.0f);
         cfg.setChaseRange(400.0f);

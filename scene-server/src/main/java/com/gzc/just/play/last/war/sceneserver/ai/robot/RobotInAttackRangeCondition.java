@@ -11,11 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * 对齐 C++ `SkillInDist(parameters[0]==1)`：判断锁定目标是否在“普攻距离”内。
  */
 public class RobotInAttackRangeCondition extends ConditionNode {
-
-    private static final int NORMAL_ATTACK_SKILL_ID = 1001;
-
-    private static final double FALLBACK_ATTACK_RANGE = 4.5;
-
     public RobotInAttackRangeCondition(String name) {
         super(name);
     }
@@ -42,8 +37,8 @@ public class RobotInAttackRangeCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        double range = FALLBACK_ATTACK_RANGE;
-        SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(NORMAL_ATTACK_SKILL_ID);
+        double range = RobotAiConsts.FALLBACK_ATTACK_RANGE;
+        SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(RobotAiConstants.NORMAL_ATTACK_SKILL_ID);
         if (cfg != null && cfg.getCastRange() > 0f) {
             range = cfg.getCastRange();
         }

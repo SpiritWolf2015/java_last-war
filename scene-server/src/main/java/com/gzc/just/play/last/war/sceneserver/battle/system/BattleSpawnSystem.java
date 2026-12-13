@@ -12,7 +12,6 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
@@ -45,6 +44,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * 出生/刷新系统：集中管理 Guide 出兵、祭坛正式出兵、通用野怪刷新与死亡回写。
  */
 public class BattleSpawnSystem implements InBattleService {
+
+    private final BattleSpecialActionAppService battleSpecialActionAppService = new BattleSpecialActionAppService();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -789,7 +790,7 @@ public class BattleSpawnSystem implements InBattleService {
             if (HeroUtils.getAbsorbMonsterTypeId(hero, slot) == monsterTypeId) {
                 // 对齐 C++ AskRemoveAbsorbSkill -> ChangeFPInAbsorb(sNPCCfg, FALSE)：清槽前回退属性
                 UnitConfig npcCfg = config.getUnitConfig().getNpcConfigByTypeId(monsterTypeId);
-                BattleSpecialActionAppUtils.applyAbsorbFpChanges(hero,
+                battleSpecialActionAppService.applyAbsorbFpChanges(hero,
                     npcCfg != null ? npcCfg.absorbFpEntries : null, false);
                 HeroUtils.setAbsorbSlot(hero, slot, 0, 0);
                 removed = true;

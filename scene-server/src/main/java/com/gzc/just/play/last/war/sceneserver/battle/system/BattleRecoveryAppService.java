@@ -1,7 +1,9 @@
-package com.gzc.just.play.last.war.sceneserver.battle.recovery;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BuyRebornHeroAction;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.FreeStateSyncBridge;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
@@ -15,16 +17,16 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 /**
  * battle 复活应用服务：负责购买复活的 battle/session 定位、复活编排与通知发送。
  */
-public class BattleRecoveryAppUtils implements InBattleService {
+public class BattleRecoveryAppService implements InBattleService {
 
     BattleCommandExecutor battleCommandExecutor;
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
-    public BattleRecoveryAppUtils() {
+    public BattleRecoveryAppService() {
     }
 
     /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
-    public BattleRecoveryAppUtils(BattleCommandExecutor battleCommandExecutor) {
+    public BattleRecoveryAppService(BattleCommandExecutor battleCommandExecutor) {
         this.battleCommandExecutor = battleCommandExecutor;
     }
 
@@ -43,7 +45,7 @@ public class BattleRecoveryAppUtils implements InBattleService {
      * @param heroObjGuid  英雄 objGuid
      * @return true=已执行复活
      */
-    public static boolean autoRebornHero(BattleSession session, long heroObjGuid) {
+    public boolean autoRebornHero(BattleSession session, long heroObjGuid) {
         Hero hero = resolveHero(session, heroObjGuid);
         if (hero == null || !hero.isDead()) {
             return false;
@@ -75,7 +77,7 @@ public class BattleRecoveryAppUtils implements InBattleService {
         return true;
     }
 
-    void runBuyRebornHero(BattleSession session, long userId, FreeStateSyncBridge freeStateSyncBridge) {
+    public void runBuyRebornHero(BattleSession session, long userId, FreeStateSyncBridge freeStateSyncBridge) {
         Long heroObjGuid = session.getCapabilityBundle().getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return;
@@ -119,7 +121,7 @@ public class BattleRecoveryAppUtils implements InBattleService {
         session.notifyService().notifyBuyRebornSuccess(heroObjGuid);
     }
 
-    private static Hero resolveHero(BattleSession session, long heroObjGuid) {
+    private Hero resolveHero(BattleSession session, long heroObjGuid) {
         if (session == null || heroObjGuid <= 0) {
             return null;
         }
@@ -128,7 +130,7 @@ public class BattleRecoveryAppUtils implements InBattleService {
         return unit instanceof Hero hero ? hero : null;
     }
 
-    private static int normalizeAngleDeg(int angle) {
+    private int normalizeAngleDeg(int angle) {
         int normalized = angle % 360;
         if (normalized < 0) {
             normalized += 360;

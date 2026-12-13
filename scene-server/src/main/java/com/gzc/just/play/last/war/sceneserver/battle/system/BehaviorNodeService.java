@@ -1,5 +1,10 @@
-package com.gzc.just.play.last.war.sceneserver.ai;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
+import com.gzc.just.play.last.war.sceneserver.ai.NodeType;
+import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.ai.TraversalResult;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -10,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * - 动作节点在遍历阶段只“产出动作”，不立即执行
  * - 复合节点负责从子树中选出最终动作
  */
-public abstract class BehaviorNodeUtils {
+public abstract class BehaviorNodeService implements InBattleService {
 
     protected String name;
 
@@ -18,7 +23,7 @@ public abstract class BehaviorNodeUtils {
 
     protected Result lastResult = Result.FAILURE;
 
-    public BehaviorNodeUtils(String name, NodeType nodeType) {
+    public BehaviorNodeService(String name, NodeType nodeType) {
         this.name = name;
         this.nodeType = nodeType;
     }
@@ -34,7 +39,7 @@ public abstract class BehaviorNodeUtils {
     /**
      * 遍历子树并返回“是否命中 + 最终动作”。
      */
-    protected final TraversalResult traverse(GameUnit unit, long deltaTime) {
+    public final TraversalResult traverse(GameUnit unit, long deltaTime) {
         TraversalResult result = onTraverse(unit, deltaTime);
         return result != null ? result : TraversalResult.failure();
     }

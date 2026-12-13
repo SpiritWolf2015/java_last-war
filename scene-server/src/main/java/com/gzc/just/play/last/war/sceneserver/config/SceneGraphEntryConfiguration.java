@@ -4,15 +4,15 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
-import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRuntimeFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.ProcessGraphEntry;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -41,8 +41,8 @@ public class SceneGraphEntryConfiguration {
         UnitConfigManager unitConfig, EnhancedBattleSessionManager enhancedBattleSessionManager,
         BattleFinishProtectConfig protectConfig, MapBaseConfigManager mapBaseConfig,
         BattleService battleService, BattleGoodsService battleGoodsService,
-        BattleRecoveryAppUtils battleRecoveryAppService,
-        BattleSpecialActionAppUtils battleSpecialActionAppService,
+        BattleRecoveryAppService battleRecoveryAppService,
+        BattleSpecialActionAppService battleSpecialActionAppService,
         BattleCombatAppService battleCombatAppService,
         BattleEntryAppService battleEntryAppService,
         BattlePhaseAppService battlePhaseAppService, GateServerManager gateServerManager,

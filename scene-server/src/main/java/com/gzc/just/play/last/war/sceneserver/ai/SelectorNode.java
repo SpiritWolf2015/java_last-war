@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.ai;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BehaviorNodeService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -13,15 +14,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * - Action 先缓存为 fallback，不在扫描阶段立即执行
  * - 复合子树成功后，若本层已有 fallback action，则优先返回该动作
  */
-public class SelectorNode extends BehaviorNodeUtils {
+public class SelectorNode extends BehaviorNodeService {
 
-    private final List<BehaviorNodeUtils> children = new ArrayList<>();
+    private final List<BehaviorNodeService> children = new ArrayList<>();
 
     public SelectorNode(String name) {
         super(name, NodeType.SELECTOR);
     }
 
-    public void addChild(BehaviorNodeUtils child) {
+    public void addChild(BehaviorNodeService child) {
         if (child == null) {
             return;
         }
@@ -33,7 +34,7 @@ public class SelectorNode extends BehaviorNodeUtils {
         }
 
         for (int i = 0; i < children.size(); i++) {
-            BehaviorNodeUtils existing = children.get(i);
+            BehaviorNodeService existing = children.get(i);
             if (existing == null) {
                 continue;
             }
@@ -55,11 +56,11 @@ public class SelectorNode extends BehaviorNodeUtils {
         children.add(child);
     }
 
-    public void removeChild(BehaviorNodeUtils child) {
+    public void removeChild(BehaviorNodeService child) {
         children.remove(child);
     }
 
-    public List<BehaviorNodeUtils> getChildren() {
+    public List<BehaviorNodeService> getChildren() {
         return new ArrayList<>(children);
     }
 
@@ -75,7 +76,7 @@ public class SelectorNode extends BehaviorNodeUtils {
         }
 
         ActionNode fallbackAction = null;
-        for (BehaviorNodeUtils child : children) {
+        for (BehaviorNodeService child : children) {
             if (child == null) {
                 continue;
             }
@@ -104,7 +105,7 @@ public class SelectorNode extends BehaviorNodeUtils {
     @Override
     public void initialize(GameUnit unit) {
         super.initialize(unit);
-        for (BehaviorNodeUtils child : children) {
+        for (BehaviorNodeService child : children) {
             child.initialize(unit);
         }
     }
@@ -112,7 +113,7 @@ public class SelectorNode extends BehaviorNodeUtils {
     @Override
     public void terminate(GameUnit unit) {
         super.terminate(unit);
-        for (BehaviorNodeUtils child : children) {
+        for (BehaviorNodeService child : children) {
             child.terminate(unit);
         }
     }

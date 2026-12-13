@@ -27,8 +27,6 @@ public class RobotAcquireTargetAction extends ActionNode {
      * `conf/CSBattleMgr/RobotAICfg.xml` 中 80025（CSSBTreeCon_HasTarget）的 n32Value 均为 20 米，
      * 故 C++ 等价值 = 20 * 100 = 2000 世界单位。
      */
-    private static final double ACQUIRE_SCAN_RANGE = 2000.0;
-
     private final TargetSelectionService targetSelectionService;
 
     public RobotAcquireTargetAction(String name) {
@@ -61,7 +59,7 @@ public class RobotAcquireTargetAction extends ActionNode {
         }
 
         long bestTargetObjGuid = targetSelectionService.findNearestEnemyByHate(
-            GameUnitUtils.getUnitSpace(unit), unit, ACQUIRE_SCAN_RANGE);
+            GameUnitUtils.getUnitSpace(unit), unit, RobotAiConsts.ACQUIRE_SCAN_RANGE);
         GameUnit best = bestTargetObjGuid > 0 ? spaceSession.getUnit(bestTargetObjGuid) : null;
         if (best == null) {
             if (locked > 0) {

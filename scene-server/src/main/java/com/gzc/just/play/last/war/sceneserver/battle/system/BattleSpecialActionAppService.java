@@ -1,11 +1,12 @@
-package com.gzc.just.play.last.war.sceneserver.battle.action;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
+import com.gzc.just.play.last.war.sceneserver.battle.action.AbsorbMonsterAction;
+import com.gzc.just.play.last.war.sceneserver.battle.action.GasExplosionAction;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.config.AbsorbFpEntry;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -19,18 +20,18 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 /**
  * battle 特殊动作应用服务：负责吸怪、爆气等独立动作的 battle/session 定位与编排。
  */
-public class BattleSpecialActionAppUtils implements InBattleService {
+public class BattleSpecialActionAppService implements InBattleService {
 
     private final CampRelationService campRelationService = new CampRelationService();
 
     BattleCommandExecutor battleCommandExecutor;
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
-    public BattleSpecialActionAppUtils() {
+    public BattleSpecialActionAppService() {
     }
 
     /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
-    public BattleSpecialActionAppUtils(BattleCommandExecutor battleCommandExecutor) {
+    public BattleSpecialActionAppService(BattleCommandExecutor battleCommandExecutor) {
         this.battleCommandExecutor = battleCommandExecutor;
     }
 
@@ -50,7 +51,7 @@ public class BattleSpecialActionAppUtils implements InBattleService {
      * C++ 语义：n32ChangeNum 做固定值加减，n32Persent 做百分比千分比加减。
      * Java 当前无 FP 管理器，采用与 goods effect 相同的直接属性修改模式。
      */
-    public static void applyAbsorbFpChanges(Hero hero, List<AbsorbFpEntry> entries, boolean add) {
+    public void applyAbsorbFpChanges(Hero hero, List<AbsorbFpEntry> entries, boolean add) {
         if (hero == null || entries == null || entries.isEmpty()) {
             return;
         }
@@ -131,7 +132,7 @@ public class BattleSpecialActionAppUtils implements InBattleService {
         return heroUnit instanceof Hero hero ? hero : null;
     }
 
-    void runAbsorbMonster(BattleSession session, long userId, int slot) {
+    public void runAbsorbMonster(BattleSession session, long userId, int slot) {
         Long heroObjGuid = session.getCapabilityBundle().getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return;
@@ -190,7 +191,7 @@ public class BattleSpecialActionAppUtils implements InBattleService {
         session.getCapabilityBundle().notifyHeroInfoChanged(heroObjGuid);
     }
 
-    void runGasExplosion(BattleSession session, long userId) {
+    public void runGasExplosion(BattleSession session, long userId) {
         Long heroObjGuid = session.getCapabilityBundle().getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return;

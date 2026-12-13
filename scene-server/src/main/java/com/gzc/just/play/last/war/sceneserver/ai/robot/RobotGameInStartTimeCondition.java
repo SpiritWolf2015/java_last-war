@@ -11,11 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * 在 battle 开始后的随机等待窗口内返回 SUCCESS。
  */
 public class RobotGameInStartTimeCondition extends ConditionNode {
-
-    private static final int START_WAIT_MIN_MS = 1000;
-
-    private static final int START_WAIT_MAX_MS = 15000;
-
     public RobotGameInStartTimeCondition(String name) {
         super(name);
     }
@@ -34,8 +29,8 @@ public class RobotGameInStartTimeCondition extends ConditionNode {
 
         int startWaitMs = mem.getStartWaitMillis();
         if (startWaitMs <= 0) {
-            int span = START_WAIT_MAX_MS - START_WAIT_MIN_MS + 1;
-            startWaitMs = START_WAIT_MIN_MS + session.nextRandomInt(span);
+            int span = RobotAiConsts.START_WAIT_MAX_MS - RobotAiConsts.START_WAIT_MIN_MS + 1;
+            startWaitMs = RobotAiConsts.START_WAIT_MIN_MS + session.nextRandomInt(span);
             mem.setStartWaitMillis(startWaitMs);
         }
 

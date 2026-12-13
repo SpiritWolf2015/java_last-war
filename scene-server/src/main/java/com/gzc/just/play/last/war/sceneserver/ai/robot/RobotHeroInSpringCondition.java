@@ -12,9 +12,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * 英雄在出生点 500 半径内时成功。
  */
 public class RobotHeroInSpringCondition extends ConditionNode {
-
-    private static final double SPRING_RADIUS2 = 500.0 * 500.0;
-
     public RobotHeroInSpringCondition(String name) {
         super(name);
     }
@@ -33,6 +30,6 @@ public class RobotHeroInSpringCondition extends ConditionNode {
 
         double dx = unit.getPosX() - rt.getBornX();
         double dz = unit.getPosZ() - rt.getBornZ();
-        return (dx * dx + dz * dz) <= SPRING_RADIUS2 ? Result.SUCCESS : Result.FAILURE;
+        return (dx * dx + dz * dz) <= RobotAiConsts.SPRING_RADIUS2 ? Result.SUCCESS : Result.FAILURE;
     }
 }

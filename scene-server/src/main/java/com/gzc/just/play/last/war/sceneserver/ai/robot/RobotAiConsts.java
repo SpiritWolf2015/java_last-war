@@ -15,6 +15,22 @@ public final class RobotAiConsts {
     public static final int ENEMY_HERO_TARGET_TYPE = 2;
     /** 撤退血量阈值。 */
     public static final int RETREAT_HP_THRESHOLD = 30;
+    /** 行为树节点判定口径（由契约子类迁出，规则 4.1.2 J1）。 */
+    public static final double ACQUIRE_SCAN_RANGE = 2000.0;
+    /** 行为树节点判定口径（由契约子类迁出，规则 4.1.2 J1）。 */
+    public static final long HURT_WINDOW_MS = 3000;
+    /** 行为树节点判定口径（由契约子类迁出，规则 4.1.2 J1）。 */
+    public static final int START_WAIT_MIN_MS = 1000;
+    /** 行为树节点判定口径（由契约子类迁出，规则 4.1.2 J1）。 */
+    public static final int START_WAIT_MAX_MS = 15000;
+    /** 行为树节点判定口径（由契约子类迁出，规则 4.1.2 J1）。 */
+    public static final double SPRING_RADIUS2 = 500.0 * 500.0;
+    /** 行为树节点判定口径（由契约子类迁出，规则 4.1.2 J1）。 */
+    public static final double FALLBACK_ATTACK_RANGE = 4.5;
+    /** 行为树节点判定口径（由契约子类迁出，规则 4.1.2 J1）。 */
+    public static final int NPC_CHILD_PER_SMALL = 3;
+    /** 行为树节点判定口径（由契约子类迁出，规则 4.1.2 J1）。 */
+    public static final int NPC_CHILD_PER_BIG = 4;
 
     private RobotAiConsts() {
     }
