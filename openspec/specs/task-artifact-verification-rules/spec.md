@@ -33,6 +33,7 @@
 #### Scenario: 生成 tasks 时注入证据锚点规则
 - **WHEN** 执行 `openspec instructions tasks --change <任意 change> --json`
 - **THEN** 输出 `rules` 数组 SHALL 含要求记录命令、退出码、用例数与 commit hash 的条目
+- **AND THEN** 该条目中的 JDK 版本口径 SHALL 为 25，SHALL NOT 残留 21
 
 #### Scenario: 验证基于同一次提交
 - **WHEN** 某 change 同时跑了定向测试与全量测试
