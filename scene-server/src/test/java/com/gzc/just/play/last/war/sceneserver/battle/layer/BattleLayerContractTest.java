@@ -72,6 +72,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.DamageService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.DamageTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.EnterBattleResultService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GoodsTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirResultService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NavMapSnapshotService;
@@ -94,7 +95,6 @@ import com.gzc.just.play.last.war.sceneserver.effect.StatusType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -943,27 +943,27 @@ class BattleLayerContractTest {
             assertTrue(handwrittenMethodNames(pojo).isEmpty(),
                 fqn + " SHALL 零手写方法");
         }
-        // GameObjectUtils：位置/方向派生、距离、展示串与活跃判定
+        // GameObjectService：位置/方向派生、距离、展示串与活跃判定
         GameObject obj = new GameObject(1L, GameObjectType.HERO, GameObjectCamp.CAMP_1) {
         };
-        GameObjectUtils.setPosition(obj, new Position(3, 4, 5));
+        new GameObjectService().setPosition(obj, new Position(3, 4, 5));
         assertEquals(3.0, obj.getPosX(), 0.0001);
         assertEquals(4.0, obj.getPosY(), 0.0001);
         assertEquals(5.0, obj.getPosZ(), 0.0001);
-        assertEquals(3.0, GameObjectUtils.getPosition(obj).getX(), 0.0001);
-        GameObjectUtils.setDirection(obj, new Vector3(1, 0, 0));
+        assertEquals(3.0, new GameObjectService().getPosition(obj).getX(), 0.0001);
+        new GameObjectService().setDirection(obj, new Vector3(1, 0, 0));
         assertEquals(1.0f, obj.getDirectionX(), 0.0001f);
         GameObject other = new GameObject(2L, GameObjectType.HERO, GameObjectCamp.CAMP_1) {
         };
-        GameObjectUtils.setPosition(other, new Position(3, 4, 8));
-        assertEquals(3.0, GameObjectUtils.getDistance(obj, other), 0.0001);
-        assertTrue(GameObjectUtils.getDebugString(obj).contains("id=1"));
-        assertEquals(GameObjectUtils.getDebugString(obj), GameObjectUtils.toDebugString(obj));
-        assertFalse(GameObjectUtils.isAlive(obj));
+        new GameObjectService().setPosition(other, new Position(3, 4, 8));
+        assertEquals(3.0, new GameObjectService().getDistance(obj, other), 0.0001);
+        assertTrue(new GameObjectService().getDebugString(obj).contains("id=1"));
+        assertEquals(new GameObjectService().getDebugString(obj), new GameObjectService().toDebugString(obj));
+        assertFalse(new GameObjectService().isAlive(obj));
         obj.setActive(true);
-        assertTrue(GameObjectUtils.isAlive(obj));
+        assertTrue(new GameObjectService().isAlive(obj));
         obj.setDestroyed(true);
-        assertFalse(GameObjectUtils.isAlive(obj));
+        assertFalse(new GameObjectService().isAlive(obj));
     }
 
     @Test

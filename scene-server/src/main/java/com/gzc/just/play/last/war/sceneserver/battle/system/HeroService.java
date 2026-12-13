@@ -1,6 +1,9 @@
-package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 
 /**
  * 英雄贫血化迁出的就近业务工具：承载购买复活、物品槽位、吸附槽与 Fury 运行态逻辑。
@@ -9,18 +12,14 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
  * 英雄实例，通过 Lombok 生成的裸访问器读写字段，逻辑与迁出前逐字一致。
  * {@link Hero} 仅保留字段、构造器、常量与 Lombok 注解。
  */
-public final class HeroUtils {
-
-    private HeroUtils() {
-    }
-
+public class HeroService implements InBattleService {
     /** 设置复活时长（毫秒），非负值钳制。 */
-    public static void setReliveTimeMillis(Hero hero, long reliveTimeMillis) {
+    public void setReliveTimeMillis(Hero hero, long reliveTimeMillis) {
         hero.setReliveTimeMillis(Math.max(0L, reliveTimeMillis));
     }
 
     /** 写入英雄出生点与朝向。 */
-    public static void setBornPos(Hero hero, double x, double y, double z, double angle) {
+    public void setBornPos(Hero hero, double x, double y, double z, double angle) {
         hero.setBornX(x);
         hero.setBornY(y);
         hero.setBornZ(z);
@@ -29,12 +28,12 @@ public final class HeroUtils {
     }
 
     /** 可用于购买复活的宝石余额。 */
-    public static int getAvailableGemsForReborn(Hero hero) {
+    public int getAvailableGemsForReborn(Hero hero) {
         return Math.max(0, hero.getGems() - hero.getDiamondUsed());
     }
 
     /** 当前档位的购买复活价格。 */
-    public static int getBuyRebornCost(Hero hero) {
+    public int getBuyRebornCost(Hero hero) {
         if (hero.getHeroRebornTimes() <= 0) {
             return 0;
         }
@@ -50,7 +49,7 @@ public final class HeroUtils {
     }
 
     /** 是否允许以给定价格购买复活。 */
-    public static boolean canBuyRebornWithCost(Hero hero, int cost) {
+    public boolean canBuyRebornWithCost(Hero hero, int cost) {
         return hero.isDead()
             && hero.getHeroRebornTimes() > 0
             && cost > 0
@@ -58,18 +57,18 @@ public final class HeroUtils {
     }
 
     /** 物品槽位数量。 */
-    public static int getGoodsSlotSize(Hero hero) {
+    public int getGoodsSlotSize(Hero hero) {
         return hero.getGoodsTypeIds().length;
     }
 
     /** 指定槽位是否有有效物品。 */
-    public static boolean hasGoodsAt(Hero hero, int pos) {
+    public boolean hasGoodsAt(Hero hero, int pos) {
         return pos >= 0 && pos < hero.getGoodsTypeIds().length
             && hero.getGoodsTypeIds()[pos] > 0 && hero.getGoodsCounts()[pos] > 0;
     }
 
     /** 指定槽位的物品类型 ID。 */
-    public static int getGoodsTypeIdAt(Hero hero, int pos) {
+    public int getGoodsTypeIdAt(Hero hero, int pos) {
         if (pos < 0 || pos >= hero.getGoodsTypeIds().length) {
             return 0;
         }
@@ -77,7 +76,7 @@ public final class HeroUtils {
     }
 
     /** 指定槽位的物品技能 ID。 */
-    public static int getGoodsSkillIdAt(Hero hero, int pos) {
+    public int getGoodsSkillIdAt(Hero hero, int pos) {
         if (pos < 0 || pos >= hero.getGoodsSkillIds().length) {
             return 0;
         }
@@ -85,7 +84,7 @@ public final class HeroUtils {
     }
 
     /** 指定槽位的物品数量。 */
-    public static int getGoodsCountAt(Hero hero, int pos) {
+    public int getGoodsCountAt(Hero hero, int pos) {
         if (pos < 0 || pos >= hero.getGoodsCounts().length) {
             return 0;
         }
@@ -93,7 +92,7 @@ public final class HeroUtils {
     }
 
     /** 指定槽位的通知数量（无限使用返回负标记）。 */
-    public static int getGoodsNotifyCountAt(Hero hero, int pos) {
+    public int getGoodsNotifyCountAt(Hero hero, int pos) {
         if (pos < 0 || pos >= hero.getGoodsCounts().length) {
             return 0;
         }
@@ -104,7 +103,7 @@ public final class HeroUtils {
     }
 
     /** 指定槽位的特殊标记。 */
-    public static int getGoodsSpecialFlagAt(Hero hero, int pos) {
+    public int getGoodsSpecialFlagAt(Hero hero, int pos) {
         if (pos < 0 || pos >= hero.getGoodsSpecialFlags().length) {
             return HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
         }
@@ -112,17 +111,17 @@ public final class HeroUtils {
     }
 
     /** 指定槽位是否无限使用。 */
-    public static boolean isGoodsInfiniteUseAt(Hero hero, int pos) {
+    public boolean isGoodsInfiniteUseAt(Hero hero, int pos) {
         return getGoodsSpecialFlagAt(hero, pos) == HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE;
     }
 
     /** 指定槽位是否失效但未销毁。 */
-    public static boolean isGoodsInvalidButNotDestroyAt(Hero hero, int pos) {
+    public boolean isGoodsInvalidButNotDestroyAt(Hero hero, int pos) {
         return getGoodsSpecialFlagAt(hero, pos) == HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY;
     }
 
     /** 指定槽位是否已合成。 */
-    public static boolean isGoodsComposedAt(Hero hero, int pos) {
+    public boolean isGoodsComposedAt(Hero hero, int pos) {
         if (pos < 0 || pos >= hero.getGoodsComposedFlags().length) {
             return false;
         }
@@ -130,7 +129,7 @@ public final class HeroUtils {
     }
 
     /** 指定槽位的物品运行态。 */
-    public static int getGoodsStateAt(Hero hero, int pos) {
+    public int getGoodsStateAt(Hero hero, int pos) {
         if (pos < 0 || pos >= hero.getGoodsStates().length) {
             return HeroConsts.GOODS_STATE_FREE;
         }
@@ -138,7 +137,7 @@ public final class HeroUtils {
     }
 
     /** 指定槽位的运行态起始时间。 */
-    public static long getGoodsStateBeginTimeMillisAt(Hero hero, int pos) {
+    public long getGoodsStateBeginTimeMillisAt(Hero hero, int pos) {
         if (pos < 0 || pos >= hero.getGoodsStateBeginTimeMillis().length) {
             return 0L;
         }
@@ -146,7 +145,7 @@ public final class HeroUtils {
     }
 
     /** 指定被动技能对应的物品运行态唯一 ID。 */
-    public static long getGoodsPassiveUniqueId(Hero hero, int passiveSkillId) {
+    public long getGoodsPassiveUniqueId(Hero hero, int passiveSkillId) {
         if (passiveSkillId <= 0) {
             return 0L;
         }
@@ -154,7 +153,7 @@ public final class HeroUtils {
     }
 
     /** 设置指定槽位的合成展示态。 */
-    public static void setGoodsComposedAt(Hero hero, int pos, boolean ifComposed) {
+    public void setGoodsComposedAt(Hero hero, int pos, boolean ifComposed) {
         if (pos < 0 || pos >= hero.getGoodsComposedFlags().length) {
             return;
         }
@@ -162,7 +161,7 @@ public final class HeroUtils {
     }
 
     /** 设置指定槽位的物品运行态及起始时间。 */
-    public static void setGoodsStateAt(Hero hero, int pos, int state, long stateBeginTimeMillis) {
+    public void setGoodsStateAt(Hero hero, int pos, int state, long stateBeginTimeMillis) {
         if (pos < 0 || pos >= hero.getGoodsStates().length) {
             return;
         }
@@ -171,7 +170,7 @@ public final class HeroUtils {
     }
 
     /** 指定吸附槽位的怪物类型 ID。 */
-    public static int getAbsorbMonsterTypeId(Hero hero, int slot) {
+    public int getAbsorbMonsterTypeId(Hero hero, int slot) {
         var switchKey = slot;
         if (switchKey == 0) {
             return hero.getAbsorbMonsterTypeId1();
@@ -182,7 +181,7 @@ public final class HeroUtils {
     }
 
     /** 指定吸附槽位的技能 ID。 */
-    public static int getAbsorbSkillId(Hero hero, int slot) {
+    public int getAbsorbSkillId(Hero hero, int slot) {
         var switchKey = slot;
         if (switchKey == 0) {
             return hero.getAbsorbSkillId1();
@@ -193,7 +192,7 @@ public final class HeroUtils {
     }
 
     /** 写入指定吸附槽位的怪物类型与技能。 */
-    public static void setAbsorbSlot(Hero hero, int slot, int monsterTypeId, int skillId) {
+    public void setAbsorbSlot(Hero hero, int slot, int monsterTypeId, int skillId) {
         monsterTypeId = Math.max(0, monsterTypeId);
         skillId = Math.max(0, skillId);
         if (slot == 0) {
@@ -206,14 +205,14 @@ public final class HeroUtils {
     }
 
     /** Fury 当前值（未初始化时沿用 mana 近似）。 */
-    public static int getCurrentFuryValue(Hero hero) {
+    public int getCurrentFuryValue(Hero hero) {
         return hero.isFuryRuntimeInitialized()
             ? Math.max(0, hero.getFuryValue())
             : Math.max(0, hero.getCurrentMana());
     }
 
     /** 设置 Fury 当前值并联动状态。 */
-    public static void setCurrentFuryValue(Hero hero, int furyValue) {
+    public void setCurrentFuryValue(Hero hero, int furyValue) {
         hero.setFuryRuntimeInitialized(true);
         int maxFuryValue = getMaxFuryValue(hero);
         if (maxFuryValue > 0) {
@@ -227,19 +226,19 @@ public final class HeroUtils {
     }
 
     /** Fury 上限（取最大 mana）。 */
-    public static int getMaxFuryValue(Hero hero) {
+    public int getMaxFuryValue(Hero hero) {
         return Math.max(0, hero.getMaxMana());
     }
 
     /** Fury 是否已满。 */
-    public static boolean hasFullFuryValue(Hero hero) {
+    public boolean hasFullFuryValue(Hero hero) {
         int maxFuryValue = getMaxFuryValue(hero);
         int currentFuryValue = getCurrentFuryValue(hero);
         return (maxFuryValue > 0) ? (currentFuryValue >= maxFuryValue) : (currentFuryValue > 0);
     }
 
     /** 计算 Fury 三态（Null/Full/Run）。 */
-    public static int getFuryState(Hero hero) {
+    public int getFuryState(Hero hero) {
         if (isFuryRunState(hero)) {
             return HeroConsts.FURY_STATE_RUN;
         }
@@ -247,7 +246,7 @@ public final class HeroUtils {
     }
 
     /** 设置 Fury 状态并联动数值与计时。 */
-    public static void setFuryState(Hero hero, int furyState) {
+    public void setFuryState(Hero hero, int furyState) {
         hero.setFuryRuntimeInitialized(true);
         int normalizedState = normalizeFuryState(furyState);
         hero.setFuryState(normalizedState);
@@ -265,12 +264,12 @@ public final class HeroUtils {
     }
 
     /** 是否处于 Fury Run 状态。 */
-    public static boolean isFuryRunState(Hero hero) {
+    public boolean isFuryRunState(Hero hero) {
         return hero.getFuryState() == HeroConsts.FURY_STATE_RUN;
     }
 
     /** 切换 Fury Run 状态。 */
-    public static void setFuryRunState(Hero hero, boolean furyRunState) {
+    public void setFuryRunState(Hero hero, boolean furyRunState) {
         if (furyRunState) {
             setFuryState(hero, HeroConsts.FURY_STATE_RUN);
             return;
@@ -284,7 +283,7 @@ public final class HeroUtils {
     }
 
     /** 将输入状态归一到 Null/Full/Run 三态。 */
-    private static int normalizeFuryState(int furyState) {
+    private int normalizeFuryState(int furyState) {
         var switchKey = furyState;
         if (switchKey == HeroConsts.FURY_STATE_FULL) {
             return HeroConsts.FURY_STATE_FULL;
@@ -295,17 +294,17 @@ public final class HeroUtils {
     }
 
     /** 对齐 C++ NotifyHeroInfo.fury 的三态回传。 */
-    public static int getHeroInfoFuryFlag(Hero hero) {
+    public int getHeroInfoFuryFlag(Hero hero) {
         return getFuryState(hero);
     }
 
     /** 是否由机器人 AI 驱动。 */
-    public static boolean isAiControlled(Hero hero) {
+    public boolean isAiControlled(Hero hero) {
         return hero.getHeroAi() instanceof HeroRobotAiState;
     }
 
     /** 调试展示串，格式与原 {@code Hero.toString()} 保持一致。 */
-    public static String toDebugString(Hero hero) {
+    public String toDebugString(Hero hero) {
         return String.format("Hero{id=%d, userId=%d, heroId=%d, heroName=%s, nickname=%s, level=%d, " +
             "hp=%d/%d, gold=%d, killStreak=%d, alive=%b, dead=%b}",
             hero.getObjectId(), hero.getUserId(), hero.getHeroTypeId(), hero.getHeroName(),

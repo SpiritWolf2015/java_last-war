@@ -376,7 +376,7 @@ class MoveManagerTest {
     @Test
     @DisplayName("测试移向目标单位（getPosition 迁 service 后不再返回 null）")
     void testMoveToInvalidTargetUnit() {
-        // 迁移后 GameObjectUtils.getPosition 恒返回坐标对象，不再可 stub 为 null；
+        // 迁移后 new GameObjectService().getPosition 恒返回坐标对象，不再可 stub 为 null；
         // 目标有坐标且初始移动速度为零时 moveToPosition 会安全停止，不抛异常
         assertDoesNotThrow(() -> moveManager.moveToUnit(mockTarget, 50.0f, 40.0f));
         assertFalse(moveManager.isMoving());

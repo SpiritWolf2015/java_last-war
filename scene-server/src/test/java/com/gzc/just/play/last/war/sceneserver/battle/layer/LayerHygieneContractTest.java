@@ -37,11 +37,11 @@ class LayerHygieneContractTest {
     }
 
     @Test
-    @DisplayName("J8 存量基线 SHALL 存在且登记 3 个业务 Utils")
+    @DisplayName("J8 存量基线 SHALL 存在且登记 1 个业务 Utils")
     void baselineRegistersAllBusinessUtils() throws IOException {
         String baseline = readRepo(BASELINE);
         long entries = baseline.lines().filter(line -> !line.isBlank() && !line.startsWith("#")).count();
-        assertTrue(entries == 3, "J8 存量基线 SHALL 登记 3 个业务 Utils（3.2 混合类销 4 条）");
+        assertTrue(entries == 1, "J8 存量基线 SHALL 登记 1 个业务 Utils（3.2 大引用点类销 2 条）");
         assertFalse(baseline.contains("BattleGoodsRuleUtils.java"),
             "首批归位对象 SHALL 已销项（真红：恢复条目 SHALL FAIL）");
         assertTrue(baseline.contains("GameUnitUtils.java"),

@@ -16,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 
@@ -222,18 +223,18 @@ class HeroTest {
         GameUnitUtils.getCombatAccess(hero).die(hero);
         hero.setGems(20);
 
-        assertEquals(HeroConsts.FIRST_BUY_REBORN_COST, HeroUtils.getBuyRebornCost(hero));
-        assertTrue(HeroUtils.canBuyRebornWithCost(hero, HeroUtils.getBuyRebornCost(hero)));
-        GameUnitUtils.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, HeroUtils.getBuyRebornCost(hero));
+        assertEquals(HeroConsts.FIRST_BUY_REBORN_COST, new HeroService().getBuyRebornCost(hero));
+        assertTrue(new HeroService().canBuyRebornWithCost(hero, new HeroService().getBuyRebornCost(hero)));
+        GameUnitUtils.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, new HeroService().getBuyRebornCost(hero));
         assertEquals(1, hero.getDiamondUsed());
         assertEquals(HeroConsts.BASE_REBORN_TIMES - 1, hero.getHeroRebornTimes());
         assertEquals(2, hero.getBuyRebornTimes());
-        assertEquals(HeroConsts.SECOND_BUY_REBORN_COST, HeroUtils.getBuyRebornCost(hero));
+        assertEquals(HeroConsts.SECOND_BUY_REBORN_COST, new HeroService().getBuyRebornCost(hero));
 
         Hero vipHero = new Hero(22345L, 200001L, 2, "Vip Hero", "VipPlayer", GameObjectCamp.CAMP_2, 1000, 500);
         GameUnitUtils.getCombatAccess(vipHero).die(vipHero);
         vipHero.setVipLevel(2);
-        assertEquals(HeroConsts.VIP_FIRST_BUY_REBORN_COST, HeroUtils.getBuyRebornCost(vipHero));
+        assertEquals(HeroConsts.VIP_FIRST_BUY_REBORN_COST, new HeroService().getBuyRebornCost(vipHero));
     }
 
     @Test
@@ -334,7 +335,7 @@ class HeroTest {
     @Test
     @DisplayName("测试英雄toString方法")
     void testHeroToString() {
-        String heroString = HeroUtils.toDebugString(hero);
+        String heroString = new HeroService().toDebugString(hero);
 
         // 验证字符串包含关键信息
         assertTrue(heroString.contains("id=12345"));

@@ -4,7 +4,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * 英雄道具槽写入规则服务：无状态，按槽位索引把道具类型 / 技能 / 数量 / 特殊位等写入 Hero 的槽位数组。
@@ -13,6 +12,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
  * Hero 通过 lombok 生成的数组访问器暴露槽位数据，本服务直接写入，调用方无需持有本场 service 实例。
  */
 public class HeroGoodsSlotService implements InBattleService {
+
+    private final HeroService heroService = new HeroService();
 
     public void setGoodsSlot(Hero hero, int pos, int skillId, int count) {
         setGoodsSlot(hero, pos, skillId, skillId, count, false, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
@@ -63,7 +64,7 @@ public class HeroGoodsSlotService implements InBattleService {
 
         boolean keepRuntime = hero.getGoodsTypeIds()[pos] == normalizedGoodsTypeId
             && hero.getGoodsSkillIds()[pos] == normalizedSkillId
-            && HeroUtils.hasGoodsAt(hero, pos);
+            && heroService.hasGoodsAt(hero, pos);
         hero.getGoodsTypeIds()[pos] = normalizedGoodsTypeId;
         hero.getGoodsSkillIds()[pos] = normalizedSkillId;
         hero.getGoodsCounts()[pos] = normalizedCount;
@@ -72,7 +73,7 @@ public class HeroGoodsSlotService implements InBattleService {
             hero.getGoodsStates()[pos] = HeroConsts.GOODS_STATE_FREE;
             hero.getGoodsStateBeginTimeMillis()[pos] = 0L;
         }
-        hero.getGoodsComposedFlags()[pos] = ifComposed && HeroUtils.hasGoodsAt(hero, pos);
+        hero.getGoodsComposedFlags()[pos] = ifComposed && heroService.hasGoodsAt(hero, pos);
     }
 
     private int normalizeGoodsSpecialFlag(int specialFlag) {

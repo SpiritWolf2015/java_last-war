@@ -7,9 +7,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -31,6 +31,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * @since 2025-11-22
  */
 public class MoveManager implements InBattleService {
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private final Vector3Service vector3Service = new Vector3Service();
 
@@ -105,7 +107,7 @@ public class MoveManager implements InBattleService {
             return;
         }
 
-        Position currentPos = GameObjectUtils.getPosition(owner);
+        Position currentPos = gameObjectService.getPosition(owner);
         if (currentPos == null) {
             return;
         }
@@ -193,14 +195,14 @@ public class MoveManager implements InBattleService {
             return;
         }
 
-        Position currentPos = GameObjectUtils.getPosition(owner);
+        Position currentPos = gameObjectService.getPosition(owner);
         if (currentPos == null) {
             return;
         }
 
         // 如果有目标单位，更新移动方向
         if (targetUnit != null) {
-            Position targetPos = GameObjectUtils.getPosition(targetUnit);
+            Position targetPos = gameObjectService.getPosition(targetUnit);
             if (targetPos != null) {
                 moveToPosition(targetPos, (float) vector3Service.length(moveDirection));
             }
@@ -229,7 +231,7 @@ public class MoveManager implements InBattleService {
 
         // 更新位置
         Position newPos = new Position((float) newX, currentPos.getY(), (float) newZ);
-        GameObjectUtils.setPosition(owner, newPos);
+        gameObjectService.setPosition(owner, newPos);
 
         notifyMoveUpdated(newPos);
     }

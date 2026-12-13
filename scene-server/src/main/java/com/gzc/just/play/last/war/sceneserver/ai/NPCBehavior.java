@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -18,6 +18,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * @version 1.0
  */
 public class NPCBehavior implements InBattleService {
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private NPC npc;
 
@@ -45,7 +47,7 @@ public class NPCBehavior implements InBattleService {
      */
     public NPCBehavior(NPC npc) {
         this.npc = npc;
-        Position pos = GameObjectUtils.getPosition(npc);
+        Position pos = gameObjectService.getPosition(npc);
         if (pos != null) {
             this.homePosition = new Position(pos.getX(), pos.getY(), pos.getZ());
         }

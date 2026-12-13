@@ -5,12 +5,12 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -18,6 +18,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /** MoveSkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class MoveSkillEffect extends SkillEffect {
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private final Vector3Service vector3Service = new Vector3Service();
 
@@ -78,10 +80,10 @@ public class MoveSkillEffect extends SkillEffect {
             BattlePlayerIntentLookup intent = GameUnitUtils.getPlayerIntent(movedUnit);
             BattleUnitSpaceLookup space = GameUnitUtils.getUnitSpace(movedUnit);
             BattleNotifyGateway notifyGateway = GameUnitUtils.getNotifyGateway(movedUnit);
-            Position begin = GameObjectUtils.getPosition(movedUnit);
+            Position begin = gameObjectService.getPosition(movedUnit);
             Position beginCopy =
                 begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
-            Vector3 beginDir = GameObjectUtils.getDirection(movedUnit);
+            Vector3 beginDir = gameObjectService.getDirection(movedUnit);
 
             int speed = config.getMoveSpeed();
             int distanceCfg = config.getMoveDistance();
@@ -150,7 +152,7 @@ public class MoveSkillEffect extends SkillEffect {
                     return;
                 }
                 // 目标点=当前位置+dir*distance
-                Position cur = GameObjectUtils.getPosition(movedUnit);
+                Position cur = gameObjectService.getPosition(movedUnit);
                 double cx = cur != null ? cur.getX() : movedUnit.getPosX();
                 double cy = cur != null ? cur.getY() : movedUnit.getPosY();
                 double cz = cur != null ? cur.getZ() : movedUnit.getPosZ();
@@ -317,7 +319,7 @@ public class MoveSkillEffect extends SkillEffect {
         if (space == null || targetPos == null) {
             return targetPos;
         }
-        Position currentPos = GameObjectUtils.getPosition(movedUnit);
+        Position currentPos = gameObjectService.getPosition(movedUnit);
         if (currentPos == null) {
             currentPos = new Position(movedUnit.getPosX(), movedUnit.getPosY(), movedUnit.getPosZ());
         }
@@ -352,23 +354,23 @@ public class MoveSkillEffect extends SkillEffect {
     private Position computeAbsoluteTargetPos() {
         int t = config.getMoveToTargetType();
         if (t == SkillConsts.MOVE_TO_SELF) {
-            return GameObjectUtils.getPosition(caster);
+            return gameObjectService.getPosition(caster);
         }
         if (t == SkillConsts.MOVE_TO_TARGET) {
             GameUnit tar = (targets != null && !targets.isEmpty()) ? targets.get(0) : null;
-            return tar != null ? GameObjectUtils.getPosition(tar) : null;
+            return tar != null ? gameObjectService.getPosition(tar) : null;
         }
         if (t == SkillConsts.MOVE_TO_SKILL_TARGET) {
             // Java 当前没有显式的“技能点选坐标”，先用 startSkillUnit/targets 兜底。
             if (startSkillUnit != null) {
-                return GameObjectUtils.getPosition(startSkillUnit);
+                return gameObjectService.getPosition(startSkillUnit);
             }
             GameUnit tar = (targets != null && !targets.isEmpty()) ? targets.get(0) : null;
-            return tar != null ? GameObjectUtils.getPosition(tar) : null;
+            return tar != null ? gameObjectService.getPosition(tar) : null;
         }
         // 兜底：用目标点
         GameUnit tar = (targets != null && !targets.isEmpty()) ? targets.get(0) : null;
-        return tar != null ? GameObjectUtils.getPosition(tar) : null;
+        return tar != null ? gameObjectService.getPosition(tar) : null;
     }
 
     private Vector3 computeOppositeDir() {
@@ -376,13 +378,13 @@ public class MoveSkillEffect extends SkillEffect {
         Vector3 base;
 
         if (t == SkillConsts.MOVE_TO_TARGET_ANGER) {
-            base = GameObjectUtils.getDirection(movedUnit);
+            base = gameObjectService.getDirection(movedUnit);
         } else if (t == SkillConsts.MOVE_TO_MASTER_ANGER) {
-            base = GameObjectUtils.getDirection(caster);
+            base = gameObjectService.getDirection(caster);
         } else if (t == SkillConsts.MOVE_TO_HIT_ANGER) {
             // 对齐 C++ Hit_Anger：尽量用“施法者->受击者”方向作为击退方向。
-            Position cp = GameObjectUtils.getPosition(caster);
-            Position mp = GameObjectUtils.getPosition(movedUnit);
+            Position cp = gameObjectService.getPosition(caster);
+            Position mp = gameObjectService.getPosition(movedUnit);
             if (cp != null && mp != null) {
                 double dx = mp.getX() - cp.getX();
                 double dz = mp.getZ() - cp.getZ();
@@ -391,15 +393,15 @@ public class MoveSkillEffect extends SkillEffect {
                     double d = Math.sqrt(d2);
                     base = new Vector3(dx / d, 0, dz / d);
                 } else {
-                    base = GameObjectUtils.getDirection(movedUnit);
+                    base = gameObjectService.getDirection(movedUnit);
                 }
             } else {
-                base = GameObjectUtils.getDirection(movedUnit);
+                base = gameObjectService.getDirection(movedUnit);
             }
         } else if (t == SkillConsts.MOVE_TO_SELF) {
-            base = GameObjectUtils.getDirection(movedUnit);
+            base = gameObjectService.getDirection(movedUnit);
         } else {
-            base = GameObjectUtils.getDirection(movedUnit);
+            base = gameObjectService.getDirection(movedUnit);
         }
 
         if (base == null) {

@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUsingSkillCondition;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
@@ -41,7 +42,6 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -975,8 +975,8 @@ class SkillManagerTest {
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
-        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
-        GameObjectUtils.setPosition(target, new Position(10, 0, 0));
+        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
+        new GameObjectService().setPosition(target, new Position(10, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
         session.getCapabilityBundle().registerUnit(hero);
@@ -1047,9 +1047,9 @@ class SkillManagerTest {
         otherTarget.setVisible(true);
         otherTarget.setActive(true);
         otherTarget.setCurrentMana(100);
-        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
-        GameObjectUtils.setPosition(target, new Position(10, 0, 0));
-        GameObjectUtils.setPosition(otherTarget, new Position(12, 0, 0));
+        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
+        new GameObjectService().setPosition(target, new Position(10, 0, 0));
+        new GameObjectService().setPosition(otherTarget, new Position(12, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
         session.getCapabilityBundle().registerUnit(hero);

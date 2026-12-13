@@ -9,10 +9,10 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -35,8 +35,8 @@ class AIManagerTest {
             // 匿名内部类
         };
 
-        GameObjectUtils.setPosition(owner, new Position(0, 0, 0));
-        GameObjectUtils.setPosition(enemy, new Position(200, 0, 0)); // 在 detectionRange 内，但不在 attackRange 内
+        new GameObjectService().setPosition(owner, new Position(0, 0, 0));
+        new GameObjectService().setPosition(enemy, new Position(200, 0, 0)); // 在 detectionRange 内，但不在 attackRange 内
 
         AIConfigService cfg = new AIConfigService().createDefault();
         cfg.setDetectionRange(300.0f);

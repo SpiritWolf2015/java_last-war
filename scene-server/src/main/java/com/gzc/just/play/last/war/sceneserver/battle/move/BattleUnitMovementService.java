@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleModelConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
@@ -17,7 +18,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -48,6 +48,8 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * 调用方经 BattleMovementAccess 窄接口访问，不提供跨战斗的全局反查入口。
  */
 public class BattleUnitMovementService implements InBattleService, BattleMovementAccess {
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private final Vector3Service vector3Service = new Vector3Service();
 
@@ -159,7 +161,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         if (session != null) {
             finalPos = session.resetPos(dst, unit.getObjectId(), true, true, 8);
         }
-        GameObjectUtils.setPosition(unit, finalPos);
+        gameObjectService.setPosition(unit, finalPos);
         // Teleport 会打断已有移动（尤其是技能 FORCE 位移），对齐 C++：不应视为“正常结束”。
         stopMove(unit, false);
         GameUnitUtils.notifyMoved(unit);
@@ -199,7 +201,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         state.moveSpeed = Math.min(speed, state.speed);
         vector3Service.normalize(direction);
         Vector3 normalized = new Vector3(direction.x, direction.y, direction.z);
-        GameObjectUtils.setDirection(unit, normalized);
+        gameObjectService.setDirection(unit, normalized);
 
         LOGGER.debug("Unit {} started moving (DIR), dir: {}, speed: {}", unit.getObjectId(), normalized,
             state.moveSpeed);
@@ -211,7 +213,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         boolean checkDynamic = lookup != null;
 
         if (checkStatic || checkDynamic) {
-            if (predictStepBlocked(unit, GameObjectUtils.getDirection(unit), state.moveSpeed,
+            if (predictStepBlocked(unit, gameObjectService.getDirection(unit), state.moveSpeed,
                 lookup, checkStatic, checkDynamic)) {
                 if (!tryTurnDirForBlocked(unit, state.moveSpeed, lookup, checkStatic, checkDynamic)) {
                     stopMove(unit);
@@ -267,7 +269,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         boolean checkDynamic = lookup != null;
 
         if (checkStatic || checkDynamic) {
-            if (predictStepBlocked(unit, GameObjectUtils.getDirection(unit), state.moveSpeed,
+            if (predictStepBlocked(unit, gameObjectService.getDirection(unit), state.moveSpeed,
                 lookup, checkStatic, checkDynamic)) {
                 // Tar：优先重寻路（防止直线追目标一开步就撞单位/墙）。
                 boolean repathOk = repathToMoveTarget(unit, lookup, System.currentTimeMillis());
@@ -331,7 +333,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         boolean checkDynamic = lookup != null;
 
         if (checkStatic || checkDynamic) {
-            if (predictStepBlocked(unit, GameObjectUtils.getDirection(unit), state.moveSpeed,
+            if (predictStepBlocked(unit, gameObjectService.getDirection(unit), state.moveSpeed,
                 lookup, checkStatic, checkDynamic)) {
                 boolean repathOk = repathToMoveTarget(unit, lookup, System.currentTimeMillis());
                 if (!repathOk) {
@@ -409,7 +411,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         state.forceMoveEndTimeMillis = System.currentTimeMillis() + durationMillis;
         state.forceMoveImpact = ifImpact;
 
-        GameObjectUtils.setDirection(unit, dir);
+        gameObjectService.setDirection(unit, dir);
 
         // 立即做一次 100ms 预测预检（对齐 C++ AskStartMoveForced 前的可移动性判定）。
         if (ifImpact && state.navMap != null) {
@@ -457,7 +459,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
             // FORCE：按强制方向推进
             if (state.forceMoveDirection != null) {
-                GameObjectUtils.setDirection(unit, state.forceMoveDirection);
+                gameObjectService.setDirection(unit, state.forceMoveDirection);
             }
         } else if (state.moveMode == MoveMode.TARGET && state.hasMoveTarget) {
             // 目标点移动：如果存在 A* 计算出的路径点，则优先走当前 waypoint；否则直线追终点。
@@ -504,11 +506,11 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 // 记录到当前目标点的剩余距离：后面用于把本 tick 的步长截断在目标点上（见下方 clamp）。
                 targetRemainDistance = d;
                 Vector3 dir = new Vector3((float) (dx / d), 0f, (float) (dz / d));
-                GameObjectUtils.setDirection(unit, dir);
+                gameObjectService.setDirection(unit, dir);
             }
         }
 
-        Vector3 dir = GameObjectUtils.getDirection(unit);
+        Vector3 dir = gameObjectService.getDirection(unit);
         if (dir == null) {
             return;
         }
@@ -542,7 +544,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                         return;
                     }
                     // 方向可能已被转向，刷新一下。
-                    dir = GameObjectUtils.getDirection(unit);
+                    dir = gameObjectService.getDirection(unit);
                 } else if (state.moveMode == MoveMode.TARGET && state.hasMoveTarget) {
                     // Tar：遇阻优先重寻路（而不是直接 stop）。
                     if (repathToMoveTarget(unit, session, currentTime)) {
@@ -680,7 +682,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
     private boolean tryTurnDirForBlocked(GameUnit unit, double speed, BattleUnitLookup session, boolean checkStatic,
         boolean checkDynamic) {
-        Vector3 cur = GameObjectUtils.getDirection(unit);
+        Vector3 cur = gameObjectService.getDirection(unit);
         if (cur == null) {
             return false;
         }
@@ -701,7 +703,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             Vector3 ndir = new Vector3((float) nx, 0f, (float) nz);
             // 复用预测规则：100ms 后不撞墙/不撞动态阻挡即可认为可用。
             if (!predictStepBlocked(unit, ndir, speed, session, checkStatic, checkDynamic)) {
-                GameObjectUtils.setDirection(unit, ndir);
+                gameObjectService.setDirection(unit, ndir);
                 return true;
             }
         }

@@ -20,12 +20,12 @@ import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
 import com.gzc.just.play.last.war.common.config.cs.UpInfo;
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -39,6 +39,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * 说明：当前仅提供内存注册（供测试/增量接入使用）；后续可接入配置下行或文件加载。
  */
 public class UnitConfigManager implements ProcessDao {
+
+    private final HeroService heroService = new HeroService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitConfigManager.class);
 
@@ -664,11 +666,11 @@ public class UnitConfigManager implements ProcessDao {
 
         int reducedCp = 0;
         for (Integer slot : consumeSlots) {
-            if (slot == null || slot < 0 || slot >= HeroUtils.getGoodsSlotSize(hero)) {
+            if (slot == null || slot < 0 || slot >= heroService.getGoodsSlotSize(hero)) {
                 continue;
             }
 
-            GoodsBuyConfig cfg = getGoodsBuyConfig(HeroUtils.getGoodsTypeIdAt(hero, slot));
+            GoodsBuyConfig cfg = getGoodsBuyConfig(heroService.getGoodsTypeIdAt(hero, slot));
 
             if (cfg != null) {
                 reducedCp += Math.max(0, cfg.cpCost);
@@ -682,11 +684,11 @@ public class UnitConfigManager implements ProcessDao {
             return -1;
         }
 
-        for (int i = 0; i < HeroUtils.getGoodsSlotSize(hero); i++) {
+        for (int i = 0; i < heroService.getGoodsSlotSize(hero); i++) {
             if (excludedSlots != null && excludedSlots.contains(i)) {
                 continue;
             }
-            if (HeroUtils.getGoodsTypeIdAt(hero, i) == goodsTypeId && HeroUtils.getGoodsCountAt(hero, i) > 0) {
+            if (heroService.getGoodsTypeIdAt(hero, i) == goodsTypeId && heroService.getGoodsCountAt(hero, i) > 0) {
 
                 return i;
             }

@@ -13,13 +13,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
@@ -30,6 +28,10 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * BattleSession 仅保留 battle 线程边界和对外 facade。
  */
 public class BattleNotifyService implements InBattleService {
+
+    private final HeroService heroService = new HeroService();
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private final NpcService npcService = new NpcService();
 
@@ -839,13 +841,13 @@ public class BattleNotifyService implements InBattleService {
             return;
         }
 
-        Position pos = GameObjectUtils.getPosition(unit);
+        Position pos = gameObjectService.getPosition(unit);
         if (pos == null) {
             return;
         }
 
         long snapshotNowMillis = nowMillis > 0 ? nowMillis : System.currentTimeMillis();
-        int angle = battleMathService.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
+        int angle = battleMathService.calcAngleRadTimes10000(gameObjectService.getDirection(unit));
         GSToGC.NotifySummonLifeTime msg = GSToGC.NotifySummonLifeTime.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
             .setGuid(unit.getObjectId())
@@ -946,7 +948,7 @@ public class BattleNotifyService implements InBattleService {
             .setRemainTimes(Math.max(0, remainTimes))
             .setRebornTime(Math.max(0, hero.getHeroRebornTimes()));
         if (includeGold) {
-            builder.setGold(Math.max(0, HeroUtils.getBuyRebornCost(hero)));
+            builder.setGold(Math.max(0, heroService.getBuyRebornCost(hero)));
         }
 
         outbound.getBattleUnicastOutboundInternal().sendToUser(
@@ -983,10 +985,10 @@ public class BattleNotifyService implements InBattleService {
             .setGuid(hero.getObjectId())
             .setLevel(Math.max(0, hero.getLevel()))
             .setExp(exp)
-            .setFury(HeroUtils.getHeroInfoFuryFlag(hero))
-            .setAbsorb1(Math.max(0, HeroUtils.getAbsorbMonsterTypeId(hero, 0)))
+            .setFury(heroService.getHeroInfoFuryFlag(hero))
+            .setAbsorb1(Math.max(0, heroService.getAbsorbMonsterTypeId(hero, 0)))
 
-            .setAbsorb2(Math.max(0, HeroUtils.getAbsorbMonsterTypeId(hero, 1)))
+            .setAbsorb2(Math.max(0, heroService.getAbsorbMonsterTypeId(hero, 1)))
             .build();
     }
 
@@ -994,7 +996,7 @@ public class BattleNotifyService implements InBattleService {
         return GSToGC.FuryVal.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue)
             .setGuid(hero.getObjectId())
-            .setFury(HeroUtils.getCurrentFuryValue(hero))
+            .setFury(heroService.getCurrentFuryValue(hero))
             .build();
     }
 
@@ -1002,7 +1004,7 @@ public class BattleNotifyService implements InBattleService {
         return GSToGC.FuryState.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState)
             .setGuid(hero.getObjectId())
-            .setState(HeroUtils.getFuryState(hero))
+            .setState(heroService.getFuryState(hero))
             .build();
     }
 
@@ -1032,7 +1034,7 @@ public class BattleNotifyService implements InBattleService {
     }
 
     private int resolveDisplayedSkillId(Hero hero, int[] heroSkillList, int slot, int defaultSkillId) {
-        if (!HeroUtils.isFuryRunState(hero)) {
+        if (!heroService.isFuryRunState(hero)) {
             return defaultSkillId;
         }
         if (slot == 0 && heroSkillList.length > 2 && heroSkillList[2] > 0) {
@@ -1049,19 +1051,19 @@ public class BattleNotifyService implements InBattleService {
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGoodsInf)
             .setGuid(hero.getObjectId());
 
-        for (int pos = 0; pos < HeroUtils.getGoodsSlotSize(hero); pos++) {
-            int goodsTypeId = HeroUtils.getGoodsTypeIdAt(hero, pos);
-            if (goodsTypeId <= 0 || !HeroUtils.hasGoodsAt(hero, pos)) {
+        for (int pos = 0; pos < heroService.getGoodsSlotSize(hero); pos++) {
+            int goodsTypeId = heroService.getGoodsTypeIdAt(hero, pos);
+            if (goodsTypeId <= 0 || !heroService.hasGoodsAt(hero, pos)) {
                 continue;
             }
 
-            int goodsSkillId = HeroUtils.getGoodsSkillIdAt(hero, pos);
+            int goodsSkillId = heroService.getGoodsSkillIdAt(hero, pos);
             builder.addInfo(GSToGC.NotifyGoodsInfo.GoodsInfo.newBuilder()
                 .setPos(pos)
                 .setTyepid(goodsTypeId)
-                .setNum(HeroUtils.getGoodsNotifyCountAt(hero, pos))
-                .setIfComposed(HeroUtils.isGoodsComposedAt(hero, pos))
-                .setState(HeroUtils.getGoodsStateAt(hero, pos))
+                .setNum(heroService.getGoodsNotifyCountAt(hero, pos))
+                .setIfComposed(heroService.isGoodsComposedAt(hero, pos))
+                .setState(heroService.getGoodsStateAt(hero, pos))
                 .setStatetime(getSkillCooldownMillis(hero.getObjectId(), goodsSkillId))
                 .build());
         }
@@ -1074,8 +1076,8 @@ public class BattleNotifyService implements InBattleService {
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyAbsorbMonsterResult)
             .setGuid(hero.getObjectId())
             .setRes(true)
-            .setAbsorb1(Math.max(0, HeroUtils.getAbsorbMonsterTypeId(hero, 0)))
-            .setAbsorb2(Math.max(0, HeroUtils.getAbsorbMonsterTypeId(hero, 1)))
+            .setAbsorb1(Math.max(0, heroService.getAbsorbMonsterTypeId(hero, 0)))
+            .setAbsorb2(Math.max(0, heroService.getAbsorbMonsterTypeId(hero, 1)))
             .build();
     }
 

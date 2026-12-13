@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
@@ -30,7 +31,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -357,12 +357,12 @@ public final class GameUnitUtils {
 
     /** getEmitPosition，按迁出前语义委托 POJO 方法。 */
     public static Position getEmitPosition(GameUnit unit) {
-        return applyPositionOffset(GameObjectUtils.getPosition(unit), unit.getEmitPosOffsetOverride());
+        return applyPositionOffset(new GameObjectService().getPosition(unit), unit.getEmitPosOffsetOverride());
     }
 
     /** getOnHitPosition，按迁出前语义委托 POJO 方法。 */
     public static Position getOnHitPosition(GameUnit unit) {
-        return applyPositionOffset(GameObjectUtils.getPosition(unit), unit.getOnHitPosOffsetOverride());
+        return applyPositionOffset(new GameObjectService().getPosition(unit), unit.getOnHitPosOffsetOverride());
     }
 
     /** setLifeSteal，按迁出前语义委托 POJO 方法。 */
@@ -571,7 +571,7 @@ public final class GameUnitUtils {
 
     /** 读取getDirectionAngle，按迁出前语义委托 POJO 方法。 */
     public static float getDirectionAngle(GameUnit unit) {
-        Vector3 dir = GameObjectUtils.getDirection(unit);
+        Vector3 dir = new GameObjectService().getDirection(unit);
         if (dir == null) {
             return 0.0f;
         }

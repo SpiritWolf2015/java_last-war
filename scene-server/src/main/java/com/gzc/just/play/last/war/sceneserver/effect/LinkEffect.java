@@ -4,10 +4,10 @@ import java.util.Collections;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -28,6 +28,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  *   - Finish：触发 cfg.linkFinishNextEffectIds
  */
 public class LinkEffect extends SkillEffect implements InBattleService {
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private BattleNotifyGateway notifyGateway;
 
@@ -65,7 +67,7 @@ public class LinkEffect extends SkillEffect implements InBattleService {
         this.modelUniqueId = calcModelUniqueId();
         this.notifyGateway = GameUnitUtils.getNotifyGateway(caster);
         this.effectChain = GameUnitUtils.getEffectChain(caster);
-        this.beginPos = getChainPos() != null ? getChainPos() : GameObjectUtils.getPosition(caster);
+        this.beginPos = getChainPos() != null ? getChainPos() : gameObjectService.getPosition(caster);
         this.state = LinkState.BEGIN;
 
         this.linkTarget = selectTarget();
@@ -114,11 +116,11 @@ public class LinkEffect extends SkillEffect implements InBattleService {
         // 距离检查：cfg.range 作为 farthestDistance
         float farthest = Math.max(0f, config.getRange());
         if (farthest > 0f) {
-            Position from = config.isLinkUseCasterPosAsStartPoint() ? GameObjectUtils.getPosition(caster) : beginPos;
+            Position from = config.isLinkUseCasterPosAsStartPoint() ? gameObjectService.getPosition(caster) : beginPos;
             if (from == null) {
                 from = beginPos;
             }
-            Position to = GameObjectUtils.getPosition(linkTarget);
+            Position to = gameObjectService.getPosition(linkTarget);
             if (from != null && to != null) {
                 double dx = to.getX() - from.getX();
                 double dz = to.getZ() - from.getZ();

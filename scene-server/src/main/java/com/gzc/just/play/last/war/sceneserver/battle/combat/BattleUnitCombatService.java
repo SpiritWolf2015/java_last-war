@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -18,7 +19,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -37,6 +37,8 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * 仅把隐式 this 换成显式 unit，确保战斗语义、数值与 C++ 对齐结论不变。
  */
 public class BattleUnitCombatService implements InBattleService, BattleCombatAccess {
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private final BattleMathService battleMathService = new BattleMathService();
 
@@ -454,10 +456,10 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (session == null) {
             return;
         }
-        Position desired = GameObjectUtils.getPosition(unit);
+        Position desired = gameObjectService.getPosition(unit);
         Position fixed = session.resetPos(desired, unit.getObjectId(), true, true, 8);
         if (fixed != null) {
-            GameObjectUtils.setPosition(unit, fixed);
+            gameObjectService.setPosition(unit, fixed);
         }
     }
 

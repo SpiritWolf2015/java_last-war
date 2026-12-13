@@ -2,15 +2,17 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_HasEmptyAbsorbSlot(80032)`：
  * 3 级开放第一吸附槽，7 级开放第二吸附槽。
  */
 public class RobotHasEmptyAbsorbSlotCondition extends ConditionNode {
+
+    private final HeroService heroService = new HeroService();
 
     public RobotHasEmptyAbsorbSlotCondition(String name) {
         super(name);
@@ -29,7 +31,7 @@ public class RobotHasEmptyAbsorbSlotCondition extends ConditionNode {
 
         int absorbNum = 0;
         for (int slot = 0; slot < 2; slot++) {
-            if (HeroUtils.getAbsorbMonsterTypeId(hero, slot) > 0) {
+            if (heroService.getAbsorbMonsterTypeId(hero, slot) > 0) {
                 absorbNum++;
             }
         }

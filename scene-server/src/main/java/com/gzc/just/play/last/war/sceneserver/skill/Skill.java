@@ -7,6 +7,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -20,12 +22,10 @@ import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * 技能基础类
@@ -37,6 +37,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
  * @since 2025-01-07
  */
 public class Skill implements InBattleService {
+
+    private final HeroService heroService = new HeroService();
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private final SkillStateService skillStateService = new SkillStateService();
 
@@ -260,8 +264,8 @@ public class Skill implements InBattleService {
             float castRange = config.getCastRange();
 
             if (castRange > 0) {
-                Position cp = GameObjectUtils.getPosition(caster);
-                Position tp = GameObjectUtils.getPosition(target);
+                Position cp = gameObjectService.getPosition(caster);
+                Position tp = gameObjectService.getPosition(target);
                 if (cp != null && tp != null) {
                     double dx = cp.getX() - tp.getX();
                     double dz = cp.getZ() - tp.getZ();
@@ -275,7 +279,7 @@ public class Skill implements InBattleService {
             // 无目标技能（例如地面技能）：仅当提供了坐标且 castRange>0 时做距离限制
             float castRange = config.getCastRange();
             if (castRange > 0 && (targetX != 0 || targetY != 0 || targetZ != 0)) {
-                Position cp = GameObjectUtils.getPosition(caster);
+                Position cp = gameObjectService.getPosition(caster);
                 if (cp != null) {
                     double dx = cp.getX() - targetX;
                     double dz = cp.getZ() - targetZ;
@@ -347,7 +351,7 @@ public class Skill implements InBattleService {
             return true;
         }
 
-        return HeroUtils.isFuryRunState(hero);
+        return heroService.isFuryRunState(hero);
     }
 
     private boolean isHeroGasSkill(Hero hero, int skillId) {
@@ -496,8 +500,8 @@ public class Skill implements InBattleService {
             return false;
         }
 
-        Position cp = GameObjectUtils.getPosition(caster);
-        Position tp = GameObjectUtils.getPosition(target);
+        Position cp = gameObjectService.getPosition(caster);
+        Position tp = gameObjectService.getPosition(target);
         if (cp == null || tp == null) {
             return false;
         }

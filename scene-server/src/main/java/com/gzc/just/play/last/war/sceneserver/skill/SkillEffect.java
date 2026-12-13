@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -13,7 +14,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -32,6 +32,8 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * @since 2025-01-07
  */
 public abstract class SkillEffect implements InBattleService, MoveHolder {
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -232,11 +234,11 @@ public abstract class SkillEffect implements InBattleService, MoveHolder {
         }
 
         // 对齐 C++ AddEffectsFromCfg：命中链展开时，pos/dir 应使用“命中瞬间”的上下文（通常以命中目标为中心）。
-        Position hp = GameObjectUtils.getPosition(hitTarget);
+        Position hp = gameObjectService.getPosition(hitTarget);
         Position hitPosSnap = (hp != null) ? new Position(hp.getX(), hp.getY(), hp.getZ()) : null;
 
         Vector3 hitDirSnap = null;
-        Position cp = GameObjectUtils.getPosition(caster);
+        Position cp = gameObjectService.getPosition(caster);
         if (cp != null && hp != null) {
             Vector3 d = positionService.directionTo(cp, hp);
             // 只保留 XZ 方向，避免 y 轴扰动。

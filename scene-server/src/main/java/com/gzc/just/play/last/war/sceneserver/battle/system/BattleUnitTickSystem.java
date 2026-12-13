@@ -29,7 +29,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
@@ -37,6 +36,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 单位主流水线系统：集中管理 unit heartbeat、技能推进、状态/移动同步与生命周期扫尾。
  */
 public class BattleUnitTickSystem implements InBattleService {
+
+    private final HeroService heroService = new HeroService();
 
     private final HeroAiStateService heroAiStateService = new HeroAiStateService();
 
@@ -243,7 +244,7 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         HeroAiState heroAi = hero.getHeroAi();
-        if (HeroUtils.isAiControlled(hero)) {
+        if (heroService.isAiControlled(hero)) {
             heroAiStateService.stopStandAttack(heroAi);
             return;
         }

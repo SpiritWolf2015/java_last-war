@@ -17,7 +17,7 @@ scene-server/com/gzc/just/play/last/war/sceneserver/config/MapBaseConfigManager.
 scene-server/com/gzc/just/play/last/war/sceneserver/config/MapObjConfigManager.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/config/SceneFunctionSwitchManager.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/config/SkillConfigManager.java # declared=battle measured=process
-scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/GameObject.java # declared=battle measured=process
+scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/GameObject.java # declared=battle measured=process | adapter: 3.2 调用方适配期，后续批次销项
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/GameObjectCamp.java # declared=battle measured=process | adapter: 3.2 调用方适配期，后续批次销项
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/GameObjectType.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/Position.java # declared=battle measured=process

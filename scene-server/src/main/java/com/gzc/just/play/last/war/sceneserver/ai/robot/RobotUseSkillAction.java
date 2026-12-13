@@ -4,13 +4,13 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * 对齐 C++ `SSBTreeAct_UseSkill(90003)`：根据 PrepareSkill 选择的技能发起输入 Ask。
@@ -134,8 +134,9 @@ public class RobotUseSkillAction extends ActionNode {
         if (!(unit instanceof Hero hero) || skillId <= 0) {
             return -1;
         }
-        for (int pos = 0; pos < HeroUtils.getGoodsSlotSize(hero); pos++) {
-            if (HeroUtils.getGoodsSkillIdAt(hero, pos) == skillId && HeroUtils.getGoodsCountAt(hero, pos) > 0) {
+        for (int pos = 0; pos < new HeroService().getGoodsSlotSize(hero); pos++) {
+            if (new HeroService().getGoodsSkillIdAt(hero, pos) == skillId
+                && new HeroService().getGoodsCountAt(hero, pos) > 0) {
                 return pos;
             }
         }

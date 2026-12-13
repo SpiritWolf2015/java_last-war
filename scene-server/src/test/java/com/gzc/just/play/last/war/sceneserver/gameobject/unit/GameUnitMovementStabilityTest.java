@@ -10,11 +10,11 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
@@ -45,8 +45,8 @@ class GameUnitMovementStabilityTest {
         Hero blocker = new Hero(1002, 2, 1, "H2", "p2", GameObjectCamp.CAMP_2, 100, 0,
             TestBundles.from(new TestCapabilitySource(session)));
 
-        GameObjectUtils.setPosition(mover, new Position(2, 0, 2));
-        GameObjectUtils.setPosition(blocker, new Position(4, 0, 2));
+        new GameObjectService().setPosition(mover, new Position(2, 0, 2));
+        new GameObjectService().setPosition(blocker, new Position(4, 0, 2));
 
         session.getCapabilityBundle().registerUnit(mover);
         session.getCapabilityBundle().registerUnit(blocker);
@@ -87,8 +87,8 @@ class GameUnitMovementStabilityTest {
         Hero blocker = new Hero(2002, 12, 1, "H2", "p2", GameObjectCamp.CAMP_2, 100, 0,
             TestBundles.from(new TestCapabilitySource(session)));
 
-        GameObjectUtils.setPosition(mover, new Position(2, 0, 2));
-        GameObjectUtils.setPosition(blocker, new Position(4, 0, 2));
+        new GameObjectService().setPosition(mover, new Position(2, 0, 2));
+        new GameObjectService().setPosition(blocker, new Position(4, 0, 2));
 
         session.getCapabilityBundle().registerUnit(mover);
         session.getCapabilityBundle().registerUnit(blocker);
@@ -104,7 +104,7 @@ class GameUnitMovementStabilityTest {
         for (int i = 0; i < 80 && GameUnitUtils.isMoving(mover); i++) {
             now += 50;
             GameUnitUtils.getCombatAccess(mover).onHeartBeat(mover, now, 50);
-            Vector3 dir = GameObjectUtils.getDirection(mover);
+            Vector3 dir = new GameObjectService().getDirection(mover);
             if (dir != null && Math.abs(dir.getZ()) > 1e-3) {
                 changedDirZ = true;
                 break;
@@ -146,7 +146,7 @@ class GameUnitMovementStabilityTest {
 
         Hero blocker = new Hero(4002, 22, 1, "B", "p2", GameObjectCamp.CAMP_2, 100, 0,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(blocker, new Position(6, 0, 6));
+        new GameObjectService().setPosition(blocker, new Position(6, 0, 6));
         GameUnitUtils.setNavMap(blocker, map);
         session.getCapabilityBundle().registerUnit(blocker);
 
@@ -222,7 +222,7 @@ class GameUnitMovementStabilityTest {
         Hero mover = new Hero(41001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0,
             TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.setNavMap(mover, map);
-        GameObjectUtils.setPosition(mover, new Position(2.5, 0, 2.5));
+        new GameObjectService().setPosition(mover, new Position(2.5, 0, 2.5));
         session.getCapabilityBundle().registerUnit(mover);
 
         Position desired = new Position(5.5, 0, 5.5);
@@ -249,7 +249,7 @@ class GameUnitMovementStabilityTest {
         Hero mover = new Hero(42001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0,
             TestBundles.from(new TestCapabilitySource(session)));
         GameUnitUtils.setNavMap(mover, map);
-        GameObjectUtils.setPosition(mover, new Position(2.5, 0, 2.5));
+        new GameObjectService().setPosition(mover, new Position(2.5, 0, 2.5));
         session.getCapabilityBundle().registerUnit(mover);
 
         // 让 FORCE 位移在 300ms 时落到 (5.5, 2.5)（阻挡格中心）。
@@ -302,15 +302,15 @@ class GameUnitMovementStabilityTest {
 
         Hero mover = new Hero(5001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(mover, new Position(2, 0, 2));
+        new GameObjectService().setPosition(mover, new Position(2, 0, 2));
         GameUnitUtils.setNavMap(mover, map);
 
         DummyUnit soldier = new DummyUnit(5002, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
-        GameObjectUtils.setPosition(soldier, new Position(2.6, 0, 2));
+        new GameObjectService().setPosition(soldier, new Position(2.6, 0, 2));
         GameUnitUtils.setNavMap(soldier, map);
 
         DummyUnit building = new DummyUnit(5003, GameObjectType.BUILDING, GameObjectCamp.CAMP_2);
-        GameObjectUtils.setPosition(building, new Position(2.6, 0, 2));
+        new GameObjectService().setPosition(building, new Position(2.6, 0, 2));
         GameUnitUtils.setNavMap(building, map);
 
         session.getCapabilityBundle().registerUnit(mover);
@@ -334,12 +334,12 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         NoImpactUnit mover = new NoImpactUnit(6001, GameObjectCamp.CAMP_1);
-        GameObjectUtils.setPosition(mover, new Position(2, 0, 2));
+        new GameObjectService().setPosition(mover, new Position(2, 0, 2));
         GameUnitUtils.setNavMap(mover, map);
 
         Hero blocker = new Hero(6002, 2, 1, "B", "p2", GameObjectCamp.CAMP_2, 100, 0,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(blocker, new Position(2.2, 0, 2));
+        new GameObjectService().setPosition(blocker, new Position(2.2, 0, 2));
         GameUnitUtils.setNavMap(blocker, map);
 
         session.getCapabilityBundle().registerUnit(mover);
@@ -358,12 +358,12 @@ class GameUnitMovementStabilityTest {
 
         Hero mover = new Hero(7001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(mover, new Position(2, 0, 2));
+        new GameObjectService().setPosition(mover, new Position(2, 0, 2));
         GameUnitUtils.setNavMap(mover, map);
 
         // SOLDIER 与 HERO 不同 ImpactGroup（默认都是 GROUP 碰撞，但组不同）
         DummyUnit soldier = new DummyUnit(7002, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
-        GameObjectUtils.setPosition(soldier, new Position(4, 0, 2));
+        new GameObjectService().setPosition(soldier, new Position(4, 0, 2));
         GameUnitUtils.setNavMap(soldier, map);
 
         session.getCapabilityBundle().registerUnit(mover);

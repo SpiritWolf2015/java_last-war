@@ -5,12 +5,12 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.TargetType;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -19,6 +19,8 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 /** TeleportSkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class TeleportSkillEffect extends SkillEffect {
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private final Vector3Service vector3Service = new Vector3Service();
 
@@ -66,7 +68,7 @@ public class TeleportSkillEffect extends SkillEffect {
                 }
 
                 if (config.getTargetType() == TargetType.SELF) {
-                    Vector3 d = GameObjectUtils.getDirection(caster);
+                    Vector3 d = gameObjectService.getDirection(caster);
                     if (d == null) {
                         d = new Vector3(1, 0, 0);
                     }
@@ -78,18 +80,18 @@ public class TeleportSkillEffect extends SkillEffect {
                             durationMs, true, null);
                     if (started && s != null) {
                         s.notifySkillModelStartForceMove(caster.getObjectId(), config.getEffectId(),
-                            GameObjectUtils.getPosition(caster), d, (int) Math.round(speed));
+                            gameObjectService.getPosition(caster), d, (int) Math.round(speed));
                     }
 
                 } else {
-                    Position casterPos = GameObjectUtils.getPosition(caster);
+                    Position casterPos = gameObjectService.getPosition(caster);
                     boolean pushAway = rawDistance < 0;
                     for (GameUnit target : targets) {
                         if (target == null || target.isDead()) {
                             continue;
                         }
 
-                        Position tp = GameObjectUtils.getPosition(target);
+                        Position tp = gameObjectService.getPosition(target);
                         double dx =
                             pushAway ? (tp.getX() - casterPos.getX()) : (casterPos.getX() - tp.getX());
                         double dz =
@@ -106,7 +108,7 @@ public class TeleportSkillEffect extends SkillEffect {
                                 durationMs, true, null);
                         if (started && s != null) {
                             s.notifySkillModelStartForceMove(target.getObjectId(), config.getEffectId(),
-                                GameObjectUtils.getPosition(target), d, (int) Math.round(speed));
+                                gameObjectService.getPosition(target), d, (int) Math.round(speed));
                         }
 
                     }
@@ -119,7 +121,7 @@ public class TeleportSkillEffect extends SkillEffect {
                 Position dst = computeForwardDestination(caster, distance);
                 teleportUnit(caster, dst);
             } else {
-                Position casterPos = GameObjectUtils.getPosition(caster);
+                Position casterPos = gameObjectService.getPosition(caster);
                 Position dst = new Position(casterPos.getX(), casterPos.getY(), casterPos.getZ());
                 for (GameUnit target : targets) {
                     if (target == null || target.isDead()) {
@@ -156,10 +158,10 @@ public class TeleportSkillEffect extends SkillEffect {
         // 下行 Teleport 表现协议（对齐 C++ NotifyTeleportToGC）。
         BattleNotifyGateway s = GameUnitUtils.getNotifyGateway(unit);
         if (s != null && config.getEffectId() > 0) {
-            Position begin = GameObjectUtils.getPosition(unit);
+            Position begin = gameObjectService.getPosition(unit);
             Position beginCopy =
                 begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
-            Vector3 beginDir = GameObjectUtils.getDirection(unit);
+            Vector3 beginDir = gameObjectService.getDirection(unit);
             s.notifySkillModelStartForceMoveTeleport(unit.getObjectId(), config.getEffectId(),
                 beginCopy, beginDir, finalPos);
         }
@@ -231,12 +233,12 @@ public class TeleportSkillEffect extends SkillEffect {
     }
 
     private Position computeForwardDestination(GameUnit unit, float distance) {
-        Position cur = GameObjectUtils.getPosition(unit);
+        Position cur = gameObjectService.getPosition(unit);
         if (distance <= 0) {
             return cur;
         }
 
-        Vector3 dir = GameObjectUtils.getDirection(unit);
+        Vector3 dir = gameObjectService.getDirection(unit);
         if (dir == null) {
             dir = new Vector3(1, 0, 0);
         }

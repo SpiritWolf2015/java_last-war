@@ -7,9 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -47,8 +47,8 @@ class HeroWantUseSkillChaseTest {
             .orElseThrow(() -> new IllegalStateException("No enemy-target skill config for chase-cast test"));
 
         float castRange = cfg.getCastRange();
-        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
-        GameObjectUtils.setPosition(enemy, new Position(castRange + 20.0f, 0, 0));
+        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
+        new GameObjectService().setPosition(enemy, new Position(castRange + 20.0f, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().registerUnit(hero);
@@ -67,7 +67,7 @@ class HeroWantUseSkillChaseTest {
         assertTrue(GameUnitUtils.isMoving(hero), "距离不足时应进入持续追击移动");
         assertTrue(session.heroAiQueryService().isChasingSkill(playerGuid), "追击施法运行态应保留");
 
-        GameObjectUtils.setPosition(hero, new Position(enemy.getPosX() - Math.max(1.0, castRange / 2.0), 0, 0));
+        new GameObjectService().setPosition(hero, new Position(enemy.getPosX() - Math.max(1.0, castRange / 2.0), 0, 0));
         GameUnitUtils.getMovementAccess(hero).stopMove(hero, false);
 
         session.getLifecycleCoordinator().processActorTick(1100L);

@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -61,7 +61,7 @@ class BattleSessionReconnectWorldSnapshotsTest {
         session.startBattle();
 
         Hero hero = new Hero(heroObjGuid, playerGuid, 10001, "hero", "alice", GameObjectCamp.CAMP_1, 1000, 100);
-        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
+        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
         GameUnitUtils.getCombatAccess(hero).die(hero);
         session.getCapabilityBundle().beginReliving(hero, System.currentTimeMillis() + 5_000L);
 
@@ -110,7 +110,7 @@ class BattleSessionReconnectWorldSnapshotsTest {
         session.startBattle();
 
         Hero hero = new Hero(heroObjGuid, playerGuid, 10002, "hero", "alice", GameObjectCamp.CAMP_1, 1000, 100);
-        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
+        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
         session.getCapabilityBundle().registerUnit(hero);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroObjGuid);
 

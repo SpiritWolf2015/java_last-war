@@ -6,18 +6,20 @@ import com.gzc.just.play.last.war.sceneserver.battle.recovery.BuyRebornHeroActio
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.FreeStateSyncBridge;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * battle 复活应用服务：负责购买复活的 battle/session 定位、复活编排与通知发送。
  */
 public class BattleRecoveryAppService implements InBattleService {
+
+    private final HeroService heroService = new HeroService();
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     BattleCommandExecutor battleCommandExecutor;
 
@@ -55,9 +57,9 @@ public class BattleRecoveryAppService implements InBattleService {
         // 对齐 C++ AskRebornHero 的 ResetPos(pcHero, GetHeroBornPos(), TRUE)：复位到出生点。
         // 出生点以英雄入场时写入的为准（HeroRuntime 的 born 从未被赋值，不能作为唯一依据）。
         if (hero.isBornPosInitialized()) {
-            GameObjectUtils.setPosition(hero, new Position(hero.getBornX(), hero.getBornY(), hero.getBornZ()));
+            gameObjectService.setPosition(hero, new Position(hero.getBornX(), hero.getBornY(), hero.getBornZ()));
             double radians = Math.toRadians(hero.getBornAngle());
-            GameObjectUtils.setDirection(hero, new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
+            gameObjectService.setDirection(hero, new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
             targetAngle = normalizeAngleDeg((int) Math.round(hero.getBornAngle()));
         }
 
@@ -88,8 +90,8 @@ public class BattleRecoveryAppService implements InBattleService {
             return;
         }
 
-        int rebornCost = HeroUtils.getBuyRebornCost(hero);
-        if (!HeroUtils.canBuyRebornWithCost(hero, rebornCost)) {
+        int rebornCost = heroService.getBuyRebornCost(hero);
+        if (!heroService.canBuyRebornWithCost(hero, rebornCost)) {
             return;
         }
 
@@ -97,10 +99,10 @@ public class BattleRecoveryAppService implements InBattleService {
         int targetAngle = normalizeAngleDeg(
             (int) Math.round(Math.toDegrees(GameUnitUtils.getDirectionAngle(hero))));
         if (heroRuntime != null) {
-            GameObjectUtils.setPosition(hero,
+            gameObjectService.setPosition(hero,
                 new Position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
             double radians = Math.toRadians(heroRuntime.getBornAngle());
-            GameObjectUtils.setDirection(hero, new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
+            gameObjectService.setDirection(hero, new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
             targetAngle = normalizeAngleDeg(heroRuntime.getBornAngle());
         }
 

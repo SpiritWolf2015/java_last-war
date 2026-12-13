@@ -13,11 +13,11 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -33,6 +33,8 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
  * 让对象出口与 `SightSystem` 共用同一套通知实现。
  */
 public final class SightNotifyService implements InBattleService {
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private final NpcService npcService = new NpcService();
 
@@ -642,7 +644,7 @@ public final class SightNotifyService implements InBattleService {
     private GSToGC.GOAppear.AppearInfo buildAppearInfo(GameUnit unit) {
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = battleMathService.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
+        int angle = battleMathService.calcAngleRadTimes10000(gameObjectService.getDirection(unit));
 
         GSToGC.ObjType objType = GameUnitUtils.isHero(unit)
             ? GSToGC.ObjType.ObjType_Hero : GSToGC.ObjType.ObjType_NPC;

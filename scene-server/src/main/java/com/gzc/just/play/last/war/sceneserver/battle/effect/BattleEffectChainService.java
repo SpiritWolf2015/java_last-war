@@ -5,13 +5,13 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -26,6 +26,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * BattleSession 仅保留 battle 线程边界、对外 facade 与兼容测试覆写的入口。
  */
 public class BattleEffectChainService implements InBattleService {
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private final BattleMathService battleMathService = new BattleMathService();
 
@@ -194,10 +196,10 @@ public class BattleEffectChainService implements InBattleService {
 
         Position pos = chainPos;
         if (pos == null && startSkillUnit != null) {
-            pos = GameObjectUtils.getPosition(startSkillUnit);
+            pos = gameObjectService.getPosition(startSkillUnit);
         }
         if (pos == null && master != null) {
-            pos = GameObjectUtils.getPosition(master);
+            pos = gameObjectService.getPosition(master);
         }
         if (pos != null) {
             effect.setChainPos(pos);
@@ -205,7 +207,7 @@ public class BattleEffectChainService implements InBattleService {
 
         Vector3 dir = chainDir;
         if (dir == null && master != null) {
-            dir = GameObjectUtils.getDirection(master);
+            dir = gameObjectService.getDirection(master);
         }
         if (dir != null) {
             Vector3 normalizedDir = battleMathService.normalizeXZ(dir);

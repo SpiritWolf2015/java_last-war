@@ -9,7 +9,6 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -22,6 +21,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  * 该系统只负责把“技能态状态变化”同步给当前可见 watcher（AOI 定向发送）。
  */
 public class SkillStateSyncSystem implements InBattleService {
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private final BattleMathService battleMathService = new BattleMathService();
 
@@ -155,7 +156,7 @@ public class SkillStateSyncSystem implements InBattleService {
         long objGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = battleMathService.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
+        int angle = battleMathService.calcAngleRadTimes10000(gameObjectService.getDirection(unit));
 
         if (snap.state == SkillState.PREPARING) {
             int speed = (int) Math.max(0, Math.round(GameUnitUtils.getMoveSpeed(unit)));
@@ -226,7 +227,7 @@ public class SkillStateSyncSystem implements InBattleService {
         long objGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = battleMathService.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
+        int angle = battleMathService.calcAngleRadTimes10000(gameObjectService.getDirection(unit));
 
         GSToGC.FreeState msg = GSToGC.FreeState.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)

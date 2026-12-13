@@ -31,12 +31,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * Hero 机器人行为树工厂：优先复用配置树，缺失时退回 Java 侧兜底战斗决策树。
  */
 public class RobotHeroBehaviorTreeService implements InBattleService {
+
+    private final HeroService heroService = new HeroService();
 
     private final BattleTypeService battleTypeService = new BattleTypeService();
 
@@ -54,7 +55,7 @@ public class RobotHeroBehaviorTreeService implements InBattleService {
         BattleIdentityAccess identity = GameUnitUtils.getIdentity(heroUnit);
         BattleConfigLookup config = GameUnitUtils.getConfigLookup(heroUnit);
         if (identity != null && config != null) {
-            if (heroUnit instanceof Hero hero && HeroUtils.isAiControlled(hero)) {
+            if (heroUnit instanceof Hero hero && heroService.isAiControlled(hero)) {
                 // 对齐 C++ SSHero::ResetAI()：根据战斗类型选择 AI 类型
                 int aiType = resolveAiTypeFromBattle(identity);
                 BehaviorTree cfgTree = config.getRobotAiConfig().tryBuildBehaviorTreeForHero(heroUnit, aiType);

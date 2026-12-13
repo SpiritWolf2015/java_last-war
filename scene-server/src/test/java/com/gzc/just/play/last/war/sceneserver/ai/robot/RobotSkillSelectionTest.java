@@ -21,13 +21,13 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -89,11 +89,11 @@ class RobotSkillSelectionTest {
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
+        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(enemy, new Position(10, 0, 0));
+        new GameObjectService().setPosition(enemy, new Position(10, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().registerUnit(hero);
@@ -144,7 +144,7 @@ class RobotSkillSelectionTest {
 
         Hero hero = new Hero(heroGuid, playerGuid, 990001, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
+        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().registerUnit(hero);
@@ -177,11 +177,11 @@ class RobotSkillSelectionTest {
 
         Hero hero = new Hero(heroGuid, playerGuid, 990002, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(hero, new Position(20, 0, 0));
+        new GameObjectService().setPosition(hero, new Position(20, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 302L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(enemy, new Position(25, 0, 0));
+        new GameObjectService().setPosition(enemy, new Position(25, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().registerUnit(hero);
@@ -218,11 +218,11 @@ class RobotSkillSelectionTest {
 
         Hero hero = new Hero(heroGuid, playerGuid, 990003, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
+        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 303L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(enemy, new Position(30, 0, 0));
+        new GameObjectService().setPosition(enemy, new Position(30, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().registerUnit(hero);
@@ -260,11 +260,11 @@ class RobotSkillSelectionTest {
 
         Hero hero = new Hero(heroGuid, playerGuid, 990004, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
+        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 304L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(enemy, new Position(30, 0, 0));
+        new GameObjectService().setPosition(enemy, new Position(30, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().registerUnit(hero);

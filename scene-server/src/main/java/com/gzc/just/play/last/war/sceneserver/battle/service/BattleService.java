@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AiHeroSelectTickSyst
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
@@ -34,7 +35,6 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * 战斗业务服务层
@@ -42,6 +42,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
  * 处理战斗相关的业务逻辑
  */
 public class BattleService implements InBattleService {
+
+    private final HeroService heroService = new HeroService();
 
     private final BattleInfoService battleInfoService = new BattleInfoService();
 
@@ -1108,10 +1110,10 @@ public class BattleService implements InBattleService {
                     GameUnitUtils.setSpeed(heroUnit,
                         u.getSpeed() != null ? u.getSpeed() : BattleServiceConsts.DEFAULT_HERO_MOVE_SPEED);
                     // 对齐 C++ SSGUParameterMgr.cpp:55：复活时长来自单位战斗属性 n32ReliveSecond，不硬编码。
-                    HeroUtils.setReliveTimeMillis(heroUnit, resolveReliveTimeMillis(heroTypeId));
+                    heroService.setReliveTimeMillis(heroUnit, resolveReliveTimeMillis(heroTypeId));
                     GameUnitUtils.setAttackDist(heroUnit, resolveAttackDist(heroTypeId));
                     // 对齐 C++ CSSHero::GetHeroBornPos：入场时定下出生点，复活时按它复位。
-                    HeroUtils.setBornPos(heroUnit, x, y, z, angle);
+                    heroService.setBornPos(heroUnit, x, y, z, angle);
                     GameUnitUtils.getBehaviorAccess(heroUnit).resetFuryOnEnterBattle(heroUnit);
 
                     if (!session.getCapabilityBundle().registerUnit(heroUnit)) {

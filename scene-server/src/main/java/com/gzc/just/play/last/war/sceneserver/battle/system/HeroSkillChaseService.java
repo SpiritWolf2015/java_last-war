@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -14,6 +13,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * `CSSAI_Hero`“锁定目标 + 持续追击施法”链的公共判定辅助。
  */
 public class HeroSkillChaseService implements InBattleService {
+
+    private final GameObjectService gameObjectService = new GameObjectService();
     public boolean isSkillRequestAllowed(GameUnit attacker, Skill skill, SkillManager skillManager,
         long nowMillis) {
         if (attacker == null || skill == null || skillManager == null || attacker.isDead()) {
@@ -89,8 +90,8 @@ public class HeroSkillChaseService implements InBattleService {
         if (range <= 0f) {
             return false;
         }
-        Position cp = GameObjectUtils.getPosition(attacker);
-        Position tp = GameObjectUtils.getPosition(target);
+        Position cp = gameObjectService.getPosition(attacker);
+        Position tp = gameObjectService.getPosition(target);
         if (cp == null || tp == null) {
             return false;
         }
@@ -107,8 +108,8 @@ public class HeroSkillChaseService implements InBattleService {
         if (castRange <= 0f) {
             return false;
         }
-        Position cp = GameObjectUtils.getPosition(attacker);
-        Position tp = GameObjectUtils.getPosition(target);
+        Position cp = gameObjectService.getPosition(attacker);
+        Position tp = gameObjectService.getPosition(target);
         if (cp == null || tp == null) {
             return false;
         }

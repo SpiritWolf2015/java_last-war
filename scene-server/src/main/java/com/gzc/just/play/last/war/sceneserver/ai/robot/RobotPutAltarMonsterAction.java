@@ -3,11 +3,11 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * 对齐 C++ `SSBTreeAct_PutAltarMonster(90008)`：向锁定祭坛投放已吸附怪物。
@@ -18,6 +18,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
  * - 发起 ReportAltarStrawSolder(altarId, monsterTypeId)。
  */
 public class RobotPutAltarMonsterAction extends ActionNode {
+
+    private final HeroService heroService = new HeroService();
 
     public RobotPutAltarMonsterAction(String name) {
 
@@ -39,7 +41,7 @@ public class RobotPutAltarMonsterAction extends ActionNode {
         int monsterTypeId = 0;
 
         for (int i = 0; i < 2; i++) {
-            int t = HeroUtils.getAbsorbMonsterTypeId(hero, i);
+            int t = heroService.getAbsorbMonsterTypeId(hero, i);
             if (t > 0) {
                 monsterTypeId = t;
                 break;

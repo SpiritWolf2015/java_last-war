@@ -11,12 +11,12 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -39,6 +39,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  * @since 2025-11-22
  */
 public class SkillManager implements InBattleService {
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private final BattleMathService battleMathService = new BattleMathService();
 
@@ -640,7 +642,7 @@ public class SkillManager implements InBattleService {
             return java.util.Collections.emptyList();
         }
 
-        Vector3 shapeDir = battleMathService.normalizeXZ(GameObjectUtils.getDirection(caster));
+        Vector3 shapeDir = battleMathService.normalizeXZ(gameObjectService.getDirection(caster));
         if (shapeDir == null) {
             shapeDir = new Vector3(1, 0, 0);
         }

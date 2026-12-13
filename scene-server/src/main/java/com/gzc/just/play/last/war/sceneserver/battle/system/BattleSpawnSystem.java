@@ -31,19 +31,21 @@ import com.gzc.just.play.last.war.sceneserver.config.SolderBornCfg;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
  * 出生/刷新系统：集中管理 Guide 出兵、祭坛正式出兵、通用野怪刷新与死亡回写。
  */
 public class BattleSpawnSystem implements InBattleService {
+
+    private final HeroService heroService = new HeroService();
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private final BattleSpecialActionAppService battleSpecialActionAppService = new BattleSpecialActionAppService();
 
@@ -523,8 +525,8 @@ public class BattleSpawnSystem implements InBattleService {
         Position fixed =
             space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
-        GameObjectUtils.setPosition(npc, spawnPos);
-        GameObjectUtils.setDirection(npc, bornDir);
+        gameObjectService.setPosition(npc, spawnPos);
+        gameObjectService.setDirection(npc, bornDir);
 
         if (!space.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL，调用方按判空跳过（兵线 SSBattle_Func.cpp:132-139）
@@ -787,12 +789,12 @@ public class BattleSpawnSystem implements InBattleService {
         }
         boolean removed = false;
         for (int slot = 0; slot < 2; slot++) {
-            if (HeroUtils.getAbsorbMonsterTypeId(hero, slot) == monsterTypeId) {
+            if (heroService.getAbsorbMonsterTypeId(hero, slot) == monsterTypeId) {
                 // 对齐 C++ AskRemoveAbsorbSkill -> ChangeFPInAbsorb(sNPCCfg, FALSE)：清槽前回退属性
                 UnitConfig npcCfg = config.getUnitConfig().getNpcConfigByTypeId(monsterTypeId);
                 battleSpecialActionAppService.applyAbsorbFpChanges(hero,
                     npcCfg != null ? npcCfg.absorbFpEntries : null, false);
-                HeroUtils.setAbsorbSlot(hero, slot, 0, 0);
+                heroService.setAbsorbSlot(hero, slot, 0, 0);
                 removed = true;
             }
         }
@@ -826,8 +828,8 @@ public class BattleSpawnSystem implements InBattleService {
         Position fixed =
             space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
-        GameObjectUtils.setPosition(npc, spawnPos);
-        GameObjectUtils.setDirection(npc, bornDir);
+        gameObjectService.setPosition(npc, spawnPos);
+        gameObjectService.setDirection(npc, bornDir);
 
         if (!space.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL，调用方按判空跳过（兵线 SSBattle_Func.cpp:132-139）
@@ -869,8 +871,8 @@ public class BattleSpawnSystem implements InBattleService {
         Position fixed =
             space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
-        GameObjectUtils.setPosition(npc, spawnPos);
-        GameObjectUtils.setDirection(npc, bornDir);
+        gameObjectService.setPosition(npc, spawnPos);
+        gameObjectService.setDirection(npc, bornDir);
 
         if (!space.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL 时不发消息、不更新祭坛、不巡线（SSBattle_Scene.cpp:385-392）
@@ -904,8 +906,8 @@ public class BattleSpawnSystem implements InBattleService {
         Position fixed = space.resetPos(new Position(spawnBornPos.getX(), spawnBornPos.getY(), spawnBornPos.getZ()),
             objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : spawnBornPos;
-        GameObjectUtils.setPosition(npc, spawnPos);
-        GameObjectUtils.setDirection(npc, spawnBornDir);
+        gameObjectService.setPosition(npc, spawnPos);
+        gameObjectService.setDirection(npc, spawnBornDir);
 
         npcService.setWmBornPos(npc, spawnPos);
         npc.setBelongPoint(belongPoint);

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
@@ -23,7 +24,6 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -93,9 +93,9 @@ class AiBehaviorServiceNpcStrategyTest {
         NPC altarWild = newNpc(51003L, 91013, GameObjectCamp.CAMP_1, session);
         altarWild.setBelongAltar(7);
 
-        GameObjectUtils.setPosition(soldier, new Position(0, 0, 0));
-        GameObjectUtils.setPosition(building, new Position(5, 0, 0));
-        GameObjectUtils.setPosition(altarWild, new Position(10, 0, 0));
+        new GameObjectService().setPosition(soldier, new Position(0, 0, 0));
+        new GameObjectService().setPosition(building, new Position(5, 0, 0));
+        new GameObjectService().setPosition(altarWild, new Position(10, 0, 0));
 
         session.getCapabilityBundle().registerUnit(soldier);
         session.getCapabilityBundle().registerUnit(building);
@@ -119,7 +119,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         NPC soldier = newNpc(52001L, 92011, GameObjectCamp.CAMP_1, session);
         soldier.setObjectType(GameObjectType.SOLDIER);
-        GameObjectUtils.setPosition(soldier, new Position(0, 0, 0));
+        new GameObjectService().setPosition(soldier, new Position(0, 0, 0));
         new NpcService().setOccupyPath(soldier, List.of(
             new Position(20, 0, 0),
             new Position(40, 0, 0)));
@@ -150,13 +150,13 @@ class AiBehaviorServiceNpcStrategyTest {
 
         NPC wild = newNpc(53001L, 93011, GameObjectCamp.CAMP_1, session);
         wild.setObjectType(GameObjectType.MONSTER);
-        GameObjectUtils.setPosition(wild, new Position(0, 0, 0));
+        new GameObjectService().setPosition(wild, new Position(0, 0, 0));
         new NpcService().setWmBornPos(wild, new Position(0, 0, 0));
 
         Hero enemy = new Hero(53002L, 2L, 901, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
 
-        GameObjectUtils.setPosition(enemy, new Position(20, 0, 0));
+        new GameObjectService().setPosition(enemy, new Position(20, 0, 0));
 
         AIConfigService cfg = new AIConfigService().createWildDefault();
         cfg.setDetectionRange(100f);
@@ -180,8 +180,8 @@ class AiBehaviorServiceNpcStrategyTest {
         GameUnitUtils.getCombatAccess(wild).onHeartBeat(wild, 2000L, 1000L);
         assertEquals(enemy, controller.getCurrentTarget(), "受击后 Wild 应锁定攻击者");
 
-        GameObjectUtils.setPosition(wild, new Position(40, 0, 0));
-        GameObjectUtils.setPosition(enemy, new Position(80, 0, 0));
+        new GameObjectService().setPosition(wild, new Position(40, 0, 0));
+        new GameObjectService().setPosition(enemy, new Position(80, 0, 0));
         for (int i = 0; i < 15; i++) {
             GameUnitUtils.getCombatAccess(wild).onHeartBeat(wild, 3000L + i * 1000L, 1000L);
         }
@@ -197,11 +197,11 @@ class AiBehaviorServiceNpcStrategyTest {
 
         NPC wild = newNpc(54001L, 94011, GameObjectCamp.CAMP_1, session);
         wild.setObjectType(GameObjectType.MONSTER);
-        GameObjectUtils.setPosition(wild, new Position(0, 0, 0));
+        new GameObjectService().setPosition(wild, new Position(0, 0, 0));
 
         NPC attackerNpc = newNpc(54002L, 94012, GameObjectCamp.CAMP_2, session);
         attackerNpc.setObjectType(GameObjectType.MONSTER);
-        GameObjectUtils.setPosition(attackerNpc, new Position(10, 0, 0));
+        new GameObjectService().setPosition(attackerNpc, new Position(10, 0, 0));
 
         AIConfigService cfg = new AIConfigService().createWildDefault();
         cfg.setDetectionRange(100f);
@@ -231,11 +231,11 @@ class AiBehaviorServiceNpcStrategyTest {
 
         NPC building = newNpc(55001L, 95011, GameObjectCamp.CAMP_1, session);
         building.setObjectType(GameObjectType.BUILDING);
-        GameObjectUtils.setPosition(building, new Position(0, 0, 0));
+        new GameObjectService().setPosition(building, new Position(0, 0, 0));
 
         Hero enemy = new Hero(55002L, 3L, 902, "enemy2", "enemy2", GameObjectCamp.CAMP_2, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(enemy, new Position(80, 0, 0));
+        new GameObjectService().setPosition(enemy, new Position(80, 0, 0));
 
         AIConfigService cfg = new AIConfigService().createDefault();
         cfg.setCanPatrol(true);
@@ -269,11 +269,11 @@ class AiBehaviorServiceNpcStrategyTest {
 
         NPC building = newNpc(56001L, 96011, GameObjectCamp.CAMP_1, session);
         building.setObjectType(GameObjectType.BUILDING);
-        GameObjectUtils.setPosition(building, new Position(0, 0, 0));
+        new GameObjectService().setPosition(building, new Position(0, 0, 0));
 
         NPC wildEnemy = newNpc(56002L, 96012, GameObjectCamp.CAMP_2, session);
         wildEnemy.setObjectType(GameObjectType.MONSTER);
-        GameObjectUtils.setPosition(wildEnemy, new Position(8, 0, 0));
+        new GameObjectService().setPosition(wildEnemy, new Position(8, 0, 0));
 
         AIConfigService cfg = new AIConfigService().createBuildingDefault();
         cfg.setDetectionRange(100f);
@@ -299,16 +299,16 @@ class AiBehaviorServiceNpcStrategyTest {
 
         Hero ownerHero = new Hero(57000L, 10L, 903, "owner", "owner", GameObjectCamp.CAMP_1, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(ownerHero, new Position(0, 0, -5));
+        new GameObjectService().setPosition(ownerHero, new Position(0, 0, -5));
 
         NPC summonedBuilding = newNpc(57001L, 97011, GameObjectCamp.CAMP_1, session);
         summonedBuilding.setObjectType(GameObjectType.BUILDING);
         summonedBuilding.setMasterGuid(ownerHero.getObjectId());
-        GameObjectUtils.setPosition(summonedBuilding, new Position(0, 0, 0));
+        new GameObjectService().setPosition(summonedBuilding, new Position(0, 0, 0));
 
         NPC wildEnemy = newNpc(57002L, 97012, GameObjectCamp.CAMP_2, session);
         wildEnemy.setObjectType(GameObjectType.MONSTER);
-        GameObjectUtils.setPosition(wildEnemy, new Position(8, 0, 0));
+        new GameObjectService().setPosition(wildEnemy, new Position(8, 0, 0));
 
         AIConfigService cfg = new AIConfigService().createBuildingDefault();
         cfg.setDetectionRange(100f);
@@ -333,11 +333,11 @@ class AiBehaviorServiceNpcStrategyTest {
         BattleSession session = BattleSessions.create(21008L, "npc-threat-decay");
 
         NPC owner = newNpc(58001L, 98011, GameObjectCamp.CAMP_1, session);
-        GameObjectUtils.setPosition(owner, new Position(0, 0, 0));
+        new GameObjectService().setPosition(owner, new Position(0, 0, 0));
 
         Hero enemy = new Hero(58002L, 20L, 904, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(enemy, new Position(6, 0, 0));
+        new GameObjectService().setPosition(enemy, new Position(6, 0, 0));
 
         AIConfigService cfg = new AIConfigService().createDefault();
         cfg.setCanPatrol(false);
@@ -359,7 +359,7 @@ class AiBehaviorServiceNpcStrategyTest {
         assertTrue(visibleThreat > 0f, "可见目标应保留正向 threat 基线");
         assertEquals(enemy, controller.getCurrentTarget(), "可见目标不应被衰减到不可选");
 
-        GameObjectUtils.setPosition(enemy, new Position(200, 0, 0));
+        new GameObjectService().setPosition(enemy, new Position(200, 0, 0));
         for (int i = 0; i < 4; i++) {
             GameUnitUtils.getCombatAccess(owner).onHeartBeat(owner, 2000L + i * 100L, 100L);
         }
@@ -374,11 +374,11 @@ class AiBehaviorServiceNpcStrategyTest {
         BattleSession session = BattleSessions.create(21009L, "npc-special-skill-priority");
 
         NPC owner = newNpc(59001L, 99011, GameObjectCamp.CAMP_1, session);
-        GameObjectUtils.setPosition(owner, new Position(0, 0, 0));
+        new GameObjectService().setPosition(owner, new Position(0, 0, 0));
 
         Hero enemy = new Hero(59002L, 21L, 905, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(enemy, new Position(5, 0, 0));
+        new GameObjectService().setPosition(enemy, new Position(5, 0, 0));
 
         AIConfigService cfg = new AIConfigService().createDefault();
         cfg.setCanPatrol(false);
@@ -414,11 +414,11 @@ class AiBehaviorServiceNpcStrategyTest {
         BattleSession session = BattleSessions.create(21010L, "npc-state-boundary");
 
         StateAwareNpc owner = new StateAwareNpc(60001L, 100011, "state-aware", GameObjectCamp.CAMP_1, session);
-        GameObjectUtils.setPosition(owner, new Position(0, 0, 0));
+        new GameObjectService().setPosition(owner, new Position(0, 0, 0));
 
         Hero enemy = new Hero(60002L, 22L, 906, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameObjectUtils.setPosition(enemy, new Position(5, 0, 0));
+        new GameObjectService().setPosition(enemy, new Position(5, 0, 0));
 
         AIConfigService cfg = new AIConfigService().createDefault();
         cfg.setCanPatrol(false);

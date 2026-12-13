@@ -14,13 +14,14 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
  * battle 特殊动作应用服务：负责吸怪、爆气等独立动作的 battle/session 定位与编排。
  */
 public class BattleSpecialActionAppService implements InBattleService {
+
+    private final HeroService heroService = new HeroService();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -172,13 +173,13 @@ public class BattleSpecialActionAppService implements InBattleService {
         }
 
         // 对齐 C++ AskRemoveAbsorbSkill：覆盖旧槽前先回退旧吸附属性
-        int oldMonsterTypeId = HeroUtils.getAbsorbMonsterTypeId(hero, slot);
+        int oldMonsterTypeId = heroService.getAbsorbMonsterTypeId(hero, slot);
         if (oldMonsterTypeId > 0) {
             UnitConfig oldNpcCfg = session.getCapabilityBundle().getUnitConfig().getNpcConfigByTypeId(oldMonsterTypeId);
             applyAbsorbFpChanges(hero, oldNpcCfg != null ? oldNpcCfg.absorbFpEntries : null, false);
         }
 
-        HeroUtils.setAbsorbSlot(hero, slot, npc.getNpcTypeId(), absorbSkillId);
+        heroService.setAbsorbSlot(hero, slot, npc.getNpcTypeId(), absorbSkillId);
 
         // 对齐 C++ CSSHero::ChangeFPInAbsorb(pNPCCfg, TRUE)：吸附时加属性
         UnitConfig npcCfg = session.getCapabilityBundle().getUnitConfig().getNpcConfigByTypeId(npc.getNpcTypeId());

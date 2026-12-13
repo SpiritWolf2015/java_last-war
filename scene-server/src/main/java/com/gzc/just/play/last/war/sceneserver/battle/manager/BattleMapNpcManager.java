@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CommonWildMonsterSpawnPoint;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -26,7 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapStaticNpcCfg;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -59,6 +59,8 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
  * </ul>
  */
 public class BattleMapNpcManager implements InBattleService {
+
+    private final GameObjectService gameObjectService = new GameObjectService();
 
     private final NpcService npcService = new NpcService();
 
@@ -256,8 +258,8 @@ public class BattleMapNpcManager implements InBattleService {
             // 设置位置和方向
             Position spawnPos = cfg.bornPos() != null ? cfg.bornPos() : new Position(0, 0, 0);
             Position fixed = space.resetPos(spawnPos, objGuid, true, true, 8);
-            GameObjectUtils.setPosition(npc, fixed != null ? fixed : spawnPos);
-            GameObjectUtils.setDirection(npc, cfg.bornDir() != null ? cfg.bornDir() : new Vector3(1, 0, 0));
+            gameObjectService.setPosition(npc, fixed != null ? fixed : spawnPos);
+            gameObjectService.setDirection(npc, cfg.bornDir() != null ? cfg.bornDir() : new Vector3(1, 0, 0));
 
             // 注册到战斗世界（对齐 C++ `AddNPC`）
             if (!space.registerUnit(npc)) {
