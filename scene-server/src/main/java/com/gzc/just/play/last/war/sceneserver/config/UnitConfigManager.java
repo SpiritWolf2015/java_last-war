@@ -1,11 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,8 +18,8 @@ import com.gzc.just.play.last.war.common.config.cs.SGoodsCfg;
 import com.gzc.just.play.last.war.common.config.cs.SHeroCfg;
 import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
 import com.gzc.just.play.last.war.common.config.cs.UpInfo;
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -38,20 +38,24 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * <p>
  * 说明：当前仅提供内存注册（供测试/增量接入使用）；后续可接入配置下行或文件加载。
  */
-public class UnitConfigManager implements InBattleDao {
+public class UnitConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitConfigManager.class);
 
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
     ConfigPayloadCodec codec;
 
-    private final Map<Integer, UnitConfig> heroCfgByTypeId = new ConcurrentHashMap<>();
+    /** 英雄配置快照：CS 全量下发时整体替换，SHALL NOT 运行期原地改写。 */
+    private Map<Integer, UnitConfig> heroCfgByTypeId = new HashMap<>();
 
-    private final Map<Integer, UnitConfig> npcCfgByTypeId = new ConcurrentHashMap<>();
+    /** NPC 配置快照：CS 全量下发时整体替换，SHALL NOT 运行期原地改写。 */
+    private Map<Integer, UnitConfig> npcCfgByTypeId = new HashMap<>();
 
-    private final Map<Integer, GoodsBuyConfig> goodsCfgByTypeId = new ConcurrentHashMap<>();
+    /** 物品购买配置快照：CS 全量下发时整体替换，SHALL NOT 运行期原地改写。 */
+    private Map<Integer, GoodsBuyConfig> goodsCfgByTypeId = new HashMap<>();
 
-    private final Map<GameObjectType, UnitConfig> defaultCfgByObjType = new ConcurrentHashMap<>();
+    /** 按对象类型的默认配置，仅由显式注册入口写入。 */
+    private Map<GameObjectType, UnitConfig> defaultCfgByObjType = new HashMap<>();
 
     public UnitConfigManager() {
     }
@@ -318,8 +322,8 @@ public class UnitConfigManager implements InBattleDao {
             return;
         }
 
-        // C++ 下发通常是全量表：这里按“全量覆盖”更新。
-        heroCfgByTypeId.clear();
+        // C++ 下发通常是全量表：构造完整快照后整体替换，SHALL NOT 原地 clear 让读侧看到半空表。
+        Map<Integer, UnitConfig> loaded = new HashMap<>();
         robotChooseHeroList.clear();
 
         int ok = 0;
@@ -339,7 +343,7 @@ public class UnitConfigManager implements InBattleDao {
             }
 
             UnitConfig cfg = toUnitConfig(src);
-            registerHeroConfig(src.eOT, cfg);
+            loaded.put(src.eOT, cfg);
 
             // 移植 C++ AddHeroCfg（SSCfgMgr.cpp:302）：该区间的英雄额外进入机器人可选英雄池
             if (src.eOT >= UnitCfgConsts.ROBOT_HERO_EOT_MIN && src.eOT < UnitCfgConsts.ROBOT_HERO_EOT_MAX) {
@@ -347,6 +351,7 @@ public class UnitConfigManager implements InBattleDao {
             }
             ok++;
         }
+        heroCfgByTypeId = loaded;
         LOGGER.info("Load HeroCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
@@ -360,7 +365,7 @@ public class UnitConfigManager implements InBattleDao {
             return;
         }
 
-        npcCfgByTypeId.clear();
+        Map<Integer, UnitConfig> loaded = new HashMap<>();
 
         int ok = 0;
         int bad = 0;
@@ -379,9 +384,10 @@ public class UnitConfigManager implements InBattleDao {
                 continue;
             }
 
-            registerNpcConfig(parsed.npcTypeId, parsed.unitCfg);
+            loaded.put(parsed.npcTypeId, parsed.unitCfg);
             ok++;
         }
+        npcCfgByTypeId = loaded;
         LOGGER.info("Load NPCCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 
@@ -399,7 +405,7 @@ public class UnitConfigManager implements InBattleDao {
             return;
         }
 
-        goodsCfgByTypeId.clear();
+        Map<Integer, GoodsBuyConfig> loaded = new HashMap<>();
 
         int ok = 0;
         int bad = 0;
@@ -418,9 +424,12 @@ public class UnitConfigManager implements InBattleDao {
                 continue;
             }
 
-            registerGoodsBuyConfig(parsed.goodsTypeId, parsed.goodsCfg);
+            GoodsBuyConfig cfg = parsed.goodsCfg;
+            cfg.goodsTypeId = parsed.goodsTypeId;
+            loaded.put(parsed.goodsTypeId, cfg);
             ok++;
         }
+        goodsCfgByTypeId = loaded;
         LOGGER.info("Load GoodsCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
 

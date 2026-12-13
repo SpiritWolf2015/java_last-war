@@ -173,9 +173,11 @@ def collect_points(root: Path) -> dict[str, dict]:
     def add(type_name: str, origin: str, scope: str) -> None:
         if not type_name or type_name in ("void", "Set", "List", "Map", "String", "Object"):
             return
-        entry = points.setdefault(type_name, {"sources": set(), "scope": scope})
+        entry = points.setdefault(type_name, {"sources": set(), "scope": scope, "scopes": set()})
         entry["sources"].add(origin)
+        entry["scopes"].add(scope)
         # 战斗级优先：同一个类若既被进程图又被战斗图构造，按更严格的战斗级判定。
+        # 混合构造点在 classify() 里改按被构造类型的文件业务包反推，避免装配类包路径误判。
         if scope == "battle":
             entry["scope"] = "battle"
 
@@ -284,10 +286,11 @@ def classify(root: Path, points: dict[str, dict],
             item["reason"] = "battle-state-facade"
             buckets["exempt"].append(item)
             continue
-        # 同名类分属不同模块 / 作用域：主判定的作用域 SHALL 按选中文件的业务包
-        # 反推，避免短名归并后用另一模块的 scope 误判（同名候选由防漏检守护）。
+        # 同名类分属不同模块 / 作用域，或同一类型被多作用域构造点归并时，
+        # 主判定的作用域 SHALL 按选中文件的业务包反推，避免短名归并或
+        # 装配类包路径（如 battle/di/ProcessSingletonModule）造成误判。
         expected_scope = entry["scope"]
-        if len(entry.get("candidates", [])) > 1:
+        if len(entry.get("candidates", [])) > 1 or len(entry.get("scopes", set())) > 1:
             expected_scope = scope_of(to_posix(root, path))
         families = contract_families(path)
         if families:
@@ -416,7 +419,20 @@ def build_fixture(root: Path) -> None:
         encoding="utf-8")
     (sb / "BattleModule.java").write_text(
         "package com.gzc.just.play.last.war.sceneserver.battle;\npublic class BattleModule {\n"
-        "    void wire() { new UnitTable(); }\n}\n", encoding="utf-8")
+        "    void wire() { new UnitTable(); }\n"
+        "    @Provides MixedScopeService provideMixed() { return null; }\n}\n", encoding="utf-8")
+    # 混合作用域构造点：config/ 下的 ProcessDao 既被 battle/ 装配类 @Provides（battle），
+    # 又被 config/ 装配类手写 new（process，按契约族），SHALL 按文件业务包判 process。
+    cfg = (root / "scene-server" / "src" / "main" / "java" / "com" / "gzc" / "just"
+           / "play" / "last" / "war" / "sceneserver" / "config")
+    cfg.mkdir(parents=True, exist_ok=True)
+    (cfg / "MixedScopeService.java").write_text(
+        "package com.gzc.just.play.last.war.sceneserver.config;\n"
+        "public class MixedScopeService implements ProcessDao { }\n", encoding="utf-8")
+    (cfg / "SceneConfiguration.java").write_text(
+        "package com.gzc.just.play.last.war.sceneserver.config;\n"
+        "public class SceneConfiguration { void wire() { new MixedScopeService(); } }\n",
+        encoding="utf-8")
     ci = root / "scripts" / "ci"
     ci.mkdir(parents=True, exist_ok=True)
     (ci / "di_contract_allowlist.txt").write_text(ALLOWLIST_HEADER, encoding="utf-8")
@@ -458,6 +474,11 @@ def run_self_test() -> int:
         results.append(("S11_TABLE_MISSING",
             any("MISSING" in line and "UnitTable" in line for line in violations),
             "未声明契约的表类构造点 SHALL 报 MISSING"))
+        results.append(("MIXED_SCOPE_BY_FILE",
+            "MixedScopeService" in points
+            and points["MixedScopeService"]["scopes"] == {"battle", "process"}
+            and any(i["type"] == "MixedScopeService" for i in buckets["compliant"]),
+            "混合构造点 SHALL 按文件业务包反推（真红：去掉混合兜底 SHALL FAIL）"))
         table = (root / "scene-server" / "src" / "main" / "java" / "com" / "gzc" / "just"
                  / "play" / "last" / "war" / "sceneserver" / "battle" / "UnitTable.java")
         table.write_text("package com.gzc.just.play.last.war.sceneserver.battle;\n"
