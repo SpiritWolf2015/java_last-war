@@ -47,7 +47,7 @@
 | `GoodsSlotTable`（新增） | `sceneserver/battle/world/` | `InBattleDao`；状态仓储按规则 4「运行态与数据模型：`battle/world`」，与 `UnitTable` 同域，单一职责承载道具槽位具名更新入口 |
 | `GoodsBuyPlan` / `GoodsMutationResult` / `GoodsUseResult` 等结果载体 | `sceneserver/battle/model/` | `InBattlePojo`；纯数据载体按规则 4「`battle/model`」 |
 
-`UnitTable` 继续承担属性 / CP 类 `updateXxx(long id, ...)`，不把槽位入口塞进去（529 有效行虽未超 2000，但继续膨胀会破坏 SRP）。`BattleGoodsService` 的 `resolveHero()` 改为「按 `heroId` 经 DAO 只读视图取快照」，command 对象只带 id 不带实体引用。
+`UnitTable` 继续承担属性 / CP 类 `updateXxx(long id, ...)`，不把槽位入口塞进去（529 有效行虽未超 2000，但继续膨胀会破坏 SRP）。`BattleGoodsService` 的 `resolveHero()` 改为 `resolveHeroId()`，只把 `userId` 映射成 `long heroId` 交给规则服务；command 对象只带 id 不带实体引用。批 1 实施采用「service 只持主键、读写全经 `GoodsSlotTable` 具名入口」，不引入额外的只读视图接口；结果载体（`GoodsBuyPlan` / 结果类）本批不迁包，留后续批次按落点纪律收敛。
 
 `battle/goods/` 既有 3 个 service 是否同批迁到 `battle/system/`：**不同批**，避免首批扩散；但本批新增类严格落在白名单目录，后续批次按同一落点纪律收敛。
 
@@ -68,7 +68,8 @@
 
 - [3539 处引用点、批量改名与签名变更易漏改] → 每批 `-Dtest=` 定向回归 + 全套 `check_all.py`；`BattleGoodsService` 的 `userId → heroId` 映射经现有 `getPlayerHeroObjGuid(userId)` 保持，不改 C++ 语义。
 - [J8 判据误伤通用工具类] → 判据限定 `scene-server` 业务包类型集合与"业务运行态字段"，`common` 的 `NetUtils` / `EnvironmentUtils` / `ReflectionTestUtils` 不在扫描范围；`--self-test` 含"通用工具放行"真红。
-- [归位后 J7 立刻暴露大量实体 setter 调用（`InBattleEntity` 当前零实现、J6/J7 处于骨架空转）] → 实体身份契约接入后自动生效；因此每批归位必须同步把写操作收口到 DAO 具名入口，不能只改名补契约。
+- [归位后 J7 暴露大量实体 setter 调用] → 实施实测 J6/J7 已生效（`GameUnit implements InBattleEntity`），44 条存量里有 2 个 `J7+J8` 组合（`BattleGoodsRuleUtils`、`GameUnitUtils`）；批 0 已让 J8 基线一并覆盖该组合（归位时仍须收口 J7），每批归位必须同步把写操作收口到 DAO 具名入口，不能只改名补契约。
+- [新增只读视图接口需 `Hero` 实现，会触发契约作用域交叉校验的 CHANGED 阻断] → 批 1 改为「service 只持 `long heroId`，全部读写经 `GoodsSlotTable` 具名入口」，不修改 `Hero`、不引入 `HeroGoodsView`，避免扩大到 `gameobject/` 批次。
 - [结构变更与热更冲突] → 改类名 / 方法签名 / `implements` 属 P1/P5/P6，按 `JVM热更友好编码规范.md` 随停服更新发布；`HOTSWAP_PATCH_MODE=1` 下由 `check_hotswap_structural_diff.py` 阻断并改走重启。
 - [规模红线] → 归位后的类 SHALL ≤2000 有效行 / 单方法 ≤200 有效行；`GameUnitUtils` 1071 有效行拆分时按职责切成多个 `InBattleService` / `InBattleDao`，SHALL NOT 加进 `java_size_allowlist.txt`。
 

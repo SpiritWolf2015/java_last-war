@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.layer;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -40,9 +41,11 @@ class LayerHygieneContractTest {
     void baselineRegistersAllBusinessUtils() throws IOException {
         String baseline = readRepo(BASELINE);
         long entries = baseline.lines().filter(line -> !line.isBlank() && !line.startsWith("#")).count();
-        assertTrue(entries == 44, "J8 存量基线 SHALL 登记 44 个业务 Utils（真红：删基线文件 SHALL FAIL）");
-        assertTrue(baseline.contains("BattleGoodsRuleUtils.java"),
-            "首批归位对象 SHALL 在基线内，销项时由 STALE 强制移除");
+        assertTrue(entries == 43, "J8 存量基线 SHALL 登记 43 个业务 Utils（首批销项 1 条）");
+        assertFalse(baseline.contains("BattleGoodsRuleUtils.java"),
+            "首批归位对象 SHALL 已销项（真红：恢复条目 SHALL FAIL）");
+        assertTrue(baseline.contains("HeroGoodsSlotUtils.java"),
+            "后续批次对象 SHALL 仍在基线内");
     }
 
     @Test

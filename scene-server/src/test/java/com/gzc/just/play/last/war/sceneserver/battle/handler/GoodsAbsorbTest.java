@@ -22,7 +22,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionA
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
@@ -31,10 +30,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GoodsSlotTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsComposeUpConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsCostType;
@@ -85,6 +87,9 @@ class GoodsAbsorbTest {
     /** 进程级单例在容器场景由 factory 注入；mock session 场景显式给一份真实配置。 */
     private final UnitConfigManager unitCfg = new UnitConfigManager();
 
+    /** 首批 DAO 化后规则服务的槽位数据源，测试英雄 SHALL 注册到本表。 */
+    private final UnitTable unitTable = new UnitTable();
+
     @BeforeEach
     void setUp() {
         lenient().when(battleSession.notifyService()).thenReturn(notifyService);
@@ -116,9 +121,10 @@ class GoodsAbsorbTest {
         lenient().when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
         lenient().when(battleSession.getGoodsRuleService())
-            .thenReturn(new BattleGoodsRuleUtils(TestBundles.from(new TestCapabilitySource(battleSession)),
+            .thenReturn(new BattleGoodsRuleService(TestBundles.from(new TestCapabilitySource(battleSession)),
                 TestBundles.from(new TestCapabilitySource(battleSession)),
-                    TestBundles.from(new TestCapabilitySource(battleSession))));
+                TestBundles.from(new TestCapabilitySource(battleSession)),
+                new GoodsSlotTable(unitTable)));
     }
 
     @Test
@@ -136,6 +142,7 @@ class GoodsAbsorbTest {
 
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
+        unitTable.register(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -193,6 +200,7 @@ class GoodsAbsorbTest {
         when(battleSession.getPassiveSkillManager()).thenReturn(realPassiveManager);
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
+        unitTable.register(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -240,6 +248,7 @@ class GoodsAbsorbTest {
 
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
+        unitTable.register(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -291,6 +300,7 @@ class GoodsAbsorbTest {
         when(battleSession.getPassiveSkillManager()).thenReturn(realPassiveManager);
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
+        unitTable.register(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -358,6 +368,7 @@ class GoodsAbsorbTest {
 
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
+        unitTable.register(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -403,6 +414,7 @@ class GoodsAbsorbTest {
 
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
+        unitTable.register(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -432,6 +444,7 @@ class GoodsAbsorbTest {
 
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
+        unitTable.register(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -464,6 +477,7 @@ class GoodsAbsorbTest {
 
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
+        unitTable.register(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -494,6 +508,7 @@ class GoodsAbsorbTest {
 
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
+        unitTable.register(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -530,6 +545,7 @@ class GoodsAbsorbTest {
 
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
+        unitTable.register(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -560,6 +576,7 @@ class GoodsAbsorbTest {
 
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
+        unitTable.register(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -606,6 +623,7 @@ class GoodsAbsorbTest {
 
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
+        unitTable.register(hero);
         when(battleSession.getLockedTarget(1L)).thenReturn(2001L);
         when(battleSession.getCapabilityBundle().getUnit(2001L)).thenReturn(monster);
 
@@ -635,6 +653,7 @@ class GoodsAbsorbTest {
 
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
+        unitTable.register(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
@@ -697,6 +716,7 @@ class GoodsAbsorbTest {
 
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
+        unitTable.register(hero);
 
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);

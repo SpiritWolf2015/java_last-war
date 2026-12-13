@@ -13,7 +13,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/attribute/Attr
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/action/BattleSpecialActionAppUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/combat/HeroAutoAttackUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/combat/HeroSkillChaseUtils.java # business utils in battle core package tree
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsRuleUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/HeroGoodsSlotUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleInfoUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleTypeUtils.java # business utils in battle core package tree

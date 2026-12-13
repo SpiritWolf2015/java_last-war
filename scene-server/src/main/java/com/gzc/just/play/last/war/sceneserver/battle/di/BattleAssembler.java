@@ -7,7 +7,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatServ
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleCoordinator;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleState;
@@ -22,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementServ
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAiQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAssistService;
@@ -60,6 +60,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GoodsSlotTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
@@ -145,7 +146,7 @@ public class BattleAssembler {
     public MovementSyncSystem movementSyncSystem;
     public BattleSpawnSystem spawnSystem;
     public BattleSpaceService spaceService;
-    public BattleGoodsRuleUtils goodsRuleService;
+    public BattleGoodsRuleService goodsRuleService;
     public BattleWorldLifecycleService worldLifecycleService;
     public BattleUnitTickSystem unitTickSystem;
     public BattleEffectTickSystem effectTickSystem;
@@ -262,7 +263,8 @@ public class BattleAssembler {
             effectChainAccess, notifyHandle,
             guideAccess, playerRuntimeService.getPlayerRegistry(), unitRegistry, functionSwitch);
         spaceService = new BattleSpaceService(unitSpaceLookup, unitRegistry);
-        goodsRuleService = new BattleGoodsRuleUtils(configLookup, effectChainAccess, unitSpaceLookup);
+        goodsRuleService = new BattleGoodsRuleService(configLookup, effectChainAccess, unitSpaceLookup,
+            new GoodsSlotTable(unitTable));
         worldLifecycleService = new BattleWorldLifecycleService(configLookup, notifyHandle,
             effectChainAccess, lookupGateway,
             unitRegistry, playerRuntimeService.getPlayerRegistry(), passiveSkillManager, robotAiSystem, sightSystem,

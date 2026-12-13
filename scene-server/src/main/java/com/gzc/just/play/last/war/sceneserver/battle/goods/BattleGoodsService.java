@@ -4,10 +4,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
  * battle goods 入口编排服务：负责 battle/session 定位、提交 command 与同步通知。
+ *
+ * <p>进入 battle 线程后 SHALL 只把单位主键交给规则服务，SHALL NOT 持有或传递实体引用。
  */
 public class BattleGoodsService implements InBattleService {
 
@@ -43,98 +44,86 @@ public class BattleGoodsService implements InBattleService {
     }
 
     void runBuyGoods(BattleSession session, long userId, int typeId) {
-        Hero hero = resolveHero(session, userId);
-        if (hero == null) {
+        long heroId = resolveHeroId(session, userId);
+        if (heroId <= 0) {
             return;
         }
-        GoodsMutationResult result = session.getGoodsRuleService().buyGoods(hero, typeId);
-        syncMutation(session, hero, result);
+        GoodsMutationResult result = session.getGoodsRuleService().buyGoods(heroId, typeId);
+        syncMutation(session, heroId, result);
     }
 
     void runSellGoods(BattleSession session, long userId, int goodsPos) {
-        Hero hero = resolveHero(session, userId);
-        if (hero == null) {
+        long heroId = resolveHeroId(session, userId);
+        if (heroId <= 0) {
             return;
         }
-        GoodsMutationResult result = session.getGoodsRuleService().sellGoods(hero, goodsPos);
-        syncMutation(session, hero, result);
+        GoodsMutationResult result = session.getGoodsRuleService().sellGoods(heroId, goodsPos);
+        syncMutation(session, heroId, result);
     }
 
     void runMoveGoods(BattleSession session, long userId, int fromPos, int toPos) {
-        Hero hero = resolveHero(session, userId);
-        if (hero == null) {
+        long heroId = resolveHeroId(session, userId);
+        if (heroId <= 0) {
             return;
         }
-        GoodsMutationResult result = session.getGoodsRuleService().moveGoods(hero, fromPos, toPos);
-        syncMutation(session, hero, result);
+        GoodsMutationResult result = session.getGoodsRuleService().moveGoods(heroId, fromPos, toPos);
+        syncMutation(session, heroId, result);
     }
 
     void runUseGoods(BattleSession session, long userId, int goodsPos, GoodsUseBridge goodsUseBridge) {
-        Hero hero = resolveHero(session, userId);
-        if (hero == null) {
+        long heroId = resolveHeroId(session, userId);
+        if (heroId <= 0) {
             return;
         }
-        GoodsUseResult result = session.getGoodsRuleService().useGoods(hero, goodsPos);
-        syncUseResult(session, hero, result);
+        GoodsUseResult result = session.getGoodsRuleService().useGoods(heroId, goodsPos);
+        syncUseResult(session, heroId, result);
         if (result.success() && goodsUseBridge != null && result.skillId() > 0) {
             goodsUseBridge.useSkill(userId, result.skillId());
         }
     }
 
-    private Hero resolveHero(BattleSession session, long userId) {
+    private long resolveHeroId(BattleSession session, long userId) {
         if (session == null || userId <= 0) {
-            return null;
+            return 0;
         }
 
         Long heroObjGuid = session.getCapabilityBundle().getPlayerHeroObjGuid(userId);
-        if (heroObjGuid == null || heroObjGuid <= 0) {
-            return null;
-        }
-
-        GameUnit unit = session.getCapabilityBundle().getUnit(heroObjGuid);
-        return unit instanceof Hero hero ? hero : null;
+        return heroObjGuid == null || heroObjGuid <= 0 ? 0 : heroObjGuid;
     }
 
     private void syncMutation(BattleSession session,
-        Hero hero,
+        long heroId,
         GoodsMutationResult result) {
-        if (session == null || hero == null || result == null || !result.success()) {
-            return;
-        }
-
-        long heroObjGuid = hero.getObjectId();
-        if (heroObjGuid <= 0) {
+        if (session == null || heroId <= 0 || result == null || !result.success()) {
             return;
         }
 
         if (result.cpChanged()) {
-            session.notifyCurCp(heroObjGuid, hero.getPersonalCp(), hero.getTeamCp());
+            GameUnit unit = session.getCapabilityBundle().getUnit(heroId);
+            if (unit != null) {
+                session.notifyCurCp(heroId, unit.getPersonalCp(), unit.getTeamCp());
+            }
         }
         if (result.goodsChanged()) {
-            session.notifyService().notifyGoodsInfoChanged(heroObjGuid);
+            session.notifyService().notifyGoodsInfoChanged(heroId);
         }
         if (result.heroChanged()) {
-            session.getCapabilityBundle().notifyHeroInfoChanged(heroObjGuid);
+            session.getCapabilityBundle().notifyHeroInfoChanged(heroId);
         }
     }
 
     private void syncUseResult(BattleSession session,
-        Hero hero,
+        long heroId,
         GoodsUseResult result) {
-        if (session == null || hero == null || result == null || !result.success()) {
-            return;
-        }
-
-        long heroObjGuid = hero.getObjectId();
-        if (heroObjGuid <= 0) {
+        if (session == null || heroId <= 0 || result == null || !result.success()) {
             return;
         }
 
         if (result.goodsChanged()) {
-            session.notifyService().notifyGoodsInfoChanged(heroObjGuid);
+            session.notifyService().notifyGoodsInfoChanged(heroId);
         }
         if (result.heroChanged()) {
-            session.getCapabilityBundle().notifyHeroInfoChanged(heroObjGuid);
+            session.getCapabilityBundle().notifyHeroInfoChanged(heroId);
         }
     }
 
