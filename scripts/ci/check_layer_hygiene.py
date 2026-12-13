@@ -79,6 +79,25 @@ ENTITY_CONTRACT = "InBattleEntity"
 # 捕获接收者以排除 *Utils 静态工具调用（那不是业务侧直接写实体实例）。
 SETTER_CALL_RE = re.compile(r"([A-Za-z_]\w*)\s*\.\s*set([A-Z]\w*)\s*\(")
 
+# J8：*Utils 职责边界（见 change relocate-battle-utils-to-four-layers design D1）。
+# 战斗核心包树内的 *Utils 一律视为业务 Utils；其它模块按耦合信号判定，
+# 避免误伤 common/net/NetUtils 等与游戏业务逻辑无关的通用工具类。
+BATTLE_UTILS_PREFIX = "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/"
+J8_BIZ_TYPE_RE = re.compile(
+    r"\b(?:Hero|GameUnit|NPC|Battle\w+|Goods\w+|Skill\w+|AttributeType|AttributeModifier"
+    r"|AttributeValue|AttributeUtils|Position|Vector3|Impact\w+|GameObject\w+"
+    r"|Passive\w+|Damage\w+|UnitConfig\w+|HeroConsts|InBattle\w+|SHeroCfg|SNPCCfg|SGoodsCfg)\b")
+J8_BIZ_IMPORT_RE = re.compile(
+    r"^import\s+com\.gzc\.just\.play\.last\.war\.(?:sceneserver|protobuf)\.", re.M)
+J8_INSTANCE_FIELD_RE = re.compile(
+    r"^\s*(?:private|protected|public)\s+(?!static)(?:final\s+)?[\w.<>,\[\] ]+\s+\w+\s*;", re.M)
+UTILS_ALLOWLIST_NAME = "utils_hygiene_allowlist.txt"
+UTILS_ALLOWLIST_HEADER = (
+    "# J8 业务 *Utils 存量豁免清单（check_layer_hygiene.py 第 11 步）。\n"
+    "# 每行一个相对 src/main/java 的路径；# 之后是理由。\n"
+    "# 仅登记存量业务 Utils；条目只减不增，STALE 强制销项。\n"
+    "# 相对 origin/main 有变更的文件一律 CHANGED 阻断，SHALL 归位四层后销项。\n")
+
 # J1 只数不可变的基本类型 / String 常量。
 PRIMITIVE_TYPES = {"boolean", "byte", "short", "int", "long", "char", "float", "double",
                    "String", "Boolean", "Byte", "Short", "Integer", "Long", "Character",
@@ -153,6 +172,16 @@ def suffix_of(name: str) -> str:
         if name.endswith(suffix):
             return suffix
     return ""
+
+
+def is_business_utils(rel: str, code: str) -> bool:
+    """J8 判据：*Utils 是否承载游戏业务逻辑（见 design.md D1）。"""
+    if not rel.endswith("Utils.java"):
+        return False
+    if rel.startswith(BATTLE_UTILS_PREFIX):
+        return True
+    return bool(J8_BIZ_TYPE_RE.search(code) or J8_BIZ_IMPORT_RE.search(code)
+                or J8_INSTANCE_FIELD_RE.search(code))
 
 
 def is_j2_exempt(name: str) -> bool:
@@ -315,6 +344,10 @@ def analyze(sources: dict[str, str]) -> dict[str, set]:
         if info.kind != "class":
             continue
         rel = info.rel
+        code = strip_comments(sources.get(rel, ""))
+        business_utils = is_business_utils(rel, code)
+        if business_utils:
+            violations[rel].add("J8")
         contracts = resolve_contracts(name, infos)
         suffix = suffix_of(name)
         exempt_j1 = any(name.endswith(s) for s in J1_EXEMPT_CLASS_SUFFIXES)
@@ -330,8 +363,7 @@ def analyze(sources: dict[str, str]) -> dict[str, set]:
             violations[rel].add("J5")
         if entities and name in entities and any(field in entities for field in info.fields):
             violations[rel].add("J6")
-        if contracts & {"Service", "Controller"} and setters:
-            code = strip_comments(sources.get(rel, ""))
+        if (contracts & {"Service", "Controller"} or business_utils) and setters:
             entity_vars = entity_variables(entities, code)
             if any("set" + m.group(2) in setters and m.group(1) in entity_vars
                    for m in SETTER_CALL_RE.finditer(code)):
@@ -392,6 +424,8 @@ def detail_lines(sources: dict[str, str], violations: dict[str, set],
                     if setter in (setters or set()) and match.group(1) in entity_vars:
                         names.append(setter)
                 lines.append("J7 service/controller directly writes entity: " + ", ".join(names))
+            elif rule == "J8":
+                lines.append("J8 business *Utils SHALL be relocated to a four-layer class: " + name)
         result[rel] = lines
     return result
 
@@ -414,6 +448,19 @@ def load_allowlist() -> dict:
     return result
 
 
+def load_utils_allowlist() -> dict:
+    """读取 J8 业务 Utils 存量基线：rel -> reason，支持分批只减不增。"""
+    path = Path(__file__).with_name(UTILS_ALLOWLIST_NAME)
+    if not path.is_file():
+        return {}
+    result = {}
+    for line in io.open(str(path), encoding="utf-8", errors="ignore").read().splitlines():
+        item = line.split("#", 1)[0].strip()
+        if item:
+            result[item.replace("\\", "/")] = line.partition("#")[2].strip()
+    return result
+
+
 def changed_files(root: Path) -> set:
     """相对 origin/main 有变更的文件；改动过的文件 SHALL NOT 靠基线蒙混。"""
     try:
@@ -428,18 +475,28 @@ def changed_files(root: Path) -> set:
 
 
 def evaluate(violations: dict[str, set], allowlist: dict | None = None,
-             changed: set | None = None, field_counts: dict | None = None) -> list:
-    """J1~J4 纯全量硬门禁；J5 存量按「字段数只减不增」放行并 STALE 销项。
+             changed: set | None = None, field_counts: dict | None = None,
+             utils_allowlist: dict | None = None) -> list:
+    """J1~J4 纯全量硬门禁；J5 按「字段数只减不增」、J8 按存量清单放行并 STALE 销项。
 
-    基线登记的是 J5 命中字段数；当前字段数 SHALL NOT 超过登记值，从而支持分批销项
-    且阻断任何新增能力域字段。改动过的文件同样不放行新增字段。
+    改动过的文件 SHALL NOT 靠 J5 / J8 基线蒙混；新增违规一律直接阻断。
     """
     allowlist = allowlist or {}
     changed = changed or set()
     field_counts = field_counts or {}
+    utils_allowlist = utils_allowlist or {}
     problems = []
+    j8_violating = set()
     for rel, rules in sorted(violations.items()):
         current = field_counts.get(rel, 0)
+        if "J8" in rules:
+            j8_violating.add(rel)
+            # 存量业务 Utils 可能同时命中 J7（直接写实体）；归位时 SHALL 一并收口，
+            # 但在销项前由同一份 J8 基线放行，避免存量把门禁一次性染红。
+            if rules <= {"J7", "J8"} and rel in utils_allowlist and rel not in changed:
+                problems.append(("ALLOWLISTED", rel,
+                                 "rules: " + ",".join(sorted(rules)) + " (utils baseline)"))
+                continue
         if rules == {"J5"} and rel in allowlist and current <= allowlist[rel]:
             problems.append(("ALLOWLISTED", rel,
                              "rules: J5 (temporary baseline %d -> %d fields)"
@@ -449,6 +506,8 @@ def evaluate(violations: dict[str, set], allowlist: dict | None = None,
                              "rules: " + ",".join(sorted(rules))))
     for rel in sorted(set(allowlist) - set(violations)):
         problems.append(("STALE", rel, "SHALL remove from " + ALLOWLIST_NAME))
+    for rel in sorted(set(utils_allowlist) - j8_violating):
+        problems.append(("STALE", rel, "SHALL remove from " + UTILS_ALLOWLIST_NAME))
     return problems
 
 
@@ -644,6 +703,28 @@ def run_self_test() -> int:
     cases.append(("J7_SUBCLASS_OWN_FIELD_GREEN",
                   "J7" not in analyze(sub).get("a/CombatService.java", set())))
 
+    # CASE 14：J8 业务 Utils 真红；通用工具类放行；存量基线放行 / CHANGED 阻断 / STALE 销项
+    j8_rel = ("scene-server/src/main/java/com/gzc/just/play/last/war/"
+              "sceneserver/battle/goods/BizUtils.java")
+    j8_red = {j8_rel: "package a;\npublic class BizUtils {\n"
+              "    void buy(Hero hero) { }\n}\n"}
+    cases.append(("J8_BUSINESS_UTILS_TRUE_RED", "J8" in analyze(j8_red).get(j8_rel, set())))
+    j8_green = {"a/MathUtils.java": "package a;\npublic class MathUtils {\n"
+                "    static int add(int a, int b) { return a + b; }\n}\n"}
+    cases.append(("J8_GENERIC_UTILS_GREEN", analyze(j8_green) == {}))
+    j8_base = {"a/BizUtils.java": {"J8"}}
+    cases.append(("J8_BASELINE_ALLOWLISTED",
+                  [p[0] for p in evaluate(j8_base, {}, set(), {},
+                                          {"a/BizUtils.java": "business"})] == ["ALLOWLISTED"]))
+    cases.append(("J8_CHANGED_TRUE_RED",
+                  any(p[0] == "VIOLATION" for p in evaluate(
+                      j8_base, {}, {"a/BizUtils.java"}, {}, {"a/BizUtils.java": "business"}))))
+    cases.append(("J8_STALE_TRUE_RED",
+                  any(p[0] == "STALE" for p in evaluate({}, {}, set(), {}, {"a/Gone.java": "stale"}))))
+    cases.append(("J8_J7_COMBO_ALLOWLISTED",
+                  [p[0] for p in evaluate({"a/BizUtils.java": {"J7", "J8"}}, {}, set(), {},
+                                          {"a/BizUtils.java": "business"})] == ["ALLOWLISTED"]))
+
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
         print("  %-28s %s" % (name, "OK" if ok else "FAIL"))
@@ -652,11 +733,13 @@ def run_self_test() -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="四层架构卫生门禁 J1~J7（跨平台）")
+    parser = argparse.ArgumentParser(description="四层架构卫生门禁 J1~J8（跨平台）")
     parser.add_argument("--root", default=None, help="仓库根目录，默认取本脚本所在仓库根")
     parser.add_argument("--all", action="store_true",
                         help="全量扫描（默认即为全量硬门禁，保留参数与其它门禁一致）")
-    parser.add_argument("--self-test", action="store_true", help="运行十二组真红自测后退出")
+    parser.add_argument("--self-test", action="store_true", help="运行真红自测后退出")
+    parser.add_argument("--generate-utils-allowlist", action="store_true",
+                        help="把当前 J8 业务 Utils 存量写进基线")
     args = parser.parse_args()
 
     if args.self_test:
@@ -666,6 +749,17 @@ def main() -> int:
     if not root.is_dir():
         print("ERROR: root not found: %s" % root, file=sys.stderr)
         return 1
+
+    if args.generate_utils_allowlist:
+        violations = analyze(java_main_sources(root))
+        keys = sorted(rel for rel, rules in violations.items() if "J8" in rules)
+        lines = [UTILS_ALLOWLIST_HEADER]
+        for rel in keys:
+            lines.append("%s # business utils in battle core package tree\n" % rel)
+        io.open(str(Path(__file__).with_name(UTILS_ALLOWLIST_NAME)),
+                "w", encoding="utf-8", newline="\n").write("".join(lines))
+        print("layer-hygiene: J8 baseline written with %d entries" % len(keys))
+        return 0
 
     if run_self_test() != 0:
         return 1
@@ -684,7 +778,8 @@ def main() -> int:
             info = next((i for i in infos.values() if i.rel == rel), None)
             if info is not None:
                 field_counts[rel] = sum(1 for f in info.fields if f in hidden)
-    problems = evaluate(violations, allowlist, changed_files(root), field_counts)
+    problems = evaluate(violations, allowlist, changed_files(root), field_counts,
+                        load_utils_allowlist())
     details = detail_lines(sources, violations, hidden, entities, setters)
 
     blocks = [p for p in problems if p[0] in ("VIOLATION", "STALE")]

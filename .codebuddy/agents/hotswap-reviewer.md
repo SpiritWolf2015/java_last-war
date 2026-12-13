@@ -22,7 +22,7 @@ tools: Read, Grep, Glob, Bash
   - P6 `extends` / `implements` 变更。
   - P3 / P7：禁 lambda 与匿名类后已自然消解，仍作为审查项留意。
 
-四层架构卫生 J1~J5（静态常量归位 `XxxConsts`、契约声明覆盖、类名后缀一致、无序列化语义
+四层架构卫生 J1~J8（J8：`*Utils` 职责边界与业务 Utils 归位；静态常量归位 `XxxConsts`、契约声明覆盖、类名后缀一致、无序列化语义
 的 `transient`）由 `check_all.py` 第 11 步的 `check_layer_hygiene.py` 独立强制，细则见
 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.2；J6（实体间只存主键）与 J7（业务侧
 不直接写实体、状态变更走 dao 具名更新入口）同由该门禁强制；本维度不重复报，但发现相关

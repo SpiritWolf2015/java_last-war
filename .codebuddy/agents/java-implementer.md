@@ -41,7 +41,9 @@ skills: scene-server-cpp-java-migration
     未实现 `Serializable` 的类 SHALL NOT 写 `transient`；POJO 用 Lombok 注解生成访问器，零手写方法；
     J5：pojo / dao 类 SHALL NOT 以字段引用「无契约但由 service / controller 实现类承担」的层间窄接口；
     J6：声明 `InBattleEntity` 的类 SHALL 只以基本类型主键做跨实体引用，SHALL NOT 持有其它实体类型字段；
-    J7：controller / service 源码 SHALL NOT 调用实体 setter，状态变更 SHALL 走 dao 以主键定位的具名更新入口。
+    J7：controller / service 源码 SHALL NOT 调用实体 setter，状态变更 SHALL 走 dao 以主键定位的具名更新入口；
+    J8：`*Utils` SHALL 只承载与游戏业务逻辑无关的通用工具，业务 Utils SHALL 归位四层并声明恰好一个契约，
+    归位时 SHALL 按「Service 编排 + DAO 具名入口」收口（service 只传主键），SHALL NOT 靠改名绕过 J7。
 13. **Java 源文件规模（规则 `Java源文件规模规范.md`，`check_all.py` 第 12 步）**：新增 / 修改
     的类 SHALL NOT 超过 2000 有效行、方法 SHALL NOT 超过 200 有效行（只剔除注释与空行）；
     超标 SHALL 拆分到独立类 / 方法，SHALL NOT 把新违规加进 `java_size_allowlist.txt` 放行。

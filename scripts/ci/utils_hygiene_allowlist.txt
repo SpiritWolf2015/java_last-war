@@ -1,0 +1,48 @@
+# J8 业务 *Utils 存量豁免清单（check_layer_hygiene.py 第 11 步）。
+# 每行一个相对 src/main/java 的路径；# 之后是理由。
+# 仅登记存量业务 Utils；条目只减不增，STALE 强制销项。
+# 相对 origin/main 有变更的文件一律 CHANGED 阻断，SHALL 归位四层后销项。
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIConfigUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/BehaviorNodeUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/HeroAiStateUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotHeroBehaviorTreeUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotPathRuntimeUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/attribute/AttributeModifierUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/attribute/AttributeUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/attribute/AttributeValueUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/action/BattleSpecialActionAppUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/combat/HeroAutoAttackUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/combat/HeroSkillChaseUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsRuleUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/HeroGoodsSlotUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleInfoUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleTypeUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleUserInfoUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/EnterBattleResultUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/BattleMovementAppUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/MoveDirResultUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/recovery/BattleRecoveryAppUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/UserNetInfoUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/space/BattleUnitImpactUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/space/CampRelationUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/NpcAiKindUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/util/BattleMathUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/damage/DamageResultUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/damage/DamageTypeUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/damage/DamageUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/StatusTypeUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/base/GameObjectCampUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/base/GameObjectUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/base/PositionUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/base/Vector3Utils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnitUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/HeroUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/NpcUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/goods/GoodsTypeUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/NavMapSnapshotUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillConfigUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillTriggerTypeUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/effect/PassiveEffectConfigUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/effect/PassiveEffectUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/SkillStateUtils.java # business utils in battle core package tree
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/SkillTypeUtils.java # business utils in battle core package tree

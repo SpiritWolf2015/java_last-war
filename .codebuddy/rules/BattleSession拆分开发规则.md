@@ -72,9 +72,9 @@
 - 与既有 `hasBusinessFeature` 方法体判据互补：前者管「有没有手写方法」，后者管
   「手写方法体里有没有业务逻辑」，SHALL NOT 互相替代。
 
-### 4.1.2 四层架构卫生（J1~J7，长期执行）
+### 4.1.2 四层架构卫生（J1~J8，长期执行）
 
-三套契约族（`InBattle*` / `Process*` / `TcpSession*`）的实现类 SHALL 同时满足七项卫生判据；
+三套契约族（`InBattle*` / `Process*` / `TcpSession*`）的实现类 SHALL 同时满足八项卫生判据；
 判据由 `scripts/ci/check_layer_hygiene.py` 全量扫描，接入 `check_all.py` 第 11 步，
 存量已由 change `enforce-layer-hygiene` 逐批清零；J1~J4 为纯全量硬门禁（无基线、无豁免）。J5 为本轮新增判据，
 1 处存量由 `scripts/ci/layer_hygiene_allowlist.txt` 以 `fields=N` 临时登记（字段数只减不增、STALE 强制销项），
@@ -82,6 +82,11 @@
 J6 / J7 由 change `consolidate-battle-state-datasource` 新增，同为纯全量硬门禁（无基线、无豁免）：
 实体类型集合由 `InBattleEntity` 身份契约声明推导，setter 名由实体字段名按 Lombok 规则推导
 （生成的方法源码不可见），骨架阶段无实体声明时两项判据不误报存量，实体接入后自动生效。
+J8 由 change `relocate-battle-utils-to-four-layers` 新增：`*Utils` SHALL 只承载与游戏业务逻辑无关的
+通用工具；`scene-server/.../sceneserver/` 包树内的业务 `*Utils` 与其它模块命中耦合信号的 `*Utils`
+由 `scripts/ci/utils_hygiene_allowlist.txt` 登记 44 条存量（只减不增、STALE 销项、改动过的文件
+CHANGED 阻断），逐批归位到四层并声明恰好一个契约。存量业务 Utils 同时命中 J7 的，由同一份基线
+放行，归位时 SHALL 一并收口到 dao 具名更新入口。
 
 | 判据 | 规则 | 反面样本 |
 |---|---|---|
@@ -92,6 +97,7 @@ J6 / J7 由 change `consolidate-battle-state-datasource` 新增，同为纯全�
 | J5 隐性反向依赖 | 声明 `InBattlePojo` / `InBattleDao`（含继承链）的类 SHALL NOT 以字段引用「本身无契约、且实现类声明 `Service` / `Controller` 契约」的层间窄接口；依赖方向按实现类层次判定，SHALL NOT 以接口未带契约标记为由放行，SHALL NOT 提供可扩充的豁免清单 | `GameUnit`（`InBattlePojo`）16 个 `*Access` / `*Gateway` / `*Lookup` 字段、`UnitMovementState#moveHolder` |
 | J6 实体间只存主键 | 声明 `InBattleEntity`（含继承链）的类 SHALL NOT 以字段持有任何实体类型；跨实体引用 SHALL 只用基本类型主键，取值经数据源按主键解析，被注销实体 SHALL NOT 残留悬垂对象引用 | `GameUnit#currentTarget` 以 `GameUnit` 为类型，而 `lockedTargetObjGuid` 已是正确的 long 主键形态 |
 | J7 变更入口收口 | `controller` / `service` 层源码 SHALL NOT 出现实体 setter 调用；状态变更 SHALL 经 dao 层以主键定位的具名更新入口，SHALL NOT 接受函数式参数 / lambda / 匿名类（A10） | service 里 `unit.setCurrentHealth(v)` 应改为 `unitTable.updateVitals(id, ...)` |
+| J8 `*Utils` 职责边界 | `*Utils` SHALL 只承载与游戏业务逻辑无关的通用工具；引用游戏领域类型、持有业务运行态字段或位于战斗核心包树内的 `*Utils` SHALL 归位四层并声明恰好一个契约 | `BattleGoodsRuleUtils` 带 3 个能力域字段与 20+ 处实体 setter 调用，却因 `Utils` 后缀豁免游离在契约体系外 |
 
 Why：
 1. 两套既有门禁都按「声明 / 构造点即纳入」——`BattleLayerContractTest.initLayerClasses()` 只纳入
@@ -109,7 +115,8 @@ Why：
 How to apply：
 - 新增 / 改造四层类：常量放 `XxxConsts`、按职责声明恰好一个契约、类名后缀与层次一致、
   不写无序列化语义的 `transient`、pojo / dao 不持有由上层实现类承担的层间窄接口字段。
-- 新写代码即被门禁阻断：J1~J4 无基线可扩；J5 基线 SHALL NOT 追加新条目或抬高 `fields=N`，唯一合规路径是逐批减少字段直至销项。
+- 新写代码即被门禁阻断：J1~J4 无基线可扩；J5 基线 SHALL NOT 追加新条目或抬高 `fields=N`，唯一合规路径是逐批减少字段直至销项；J8 的 `utils_hygiene_allowlist.txt` 同样 SHALL NOT 追加新条目，新写业务 `*Utils` 一律阻断。
+- 归位业务 `*Utils` 时 SHALL 按「Service 编排 + DAO 具名入口」收口：service 只传主键，状态写经 dao 以主键定位的具名更新入口；SHALL NOT 靠加契约 / 改名绕过 J7。
 - 执行点（五处，全部随仓库分发）：`openspec/config.yaml` 的 context / design / tasks rules、
   `.codebuddy/workflows/change-review.js` 的 architecture-principles 维度、
   `.codebuddy/agents/{architecture-reviewer,rule-compliance-reviewer,java-implementer,hotswap-reviewer}.md`
