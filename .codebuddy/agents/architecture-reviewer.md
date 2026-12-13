@@ -66,7 +66,11 @@ GUID 与线格式、JVM 热更友好结构）。
 - 是否新增锁 / volatile / 原子类 / 并发容器到业务运行态（应为否）？
 - 跨线程写是否经 `commandSink` 投递具名 `Runnable` 命令到 owner 线程，SHALL NOT 共享可变对象？
 - `ProcessService` / `TcpSessionService` / `InBattleService` 空标记接口是否被误当作跨线程许可？
-- `check_thread_ownership_no_lock.py` 第 3 步与基线 STALE 销项是否受影响？
+- `check_thread_ownership_no_lock.py` 第 3 步与两份基线（`thread_ownership_allowlist.txt`、
+  `thread_ownership_contract_scope_allowlist.txt`）STALE 销项是否受影响？
+- 直接 `implements InBattle*` / `Process*` / `TcpSession*` 的类，契约族作用域是否与
+  `scope_of()` 按包路径判定的作用域一致（规则 7 交叉校验）；是否出现多契约族硬违规、
+  或把新错位追加进交叉校验基线？
 
 **项目级约束（8-19）**
 

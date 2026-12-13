@@ -140,7 +140,8 @@ def main() -> int:
     run_step("[2/12] language check: Chinese comments / English runtime output",
              [sys.executable, str(language_script), "--root", str(root)], root, env)
 
-    # 战斗逻辑层零并发保护 API：§10.3 白名单 + stale 销项（C++ N+1 线程模型）。
+    # 三作用域零并发保护 API：§10.3 白名单 + stale 销项（C++ N+1 线程模型）；
+    # 同时做契约作用域交叉校验（契约族 vs 包路径判定 + 独立基线 STALE/CHANGED）。
     run_step("[3/12] thread-ownership no-lock check: three scopes",
              [sys.executable, str(no_lock_script), "--root", str(root)], root, env)
 

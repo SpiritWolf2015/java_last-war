@@ -64,7 +64,12 @@ context: |
     mutable objects and SHALL NOT substitute locking for command-channel confinement. ProcessService /
     TcpSessionService / InBattleService are empty marker contracts for DI scope, NOT thread
     ownership. Enforced by scripts/ci/check_thread_ownership_no_lock.py as step 3 of
-    check_all.py, with thread_ownership_allowlist.txt baseline + STALE eviction.
+    check_all.py, with thread_ownership_allowlist.txt baseline + STALE eviction. The same step 3
+    gate cross-checks contract scope: a class directly implementing InBattle* / Process* /
+    TcpSession* SHALL live in a package whose scope_of() matches that contract family
+    (battle / process / tcpsession); multiple contract families on one class is a hard violation.
+    Legacy mismatches are registered in thread_ownership_contract_scope_allowlist.txt
+    (shrink-only, STALE eviction, CHANGED blocking).
   - Layer hygiene (change enforce-layer-hygiene, rule
     .codebuddy/rules/BattleSession拆分开发规则.md section 4.1.2): five gates J1-J5 enforced by
     scripts/ci/check_layer_hygiene.py as step 11 of check_all.py. J1: classes declaring a layer

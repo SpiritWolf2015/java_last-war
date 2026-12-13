@@ -182,7 +182,9 @@ const DIMENSIONS = [
       'SHALL NOT 新增锁 / volatile / 原子类 / 并发容器到业务运行态；\n' +
       '跨线程写 SHALL 经 commandSink 投递具名 Runnable 命令到 owner 线程，SHALL NOT 共享可变对象；\n' +
       'ProcessService / TcpSessionService / InBattleService 空标记接口 SHALL NOT 被当作跨线程许可；\n' +
-      '核对 scripts/ci/check_thread_ownership_no_lock.py（check_all.py 第 3 步）与基线 STALE 销项是否受影响。\n' +
+      '核对 scripts/ci/check_thread_ownership_no_lock.py（check_all.py 第 3 步）与两份基线 STALE 销项是否受影响；\n' +
+      '直接 implements InBattle*/Process*/TcpSession* 的类，其契约族作用域 SHALL 与包路径判定一致（contract-scope 交叉校验），\n' +
+      '新错位 SHALL NOT 追加进 thread_ownership_contract_scope_allowlist.txt，多契约族 SHALL NOT 声明。\n' +
       '每条 finding 带真实 文件:行号 证据并在 why 写明违反的规则条目；已核对项写进 checked_and_clean。',
   },
   {

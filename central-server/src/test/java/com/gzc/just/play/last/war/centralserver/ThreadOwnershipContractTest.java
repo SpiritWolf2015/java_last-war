@@ -12,12 +12,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 三作用域线程归属零锁门禁的源码语义锁（Scenario S1 / S3 / S4 / S5）。
+ * 三作用域线程归属零锁门禁的源码语义锁（Scenario S1 / S3 / S4 / S5 / S6）。
  *
  * <p>锁定「门禁全库扫描 8 模块」「强制注入点存在」「四个匹配分支经具名命令投递」
- * 「MatchmakingService 无冗余并发保护且基线已销项」四条不可回退的约束。</p>
+ * 「MatchmakingService 无冗余并发保护且基线已销项」「契约作用域交叉校验已接线」
+ * 五条不可回退的约束。</p>
  */
-@DisplayName("三作用域线程归属：全库门禁 / 注入点 / 命令投递 / 零冗余锁（S1/S3/S4/S5）")
+@DisplayName("三作用域线程归属：全库门禁 / 注入点 / 命令投递 / 零冗余锁 / 契约交叉校验（S1/S3/S4/S5/S6）")
 class ThreadOwnershipContractTest {
 
     private static final String CENTRAL_HANDLER =
@@ -107,6 +108,29 @@ class ThreadOwnershipContractTest {
         String allow = readRepo("scripts/ci/thread_ownership_allowlist.txt");
         assertFalse(allow.contains("MatchmakingService.java"),
             "S5 基线 SHALL 销项 MatchmakingService（真红：恢复条目 SHALL FAIL / 门禁 STALE）");
+    }
+
+    @Test
+    @DisplayName("S6 契约作用域交叉校验 SHALL 挂在第 3 步门禁与执行点")
+    void s6_contractScopeCrossCheckShallExist() throws IOException {
+        String gate = readRepo("scripts/ci/check_thread_ownership_no_lock.py");
+        assertTrue(gate.contains("CONTRACT_SCOPE_ALLOWLIST_NAME"),
+            "S6 门禁 SHALL 有独立交叉校验基线（真红：删常量 SHALL FAIL）");
+        assertTrue(gate.contains("CONTRACT_SCOPE_MISMATCH"),
+            "S6 门禁 SHALL 报契约族与判定作用域错位（真红：删判据 SHALL FAIL）");
+        assertTrue(gate.contains("CS_MISMATCH"),
+            "S6 门禁 SHALL 有交叉校验真红自测");
+        assertTrue(gate.contains("changed_java_rel_keys"),
+            "S6 改动过的存量错位 SHALL 被 CHANGED 阻断");
+        String allow = readRepo("scripts/ci/thread_ownership_contract_scope_allowlist.txt");
+        assertTrue(allow.contains("config/UnitConfigManager.java"),
+            "S6 交叉校验基线 SHALL 登记 UnitConfigManager 存量错位");
+        String rule = readRepo(".codebuddy/rules/线程归属与零额外加锁规则.md");
+        assertTrue(rule.contains("规则 7（契约作用域交叉校验）"),
+            "S6 规则文档 SHALL 写明规则 7");
+        String config = readRepo("openspec/config.yaml");
+        assertTrue(config.contains("cross-checks contract scope"),
+            "S6 config.yaml 规则注入 SHALL 写明交叉校验");
     }
 
     /** 读仓库内任意文本文件，兼容 surefire cwd 为项目根或模块目录两种情形。 */
