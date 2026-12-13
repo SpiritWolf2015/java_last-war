@@ -13,11 +13,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeartbeatTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 
@@ -100,7 +100,7 @@ public class BattleSessionRuntimeFactory {
         MoveRejectStateSyncService rejectSync =
             new MoveRejectStateSyncService(currentSeed.getEnhancedBattleSessionManager());
         battleSession.setMoveRejectStateSyncService(rejectSync);
-        battleSession.setMovementAppService(new BattleMovementAppUtils(
+        battleSession.setMovementAppService(new BattleMovementAppService(
             battleSession.getThreadContext(),
             battleSession.getCapabilityBundle(),
             battleSession.getPlayerRuntimeService(),

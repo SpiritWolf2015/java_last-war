@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
@@ -39,7 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("BattleMovementAppUtils 编排")
+@DisplayName("BattleMovementAppService 编排")
 class BattleMovementAppServiceTest {
 
     @Mock
@@ -82,7 +83,7 @@ class BattleMovementAppServiceTest {
     @Mock
     private NavigationService navigationService;
 
-    private BattleMovementAppUtils battleMovementAppService;
+    private BattleMovementAppService battleMovementAppService;
 
     @BeforeEach
     void setUp() {
@@ -90,7 +91,7 @@ class BattleMovementAppServiceTest {
         lenient().when(unit.getBattleSession()).thenReturn(movementAccess);
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);
-        battleMovementAppService = new BattleMovementAppUtils(threadContext, unitLookup, playerRuntimeService,
+        battleMovementAppService = new BattleMovementAppService(threadContext, unitLookup, playerRuntimeService,
             moveRejectStateSyncService, navigationService, guid -> battleUserInfo);
 
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);

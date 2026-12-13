@@ -1,14 +1,20 @@
-package com.gzc.just.play.last.war.sceneserver.battle.move;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.function.LongFunction;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirResultService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.DirectionalMoveCommand;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveToCommand;
+import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.StopMoveCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
@@ -26,17 +32,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 写入统一经 {@link BattleThreadContext} 投递；命令参数里的 session 只透传给
  * {@link NavigationService} 与 {@link MoveRejectStateSyncService} 等需要它的服务。
  */
-public class BattleMovementAppUtils {
+public class BattleMovementAppService implements InBattleService {
 
     private final MoveDirResultService moveDirResultService = new MoveDirResultService();
 
-    private static final int ERR_OK = 0;
-
-    private static final int ERR_NOT_IN_BATTLE = 4;
-
-    private static final int ERR_INVALID_DIR = 5;
-
-    private static final double EPS = 1e-6;
+    private final MoveDirCalcService moveDirCalcService = new MoveDirCalcService();
 
     private final BattleThreadContext threadContext;
 
@@ -50,7 +50,7 @@ public class BattleMovementAppUtils {
 
     private final LongFunction<BattleUserInfo> playerBattleStatsProvider;
 
-    public BattleMovementAppUtils(BattleThreadContext threadContext,
+    public BattleMovementAppService(BattleThreadContext threadContext,
         BattleUnitLookup unitLookup,
         BattlePlayerRuntimeService playerRuntimeService,
         MoveRejectStateSyncService rejectSync,
@@ -65,42 +65,10 @@ public class BattleMovementAppUtils {
     }
 
     public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ, double defaultSpeed) {
-        MoveDirResult result = normalizeMoveDir(userId, dirX, dirZ, defaultSpeed);
+        MoveDirResult result = moveDirCalcService.normalizeMoveDir(userId, dirX, dirZ, defaultSpeed);
         if (moveDirResultService.isSuccess(result)) {
             moveByDirection(userId, result.getNormalizedDirX(), result.getNormalizedDirZ(), defaultSpeed);
         }
-        return result;
-    }
-
-    /**
-     * 纯计算：参数校验与方向归一化（不触碰战斗状态）。
-     *
-     * <p>玩家所在战斗尚未装配时也可用它产出回包，保持与 battle 内一致的校验口径。
-     *
-     * @param userId       玩家 guid
-     * @param dirX         原始方向 X
-     * @param dirZ         原始方向 Z
-     * @param defaultSpeed 默认移动速度
-     * @return 归一化后的移动结果（含错误码）
-     */
-    public static MoveDirResult normalizeMoveDir(Long userId, Double dirX, Double dirZ, double defaultSpeed) {
-        MoveDirResult result = new MoveDirResult();
-        result.setErrorCode(ERR_OK);
-
-        if (userId == null || userId <= 0) {
-            result.setErrorCode(ERR_NOT_IN_BATTLE);
-            return result;
-        }
-
-        if (dirX == null || dirZ == null || (Math.abs(dirX) < EPS && Math.abs(dirZ) < EPS)) {
-            result.setErrorCode(ERR_INVALID_DIR);
-            return result;
-        }
-
-        double len = Math.sqrt(dirX * dirX + dirZ * dirZ);
-        result.setNormalizedDirX(dirX / len);
-        result.setNormalizedDirZ(dirZ / len);
-        result.setSpeed(defaultSpeed);
         return result;
     }
 
@@ -136,7 +104,7 @@ public class BattleMovementAppUtils {
      *
      * @param unit 英雄单位；为 null 或非英雄时为 no-op
      */
-    private static void clearHeroIntents(GameUnit unit) {
+    private void clearHeroIntents(GameUnit unit) {
         if (!(unit instanceof Hero hero)) {
             return;
         }
@@ -223,11 +191,11 @@ public class BattleMovementAppUtils {
         }
     }
 
-    private static boolean isMoveRejectedByControl(GameUnit unit) {
+    private boolean isMoveRejectedByControl(GameUnit unit) {
         return GameUnitUtils.isUnderControl(unit) || unit.isStunned() || unit.isRooted();
     }
 
-    private static int normalizeAngleDeg(double angle) {
+    private int normalizeAngleDeg(double angle) {
         int normalized = ((int) Math.round(angle)) % 360;
         if (normalized < 0) {
             normalized += 360;
@@ -235,12 +203,12 @@ public class BattleMovementAppUtils {
         return normalized;
     }
 
-    void runDirectionalMove(BattleSession session, long userId, double normalizedDirX,
+    public void runDirectionalMove(BattleSession session, long userId, double normalizedDirX,
         double normalizedDirZ, double speed) {
         handleDirectionalMove(session, userId, normalizedDirX, normalizedDirZ, speed);
     }
 
-    void runMoveTo(BattleSession session, long userId, double targetX, double targetZ, double speed) {
+    public void runMoveTo(BattleSession session, long userId, double targetX, double targetZ, double speed) {
         Long heroObjGuid = playerRuntimeService.getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return;
@@ -270,7 +238,7 @@ public class BattleMovementAppUtils {
         navigationService.moveToPosition(session, userId, unit, targetX, targetZ, speed);
     }
 
-    void runStopMove(BattleSession session, long userId) {
+    public void runStopMove(BattleSession session, long userId) {
         Long heroObjGuid = playerRuntimeService.getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return;

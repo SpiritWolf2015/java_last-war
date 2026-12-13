@@ -31,6 +31,12 @@ public final class BattleMoveConsts {
     public static final double DEFAULT_UNIT_RADIUS = 0.40;
     /** 移动方向归一化结果：成功码。 */
     public static final int ERR_OK = 0;
+    /** 玩家未进入战斗错误码。 */
+    public static final int ERR_NOT_IN_BATTLE = 4;
+    /** 非法移动方向错误码。 */
+    public static final int ERR_INVALID_DIR = 5;
+    /** 方向向量零值判定阈值。 */
+    public static final double EPS = 1e-6;
 
     private BattleMoveConsts() {
     }

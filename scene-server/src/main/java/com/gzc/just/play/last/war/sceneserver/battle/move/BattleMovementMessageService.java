@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirCalcService;
 
 /**
  * 移动类入站消息编排服务（service 层）。
@@ -17,6 +18,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
  */
 @BattleScope
 public class BattleMovementMessageService implements InBattleService {
+
+    /** 无状态方向计算服务，构造期创建，SHALL NOT 用静态工具调用。 */
+    private final MoveDirCalcService moveDirCalcService = new MoveDirCalcService();
 
     /** 本场战斗根对象。 */
     private final BattleSession battleSession;
@@ -43,7 +47,7 @@ public class BattleMovementMessageService implements InBattleService {
     public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ) {
         BattleSession session = resolveBattleSession(userId);
         if (session == null || session.getMovementAppService() == null) {
-            return BattleMovementAppUtils.normalizeMoveDir(userId, dirX, dirZ, BattleMoveConsts.DEFAULT_MOVE_SPEED);
+            return moveDirCalcService.normalizeMoveDir(userId, dirX, dirZ, BattleMoveConsts.DEFAULT_MOVE_SPEED);
         }
         return session.getMovementAppService().handlePlayerMove(userId, dirX, dirZ,
             BattleMoveConsts.DEFAULT_MOVE_SPEED);

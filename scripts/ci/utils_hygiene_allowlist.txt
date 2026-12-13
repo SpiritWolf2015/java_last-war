@@ -11,7 +11,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/H
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleInfoUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleTypeUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleUserInfoUtils.java # business utils in battle core package tree
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/BattleMovementAppUtils.java # business utils in battle core package tree | adapter: 3.1 调用方适配期，混合类子批销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/recovery/BattleRecoveryAppUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/space/BattleUnitImpactUtils.java # business utils in battle core package tree
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/space/CampRelationUtils.java # business utils in battle core package tree

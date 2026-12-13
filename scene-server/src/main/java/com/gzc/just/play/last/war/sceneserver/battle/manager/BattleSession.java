@@ -27,7 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
@@ -39,6 +38,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventServ
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAiQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAssistService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleReconnectSnapshotService;
@@ -149,7 +149,7 @@ public class BattleSession {
     private MoveRejectStateSyncService moveRejectStateSyncService;
 
     /** 移动入口编排（per-battle 实例，由 factory 每场 new 后注入）。 */
-    private BattleMovementAppUtils movementAppService;
+    private BattleMovementAppService movementAppService;
 
     /** 战斗结束出口（由 BattleService 注册）。 */
     private BattleFinishSink battleFinishSink;
@@ -403,11 +403,11 @@ public class BattleSession {
      *
      * @return 本场的移动服务；未装配时为 null
      */
-    public BattleMovementAppUtils getMovementAppService() {
+    public BattleMovementAppService getMovementAppService() {
         return movementAppService;
     }
 
-    public void setMovementAppService(BattleMovementAppUtils movementAppService) {
+    public void setMovementAppService(BattleMovementAppService movementAppService) {
         if (movementAppService != null) {
             this.movementAppService = movementAppService;
         }
