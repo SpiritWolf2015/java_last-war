@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
@@ -19,7 +20,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
@@ -39,6 +39,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  * @since 2025-11-22
  */
 public class SkillManager implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -356,10 +358,10 @@ public class SkillManager implements InBattleService {
     }
 
     private GameUnit resolveQueuedTarget() {
-        if (nextTargetObjGuid <= 0 || owner == null || GameUnitUtils.getUnitLookup(owner) == null) {
+        if (nextTargetObjGuid <= 0 || owner == null || gameUnitQueryService.getUnitLookup(owner) == null) {
             return null;
         }
-        return GameUnitUtils.getUnitLookup(owner).getUnit(nextTargetObjGuid);
+        return gameUnitQueryService.getUnitLookup(owner).getUnit(nextTargetObjGuid);
     }
 
     private double getOwnerPosX() {
@@ -485,7 +487,7 @@ public class SkillManager implements InBattleService {
     }
 
     private long resolveNowMillis() {
-        BattleIdentityAccess identity = owner != null ? GameUnitUtils.getIdentity(owner) : null;
+        BattleIdentityAccess identity = owner != null ? gameUnitQueryService.getIdentity(owner) : null;
         long battleNow = identity != null ? identity.getCurrentBattleTimeMillis() : 0L;
         return battleNow > 0L ? battleNow : System.currentTimeMillis();
     }

@@ -6,10 +6,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.SwitchRuntime;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
@@ -24,6 +24,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * <p>注意：该效果本身是“瞬时效果”，Begin 后立刻结束。</p>
  */
 public class SwitchEffect extends SkillEffect implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SwitchEffect.class);
 
@@ -46,7 +48,7 @@ public class SwitchEffect extends SkillEffect implements InBattleService {
         if (passiveIds == null || passiveIds.isEmpty()) {
             return;
         }
-        BattleEffectChainAccess session = GameUnitUtils.getEffectChain(caster);
+        BattleEffectChainAccess session = gameUnitQueryService.getEffectChain(caster);
         if (session == null) {
             return;
         }

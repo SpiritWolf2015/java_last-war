@@ -11,7 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
@@ -21,6 +20,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * <p>对齐 D4：原 guardVoid 的 shouldSkip 参数校验逐字保留，门禁投递与命令类退场。
  */
 public class BattleCommandAccessImpl implements BattleCommandAccess, InBattleService {
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
     private final HeroAiStateService heroAiStateService = new HeroAiStateService();
 
@@ -350,7 +351,7 @@ public class BattleCommandAccessImpl implements BattleCommandAccess, InBattleSer
         if (hero == null) {
             return;
         }
-        GameUnitUtils.setLockedTargetObjGuid(hero, targetObjGuid);
+        gameUnitWriteDao.setLockedTargetObjGuid(hero, targetObjGuid);
     }
 
     @Override

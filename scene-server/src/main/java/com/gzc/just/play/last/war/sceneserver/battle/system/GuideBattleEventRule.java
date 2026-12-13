@@ -10,7 +10,6 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -23,6 +22,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * - 支持按 `npcTypeId + objType + atkType` 做建筑可受击的细粒度约束。
  */
 public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUnit, GameUnit> {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
 
@@ -99,7 +100,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
             return true;
         }
 
-        if (GameUnitUtils.isHero(beHurtObj) && invincibleHeroGuids.contains(beHurtObj.getObjectId())) {
+        if (gameUnitQueryService.isHero(beHurtObj) && invincibleHeroGuids.contains(beHurtObj.getObjectId())) {
             return false;
         }
 
@@ -140,7 +141,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
         if (switchKey == BattleSystemConsts.GUIDE_ATK_TYPE_SOLDIER) {
             return atkObj instanceof NPC && !isBuildingLike(atkObj);
         } else if (switchKey == BattleSystemConsts.GUIDE_ATK_TYPE_USER) {
-            return atkObj != null && GameUnitUtils.isHero(atkObj);
+            return atkObj != null && gameUnitQueryService.isHero(atkObj);
         } else if (switchKey == BattleSystemConsts.GUIDE_ATK_TYPE_ALL || switchKey == 0) {
             return true;
         }
@@ -155,7 +156,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
         if (npc == null) {
             return null;
         }
-        BattleConfigLookup session = GameUnitUtils.getConfigLookup(npc);
+        BattleConfigLookup session = gameUnitQueryService.getConfigLookup(npc);
         if (session == null || session.getUnitConfig() == null) {
             return null;
         }

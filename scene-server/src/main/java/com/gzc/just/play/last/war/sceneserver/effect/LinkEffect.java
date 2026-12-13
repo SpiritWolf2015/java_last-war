@@ -5,12 +5,12 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -28,6 +28,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  *   - Finish：触发 cfg.linkFinishNextEffectIds
  */
 public class LinkEffect extends SkillEffect implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -65,8 +67,8 @@ public class LinkEffect extends SkillEffect implements InBattleService {
         this.casterGuid = caster.getObjectId();
         this.effectId = config.getEffectId();
         this.modelUniqueId = calcModelUniqueId();
-        this.notifyGateway = GameUnitUtils.getNotifyGateway(caster);
-        this.effectChain = GameUnitUtils.getEffectChain(caster);
+        this.notifyGateway = gameUnitQueryService.getNotifyGateway(caster);
+        this.effectChain = gameUnitQueryService.getEffectChain(caster);
         this.beginPos = getChainPos() != null ? getChainPos() : gameObjectService.getPosition(caster);
         this.state = LinkState.BEGIN;
 
@@ -106,7 +108,7 @@ public class LinkEffect extends SkillEffect implements InBattleService {
         // 沉默当前只认 `isSilenced()` 这条活跃主链，历史 silent 兼容位已物理删除。
 
         if (config.isLinkCanBeBreak()
-            && (caster.isReliving() || GameUnitUtils.isUnderControl(caster)
+            && (caster.isReliving() || gameUnitQueryService.isUnderControl(caster)
                 || caster.isStunned() || caster.isSilenced())) {
 
             state = LinkState.BREAK;
@@ -148,7 +150,7 @@ public class LinkEffect extends SkillEffect implements InBattleService {
         // stopLink：即使后续链无法触发，也要先把表现闭环
         if (startNotified && casterGuid > 0 && modelUniqueId > 0) {
             BattleNotifyGateway notifier = notifyGateway != null ? notifyGateway
-                : (caster != null ? GameUnitUtils.getNotifyGateway(caster) : null);
+                : (caster != null ? gameUnitQueryService.getNotifyGateway(caster) : null);
             if (notifier != null) {
                 notifier.notifySkillModelStopLink(casterGuid, modelUniqueId);
             }

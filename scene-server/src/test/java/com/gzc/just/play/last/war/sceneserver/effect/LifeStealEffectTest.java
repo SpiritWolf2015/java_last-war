@@ -10,13 +10,14 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @DisplayName("吸血/法术吸血：按实际扣血×千分比向0截断")
@@ -50,12 +51,12 @@ class LifeStealEffectTest {
         // 注意：registerUnit 内部会触发 initialize，可能重置血量/属性；测试需要在注册后再覆写。
 
         // 让攻击者有 15% 吸血，但先把血量压低，便于观察是否回血
-        GameUnitUtils.setLifeSteal(attacker, 150);
+        new GameUnitWriteDao().setLifeSteal(attacker, 150);
         attacker.setCurrentHealth(500);
 
         // 伤害：base=8 => 对齐 C++ value++ => 9
         // 给目标加足够护盾完全吸收 => actualDamage=0
-        GameUnitUtils.getCombatAccess(defender).applyShield(defender, 999, 1000, 10_000, true);
+        new GameUnitQueryService().getCombatAccess(defender).applyShield(defender, 999, 1000, 10_000, true);
 
         try {
             int attackerBefore = attacker.getCurrentHealth();
@@ -86,19 +87,19 @@ class LifeStealEffectTest {
         session.getCapabilityBundle().registerUnit(defender);
 
         // 15% 吸血（注册后覆写，避免 initialize 重置）
-        GameUnitUtils.setLifeSteal(attacker, 150);
+        new GameUnitWriteDao().setLifeSteal(attacker, 150);
         attacker.setCurrentHealth(500);
 
         // 为了让期望值稳定，显式把防御/减伤归零（否则不同默认属性会影响 finalDamage，进而影响吸血取整）。
-        GameUnitUtils.setArmorPenetration(attacker, 0);
-        GameUnitUtils.setArmorPenetrationPercentPermille(attacker, 0);
+        new GameUnitWriteDao().setArmorPenetration(attacker, 0);
+        new GameUnitWriteDao().setArmorPenetrationPercentPermille(attacker, 0);
         defender.setPhysicalDefense(0);
-        GameUnitUtils.setPhysicalDamageReduceNum(defender, 0);
-        GameUnitUtils.setPhysicalDamageReduceRate(defender, 0);
+        new GameUnitWriteDao().setPhysicalDamageReduceNum(defender, 0);
+        new GameUnitWriteDao().setPhysicalDamageReduceRate(defender, 0);
 
         // 伤害：base=8 => 9；护盾吸收2 => actualDamage=7
         // heal=(int)(7*150/1000)=1
-        GameUnitUtils.getCombatAccess(defender).applyShield(defender, 2, 1000, 10_000, true);
+        new GameUnitQueryService().getCombatAccess(defender).applyShield(defender, 2, 1000, 10_000, true);
 
         try {
             int attackerBefore = attacker.getCurrentHealth();
@@ -131,7 +132,7 @@ class LifeStealEffectTest {
         session.getCapabilityBundle().registerUnit(defender);
 
         // 20% 法术吸血（注册后覆写，避免 initialize 重置）
-        GameUnitUtils.setSpellVamp(attacker, 200);
+        new GameUnitWriteDao().setSpellVamp(attacker, 200);
         attacker.setCurrentHealth(500);
 
         try {

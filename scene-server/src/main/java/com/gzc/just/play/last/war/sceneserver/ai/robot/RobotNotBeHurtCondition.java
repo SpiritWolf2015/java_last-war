@@ -2,8 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_NotBeHurt(80040)`：
@@ -14,6 +14,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * 时间窗内累计受伤 <=0 则成功。
  */
 public class RobotNotBeHurtCondition extends ConditionNode {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final int windowSeconds;
 
@@ -31,9 +33,9 @@ public class RobotNotBeHurtCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(GameUnitUtils.getIdentity(unit), unit);
+        long now = RobotBtUtil.nowMillis(gameUnitQueryService.getIdentity(unit), unit);
         long windowMs = Math.max(0L, (long) windowSeconds * 1000L);
-        int sum = GameUnitUtils.getBehaviorAccess(unit)
+        int sum = gameUnitQueryService.getBehaviorAccess(unit)
             .sumDamageTakenForRobotAi(unit, windowMs, sourceFilter, now);
         return sum <= 0 ? Result.SUCCESS : Result.FAILURE;
     }

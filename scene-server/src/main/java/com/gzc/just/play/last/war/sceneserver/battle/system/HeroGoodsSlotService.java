@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 
@@ -12,6 +11,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
  * Hero 通过 lombok 生成的数组访问器暴露槽位数据，本服务直接写入，调用方无需持有本场 service 实例。
  */
 public class HeroGoodsSlotService implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final HeroService heroService = new HeroService();
 
@@ -58,7 +59,7 @@ public class HeroGoodsSlotService implements InBattleService {
         int normalizedSpecialFlag = normalizeGoodsSpecialFlag(specialFlag);
         int normalizedCount = normalizeGoodsCount(count, normalizedSpecialFlag);
         if (normalizedGoodsTypeId <= 0 || normalizedCount <= 0) {
-            GameUnitUtils.getBehaviorAccess(hero).clearGoodsSlot(hero, pos);
+            gameUnitQueryService.getBehaviorAccess(hero).clearGoodsSlot(hero, pos);
             return;
         }
 

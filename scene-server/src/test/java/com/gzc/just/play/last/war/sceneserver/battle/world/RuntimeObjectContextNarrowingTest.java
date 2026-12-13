@@ -103,7 +103,7 @@ class RuntimeObjectContextNarrowingTest {
     @Test
     @DisplayName("runtimeObjectNarrowed：getSession 已删除，11 个 typed getter 仍从单位取能力")
     void runtimeObjectNarrowed_getSessionRemovedAndGetterLayerIntact() throws IOException {
-        String source = read(MAIN + "gameobject/unit/GameUnitUtils.java");
+        String source = read(MAIN + "battle/system/GameUnitQueryService.java");
         assertFalse(source.contains("getSession(GameUnit unit)"),
             "A-4 SHALL 删除返回聚合契约的 getSession");
         assertEquals(0, count(source, "return direct != null ? direct : unit.getBattleSession();"),
@@ -111,7 +111,7 @@ class RuntimeObjectContextNarrowingTest {
         assertEquals(0, count(source, "session = unit.getBattleSession();"),
             "Scenario L3 3 个 getXxxAccess SHALL 直接取聚合句柄");
         assertFalse(source.contains("BattleCapabilityBundle"),
-            "GameUnitUtils SHALL 零聚合契约引用");
+            "四层职责类 SHALL 零聚合契约引用");
     }
 
     private static int count(String source, String token) {

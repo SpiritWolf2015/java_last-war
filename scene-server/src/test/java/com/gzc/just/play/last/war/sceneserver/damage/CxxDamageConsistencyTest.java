@@ -9,6 +9,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.DamageService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
@@ -19,7 +21,6 @@ import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSSkillEffect_Caculate::CaculateSkillEffectOnce` + `CSSGameUnit::ApplyHurt` 的关键口径回归。
@@ -98,8 +99,8 @@ public class CxxDamageConsistencyTest {
         TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
-        GameUnitUtils.setPhysicalDamageReduceNum(def, 10);
-        GameUnitUtils.setPhysicalDamageReduceRate(def, 200); // 千分比：20%
+        new GameUnitWriteDao().setPhysicalDamageReduceNum(def, 10);
+        new GameUnitWriteDao().setPhysicalDamageReduceRate(def, 200); // 千分比：20%
 
         EffectConfig cfg = basePhysicalEffect(100);
 
@@ -119,8 +120,8 @@ public class CxxDamageConsistencyTest {
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
 
-        GameUnitUtils.setCritRate(atk, 10000);
-        GameUnitUtils.setCritDamage(atk, 0);
+        new GameUnitWriteDao().setCritRate(atk, 10000);
+        new GameUnitWriteDao().setCritDamage(atk, 0);
 
         EffectConfig cfg = basePhysicalEffect(100);
         cfg.setCanCrit(true);
@@ -140,8 +141,8 @@ public class CxxDamageConsistencyTest {
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
 
-        GameUnitUtils.setCritRate(atk, 0);
-        GameUnitUtils.setCritDamage(atk, 0);
+        new GameUnitWriteDao().setCritRate(atk, 0);
+        new GameUnitWriteDao().setCritDamage(atk, 0);
 
         EffectConfig cfg = basePhysicalEffect(100);
         cfg.setCanCrit(true);
@@ -163,8 +164,8 @@ public class CxxDamageConsistencyTest {
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
 
-        GameUnitUtils.setCritRate(atk, 10000);
-        GameUnitUtils.setCritDamage(atk, 0);
+        new GameUnitWriteDao().setCritRate(atk, 10000);
+        new GameUnitWriteDao().setCritDamage(atk, 0);
 
         EffectConfig cfg = basePhysicalEffect(100);
         cfg.setCanCrit(true);
@@ -188,7 +189,7 @@ public class CxxDamageConsistencyTest {
         TestUnit u = new TestUnit(101, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         u.setMaxHealth(1000);
         u.setCurrentHealth(900);
-        GameUnitUtils.getCombatAccess(u).restoreHealth(u, healed, GSToGC.HPMPChangeReason.SkillConsume);
+        new GameUnitQueryService().getCombatAccess(u).restoreHealth(u, healed, GSToGC.HPMPChangeReason.SkillConsume);
         assertThat(u.getCurrentHealth()).isEqualTo(901);
         assertThat(u.getLastHpChangeReason()).isEqualTo(GSToGC.HPMPChangeReason.SkillConsume);
     }
@@ -261,7 +262,8 @@ public class CxxDamageConsistencyTest {
         TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
 
-        int actual = GameUnitUtils.getCombatAccess(def).takeFinalDamageWithPassive(def, 10, atk, true, true, 10,
+        int actual = new GameUnitQueryService().getCombatAccess(def).takeFinalDamageWithPassive(def, 10, atk, true,
+            true, 10,
             System.currentTimeMillis());
         assertThat(actual).isEqualTo(10);
         assertThat(def.getLastHpChangeReason()).isEqualTo(GSToGC.HPMPChangeReason.BloastHurt);
@@ -285,7 +287,8 @@ public class CxxDamageConsistencyTest {
         session.getCapabilityBundle().registerUnit(def);
 
         try {
-            int actual = GameUnitUtils.getCombatAccess(def).takeFinalDamageWithPassive(def, 10, atk, true, true, 10,
+            int actual = new GameUnitQueryService().getCombatAccess(def).takeFinalDamageWithPassive(def, 10, atk, true,
+                true, 10,
                 System.currentTimeMillis());
             assertThat(actual).isEqualTo(10);
 

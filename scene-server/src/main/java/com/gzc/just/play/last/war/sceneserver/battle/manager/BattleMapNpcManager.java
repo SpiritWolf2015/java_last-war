@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcCfg;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
@@ -30,7 +31,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
@@ -59,6 +59,8 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
  * </ul>
  */
 public class BattleMapNpcManager implements InBattleService {
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -480,9 +482,9 @@ public class BattleMapNpcManager implements InBattleService {
 
             // 5.5 设置敌人仇恨目标
             // 对齐 C++ `pNpc->SetCurEnemyGUID(pcReasonGO->GetObjGUID())`
-            // Java 侧通过 `GameUnitUtils.setCurrentEnemyObjGuid(GameUnit)` 实现，该方法在 AI `selectTarget()` 的 WILD 策略中
+            // Java 侧通过 `gameUnitWriteDao.setCurrentEnemyObjGuid(GameUnit)` 实现，该方法在 AI `selectTarget()` 的 WILD 策略中
             // 使用 `owner.getCurrentEnemyObjGuid()` 读取（参见 AiBehaviorService.selectWildTarget()）
-            GameUnitUtils.setCurrentEnemyObjGuid(npc, reasonGo.getObjectId());
+            gameUnitWriteDao.setCurrentEnemyObjGuid(npc, reasonGo.getObjectId());
 
             // 对齐 C++: 将 reasonGo 所在 group 的所有单位加入野怪的敌人列表
             // Java 侧 AI Controller 在 tick 中通过 `selectTarget()` 从 threatTable 选择目标，
@@ -491,7 +493,7 @@ public class BattleMapNpcManager implements InBattleService {
             // 5.6 清除敌人（对齐 C++ 野怪归位 `SetWildNPCGroupCurEnemy(m_pcWildGU, NULL)`）
             // 对齐 C++ 行为：清除当前敌人 → AI 进入巡逻/归位状态
             // Java 侧通过清空 CurEnemyObjGuid 让 AI 失去目标，配合 AiBehaviorService 的 WILD 策略自动归位
-            GameUnitUtils.setCurrentEnemyObjGuid(npc, 0);
+            gameUnitWriteDao.setCurrentEnemyObjGuid(npc, 0);
         }
 
         LOGGER.debug("setWildNpcGroupCurEnemy: npc={} type={} enemyGuid={}",

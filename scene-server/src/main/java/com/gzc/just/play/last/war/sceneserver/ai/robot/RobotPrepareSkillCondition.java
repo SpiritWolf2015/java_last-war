@@ -6,12 +6,12 @@ import java.util.LinkedHashMap;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -25,6 +25,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 public class RobotPrepareSkillCondition extends ConditionNode {
 
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
     private final HeroService heroService = new HeroService();
 
     private final CampRelationService campRelationService = new CampRelationService();
@@ -36,12 +38,12 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitSpaceLookup session = GameUnitUtils.getUnitSpace(unit);
+        BattleUnitSpaceLookup session = gameUnitQueryService.getUnitSpace(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(GameUnitUtils.getIdentity(unit), unit);
+        long now = RobotBtUtil.nowMillis(gameUnitQueryService.getIdentity(unit), unit);
 
         Memory mem = RobotBtUtil.memoryOf(unit);
         if (mem == null) {

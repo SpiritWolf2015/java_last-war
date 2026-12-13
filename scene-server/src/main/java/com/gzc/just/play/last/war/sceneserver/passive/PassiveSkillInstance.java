@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Random;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -15,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffect;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 
@@ -23,6 +23,8 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig
  * 被动技能运行时实例（对齐 C++ CSSPassiveSkill）。
  */
 public class PassiveSkillInstance implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final PassiveSkillConfigService passiveSkillConfigService = new PassiveSkillConfigService();
 
@@ -211,7 +213,7 @@ public class PassiveSkillInstance implements InBattleService {
         int consumeCp = cfg.getConsumeCp();
         int consumeMp = cfg.getConsumeMp();
         int consumeHp = cfg.getConsumeHp();
-        if (GameUnitUtils.isHero(owner)) {
+        if (gameUnitQueryService.isHero(owner)) {
             if (consumeCp > 0 && owner.getPersonalCp() < consumeCp) {
                 return;
             }
@@ -232,16 +234,16 @@ public class PassiveSkillInstance implements InBattleService {
         triggerTimesCounter = 0;
 
         // 扣除资源（仅 Hero；对齐 C++）
-        if (GameUnitUtils.isHero(owner)) {
+        if (gameUnitQueryService.isHero(owner)) {
             if (consumeCp > 0) {
-                GameUnitUtils.getCombatAccess(owner).changePersonalCp(owner, -consumeCp);
+                gameUnitQueryService.getCombatAccess(owner).changePersonalCp(owner, -consumeCp);
                 notifyGateway.notifyCurCp(owner.getObjectId(), owner.getPersonalCp(), owner.getTeamCp());
             }
             if (consumeMp > 0) {
-                GameUnitUtils.getCombatAccess(owner).restoreMana(owner, -consumeMp);
+                gameUnitQueryService.getCombatAccess(owner).restoreMana(owner, -consumeMp);
             }
             if (consumeHp > 0) {
-                GameUnitUtils.getCombatAccess(owner).takeFinalDamage(owner, consumeHp, owner);
+                gameUnitQueryService.getCombatAccess(owner).takeFinalDamage(owner, consumeHp, owner);
             }
         }
 
@@ -323,7 +325,7 @@ public class PassiveSkillInstance implements InBattleService {
         if (type == GameObjectType.BUILDING && !cfg.isAffectBuilding()) {
             return false;
         }
-        if (GameUnitUtils.isHero(triggerTarget) && !cfg.isAffectHero()) {
+        if (gameUnitQueryService.isHero(triggerTarget) && !cfg.isAffectHero()) {
             return false;
         }
         boolean isMonsterLike = type == GameObjectType.MONSTER || type == GameObjectType.NPC;

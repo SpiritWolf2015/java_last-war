@@ -17,7 +17,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 @DisplayName("视野 Appear：Reliving 状态同步测试")
 class SightReliveStateSyncTest {
@@ -56,7 +55,7 @@ class SightReliveStateSyncTest {
         // 观察者英雄
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(hero).initialize(hero);
+        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -65,14 +64,14 @@ class SightReliveStateSyncTest {
         // 目标 NPC
         TestGameUnit target =
             new TestGameUnit(targetGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(target).initialize(target);
+        new GameUnitQueryService().getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setPosX(10);
         target.setPosZ(0);
 
         // 模拟“死亡后进入回生中间态”
-        GameUnitUtils.getCombatAccess(target).die(target);
+        new GameUnitQueryService().getCombatAccess(target).die(target);
         session.getCapabilityBundle().beginReliving(target, 5_000);
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);

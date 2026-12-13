@@ -10,9 +10,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @DisplayName("AiBehaviorService：目标选择/追击边界")
@@ -41,7 +42,7 @@ class AiBehaviorServiceChaseBoundaryTest {
         cfg.setChaseRange(10f);
 
         AiBehaviorService ai = new AiBehaviorService(owner, cfg);
-        GameUnitUtils.setAiController(owner, ai);
+        new GameUnitWriteDao().setAiController(owner, ai);
 
         session.getCapabilityBundle().registerUnit(owner);
         session.getCapabilityBundle().registerUnit(enemy);
@@ -50,7 +51,7 @@ class AiBehaviorServiceChaseBoundaryTest {
         ai.heartBeat(now, 50);
 
         assertNull(ai.getCurrentTarget(), "canChase=false 时不应锁定 attackRange 外目标");
-        assertFalse(GameUnitUtils.isMoving(owner), "canChase=false 时不应追击移动");
+        assertFalse(new GameUnitQueryService().isMoving(owner), "canChase=false 时不应追击移动");
 
         session.getCapabilityBundle().unregisterUnit(ownerGuid, "end");
         session.getCapabilityBundle().unregisterUnit(enemyGuid, "end");

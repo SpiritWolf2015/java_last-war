@@ -8,11 +8,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.action.GasExplosionAction;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.AbsorbFpEntry;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -20,6 +21,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * battle 特殊动作应用服务：负责吸怪、爆气等独立动作的 battle/session 定位与编排。
  */
 public class BattleSpecialActionAppService implements InBattleService {
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
+    private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
 
     private final HeroService heroService = new HeroService();
 
@@ -62,64 +69,64 @@ public class BattleSpecialActionAppService implements InBattleService {
             int percentDelta = add ? entry.percent : -entry.percent;
             var switchKey = ec;
             if (switchKey == 5) {
-                GameUnitUtils.updatePhysicalAttack(hero, hero.getPhysicalAttack() + delta);
+                gameUnitTableDao.updatePhysicalAttack(hero, hero.getPhysicalAttack() + delta);
             } else if (switchKey == 6) {
-                GameUnitUtils.updateMagicAttack(hero, hero.getMagicAttack() + delta);
+                gameUnitTableDao.updateMagicAttack(hero, hero.getMagicAttack() + delta);
             } else if (switchKey == 7) {
-                GameUnitUtils.updatePhysicalDefense(hero, hero.getPhysicalDefense() + delta);
+                gameUnitTableDao.updatePhysicalDefense(hero, hero.getPhysicalDefense() + delta);
             } else if (switchKey == 8) {
-                GameUnitUtils.updateMagicDefense(hero, hero.getMagicDefense() + delta);
+                gameUnitTableDao.updateMagicDefense(hero, hero.getMagicDefense() + delta);
             } else if (switchKey == 9) {
-                GameUnitUtils.getCombatAccess(hero).addMoveSpeed(hero, delta);
+                gameUnitQueryService.getCombatAccess(hero).addMoveSpeed(hero, delta);
             } else if (switchKey == 10) {
-                GameUnitUtils.getCombatAccess(hero).addAttackSpeed(hero, delta);
+                gameUnitQueryService.getCombatAccess(hero).addAttackSpeed(hero, delta);
             } else if (switchKey == 11) {
-                GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_HEALTH, delta);
+                gameUnitQueryService.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_HEALTH, delta);
             } else if (switchKey == 12) {
-                GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_MANA, delta);
+                gameUnitQueryService.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_MANA, delta);
             } else if (switchKey == 13) {
-                GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero,
+                gameUnitQueryService.getCombatAccess(hero).modifyAttribute(hero,
                 AttributeType.HEALTH_RECOVER_RATE, delta);
             } else if (switchKey == 14) {
-                GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero,
+                gameUnitQueryService.getCombatAccess(hero).modifyAttribute(hero,
                 AttributeType.MANA_RECOVER_RATE, delta);
             } else if (switchKey == 20) {
-                GameUnitUtils.setLifeSteal(hero,
-                GameUnitUtils.getLifeStealPermilleInt(hero) + percentDelta);
+                gameUnitWriteDao.setLifeSteal(hero,
+                gameUnitQueryService.getLifeStealPermilleInt(hero) + percentDelta);
             } else if (switchKey == 23) {
-                GameUnitUtils.setCritRate(hero, hero.getCritRate() + percentDelta);
+                gameUnitWriteDao.setCritRate(hero, hero.getCritRate() + percentDelta);
             } else if (switchKey == 24) {
-                GameUnitUtils.setCritDamage(hero, hero.getCritDamage() + percentDelta);
+                gameUnitWriteDao.setCritDamage(hero, hero.getCritDamage() + percentDelta);
             } else if (switchKey == 30) {
-                GameUnitUtils.setArmorPenetration(hero, hero.getArmorPenetration() + delta);
+                gameUnitWriteDao.setArmorPenetration(hero, hero.getArmorPenetration() + delta);
             } else if (switchKey == 31) {
-                GameUnitUtils.setArmorPenetrationPercentPermille(hero,
+                gameUnitWriteDao.setArmorPenetrationPercentPermille(hero,
                 hero.getArmorPenetrationPercentPermille() + percentDelta);
             } else if (switchKey == 32) {
-                GameUnitUtils.setMagicPenetration(hero, hero.getMagicPenetration() + delta);
+                gameUnitWriteDao.setMagicPenetration(hero, hero.getMagicPenetration() + delta);
             } else if (switchKey == 33) {
-                GameUnitUtils.setMagicPenetrationPercentPermille(hero,
+                gameUnitWriteDao.setMagicPenetrationPercentPermille(hero,
                 hero.getMagicPenetrationPercentPermille() + percentDelta);
             } else if (switchKey == 34) {
-                GameUnitUtils.setCooldownReducePermille(hero,
+                gameUnitWriteDao.setCooldownReducePermille(hero,
                 hero.getCooldownReducePermille() + percentDelta);
             } else if (switchKey == 35) {
-                GameUnitUtils.setPhysicalDamageReduceRate(hero,
+                gameUnitWriteDao.setPhysicalDamageReduceRate(hero,
                 hero.getPhysicalDamageReduceRate() + percentDelta);
             } else if (switchKey == 36) {
-                GameUnitUtils.setMagicDamageReduceRate(hero,
+                gameUnitWriteDao.setMagicDamageReduceRate(hero,
                 hero.getMagicDamageReduceRate() + percentDelta);
             } else if (switchKey == 37) {
-                GameUnitUtils.setTrueDamageReduceRate(hero, hero.getTrueDamageReduceRate() + percentDelta);
+                gameUnitWriteDao.setTrueDamageReduceRate(hero, hero.getTrueDamageReduceRate() + percentDelta);
             } else if (switchKey == 38) {
-                GameUnitUtils.setPhysicalDamageReduceNum(hero, hero.getPhysicalDamageReduceNum() + delta);
+                gameUnitWriteDao.setPhysicalDamageReduceNum(hero, hero.getPhysicalDamageReduceNum() + delta);
             } else if (switchKey == 39) {
-                GameUnitUtils.setMagicDamageReduceNum(hero, hero.getMagicDamageReduceNum() + delta);
+                gameUnitWriteDao.setMagicDamageReduceNum(hero, hero.getMagicDamageReduceNum() + delta);
             } else if (switchKey == 40) {
-                GameUnitUtils.setTrueDamageReduceNum(hero, hero.getTrueDamageReduceNum() + delta);
+                gameUnitWriteDao.setTrueDamageReduceNum(hero, hero.getTrueDamageReduceNum() + delta);
             } else if (switchKey == 41) {
-                GameUnitUtils.setSpellVamp(hero,
-                GameUnitUtils.getSpellVampPermilleInt(hero) + percentDelta);
+                gameUnitWriteDao.setSpellVamp(hero,
+                gameUnitQueryService.getSpellVampPermilleInt(hero) + percentDelta);
             }
         }
     }
@@ -168,7 +175,7 @@ public class BattleSpecialActionAppService implements InBattleService {
         if (absorbCost < 0 || hero.getPersonalCp() < absorbCost) {
             return;
         }
-        if (absorbCost > 0 && !GameUnitUtils.getCombatAccess(hero).changePersonalCp(hero, -absorbCost)) {
+        if (absorbCost > 0 && !gameUnitQueryService.getCombatAccess(hero).changePersonalCp(hero, -absorbCost)) {
             return;
         }
 
@@ -203,10 +210,10 @@ public class BattleSpecialActionAppService implements InBattleService {
             return;
         }
 
-        if (GameUnitUtils.isUnderControl(hero) || hero.isStunned() || hero.isSilenced()) {
+        if (gameUnitQueryService.isUnderControl(hero) || hero.isStunned() || hero.isSilenced()) {
             return;
         }
-        if (!GameUnitUtils.getBehaviorAccess(hero).tryEnterFuryRunState(hero)) {
+        if (!gameUnitQueryService.getBehaviorAccess(hero).tryEnterFuryRunState(hero)) {
             return;
         }
         session.getCapabilityBundle().notifyFuryStateChanged(heroObjGuid);

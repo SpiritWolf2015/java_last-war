@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
  * 阶段 C 4.1c' 方案 A 源码锁：3 消费端声明按能力域收窄与 typed getter 层。
  *
  * <p>对应 spec scenario「运行时对象按能力收窄」。A-1 收窄 12 处单能力域声明；
- * A-2 把 4 处跨能力域声明拆成两个窄接口变量、在 {@code GameUnitUtils} 建 11 个
+ * A-2 把 4 处跨能力域声明拆成两个窄接口变量、在 {@code 四层职责类} 建 11 个
  * typed getter、并把 3 个 {@code getXxxAccess} fallback 的局部变量类型收窄。
  * {@code RobotBtUtil.sessionOf} 单一入口按 D30 留 A-3，由对称断言锁定。
  */
@@ -37,7 +37,7 @@ class ConsumerSiteNarrowingTest {
 
     private static final String GAME_UNIT = MAIN + "gameobject/unit/GameUnit.java";
 
-    private static final String GAME_UNIT_UTILS = MAIN + "gameobject/unit/GameUnitUtils.java";
+    private static final String GAME_UNIT_UTILS = MAIN + "battle/system/GameUnitQueryService.java";
 
     private static final String ASSEMBLER = MAIN + "battle/di/BattleAssembler.java";
 
@@ -48,15 +48,15 @@ class ConsumerSiteNarrowingTest {
     void runtimeObjectNarrowed_combatSitesUseNarrowInterfaces() throws IOException {
         String source = read(COMBAT);
         assertFalse(source.contains("BattleCapabilityBundle"), "COMBAT SHALL 零聚合契约残留");
-        assertEquals(1, count(source, "BattleNotifyGateway s = GameUnitUtils.getNotifyGateway(unit);"),
+        assertEquals(1, count(source, "BattleNotifyGateway s = gameUnitQueryService.getNotifyGateway(unit);"),
             "notifyBlastHurt 归属 BattleNotifyGateway");
         assertEquals(1, count(source, "BattleEffectChainAccess session = attacker != null"),
             "getPassiveSkillManager 归属 BattleEffectChainAccess");
-        assertEquals(1, count(source, "BattleUnitSpaceLookup session = GameUnitUtils.getUnitSpace(unit);"),
+        assertEquals(1, count(source, "BattleUnitSpaceLookup session = gameUnitQueryService.getUnitSpace(unit);"),
             "resetPos 归属 BattleUnitSpaceLookup");
-        assertEquals(1, count(source, "BattleUnitLookup lookup = GameUnitUtils.getUnitLookup(unit);"),
+        assertEquals(1, count(source, "BattleUnitLookup lookup = gameUnitQueryService.getUnitLookup(unit);"),
             "getSkillManager 归属 BattleUnitLookup");
-        assertEquals(1, count(source, "BattleIdentityAccess identity = GameUnitUtils.getIdentity(unit);"),
+        assertEquals(1, count(source, "BattleIdentityAccess identity = gameUnitQueryService.getIdentity(unit);"),
             "getCurrentBattleTimeMillis 归属 BattleIdentityAccess");
         assertTrue(source.contains("if (lookup == null || identity == null)"),
             "两个能力域 SHALL 分别判空，语义与原单次 session 判空等价");
@@ -67,17 +67,17 @@ class ConsumerSiteNarrowingTest {
     void runtimeObjectNarrowed_movementSitesUseNarrowInterfaces() throws IOException {
         String source = read(MOVEMENT);
         assertFalse(source.contains("BattleCapabilityBundle"), "MOVE SHALL 零聚合契约残留");
-        assertEquals(3, count(source, "BattleUnitSpaceLookup session = GameUnitUtils.getUnitSpace(unit);"),
+        assertEquals(3, count(source, "BattleUnitSpaceLookup session = gameUnitQueryService.getUnitSpace(unit);"),
             "resetPos / resetPosByPath / 透传给 BattleUnitLookup 私有方法共 3 处");
-        assertEquals(1, count(source, "BattleNotifyGateway session = GameUnitUtils.getNotifyGateway(unit);"),
+        assertEquals(1, count(source, "BattleNotifyGateway session = gameUnitQueryService.getNotifyGateway(unit);"),
             "notifySkillModelStartForceMoveStop 归属 BattleNotifyGateway");
-        assertEquals(1, count(source, "BattleUnitLookup session = GameUnitUtils.getUnitLookup(unit);"),
+        assertEquals(1, count(source, "BattleUnitLookup session = gameUnitQueryService.getUnitLookup(unit);"),
             "仅透传给私有方法的局部变量 SHALL 收窄为 BattleUnitLookup");
         assertEquals(5, count(source, "BattleUnitLookup session"),
             "1 处局部变量 + 4 处私有方法参数 SHALL 全部声明为 BattleUnitLookup");
-        assertEquals(3, count(source, "BattleUnitLookup lookup = GameUnitUtils.getUnitLookup(unit);"),
+        assertEquals(3, count(source, "BattleUnitLookup lookup = gameUnitQueryService.getUnitLookup(unit);"),
             "3 处跨能力域声明 SHALL 拆出 BattleUnitLookup 变量");
-        assertEquals(3, count(source, "BattleEffectChainAccess effectChain = GameUnitUtils.getEffectChain(unit);"),
+        assertEquals(3, count(source, "BattleEffectChainAccess effectChain = gameUnitQueryService.getEffectChain(unit);"),
             "3 处跨能力域声明 SHALL 拆出 BattleEffectChainAccess 变量");
         assertEquals(3, count(source, "boolean checkDynamic = lookup != null;"),
             "预检开关 SHALL 由 lookup 判空，语义与原 session 判空等价");
@@ -100,7 +100,7 @@ class ConsumerSiteNarrowingTest {
         List<String> offenders = new ArrayList<>();
         for (File file : javaFiles) {
             String source = Files.readString(file.toPath(), StandardCharsets.UTF_8);
-            if (source.contains("GameUnitUtils.getSession(") || source.contains("sessionOf(")) {
+            if (source.contains("gameUnitQueryService.getSession(") || source.contains("sessionOf(")) {
                 offenders.add(file.getName());
             }
         }
@@ -109,19 +109,19 @@ class ConsumerSiteNarrowingTest {
     }
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：GameUnitUtils 建立 11 个 typed getter")
+    @DisplayName("runtimeObjectNarrowed：四层职责类 建立 11 个 typed getter")
     void runtimeObjectNarrowed_typedGetterLayerCoversElevenCapabilities() throws IOException {
         String source = read(GAME_UNIT_UTILS);
         String[] signatures = new String[] {
-            "public static BattleUnitLookup getUnitLookup(GameUnit unit)",
-            "public static BattleUnitSpaceLookup getUnitSpace(GameUnit unit)",
-            "public static BattleMessageGateway getMessageGateway(GameUnit unit)",
-            "public static BattlePlayerIntentLookup getPlayerIntent(GameUnit unit)",
-            "public static BattleIdentityAccess getIdentity(GameUnit unit)",
-            "public static BattleConfigLookup getConfigLookup(GameUnit unit)",
-            "public static BattleRobotSkillMemoryAccess getRobotSkillMemory(GameUnit unit)",
-            "public static BattleEffectChainAccess getEffectChain(GameUnit unit)",
-            "public static BattleNotifyGateway getNotifyGateway(GameUnit unit)",
+            "public BattleUnitLookup getUnitLookup(GameUnit unit)",
+            "public BattleUnitSpaceLookup getUnitSpace(GameUnit unit)",
+            "public BattleMessageGateway getMessageGateway(GameUnit unit)",
+            "public BattlePlayerIntentLookup getPlayerIntent(GameUnit unit)",
+            "public BattleIdentityAccess getIdentity(GameUnit unit)",
+            "public BattleConfigLookup getConfigLookup(GameUnit unit)",
+            "public BattleRobotSkillMemoryAccess getRobotSkillMemory(GameUnit unit)",
+            "public BattleEffectChainAccess getEffectChain(GameUnit unit)",
+            "public BattleNotifyGateway getNotifyGateway(GameUnit unit)",
         };
         for (String signature : signatures) {
             assertTrue(source.contains(signature), "typed getter SHALL 存在：" + signature);

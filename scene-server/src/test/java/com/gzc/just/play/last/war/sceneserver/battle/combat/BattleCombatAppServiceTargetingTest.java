@@ -27,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
@@ -35,7 +36,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -108,7 +108,7 @@ class BattleCombatAppServiceTargetingTest {
         assertTrue(heroAi.isChasingSkill(), "距离不足时应进入追击施法运行态");
         assertEquals(skillId, heroAi.getChaseSkillId());
         assertEquals(enemyGuid, heroAi.getChaseTargetObjGuid());
-        assertTrue(GameUnitUtils.isMoving(hero), "进入追击施法后应开始朝目标移动");
+        assertTrue(new GameUnitQueryService().isMoving(hero), "进入追击施法后应开始朝目标移动");
     }
 
     @Test
@@ -236,7 +236,7 @@ class BattleCombatAppServiceTargetingTest {
         assertTrue(autoAi.isAutoAttacking(), "普通攻击起手后应建立自动普攻运行态");
         assertEquals(enemyGuid, autoAi.getAutoAttackTargetObjGuid());
         assertEquals(AttackState.PURSUE, autoAi.getAttackState());
-        assertTrue(GameUnitUtils.isMoving(hero), "超距普通攻击应进入追击移动，而不是当场直伤结算");
+        assertTrue(new GameUnitQueryService().isMoving(hero), "超距普通攻击应进入追击移动，而不是当场直伤结算");
     }
 
     @Test

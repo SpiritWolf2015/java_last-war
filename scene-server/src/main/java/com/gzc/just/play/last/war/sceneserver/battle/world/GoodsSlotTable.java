@@ -2,13 +2,13 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyPlan;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -106,14 +106,14 @@ public class GoodsSlotTable implements InBattleDao {
     public void clearGoodsSlot(long heroId, int pos) {
         Hero hero = hero(heroId);
         if (hero != null) {
-            GameUnitUtils.getBehaviorAccess(hero).clearGoodsSlot(hero, pos);
+            new GameUnitQueryService().getBehaviorAccess(hero).clearGoodsSlot(hero, pos);
         }
     }
 
     public void resetGoodsStateAt(long heroId, int pos) {
         Hero hero = hero(heroId);
         if (hero != null) {
-            GameUnitUtils.getBehaviorAccess(hero).resetGoodsStateAt(hero, pos);
+            new GameUnitQueryService().getBehaviorAccess(hero).resetGoodsStateAt(hero, pos);
         }
     }
 
@@ -127,18 +127,18 @@ public class GoodsSlotTable implements InBattleDao {
     public void swapGoodsSlots(long heroId, int fromPos, int toPos) {
         Hero hero = hero(heroId);
         if (hero != null) {
-            GameUnitUtils.getBehaviorAccess(hero).swapGoodsSlots(hero, fromPos, toPos);
+            new GameUnitQueryService().getBehaviorAccess(hero).swapGoodsSlots(hero, fromPos, toPos);
         }
     }
 
     public boolean changePersonalCp(long heroId, int delta) {
         Hero hero = hero(heroId);
-        return hero != null && GameUnitUtils.getCombatAccess(hero).changePersonalCp(hero, delta);
+        return hero != null && new GameUnitQueryService().getCombatAccess(hero).changePersonalCp(hero, delta);
     }
 
     public boolean changeTeamCp(long heroId, int delta) {
         Hero hero = hero(heroId);
-        return hero != null && GameUnitUtils.getCombatAccess(hero).changeTeamCp(hero, delta);
+        return hero != null && new GameUnitQueryService().getCombatAccess(hero).changeTeamCp(hero, delta);
     }
 
     /** 按属性类别应用道具效果增量；分支形态对齐原 applyGoodsEffects。 */
@@ -156,49 +156,51 @@ public class GoodsSlotTable implements InBattleDao {
         } else if (attrType == 8) {
             unitTable.updateMagicDefense(heroId, hero.getMagicDefense() + delta);
         } else if (attrType == 9) {
-            GameUnitUtils.getCombatAccess(hero).addMoveSpeed(hero, delta);
+            new GameUnitQueryService().getCombatAccess(hero).addMoveSpeed(hero, delta);
         } else if (attrType == 10) {
-            GameUnitUtils.getCombatAccess(hero).addAttackSpeed(hero, delta);
+            new GameUnitQueryService().getCombatAccess(hero).addAttackSpeed(hero, delta);
         } else if (attrType == 11) {
-            GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_HEALTH, delta);
+            new GameUnitQueryService().getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_HEALTH, delta);
         } else if (attrType == 12) {
-            GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_MANA, delta);
+            new GameUnitQueryService().getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_MANA, delta);
         } else if (attrType == 13) {
-            GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.HEALTH_RECOVER_RATE, delta);
+            new GameUnitQueryService().getCombatAccess(hero).modifyAttribute(hero,
+                AttributeType.HEALTH_RECOVER_RATE, delta);
         } else if (attrType == 14) {
-            GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MANA_RECOVER_RATE, delta);
+            new GameUnitQueryService().getCombatAccess(hero).modifyAttribute(hero,
+                AttributeType.MANA_RECOVER_RATE, delta);
         } else if (attrType == 20) {
-            GameUnitUtils.setLifeSteal(hero, GameUnitUtils.getLifeStealPermilleInt(hero) + delta);
+            new GameUnitWriteDao().setLifeSteal(hero, new GameUnitQueryService().getLifeStealPermilleInt(hero) + delta);
         } else if (attrType == 23) {
-            GameUnitUtils.setCritRate(hero, hero.getCritRate() + delta);
+            new GameUnitWriteDao().setCritRate(hero, hero.getCritRate() + delta);
         } else if (attrType == 24) {
-            GameUnitUtils.setCritDamage(hero, hero.getCritDamage() + delta);
+            new GameUnitWriteDao().setCritDamage(hero, hero.getCritDamage() + delta);
         } else if (attrType == 30) {
-            GameUnitUtils.setArmorPenetration(hero, hero.getArmorPenetration() + delta);
+            new GameUnitWriteDao().setArmorPenetration(hero, hero.getArmorPenetration() + delta);
         } else if (attrType == 31) {
-            GameUnitUtils.setArmorPenetrationPercentPermille(hero,
+            new GameUnitWriteDao().setArmorPenetrationPercentPermille(hero,
                 hero.getArmorPenetrationPercentPermille() + delta);
         } else if (attrType == 32) {
-            GameUnitUtils.setMagicPenetration(hero, hero.getMagicPenetration() + delta);
+            new GameUnitWriteDao().setMagicPenetration(hero, hero.getMagicPenetration() + delta);
         } else if (attrType == 33) {
-            GameUnitUtils.setMagicPenetrationPercentPermille(hero,
+            new GameUnitWriteDao().setMagicPenetrationPercentPermille(hero,
                 hero.getMagicPenetrationPercentPermille() + delta);
         } else if (attrType == 34) {
-            GameUnitUtils.setCooldownReducePermille(hero, hero.getCooldownReducePermille() + delta);
+            new GameUnitWriteDao().setCooldownReducePermille(hero, hero.getCooldownReducePermille() + delta);
         } else if (attrType == 35) {
-            GameUnitUtils.setPhysicalDamageReduceRate(hero, hero.getPhysicalDamageReduceRate() + delta);
+            new GameUnitWriteDao().setPhysicalDamageReduceRate(hero, hero.getPhysicalDamageReduceRate() + delta);
         } else if (attrType == 36) {
-            GameUnitUtils.setMagicDamageReduceRate(hero, hero.getMagicDamageReduceRate() + delta);
+            new GameUnitWriteDao().setMagicDamageReduceRate(hero, hero.getMagicDamageReduceRate() + delta);
         } else if (attrType == 37) {
-            GameUnitUtils.setTrueDamageReduceRate(hero, hero.getTrueDamageReduceRate() + delta);
+            new GameUnitWriteDao().setTrueDamageReduceRate(hero, hero.getTrueDamageReduceRate() + delta);
         } else if (attrType == 38) {
-            GameUnitUtils.setPhysicalDamageReduceNum(hero, hero.getPhysicalDamageReduceNum() + delta);
+            new GameUnitWriteDao().setPhysicalDamageReduceNum(hero, hero.getPhysicalDamageReduceNum() + delta);
         } else if (attrType == 39) {
-            GameUnitUtils.setMagicDamageReduceNum(hero, hero.getMagicDamageReduceNum() + delta);
+            new GameUnitWriteDao().setMagicDamageReduceNum(hero, hero.getMagicDamageReduceNum() + delta);
         } else if (attrType == 40) {
-            GameUnitUtils.setTrueDamageReduceNum(hero, hero.getTrueDamageReduceNum() + delta);
+            new GameUnitWriteDao().setTrueDamageReduceNum(hero, hero.getTrueDamageReduceNum() + delta);
         } else if (attrType == 41) {
-            GameUnitUtils.setSpellVamp(hero, GameUnitUtils.getSpellVampPermilleInt(hero) + delta);
+            new GameUnitWriteDao().setSpellVamp(hero, new GameUnitQueryService().getSpellVampPermilleInt(hero) + delta);
         }
     }
 
@@ -216,7 +218,8 @@ public class GoodsSlotTable implements InBattleDao {
             }
             long uniqueId = manager.addPassiveSkill(hero, passiveSkillId, System.currentTimeMillis());
             if (uniqueId > 0) {
-                GameUnitUtils.getBehaviorAccess(hero).bindGoodsPassiveUniqueId(hero, passiveSkillId, uniqueId);
+                new GameUnitQueryService().getBehaviorAccess(hero).bindGoodsPassiveUniqueId(hero, passiveSkillId,
+                    uniqueId);
             }
         }
     }
@@ -227,7 +230,8 @@ public class GoodsSlotTable implements InBattleDao {
         if (hero == null || manager == null || passiveSkillId <= 0) {
             return;
         }
-        long uniqueId = GameUnitUtils.getBehaviorAccess(hero).unbindGoodsPassiveUniqueId(hero, passiveSkillId);
+        long uniqueId = new GameUnitQueryService().getBehaviorAccess(hero).unbindGoodsPassiveUniqueId(hero,
+            passiveSkillId);
         if (uniqueId > 0) {
             manager.removePassiveSkill(uniqueId);
         }

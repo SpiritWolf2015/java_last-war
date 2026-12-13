@@ -7,6 +7,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMoveConsts;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarConsts;
@@ -30,21 +32,21 @@ class GameUnitMoveBoundaryTest {
     }
 
     private static void invokeUpdateMove(GameUnit unit, long now, long deltaMs) {
-        GameUnitUtils.getMovementAccess(unit).updateMove(unit, now, deltaMs);
+        new GameUnitQueryService().getMovementAccess(unit).updateMove(unit, now, deltaMs);
     }
 
     @Test
     @DisplayName("泉水出生点起步 SHALL 正常推进，不被边界 clamp 回去")
     void heroShouldAdvanceNormallyFromSpawnPoint() {
         Hero hero = newHero();
-        GameUnitUtils.setNavMap(hero, new GridNavMapFactory().createDefaultBattleMap());
+        new GameUnitWriteDao().setNavMap(hero, new GridNavMapFactory().createDefaultBattleMap());
         hero.setPosX(7269);
         hero.setPosZ(10018);
 
-        GameUnitUtils.getMovementAccess(hero).startMove(hero, new Vector3(1.0f, 0f, 0f), 6.0);
+        new GameUnitQueryService().getMovementAccess(hero).startMove(hero, new Vector3(1.0f, 0f, 0f), 6.0);
         invokeUpdateMove(hero, System.currentTimeMillis(), 50);
 
-        assertTrue(GameUnitUtils.isMoving(hero), "泉水点在地图内，起步后 SHALL 仍在移动（不应被边界截断停下）");
+        assertTrue(new GameUnitQueryService().isMoving(hero), "泉水点在地图内，起步后 SHALL 仍在移动（不应被边界截断停下）");
 
         double movedX = hero.getPosX() - 7269;
         assertTrue(movedX > 0, "SHALL 朝摇杆方向推进");
@@ -56,14 +58,14 @@ class GameUnitMoveBoundaryTest {
     @DisplayName("camp2 泉水出生点起步同样 SHALL 不被 clamp")
     void camp2SpawnPointShouldNotBeClamped() {
         Hero hero = newHero();
-        GameUnitUtils.setNavMap(hero, new GridNavMapFactory().createDefaultBattleMap());
+        new GameUnitWriteDao().setNavMap(hero, new GridNavMapFactory().createDefaultBattleMap());
         hero.setPosX(23463);
         hero.setPosZ(9949);
 
-        GameUnitUtils.getMovementAccess(hero).startMove(hero, new Vector3(-1.0f, 0f, 0f), 6.0);
+        new GameUnitQueryService().getMovementAccess(hero).startMove(hero, new Vector3(-1.0f, 0f, 0f), 6.0);
         invokeUpdateMove(hero, System.currentTimeMillis(), 50);
 
-        assertTrue(GameUnitUtils.isMoving(hero), "camp2 泉水点在地图内，起步后 SHALL 仍在移动");
+        assertTrue(new GameUnitQueryService().isMoving(hero), "camp2 泉水点在地图内，起步后 SHALL 仍在移动");
         assertTrue(hero.getPosX() < 23463, "SHALL 朝 -x 方向推进");
         assertTrue(Math.abs(hero.getPosX() - 23463) < 1.0, "位移 SHALL 是 speed*dt 量级");
     }
@@ -72,12 +74,12 @@ class GameUnitMoveBoundaryTest {
     @DisplayName("英雄 1 秒 SHALL 推进约 720 世界单位（对齐 C++ HeroCfg n32BaseMoveSpeed=720）")
     void heroShouldMoveAbout720UnitsPerSecond() {
         Hero hero = newHero();
-        GameUnitUtils.setNavMap(hero, new GridNavMapFactory().createDefaultBattleMap());
+        new GameUnitWriteDao().setNavMap(hero, new GridNavMapFactory().createDefaultBattleMap());
         hero.setPosX(7269);
         hero.setPosZ(10018);
 
         double startX = hero.getPosX();
-        GameUnitUtils.getMovementAccess(hero).startMove(hero, new Vector3(1.0f, 0f, 0f),
+        new GameUnitQueryService().getMovementAccess(hero).startMove(hero, new Vector3(1.0f, 0f, 0f),
             BattleMoveConsts.DEFAULT_MOVE_SPEED);
         // 20 tick x 50ms = 1 秒
         for (int i = 0; i < 20; i++) {

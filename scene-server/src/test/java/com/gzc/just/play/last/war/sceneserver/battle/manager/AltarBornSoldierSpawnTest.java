@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
@@ -22,7 +23,6 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -167,7 +167,7 @@ class AltarBornSoldierSpawnTest {
         assertEquals(8334, bornMsg.getPos().getX());
         assertEquals(9182, bornMsg.getPos().getZ());
 
-        GameUnitUtils.getCombatAccess(bornNpc).die(bornNpc);
+        new GameUnitQueryService().getCombatAccess(bornNpc).die(bornNpc);
         assertEquals(0, session.getAltarBornAliveCount(ALTAR_GUID));
 
         long nextBornTime = session.getAltarBornNextBornTimeMillis(ALTAR_GUID);

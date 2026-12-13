@@ -16,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 @DisplayName("视野 AOI：按对象类别的 owner-sight/强制可见策略")
 class SightCategoryPolicyTest {
@@ -55,7 +54,7 @@ class SightCategoryPolicyTest {
 
         TestGameUnit heroOwner =
             new TestGameUnit(hOwner, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(heroOwner).initialize(heroOwner);
+        new GameUnitQueryService().getCombatAccess(heroOwner).initialize(heroOwner);
         heroOwner.setVisible(true);
         heroOwner.setActive(true);
         heroOwner.setPosX(0);
@@ -63,7 +62,7 @@ class SightCategoryPolicyTest {
 
         TestGameUnit heroOther =
             new TestGameUnit(hOther, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(heroOther).initialize(heroOther);
+        new GameUnitQueryService().getCombatAccess(heroOther).initialize(heroOther);
         heroOther.setVisible(true);
         heroOther.setActive(true);
         heroOther.setPosX(0);
@@ -138,7 +137,7 @@ class SightCategoryPolicyTest {
 
         TestGameUnit heroOwner =
             new TestGameUnit(hOwner, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(heroOwner).initialize(heroOwner);
+        new GameUnitQueryService().getCombatAccess(heroOwner).initialize(heroOwner);
         heroOwner.setVisible(true);
         heroOwner.setActive(true);
         heroOwner.setPosX(0);
@@ -146,7 +145,7 @@ class SightCategoryPolicyTest {
 
         TestGameUnit heroOther =
             new TestGameUnit(hOther, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(heroOther).initialize(heroOther);
+        new GameUnitQueryService().getCombatAccess(heroOther).initialize(heroOther);
         heroOther.setVisible(true);
         heroOther.setActive(true);
         heroOther.setPosX(0);
@@ -202,14 +201,14 @@ class SightCategoryPolicyTest {
         session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, h2);
 
         TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
+        new GameUnitQueryService().getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
         TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(hero2).initialize(hero2);
+        new GameUnitQueryService().getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);

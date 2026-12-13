@@ -2,22 +2,24 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SkillInDist(parameters[0]==1)`：判断锁定目标是否在“普攻距离”内。
  */
 public class RobotInAttackRangeCondition extends ConditionNode {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
     public RobotInAttackRangeCondition(String name) {
         super(name);
     }
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitLookup session = GameUnitUtils.getUnitLookup(unit);
+        BattleUnitLookup session = gameUnitQueryService.getUnitLookup(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

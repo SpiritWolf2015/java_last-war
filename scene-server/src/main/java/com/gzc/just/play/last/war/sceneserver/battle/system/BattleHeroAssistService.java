@@ -9,7 +9,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
@@ -19,6 +18,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * 构造协议并下发给英雄主人。依赖均走窄接口，不反向依赖战斗根对象。
  */
 public class BattleHeroAssistService implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final BattlePlayerLookup playerLookup;
 
@@ -70,7 +71,7 @@ public class BattleHeroAssistService implements InBattleService {
                 hero.setAssistCount(assistCount);
             }
         } else if (hero != null) {
-            GameUnitUtils.getBehaviorAccess(hero).addAssist(hero);
+            gameUnitQueryService.getBehaviorAccess(hero).addAssist(hero);
             assistCount = Math.max(0, hero.getAssistCount());
         } else {
             return;

@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -44,10 +46,10 @@ class TriBlockResetPosPrecisionTest {
         session.setNavMap(map);
 
         TestGameUnit u = new TestGameUnit(7002001L);
-        GameUnitUtils.getCombatAccess(u).initialize(u);
+        new GameUnitQueryService().getCombatAccess(u).initialize(u);
         u.setVisible(true);
         u.setActive(true);
-        GameUnitUtils.setNavMap(u, map);
+        new GameUnitWriteDao().setNavMap(u, map);
 
         session.getCapabilityBundle().registerUnit(u);
         try {

@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.SPassiveSkillCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
@@ -30,7 +31,6 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 被动技能射程类型过滤门禁（change port-passive-skill-range-type-filter 的 S1 / S2 / S3 / S4）。
@@ -155,7 +155,7 @@ class PassiveSkillRangeTypeFilterTest {
     private static GameUnit newOwner(PassiveSkillSystemTest.RecordingSession session) {
         GameUnit owner = new PassiveSkillSystemTest.TestGameUnit(
             1001L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 100, 50, 100, session);
-        GameUnitUtils.getCombatAccess(owner).initialize(owner);
+        new GameUnitQueryService().getCombatAccess(owner).initialize(owner);
         return owner;
     }
 

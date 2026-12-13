@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
@@ -15,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectCaculateModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -28,6 +28,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * @since 2025-01-07
  */
 public class HealEffect extends SkillEffect implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final BattleMathService battleMathService = new BattleMathService();
 
@@ -98,7 +100,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
             return;
         }
         BattleUnitSpaceLookup session =
-            caster != null ? GameUnitUtils.getUnitSpace(caster) : null;
+            caster != null ? gameUnitQueryService.getUnitSpace(caster) : null;
         for (GameUnit target : targets) {
             if (target == null || target.isDead()) {
                 continue;
@@ -120,7 +122,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
             if (healAmount > 0) {
                 // 应用治疗
                 int beforeHp = target.getCurrentHealth();
-                GameUnitUtils.getCombatAccess(target).heal(target, healAmount);
+                gameUnitQueryService.getCombatAccess(target).heal(target, healAmount);
                 int afterHp = target.getCurrentHealth();
 
                 triggerCount++;
@@ -296,7 +298,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
                 : 0;
         }
         if (cate == EffectCaculateCate.SELF_MOVE_SPEED) {
-            return master != null ? (float) GameUnitUtils.getMoveSpeed(master) : 0;
+            return master != null ? (float) gameUnitQueryService.getMoveSpeed(master) : 0;
         }
         if (cate == EffectCaculateCate.TAR_PHY_ATTACK) {
             return target != null ? target.getPhysicalAttack() : 0;
@@ -336,7 +338,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
                 : 0;
         }
         if (cate == EffectCaculateCate.TAR_MOVE_SPEED) {
-            return target != null ? (float) GameUnitUtils.getMoveSpeed(target) : 0;
+            return target != null ? (float) gameUnitQueryService.getMoveSpeed(target) : 0;
         }
         return 0;
     }

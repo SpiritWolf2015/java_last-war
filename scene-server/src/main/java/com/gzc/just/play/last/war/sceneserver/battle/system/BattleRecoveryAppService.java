@@ -5,17 +5,21 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BuyRebornHeroAction;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.FreeStateSyncBridge;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
  * battle 复活应用服务：负责购买复活的 battle/session 定位、复活编排与通知发送。
  */
 public class BattleRecoveryAppService implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
+    private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
 
     private final HeroService heroService = new HeroService();
 
@@ -53,7 +57,8 @@ public class BattleRecoveryAppService implements InBattleService {
             return false;
         }
 
-        int targetAngle = normalizeAngleDeg((int) Math.round(Math.toDegrees(GameUnitUtils.getDirectionAngle(hero))));
+        int targetAngle = normalizeAngleDeg((int) Math.round(Math.toDegrees(gameUnitQueryService
+            .getDirectionAngle(hero))));
         // 对齐 C++ AskRebornHero 的 ResetPos(pcHero, GetHeroBornPos(), TRUE)：复位到出生点。
         // 出生点以英雄入场时写入的为准（HeroRuntime 的 born 从未被赋值，不能作为唯一依据）。
         if (hero.isBornPosInitialized()) {
@@ -65,12 +70,12 @@ public class BattleRecoveryAppService implements InBattleService {
 
         // 对齐 C++ SendMsgToSelfAndOB：复活消息只发给英雄主人和OB观众
         session.notifyService().notifyHeroReborn(heroObjGuid);
-        GameUnitUtils.updateCurrentHealth(hero, hero.getMaxHealth());
-        GameUnitUtils.updateCurrentMana(hero, hero.getMaxMana());
-        GameUnitUtils.getCombatAccess(hero).revive(hero, 100);
+        gameUnitTableDao.updateCurrentHealth(hero, hero.getMaxHealth());
+        gameUnitTableDao.updateCurrentMana(hero, hero.getMaxMana());
+        gameUnitQueryService.getCombatAccess(hero).revive(hero, 100);
         // 对齐 C++ AskRebornHero 的 FullHP/FullMP：revive 只回血，蓝量与血量上限需显式补满。
-        GameUnitUtils.updateCurrentHealth(hero, hero.getMaxHealth());
-        GameUnitUtils.updateCurrentMana(hero, hero.getMaxMana());
+        gameUnitTableDao.updateCurrentHealth(hero, hero.getMaxHealth());
+        gameUnitTableDao.updateCurrentMana(hero, hero.getMaxMana());
 
         int posX = (int) Math.round(hero.getPosX());
         int posZ = (int) Math.round(hero.getPosZ());
@@ -97,7 +102,7 @@ public class BattleRecoveryAppService implements InBattleService {
 
         HeroRuntime heroRuntime = session.getCapabilityBundle().getHeroRuntime(heroObjGuid);
         int targetAngle = normalizeAngleDeg(
-            (int) Math.round(Math.toDegrees(GameUnitUtils.getDirectionAngle(hero))));
+            (int) Math.round(Math.toDegrees(gameUnitQueryService.getDirectionAngle(hero))));
         if (heroRuntime != null) {
             gameObjectService.setPosition(hero,
                 new Position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
@@ -108,8 +113,8 @@ public class BattleRecoveryAppService implements InBattleService {
 
         // 对齐 C++ SendMsgToSelfAndOB：复活消息只发给英雄主人和OB观众
         session.notifyService().notifyHeroReborn(heroObjGuid);
-        GameUnitUtils.getCombatAccess(hero).revive(hero, 100);
-        GameUnitUtils.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, rebornCost);
+        gameUnitQueryService.getCombatAccess(hero).revive(hero, 100);
+        gameUnitQueryService.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, rebornCost);
 
         int posX = (int) Math.round(hero.getPosX());
         int posZ = (int) Math.round(hero.getPosZ());

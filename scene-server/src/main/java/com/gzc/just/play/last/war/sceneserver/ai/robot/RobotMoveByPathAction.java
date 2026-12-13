@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotPathRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -10,12 +11,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `CSSBTreeAct_MoveByPath(90005)`：只负责选起始路点并进入持续路径推进态。
  */
 public class RobotMoveByPathAction extends ActionNode {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final RobotPathRuntimeService robotPathRuntimeService = new RobotPathRuntimeService();
 
@@ -28,10 +30,10 @@ public class RobotMoveByPathAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattlePlayerIntentLookup intent = GameUnitUtils.getPlayerIntent(unit);
-        BattleIdentityAccess identity = GameUnitUtils.getIdentity(unit);
-        BattleMessageGateway gateway = GameUnitUtils.getMessageGateway(unit);
-        BattleConfigLookup config = GameUnitUtils.getConfigLookup(unit);
+        BattlePlayerIntentLookup intent = gameUnitQueryService.getPlayerIntent(unit);
+        BattleIdentityAccess identity = gameUnitQueryService.getIdentity(unit);
+        BattleMessageGateway gateway = gameUnitQueryService.getMessageGateway(unit);
+        BattleConfigLookup config = gameUnitQueryService.getConfigLookup(unit);
         if (intent == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

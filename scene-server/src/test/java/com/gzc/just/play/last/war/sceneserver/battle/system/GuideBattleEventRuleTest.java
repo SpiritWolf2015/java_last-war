@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
@@ -27,7 +28,6 @@ import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -109,7 +109,7 @@ class GuideBattleEventRuleTest {
         TestNpc building = new TestNpc(90002L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
         session.getCapabilityBundle().registerUnit(building);
 
-        GameUnitUtils.setImpactGroupId(building, ImpactGroup.ALL);
+        new GameUnitWriteDao().setImpactGroupId(building, ImpactGroup.ALL);
 
         Hero attacker = new Hero(91001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100,
             TestBundles.from(new TestCapabilitySource(session)));
@@ -134,12 +134,12 @@ class GuideBattleEventRuleTest {
         TestNpc building = new TestNpc(90003L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
         session.getCapabilityBundle().registerUnit(building);
 
-        GameUnitUtils.setImpactGroupId(building, ImpactGroup.ALL);
+        new GameUnitWriteDao().setImpactGroupId(building, ImpactGroup.ALL);
 
         TestNpc soldier = new TestNpc(90004L, TEST_SOLDIER_TYPE, GameObjectCamp.CAMP_1);
         session.getCapabilityBundle().registerUnit(soldier);
 
-        GameUnitUtils.setImpactGroupId(soldier, ImpactGroup.SOLDIER);
+        new GameUnitWriteDao().setImpactGroupId(soldier, ImpactGroup.SOLDIER);
 
         Hero hero = new Hero(91002L, 2L, 1, "H", "H", GameObjectCamp.CAMP_1, 1000, 100,
             TestBundles.from(new TestCapabilitySource(session)));
@@ -164,8 +164,8 @@ class GuideBattleEventRuleTest {
         session.getCapabilityBundle().registerUnit(defender);
 
         rule.setHeroInvincible(defender.getObjectId(), true);
-        GameUnitUtils.getCombatAccess(defender).die(defender);
-        GameUnitUtils.getBehaviorAccess(defender).reviveHero(defender, 100);
+        new GameUnitQueryService().getCombatAccess(defender).die(defender);
+        new GameUnitQueryService().getBehaviorAccess(defender).reviveHero(defender, 100);
 
         int before = defender.getCurrentHealth();
 

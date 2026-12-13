@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.DebuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -15,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.config.ReplaceType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 @DisplayName("Buff ResetTime 不重置 interval 计时（对齐 C++）")
 class BuffResetTimeIntervalConsistencyTest {
@@ -35,7 +35,7 @@ class BuffResetTimeIntervalConsistencyTest {
     @BeforeEach
     void setUp() {
         target = new TestGameUnit(3001L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 0, 10);
-        GameUnitUtils.getCombatAccess(target).initialize(target);
+        new GameUnitQueryService().getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
     }

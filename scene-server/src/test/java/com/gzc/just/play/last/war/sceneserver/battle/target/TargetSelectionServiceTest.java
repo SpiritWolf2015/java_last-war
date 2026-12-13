@@ -7,13 +7,13 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @DisplayName("TargetSelectionService：普攻只认锁定目标（对齐 C++ CheckAttackTarget）")
@@ -130,7 +130,7 @@ class TargetSelectionServiceTest {
         session.getCapabilityBundle().registerUnit(lockedHero);
         session.getCapabilityBundle().setLockedTarget(playerGuid, lockedHero.getObjectId());
 
-        GameUnitUtils.getCombatAccess(lockedHero).die(lockedHero);
+        new GameUnitQueryService().getCombatAccess(lockedHero).die(lockedHero);
 
         assertEquals(0L, targetSelectionService.resolveAttackTargetObjGuid(
             TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),

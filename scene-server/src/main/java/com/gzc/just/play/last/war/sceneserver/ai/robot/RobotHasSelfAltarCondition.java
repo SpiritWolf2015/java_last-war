@@ -3,11 +3,12 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
@@ -19,6 +20,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * </pre>
  */
 public class RobotHasSelfAltarCondition extends ConditionNode {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -36,7 +41,7 @@ public class RobotHasSelfAltarCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitLookup session = GameUnitUtils.getUnitLookup(unit);
+        BattleUnitLookup session = gameUnitQueryService.getUnitLookup(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
@@ -85,7 +90,7 @@ public class RobotHasSelfAltarCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        GameUnitUtils.setLockedTargetObjGuid(unit, best.getObjectId());
+        gameUnitWriteDao.setLockedTargetObjGuid(unit, best.getObjectId());
         return Result.SUCCESS;
     }
 

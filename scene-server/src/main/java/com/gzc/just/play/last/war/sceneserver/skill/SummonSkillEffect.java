@@ -7,22 +7,27 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /** SummonSkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class SummonSkillEffect extends SkillEffect {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -55,11 +60,11 @@ public class SummonSkillEffect extends SkillEffect {
 
     @Override
     protected void onBegin() {
-        BattleIdentityAccess identity = GameUnitUtils.getIdentity(caster);
-        BattleEffectChainAccess effectChain = GameUnitUtils.getEffectChain(caster);
-        BattleUnitSpaceLookup space = GameUnitUtils.getUnitSpace(caster);
+        BattleIdentityAccess identity = gameUnitQueryService.getIdentity(caster);
+        BattleEffectChainAccess effectChain = gameUnitQueryService.getEffectChain(caster);
+        BattleUnitSpaceLookup space = gameUnitQueryService.getUnitSpace(caster);
         BattleOutboundGateway outbound = capabilityProvider.getOutbound(caster);
-        BattleNotifyGateway notifyGateway = GameUnitUtils.getNotifyGateway(caster);
+        BattleNotifyGateway notifyGateway = gameUnitQueryService.getNotifyGateway(caster);
         if (identity == null) {
             LOGGER.warn("SUMMON skipped (no session): caster={} effectId={} name={}",
                 caster.getObjectId(), config.getEffectId(), config.getEffectName());
@@ -160,7 +165,7 @@ public class SummonSkillEffect extends SkillEffect {
                 gameObjectService.setPosition(npc, fixed != null ? fixed : desired);
 
                 // 对齐 C++ SetObjTotalLife
-                GameUnitUtils.setSummonTotalLife(npc, lifeTimeMs, startTime);
+                gameUnitWriteDao.setSummonTotalLife(npc, lifeTimeMs, startTime);
 
                 if (!space.registerUnit(npc)) {
                     // 对齐 C++：召唤物创建失败时不再发 SummonEffect / SummonLife

@@ -4,12 +4,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.config.DebuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
@@ -23,6 +25,12 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
  * @since 2025-01-07
  */
 public class BuffInstance implements InBattleService {
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
+    private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BuffInstance.class);
 
@@ -200,7 +208,7 @@ public class BuffInstance implements InBattleService {
     }
 
     private boolean shouldExpireBecauseDeadCaster() {
-        return caster != null && caster.isDead() && !GameUnitUtils.isHero(caster);
+        return caster != null && caster.isDead() && !gameUnitQueryService.isHero(caster);
     }
 
     private boolean shouldExpireBecauseDeadTarget() {
@@ -220,23 +228,23 @@ public class BuffInstance implements InBattleService {
         if (buffType == BuffType.ATTACK_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordPhysicalAttack(delta);
-            GameUnitUtils.updatePhysicalAttack(target, target.getPhysicalAttack() + delta);
+            gameUnitTableDao.updatePhysicalAttack(target, target.getPhysicalAttack() + delta);
         } else if (buffType == BuffType.DEFENSE_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordPhysicalDefense(delta);
-            GameUnitUtils.updatePhysicalDefense(target, target.getPhysicalDefense() + delta);
+            gameUnitTableDao.updatePhysicalDefense(target, target.getPhysicalDefense() + delta);
         } else if (buffType == BuffType.SPEED_BOOST) {
             double delta = effectConfig.getBaseValue();
             modificationRecord.recordMoveSpeed(delta);
-            GameUnitUtils.setMoveSpeed(target, GameUnitUtils.getMoveSpeed(target) + delta);
+            gameUnitWriteDao.setMoveSpeed(target, gameUnitQueryService.getMoveSpeed(target) + delta);
         } else if (buffType == BuffType.ATTACK_SPEED_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordAttackSpeed(delta);
-            GameUnitUtils.getCombatAccess(target).addAttackSpeed(target, delta);
+            gameUnitQueryService.getCombatAccess(target).addAttackSpeed(target, delta);
         } else if (buffType == BuffType.CRIT_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordCritRate(delta);
-            GameUnitUtils.setCritRate(target, target.getCritRate() + delta);
+            gameUnitWriteDao.setCritRate(target, target.getCritRate() + delta);
         }
     }
 
@@ -254,23 +262,23 @@ public class BuffInstance implements InBattleService {
             int oldValue = target.getPhysicalAttack();
             int newValue = Math.max(1, oldValue - (int) effectConfig.getBaseValue());
             modificationRecord.recordPhysicalAttack(newValue - oldValue);
-            GameUnitUtils.updatePhysicalAttack(target, newValue);
+            gameUnitTableDao.updatePhysicalAttack(target, newValue);
         } else if (debuffType == DebuffType.DEFENSE_REDUCTION) {
             int oldValue = target.getPhysicalDefense();
             int newValue = Math.max(0, oldValue - (int) effectConfig.getBaseValue());
             modificationRecord.recordPhysicalDefense(newValue - oldValue);
-            GameUnitUtils.updatePhysicalDefense(target, newValue);
+            gameUnitTableDao.updatePhysicalDefense(target, newValue);
         } else if (debuffType == DebuffType.SPEED_REDUCTION) {
-            double oldValue = GameUnitUtils.getMoveSpeed(target);
+            double oldValue = gameUnitQueryService.getMoveSpeed(target);
             double newValue = Math.max(0, oldValue - effectConfig.getBaseValue());
             modificationRecord.recordMoveSpeed(newValue - oldValue);
-            GameUnitUtils.setMoveSpeed(target, newValue);
+            gameUnitWriteDao.setMoveSpeed(target, newValue);
         } else if (debuffType == DebuffType.STUN) {
-            GameUnitUtils.setStunned(target, true, startTime + effectConfig.getDuration());
+            gameUnitWriteDao.setStunned(target, true, startTime + effectConfig.getDuration());
         } else if (debuffType == DebuffType.SILENCE) {
-            GameUnitUtils.setSilenced(target, true, startTime + effectConfig.getDuration());
+            gameUnitWriteDao.setSilenced(target, true, startTime + effectConfig.getDuration());
         } else if (debuffType == DebuffType.ROOT) {
-            GameUnitUtils.setRooted(target, true, startTime + effectConfig.getDuration());
+            gameUnitWriteDao.setRooted(target, true, startTime + effectConfig.getDuration());
         }
     }
 
@@ -295,11 +303,11 @@ public class BuffInstance implements InBattleService {
         DebuffType debuffType = effectConfig.getDebuffType();
 
         if (debuffType == DebuffType.STUN) {
-            GameUnitUtils.setStunned(target, false, 0);
+            gameUnitWriteDao.setStunned(target, false, 0);
         } else if (debuffType == DebuffType.SILENCE) {
-            GameUnitUtils.setSilenced(target, false, 0);
+            gameUnitWriteDao.setSilenced(target, false, 0);
         } else if (debuffType == DebuffType.ROOT) {
-            GameUnitUtils.setRooted(target, false, 0);
+            gameUnitWriteDao.setRooted(target, false, 0);
         }
     }
 
@@ -318,7 +326,7 @@ public class BuffInstance implements InBattleService {
         if (passiveSkillId <= 0 || target == null) {
             return true;
         }
-        BattleEffectChainAccess battleSession = GameUnitUtils.getEffectChain(target);
+        BattleEffectChainAccess battleSession = gameUnitQueryService.getEffectChain(target);
         if (battleSession == null) {
             return true;
         }
@@ -335,7 +343,7 @@ public class BuffInstance implements InBattleService {
         if (passiveSkillUniqueId <= 0 || target == null) {
             return;
         }
-        BattleEffectChainAccess battleSession = GameUnitUtils.getEffectChain(target);
+        BattleEffectChainAccess battleSession = gameUnitQueryService.getEffectChain(target);
         if (battleSession == null) {
             return;
         }
@@ -369,7 +377,7 @@ public class BuffInstance implements InBattleService {
             if (buffType == BuffType.HEAL_OVER_TIME) {
                 // 持续治疗（兜底：仅当没有 intervalNext 链时使用）
                 int healAmount = (int) effectConfig.getBaseValue();
-                GameUnitUtils.getCombatAccess(target).heal(target, healAmount);
+                gameUnitQueryService.getCombatAccess(target).heal(target, healAmount);
                 LOGGER.debug("Periodic heal: unit {} healed for {} HP", target.getObjectId(), healAmount);
             }
         } else if (effectConfig.isDebuffEffect()) {
@@ -380,7 +388,7 @@ public class BuffInstance implements InBattleService {
 
                 // 持续伤害（兜底：仅当没有 intervalNext 链时使用）
                 int damageAmount = (int) effectConfig.getBaseValue();
-                GameUnitUtils.getCombatAccess(target).takeDamage(target, damageAmount, caster);
+                gameUnitQueryService.getCombatAccess(target).takeDamage(target, damageAmount, caster);
                 LOGGER.debug("Periodic damage: unit {} took {} damage", target.getObjectId(), damageAmount);
             }
         }
@@ -393,9 +401,9 @@ public class BuffInstance implements InBattleService {
         if (effectConfig == null || caster == null || target == null) {
             return;
         }
-        BattleEffectChainAccess session = GameUnitUtils.getEffectChain(caster);
+        BattleEffectChainAccess session = gameUnitQueryService.getEffectChain(caster);
         if (session == null) {
-            session = GameUnitUtils.getEffectChain(target);
+            session = gameUnitQueryService.getEffectChain(target);
         }
         if (session == null) {
             return;
@@ -420,9 +428,9 @@ public class BuffInstance implements InBattleService {
         if (effectConfig == null || caster == null || target == null) {
             return;
         }
-        BattleEffectChainAccess session = GameUnitUtils.getEffectChain(caster);
+        BattleEffectChainAccess session = gameUnitQueryService.getEffectChain(caster);
         if (session == null) {
-            session = GameUnitUtils.getEffectChain(target);
+            session = gameUnitQueryService.getEffectChain(target);
         }
         if (session == null) {
             return;
@@ -495,11 +503,11 @@ public class BuffInstance implements InBattleService {
         if (applied && effectConfig != null && effectConfig.isDebuffEffect()) {
             DebuffType debuffType = effectConfig.getDebuffType();
             if (debuffType == DebuffType.STUN) {
-                GameUnitUtils.setStunned(target, true, endTime);
+                gameUnitWriteDao.setStunned(target, true, endTime);
             } else if (debuffType == DebuffType.SILENCE) {
-                GameUnitUtils.setSilenced(target, true, endTime);
+                gameUnitWriteDao.setSilenced(target, true, endTime);
             } else if (debuffType == DebuffType.ROOT) {
-                GameUnitUtils.setRooted(target, true, endTime);
+                gameUnitWriteDao.setRooted(target, true, endTime);
             }
         }
 

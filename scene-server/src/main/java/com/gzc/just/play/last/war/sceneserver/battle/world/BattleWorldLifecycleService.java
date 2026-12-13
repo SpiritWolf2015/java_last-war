@@ -7,19 +7,23 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 
 /**
  * 战斗世界生命周期服务：集中管理单位注册、注销、child sight 绑定与召唤物自动回收规则。
  */
 public class BattleWorldLifecycleService implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleWorldLifecycleService.class);
 
@@ -96,8 +100,8 @@ public class BattleWorldLifecycleService implements InBattleService {
         sightSystem.onUnitRegistered(unit);
         robotAiSystem.ensureRobotBehaviorTreeForHeroIfNeeded(unit);
 
-        if (GameUnitUtils.isNPC(unit) && GameUnitUtils.getAiController(unit) == null) {
-            GameUnitUtils.setAiController(unit, effectChain.getAiFactory().createForUnit(unit));
+        if (gameUnitQueryService.isNPC(unit) && gameUnitQueryService.getAiController(unit) == null) {
+            gameUnitWriteDao.setAiController(unit, effectChain.getAiFactory().createForUnit(unit));
         }
 
         if (isSummon) {
@@ -131,7 +135,7 @@ public class BattleWorldLifecycleService implements InBattleService {
         GameUnit removed = unitRegistry.unregisterUnit(objGuid);
         if (removed != null) {
             try {
-                GameUnitUtils.getCombatAccess(removed).destroy(removed);
+                gameUnitQueryService.getCombatAccess(removed).destroy(removed);
             } catch (Exception ex) {
                 LOGGER.debug("unregisterUnit destroy failed: battleId={} objGuid={} reason={}", identity.getBattleId(),
                     objGuid, reason, ex);
@@ -157,7 +161,7 @@ public class BattleWorldLifecycleService implements InBattleService {
         }
         for (GameUnit unit : unitRegistry.getAllUnits()) {
             if (unit != null && unit.getLockedTargetObjGuid() == objGuid) {
-                GameUnitUtils.setLockedTargetObjGuid(unit, 0L);
+                gameUnitWriteDao.setLockedTargetObjGuid(unit, 0L);
             }
         }
     }
@@ -208,7 +212,7 @@ public class BattleWorldLifecycleService implements InBattleService {
         if (unit == null) {
             return false;
         }
-        if (GameUnitUtils.isHero(unit)) {
+        if (gameUnitQueryService.isHero(unit)) {
             return false;
         }
         return unit.getMasterGuid() > 0;

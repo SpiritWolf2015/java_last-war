@@ -21,7 +21,6 @@ import com.gzc.just.play.last.war.sceneserver.damage.CombatResult;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 伤害计算器 - 处理所有伤害计算逻辑
@@ -33,6 +32,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * @since 2025-11-22
  */
 public class DamageService implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final BattleMathService battleMathService = new BattleMathService();
 
@@ -162,7 +163,7 @@ public class DamageService implements InBattleService {
             result.setDamageReason("普通攻击");
             return result;
         }
-        BattleIdentityAccess identity = GameUnitUtils.getIdentity(attacker);
+        BattleIdentityAccess identity = gameUnitQueryService.getIdentity(attacker);
         java.util.Random rng = (identity != null) ? identity.getRandom() : ThreadLocalRandom.current();
 
         // 普通攻击伤害 = 物攻 * (0.8 - 1.2)
@@ -241,8 +242,8 @@ public class DamageService implements InBattleService {
 
         // 对齐 C++ `CSSBattle::CheckObjCanBeHurt`：某些 battle（如引导）会禁止对特定目标造成 HP/MP 变化。
         // Java 侧用 battle session 的可插拔 checker 复刻该语义。
-        BattleUnitSpaceLookup space = GameUnitUtils.getUnitSpace(attacker);
-        BattleIdentityAccess identity = GameUnitUtils.getIdentity(attacker);
+        BattleUnitSpaceLookup space = gameUnitQueryService.getUnitSpace(attacker);
+        BattleIdentityAccess identity = gameUnitQueryService.getIdentity(attacker);
         if (space != null && !space.checkObjCanBeHurt(defender, attacker)) {
             return new DamageResult(attackerId, defenderId,
                 0, 0, 0, 0,
@@ -511,7 +512,7 @@ public class DamageService implements InBattleService {
                 : 0;
         }
         if (cate == EffectCaculateCate.SELF_MOVE_SPEED) {
-            return master != null ? (float) GameUnitUtils.getMoveSpeed(master) : 0;
+            return master != null ? (float) gameUnitQueryService.getMoveSpeed(master) : 0;
         }
         // 目标
         if (cate == EffectCaculateCate.TAR_PHY_ATTACK) {
@@ -553,7 +554,7 @@ public class DamageService implements InBattleService {
                 : 0;
         }
         if (cate == EffectCaculateCate.TAR_MOVE_SPEED) {
-            return target != null ? (float) GameUnitUtils.getMoveSpeed(target) : 0;
+            return target != null ? (float) gameUnitQueryService.getMoveSpeed(target) : 0;
         }
         return 0;
     }
@@ -606,7 +607,7 @@ public class DamageService implements InBattleService {
         int actualDamage = damageResult.getFinalDamage();
         if (actualDamage > 0 && !damageResult.isDodged()) {
             // calculateEffectDamage 已经做过防御/穿透/减伤，这里直接走最终扣血，避免二次扣防。
-            GameUnitUtils.getCombatAccess(defender).takeFinalDamage(defender, actualDamage, attacker);
+            gameUnitQueryService.getCombatAccess(defender).takeFinalDamage(defender, actualDamage, attacker);
         }
 
         // 3. 计算生命偷取（对齐 C++：千分比 + 向 0 截断；reason 走 SkillConsume）
@@ -620,7 +621,7 @@ public class DamageService implements InBattleService {
             }
 
             if (lifeSteal > 0) {
-                GameUnitUtils.getCombatAccess(attacker).restoreHealth(attacker, lifeSteal,
+                gameUnitQueryService.getCombatAccess(attacker).restoreHealth(attacker, lifeSteal,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }

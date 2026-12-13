@@ -10,9 +10,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.AbsorbFpEntry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
@@ -34,7 +35,7 @@ class AbsorbFpChangeTest {
         hero.setMagicAttack(80);
         hero.setPhysicalDefense(50);
         hero.setMagicDefense(40);
-        GameUnitUtils.setLifeSteal(hero, 200);  // 千分比，用于百分比测试
+        new GameUnitWriteDao().setLifeSteal(hero, 200);  // 千分比，用于百分比测试
     }
 
     @Test
@@ -73,10 +74,10 @@ class AbsorbFpChangeTest {
         entries.add(e);
 
         new BattleSpecialActionAppService().applyAbsorbFpChanges(hero, entries, true);
-        assertEquals(250, GameUnitUtils.getLifeStealPermilleInt(hero), "吸附后吸血应 +50‰");
+        assertEquals(250, new GameUnitQueryService().getLifeStealPermilleInt(hero), "吸附后吸血应 +50‰");
 
         new BattleSpecialActionAppService().applyAbsorbFpChanges(hero, entries, false);
-        assertEquals(200, GameUnitUtils.getLifeStealPermilleInt(hero), "解吸后吸血应恢复");
+        assertEquals(200, new GameUnitQueryService().getLifeStealPermilleInt(hero), "解吸后吸血应恢复");
     }
 
     @Test

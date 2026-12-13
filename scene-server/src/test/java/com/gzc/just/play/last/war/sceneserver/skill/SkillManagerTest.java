@@ -29,7 +29,9 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUsingSkillCondition;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -44,7 +46,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 
@@ -114,7 +115,7 @@ class SkillManagerTest {
         Hero hero =
             new Hero(heroGuid, playerGuid, 13001, "SkillStateHero", "P1", GameObjectCamp.CAMP_1, 1000, 100,
                 TestBundles.from(new TestCapabilitySource(session)));
-        GameUnitUtils.getCombatAccess(hero).initialize(hero);
+        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
@@ -965,13 +966,13 @@ class SkillManagerTest {
         long playerGuid = 18101L;
         Hero hero = new Hero(98102L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameUnitUtils.getCombatAccess(hero).initialize(hero);
+        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
         Hero target = new Hero(98103L, 28103L, 13002, "Target", "P2", GameObjectCamp.CAMP_2, 1000, 100,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameUnitUtils.getCombatAccess(target).initialize(target);
+        new GameUnitQueryService().getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
@@ -1009,12 +1010,12 @@ class SkillManagerTest {
             assertEquals(SkillState.USING, skill.getState());
             assertEquals(Result.SUCCESS, usingSkill.tick(hero, 16), "引导中 RobotUsingSkillCondition 应成功");
 
-            GameUnitUtils.getCombatAccess(target).die(target);
+            new GameUnitQueryService().getCombatAccess(target).die(target);
             session.getEffectManager().tick(2100L, 100);
             skill.heartBeat(2100L, 100);
 
             assertEquals(SkillState.END, skill.getState(), "Leading 目标死亡后技能应直接结束");
-            assertFalse(GameUnitUtils.isInSkillSyncState(hero), "Leading 中断后应退出技能同步态");
+            assertFalse(new GameUnitQueryService().isInSkillSyncState(hero), "Leading 中断后应退出技能同步态");
             assertEquals(Result.FAILURE, usingSkill.tick(hero, 16),
                 "技能同步态退出后 RobotUsingSkillCondition 应失败");
         } finally {
@@ -1030,20 +1031,20 @@ class SkillManagerTest {
         long playerGuid = 18104L;
         Hero hero = new Hero(98105L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameUnitUtils.getCombatAccess(hero).initialize(hero);
+        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
         Hero target = new Hero(98106L, 28106L, 13002, "Target", "P2", GameObjectCamp.CAMP_2, 1000, 100,
             TestBundles.from(new TestCapabilitySource(session)));
-        GameUnitUtils.getCombatAccess(target).initialize(target);
+        new GameUnitQueryService().getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
         Hero otherTarget =
             new Hero(98107L, 28107L, 13003, "OtherTarget", "P3", GameObjectCamp.CAMP_2, 1000, 100,
                 TestBundles.from(new TestCapabilitySource(session)));
-        GameUnitUtils.getCombatAccess(otherTarget).initialize(otherTarget);
+        new GameUnitQueryService().getCombatAccess(otherTarget).initialize(otherTarget);
         otherTarget.setVisible(true);
         otherTarget.setActive(true);
         otherTarget.setCurrentMana(100);
@@ -1088,7 +1089,7 @@ class SkillManagerTest {
             skill.heartBeat(2300L, 100);
 
             assertEquals(SkillState.END, skill.getState(), "锁定目标切换后技能应直接结束");
-            assertFalse(GameUnitUtils.isInSkillSyncState(hero), "锁定目标变化后应退出技能同步态");
+            assertFalse(new GameUnitQueryService().isInSkillSyncState(hero), "锁定目标变化后应退出技能同步态");
             assertEquals(Result.FAILURE, usingSkill.tick(hero, 16),
                 "技能同步态退出后 RobotUsingSkillCondition 应失败");
         } finally {
@@ -1172,8 +1173,8 @@ class SkillManagerTest {
     void testStartCastSkillConsumesCpWhenReleaseCompletes() {
         RecordingSession session = new RecordingSession(98221L, "skill-cp-consume");
         Hero hero = createBattleHero(98222L, 18222L, session);
-        GameUnitUtils.setPersonalCp(hero, 25);
-        GameUnitUtils.setTeamCp(hero, 8);
+        new GameUnitWriteDao().setPersonalCp(hero, 25);
+        new GameUnitWriteDao().setTeamCp(hero, 8);
         session.getCapabilityBundle().registerUnit(hero);
 
         SkillConfig cfg = new SkillConfig(98223, "release-cp-skill");
@@ -1219,7 +1220,7 @@ class SkillManagerTest {
     void testStartCastSkillRejectsWhenPersonalCpInsufficient() {
         BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         Hero hero = createBattleHero(98224L, 18224L, session);
-        GameUnitUtils.setPersonalCp(hero, 9);
+        new GameUnitWriteDao().setPersonalCp(hero, 9);
 
         SkillConfig cfg = new SkillConfig(98225, "lack-cp-skill");
         cfg.setSkillType(SkillType.SINGLE_TARGET);

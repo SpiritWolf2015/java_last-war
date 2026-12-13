@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.passive.effect;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 复活/回生（对齐 C++ `SSPassitiveEffect_Relive`）。
@@ -11,6 +11,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * Trigger 记录开始时间，并进入回生状态；OnHeartBeat 等待一段时间后回补 HP/MP 并结束回生。
  */
 public class PassiveEffectRelive implements InBattleService, PassiveEffect {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final PassiveEffectConfig cfg;
 
@@ -91,7 +93,7 @@ public class PassiveEffectRelive implements InBattleService, PassiveEffect {
             // 对齐 C++：base + ((float)percent*max/1000) 并在赋值到 INT32 时截断。
             int targetHp = cfg.getHpBase() + (int) (cfg.getHpPercentPermille() * (o.getMaxHealth() / 1000.0f));
             int targetMp = cfg.getMpBase() + (int) (cfg.getMpPercentPermille() * (o.getMaxMana() / 1000.0f));
-            GameUnitUtils.getCombatAccess(o).reviveTo(o, targetHp, targetMp);
+            gameUnitQueryService.getCombatAccess(o).reviveTo(o, targetHp, targetMp);
         }
 
         capabilityProvider.getLifecycle(o).endReliving(o);

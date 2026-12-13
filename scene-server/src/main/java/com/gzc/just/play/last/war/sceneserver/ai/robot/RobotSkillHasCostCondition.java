@@ -5,10 +5,10 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
@@ -23,13 +23,15 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  */
 public class RobotSkillHasCostCondition extends ConditionNode {
 
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
     public RobotSkillHasCostCondition(String name) {
         super(name);
     }
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitLookup session = GameUnitUtils.getUnitLookup(unit);
+        BattleUnitLookup session = gameUnitQueryService.getUnitLookup(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

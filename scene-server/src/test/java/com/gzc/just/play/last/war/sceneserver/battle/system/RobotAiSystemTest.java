@@ -11,7 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @DisplayName("RobotAiSystem：总节拍节流")
@@ -28,7 +27,7 @@ class RobotAiSystemTest {
         session.getCapabilityBundle().registerUnit(hero);
 
         CountingBehaviorTree tree = new CountingBehaviorTree(hero);
-        GameUnitUtils.getBehaviorAccess(hero).ensureRobotAi(hero).setBehaviorTree(tree);
+        new GameUnitQueryService().getBehaviorAccess(hero).ensureRobotAi(hero).setBehaviorTree(tree);
 
         system.tick(1000L);
         system.tick(1050L);

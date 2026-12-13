@@ -6,10 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 
@@ -31,23 +31,23 @@ class DynamicCollisionConfigDrivenTest {
         TestUnit mover = new TestUnit(10001L, GameObjectType.HERO, GameObjectCamp.CAMP_1);
         mover.setPosX(0);
         mover.setPosZ(0);
-        GameUnitUtils.setCollisionRadius(mover, 0.5);
-        GameUnitUtils.setImpactType(mover, ImpactType.GROUP);
-        GameUnitUtils.setImpactGroupId(mover, ImpactGroup.HERO);
+        new GameUnitWriteDao().setCollisionRadius(mover, 0.5);
+        new GameUnitWriteDao().setImpactType(mover, ImpactType.GROUP);
+        new GameUnitWriteDao().setImpactGroupId(mover, ImpactGroup.HERO);
 
         TestUnit obstacleOtherGroup = new TestUnit(10002L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
         obstacleOtherGroup.setPosX(0);
         obstacleOtherGroup.setPosZ(0);
-        GameUnitUtils.setCollisionRadius(obstacleOtherGroup, 0.5);
-        GameUnitUtils.setImpactType(obstacleOtherGroup, ImpactType.GROUP);
-        GameUnitUtils.setImpactGroupId(obstacleOtherGroup, ImpactGroup.SOLDIER);
+        new GameUnitWriteDao().setCollisionRadius(obstacleOtherGroup, 0.5);
+        new GameUnitWriteDao().setImpactType(obstacleOtherGroup, ImpactType.GROUP);
+        new GameUnitWriteDao().setImpactGroupId(obstacleOtherGroup, ImpactGroup.SOLDIER);
 
         TestUnit obstacleAll = new TestUnit(10003L, GameObjectType.BUILDING, GameObjectCamp.CAMP_2);
         obstacleAll.setPosX(0);
         obstacleAll.setPosZ(0);
-        GameUnitUtils.setCollisionRadius(obstacleAll, 0.5);
-        GameUnitUtils.setImpactType(obstacleAll, ImpactType.ALL);
-        GameUnitUtils.setImpactGroupId(obstacleAll, ImpactGroup.ALL);
+        new GameUnitWriteDao().setCollisionRadius(obstacleAll, 0.5);
+        new GameUnitWriteDao().setImpactType(obstacleAll, ImpactType.ALL);
+        new GameUnitWriteDao().setImpactGroupId(obstacleAll, ImpactGroup.ALL);
 
         session.getCapabilityBundle().registerUnit(mover);
         session.getCapabilityBundle().registerUnit(obstacleOtherGroup);
@@ -72,16 +72,16 @@ class DynamicCollisionConfigDrivenTest {
         TestUnit mover = new TestUnit(11001L, GameObjectType.HERO, GameObjectCamp.CAMP_1);
         mover.setPosX(0);
         mover.setPosZ(0);
-        GameUnitUtils.setCollisionRadius(mover, 0.5);
-        GameUnitUtils.setImpactType(mover, ImpactType.ALL);
-        GameUnitUtils.setImpactGroupId(mover, ImpactGroup.HERO);
+        new GameUnitWriteDao().setCollisionRadius(mover, 0.5);
+        new GameUnitWriteDao().setImpactType(mover, ImpactType.ALL);
+        new GameUnitWriteDao().setImpactGroupId(mover, ImpactGroup.HERO);
 
         TestUnit obstacle = new TestUnit(11002L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
         obstacle.setPosX(0);
         obstacle.setPosZ(0);
-        GameUnitUtils.setCollisionRadius(obstacle, 0.5);
-        GameUnitUtils.setImpactType(obstacle, ImpactType.GROUP);
-        GameUnitUtils.setImpactGroupId(obstacle, ImpactGroup.SOLDIER);
+        new GameUnitWriteDao().setCollisionRadius(obstacle, 0.5);
+        new GameUnitWriteDao().setImpactType(obstacle, ImpactType.GROUP);
+        new GameUnitWriteDao().setImpactGroupId(obstacle, ImpactGroup.SOLDIER);
 
         session.getCapabilityBundle().registerUnit(mover);
         session.getCapabilityBundle().registerUnit(obstacle);
@@ -100,16 +100,16 @@ class DynamicCollisionConfigDrivenTest {
         TestUnit mover = new TestUnit(12001L, GameObjectType.HERO, GameObjectCamp.CAMP_1);
         mover.setPosX(0);
         mover.setPosZ(0);
-        GameUnitUtils.setCollisionRadius(mover, 0.10);
-        GameUnitUtils.setImpactType(mover, ImpactType.ALL);
-        GameUnitUtils.setImpactGroupId(mover, ImpactGroup.HERO);
+        new GameUnitWriteDao().setCollisionRadius(mover, 0.10);
+        new GameUnitWriteDao().setImpactType(mover, ImpactType.ALL);
+        new GameUnitWriteDao().setImpactGroupId(mover, ImpactGroup.HERO);
 
         TestUnit obstacle = new TestUnit(12002L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
         obstacle.setPosX(0.25);
         obstacle.setPosZ(0);
-        GameUnitUtils.setCollisionRadius(obstacle, 0.10);
-        GameUnitUtils.setImpactType(obstacle, ImpactType.ALL);
-        GameUnitUtils.setImpactGroupId(obstacle, ImpactGroup.SOLDIER);
+        new GameUnitWriteDao().setCollisionRadius(obstacle, 0.10);
+        new GameUnitWriteDao().setImpactType(obstacle, ImpactType.ALL);
+        new GameUnitWriteDao().setImpactGroupId(obstacle, ImpactGroup.SOLDIER);
 
         session.getCapabilityBundle().registerUnit(mover);
         session.getCapabilityBundle().registerUnit(obstacle);
@@ -118,7 +118,7 @@ class DynamicCollisionConfigDrivenTest {
         assertFalse(session.spaceService().isDynamicBlockedAt(0, 0, mover.getObjectId()));
 
         // 增大 mover 半径：r=0.20+0.10=0.30，距离=0.25 => 碰撞
-        GameUnitUtils.setCollisionRadius(mover, 0.20);
+        new GameUnitWriteDao().setCollisionRadius(mover, 0.20);
         assertTrue(session.spaceService().isDynamicBlockedAt(0, 0, mover.getObjectId()));
 
         session.getCapabilityBundle().unregisterUnit(mover.getObjectId(), "test-end");

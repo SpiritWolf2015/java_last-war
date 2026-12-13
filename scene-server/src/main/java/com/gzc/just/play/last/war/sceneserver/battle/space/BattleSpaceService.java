@@ -2,11 +2,11 @@ package com.gzc.just.play.last.war.sceneserver.battle.space;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -15,6 +15,8 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
  * battle 级空间服务：统一承载静态阻挡、动态碰撞、ResetPos 与附近可落点搜索。
  */
 public class BattleSpaceService implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
 
@@ -44,7 +46,7 @@ public class BattleSpaceService implements InBattleService {
             ? battleUnitImpactService.getImpactType(mover) : ImpactType.ALL;
         ImpactGroup moverGroup = mover != null
             ? battleUnitImpactService.getImpactGroupId(mover) : ImpactGroup.ALL;
-        double moverRadius = mover != null ? GameUnitUtils.getCollisionRadius(mover)
+        double moverRadius = mover != null ? gameUnitQueryService.getCollisionRadius(mover)
             : BattleSpaceConsts.DEFAULT_UNIT_RADIUS;
 
         if (moverImpactType == ImpactType.NO_IMPACT) {
@@ -62,7 +64,7 @@ public class BattleSpaceService implements InBattleService {
             if (u.isDead() || !battleUnitImpactService.ifCanImpact(u)) {
                 continue;
             }
-            if (GameUnitUtils.isMoving(u)) {
+            if (gameUnitQueryService.isMoving(u)) {
                 continue;
             }
 
@@ -80,7 +82,7 @@ public class BattleSpaceService implements InBattleService {
                 continue;
             }
 
-            double rr = Math.max(0.0, moverRadius) + Math.max(0.0, GameUnitUtils.getCollisionRadius(u));
+            double rr = Math.max(0.0, moverRadius) + Math.max(0.0, gameUnitQueryService.getCollisionRadius(u));
             double rr2 = rr * rr;
             if ((dx * dx + dz * dz) <= rr2) {
                 return true;

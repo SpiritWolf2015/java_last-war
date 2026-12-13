@@ -4,14 +4,22 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 属性修改记录
  * 用于记录和恢复单位属性的修改
  */
 public class AttributeModificationRecord implements InBattleService {
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
+    private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
     private static final Logger LOGGER = LoggerFactory.getLogger(AttributeModificationRecord.class);
 
     // 记录的属性修改值
@@ -53,31 +61,31 @@ public class AttributeModificationRecord implements InBattleService {
 
         // 恢复物理攻击力
         if (physicalAttackModification != 0) {
-            GameUnitUtils.updatePhysicalAttack(unit, unit.getPhysicalAttack() - physicalAttackModification);
+            gameUnitTableDao.updatePhysicalAttack(unit, unit.getPhysicalAttack() - physicalAttackModification);
             LOGGER.debug("Restored physical attack of unit {}: -{}", unit.getObjectId(), physicalAttackModification);
         }
 
         // 恢复物理防御力
         if (physicalDefenseModification != 0) {
-            GameUnitUtils.updatePhysicalDefense(unit, unit.getPhysicalDefense() - physicalDefenseModification);
+            gameUnitTableDao.updatePhysicalDefense(unit, unit.getPhysicalDefense() - physicalDefenseModification);
             LOGGER.debug("Restored physical defense of unit {}: -{}", unit.getObjectId(), physicalDefenseModification);
         }
 
         // 恢复移动速度
         if (moveSpeedModification != 0.0) {
-            GameUnitUtils.setMoveSpeed(unit, GameUnitUtils.getMoveSpeed(unit) - moveSpeedModification);
+            gameUnitWriteDao.setMoveSpeed(unit, gameUnitQueryService.getMoveSpeed(unit) - moveSpeedModification);
             LOGGER.debug("Restored move speed of unit {}: -{}", unit.getObjectId(), moveSpeedModification);
         }
 
         // 恢复攻击速度
         if (attackSpeedModification != 0) {
-            GameUnitUtils.getCombatAccess(unit).addAttackSpeed(unit, -attackSpeedModification);
+            gameUnitQueryService.getCombatAccess(unit).addAttackSpeed(unit, -attackSpeedModification);
             LOGGER.debug("Restored attack speed of unit {}: -{}", unit.getObjectId(), attackSpeedModification);
         }
 
         // 恢复暴击率
         if (critRateModification != 0) {
-            GameUnitUtils.setCritRate(unit, unit.getCritRate() - critRateModification);
+            gameUnitWriteDao.setCritRate(unit, unit.getCritRate() - critRateModification);
             LOGGER.debug("Restored crit rate of unit {}: -{}", unit.getObjectId(), critRateModification);
         }
     }

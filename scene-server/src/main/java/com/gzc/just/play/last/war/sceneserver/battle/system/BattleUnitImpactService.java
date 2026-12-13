@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -16,6 +15,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * 这样以 mock 单位作参数的既有测试不必为能力入口补桩。
  */
 public class BattleUnitImpactService implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     /**
      * 默认碰撞类型：
@@ -109,7 +110,7 @@ public class BattleUnitImpactService implements InBattleService {
         return unit.isActive()
             && !unit.isDestroyed()
             && !unit.isDead()
-            && GameUnitUtils.getCollisionRadius(unit) > 0
+            && gameUnitQueryService.getCollisionRadius(unit) > 0
             && getImpactType(unit) != ImpactType.NO_IMPACT;
     }
 }

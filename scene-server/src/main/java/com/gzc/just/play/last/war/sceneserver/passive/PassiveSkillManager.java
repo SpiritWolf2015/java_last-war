@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -20,7 +21,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 被动技能管理器（对齐 C++ CSSPassiveSkillMgr 的最小闭环）。
@@ -31,6 +31,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * - 心跳驱动：处理延迟删除 +（可选）心跳触发
  */
 public class PassiveSkillManager implements ProcessService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final PassiveSkillConfigService passiveSkillConfigService = new PassiveSkillConfigService();
 
@@ -343,7 +345,7 @@ public class PassiveSkillManager implements ProcessService {
     private long resolveBattleTime(GameUnit owner, long fallbackMillis) {
         BattleIdentityAccess battleSession = identity;
         if (battleSession == null && owner != null) {
-            battleSession = GameUnitUtils.getIdentity(owner);
+            battleSession = gameUnitQueryService.getIdentity(owner);
         }
         long battleNow = battleSession != null ? battleSession.getCurrentBattleTimeMillis() : 0L;
         return battleNow > 0L ? battleNow : fallbackMillis;

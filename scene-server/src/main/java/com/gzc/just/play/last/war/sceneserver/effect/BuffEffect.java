@@ -8,11 +8,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -25,6 +27,12 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * @since 2025-01-07
  */
 public class BuffEffect extends SkillEffect implements InBattleService {
+
+    private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BuffEffect.class);
 
@@ -150,108 +158,108 @@ public class BuffEffect extends SkillEffect implements InBattleService {
         float value, boolean isMultiplicative) {
         if (attributeType == EffectAttributeType.PHYSICAL_ATTACK) {
             if (isMultiplicative) {
-                GameUnitUtils.getCombatAccess(target).multiplyPhysicalAttack(target, 1.0f + value);
+                gameUnitQueryService.getCombatAccess(target).multiplyPhysicalAttack(target, 1.0f + value);
             } else {
-                GameUnitUtils.getCombatAccess(target).addPhysicalAttack(target, (int) value);
+                gameUnitQueryService.getCombatAccess(target).addPhysicalAttack(target, (int) value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.MAGIC_ATTACK) {
             if (isMultiplicative) {
-                GameUnitUtils.getCombatAccess(target).multiplyMagicAttack(target, 1.0f + value);
+                gameUnitQueryService.getCombatAccess(target).multiplyMagicAttack(target, 1.0f + value);
             } else {
-                GameUnitUtils.getCombatAccess(target).addMagicAttack(target, (int) value);
+                gameUnitQueryService.getCombatAccess(target).addMagicAttack(target, (int) value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.PHYSICAL_DEFENSE) {
             if (isMultiplicative) {
-                GameUnitUtils.getCombatAccess(target).multiplyPhysicalDefense(target, 1.0f + value);
+                gameUnitQueryService.getCombatAccess(target).multiplyPhysicalDefense(target, 1.0f + value);
             } else {
-                GameUnitUtils.getCombatAccess(target).addPhysicalDefense(target, (int) value);
+                gameUnitQueryService.getCombatAccess(target).addPhysicalDefense(target, (int) value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.MAGIC_DEFENSE) {
             if (isMultiplicative) {
-                GameUnitUtils.getCombatAccess(target).multiplyMagicDefense(target, 1.0f + value);
+                gameUnitQueryService.getCombatAccess(target).multiplyMagicDefense(target, 1.0f + value);
             } else {
-                GameUnitUtils.getCombatAccess(target).addMagicDefense(target, (int) value);
+                gameUnitQueryService.getCombatAccess(target).addMagicDefense(target, (int) value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.MOVE_SPEED) {
             if (isMultiplicative) {
-                GameUnitUtils.getCombatAccess(target).multiplyMoveSpeed(target, 1.0f + value);
+                gameUnitQueryService.getCombatAccess(target).multiplyMoveSpeed(target, 1.0f + value);
             } else {
-                GameUnitUtils.getCombatAccess(target).addMoveSpeed(target, (int) value);
+                gameUnitQueryService.getCombatAccess(target).addMoveSpeed(target, (int) value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.ATTACK_SPEED) {
             if (isMultiplicative) {
-                GameUnitUtils.getCombatAccess(target).multiplyAttackSpeed(target, 1.0f + value);
+                gameUnitQueryService.getCombatAccess(target).multiplyAttackSpeed(target, 1.0f + value);
             } else {
-                GameUnitUtils.getCombatAccess(target).addAttackSpeed(target, (int) value);
+                gameUnitQueryService.getCombatAccess(target).addAttackSpeed(target, (int) value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.CRIT_RATE) {
             if (isMultiplicative) {
-                GameUnitUtils.setCritRate(target, Math.round(target.getCritRate() * (1.0f + value)));
+                gameUnitWriteDao.setCritRate(target, Math.round(target.getCritRate() * (1.0f + value)));
             } else {
-                GameUnitUtils.setCritRate(target, target.getCritRate() + Math.round(value));
+                gameUnitWriteDao.setCritRate(target, target.getCritRate() + Math.round(value));
             }
             return;
         }
         if (attributeType == EffectAttributeType.CRIT_DAMAGE) {
             if (isMultiplicative) {
-                GameUnitUtils.setCritDamage(target, Math.round(target.getCritDamage() * (1.0f + value)));
+                gameUnitWriteDao.setCritDamage(target, Math.round(target.getCritDamage() * (1.0f + value)));
             } else {
-                GameUnitUtils.setCritDamage(target, target.getCritDamage() + Math.round(value));
+                gameUnitWriteDao.setCritDamage(target, target.getCritDamage() + Math.round(value));
             }
             return;
         }
         if (attributeType == EffectAttributeType.DODGE_RATE) {
             if (isMultiplicative) {
-                GameUnitUtils.updateDodgeRate(target, Math.round(target.getDodgeRate() * (1.0f + value)));
+                gameUnitTableDao.updateDodgeRate(target, Math.round(target.getDodgeRate() * (1.0f + value)));
             } else {
-                GameUnitUtils.updateDodgeRate(target, target.getDodgeRate() + Math.round(value));
+                gameUnitTableDao.updateDodgeRate(target, target.getDodgeRate() + Math.round(value));
             }
             return;
         }
         if (attributeType == EffectAttributeType.LIFE_STEAL) {
             if (isMultiplicative) {
-                GameUnitUtils.setLifeSteal(target, target.getLifeSteal() * (1.0f + value));
+                gameUnitWriteDao.setLifeSteal(target, target.getLifeSteal() * (1.0f + value));
             } else {
-                GameUnitUtils.setLifeSteal(target, target.getLifeSteal() + value);
+                gameUnitWriteDao.setLifeSteal(target, target.getLifeSteal() + value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.SPELL_VAMP) {
             if (isMultiplicative) {
-                GameUnitUtils.setSpellVamp(target, target.getSpellVamp() * (1.0f + value));
+                gameUnitWriteDao.setSpellVamp(target, target.getSpellVamp() * (1.0f + value));
             } else {
-                GameUnitUtils.setSpellVamp(target, target.getSpellVamp() + value);
+                gameUnitWriteDao.setSpellVamp(target, target.getSpellVamp() + value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.PENETRATION_PHYSICAL) {
             if (isMultiplicative) {
                 // 当前只对齐 C++ 的平值穿透；乘法按缩放现有穿透近似
-                GameUnitUtils.setArmorPenetration(target,
+                gameUnitWriteDao.setArmorPenetration(target,
                     Math.round(target.getArmorPenetration() * (1.0f + value)));
             } else {
-                GameUnitUtils.setArmorPenetration(target, target.getArmorPenetration() + Math.round(value));
+                gameUnitWriteDao.setArmorPenetration(target, target.getArmorPenetration() + Math.round(value));
             }
             return;
         }
         if (attributeType == EffectAttributeType.PENETRATION_MAGIC) {
             if (isMultiplicative) {
-                GameUnitUtils.setMagicPenetration(target,
+                gameUnitWriteDao.setMagicPenetration(target,
                     Math.round(target.getMagicPenetration() * (1.0f + value)));
             } else {
-                GameUnitUtils.setMagicPenetration(target, target.getMagicPenetration() + Math.round(value));
+                gameUnitWriteDao.setMagicPenetration(target, target.getMagicPenetration() + Math.round(value));
             }
             return;
         }
@@ -266,107 +274,107 @@ public class BuffEffect extends SkillEffect implements InBattleService {
         float value, boolean isMultiplicative) {
         if (attributeType == EffectAttributeType.PHYSICAL_ATTACK) {
             if (isMultiplicative) {
-                GameUnitUtils.getCombatAccess(target).multiplyPhysicalAttack(target, 1.0f / (1.0f + value));
+                gameUnitQueryService.getCombatAccess(target).multiplyPhysicalAttack(target, 1.0f / (1.0f + value));
             } else {
-                GameUnitUtils.getCombatAccess(target).addPhysicalAttack(target, -(int) value);
+                gameUnitQueryService.getCombatAccess(target).addPhysicalAttack(target, -(int) value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.MAGIC_ATTACK) {
             if (isMultiplicative) {
-                GameUnitUtils.getCombatAccess(target).multiplyMagicAttack(target, 1.0f / (1.0f + value));
+                gameUnitQueryService.getCombatAccess(target).multiplyMagicAttack(target, 1.0f / (1.0f + value));
             } else {
-                GameUnitUtils.getCombatAccess(target).addMagicAttack(target, -(int) value);
+                gameUnitQueryService.getCombatAccess(target).addMagicAttack(target, -(int) value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.PHYSICAL_DEFENSE) {
             if (isMultiplicative) {
-                GameUnitUtils.getCombatAccess(target).multiplyPhysicalDefense(target, 1.0f / (1.0f + value));
+                gameUnitQueryService.getCombatAccess(target).multiplyPhysicalDefense(target, 1.0f / (1.0f + value));
             } else {
-                GameUnitUtils.getCombatAccess(target).addPhysicalDefense(target, -(int) value);
+                gameUnitQueryService.getCombatAccess(target).addPhysicalDefense(target, -(int) value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.MAGIC_DEFENSE) {
             if (isMultiplicative) {
-                GameUnitUtils.getCombatAccess(target).multiplyMagicDefense(target, 1.0f / (1.0f + value));
+                gameUnitQueryService.getCombatAccess(target).multiplyMagicDefense(target, 1.0f / (1.0f + value));
             } else {
-                GameUnitUtils.getCombatAccess(target).addMagicDefense(target, -(int) value);
+                gameUnitQueryService.getCombatAccess(target).addMagicDefense(target, -(int) value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.MOVE_SPEED) {
             if (isMultiplicative) {
-                GameUnitUtils.getCombatAccess(target).multiplyMoveSpeed(target, 1.0f / (1.0f + value));
+                gameUnitQueryService.getCombatAccess(target).multiplyMoveSpeed(target, 1.0f / (1.0f + value));
             } else {
-                GameUnitUtils.getCombatAccess(target).addMoveSpeed(target, -(int) value);
+                gameUnitQueryService.getCombatAccess(target).addMoveSpeed(target, -(int) value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.ATTACK_SPEED) {
             if (isMultiplicative) {
-                GameUnitUtils.getCombatAccess(target).multiplyAttackSpeed(target, 1.0f / (1.0f + value));
+                gameUnitQueryService.getCombatAccess(target).multiplyAttackSpeed(target, 1.0f / (1.0f + value));
             } else {
-                GameUnitUtils.getCombatAccess(target).addAttackSpeed(target, -(int) value);
+                gameUnitQueryService.getCombatAccess(target).addAttackSpeed(target, -(int) value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.CRIT_RATE) {
             if (isMultiplicative) {
-                GameUnitUtils.setCritRate(target, Math.round(target.getCritRate() / (1.0f + value)));
+                gameUnitWriteDao.setCritRate(target, Math.round(target.getCritRate() / (1.0f + value)));
             } else {
-                GameUnitUtils.setCritRate(target, target.getCritRate() - Math.round(value));
+                gameUnitWriteDao.setCritRate(target, target.getCritRate() - Math.round(value));
             }
             return;
         }
         if (attributeType == EffectAttributeType.CRIT_DAMAGE) {
             if (isMultiplicative) {
-                GameUnitUtils.setCritDamage(target, Math.round(target.getCritDamage() / (1.0f + value)));
+                gameUnitWriteDao.setCritDamage(target, Math.round(target.getCritDamage() / (1.0f + value)));
             } else {
-                GameUnitUtils.setCritDamage(target, target.getCritDamage() - Math.round(value));
+                gameUnitWriteDao.setCritDamage(target, target.getCritDamage() - Math.round(value));
             }
             return;
         }
         if (attributeType == EffectAttributeType.DODGE_RATE) {
             if (isMultiplicative) {
-                GameUnitUtils.updateDodgeRate(target, Math.round(target.getDodgeRate() / (1.0f + value)));
+                gameUnitTableDao.updateDodgeRate(target, Math.round(target.getDodgeRate() / (1.0f + value)));
             } else {
-                GameUnitUtils.updateDodgeRate(target, target.getDodgeRate() - Math.round(value));
+                gameUnitTableDao.updateDodgeRate(target, target.getDodgeRate() - Math.round(value));
             }
             return;
         }
         if (attributeType == EffectAttributeType.LIFE_STEAL) {
             if (isMultiplicative) {
-                GameUnitUtils.setLifeSteal(target, target.getLifeSteal() / (1.0f + value));
+                gameUnitWriteDao.setLifeSteal(target, target.getLifeSteal() / (1.0f + value));
             } else {
-                GameUnitUtils.setLifeSteal(target, target.getLifeSteal() - value);
+                gameUnitWriteDao.setLifeSteal(target, target.getLifeSteal() - value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.SPELL_VAMP) {
             if (isMultiplicative) {
-                GameUnitUtils.setSpellVamp(target, target.getSpellVamp() / (1.0f + value));
+                gameUnitWriteDao.setSpellVamp(target, target.getSpellVamp() / (1.0f + value));
             } else {
-                GameUnitUtils.setSpellVamp(target, target.getSpellVamp() - value);
+                gameUnitWriteDao.setSpellVamp(target, target.getSpellVamp() - value);
             }
             return;
         }
         if (attributeType == EffectAttributeType.PENETRATION_PHYSICAL) {
             if (isMultiplicative) {
-                GameUnitUtils.setArmorPenetration(target,
+                gameUnitWriteDao.setArmorPenetration(target,
                     Math.round(target.getArmorPenetration() / (1.0f + value)));
             } else {
-                GameUnitUtils.setArmorPenetration(target, target.getArmorPenetration() - Math.round(value));
+                gameUnitWriteDao.setArmorPenetration(target, target.getArmorPenetration() - Math.round(value));
             }
             return;
         }
         if (attributeType == EffectAttributeType.PENETRATION_MAGIC) {
             if (isMultiplicative) {
-                GameUnitUtils.setMagicPenetration(target,
+                gameUnitWriteDao.setMagicPenetration(target,
                     Math.round(target.getMagicPenetration() / (1.0f + value)));
             } else {
-                GameUnitUtils.setMagicPenetration(target, target.getMagicPenetration() - Math.round(value));
+                gameUnitWriteDao.setMagicPenetration(target, target.getMagicPenetration() - Math.round(value));
             }
             return;
         }

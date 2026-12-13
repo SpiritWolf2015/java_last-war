@@ -23,11 +23,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -36,6 +36,10 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 单位主流水线系统：集中管理 unit heartbeat、技能推进、状态/移动同步与生命周期扫尾。
  */
 public class BattleUnitTickSystem implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
     private final HeroService heroService = new HeroService();
 
@@ -141,14 +145,14 @@ public class BattleUnitTickSystem implements InBattleService {
     }
 
     protected void processUnitHeartbeat(GameUnit unit, long nowMillis, long deltaMillis) {
-        GameUnitUtils.setNavMap(unit, space.getNavMap());
-        GameUnitUtils.getCombatAccess(unit).onHeartBeat(unit, nowMillis, deltaMillis);
+        gameUnitWriteDao.setNavMap(unit, space.getNavMap());
+        gameUnitQueryService.getCombatAccess(unit).onHeartBeat(unit, nowMillis, deltaMillis);
 
         if (effectChain.getPassiveSkillManager() != null) {
             effectChain.getPassiveSkillManager().triggerHeartBeat(unit, nowMillis);
         }
 
-        GameUnitUtils.getCombatAccess(unit).heartBeat(unit, nowMillis, (int) deltaMillis);
+        gameUnitQueryService.getCombatAccess(unit).heartBeat(unit, nowMillis, (int) deltaMillis);
 
         StatusEffectManager effects = unitRegistry.getStatusEffectManager(unit.getObjectId());
         if (effects != null) {
@@ -184,8 +188,8 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         if (heroSkillChaseService.canStartSkillNow(skill, hero, target)) {
-            if (GameUnitUtils.isMoving(hero)) {
-                GameUnitUtils.getMovementAccess(hero).stopMove(hero, false);
+            if (gameUnitQueryService.isMoving(hero)) {
+                gameUnitQueryService.getMovementAccess(hero).stopMove(hero, false);
             }
             boolean started = skillManager.startCastSkill(
                 heroAi.getChaseSkillId(),
@@ -206,8 +210,8 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         if (shouldRefreshWantUseSkillMove(hero, heroAi, target, nowMillis)) {
-            GameUnitUtils.getMovementAccess(hero).moveToPosition(hero, target.getPosX(), target.getPosZ(),
-                GameUnitUtils.getSpeed(hero));
+            gameUnitQueryService.getMovementAccess(hero).moveToPosition(hero, target.getPosX(), target.getPosZ(),
+                gameUnitQueryService.getSpeed(hero));
             heroAiStateService.refreshSkillChaseMoveTarget(heroAi, target.getPosX(), target.getPosZ(), nowMillis);
         }
     }
@@ -216,7 +220,7 @@ public class BattleUnitTickSystem implements InBattleService {
         HeroAiState heroAi,
         GameUnit target,
         long nowMillis) {
-        if (!GameUnitUtils.isMoving(hero)) {
+        if (!gameUnitQueryService.isMoving(hero)) {
             return true;
         }
         if (nowMillis - heroAi.getChaseMoveIssueMillis() <= BattleSystemConsts.WANT_USE_SKILL_MOVE_REFRESH_MS) {
@@ -252,7 +256,7 @@ public class BattleUnitTickSystem implements InBattleService {
             heroAiStateService.stopStandAttack(heroAi);
             return;
         }
-        if (GameUnitUtils.isMoving(hero)) {
+        if (gameUnitQueryService.isMoving(hero)) {
             return;
         }
 
@@ -335,7 +339,7 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        if (GameUnitUtils.isInSkillSyncState(hero)
+        if (gameUnitQueryService.isInSkillSyncState(hero)
             && hero.getSkillSyncSkillId() == RobotAiConstants.NORMAL_ATTACK_SKILL_ID) {
             heroAiStateService.stopMoveByPath(robotAi);
             return;
@@ -348,7 +352,7 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        if (!GameUnitUtils.isMoving(hero)) {
+        if (!gameUnitQueryService.isMoving(hero)) {
             if (robotPathRuntimeService.hasReachedNode(hero, nodePos)) {
                 Integer nextNodeIndex = robotPathRuntimeService.resolveNextNodeIndex(
                     identity,
@@ -416,7 +420,8 @@ public class BattleUnitTickSystem implements InBattleService {
             skillManager.heartBeat(nowMillis, (int) deltaMillis);
         }
 
-        if (unit instanceof Hero hero && GameUnitUtils.getBehaviorAccess(hero).checkFuryRunTimeout(hero, nowMillis)) {
+        if (unit instanceof Hero hero && gameUnitQueryService.getBehaviorAccess(hero).checkFuryRunTimeout(hero,
+            nowMillis)) {
             notifyGateway.notifyFuryStateChanged(hero.getObjectId());
             notifyGateway.notifySkillInfoChanged(hero.getObjectId());
         }

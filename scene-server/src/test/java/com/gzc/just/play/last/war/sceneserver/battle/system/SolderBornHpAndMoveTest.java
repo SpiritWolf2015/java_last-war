@@ -21,7 +21,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
@@ -116,7 +115,8 @@ class SolderBornHpAndMoveTest {
         List<NPC> born = spawnFirstWave(session);
 
         for (NPC npc : born) {
-            assertEquals(NPC_MOVE_SPEED, (int) GameUnitUtils.getMoveSpeed(npc), "生效移动速度应取 NPCCfg.n32MoveSpeed");
+            assertEquals(NPC_MOVE_SPEED, (int) new GameUnitQueryService().getMoveSpeed(npc),
+                "生效移动速度应取 NPCCfg.n32MoveSpeed");
         }
     }
 
@@ -180,7 +180,7 @@ class SolderBornHpAndMoveTest {
         long now = System.currentTimeMillis();
         for (int i = 0; i < 200; i++) {
             now += 50;
-            GameUnitUtils.getCombatAccess(npc).onHeartBeat(npc, now, 50);
+            new GameUnitQueryService().getCombatAccess(npc).onHeartBeat(npc, now, 50);
             minDistToThird = Math.min(minDistToThird,
                 Math.hypot(third.getX() - npc.getPosX(), third.getZ() - npc.getPosZ()));
         }

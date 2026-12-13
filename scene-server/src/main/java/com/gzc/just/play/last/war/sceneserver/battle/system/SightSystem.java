@@ -28,7 +28,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
@@ -54,6 +53,8 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
  * AOI/视野系统：负责可见集合增量 diff，输出 Appear/Disappear 事件，以及按"可见 watcher"定向发送。
  */
 public class SightSystem implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -857,11 +858,11 @@ public class SightSystem implements InBattleService {
                 // - 对敌方：默认不可见
                 // - 对同阵营 sight：可见（由 CAMP 容器语义兜底）
                 // - 若 watcher 显式具备反隐能力，则继续走正常距离判定
-                if (GameUnitUtils.isInvisibleForSight(unit)) {
+                if (gameUnitQueryService.isInvisibleForSight(unit)) {
                     GameObjectCamp oc = observer.getCamp();
                     GameObjectCamp tc = unit.getCamp();
                     if (oc != null && tc != null && campRelationService.isEnemy(oc, tc)
-                        && !GameUnitUtils.canRevealInvisibleForSight(observer)) {
+                        && !gameUnitQueryService.canRevealInvisibleForSight(observer)) {
                         continue;
                     }
                 }

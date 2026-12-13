@@ -3,15 +3,17 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_HeroNumLower(80011)`：
  * 在半径内统计双方英雄数量，friendHero < enemyHero 返回 SUCCESS。
  */
 public class RobotHeroNumLowerCondition extends ConditionNode {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -25,7 +27,7 @@ public class RobotHeroNumLowerCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitLookup session = GameUnitUtils.getUnitLookup(unit);
+        BattleUnitLookup session = gameUnitQueryService.getUnitLookup(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
@@ -36,7 +38,7 @@ public class RobotHeroNumLowerCondition extends ConditionNode {
         int friendHero = 0;
         int enemyHero = 0;
         for (GameUnit other : session.getAllUnits()) {
-            if (other == null || other.isDead() || !GameUnitUtils.isHero(other)) {
+            if (other == null || other.isDead() || !gameUnitQueryService.isHero(other)) {
                 continue;
             }
             if (RobotBtUtil.dist2(unit, other) > r2) {

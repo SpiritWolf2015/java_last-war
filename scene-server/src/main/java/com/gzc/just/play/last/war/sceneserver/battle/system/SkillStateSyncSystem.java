@@ -10,7 +10,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 /**
@@ -21,6 +20,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  * 该系统只负责把“技能态状态变化”同步给当前可见 watcher（AOI 定向发送）。
  */
 public class SkillStateSyncSystem implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -159,7 +160,7 @@ public class SkillStateSyncSystem implements InBattleService {
         int angle = battleMathService.calcAngleRadTimes10000(gameObjectService.getDirection(unit));
 
         if (snap.state == SkillState.PREPARING) {
-            int speed = (int) Math.max(0, Math.round(GameUnitUtils.getMoveSpeed(unit)));
+            int speed = (int) Math.max(0, Math.round(gameUnitQueryService.getMoveSpeed(unit)));
             return GSToGC.PrepareSkillState.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState)
                 .setObjguid(objGuid)

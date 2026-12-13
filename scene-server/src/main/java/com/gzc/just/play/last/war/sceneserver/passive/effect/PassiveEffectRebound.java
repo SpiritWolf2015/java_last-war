@@ -1,13 +1,15 @@
 package com.gzc.just.play.last.war.sceneserver.passive.effect;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 反弹（对齐 C++ `SSPassitiveEffect_Rebound`）。
  */
 public class PassiveEffectRebound implements InBattleService, PassiveEffect {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final PassiveEffectConfig cfg;
 
@@ -46,7 +48,7 @@ public class PassiveEffectRebound implements InBattleService, PassiveEffect {
         }
 
         // 对齐 C++ ChangeCurHP(-value)：直接扣最终血量（不再额外触发 Hurted/SkillHurt 被动链，避免反伤链路递归）。
-        GameUnitUtils.getCombatAccess(target).takeFinalDamage(target, value, owner);
+        gameUnitQueryService.getCombatAccess(target).takeFinalDamage(target, value, owner);
 
     }
 

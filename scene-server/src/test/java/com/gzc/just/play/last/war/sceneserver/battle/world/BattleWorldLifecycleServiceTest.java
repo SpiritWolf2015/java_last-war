@@ -19,13 +19,13 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -74,10 +74,11 @@ class BattleWorldLifecycleServiceTest {
 
         session.getCapabilityBundle().registerUnit(npc);
 
-        assertEquals(session.getCapabilityBundle().getBattleId(), GameUnitUtils.getIdentity(npc).getBattleId(),
+        assertEquals(session.getCapabilityBundle().getBattleId(),
+            new GameUnitQueryService().getIdentity(npc).getBattleId(),
             "单位能力句柄 SHALL 委托回所属战斗根对象");
         assertNotNull(session.getCapabilityBundle().getUnit(npc.getObjectId()));
-        assertNotNull(GameUnitUtils.getAiController(npc));
+        assertNotNull(new GameUnitQueryService().getAiController(npc));
 
         session.getCapabilityBundle().unregisterUnit(npc.getObjectId(), "cleanup");
     }
@@ -99,7 +100,8 @@ class BattleWorldLifecycleServiceTest {
         session.getCapabilityBundle().setLockedTarget(playerGuid, target.getObjectId());
 
         assertEquals(target.getObjectId(), session.getLockedTarget(playerGuid));
-        assertEquals(session.getCapabilityBundle().getBattleId(), GameUnitUtils.getIdentity(target).getBattleId(),
+        assertEquals(session.getCapabilityBundle().getBattleId(),
+            new GameUnitQueryService().getIdentity(target).getBattleId(),
             "单位能力句柄 SHALL 委托回所属战斗根对象");
 
         session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "test-remove");
@@ -157,14 +159,14 @@ class BattleWorldLifecycleServiceTest {
         });
 
         Hero hero1 = new Hero(h1, p1, 13011, "HeroOwner", "P1", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
+        new GameUnitQueryService().getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
         Hero hero2 = new Hero(h2, p2, 13012, "HeroMate", "P2", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitUtils.getCombatAccess(hero2).initialize(hero2);
+        new GameUnitQueryService().getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
@@ -173,7 +175,7 @@ class BattleWorldLifecycleServiceTest {
         NPC enemy = new NPC(enemyGuid, 22001, "enemy", GameObjectCamp.CAMP_2, 1000, 0, 30, 10, 4) {
             // 匿名内部类
         };
-        GameUnitUtils.getCombatAccess(enemy).initialize(enemy);
+        new GameUnitQueryService().getCombatAccess(enemy).initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(10_000);

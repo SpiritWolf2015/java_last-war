@@ -6,6 +6,7 @@ import java.util.List;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -17,7 +18,6 @@ import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveHolder;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
@@ -32,6 +32,8 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * @since 2025-01-07
  */
 public abstract class SkillEffect implements InBattleService, MoveHolder {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -174,7 +176,7 @@ public abstract class SkillEffect implements InBattleService, MoveHolder {
         if (caster == null) {
             return null;
         }
-        return GameUnitUtils.getEffectChain(caster);
+        return gameUnitQueryService.getEffectChain(caster);
     }
 
     /**
@@ -309,7 +311,7 @@ public abstract class SkillEffect implements InBattleService, MoveHolder {
         if (caster == null) {
             return;
         }
-        BattleEffectChainAccess session = GameUnitUtils.getEffectChain(caster);
+        BattleEffectChainAccess session = gameUnitQueryService.getEffectChain(caster);
         if (session == null) {
             return;
         }

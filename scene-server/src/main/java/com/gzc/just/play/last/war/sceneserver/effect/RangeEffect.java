@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -21,7 +22,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillAOECate;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -33,6 +33,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * - End：可触发 endNextEffectIds（由基类 SkillEffect 统一处理）
  */
 public class RangeEffect extends SkillEffect implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -80,10 +82,10 @@ public class RangeEffect extends SkillEffect implements InBattleService {
         if (caster == null) {
             return;
         }
-        this.notifyGateway = GameUnitUtils.getNotifyGateway(caster);
-        this.unitLookup = GameUnitUtils.getUnitLookup(caster);
-        this.identity = GameUnitUtils.getIdentity(caster);
-        this.effectChain = GameUnitUtils.getEffectChain(caster);
+        this.notifyGateway = gameUnitQueryService.getNotifyGateway(caster);
+        this.unitLookup = gameUnitQueryService.getUnitLookup(caster);
+        this.identity = gameUnitQueryService.getIdentity(caster);
+        this.effectChain = gameUnitQueryService.getEffectChain(caster);
         this.triggeredTimes = 0;
 
         // 对齐 C++ AddEffectsFromCfg：RangeEffect 的起点/方向应使用链路层传入的快照（delay 也不漂移）。

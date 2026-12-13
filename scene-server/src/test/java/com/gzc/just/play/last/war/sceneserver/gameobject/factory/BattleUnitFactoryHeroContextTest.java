@@ -17,10 +17,10 @@ import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConsts;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -43,10 +43,10 @@ public class BattleUnitFactoryHeroContextTest {
 
         assertSame(bundle, hero.getBattleSession(), "Hero 必须携带本场战斗上下文");
         assertSame(bundle, npc.getBattleSession(), "NPC 绑定行为保持不变");
-        assertSame(bundle, GameUnitUtils.getIdentity(hero));
-        assertSame(bundle, GameUnitUtils.getConfigLookup(hero));
-        assertSame(bundle, GameUnitUtils.getMessageGateway(hero));
-        assertSame(bundle, GameUnitUtils.getPlayerIntent(hero));
+        assertSame(bundle, new GameUnitQueryService().getIdentity(hero));
+        assertSame(bundle, new GameUnitQueryService().getConfigLookup(hero));
+        assertSame(bundle, new GameUnitQueryService().getMessageGateway(hero));
+        assertSame(bundle, new GameUnitQueryService().getPlayerIntent(hero));
     }
 
     @Test

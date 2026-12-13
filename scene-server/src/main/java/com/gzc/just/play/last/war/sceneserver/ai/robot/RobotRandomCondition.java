@@ -4,15 +4,17 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_Random(80029)`：
  * `parameters[0] <= Random(0..100)` 时成功。
  */
 public class RobotRandomCondition extends ConditionNode {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final int threshold;
 
@@ -27,7 +29,7 @@ public class RobotRandomCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        BattleIdentityAccess session = GameUnitUtils.getIdentity(unit);
+        BattleIdentityAccess session = gameUnitQueryService.getIdentity(unit);
         int roll = session != null ? session.nextRandomInt(101) : ThreadLocalRandom.current().nextInt(101);
         return threshold <= roll ? Result.SUCCESS : Result.FAILURE;
     }

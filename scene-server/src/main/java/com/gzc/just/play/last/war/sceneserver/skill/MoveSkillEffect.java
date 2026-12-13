@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
@@ -14,10 +15,11 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /** MoveSkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class MoveSkillEffect extends SkillEffect {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -77,9 +79,9 @@ public class MoveSkillEffect extends SkillEffect {
                 suppressEndNextEffects = true;
                 return;
             }
-            BattlePlayerIntentLookup intent = GameUnitUtils.getPlayerIntent(movedUnit);
-            BattleUnitSpaceLookup space = GameUnitUtils.getUnitSpace(movedUnit);
-            BattleNotifyGateway notifyGateway = GameUnitUtils.getNotifyGateway(movedUnit);
+            BattlePlayerIntentLookup intent = gameUnitQueryService.getPlayerIntent(movedUnit);
+            BattleUnitSpaceLookup space = gameUnitQueryService.getUnitSpace(movedUnit);
+            BattleNotifyGateway notifyGateway = gameUnitQueryService.getNotifyGateway(movedUnit);
             Position begin = gameObjectService.getPosition(movedUnit);
             Position beginCopy =
                 begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
@@ -107,7 +109,7 @@ public class MoveSkillEffect extends SkillEffect {
                             notifyGateway.notifySkillModelStartForceMoveTeleport(
                                 movedUnit.getObjectId(), effectId, beginCopy, beginDir, finalPos);
                         }
-                        GameUnitUtils.getMovementAccess(movedUnit).teleportTo(movedUnit, finalPos);
+                        gameUnitQueryService.getMovementAccess(movedUnit).teleportTo(movedUnit, finalPos);
 
                         // HOME 为立即结束：对齐 C++，在 Begin 内触发“结束链”并抑制 end() 二次触发。
                         triggerMoveEndChainInBegin(startTime);
@@ -181,7 +183,7 @@ public class MoveSkillEffect extends SkillEffect {
                     }
                 }
 
-                GameUnitUtils.getMovementAccess(movedUnit).teleportTo(movedUnit, finalPos);
+                gameUnitQueryService.getMovementAccess(movedUnit).teleportTo(movedUnit, finalPos);
 
                 triggerMoveEndChainInBegin(startTime);
                 suppressEndNextEffects = true;
@@ -210,7 +212,7 @@ public class MoveSkillEffect extends SkillEffect {
             boolean ifImpact = (moveType == SkillConsts.MOVE_TYPE_OPPOSITE);
 
             boolean started =
-                GameUnitUtils.getMovementAccess(movedUnit)
+                gameUnitQueryService.getMovementAccess(movedUnit)
                     .tryStartForceMove(movedUnit, effectId, forceDir,
                         forceSpeed, durationMs, ifImpact, this);
             if (!started) {
@@ -248,7 +250,7 @@ public class MoveSkillEffect extends SkillEffect {
 
         // Absolute：到达/过冲即结束，并强行对齐到目标点
         if (config.getMoveType() == SkillConsts.MOVE_TYPE_ABSOLUTE && absoluteTargetPos != null) {
-            if (GameUnitUtils.isMoving(movedUnit)) {
+            if (gameUnitQueryService.isMoving(movedUnit)) {
                 double dx = absoluteTargetPos.getX() - movedUnit.getPosX();
                 double dz = absoluteTargetPos.getZ() - movedUnit.getPosZ();
 
@@ -262,7 +264,7 @@ public class MoveSkillEffect extends SkillEffect {
 
                 // 对齐 C++：dist <= canMoveDist/2 或发生过冲（dot<=0）则认为到达
                 if ((canMoveDist > 0 && dist <= canMoveDist * 0.5) || dot <= 0.0) {
-                    BattleUnitSpaceLookup space = GameUnitUtils.getUnitSpace(movedUnit);
+                    BattleUnitSpaceLookup space = gameUnitQueryService.getUnitSpace(movedUnit);
                     Position finalPos = absoluteTargetPos;
                     if (space != null) {
                         finalPos =
@@ -273,14 +275,14 @@ public class MoveSkillEffect extends SkillEffect {
                     movedUnit.setPosY(finalPos.getY());
                     movedUnit.setPosZ(finalPos.getZ());
 
-                    GameUnitUtils.getMovementAccess(movedUnit).stopMove(movedUnit, true);
+                    gameUnitQueryService.getMovementAccess(movedUnit).stopMove(movedUnit, true);
                     return true;
                 }
             }
         }
 
         // 对齐 C++：若 FORCE 位移已停止（时间到/外部停止），则结束效果。
-        if (!GameUnitUtils.isMoving(movedUnit)) {
+        if (!gameUnitQueryService.isMoving(movedUnit)) {
             // 如果不是我们主动 stop(true) 导致的停止，则视为中断
             if (config.getMoveType() == SkillConsts.MOVE_TYPE_ABSOLUTE
                 || config.getMoveType() == SkillConsts.MOVE_TYPE_OPPOSITE) {
@@ -297,8 +299,8 @@ public class MoveSkillEffect extends SkillEffect {
     @Override
     protected void onEnd() {
         // 若效果生命周期结束但目标仍在 FORCE 位移中，视为被打断。
-        if (movedUnit != null && GameUnitUtils.isMoving(movedUnit)) {
-            GameUnitUtils.getMovementAccess(movedUnit).stopMove(movedUnit, false);
+        if (movedUnit != null && gameUnitQueryService.isMoving(movedUnit)) {
+            gameUnitQueryService.getMovementAccess(movedUnit).stopMove(movedUnit, false);
         }
     }
 

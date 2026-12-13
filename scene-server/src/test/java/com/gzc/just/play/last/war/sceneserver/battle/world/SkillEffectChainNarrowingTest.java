@@ -21,9 +21,9 @@ import java.util.Collections;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.effect.FlyEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -80,9 +80,9 @@ class SkillEffectChainNarrowingTest {
             "3 处 resolveEffectChain + 1 处 getEffectChain SHALL 全部收窄");
         assertEquals(3, count(source, "= resolveEffectChain();"),
             "基类 3 处链展开 SHALL 走显式绑定的效果链能力");
-        assertEquals(2, count(source, "GameUnitUtils.getEffectChain(caster)"),
+        assertEquals(2, count(source, "gameUnitQueryService.getEffectChain(caster)"),
             "triggerNextEffects 与 resolveEffectChain 的原有回退来源 SHALL 逐字保持（D4）");
-        assertTrue(source.contains("return GameUnitUtils.getEffectChain(caster);"),
+        assertTrue(source.contains("return gameUnitQueryService.getEffectChain(caster);"),
             "resolveEffectChain 的回退 SHALL 保留，返回值向上转型为效果链窄接口");
         assertFalse(source.contains("BattleCapabilityBundle session"),
             "局部变量 SHALL NOT 声明为聚合契约");
@@ -184,7 +184,7 @@ class SkillEffectChainNarrowingTest {
         FlyEffect fallback = new FlyEffect(null, caster, Collections.emptyList(), 0L);
         assertSame(view, resolve.invoke(fallback),
             "未绑定 SHALL 回退到 caster.getBattleSession()，向上转型为效果链窄接口");
-        assertNotNull(GameUnitUtils.getEffectChain(caster),
+        assertNotNull(new GameUnitQueryService().getEffectChain(caster),
             "对称断言：回退入口本身仍可用，行为等价");
     }
 

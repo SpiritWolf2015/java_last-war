@@ -11,8 +11,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
@@ -29,6 +29,8 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
  */
 @BattleScope
 public class NavigationService implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
 
@@ -61,9 +63,9 @@ public class NavigationService implements InBattleService {
 
         try {
             long now = System.currentTimeMillis();
-            GridNavMap navMap = session != null ? session.getNavMap() : GameUnitUtils.getNavMap(unit);
-            if (navMap == null || !GameUnitUtils.canAttemptPathFind(unit, now)) {
-                GameUnitUtils.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
+            GridNavMap navMap = session != null ? session.getNavMap() : gameUnitQueryService.getNavMap(unit);
+            if (navMap == null || !gameUnitQueryService.canAttemptPathFind(unit, now)) {
+                gameUnitQueryService.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
                 return;
             }
 
@@ -91,22 +93,22 @@ public class NavigationService implements InBattleService {
                         battlePathCacheService.cachePath(navMap, startX, startY, targetCellX, targetCellY, true, path);
                     }
                 } else {
-                    GameUnitUtils.getMovementAccess(unit).markPathFindFailed(unit, now);
+                    gameUnitQueryService.getMovementAccess(unit).markPathFindFailed(unit, now);
                 }
             }
 
             if (path != null && path.size() > 1) {
-                GameUnitUtils.getMovementAccess(unit).moveToPositionWithPath(unit,
+                gameUnitQueryService.getMovementAccess(unit).moveToPositionWithPath(unit,
                     toWaypoints(path, navMap), targetX, targetZ, speed);
                 return;
             }
-            GameUnitUtils.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
+            gameUnitQueryService.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
         } catch (Exception e) {
             try {
-                GameUnitUtils.getMovementAccess(unit).markPathFindFailed(unit, System.currentTimeMillis());
+                gameUnitQueryService.getMovementAccess(unit).markPathFindFailed(unit, System.currentTimeMillis());
             } catch (Exception ignore) {
             }
-            GameUnitUtils.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
+            gameUnitQueryService.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
             long battleId = session != null ? session.getCapabilityBundle().getBattleId() : 0L;
             LOGGER.debug("A* pathfinding failed, fallback to direct MoveTar: userId={} battleId={} target=({}, {})",
                 userId, battleId, targetX, targetZ, e);
@@ -125,7 +127,7 @@ public class NavigationService implements InBattleService {
             return obstacles;
         }
 
-        double moverRadius = GameUnitUtils.getCollisionRadius(unit);
+        double moverRadius = gameUnitQueryService.getCollisionRadius(unit);
         if (moverRadius <= 0) {
             moverRadius = BattleMoveConsts.DEFAULT_UNIT_RADIUS;
         }
@@ -134,7 +136,7 @@ public class NavigationService implements InBattleService {
             if (obstacle == null || obstacle == unit) {
                 continue;
             }
-            if (GameUnitUtils.isMoving(obstacle)) {
+            if (gameUnitQueryService.isMoving(obstacle)) {
                 continue;
             }
             if (!battleUnitImpactService.ifCanImpact(obstacle) || obstacle.isDead()
@@ -152,7 +154,7 @@ public class NavigationService implements InBattleService {
                 continue;
             }
 
-            double radius = Math.max(0.0, GameUnitUtils.getCollisionRadius(obstacle)) + moverRadius;
+            double radius = Math.max(0.0, gameUnitQueryService.getCollisionRadius(obstacle)) + moverRadius;
             if (radius <= 0) {
                 radius = BattleMoveConsts.DEFAULT_UNIT_RADIUS + moverRadius;
             }

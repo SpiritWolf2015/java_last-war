@@ -2,13 +2,15 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 
 import java.util.List;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /** BuffSkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class BuffSkillEffect extends SkillEffect {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final SkillEffectFactory owner;
 
@@ -47,7 +49,7 @@ public class BuffSkillEffect extends SkillEffect {
         if (config == null || caster == null || targets == null) {
             return;
         }
-        BattleEffectChainAccess effectChain = GameUnitUtils.getEffectChain(caster);
+        BattleEffectChainAccess effectChain = gameUnitQueryService.getEffectChain(caster);
         if (effectChain == null) {
             return;
         }
@@ -104,12 +106,13 @@ public class BuffSkillEffect extends SkillEffect {
             if (!owner.isTargetAllowed(config, caster, t)) {
                 continue;
             }
-            if (GameUnitUtils.getBuffManager(t) == null) {
+            if (gameUnitQueryService.getBuffManager(t) == null) {
                 continue;
             }
 
             GameUnit startSkillUnitForTarget = (this.startSkillUnit != null) ? this.startSkillUnit : t;
-            GameUnitUtils.getBuffManager(t).addBuff(config, caster, startTime, startSkillUnitForTarget, sourceSkill);
+            gameUnitQueryService.getBuffManager(t).addBuff(config, caster, startTime, startSkillUnitForTarget,
+                sourceSkill);
         }
     }
 

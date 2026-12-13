@@ -73,6 +73,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.DamageTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.EnterBattleResultService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitNotifyService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GoodsTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirResultService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NavMapSnapshotService;
@@ -86,6 +88,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.StatusTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.damage.CombatResult;
@@ -99,7 +103,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveMode;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsConfig;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsType;
@@ -122,6 +125,14 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 @DisplayName("战斗内四层契约：层次声明与单向依赖静态检查")
 class BattleLayerContractTest {
+
+    /** 由 GameUnitUtils 按职责拆出的四个类声明的全部方法（源码锁）。 */
+    private static Method[] gameUnitServiceMethodsArray() {
+        return Stream.of(GameUnitNotifyService.class, GameUnitQueryService.class,
+                GameUnitWriteDao.class, GameUnitTableDao.class)
+            .flatMap(c -> Arrays.stream(c.getDeclaredMethods()))
+            .toArray(Method[]::new);
+    }
 
     private static final List<Class<?>> CONTRACTS = List.of(
         InBattleController.class, InBattleService.class, InBattleDao.class, InBattlePojo.class);
@@ -159,7 +170,7 @@ class BattleLayerContractTest {
 
     /**
      * D1 登记例外的历史名单：D2a 首个子批把 8 项（7 个 notify 与 normalizePermille）
-     * 全部迁入 {@link GameUnitUtils} 后清空。
+     * 全部迁入 {@link 四层职责类} 后清空。
      *
      * <p>保留空常量以维持 isRegisteredException 的既有结构；空名单意味着门禁对 pojo
      * 全部方法按方法体特征扫描、不再跳过任何项，监控更严格。SHALL NOT 重新登记未论证项。
@@ -521,7 +532,7 @@ class BattleLayerContractTest {
     }
 
     @Test
-    @DisplayName("D2a 后 D1 登记名单 SHALL 清空（8 项已迁入 GameUnitUtils）")
+    @DisplayName("D2a 后 D1 登记名单 SHALL 清空（8 项已迁入 四层职责类）")
     void d1AllowedMethodsAreDeclaredAndNonRedundant() {
         assertTrue(D1_ALLOWED_METHODS.isEmpty(), "D2a 后 8 项已迁入 service，登记名单 SHALL 清空");
     }
@@ -535,9 +546,9 @@ class BattleLayerContractTest {
     }
 
     @Test
-    @DisplayName("D2a 后 7 个事件通知 SHALL 迁入 GameUnitUtils 且 GameUnit 不再声明")
+    @DisplayName("D2a 后 7 个事件通知 SHALL 迁入 四层职责类 且 GameUnit 不再声明")
     void gameUnitEventNotificationsShallBeRegistered() {
-        Set<String> serviceMethods = Arrays.stream(GameUnitUtils.class.getDeclaredMethods())
+        Set<String> serviceMethods = Arrays.stream(gameUnitServiceMethodsArray())
             .map(Method::getName)
             .collect(Collectors.toSet());
         Set<String> unitMethods = Arrays.stream(GameUnit.class.getDeclaredMethods())
@@ -545,7 +556,7 @@ class BattleLayerContractTest {
             .collect(Collectors.toSet());
         for (String name : List.of("notifyDamageTaken", "notifyHealthRestored", "notifyManaRestored",
             "notifyDead", "notifyRevived", "notifyMoved", "notifyKillAchieved")) {
-            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 四层职责类 中声明");
             assertFalse(unitMethods.contains(name), name + " SHALL NOT 再由 GameUnit 声明");
         }
     }
@@ -967,24 +978,24 @@ class BattleLayerContractTest {
     }
 
     @Test
-    @DisplayName("D2a 首个子批：8 项 SHALL 迁入 GameUnitUtils，归一化与事件派发语义不变")
+    @DisplayName("D2a 首个子批：8 项 SHALL 迁入 四层职责类，归一化与事件派发语义不变")
     void batchD2aNotifyAndPermilleShallBeInService() {
         // normalizePermille：比例兼容与 [0,1000] 截断
-        assertEquals(150.0f, GameUnitUtils.normalizePermille(0.15f), 0.0001f);
-        assertEquals(0.0f, GameUnitUtils.normalizePermille(-5.0f), 0.0001f);
-        assertEquals(1000.0f, GameUnitUtils.normalizePermille(5000.0f), 0.0001f);
-        assertEquals(500.0f, GameUnitUtils.normalizePermille(500.0f), 0.0001f);
-        // 7 个 notify：经 GameUnitUtils 派发到 listener，参数与接收者保持不变
+        assertEquals(150.0f, new GameUnitQueryService().normalizePermille(0.15f), 0.0001f);
+        assertEquals(0.0f, new GameUnitQueryService().normalizePermille(-5.0f), 0.0001f);
+        assertEquals(1000.0f, new GameUnitQueryService().normalizePermille(5000.0f), 0.0001f);
+        assertEquals(500.0f, new GameUnitQueryService().normalizePermille(500.0f), 0.0001f);
+        // 7 个 notify：经 四层职责类 派发到 listener，参数与接收者保持不变
         GameUnit unit = mock(GameUnit.class);
         GameUnitListener listener = mock(GameUnitListener.class);
         when(unit.getListeners()).thenReturn(List.of(listener));
-        GameUnitUtils.notifyDamageTaken(unit, 42);
-        GameUnitUtils.notifyHealthRestored(unit, 7);
-        GameUnitUtils.notifyManaRestored(unit, 3);
-        GameUnitUtils.notifyDead(unit, null);
-        GameUnitUtils.notifyRevived(unit);
-        GameUnitUtils.notifyMoved(unit);
-        GameUnitUtils.notifyKillAchieved(unit, null);
+        new GameUnitNotifyService().notifyDamageTaken(unit, 42);
+        new GameUnitNotifyService().notifyHealthRestored(unit, 7);
+        new GameUnitNotifyService().notifyManaRestored(unit, 3);
+        new GameUnitNotifyService().notifyDead(unit, null);
+        new GameUnitNotifyService().notifyRevived(unit);
+        new GameUnitNotifyService().notifyMoved(unit);
+        new GameUnitNotifyService().notifyKillAchieved(unit, null);
         verify(listener).onDamageTaken(unit, 42);
         verify(listener).onHealthRestored(unit, 7);
         verify(listener).onManaRestored(unit, 3);
@@ -995,9 +1006,9 @@ class BattleLayerContractTest {
     }
 
     @Test
-    @DisplayName("D2a-2 A 组：22 个 clamp setter SHALL 迁入 GameUnitUtils 且边界语义不变")
+    @DisplayName("D2a-2 A 组：22 个 clamp setter SHALL 迁入 四层职责类 且边界语义不变")
     void batchD2a2ClampSettersShallBeInService() {
-        Set<String> serviceMethods = Arrays.stream(GameUnitUtils.class.getDeclaredMethods())
+        Set<String> serviceMethods = Arrays.stream(gameUnitServiceMethodsArray())
             .map(Method::getName)
             .collect(Collectors.toSet());
         for (String name : List.of("setPersonalCp", "setTeamCp", "setHealthRecoverDelay",
@@ -1007,27 +1018,27 @@ class BattleLayerContractTest {
             "setPhysicalDamageReduceNum", "setPhysicalDamageReduceRate", "setMagicDamageReduceNum",
             "setMagicDamageReduceRate", "setTrueDamageReduceNum", "setTrueDamageReduceRate",
             "setSightInvisibleCounter", "setSightRevealCounter")) {
-            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 四层职责类 中声明");
         }
         GameUnit unit = mock(GameUnit.class);
-        GameUnitUtils.setPersonalCp(unit, -5);
+        new GameUnitWriteDao().setPersonalCp(unit, -5);
         verify(unit).setPersonalCp(0);
-        GameUnitUtils.setCooldownReducePermille(unit, 5000);
+        new GameUnitWriteDao().setCooldownReducePermille(unit, 5000);
         verify(unit).setCooldownReducePermille(1000);
-        GameUnitUtils.setDamageReduceRate(unit, -1);
+        new GameUnitWriteDao().setDamageReduceRate(unit, -1);
         verify(unit).setDamageReduceRate(0);
-        GameUnitUtils.setTrueDamageReduceRate(unit, 99999);
+        new GameUnitWriteDao().setTrueDamageReduceRate(unit, 99999);
         verify(unit).setTrueDamageReduceRate(10000);
-        GameUnitUtils.setSightRevealCounter(unit, 37);
+        new GameUnitWriteDao().setSightRevealCounter(unit, 37);
         verify(unit).setSightRevealCounter(37);
-        GameUnitUtils.setCurrentEnemyObjGuid(unit, -1L);
+        new GameUnitWriteDao().setCurrentEnemyObjGuid(unit, -1L);
         verify(unit).setCurrentEnemyObjGuid(0L);
     }
 
     @Test
-    @DisplayName("D2a-2-B：17 个 setter SHALL 迁入 GameUnitUtils，movement 写入与委托语义不变")
+    @DisplayName("D2a-2-B：17 个 setter SHALL 迁入 四层职责类，movement 写入与委托语义不变")
     void batchD2a2bMovementAndLinkedSettersShallBeInService() {
-        Set<String> serviceMethods = Arrays.stream(GameUnitUtils.class.getDeclaredMethods())
+        Set<String> serviceMethods = Arrays.stream(gameUnitServiceMethodsArray())
             .map(Method::getName)
             .collect(Collectors.toSet());
         for (String name : List.of("setSpeed", "setMoving", "setMoveSpeed", "setMoveMode",
@@ -1035,66 +1046,66 @@ class BattleLayerContractTest {
             "setMovePath", "setMovePathIndex", "setForceMoveEffectId",
             "setForceMoveAppliedControl", "setLastPathFailStartTimeMillis", "setNavMap",
             "setCriticalRate", "setCritRate")) {
-            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 四层职责类 中声明");
         }
         // B1：movement 公共字段写入
         GameUnit unit = mock(GameUnit.class);
         UnitMovementState movement = new UnitMovementState();
         when(unit.getMovement()).thenReturn(movement);
-        GameUnitUtils.setSpeed(unit, 42.0);
+        new GameUnitWriteDao().setSpeed(unit, 42.0);
         assertEquals(42.0, movement.speed, 0.0001);
-        GameUnitUtils.setMoveMode(unit, MoveMode.NONE);
+        new GameUnitWriteDao().setMoveMode(unit, MoveMode.NONE);
         assertEquals(MoveMode.NONE, movement.moveMode);
-        GameUnitUtils.setHasMoveTarget(unit, true);
+        new GameUnitWriteDao().setHasMoveTarget(unit, true);
         assertTrue(movement.hasMoveTarget);
         GridNavMap map = new GridNavMapFactory().createDefaultBattleMap();
-        GameUnitUtils.setNavMap(unit, map);
+        new GameUnitWriteDao().setNavMap(unit, map);
         assertSame(map, movement.navMap);
         // B2a：D2a 阶段委托 POJO 联动方法（D2b 再自包含化）
-        GameUnitUtils.setCriticalRate(unit, 0.5);
+        new GameUnitWriteDao().setCriticalRate(unit, 0.5);
         verify(unit, org.mockito.Mockito.atLeastOnce()).setCriticalRate(0.5);
-        GameUnitUtils.setCritRate(unit, 5000);
+        new GameUnitWriteDao().setCritRate(unit, 5000);
         verify(unit, org.mockito.Mockito.atLeastOnce()).setCritRate(5000);
     }
 
     @Test
-    @DisplayName("D2a-2-C：5 个委托方法 SHALL 迁入 GameUnitUtils 且薄转发语义不变")
+    @DisplayName("D2a-2-C：5 个委托方法 SHALL 迁入 四层职责类 且薄转发语义不变")
     void batchD2a2cDelegatedCcSettersShallBeInService() {
-        Set<String> serviceMethods = Arrays.stream(GameUnitUtils.class.getDeclaredMethods())
+        Set<String> serviceMethods = Arrays.stream(gameUnitServiceMethodsArray())
             .map(Method::getName)
             .collect(Collectors.toSet());
         for (String name : List.of("setStunned", "setSilenced", "setRooted", "setBlinded", "setDisarmed")) {
-            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 四层职责类 中声明");
         }
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：双参入口分别写裸 setter 与 EndTime 字段
-        GameUnitUtils.setStunned(unit, true, 123L);
+        new GameUnitWriteDao().setStunned(unit, true, 123L);
         verify(unit).setStunned(true);
         verify(unit).setStunEndTime(123L);
-        GameUnitUtils.setSilenced(unit, false, 0L);
+        new GameUnitWriteDao().setSilenced(unit, false, 0L);
         verify(unit).setSilenced(false);
         verify(unit).setSilenceEndTime(0L);
-        GameUnitUtils.setRooted(unit, true, 456L);
+        new GameUnitWriteDao().setRooted(unit, true, 456L);
         verify(unit).setRooted(true);
         verify(unit).setRootEndTime(456L);
-        GameUnitUtils.setBlinded(unit, false, 789L);
+        new GameUnitWriteDao().setBlinded(unit, false, 789L);
         verify(unit).setBlinded(false);
         verify(unit).setBlindEndTime(789L);
-        GameUnitUtils.setDisarmed(unit, true, 0L);
+        new GameUnitWriteDao().setDisarmed(unit, true, 0L);
         verify(unit).setDisarmed(true);
         verify(unit).setDisarmEndTime(0L);
     }
 
     @Test
-    @DisplayName("D2a-3：13 个方法 SHALL 迁入 GameUnitUtils，工具语义与薄转发不变；3 个死方法 SHALL 删除")
+    @DisplayName("D2a-3：13 个方法 SHALL 迁入 四层职责类，工具语义与薄转发不变；3 个死方法 SHALL 删除")
     void batchD2a3ToolsAndLogicShallBeInService() {
-        Set<String> serviceMethods = Arrays.stream(GameUnitUtils.class.getDeclaredMethods())
+        Set<String> serviceMethods = Arrays.stream(gameUnitServiceMethodsArray())
             .map(Method::getName)
             .collect(Collectors.toSet());
         for (String name : List.of("sanitizeOffset", "applyPositionOffset", "setEmitPosOffset",
             "setOnHitPosOffset", "getEmitPosition", "getOnHitPosition", "setLifeSteal", "setSpellVamp",
             "setUnderControl", "setSummonTotalLife", "updateShieldState", "setTarget", "addListener")) {
-            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 四层职责类 中声明");
         }
         Set<String> unitMethods = Arrays.stream(GameUnit.class.getDeclaredMethods())
             .map(Method::getName)
@@ -1104,37 +1115,37 @@ class BattleLayerContractTest {
             assertFalse(unitMethods.contains(name), name + " SHALL NOT 再由 GameUnit 声明");
         }
         // 纯函数工具 self-contained 语义
-        assertSame(Vector3.ZERO, GameUnitUtils.sanitizeOffset(null));
+        assertSame(Vector3.ZERO, new GameUnitQueryService().sanitizeOffset(null));
         Vector3 src = new Vector3(1.0, 2.0, 3.0);
-        Vector3 copy = GameUnitUtils.sanitizeOffset(src);
+        Vector3 copy = new GameUnitQueryService().sanitizeOffset(src);
         assertEquals(1.0, copy.getX(), 0.0001);
         assertNotSame(src, copy);
-        assertNull(GameUnitUtils.applyPositionOffset(null, src));
-        Position p = GameUnitUtils.applyPositionOffset(new Position(10, 20, 30), src);
+        assertNull(new GameUnitQueryService().applyPositionOffset(null, src));
+        Position p = new GameUnitQueryService().applyPositionOffset(new Position(10, 20, 30), src);
         assertEquals(11.0, p.getX(), 0.0001);
         assertEquals(22.0, p.getY(), 0.0001);
         assertEquals(33.0, p.getZ(), 0.0001);
         // 薄转发语义
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：直接写 POJO 裸 setter
-        GameUnitUtils.setTarget(unit, null);
+        new GameUnitWriteDao().setTarget(unit, null);
         verify(unit).setCurrentTargetObjGuid(0L);
-        GameUnitUtils.setSummonTotalLife(unit, 100, 500L);
+        new GameUnitWriteDao().setSummonTotalLife(unit, 100, 500L);
         verify(unit).setSummonTotalLifeTimeMs(100);
         verify(unit).setSummonExpireAtMillis(600L);
-        GameUnitUtils.addListener(unit, null);
+        new GameUnitWriteDao().addListener(unit, null);
     }
 
     @Test
-    @DisplayName("2.4b：10 个 movement 派生 getter SHALL 迁入 GameUnitUtils 且薄转发语义不变")
+    @DisplayName("2.4b：10 个 movement 派生 getter SHALL 迁入 四层职责类 且薄转发语义不变")
     void batchD2a4bMovementGettersShallBeInService() {
-        Set<String> serviceMethods = Arrays.stream(GameUnitUtils.class.getDeclaredMethods())
+        Set<String> serviceMethods = Arrays.stream(gameUnitServiceMethodsArray())
             .map(Method::getName)
             .collect(Collectors.toSet());
         for (String name : List.of("getSpeed", "isUnderControl", "isMoving", "getMoveSpeed",
             "getMoveMode", "isForceMoveImpact", "getForceMoveEffectId",
             "isForceMoveAppliedControl", "getNavMap")) {
-            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 四层职责类 中声明");
         }
         // 薄转发语义：stub 底层 getter 后 service 返回同一值
         GameUnit unit = mock(GameUnit.class);
@@ -1142,138 +1153,138 @@ class BattleLayerContractTest {
         UnitMovementState movement = new UnitMovementState();
         when(unit.getMovement()).thenReturn(movement);
         movement.speed = 12.5;
-        assertEquals(12.5, GameUnitUtils.getSpeed(unit), 0.0001);
+        assertEquals(12.5, new GameUnitQueryService().getSpeed(unit), 0.0001);
         movement.underControl = true;
-        assertTrue(GameUnitUtils.isUnderControl(unit));
+        assertTrue(new GameUnitQueryService().isUnderControl(unit));
         movement.moving = true;
-        assertTrue(GameUnitUtils.isMoving(unit));
+        assertTrue(new GameUnitQueryService().isMoving(unit));
         movement.moveSpeed = 9.5;
-        assertEquals(9.5, GameUnitUtils.getMoveSpeed(unit), 0.0001);
+        assertEquals(9.5, new GameUnitQueryService().getMoveSpeed(unit), 0.0001);
         movement.forceMoveImpact = true;
-        assertTrue(GameUnitUtils.isForceMoveImpact(unit));
+        assertTrue(new GameUnitQueryService().isForceMoveImpact(unit));
         movement.forceMoveEffectId = 42;
-        assertEquals(42, GameUnitUtils.getForceMoveEffectId(unit));
+        assertEquals(42, new GameUnitQueryService().getForceMoveEffectId(unit));
         movement.forceMoveAppliedControl = true;
-        assertTrue(GameUnitUtils.isForceMoveAppliedControl(unit));
+        assertTrue(new GameUnitQueryService().isForceMoveAppliedControl(unit));
         movement.moveMode = MoveMode.FORCE;
-        assertEquals(MoveMode.FORCE, GameUnitUtils.getMoveMode(unit));
+        assertEquals(MoveMode.FORCE, new GameUnitQueryService().getMoveMode(unit));
         assertNull(new UnitCapabilityProvider().getMoveHolder(unit),
             "Scenario L3 FORCE 位移持有者 SHALL 由 service 层提供者承载");
         GridNavMap map = new GridNavMapFactory().createDefaultBattleMap();
         movement.navMap = map;
-        assertSame(map, GameUnitUtils.getNavMap(unit));
+        assertSame(map, new GameUnitQueryService().getNavMap(unit));
     }
 
     @Test
-    @DisplayName("2.4b-2：8 个逻辑型派生 getter SHALL 迁入 GameUnitUtils 且带参/薄转发语义不变")
+    @DisplayName("2.4b-2：8 个逻辑型派生 getter SHALL 迁入 四层职责类 且带参/薄转发语义不变")
     void batchD2a4cLogicalGettersShallBeInService() {
-        Set<String> serviceMethods = Arrays.stream(GameUnitUtils.class.getDeclaredMethods())
+        Set<String> serviceMethods = Arrays.stream(gameUnitServiceMethodsArray())
             .map(Method::getName)
             .collect(Collectors.toSet());
         for (String name : List.of("getCollisionRadius", "getSummonRestLifeTimeMs",
             "isInSkillSyncState", "getAttribute", "getLifeStealPermilleInt",
             "getSpellVampPermilleInt", "isInvisibleForSight", "getDirectionAngle")) {
-            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 四层职责类 中声明");
         }
         // 薄转发语义：stub 底层 getter 后 service 返回同一值；带参方法同时锁定参数透传
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：service 直接读 POJO 裸 getter
         when(unit.getCollisionRadiusOverride()).thenReturn(0.4);
-        assertEquals(0.4, GameUnitUtils.getCollisionRadius(unit), 0.0001);
+        assertEquals(0.4, new GameUnitQueryService().getCollisionRadius(unit), 0.0001);
         when(unit.getSummonExpireAtMillis()).thenReturn(1250L);
-        assertEquals(250, GameUnitUtils.getSummonRestLifeTimeMs(unit, 1000L));
+        assertEquals(250, new GameUnitQueryService().getSummonRestLifeTimeMs(unit, 1000L));
         when(unit.getSkillSyncState()).thenReturn(SkillState.USING);
-        assertTrue(GameUnitUtils.isInSkillSyncState(unit));
+        assertTrue(new GameUnitQueryService().isInSkillSyncState(unit));
         when(unit.getAttack()).thenReturn(100.0);
-        assertEquals(100.0, GameUnitUtils.getAttribute(unit, AttributeType.ATTACK), 0.0001);
+        assertEquals(100.0, new GameUnitQueryService().getAttribute(unit, AttributeType.ATTACK), 0.0001);
         when(unit.getLifeSteal()).thenReturn(250f);
-        assertEquals(250, GameUnitUtils.getLifeStealPermilleInt(unit));
+        assertEquals(250, new GameUnitQueryService().getLifeStealPermilleInt(unit));
         when(unit.getSpellVamp()).thenReturn(200f);
-        assertEquals(200, GameUnitUtils.getSpellVampPermilleInt(unit));
+        assertEquals(200, new GameUnitQueryService().getSpellVampPermilleInt(unit));
         when(unit.getSightInvisibleCounter()).thenReturn(1);
-        assertTrue(GameUnitUtils.isInvisibleForSight(unit));
+        assertTrue(new GameUnitQueryService().isInvisibleForSight(unit));
         when(unit.getDirectionZ()).thenReturn(1.0f);
-        assertEquals((float) (Math.PI / 2), GameUnitUtils.getDirectionAngle(unit), 0.0001);
+        assertEquals((float) (Math.PI / 2), new GameUnitQueryService().getDirectionAngle(unit), 0.0001);
     }
 
     @Test
-    @DisplayName("2.4b-3：getX/getY/getZ SHALL 迁入 GameUnitUtils 且薄转发语义不变")
+    @DisplayName("2.4b-3：getX/getY/getZ SHALL 迁入 四层职责类 且薄转发语义不变")
     void batchD2a4dCoordinateGettersShallBeInService() {
-        Set<String> serviceMethods = Arrays.stream(GameUnitUtils.class.getDeclaredMethods())
+        Set<String> serviceMethods = Arrays.stream(gameUnitServiceMethodsArray())
             .map(Method::getName)
             .collect(Collectors.toSet());
         for (String name : List.of("getX", "getY", "getZ")) {
-            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 四层职责类 中声明");
         }
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：service 读 GameObject 的 posX/posY/posZ 裸 getter
         when(unit.getPosX()).thenReturn(1.5);
-        assertEquals(1.5, GameUnitUtils.getX(unit), 0.0001);
+        assertEquals(1.5, new GameUnitQueryService().getX(unit), 0.0001);
         when(unit.getPosY()).thenReturn(2.5);
-        assertEquals(2.5, GameUnitUtils.getY(unit), 0.0001);
+        assertEquals(2.5, new GameUnitQueryService().getY(unit), 0.0001);
         when(unit.getPosZ()).thenReturn(3.5);
-        assertEquals(3.5, GameUnitUtils.getZ(unit), 0.0001);
+        assertEquals(3.5, new GameUnitQueryService().getZ(unit), 0.0001);
     }
 
     @Test
-    @DisplayName("2.5a：getMovementAccess/getBehaviorAccess SHALL 迁入 GameUnitUtils 且薄转发语义不变")
+    @DisplayName("2.5a：getMovementAccess/getBehaviorAccess SHALL 迁入 四层职责类 且薄转发语义不变")
     void batchD2a5aAccessGettersShallBeInService() {
-        Set<String> serviceMethods = Arrays.stream(GameUnitUtils.class.getDeclaredMethods())
+        Set<String> serviceMethods = Arrays.stream(gameUnitServiceMethodsArray())
             .map(Method::getName)
             .collect(Collectors.toSet());
         for (String name : List.of("getMovementAccess", "getBehaviorAccess")) {
-            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 四层职责类 中声明");
         }
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：getBattleSession 为 null 时兜底构造具体 service
-        assertTrue(GameUnitUtils.getMovementAccess(unit) != null);
-        assertTrue(GameUnitUtils.getBehaviorAccess(unit) != null);
+        assertTrue(new GameUnitQueryService().getMovementAccess(unit) != null);
+        assertTrue(new GameUnitQueryService().getBehaviorAccess(unit) != null);
     }
 
     @Test
-    @DisplayName("2.5b：getCombatAccess SHALL 迁入 GameUnitUtils 且薄转发语义不变")
+    @DisplayName("2.5b：getCombatAccess SHALL 迁入 四层职责类 且薄转发语义不变")
     void batchD2a5bCombatAccessShallBeInService() {
-        Set<String> serviceMethods = Arrays.stream(GameUnitUtils.class.getDeclaredMethods())
+        Set<String> serviceMethods = Arrays.stream(gameUnitServiceMethodsArray())
             .map(Method::getName)
             .collect(Collectors.toSet());
         assertTrue(serviceMethods.contains("getCombatAccess"),
-            "getCombatAccess SHALL 在 GameUnitUtils 中声明");
+            "getCombatAccess SHALL 在 四层职责类 中声明");
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：getBattleSession 为 null 时兜底构造具体 service
-        assertTrue(GameUnitUtils.getCombatAccess(unit) != null);
+        assertTrue(new GameUnitQueryService().getCombatAccess(unit) != null);
     }
 
     @Test
-    @DisplayName("2.6a：13 个未迁非标准方法 SHALL 迁入 GameUnitUtils 且薄转发语义不变")
+    @DisplayName("2.6a：13 个未迁非标准方法 SHALL 迁入 四层职责类 且薄转发语义不变")
     void batchD2b1UnmigratedMethodsShallBeInService() {
-        Set<String> serviceMethods = Arrays.stream(GameUnitUtils.class.getDeclaredMethods())
+        Set<String> serviceMethods = Arrays.stream(gameUnitServiceMethodsArray())
             .map(Method::getName)
             .collect(Collectors.toSet());
         for (String name : List.of("getUnitLookup", "isHero", "isNPC", "isSoldier", "isCasting",
             "getMovement", "getShieldValueRaw", "hasBuffType", "canAttemptPathFind",
             "canRevealInvisibleForSight", "setCollisionRadius", "setImpactType", "setImpactGroupId")) {
-            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 四层职责类 中声明");
         }
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：别名 / 字段判断 / 裸访问器收口
-        GameUnitUtils.getUnitLookup(unit);
+        new GameUnitQueryService().getUnitLookup(unit);
         verify(unit).getBattleSession();
-        assertFalse(GameUnitUtils.isHero(unit));
-        assertFalse(GameUnitUtils.isNPC(unit));
-        assertFalse(GameUnitUtils.isSoldier(unit));
-        assertFalse(GameUnitUtils.isCasting(unit));
-        GameUnitUtils.getMovement(unit);
+        assertFalse(new GameUnitQueryService().isHero(unit));
+        assertFalse(new GameUnitQueryService().isNPC(unit));
+        assertFalse(new GameUnitQueryService().isSoldier(unit));
+        assertFalse(new GameUnitQueryService().isCasting(unit));
+        new GameUnitQueryService().getMovement(unit);
         verify(unit).getMovement();
-        GameUnitUtils.getShieldValueRaw(unit);
+        new GameUnitQueryService().getShieldValueRaw(unit);
         verify(unit).getShieldValue();
-        GameUnitUtils.hasBuffType(unit, null);
-        GameUnitUtils.canRevealInvisibleForSight(unit);
+        new GameUnitQueryService().hasBuffType(unit, null);
+        new GameUnitQueryService().canRevealInvisibleForSight(unit);
         verify(unit).getSightRevealCounter();
-        GameUnitUtils.setCollisionRadius(unit, 0.5);
+        new GameUnitWriteDao().setCollisionRadius(unit, 0.5);
         verify(unit).setCollisionRadiusOverride(0.5);
-        GameUnitUtils.setImpactType(unit, null);
+        new GameUnitWriteDao().setImpactType(unit, null);
         verify(unit).setImpactTypeOverride(null);
-        GameUnitUtils.setImpactGroupId(unit, null);
+        new GameUnitWriteDao().setImpactGroupId(unit, null);
         verify(unit).setImpactGroupOverride(null);
     }
 

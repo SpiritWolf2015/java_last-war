@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
@@ -15,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAcce
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -24,7 +26,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
@@ -37,6 +38,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * @since 2025-01-07
  */
 public class Skill implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
     private final HeroService heroService = new HeroService();
 
@@ -202,7 +207,7 @@ public class Skill implements InBattleService {
         // 对齐 C++ `CheckStatus()`：被控/眩晕/沉默时的释放限制
         // - 眩晕/被控：任何技能都不可释放
         // - 沉默：非普攻技能不可释放
-        if (GameUnitUtils.isUnderControl(caster) || caster.isStunned()) {
+        if (gameUnitQueryService.isUnderControl(caster) || caster.isStunned()) {
             return false;
         }
         if (caster.isSilenced() && getSkillType() != SkillType.NORMAL_ATTACK) {
@@ -355,7 +360,7 @@ public class Skill implements InBattleService {
     }
 
     private boolean isHeroGasSkill(Hero hero, int skillId) {
-        BattleConfigLookup config = GameUnitUtils.getConfigLookup(hero);
+        BattleConfigLookup config = gameUnitQueryService.getConfigLookup(hero);
         if (config == null) {
             return false;
         }
@@ -460,7 +465,8 @@ public class Skill implements InBattleService {
         }
 
         // 被动态（Reliving/Dead/Controlled）
-        if (caster.isDead() || caster.isReliving() || GameUnitUtils.isUnderControl(caster) || caster.isStunned()) {
+        if (caster.isDead() || caster.isReliving() || gameUnitQueryService.isUnderControl(caster) || caster
+            .isStunned()) {
             return true;
         }
 
@@ -531,7 +537,7 @@ public class Skill implements InBattleService {
             this.usingEffects.clear();
 
             if (caster != null) {
-                GameUnitUtils.getBehaviorAccess(caster).clearSkillSyncState(caster);
+                gameUnitQueryService.getBehaviorAccess(caster).clearSkillSyncState(caster);
             }
 
             LOGGER.debug("Skill {} force ended", config.getSkillName());
@@ -662,7 +668,7 @@ public class Skill implements InBattleService {
         // 对齐 C++ SyncState：进入技能准备态时需要下发 PrepareSkillState。
         if (caster != null) {
             long tarGuid = (target != null) ? target.getObjectId() : 0L;
-            GameUnitUtils.setSkillSyncState(caster, SkillState.PREPARING, getSkillId(), tarGuid);
+            gameUnitWriteDao.setSkillSyncState(caster, SkillState.PREPARING, getSkillId(), tarGuid);
         }
 
         // 触发准备阶段事件
@@ -691,7 +697,7 @@ public class Skill implements InBattleService {
         // 对齐 C++ SyncState：进入释放态时下发 ReleasingSkillState。
         if (caster != null) {
             long tarGuid = (target != null) ? target.getObjectId() : 0L;
-            GameUnitUtils.setSkillSyncState(caster, SkillState.RELEASING, getSkillId(), tarGuid);
+            gameUnitWriteDao.setSkillSyncState(caster, SkillState.RELEASING, getSkillId(), tarGuid);
         }
 
         // 触发释放阶段事件
@@ -719,7 +725,7 @@ public class Skill implements InBattleService {
         // 对齐 C++ SyncState：进入使用态时下发 UsingSkillState。
         if (caster != null) {
             long tarGuid = (target != null) ? target.getObjectId() : 0L;
-            GameUnitUtils.setSkillSyncState(caster, SkillState.USING, getSkillId(), tarGuid);
+            gameUnitWriteDao.setSkillSyncState(caster, SkillState.USING, getSkillId(), tarGuid);
         }
 
         // 引导技能：USING 阶段也允许按 intervalTime 触发 intervalEffects。
@@ -765,7 +771,7 @@ public class Skill implements InBattleService {
         // 对齐 C++ SyncState：进入持续态时下发 LastingSkillState。
         if (caster != null) {
             long tarGuid = (target != null) ? target.getObjectId() : 0L;
-            GameUnitUtils.setSkillSyncState(caster, SkillState.LASTING, getSkillId(), tarGuid);
+            gameUnitWriteDao.setSkillSyncState(caster, SkillState.LASTING, getSkillId(), tarGuid);
         }
 
         // 触发持续阶段事件
@@ -804,7 +810,7 @@ public class Skill implements InBattleService {
 
         if (caster != null) {
 
-            GameUnitUtils.getBehaviorAccess(caster).clearSkillSyncState(caster);
+            gameUnitQueryService.getBehaviorAccess(caster).clearSkillSyncState(caster);
         }
 
         // 触发结束事件
@@ -830,13 +836,13 @@ public class Skill implements InBattleService {
             targets != null ? targets.size() : -1,
             config != null && config.getEffects() != null ? config.getEffects().size() : -1,
             config != null && config.getEffects() != null ? joinEffectIds() : "null",
-            caster != null && GameUnitUtils.getUnitLookup(caster) != null
-                ? GameUnitUtils.getIdentity(caster).getBattleId() : -1L,
+            caster != null && gameUnitQueryService.getUnitLookup(caster) != null
+                ? gameUnitQueryService.getIdentity(caster).getBattleId() : -1L,
             getSkillType() == SkillType.NORMAL_ATTACK,
             targets != null && !targets.isEmpty() ? targets.get(0).getObjectId() : 0L,
             describeEffectTypes());
-        BattleUnitSpaceLookup space = caster != null ? GameUnitUtils.getUnitSpace(caster) : null;
-        BattleEffectChainAccess effectChain = caster != null ? GameUnitUtils.getEffectChain(caster) : null;
+        BattleUnitSpaceLookup space = caster != null ? gameUnitQueryService.getUnitSpace(caster) : null;
+        BattleEffectChainAccess effectChain = caster != null ? gameUnitQueryService.getEffectChain(caster) : null;
         // 对齐 C++：召唤物/士兵释放技能时，效果归属与被动触发应重映射到父英雄。
 
         GameUnit masterForEffects = caster;
@@ -923,8 +929,8 @@ public class Skill implements InBattleService {
      * 触发间隔效果
      */
     private void triggerIntervalEffects(long currentTime) {
-        BattleUnitSpaceLookup space = caster != null ? GameUnitUtils.getUnitSpace(caster) : null;
-        BattleEffectChainAccess effectChain = caster != null ? GameUnitUtils.getEffectChain(caster) : null;
+        BattleUnitSpaceLookup space = caster != null ? gameUnitQueryService.getUnitSpace(caster) : null;
+        BattleEffectChainAccess effectChain = caster != null ? gameUnitQueryService.getEffectChain(caster) : null;
         GameUnit masterForEffects = caster;
         if (space != null && caster != null) {
             GameUnit remap = space.resolveMasterAsHeroForEffects(caster);
@@ -1086,7 +1092,7 @@ public class Skill implements InBattleService {
         // - 眩晕/被控：任何技能都不可释放
         // - 沉默：非普攻技能不可释放（当前只认 `isSilenced()` 主链）
         // - 缴械：普攻不可释放
-        if (GameUnitUtils.isUnderControl(caster) || caster.isStunned()) {
+        if (gameUnitQueryService.isUnderControl(caster) || caster.isStunned()) {
             return false;
         }
         if (caster.isSilenced() && getSkillType() != SkillType.NORMAL_ATTACK) {
@@ -1116,7 +1122,7 @@ public class Skill implements InBattleService {
         }
 
         // 对齐 C++ 主动技能 ConsumeCP：仅英雄检查个人 CP 起手门禁。
-        if (GameUnitUtils.isHero(caster) && caster.getPersonalCp() < Math.max(0, config.getConsumeCp())) {
+        if (gameUnitQueryService.isHero(caster) && caster.getPersonalCp() < Math.max(0, config.getConsumeCp())) {
             return false;
         }
 
@@ -1175,7 +1181,7 @@ public class Skill implements InBattleService {
         }
 
         if (caster instanceof Hero hero) {
-            BattleNotifyGateway notify = GameUnitUtils.getNotifyGateway(hero);
+            BattleNotifyGateway notify = gameUnitQueryService.getNotifyGateway(hero);
             if (notify != null) {
                 notify.notifySkillInfoChanged(hero.getObjectId());
             }
@@ -1267,7 +1273,7 @@ public class Skill implements InBattleService {
         if (!(caster instanceof Hero hero)) {
             return;
         }
-        BattleNotifyGateway notify = GameUnitUtils.getNotifyGateway(hero);
+        BattleNotifyGateway notify = gameUnitQueryService.getNotifyGateway(hero);
         if (notify != null) {
             notify.notifySkillInfoChanged(hero.getObjectId());
         }
@@ -1296,21 +1302,21 @@ public class Skill implements InBattleService {
         if (caster.getCurrentHealth() < healthCost) {
             return false;
         }
-        if (GameUnitUtils.isHero(caster) && caster.getPersonalCp() < consumeCp) {
+        if (gameUnitQueryService.isHero(caster) && caster.getPersonalCp() < consumeCp) {
             return false;
         }
 
         if (manaCost > 0) {
-            GameUnitUtils.getCombatAccess(caster).restoreMana(caster, -manaCost);
+            gameUnitQueryService.getCombatAccess(caster).restoreMana(caster, -manaCost);
         }
         if (healthCost > 0) {
-            if (!GameUnitUtils.getCombatAccess(caster).consumeHealth(caster, healthCost,
+            if (!gameUnitQueryService.getCombatAccess(caster).consumeHealth(caster, healthCost,
                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume)) {
                 return false;
             }
         }
-        if (GameUnitUtils.isHero(caster) && consumeCp > 0) {
-            if (!GameUnitUtils.getCombatAccess(caster).changePersonalCp(caster, -consumeCp)) {
+        if (gameUnitQueryService.isHero(caster) && consumeCp > 0) {
+            if (!gameUnitQueryService.getCombatAccess(caster).changePersonalCp(caster, -consumeCp)) {
                 return false;
             }
             BattleOutboundGateway outbound = capabilityProvider.getOutbound(caster);

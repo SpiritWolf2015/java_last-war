@@ -5,9 +5,9 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 
 /**
@@ -20,6 +20,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
  * @since 2025-01-07
  */
 public class EffectConfig {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -732,7 +734,7 @@ public class EffectConfig {
         if (target == null) {
             return false;
         }
-        if (GameUnitUtils.isHero(target)) {
+        if (gameUnitQueryService.isHero(target)) {
             return affectHero;
         }
 
@@ -743,7 +745,7 @@ public class EffectConfig {
             return affectBuilding;
         }
 
-        boolean monsterLike = GameUnitUtils.isNPC(target)
+        boolean monsterLike = gameUnitQueryService.isNPC(target)
             || type == GameObjectType.MONSTER
             || type == GameObjectType.SOLDIER
             || type == GameObjectType.NPC;

@@ -10,11 +10,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 @DisplayName("ForceMove 协议边界：起步遇阻不发 Stop（对齐 C++）")
@@ -49,22 +50,22 @@ class ForceMoveStopOnBlockedTest {
         });
 
         TestGameUnit u = new TestGameUnit(8001001L);
-        GameUnitUtils.getCombatAccess(u).initialize(u);
+        new GameUnitQueryService().getCombatAccess(u).initialize(u);
         u.setVisible(true);
         u.setActive(true);
         u.setPosX(0.5);
         u.setPosZ(0.5);
-        GameUnitUtils.setNavMap(u, map);
+        new GameUnitWriteDao().setNavMap(u, map);
 
         session.getCapabilityBundle().registerUnit(u);
         try {
             int effectId = 91002;
-            GameUnitUtils.getMovementAccess(u)
+            new GameUnitQueryService().getMovementAccess(u)
                 .startForceMove(u, effectId, new Vector3(1, 0, 0), 10.0, 1000, true, null);
 
             // 起步 100ms 预测就会进入阻挡格：对齐 C++，视为未启动成功，不下发 StopForceMove。
             assertEquals(0, stopMsgs.size());
-            assertFalse(GameUnitUtils.isMoving(u));
+            assertFalse(new GameUnitQueryService().isMoving(u));
 
         } finally {
             session.getCapabilityBundle().unregisterUnit(u.getObjectId(), "test-cleanup");

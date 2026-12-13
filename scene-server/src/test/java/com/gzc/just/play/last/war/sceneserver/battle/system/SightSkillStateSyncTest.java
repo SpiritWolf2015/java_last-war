@@ -14,10 +14,10 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 @DisplayName("视野 Appear：技能态 SyncState 快照测试")
@@ -58,7 +58,7 @@ class SightSkillStateSyncTest {
         // 观察者英雄
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(hero).initialize(hero);
+        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -67,14 +67,14 @@ class SightSkillStateSyncTest {
         // 施法单位
         TestGameUnit caster =
             new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(caster).initialize(caster);
+        new GameUnitQueryService().getCombatAccess(caster).initialize(caster);
         caster.setVisible(true);
         caster.setActive(true);
         caster.setPosX(10);
         caster.setPosZ(0);
 
         // 模拟技能准备态
-        GameUnitUtils.setSkillSyncState(caster, SkillState.PREPARING, /*skillId=*/123, /*targetGuid=*/tarGuid);
+        new GameUnitWriteDao().setSkillSyncState(caster, SkillState.PREPARING, /*skillId=*/123, /*targetGuid=*/tarGuid);
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().registerUnit(hero);
@@ -113,7 +113,7 @@ class SightSkillStateSyncTest {
 
         TestGameUnit caster =
             new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(caster).initialize(caster);
+        new GameUnitQueryService().getCombatAccess(caster).initialize(caster);
         caster.setVisible(true);
         caster.setActive(true);
         caster.setPosX(10);
@@ -121,16 +121,16 @@ class SightSkillStateSyncTest {
 
         session.getCapabilityBundle().registerUnit(caster);
 
-        GameUnitUtils.setSkillSyncState(caster, SkillState.PREPARING, 123, tarGuid);
+        new GameUnitWriteDao().setSkillSyncState(caster, SkillState.PREPARING, 123, tarGuid);
         session.getCapabilityBundle().sendStateSnapshotToWatcher(playerGuid, caster);
 
-        GameUnitUtils.setSkillSyncState(caster, SkillState.RELEASING, 123, tarGuid);
+        new GameUnitWriteDao().setSkillSyncState(caster, SkillState.RELEASING, 123, tarGuid);
         session.getCapabilityBundle().sendStateSnapshotToWatcher(playerGuid, caster);
 
-        GameUnitUtils.setSkillSyncState(caster, SkillState.USING, 123, tarGuid);
+        new GameUnitWriteDao().setSkillSyncState(caster, SkillState.USING, 123, tarGuid);
         session.getCapabilityBundle().sendStateSnapshotToWatcher(playerGuid, caster);
 
-        GameUnitUtils.setSkillSyncState(caster, SkillState.LASTING, 123, tarGuid);
+        new GameUnitWriteDao().setSkillSyncState(caster, SkillState.LASTING, 123, tarGuid);
         session.getCapabilityBundle().sendStateSnapshotToWatcher(playerGuid, caster);
 
         assertTrue(msgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState_VALUE));

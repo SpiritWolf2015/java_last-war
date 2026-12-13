@@ -9,7 +9,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -23,6 +22,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * - `UseSkill`：进入普攻距离后停移，并在普攻技能可起手时交给 `SkillManager.startCastSkill(...)`。
  */
 public class HeroAutoAttackService implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final HeroAiStateService heroAiStateService = new HeroAiStateService();
 
@@ -133,8 +134,8 @@ public class HeroAutoAttackService implements InBattleService {
 
         if (new HeroSkillChaseService().canStartSkillNow(effectiveNormalAttackSkill, attacker, target)) {
             heroAiStateService.enterUseSkill(heroAi);
-            if (GameUnitUtils.isMoving(attacker)) {
-                GameUnitUtils.getMovementAccess(attacker).stopMove(attacker, false);
+            if (gameUnitQueryService.isMoving(attacker)) {
+                gameUnitQueryService.getMovementAccess(attacker).stopMove(attacker, false);
             }
             if (!effectiveNormalAttackSkill.isRunning()
                 && effectiveNormalAttackSkill.canCast(nowMillis, attacker.getCurrentMana())) {
@@ -151,8 +152,9 @@ public class HeroAutoAttackService implements InBattleService {
 
         heroAiStateService.enterPursue(heroAi, target.getPosX(), target.getPosZ());
         if (shouldRefreshPursueMove(attacker, heroAi, target, nowMillis)) {
-            GameUnitUtils.getMovementAccess(attacker).moveToPosition(attacker, target.getPosX(), target.getPosZ(),
-                GameUnitUtils.getSpeed(attacker));
+            gameUnitQueryService.getMovementAccess(attacker).moveToPosition(attacker, target.getPosX(),
+                target.getPosZ(),
+                gameUnitQueryService.getSpeed(attacker));
             heroAiStateService.markAutoAttackMoveIssued(heroAi, target.getPosX(), target.getPosZ(), nowMillis);
         }
     }
@@ -163,7 +165,7 @@ public class HeroAutoAttackService implements InBattleService {
         if (attacker == null || skillManager == null || normalAttackSkill == null || attacker.isDead()) {
             return false;
         }
-        if (GameUnitUtils.isUnderControl(attacker) || attacker.isStunned() || attacker.isRooted()) {
+        if (gameUnitQueryService.isUnderControl(attacker) || attacker.isStunned() || attacker.isRooted()) {
             return false;
         }
         if (attacker.isBlinded() || attacker.isDisarmed()) {
@@ -211,7 +213,7 @@ public class HeroAutoAttackService implements InBattleService {
         if (attacker == null || heroAi == null || target == null) {
             return false;
         }
-        if (!GameUnitUtils.isMoving(attacker)) {
+        if (!gameUnitQueryService.isMoving(attacker)) {
             return true;
         }
         if (nowMillis - heroAi.getAutoAttackMoveIssueMillis() <= BattleSystemConsts.AUTO_ATTACK_MOVE_REFRESH_MS) {
@@ -236,8 +238,8 @@ public class HeroAutoAttackService implements InBattleService {
         if (heroAi != null) {
             heroAiStateService.stopAutoAttack(heroAi);
         }
-        if (attacker != null && GameUnitUtils.isMoving(attacker)) {
-            GameUnitUtils.getMovementAccess(attacker).stopMove(attacker, false);
+        if (attacker != null && gameUnitQueryService.isMoving(attacker)) {
+            gameUnitQueryService.getMovementAccess(attacker).stopMove(attacker, false);
         }
     }
 }

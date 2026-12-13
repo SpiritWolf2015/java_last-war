@@ -14,10 +14,11 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -35,6 +36,12 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  * 首参统一为 GameUnit，Hero / NPC 专属逻辑在方法内按类型强转。
  */
 public class BattleUnitBehaviorService implements InBattleService, BattleUnitBehaviorAccess {
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
+    private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
 
     private final HeroService heroService = new HeroService();
 
@@ -67,7 +74,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         int sourceType = classifyHurtSourceType(attacker);
         long attackerGuid = (attacker != null) ? Math.max(0L, attacker.getObjectId()) : 0L;
         int pos = unit.getHurtRecordPos();
-        GameUnitUtils.updateHurtRecordPos(unit, pos + 1);
+        gameUnitTableDao.updateHurtRecordPos(unit, pos + 1);
         int idx = pos & (unit.getHurtTimesMillis().length - 1);
         unit.getHurtTimesMillis()[idx] = nowMillis;
         unit.getHurtAmounts()[idx] = actualDamage;
@@ -81,12 +88,12 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         Arrays.fill(unit.getHurtAmounts(), 0);
         Arrays.fill(unit.getHurtSourceTypes(), 0);
         Arrays.fill(unit.getHurtAttackerObjGuids(), 0L);
-        GameUnitUtils.updateHurtRecordPos(unit, 0);
+        gameUnitTableDao.updateHurtRecordPos(unit, 0);
     }
 
     @Override
     public void clearSkillSyncState(GameUnit unit) {
-        GameUnitUtils.setSkillSyncState(unit, SkillState.FREE, 0, 0);
+        gameUnitWriteDao.setSkillSyncState(unit, SkillState.FREE, 0, 0);
     }
 
     @Override
@@ -109,10 +116,10 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         hero.setLevel(hero.getLevel() + 1);
         hero.setExperience(hero.getExperience() - hero.getNextLevelExp());
         hero.setNextLevelExp((long) (hero.getNextLevelExp() * 1.2));
-        GameUnitUtils.updateMaxHealth(hero, (int) (hero.getMaxHealth() * 1.1));
-        GameUnitUtils.updateMaxMana(hero, (int) (hero.getMaxMana() * 1.1));
-        GameUnitUtils.updateAttack(hero, hero.getAttack() * 1.05);
-        GameUnitUtils.updateDefense(hero, hero.getDefense() * 1.05);
+        gameUnitTableDao.updateMaxHealth(hero, (int) (hero.getMaxHealth() * 1.1));
+        gameUnitTableDao.updateMaxMana(hero, (int) (hero.getMaxMana() * 1.1));
+        gameUnitTableDao.updateAttack(hero, hero.getAttack() * 1.05);
+        gameUnitTableDao.updateDefense(hero, hero.getDefense() * 1.05);
         LOGGER.info("Hero {} leveled up to {}", hero.getUserId(), hero.getLevel());
     }
 
@@ -207,7 +214,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         power += hero.getMaxMana() * 0.05;
         power += hero.getAttack() * 2.0;
         power += hero.getDefense() * 1.5;
-        power += GameUnitUtils.getSpeed(hero) * 1.0;
+        power += gameUnitQueryService.getSpeed(hero) * 1.0;
         power += hero.getLevel() * 10;
         power += hero.getGoldSpent() * 0.5;
         hero.setBattlePower(power);
@@ -217,7 +224,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
     @Override
     public void reviveHero(GameUnit unit, int healthPercent) {
         Hero hero = (Hero) unit;
-        GameUnitUtils.getCombatAccess(unit).revive(unit, healthPercent);
+        gameUnitQueryService.getCombatAccess(unit).revive(unit, healthPercent);
         hero.setKillStreak(0);
     }
 
@@ -348,7 +355,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
 
     /** 重置自身技能冷却，对齐迁移前 Hero.resetSelfSkillCooldowns。 */
     private void resetSelfSkillCooldowns(GameUnit unit) {
-        BattleUnitSpaceLookup session = GameUnitUtils.getUnitSpace(unit);
+        BattleUnitSpaceLookup session = gameUnitQueryService.getUnitSpace(unit);
         if (session == null) {
             return;
         }
@@ -397,8 +404,8 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
             return;
         }
         WorldPoint target = waypoints.get(waypoints.size() - 1);
-        GameUnitUtils.getMovementAccess(unit).moveToPositionWithPath(unit, waypoints, target.x(), target.z(),
-            Math.max(0.1, GameUnitUtils.getMoveSpeed(unit)));
+        gameUnitQueryService.getMovementAccess(unit).moveToPositionWithPath(unit, waypoints, target.x(), target.z(),
+            Math.max(0.1, gameUnitQueryService.getMoveSpeed(unit)));
     }
 
     @Override
@@ -433,7 +440,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         if (npcAiKindService.isSoldier(attacker)) {
             return 2;
         }
-        if (GameUnitUtils.isHero(attacker)) {
+        if (gameUnitQueryService.isHero(attacker)) {
             return 3;
         }
         if (attacker.getObjectType() == GameObjectType.BUILDING) {

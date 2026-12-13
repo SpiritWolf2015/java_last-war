@@ -2,9 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.sight.object;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
@@ -15,6 +15,8 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
  * 并把单位通知细节继续下沉到 `SightNotifyService`。
  */
 public final class GameUnitSightAdapter implements InBattleService, ISSightObject, ISSightLight {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -54,7 +56,7 @@ public final class GameUnitSightAdapter implements InBattleService, ISSightObjec
     @Override
     public boolean isInvisibleTo(long watcherGuid, SightContext ctx) {
         GameUnit target = resolveUnit(ctx);
-        if (target == null || !GameUnitUtils.isInvisibleForSight(target)) {
+        if (target == null || !gameUnitQueryService.isInvisibleForSight(target)) {
             return false;
         }
         if (ctx.isPlayerObserver(watcherGuid)) {
@@ -77,7 +79,7 @@ public final class GameUnitSightAdapter implements InBattleService, ISSightObjec
         if (oc == null || tc == null || !campRelationService.isEnemy(oc, tc)) {
             return false;
         }
-        return !GameUnitUtils.canRevealInvisibleForSight(observer);
+        return !gameUnitQueryService.canRevealInvisibleForSight(observer);
     }
 
     /**
@@ -114,8 +116,8 @@ public final class GameUnitSightAdapter implements InBattleService, ISSightObjec
     @Override
     public boolean isSensitive(SightContext ctx) {
         GameUnit unit = resolveUnit(ctx);
-        return unit != null && (GameUnitUtils.isHero(unit) || GameUnitUtils.isMoving(unit)
-            || GameUnitUtils.isInvisibleForSight(unit));
+        return unit != null && (gameUnitQueryService.isHero(unit) || gameUnitQueryService.isMoving(unit)
+            || gameUnitQueryService.isInvisibleForSight(unit));
     }
 
     @Override

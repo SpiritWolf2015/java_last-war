@@ -3,11 +3,12 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_HasTarget(80025)`：
@@ -19,6 +20,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * <p>注意：该节点在 C++ 中会直接挑选并更新 LockedTarget（非纯判断）。</p>
  */
 public class RobotHasTargetCondition extends ConditionNode {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -38,7 +43,7 @@ public class RobotHasTargetCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitLookup session = GameUnitUtils.getUnitLookup(unit);
+        BattleUnitLookup session = gameUnitQueryService.getUnitLookup(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
@@ -83,7 +88,7 @@ public class RobotHasTargetCondition extends ConditionNode {
         }
 
         // 对齐 C++：直接更新锁定目标（不依赖输入消息被消费）。
-        GameUnitUtils.setLockedTargetObjGuid(unit, best.getObjectId());
+        gameUnitWriteDao.setLockedTargetObjGuid(unit, best.getObjectId());
         return Result.SUCCESS;
     }
 
@@ -97,7 +102,7 @@ public class RobotHasTargetCondition extends ConditionNode {
             return other.getObjectType() == GameObjectType.BUILDING
                 && campRelationService.isEnemy(self.getCamp(), other.getCamp());
         } else if (switchKey == 2) {
-            return GameUnitUtils.isHero(other) && campRelationService.isEnemy(self.getCamp(), other.getCamp());
+            return gameUnitQueryService.isHero(other) && campRelationService.isEnemy(self.getCamp(), other.getCamp());
         } else if (switchKey == 3) {
             return npcAiKindService.isSoldier(other) && campRelationService.isEnemy(self.getCamp(), other.getCamp());
         } else if (switchKey == 4) {

@@ -3,10 +3,10 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_AutoAttacking(80037)`：是否处于自动普攻流程。
@@ -16,6 +16,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  */
 public class RobotAutoAttackingCondition extends ConditionNode {
 
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
     private final CampRelationService campRelationService = new CampRelationService();
 
     public RobotAutoAttackingCondition(String name) {
@@ -24,8 +26,8 @@ public class RobotAutoAttackingCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattlePlayerIntentLookup intentSession = GameUnitUtils.getPlayerIntent(unit);
-        BattleUnitSpaceLookup spaceSession = GameUnitUtils.getUnitSpace(unit);
+        BattlePlayerIntentLookup intentSession = gameUnitQueryService.getPlayerIntent(unit);
+        BattleUnitSpaceLookup spaceSession = gameUnitQueryService.getUnitSpace(unit);
         if (intentSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
@@ -47,7 +49,7 @@ public class RobotAutoAttackingCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        if (GameUnitUtils.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
+        if (gameUnitQueryService.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
             intentSession.clearAutoAttack(playerGuid);
             return Result.FAILURE;
         }

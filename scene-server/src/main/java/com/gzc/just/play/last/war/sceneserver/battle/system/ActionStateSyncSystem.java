@@ -7,7 +7,6 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 动作状态同步系统：对齐 C++ {@code CSSBattle::SyncState + CSSGameUnit::ConstructObjStateMsg}。
@@ -18,6 +17,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * 避免客户端在死亡/回生阶段缺表现。
  */
 public class ActionStateSyncSystem implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -127,8 +128,8 @@ public class ActionStateSyncSystem implements InBattleService {
             return;
         }
 
-        if (GameUnitUtils.isMoving(unit)) {
-            int moveSpeed = (int) Math.max(0, Math.round(GameUnitUtils.getMoveSpeed(unit)));
+        if (gameUnitQueryService.isMoving(unit)) {
+            int moveSpeed = (int) Math.max(0, Math.round(gameUnitQueryService.getMoveSpeed(unit)));
             GSToGC.RunningState msg = GSToGC.RunningState.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState)
                 .setObjguid(clientGuid)

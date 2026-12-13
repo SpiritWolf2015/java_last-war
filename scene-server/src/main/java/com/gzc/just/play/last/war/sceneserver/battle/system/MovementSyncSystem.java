@@ -8,12 +8,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 移动同步系统：决定何时下发 RunState/FreeState，并把消息仅发送给“可见 watcher”。
  */
 public class MovementSyncSystem implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -48,7 +49,7 @@ public class MovementSyncSystem implements InBattleService {
 
         // 对齐 C++：死亡/回生阶段由 SyncState/ReliveState/DeadState 驱动，这里不要误发 Free/Run。
         // 同时清空本地缓存，确保从 Dead/Reliving 恢复后会立即补发一次 Free/Run。
-        if (unit.isDead() || unit.isReliving() || GameUnitUtils.isInSkillSyncState(unit)) {
+        if (unit.isDead() || unit.isReliving() || gameUnitQueryService.isInSkillSyncState(unit)) {
             unitMoveSyncStates.remove(objGuid);
             return;
         }
@@ -63,7 +64,7 @@ public class MovementSyncSystem implements InBattleService {
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
         int angle = battleMathService.calcAngleRadTimes10000(gameObjectService.getDirection(unit));
-        boolean moving = GameUnitUtils.isMoving(unit);
+        boolean moving = gameUnitQueryService.isMoving(unit);
 
         UnitMoveSyncState st = unitMoveSyncStates.get(objGuid);
         if (st == null) {
@@ -78,7 +79,7 @@ public class MovementSyncSystem implements InBattleService {
             shouldSend = (!st.sentInitialized) || (!st.sentMoving)
                 || (posChanged && (nowMillis - st.lastSentAt) >= BattleSystemConsts.MOVE_SYNC_INTERVAL_MS);
             if (shouldSend) {
-                int moveSpeed = (int) Math.max(0, Math.round(GameUnitUtils.getMoveSpeed(unit)));
+                int moveSpeed = (int) Math.max(0, Math.round(gameUnitQueryService.getMoveSpeed(unit)));
                 GSToGC.RunningState msg = GSToGC.RunningState.newBuilder()
                     .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState)
                     .setObjguid(objGuid)

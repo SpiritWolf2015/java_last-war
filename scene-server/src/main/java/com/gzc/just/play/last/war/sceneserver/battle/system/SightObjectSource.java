@@ -7,7 +7,6 @@ import java.util.HashSet;
 import java.util.Set;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
@@ -16,6 +15,8 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
 
 /** SightObjectSource：由 SightSystem 拆出的顶层 ObjectSource 实现。 */
 public class SightObjectSource implements ObjectSource {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final SightSystem owner;
 
@@ -140,8 +141,8 @@ public class SightObjectSource implements ObjectSource {
     public boolean isSensitive(long objGuid) {
         GameUnit u = owner.currentUnits.get(objGuid);
         if (u != null) {
-            return GameUnitUtils.isHero(u) || GameUnitUtils.isMoving(u)
-                || GameUnitUtils.isInvisibleForSight(u);
+            return gameUnitQueryService.isHero(u) || gameUnitQueryService.isMoving(u)
+                || gameUnitQueryService.isInvisibleForSight(u);
         }
         ISSightObject sightObject = owner.sightRegistryCenter.getObject(objGuid);
         if (sightObject != null) {

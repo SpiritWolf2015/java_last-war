@@ -4,12 +4,13 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
@@ -24,6 +25,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * 且当技能来自物品槽时：改走 `AskUseGoods(goodspos)`。
  */
 public class RobotUseSkillAction extends ActionNode {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -41,8 +46,8 @@ public class RobotUseSkillAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitLookup lookup = GameUnitUtils.getUnitLookup(unit);
-        BattleMessageGateway gateway = GameUnitUtils.getMessageGateway(unit);
+        BattleUnitLookup lookup = gameUnitQueryService.getUnitLookup(unit);
+        BattleMessageGateway gateway = gameUnitQueryService.getMessageGateway(unit);
         if (lookup == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
@@ -73,7 +78,7 @@ public class RobotUseSkillAction extends ActionNode {
         var switchKey = targetMode;
         if (switchKey == 1) {
             // 对齐 C++：临时把锁定目标改为自己，然后允许释放。
-            GameUnitUtils.setLockedTargetObjGuid(unit, unit.getObjectId());
+            gameUnitWriteDao.setLockedTargetObjGuid(unit, unit.getObjectId());
             okToUse = !cfg.isRequiresTarget() || cfg.isCanTargetSelf();
         } else if (switchKey == 4) {
             // "无条件"：不做阵营校验，但若技能需要目标，至少要求当前有锁定目标。
@@ -120,7 +125,7 @@ public class RobotUseSkillAction extends ActionNode {
         // 对齐 C++：如果临时改过锁定目标，释放后恢复到原状；无原锁定时则清空。
         long curLocked = unit.getLockedTargetObjGuid();
         if (oldLocked != curLocked) {
-            GameUnitUtils.setLockedTargetObjGuid(unit, oldLocked);
+            gameUnitWriteDao.setLockedTargetObjGuid(unit, oldLocked);
         }
 
         return Result.RUNNING;

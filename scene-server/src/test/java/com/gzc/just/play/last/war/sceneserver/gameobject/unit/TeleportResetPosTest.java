@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -46,7 +47,7 @@ class TeleportResetPosTest {
         session.setNavMap(map);
 
         TestGameUnit u = new TestGameUnit(7001001L, session);
-        GameUnitUtils.getCombatAccess(u).initialize(u);
+        new GameUnitQueryService().getCombatAccess(u).initialize(u);
         u.setVisible(true);
         u.setActive(true);
         u.setPosX(0.5);
@@ -58,7 +59,7 @@ class TeleportResetPosTest {
             Position desired = new Position(2.5, 0.0, 2.5);
             assertTrue(session.spaceService().isStaticBlockedAt(desired.getX(), desired.getZ()));
 
-            GameUnitUtils.getMovementAccess(u).teleportTo(u, desired);
+            new GameUnitQueryService().getMovementAccess(u).teleportTo(u, desired);
 
             Position actual = new GameObjectService().getPosition(u);
             assertNotNull(actual);

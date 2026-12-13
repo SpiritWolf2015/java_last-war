@@ -1,15 +1,17 @@
 package com.gzc.just.play.last.war.sceneserver.battle.target;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 默认仇恨策略：对齐 C++ `CSSGameUnit::GetHateLevel` 的主干类型优先级。
  */
 public class DefaultHatePolicy implements InBattleService, HatePolicy {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     @Override
     public int getHateLevel(BattleUnitSpaceLookup session, GameUnit self, GameUnit enemy) {
@@ -24,14 +26,14 @@ public class DefaultHatePolicy implements InBattleService, HatePolicy {
         }
 
         boolean selfIsBuilding = isBuilding(self);
-        boolean enemyIsHero = GameUnitUtils.isHero(enemy);
-        boolean enemyIsNpc = GameUnitUtils.isNPC(enemy);
-        boolean enemyIsSoldier = GameUnitUtils.isSoldier(enemy);
+        boolean enemyIsHero = gameUnitQueryService.isHero(enemy);
+        boolean enemyIsNpc = gameUnitQueryService.isNPC(enemy);
+        boolean enemyIsSoldier = gameUnitQueryService.isSoldier(enemy);
         boolean enemyIsWild = enemy.getObjectType() == GameObjectType.MONSTER;
         boolean enemyIsBuilding = isBuilding(enemy);
 
         if (selfIsBuilding) {
-            if (beAtkOurTeamGo != null && GameUnitUtils.isHero(beAtkOurTeamGo)) {
+            if (beAtkOurTeamGo != null && gameUnitQueryService.isHero(beAtkOurTeamGo)) {
                 if (enemyIsHero) {
                     return 1;
                 }
@@ -47,7 +49,7 @@ public class DefaultHatePolicy implements InBattleService, HatePolicy {
                 return 4;
             }
         } else {
-            if (beAtkOurTeamGo != null && GameUnitUtils.isHero(beAtkOurTeamGo)) {
+            if (beAtkOurTeamGo != null && gameUnitQueryService.isHero(beAtkOurTeamGo)) {
                 if (enemyIsHero) {
                     return 1;
                 }

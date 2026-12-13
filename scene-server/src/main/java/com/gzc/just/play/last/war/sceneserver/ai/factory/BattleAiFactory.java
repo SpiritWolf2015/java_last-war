@@ -3,11 +3,11 @@ package com.gzc.just.play.last.war.sceneserver.ai.factory;
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 
@@ -21,6 +21,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
  * <p>per-battle 实例：每场战斗一份，由 BattleSession 持有，后续阶段迁入 BattleComponent 图。
  */
 public class BattleAiFactory implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final AIConfigService aIConfigService = new AIConfigService();
 
@@ -41,7 +43,7 @@ public class BattleAiFactory implements InBattleService {
         if (npc == null) {
             return aIConfigService.createDefault();
         }
-        NpcAiKind kind = GameUnitUtils.getBehaviorAccess(npc).resolveAiKind(npc);
+        NpcAiKind kind = gameUnitQueryService.getBehaviorAccess(npc).resolveAiKind(npc);
         if (kind == NpcAiKind.SOLDIER) {
             return aIConfigService.createSoldierDefault();
         }
@@ -61,7 +63,7 @@ public class BattleAiFactory implements InBattleService {
      * 不用 AIConfigService 默认的 300/150（箭塔 n32GuardDist=n32AttackDist=1450）。
      */
     private void applyBuildingRanges(AIConfigService config, NPC npc) {
-        BattleConfigLookup lookup = GameUnitUtils.getConfigLookup(npc);
+        BattleConfigLookup lookup = gameUnitQueryService.getConfigLookup(npc);
         if (lookup == null || lookup.getUnitConfig() == null) {
             return;
         }

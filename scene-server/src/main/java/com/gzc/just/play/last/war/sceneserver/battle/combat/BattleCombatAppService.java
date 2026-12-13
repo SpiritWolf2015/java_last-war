@@ -12,16 +12,17 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroSkillChaseService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -32,6 +33,10 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * battle combat 应用服务：负责攻击输入与锁定目标写入的 battle/session 定位与 battle-command 编排。
  */
 public class BattleCombatAppService implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
     private final HeroAiStateService heroAiStateService = new HeroAiStateService();
 
@@ -119,7 +124,7 @@ public class BattleCombatAppService implements InBattleService {
             stopAutoAttack(attacker);
             return;
         }
-        if (GameUnitUtils.isUnderControl(attacker) || attacker.isStunned()) {
+        if (gameUnitQueryService.isUnderControl(attacker) || attacker.isStunned()) {
             stopSkillChase(attacker);
             stopAutoAttack(attacker);
             return;
@@ -160,7 +165,7 @@ public class BattleCombatAppService implements InBattleService {
                     (skill != null && skill.getConfig() != null) ? skill.getConfig().getManaCost() : -1,
                     attacker.getLockedTargetObjGuid(),
                     attacker.isSilenced(), attacker.isBlinded(), attacker.isDisarmed(),
-                    attacker.isStunned(), GameUnitUtils.isUnderControl(attacker),
+                    attacker.isStunned(), gameUnitQueryService.isUnderControl(attacker),
                     skillManager.hasOtherRunningSkill(skillId));
             }
             stopSkillChase(attacker);
@@ -189,7 +194,7 @@ public class BattleCombatAppService implements InBattleService {
 
         stopAutoAttack(attacker);
         if (resolution.targetObjGuid() > 0L) {
-            GameUnitUtils.setLockedTargetObjGuid(attacker, resolution.targetObjGuid());
+            gameUnitWriteDao.setLockedTargetObjGuid(attacker, resolution.targetObjGuid());
         }
 
         if (resolution.enemyTarget()) {
@@ -270,7 +275,7 @@ public class BattleCombatAppService implements InBattleService {
             return;
         }
 
-        GameUnitUtils.setLockedTargetObjGuid(attacker, targetObjGuid);
+        gameUnitWriteDao.setLockedTargetObjGuid(attacker, targetObjGuid);
         stopStandAttack(attacker);
         startAutoAttack(attacker, targetObjGuid, nowMillis);
         stopSkillChase(attacker);
@@ -400,8 +405,8 @@ public class BattleCombatAppService implements InBattleService {
         GameUnit target,
         long nowMillis) {
         startSkillChase(attacker, skillId, targetObjGuid, target.getPosX(), target.getPosZ(), nowMillis);
-        GameUnitUtils.getMovementAccess(attacker).moveToPosition(attacker, target.getPosX(), target.getPosZ(),
-            GameUnitUtils.getSpeed(attacker));
+        gameUnitQueryService.getMovementAccess(attacker).moveToPosition(attacker, target.getPosX(), target.getPosZ(),
+            gameUnitQueryService.getSpeed(attacker));
     }
 
     /**
@@ -519,7 +524,7 @@ public class BattleCombatAppService implements InBattleService {
         HeroAiState heroAi = hero.getHeroAi();
         boolean chasingSkill = heroAi.isChasingSkill();
         boolean autoAttacking = heroAi.isAutoAttacking();
-        GameUnitUtils.setLockedTargetObjGuid(hero, tid);
+        gameUnitWriteDao.setLockedTargetObjGuid(hero, tid);
         if (chasingSkill && (tid <= 0 || heroAi.getChaseTargetObjGuid() != tid)) {
             heroAiStateService.stopSkillChase(heroAi);
         }

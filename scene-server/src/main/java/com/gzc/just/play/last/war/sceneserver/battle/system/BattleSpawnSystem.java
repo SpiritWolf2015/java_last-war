@@ -34,7 +34,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -42,6 +41,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * 出生/刷新系统：集中管理 Guide 出兵、祭坛正式出兵、通用野怪刷新与死亡回写。
  */
 public class BattleSpawnSystem implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final HeroService heroService = new HeroService();
 
@@ -533,7 +534,7 @@ public class BattleSpawnSystem implements InBattleService {
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return null;
         }
-        GameUnitUtils.getBehaviorAccess(npc).applyOccupyPathMoveIfNeeded(npc);
+        gameUnitQueryService.getBehaviorAccess(npc).applyOccupyPathMoveIfNeeded(npc);
         return npc;
     }
 
@@ -836,7 +837,7 @@ public class BattleSpawnSystem implements InBattleService {
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return null;
         }
-        GameUnitUtils.getBehaviorAccess(npc).applyOccupyPathMoveIfNeeded(npc);
+        gameUnitQueryService.getBehaviorAccess(npc).applyOccupyPathMoveIfNeeded(npc);
         return npc;
     }
 
@@ -879,7 +880,7 @@ public class BattleSpawnSystem implements InBattleService {
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return;
         }
-        GameUnitUtils.getBehaviorAccess(npc).applyOccupyPathMoveIfNeeded(npc);
+        gameUnitQueryService.getBehaviorAccess(npc).applyOccupyPathMoveIfNeeded(npc);
     }
 
     public void spawnWildMonsterNpc(String npcName, Position bornPos, Vector3 bornDir,
@@ -919,7 +920,7 @@ public class BattleSpawnSystem implements InBattleService {
         }
         registerWildMonsterBornInfo(belongPoint, npcTypeId, nextBornTimeCfgMillis);
 
-        var ai = GameUnitUtils.getAiController(npc);
+        var ai = gameUnitQueryService.getAiController(npc);
         if (ai != null) {
             Position wmBornPos = npcService.getWmBornPos(npc);
             ai.setPatrolCenter((float) wmBornPos.getX(), (float) wmBornPos.getZ(), 50f);

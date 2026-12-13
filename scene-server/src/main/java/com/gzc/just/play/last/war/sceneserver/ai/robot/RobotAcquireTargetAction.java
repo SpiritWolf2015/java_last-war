@@ -6,17 +6,19 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 选择/维持锁定目标：优先复用已锁目标，否则按共享 TargetSelectionService 选敌并发送 LockTar。
  */
 public class RobotAcquireTargetAction extends ActionNode {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -40,8 +42,8 @@ public class RobotAcquireTargetAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitSpaceLookup spaceSession = GameUnitUtils.getUnitSpace(unit);
-        BattleMessageGateway messageSession = GameUnitUtils.getMessageGateway(unit);
+        BattleUnitSpaceLookup spaceSession = gameUnitQueryService.getUnitSpace(unit);
+        BattleMessageGateway messageSession = gameUnitQueryService.getMessageGateway(unit);
         if (spaceSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
@@ -59,7 +61,7 @@ public class RobotAcquireTargetAction extends ActionNode {
         }
 
         long bestTargetObjGuid = targetSelectionService.findNearestEnemyByHate(
-            GameUnitUtils.getUnitSpace(unit), unit, RobotAiConsts.ACQUIRE_SCAN_RANGE);
+            gameUnitQueryService.getUnitSpace(unit), unit, RobotAiConsts.ACQUIRE_SCAN_RANGE);
         GameUnit best = bestTargetObjGuid > 0 ? spaceSession.getUnit(bestTargetObjGuid) : null;
         if (best == null) {
             if (locked > 0) {

@@ -8,13 +8,13 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.DamageService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
@@ -30,6 +30,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * @since 2025-01-07
  */
 public class DamageEffect extends SkillEffect implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final DamageService damageService = new DamageService();
 
@@ -99,8 +101,8 @@ public class DamageEffect extends SkillEffect implements InBattleService {
         if (targets == null || targets.isEmpty()) {
             return;
         }
-        BattleEffectChainAccess effectChain = caster != null ? GameUnitUtils.getEffectChain(caster) : null;
-        BattleUnitSpaceLookup space = caster != null ? GameUnitUtils.getUnitSpace(caster) : null;
+        BattleEffectChainAccess effectChain = caster != null ? gameUnitQueryService.getEffectChain(caster) : null;
+        BattleUnitSpaceLookup space = caster != null ? gameUnitQueryService.getUnitSpace(caster) : null;
         PassiveSkillManager pm = effectChain != null ? effectChain.getPassiveSkillManager() : null;
         boolean normalAttack = sourceSkill != null && sourceSkill.getSkillType() == SkillType.NORMAL_ATTACK;
 
@@ -153,7 +155,7 @@ public class DamageEffect extends SkillEffect implements InBattleService {
             int rawHurtValue = Math.max(0, damageResult.getBaseDamage());
             int actualDamage = 0;
             if (damageResult.getFinalDamage() > 0) {
-                actualDamage = GameUnitUtils.getCombatAccess(target).takeFinalDamageWithPassive(target,
+                actualDamage = gameUnitQueryService.getCombatAccess(target).takeFinalDamageWithPassive(target,
                     damageResult.getFinalDamage(),
                     caster,
                     normalAttack,
@@ -215,7 +217,7 @@ public class DamageEffect extends SkillEffect implements InBattleService {
             float lifeStealPermille = caster.getLifeSteal();
             int healAmount = new AttributeService().calculateLifeSteal(actualDamage, lifeStealPermille);
             if (healAmount > 0) {
-                GameUnitUtils.getCombatAccess(caster).restoreHealth(caster, healAmount,
+                gameUnitQueryService.getCombatAccess(caster).restoreHealth(caster, healAmount,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }
@@ -225,7 +227,7 @@ public class DamageEffect extends SkillEffect implements InBattleService {
             float spellVampPermille = caster.getSpellVamp();
             int healAmount = new AttributeService().calculateSpellVamp(actualDamage, spellVampPermille);
             if (healAmount > 0) {
-                GameUnitUtils.getCombatAccess(caster).restoreHealth(caster, healAmount,
+                gameUnitQueryService.getCombatAccess(caster).restoreHealth(caster, healAmount,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }

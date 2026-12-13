@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
@@ -20,7 +21,6 @@ import com.gzc.just.play.last.war.sceneserver.config.PurificationType;
 import com.gzc.just.play.last.war.sceneserver.config.ReplaceType;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * Buff/Debuff管理器
@@ -33,6 +33,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * @since 2025-01-07
  */
 public class BuffManager implements InBattleService, BuffManagerAccess {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BuffManager.class);
 
@@ -108,8 +110,8 @@ public class BuffManager implements InBattleService, BuffManagerAccess {
         if (!canAddBuff(effectConfig)) {
             return false;
         }
-        BattleEffectChainAccess effectChain = GameUnitUtils.getEffectChain(owner);
-        BattleIdentityAccess identity = GameUnitUtils.getIdentity(owner);
+        BattleEffectChainAccess effectChain = gameUnitQueryService.getEffectChain(owner);
+        BattleIdentityAccess identity = gameUnitQueryService.getIdentity(owner);
         int modelId = effectConfig.getEffectId();
 
         // ==================== 对齐 C++ Buff 三种关系：互斥/覆盖/堆叠 ====================
@@ -322,7 +324,7 @@ public class BuffManager implements InBattleService, BuffManagerAccess {
         }
 
         // 第五阶段 child 对象化：先让 `BuffSightObject` 对当前 watcher Disappear，再做属性恢复。
-        BattleEffectChainAccess effectChain = owner != null ? GameUnitUtils.getEffectChain(owner) : null;
+        BattleEffectChainAccess effectChain = owner != null ? gameUnitQueryService.getEffectChain(owner) : null;
         int modelId = (config != null) ? config.getEffectId() : 0;
         if (effectChain != null && modelId > 0) {
             effectChain.getSightSystem().unregisterBuffSightObject(buff);

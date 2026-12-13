@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.DamageService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -14,7 +15,6 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 class LegacyCalculateDamageDelegationTest {
 
@@ -33,8 +33,8 @@ class LegacyCalculateDamageDelegationTest {
         TestUnit def = new TestUnit(9100012, GameObjectType.HERO, GameObjectCamp.CAMP_2);
 
         // 避免闪避/暴击干扰
-        GameUnitUtils.setCritRate(atk, 0);
-        GameUnitUtils.setCritDamage(atk, 0);
+        new GameUnitWriteDao().setCritRate(atk, 0);
+        new GameUnitWriteDao().setCritDamage(atk, 0);
         def.setDodgeRate(0);
         def.setPhysicalDefense(0);
 

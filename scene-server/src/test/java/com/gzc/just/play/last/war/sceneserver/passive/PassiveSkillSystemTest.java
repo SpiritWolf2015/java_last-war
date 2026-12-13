@@ -10,9 +10,11 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
@@ -22,7 +24,6 @@ import com.gzc.just.play.last.war.sceneserver.config.ReplaceType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
 
@@ -143,8 +144,8 @@ class PassiveSkillSystemTest {
 
         owner = new TestGameUnit(1001L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 100, 50, 100, session);
         target = new TestGameUnit(2001L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 800, 150, 80, 40, 80, session);
-        GameUnitUtils.getCombatAccess(owner).initialize(owner);
-        GameUnitUtils.getCombatAccess(target).initialize(target);
+        new GameUnitQueryService().getCombatAccess(owner).initialize(owner);
+        new GameUnitQueryService().getCombatAccess(target).initialize(target);
     }
 
     @Test
@@ -171,7 +172,7 @@ class PassiveSkillSystemTest {
         long now = 1000;
         pm.addPassiveSkill(owner, passiveId, now);
 
-        GameUnitUtils.getCombatAccess(owner).takeFinalDamage(owner, 500, target);
+        new GameUnitQueryService().getCombatAccess(owner).takeFinalDamage(owner, 500, target);
         int before = owner.getCurrentHealth();
 
         pm.trigger(owner, PassiveSkillTriggerType.SKILL_HURT, target, 500, 0, 0, now);
@@ -236,12 +237,12 @@ class PassiveSkillSystemTest {
         // 对齐 C++ CSSPassiveEffect_Relive::Trigger（SSPassitiveEffect_Relive.cpp:19-23）：
         // 只有 NPC 进入回生态并被这个被动效果复活；英雄的复活走 AskRebornHero。
         GameUnit npcOwner = new TestNpc(3001L, session);
-        GameUnitUtils.getCombatAccess(npcOwner).initialize(npcOwner);
+        new GameUnitQueryService().getCombatAccess(npcOwner).initialize(npcOwner);
 
         pm.addPassiveSkill(npcOwner, passiveId, now);
 
         // 击杀 npcOwner
-        GameUnitUtils.getCombatAccess(npcOwner).takeFinalDamage(npcOwner, 2000, target);
+        new GameUnitQueryService().getCombatAccess(npcOwner).takeFinalDamage(npcOwner, 2000, target);
         assertTrue(npcOwner.isDead());
 
         pm.trigger(npcOwner, PassiveSkillTriggerType.DIE, target, 0, 0, 0, now);
@@ -282,7 +283,7 @@ class PassiveSkillSystemTest {
 
         long now = 1000;
         pm.addPassiveSkill(owner, passiveId, now);
-        GameUnitUtils.getCombatAccess(owner).takeFinalDamage(owner, 2000, target);
+        new GameUnitQueryService().getCombatAccess(owner).takeFinalDamage(owner, 2000, target);
         assertTrue(owner.isDead());
 
         pm.trigger(owner, PassiveSkillTriggerType.DIE, target, 0, 0, 0, now);
@@ -315,15 +316,15 @@ class PassiveSkillSystemTest {
         buffCfg.setBaseValue(passiveId);
 
         long now = 1000;
-        assertTrue(GameUnitUtils.getBuffManager(owner).addBuff(buffCfg, owner, now));
+        assertTrue(new GameUnitQueryService().getBuffManager(owner).addBuff(buffCfg, owner, now));
 
         session.triggeredEffectIds.clear();
         pm.trigger(owner, PassiveSkillTriggerType.MOVE, owner, 0, 0, 0, now + 1);
         assertEquals(1, session.triggeredEffectIds.size());
         assertEquals(99001, session.triggeredEffectIds.get(0));
 
-        BuffInstance inst = GameUnitUtils.getBuffManager(owner).getAllBuffs().iterator().next();
-        assertTrue(GameUnitUtils.getBuffManager(owner).removeBuff(inst.getBuffId(), now + 2));
+        BuffInstance inst = new GameUnitQueryService().getBuffManager(owner).getAllBuffs().iterator().next();
+        assertTrue(new GameUnitQueryService().getBuffManager(owner).removeBuff(inst.getBuffId(), now + 2));
         pm.tick(now + 3, 1);
 
         session.triggeredEffectIds.clear();
@@ -358,10 +359,10 @@ class PassiveSkillSystemTest {
 
         long t0 = 1000;
         long t1 = 1200;
-        assertTrue(GameUnitUtils.getBuffManager(owner).addBuff(buffCfg, owner, t0));
-        assertTrue(GameUnitUtils.getBuffManager(owner).addBuff(buffCfg, owner, t1));
+        assertTrue(new GameUnitQueryService().getBuffManager(owner).addBuff(buffCfg, owner, t0));
+        assertTrue(new GameUnitQueryService().getBuffManager(owner).addBuff(buffCfg, owner, t1));
 
-        assertEquals(1, GameUnitUtils.getBuffManager(owner).getTotalBuffCount());
+        assertEquals(1, new GameUnitQueryService().getBuffManager(owner).getTotalBuffCount());
         assertEquals(1, pm.snapshotInstances().size());
     }
 
@@ -395,7 +396,7 @@ class PassiveSkillSystemTest {
         // 非 Hero：即使配置了高额资源消耗，也不应拦截触发（对齐 C++）
         TestGameUnit soldier =
             new TestGameUnit(3001L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_1, 100, 10, 50, 20, 80, session);
-        GameUnitUtils.getCombatAccess(soldier).initialize(soldier);
+        new GameUnitQueryService().getCombatAccess(soldier).initialize(soldier);
 
         int soldierPassiveId = 9022;
         PassiveSkillConfig soldierCfg = new PassiveSkillConfig();
@@ -451,7 +452,7 @@ class PassiveSkillSystemTest {
         new PassiveSkillConfigService().setTriggerNextEffectIds(cfg, java.util.List.of(99124));
         cfgMgr.register(cfg);
 
-        GameUnitUtils.setPersonalCp(owner, 100);
+        new GameUnitWriteDao().setPersonalCp(owner, 100);
         long now = 1000;
         pm.addPassiveSkill(owner, passiveId, now);
 

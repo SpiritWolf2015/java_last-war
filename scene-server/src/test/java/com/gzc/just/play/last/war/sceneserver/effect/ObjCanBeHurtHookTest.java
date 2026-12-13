@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
@@ -17,7 +19,6 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @DisplayName("CheckObjCanBeHurt hook 对齐测试")
@@ -109,10 +110,10 @@ class ObjCanBeHurtHookTest {
         Hero u = new Hero(330001L, 1L, 1, "U", "U", GameObjectCamp.CAMP_1, 1000, 100,
             TestBundles.from(new TestCapabilitySource(session)));
 
-        GameUnitUtils.setLifeSteal(u, 0.15f);
-        GameUnitUtils.setSpellVamp(u, 0.20f);
+        new GameUnitWriteDao().setLifeSteal(u, 0.15f);
+        new GameUnitWriteDao().setSpellVamp(u, 0.20f);
 
-        assertEquals(150, GameUnitUtils.getLifeStealPermilleInt(u));
-        assertEquals(200, GameUnitUtils.getSpellVampPermilleInt(u));
+        assertEquals(150, new GameUnitQueryService().getLifeStealPermilleInt(u));
+        assertEquals(200, new GameUnitQueryService().getSpellVampPermilleInt(u));
     }
 }

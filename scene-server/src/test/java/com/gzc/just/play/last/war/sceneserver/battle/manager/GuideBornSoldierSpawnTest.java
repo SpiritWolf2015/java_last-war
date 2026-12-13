@@ -11,12 +11,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 @DisplayName("Guide ebornsolder 出兵链路")
@@ -36,7 +36,7 @@ class GuideBornSoldierSpawnTest {
         GameUnit first = session.getCapabilityBundle().getAllUnits().iterator().next();
         NPC npc = assertInstanceOf(NPC.class, first);
         assertFalse(new NpcService().getOccupyPath(npc).isEmpty());
-        assertTrue(GameUnitUtils.isMoving(npc));
+        assertTrue(new GameUnitQueryService().isMoving(npc));
 
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 1000);
         assertEquals(1, session.getCapabilityBundle().getAllUnits().size());
@@ -67,7 +67,7 @@ class GuideBornSoldierSpawnTest {
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 5000);
         assertEquals(1, session.getCapabilityBundle().getAllUnits().size());
 
-        GameUnitUtils.getCombatAccess(npc).die(npc);
+        new GameUnitQueryService().getCombatAccess(npc).die(npc);
         assertEquals(0, session.getGuideWildMonsterAliveCount(21027));
         long nextBornTime = session.getGuideWildMonsterNextBornTimeMillis(21027);
         assertTrue(nextBornTime > 0);
@@ -108,7 +108,7 @@ class GuideBornSoldierSpawnTest {
         assertEquals(1, session.getCapabilityBundle().getAllUnits().size());
 
         NPC npc = assertInstanceOf(NPC.class, session.getCapabilityBundle().getAllUnits().iterator().next());
-        GameUnitUtils.getCombatAccess(npc).die(npc);
+        new GameUnitQueryService().getCombatAccess(npc).die(npc);
         assertEquals(0, session.getGuideWildMonsterAliveCount(31001));
 
         long nextBornTime = session.getGuideWildMonsterNextBornTimeMillis(31001);

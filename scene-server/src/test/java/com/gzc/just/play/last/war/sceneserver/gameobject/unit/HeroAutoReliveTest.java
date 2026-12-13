@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
@@ -31,10 +32,10 @@ class HeroAutoReliveTest {
         Hero hero = createHero(session, 1301L, 501L);
         new HeroService().setReliveTimeMillis(hero, 60_000L);
 
-        GameUnitUtils.getCombatAccess(hero).die(hero);
+        new GameUnitQueryService().getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
 
-        GameUnitUtils.getCombatAccess(hero).onHeartBeat(hero, System.currentTimeMillis(), 50L);
+        new GameUnitQueryService().getCombatAccess(hero).onHeartBeat(hero, System.currentTimeMillis(), 50L);
 
         assertTrue(hero.isDead(), "未到期 SHALL NOT 复活");
         assertTrue(hero.isReliving(), "死亡后 SHALL 进入回生态");
@@ -48,14 +49,14 @@ class HeroAutoReliveTest {
         new HeroService().setReliveTimeMillis(hero, 10L);
         new HeroService().setBornPos(hero, 5000.0, 6000.0, 7000.0, 90.0);
 
-        GameUnitUtils.getCombatAccess(hero).die(hero);
+        new GameUnitQueryService().getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
 
-        GameUnitUtils.getCombatAccess(hero).onHeartBeat(hero, System.currentTimeMillis(), 50L);
+        new GameUnitQueryService().getCombatAccess(hero).onHeartBeat(hero, System.currentTimeMillis(), 50L);
         assertTrue(hero.isReliving(), "第一个心跳 SHALL 启动回生计时");
 
         session.getCapabilityBundle().beginReliving(hero, System.currentTimeMillis() - 1L);
-        GameUnitUtils.getCombatAccess(hero).onHeartBeat(hero, System.currentTimeMillis(), 50L);
+        new GameUnitQueryService().getCombatAccess(hero).onHeartBeat(hero, System.currentTimeMillis(), 50L);
 
         assertFalse(hero.isDead(), "到期后 SHALL 自动复活");
         assertEquals(hero.getMaxHealth(), hero.getCurrentHealth(), "复活 SHALL 满血（对齐 C++ FullHP）");
@@ -69,13 +70,13 @@ class HeroAutoReliveTest {
     void npcDoesNotAutoRelive() {
         BattleSession session = BattleSessions.create(98303L, "auto-relive-npc");
         TestNpc npc = new TestNpc(2301L, 21001, GameObjectCamp.CAMP_1, session);
-        GameUnitUtils.getCombatAccess(npc).initialize(npc);
+        new GameUnitQueryService().getCombatAccess(npc).initialize(npc);
         session.getCapabilityBundle().registerUnit(npc);
 
-        GameUnitUtils.getCombatAccess(npc).die(npc);
+        new GameUnitQueryService().getCombatAccess(npc).die(npc);
         assertTrue(npc.isDead());
 
-        GameUnitUtils.getCombatAccess(npc).onHeartBeat(npc, System.currentTimeMillis(), 50L);
+        new GameUnitQueryService().getCombatAccess(npc).onHeartBeat(npc, System.currentTimeMillis(), 50L);
 
         assertTrue(npc.isDead(), "NPC SHALL NOT 自动复活");
         assertFalse(npc.isReliving(), "NPC SHALL NOT 进入回生态");
@@ -93,7 +94,7 @@ class HeroAutoReliveTest {
     private static Hero createHero(BattleSession session, long objGuid, long playerGuid) {
         Hero hero = new Hero(objGuid, playerGuid, 13001, "ReliveHero", "P1", GameObjectCamp.CAMP_1,
             1000, 100, TestBundles.from(new TestCapabilitySource(session)));
-        GameUnitUtils.getCombatAccess(hero).initialize(hero);
+        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         session.getCapabilityBundle().registerUnit(hero);

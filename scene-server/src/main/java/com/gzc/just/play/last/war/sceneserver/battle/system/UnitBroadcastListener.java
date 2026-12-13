@@ -10,12 +10,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /** UnitBroadcastListener：由 BattleUnitEventBridgeService 拆出的顶层监听器。 */
 public class UnitBroadcastListener implements GameUnitListener {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final NpcService npcService = new NpcService();
 
@@ -82,7 +83,7 @@ public class UnitBroadcastListener implements GameUnitListener {
         if (unit == null) {
             return;
         }
-        GameUnitUtils.getBehaviorAccess(unit).clearRecentDamageTakenRecords(unit);
+        gameUnitQueryService.getBehaviorAccess(unit).clearRecentDamageTakenRecords(unit);
         int currentHealth = Math.max(0, unit.getCurrentHealth());
         int currentMana = unit.getCurrentMana();
         syncPlayerRevive(unit, currentHealth);
@@ -255,7 +256,7 @@ public class UnitBroadcastListener implements GameUnitListener {
 
         long killerHeroObjGuid = resolveAssistHeroObjGuid(attacker);
         Set<Long> assistHeroObjGuids = new LinkedHashSet<>();
-        for (Long attackerObjGuid : GameUnitUtils.getBehaviorAccess(victim)
+        for (Long attackerObjGuid : gameUnitQueryService.getBehaviorAccess(victim)
             .getRecentAttackerObjGuidsForAssist(victim, BattleSystemConsts.ASSIST_WINDOW_MILLIS,
                 System.currentTimeMillis())) {
             long assistHeroObjGuid = resolveAssistHeroObjGuid(attackerObjGuid != null ? attackerObjGuid : 0L);
@@ -270,7 +271,7 @@ public class UnitBroadcastListener implements GameUnitListener {
         for (Long assistHeroObjGuid : assistHeroObjGuids) {
             owner.lifecycle.addHeroAssist(assistHeroObjGuid);
         }
-        GameUnitUtils.getBehaviorAccess(victim).clearRecentDamageTakenRecords(victim);
+        gameUnitQueryService.getBehaviorAccess(victim).clearRecentDamageTakenRecords(victim);
     }
 
     private long resolveAssistHeroObjGuid(long sourceObjGuid) {

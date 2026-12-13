@@ -14,12 +14,12 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
@@ -33,6 +33,8 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
  * 让对象出口与 `SightSystem` 共用同一套通知实现。
  */
 public final class SightNotifyService implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -110,7 +112,7 @@ public final class SightNotifyService implements InBattleService {
                 LOGGER.debug("[SIGHT_APPEAR] watcher={}, objguid={}, objType={}, objTypeId={}, camp={}, masterguid={}, count={}",
                     watcherGuid,
                     unit.getObjectId(),
-                    GameUnitUtils.isHero(unit) ? "Hero" : "NPC",
+                    gameUnitQueryService.isHero(unit) ? "Hero" : "NPC",
                     resolveObjTypeId(unit),
                     unit.getCamp() != null ? unit.getCamp().getCode() : 0,
                     unit.getMasterGuid(),
@@ -646,7 +648,7 @@ public final class SightNotifyService implements InBattleService {
         int z = (int) Math.round(unit.getPosZ());
         int angle = battleMathService.calcAngleRadTimes10000(gameObjectService.getDirection(unit));
 
-        GSToGC.ObjType objType = GameUnitUtils.isHero(unit)
+        GSToGC.ObjType objType = gameUnitQueryService.isHero(unit)
             ? GSToGC.ObjType.ObjType_Hero : GSToGC.ObjType.ObjType_NPC;
         int objTypeId = 0;
         if (unit instanceof Hero) {

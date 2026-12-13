@@ -3,15 +3,17 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 追击锁定目标：发送 MoveTar（AskMovePos）。
  */
 public class RobotMoveToLockedTargetAction extends ActionNode {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     public RobotMoveToLockedTargetAction(String name) {
 
@@ -20,8 +22,8 @@ public class RobotMoveToLockedTargetAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitSpaceLookup spaceSession = GameUnitUtils.getUnitSpace(unit);
-        BattleMessageGateway messageSession = GameUnitUtils.getMessageGateway(unit);
+        BattleUnitSpaceLookup spaceSession = gameUnitQueryService.getUnitSpace(unit);
+        BattleMessageGateway messageSession = gameUnitQueryService.getMessageGateway(unit);
         if (spaceSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

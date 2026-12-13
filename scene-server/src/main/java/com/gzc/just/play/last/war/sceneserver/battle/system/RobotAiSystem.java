@@ -5,7 +5,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
@@ -19,6 +18,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * <p>依赖经构造器显式声明：玩家注册表与单位注册表由装配方注入，本类 SHALL NOT 持有战斗根对象。
  */
 public class RobotAiSystem implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final HeroService heroService = new HeroService();
 
@@ -57,7 +58,7 @@ public class RobotAiSystem implements InBattleService {
             if (!(unit instanceof Hero hero) || hero.getUserId() != playerGuid) {
                 continue;
             }
-            GameUnitUtils.getBehaviorAccess(hero).demoteRobotAi(hero);
+            gameUnitQueryService.getBehaviorAccess(hero).demoteRobotAi(hero);
         }
     }
 
@@ -131,7 +132,7 @@ public class RobotAiSystem implements InBattleService {
         if (!playerRegistry.isAiRobot(playerGuid)) {
             return;
         }
-        HeroRobotAiState robotAi = GameUnitUtils.getBehaviorAccess(hero).ensureRobotAi(hero);
+        HeroRobotAiState robotAi = gameUnitQueryService.getBehaviorAccess(hero).ensureRobotAi(hero);
         if (robotAi.getBehaviorTree() == null) {
             robotAi.setBehaviorTree(robotHeroBehaviorTreeService.createForHero(hero));
         }

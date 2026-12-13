@@ -24,8 +24,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AiHeroSelectTickSyst
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBornPos;
@@ -33,7 +36,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfi
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
@@ -42,6 +44,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * 处理战斗相关的业务逻辑
  */
 public class BattleService implements InBattleService {
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+
+    private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
 
     private final HeroService heroService = new HeroService();
 
@@ -1105,16 +1113,16 @@ public class BattleService implements InBattleService {
                     heroUnit.setPosX(x);
                     heroUnit.setPosY(y);
                     heroUnit.setPosZ(z);
-                    GameUnitUtils.updateAttack(heroUnit, u.getAttack() != null ? u.getAttack() : 100);
-                    GameUnitUtils.updateDefense(heroUnit, u.getDefense() != null ? u.getDefense() : 20);
-                    GameUnitUtils.setSpeed(heroUnit,
+                    gameUnitTableDao.updateAttack(heroUnit, u.getAttack() != null ? u.getAttack() : 100);
+                    gameUnitTableDao.updateDefense(heroUnit, u.getDefense() != null ? u.getDefense() : 20);
+                    gameUnitWriteDao.setSpeed(heroUnit,
                         u.getSpeed() != null ? u.getSpeed() : BattleServiceConsts.DEFAULT_HERO_MOVE_SPEED);
                     // 对齐 C++ SSGUParameterMgr.cpp:55：复活时长来自单位战斗属性 n32ReliveSecond，不硬编码。
                     heroService.setReliveTimeMillis(heroUnit, resolveReliveTimeMillis(heroTypeId));
-                    GameUnitUtils.setAttackDist(heroUnit, resolveAttackDist(heroTypeId));
+                    gameUnitWriteDao.setAttackDist(heroUnit, resolveAttackDist(heroTypeId));
                     // 对齐 C++ CSSHero::GetHeroBornPos：入场时定下出生点，复活时按它复位。
                     heroService.setBornPos(heroUnit, x, y, z, angle);
-                    GameUnitUtils.getBehaviorAccess(heroUnit).resetFuryOnEnterBattle(heroUnit);
+                    gameUnitQueryService.getBehaviorAccess(heroUnit).resetFuryOnEnterBattle(heroUnit);
 
                     if (!session.getCapabilityBundle().registerUnit(heroUnit)) {
                         LOGGER.error(
@@ -1124,7 +1132,7 @@ public class BattleService implements InBattleService {
                     }
                     // 对齐 C++ SSBattle.cpp:404-408：AddHero 后 ChangeCP(400*1000) 与 SyncCpToCl()。
                     // CurCP 未下发时客户端 CP 标签会保留 UI 初始文本，且购买因 personalCp=0 被拒。
-                    GameUnitUtils.setPersonalCp(heroUnit, BattleServiceConsts.DEFAULT_PERSONAL_CP);
+                    gameUnitWriteDao.setPersonalCp(heroUnit, BattleServiceConsts.DEFAULT_PERSONAL_CP);
                     session.notifyCurCp(objGuid, heroUnit.getPersonalCp(), heroUnit.getTeamCp());
                     // masterGuid 与出生点直接落日志：客户端建不出 LocalPlayer 时可一眼看出是不是它们
                     LOGGER.info(

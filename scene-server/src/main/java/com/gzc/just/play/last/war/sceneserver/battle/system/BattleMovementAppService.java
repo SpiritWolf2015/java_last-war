@@ -19,7 +19,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
@@ -32,6 +31,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * {@link NavigationService} 与 {@link MoveRejectStateSyncService} 等需要它的服务。
  */
 public class BattleMovementAppService implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final HeroAiStateService heroAiStateService = new HeroAiStateService();
 
@@ -139,19 +140,19 @@ public class BattleMovementAppService implements InBattleService {
         clearHeroIntents(unit);
 
         if (isMoveRejectedByControl(unit)) {
-            GameUnitUtils.getMovementAccess(unit).stopMove(unit, false);
+            gameUnitQueryService.getMovementAccess(unit).stopMove(unit, false);
             syncRejectedMoveState(targetSession, userId, heroObjGuid, unit);
             return;
         }
 
         SkillManager skillManager = unitLookup.getSkillManager(heroObjGuid);
         if (skillManager != null && !skillManager.tryPrepareForMove()) {
-            GameUnitUtils.getMovementAccess(unit).stopMove(unit, false);
+            gameUnitQueryService.getMovementAccess(unit).stopMove(unit, false);
             syncRejectedMoveState(targetSession, userId, heroObjGuid, unit);
             return;
         }
 
-        GameUnitUtils.getMovementAccess(unit).startMove(unit,
+        gameUnitQueryService.getMovementAccess(unit).startMove(unit,
             new Vector3((float) normalizedDirX, 0f, (float) normalizedDirZ), speed);
     }
 
@@ -184,7 +185,7 @@ public class BattleMovementAppService implements InBattleService {
     private void syncStoppedHeroState(BattleSession targetSession, long heroObjGuid, GameUnit unit) {
         int ix = (int) Math.round(unit.getPosX());
         int iz = (int) Math.round(unit.getPosZ());
-        int angle = normalizeAngleDeg(Math.toDegrees(GameUnitUtils.getDirectionAngle(unit)));
+        int angle = normalizeAngleDeg(Math.toDegrees(gameUnitQueryService.getDirectionAngle(unit)));
         playerRuntimeService.updateHeroPos(heroObjGuid, ix, iz, angle);
 
         if (rejectSync != null) {
@@ -193,7 +194,7 @@ public class BattleMovementAppService implements InBattleService {
     }
 
     private boolean isMoveRejectedByControl(GameUnit unit) {
-        return GameUnitUtils.isUnderControl(unit) || unit.isStunned() || unit.isRooted();
+        return gameUnitQueryService.isUnderControl(unit) || unit.isStunned() || unit.isRooted();
     }
 
     private int normalizeAngleDeg(double angle) {
@@ -224,14 +225,14 @@ public class BattleMovementAppService implements InBattleService {
         }
 
         if (isMoveRejectedByControl(unit)) {
-            GameUnitUtils.getMovementAccess(unit).stopMove(unit, false);
+            gameUnitQueryService.getMovementAccess(unit).stopMove(unit, false);
             syncRejectedMoveState(session, userId, heroObjGuid, unit);
             return;
         }
 
         SkillManager skillManager = unitLookup.getSkillManager(heroObjGuid);
         if (skillManager != null && !skillManager.tryPrepareForMove()) {
-            GameUnitUtils.getMovementAccess(unit).stopMove(unit, false);
+            gameUnitQueryService.getMovementAccess(unit).stopMove(unit, false);
             syncRejectedMoveState(session, userId, heroObjGuid, unit);
             return;
         }
@@ -251,7 +252,7 @@ public class BattleMovementAppService implements InBattleService {
         }
 
         clearHeroIntents(unit);
-        GameUnitUtils.getMovementAccess(unit).stopMove(unit);
+        gameUnitQueryService.getMovementAccess(unit).stopMove(unit);
         syncStoppedHeroState(session, heroObjGuid, unit);
     }
 }

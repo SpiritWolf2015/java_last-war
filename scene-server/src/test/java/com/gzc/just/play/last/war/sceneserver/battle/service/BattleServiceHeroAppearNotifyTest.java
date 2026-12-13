@@ -42,12 +42,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
@@ -233,7 +233,7 @@ class BattleServiceHeroAppearNotifyTest {
 
         assertEquals(6, unit.getAllValues().size(), "6 个英雄 SHALL 注册进战斗世界");
         for (GameUnit u : unit.getAllValues()) {
-            assertTrue(GameUnitUtils.isHero(u), "注册的 SHALL 是英雄");
+            assertTrue(new GameUnitQueryService().isHero(u), "注册的 SHALL 是英雄");
             assertTrue(u.getMasterGuid() > 0, "Hero.masterGuid SHALL NOT 为 0");
         }
     }

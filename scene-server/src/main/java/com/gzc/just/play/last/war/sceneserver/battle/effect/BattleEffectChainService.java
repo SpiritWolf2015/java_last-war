@@ -6,6 +6,7 @@ import java.util.List;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -15,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
@@ -26,6 +26,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * BattleSession 仅保留 battle 线程边界、对外 facade 与兼容测试覆写的入口。
  */
 public class BattleEffectChainService implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -163,7 +165,7 @@ public class BattleEffectChainService implements InBattleService {
         if (master == null) {
             return null;
         }
-        if (GameUnitUtils.isHero(master)) {
+        if (gameUnitQueryService.isHero(master)) {
             return master;
         }
 
@@ -177,7 +179,7 @@ public class BattleEffectChainService implements InBattleService {
             if (next == null) {
                 break;
             }
-            if (GameUnitUtils.isHero(next)) {
+            if (gameUnitQueryService.isHero(next)) {
                 return next;
             }
             current = next;

@@ -16,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -28,6 +27,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * BattleSession 仅保留 battle 线程边界和对外 facade。
  */
 public class BattleNotifyService implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final HeroService heroService = new HeroService();
 
@@ -411,7 +412,7 @@ public class BattleNotifyService implements InBattleService {
         }
 
         int typeToSend = objType > 0 ? objType : npc.getHoldNpcObjectType();
-        GameUnitUtils.getBehaviorAccess(npc).clearHoldNpcState(npc);
+        gameUnitQueryService.getBehaviorAccess(npc).clearHoldNpcState(npc);
         if (typeToSend > 0) {
             notifyAltarBSIco(altarGuid, typeToSend, BattleSession.ALTAR_ICON_OP_DEL);
         }
@@ -832,7 +833,7 @@ public class BattleNotifyService implements InBattleService {
         if (watcherGuid <= 0 || outbound.getBattleUnicastOutboundInternal() == null || unit == null) {
             return;
         }
-        if (GameUnitUtils.isHero(unit) || unit.getMasterGuid() <= 0) {
+        if (gameUnitQueryService.isHero(unit) || unit.getMasterGuid() <= 0) {
             return;
         }
 
@@ -852,7 +853,7 @@ public class BattleNotifyService implements InBattleService {
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
             .setGuid(unit.getObjectId())
             .setLifetime(lifeTimeMs)
-            .setResttime(GameUnitUtils.getSummonRestLifeTimeMs(unit, snapshotNowMillis))
+            .setResttime(gameUnitQueryService.getSummonRestLifeTimeMs(unit, snapshotNowMillis))
             .setPos(GSToGC.Pos.newBuilder()
                 .setX((int) Math.round(pos.getX()))
                 .setZ((int) Math.round(pos.getZ()))

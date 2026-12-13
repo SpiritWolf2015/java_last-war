@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -14,11 +15,12 @@ import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 /** TeleportSkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class TeleportSkillEffect extends SkillEffect {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -73,9 +75,9 @@ public class TeleportSkillEffect extends SkillEffect {
                         d = new Vector3(1, 0, 0);
                     }
                     vector3Service.normalize(d);
-                    BattleNotifyGateway s = GameUnitUtils.getNotifyGateway(caster);
+                    BattleNotifyGateway s = gameUnitQueryService.getNotifyGateway(caster);
                     boolean started =
-                        GameUnitUtils.getMovementAccess(caster).tryStartForceMove(caster,
+                        gameUnitQueryService.getMovementAccess(caster).tryStartForceMove(caster,
                             config.getEffectId(), d, speed,
                             durationMs, true, null);
                     if (started && s != null) {
@@ -101,9 +103,9 @@ public class TeleportSkillEffect extends SkillEffect {
                             d = new Vector3(1, 0, 0);
                         }
                         vector3Service.normalize(d);
-                        BattleNotifyGateway s = GameUnitUtils.getNotifyGateway(target);
+                        BattleNotifyGateway s = gameUnitQueryService.getNotifyGateway(target);
                         boolean started =
-                            GameUnitUtils.getMovementAccess(target).tryStartForceMove(target,
+                            gameUnitQueryService.getMovementAccess(target).tryStartForceMove(target,
                                 config.getEffectId(), d, speed,
                                 durationMs, true, null);
                         if (started && s != null) {
@@ -156,7 +158,7 @@ public class TeleportSkillEffect extends SkillEffect {
         Position finalPos = adjustTeleportDestination(unit, dst);
 
         // 下行 Teleport 表现协议（对齐 C++ NotifyTeleportToGC）。
-        BattleNotifyGateway s = GameUnitUtils.getNotifyGateway(unit);
+        BattleNotifyGateway s = gameUnitQueryService.getNotifyGateway(unit);
         if (s != null && config.getEffectId() > 0) {
             Position begin = gameObjectService.getPosition(unit);
             Position beginCopy =
@@ -166,20 +168,20 @@ public class TeleportSkillEffect extends SkillEffect {
                 beginCopy, beginDir, finalPos);
         }
 
-        GameUnitUtils.getMovementAccess(unit).teleportTo(unit, finalPos);
+        gameUnitQueryService.getMovementAccess(unit).teleportTo(unit, finalPos);
 
     }
 
     private Position adjustTeleportDestination(GameUnit unit, Position desired) {
         // 优先使用 battle/session 的统一入口做落点修正（对齐 C++ GetAroundFreePos/ResetPos）。
-        BattleUnitSpaceLookup s = GameUnitUtils.getUnitSpace(unit);
+        BattleUnitSpaceLookup s = gameUnitQueryService.getUnitSpace(unit);
         if (s != null) {
             // TELEPORT 不做动态阻挡修正（避免“瞬移到敌人身边”被推开），仅修正静态阻挡。
             return s.resetPos(desired, unit.getObjectId(), true, false, 8);
         }
 
         // 兜底：无 battle/session 时只做静态格子检查。
-        GridNavMap navMap = GameUnitUtils.getNavMap(unit);
+        GridNavMap navMap = gameUnitQueryService.getNavMap(unit);
         if (navMap == null) {
             return desired;
         }

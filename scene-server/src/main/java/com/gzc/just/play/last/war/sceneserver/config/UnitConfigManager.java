@@ -21,10 +21,10 @@ import com.gzc.just.play.last.war.common.config.cs.UpInfo;
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
@@ -39,6 +39,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * 说明：当前仅提供内存注册（供测试/增量接入使用）；后续可接入配置下行或文件加载。
  */
 public class UnitConfigManager implements ProcessDao {
+
+    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
     private final HeroService heroService = new HeroService();
 
@@ -246,13 +248,13 @@ public class UnitConfigManager implements ProcessDao {
         }
 
         if (cfg.collisionRadius > 0) {
-            GameUnitUtils.setCollisionRadius(unit, cfg.collisionRadius);
+            gameUnitWriteDao.setCollisionRadius(unit, cfg.collisionRadius);
         }
         if (cfg.impactType != null) {
-            GameUnitUtils.setImpactType(unit, cfg.impactType);
+            gameUnitWriteDao.setImpactType(unit, cfg.impactType);
         }
         if (cfg.impactGroup != null) {
-            GameUnitUtils.setImpactGroupId(unit, cfg.impactGroup);
+            gameUnitWriteDao.setImpactGroupId(unit, cfg.impactGroup);
         }
         if (cfg.visibilityRange > 0) {
             unit.setVisibilityRange(cfg.visibilityRange);
@@ -277,14 +279,14 @@ public class UnitConfigManager implements ProcessDao {
             }
             int cfgAttackDist = cfg.getBaseAttackDist();
             if (cfgAttackDist > 0) {
-                GameUnitUtils.setAttackDist(npc, cfgAttackDist);
+                gameUnitWriteDao.setAttackDist(npc, cfgAttackDist);
             }
             int cfgMoveSpeed = cfg.getBaseMoveSpeed();
             if (cfgMoveSpeed > 0) {
                 // moveSpeed 是「当前生效速度」，speed 是「基础速度」；两者都要覆盖，
                 // 否则 moveToPositionWithPath 里的 Math.min(speed, this.speed) 仍会被旧值压住。
-                GameUnitUtils.setSpeed(npc, cfgMoveSpeed);
-                GameUnitUtils.setMoveSpeed(npc, cfgMoveSpeed);
+                gameUnitWriteDao.setSpeed(npc, cfgMoveSpeed);
+                gameUnitWriteDao.setMoveSpeed(npc, cfgMoveSpeed);
             }
         }
     }

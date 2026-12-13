@@ -16,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 @DisplayName("视野 AOI：虚拟对象对新 watcher 的快照补发")
 class SightVirtualObjectNewWatcherTest {
@@ -61,7 +60,7 @@ class SightVirtualObjectNewWatcherTest {
         session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
 
         TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
+        new GameUnitQueryService().getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
@@ -83,7 +82,7 @@ class SightVirtualObjectNewWatcherTest {
         // 再加入新 watcher
         session.getCapabilityBundle().bindPlayerHeroObjGuid(p2, h2);
         TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(hero2).initialize(hero2);
+        new GameUnitQueryService().getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
@@ -135,7 +134,7 @@ class SightVirtualObjectNewWatcherTest {
 
         TestGameUnit ownerUnit =
             new TestGameUnit(ownerHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(ownerUnit).initialize(ownerUnit);
+        new GameUnitQueryService().getCombatAccess(ownerUnit).initialize(ownerUnit);
         ownerUnit.setVisible(true);
         ownerUnit.setActive(true);
         ownerUnit.setPosX(0);
@@ -146,7 +145,7 @@ class SightVirtualObjectNewWatcherTest {
         session.getCapabilityBundle().bindPlayerHeroObjGuid(otherPlayer, otherHero);
         TestGameUnit otherUnit =
             new TestGameUnit(otherHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(otherUnit).initialize(otherUnit);
+        new GameUnitQueryService().getCombatAccess(otherUnit).initialize(otherUnit);
         otherUnit.setVisible(true);
         otherUnit.setActive(true);
         otherUnit.setPosX(0);
@@ -207,7 +206,7 @@ class SightVirtualObjectNewWatcherTest {
 
         TestGameUnit ownerUnit =
             new TestGameUnit(ownerHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(ownerUnit).initialize(ownerUnit);
+        new GameUnitQueryService().getCombatAccess(ownerUnit).initialize(ownerUnit);
         ownerUnit.setVisible(true);
         ownerUnit.setActive(true);
         ownerUnit.setPosX(0);
@@ -218,7 +217,7 @@ class SightVirtualObjectNewWatcherTest {
         session.getCapabilityBundle().bindPlayerHeroObjGuid(enemyPlayer, enemyHero);
         TestGameUnit enemyUnit =
             new TestGameUnit(enemyHero, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(enemyUnit).initialize(enemyUnit);
+        new GameUnitQueryService().getCombatAccess(enemyUnit).initialize(enemyUnit);
         enemyUnit.setVisible(true);
         enemyUnit.setActive(true);
         enemyUnit.setPosX(0);
@@ -278,7 +277,7 @@ class SightVirtualObjectNewWatcherTest {
 
         TestGameUnit ownerUnit =
             new TestGameUnit(ownerHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(ownerUnit).initialize(ownerUnit);
+        new GameUnitQueryService().getCombatAccess(ownerUnit).initialize(ownerUnit);
         ownerUnit.setVisible(true);
         ownerUnit.setActive(true);
         ownerUnit.setPosX(0);
@@ -289,7 +288,7 @@ class SightVirtualObjectNewWatcherTest {
         session.getCapabilityBundle().bindPlayerHeroObjGuid(otherPlayer, otherHero);
         TestGameUnit otherUnit =
             new TestGameUnit(otherHero, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        GameUnitUtils.getCombatAccess(otherUnit).initialize(otherUnit);
+        new GameUnitQueryService().getCombatAccess(otherUnit).initialize(otherUnit);
         otherUnit.setVisible(true);
         otherUnit.setActive(true);
         otherUnit.setPosX(0);

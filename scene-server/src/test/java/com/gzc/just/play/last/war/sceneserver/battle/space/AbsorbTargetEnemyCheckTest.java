@@ -15,12 +15,12 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasCpForAbsorbCondit
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMonsterTypeCondition;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -125,7 +125,7 @@ class AbsorbTargetEnemyCheckTest {
         Hero hero = newHero(session);
         NPC wild = newNpc(session, 2950L, 30010, GameObjectCamp.ALL_ENEMY);
         lock(session, hero, wild);
-        GameUnitUtils.setSkillSyncState(hero, SkillState.USING, 90009, wild.getObjectId());
+        new GameUnitWriteDao().setSkillSyncState(hero, SkillState.USING, 90009, wild.getObjectId());
 
         RobotAbsorbingCondition cond = new RobotAbsorbingCondition("Absorbing");
         assertEquals(Result.SUCCESS, cond.tick(hero, 16),
@@ -147,7 +147,7 @@ class AbsorbTargetEnemyCheckTest {
     void hasCpForAbsorbShouldRejectEnemyNpcWithoutWildMonsterMark() {
         TestSession session = newSession();
         Hero hero = newHero(session);
-        GameUnitUtils.setPersonalCp(hero, 100);
+        new GameUnitWriteDao().setPersonalCp(hero, 100);
 
         int typeId = 30020;
         UnitConfig cfg = new UnitConfig();

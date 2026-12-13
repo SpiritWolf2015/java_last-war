@@ -11,7 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.attribute.CriticalResult;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 属性计算器
@@ -24,6 +23,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * @since 2025-01-07
  */
 public class AttributeService implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final BattleMathService battleMathService = new BattleMathService();
 
@@ -106,7 +107,7 @@ public class AttributeService implements InBattleService {
             return unit.getMagicDefense();
         }
         if (attributeType == EffectAttributeType.MOVE_SPEED) {
-            return (float) GameUnitUtils.getMoveSpeed(unit);
+            return (float) gameUnitQueryService.getMoveSpeed(unit);
         }
         if (attributeType == EffectAttributeType.ATTACK_SPEED) {
             return unit.getAttackSpeed();

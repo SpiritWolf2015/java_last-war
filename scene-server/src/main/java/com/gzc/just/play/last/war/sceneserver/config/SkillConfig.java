@@ -5,11 +5,11 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -23,6 +23,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * @since 2025-01-07
  */
 public class SkillConfig {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -516,7 +518,7 @@ public class SkillConfig {
             return false;
         }
 
-        if (GameUnitUtils.isHero(target)) {
+        if (gameUnitQueryService.isHero(target)) {
             return affectHero;
         }
 
@@ -527,7 +529,7 @@ public class SkillConfig {
             return affectBuilding;
         }
 
-        boolean monsterLike = GameUnitUtils.isNPC(target)
+        boolean monsterLike = gameUnitQueryService.isNPC(target)
             || type == GameObjectType.MONSTER
             || type == GameObjectType.SOLDIER;
         if (monsterLike) {

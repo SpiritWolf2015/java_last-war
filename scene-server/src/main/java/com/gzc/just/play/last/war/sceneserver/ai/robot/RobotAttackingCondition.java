@@ -2,8 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_Attacking(80009)`：pAI->IfAttacking()
@@ -12,6 +12,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * Java 最小对齐：复用技能态快照，认为“处于技能态且 skillId==普攻技能(1001)”即为 Attacking。
  */
 public class RobotAttackingCondition extends ConditionNode {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
     public RobotAttackingCondition(String name) {
         super(name);
     }
@@ -21,7 +23,7 @@ public class RobotAttackingCondition extends ConditionNode {
         if (unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
-        if (!GameUnitUtils.isInSkillSyncState(unit)) {
+        if (!gameUnitQueryService.isInSkillSyncState(unit)) {
             return Result.FAILURE;
         }
         return unit.getSkillSyncSkillId() == RobotAiConstants.NORMAL_ATTACK_SKILL_ID ? Result.SUCCESS : Result.FAILURE;

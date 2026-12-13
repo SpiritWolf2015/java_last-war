@@ -98,7 +98,7 @@ class BattleBuildingAiRangeTest {
         assertTrue(source.contains("applyBuildingRanges(config, npc)"));
         assertTrue(source.contains("config.setDetectionRange(unitCfg.guardDist)"));
         assertTrue(source.contains("config.setAttackRange(unitCfg.getBaseAttackDist())"));
-        assertTrue(source.contains("GameUnitUtils.getConfigLookup(npc)"));
+        assertTrue(source.contains("gameUnitQueryService.getConfigLookup(npc)"));
     }
 
     @Test

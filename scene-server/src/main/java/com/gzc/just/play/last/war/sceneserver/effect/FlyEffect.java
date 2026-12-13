@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -20,7 +21,6 @@ import com.gzc.just.play.last.war.sceneserver.config.FlyEmitType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -36,6 +36,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * 并未真正做 segment 交点；因此本实现也按"每 tick 在当前位置做半径判定"的方式对齐。
  */
 public class FlyEffect extends SkillEffect implements InBattleService {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -986,7 +988,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         if (unit == null) {
             return null;
         }
-        Position emitPos = GameUnitUtils.getEmitPosition(unit);
+        Position emitPos = gameUnitQueryService.getEmitPosition(unit);
         return emitPos != null ? emitPos : gameObjectService.getPosition(unit);
     }
 
@@ -994,7 +996,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         if (unit == null) {
             return null;
         }
-        Position onHitPos = GameUnitUtils.getOnHitPosition(unit);
+        Position onHitPos = gameUnitQueryService.getOnHitPosition(unit);
         return onHitPos != null ? onHitPos : gameObjectService.getPosition(unit);
     }
 
@@ -1003,7 +1005,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
             return 0.0;
         }
         try {
-            double r = GameUnitUtils.getCollisionRadius(u);
+            double r = gameUnitQueryService.getCollisionRadius(u);
             return r > 0 ? r : 0.0;
         } catch (Exception e) {
             return 0.0;

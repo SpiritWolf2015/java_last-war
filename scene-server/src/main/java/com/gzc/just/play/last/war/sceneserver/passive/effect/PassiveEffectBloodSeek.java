@@ -1,13 +1,15 @@
 package com.gzc.just.play.last.war.sceneserver.passive.effect;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 吸血追踪（对齐 C++ `SSPassitiveEffect_BloodSeek`）。
  */
 public class PassiveEffectBloodSeek implements InBattleService, PassiveEffect {
+
+    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final PassiveEffectConfig cfg;
 
@@ -43,7 +45,7 @@ public class PassiveEffectBloodSeek implements InBattleService, PassiveEffect {
             return;
         }
 
-        GameUnitUtils.getCombatAccess(owner).heal(owner, value);
+        gameUnitQueryService.getCombatAccess(owner).heal(owner, value);
     }
 
     @Override
