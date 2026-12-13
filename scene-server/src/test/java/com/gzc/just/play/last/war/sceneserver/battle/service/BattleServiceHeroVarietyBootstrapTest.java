@@ -36,9 +36,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
@@ -148,7 +148,7 @@ class BattleServiceHeroVarietyBootstrapTest {
     private static BattleInfo buildBattle() {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(BATTLE_ID);
-        BattleInfoUtils.setMapId(battle, MAP_ID);
+        new BattleInfoService().setMapId(battle, MAP_ID);
 
         addUser(battle, REAL_USER_ID, 1, 1, false);
         for (int seat = 2; seat <= 6; seat++) {
@@ -160,7 +160,7 @@ class BattleServiceHeroVarietyBootstrapTest {
     private static BattleInfo buildBattleWithObserver(int observerSeat) {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(BATTLE_ID);
-        BattleInfoUtils.setMapId(battle, MAP_ID);
+        new BattleInfoService().setMapId(battle, MAP_ID);
 
         for (int seat = 1; seat <= 6; seat++) {
             long userId = (seat == 1) ? REAL_USER_ID : (AI_GUID_BASE + seat);
@@ -173,9 +173,9 @@ class BattleServiceHeroVarietyBootstrapTest {
         BattleUserInfo u = new BattleUserInfo();
         u.setBattleId(BATTLE_ID);
         u.setUserId(userId);
-        BattleUserInfoUtils.setPosition(u, seat);
+        new BattleUserInfoService().setPosition(u, seat);
         u.setTeamId(teamId);
-        BattleUserInfoUtils.setIsObserver(u, observer);
+        new BattleUserInfoService().setIsObserver(u, observer);
         u.setNickname(seat == 1 ? "Player_1" : ("AI-" + seat));
         battle.getPlayerInfos().put(userId, u);
     }

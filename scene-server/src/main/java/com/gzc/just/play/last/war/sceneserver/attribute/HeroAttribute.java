@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeModifierService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeValueService;
 
 /**
  * 英雄属性管理器 - 管理英雄的所有属性
@@ -27,6 +28,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeModifierSer
  * @since 2025-11-22
  */
 public class HeroAttribute implements InBattleService {
+
+    private final AttributeValueService attributeValueService = new AttributeValueService();
 
     private final AttributeModifierService attributeModifierService = new AttributeModifierService();
 
@@ -110,9 +113,9 @@ public class HeroAttribute implements InBattleService {
         AttributeValue attrValue;
         if (attributes.containsKey(type)) {
             attrValue = attributes.get(type);
-            double oldValue = AttributeValueUtils.getFinalValue(attrValue);
+            double oldValue = attributeValueService.getFinalValue(attrValue);
             attrValue.setBaseValue(value);
-            notifyAttributeChanged(type, oldValue, AttributeValueUtils.getFinalValue(attrValue));
+            notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(attrValue));
         } else {
             attrValue = new AttributeValue(type, value);
             attributes.put(type, attrValue);
@@ -131,7 +134,7 @@ public class HeroAttribute implements InBattleService {
             LOGGER.warn("Attribute not found: name={}", type.getDisplayName());
             return 0;
         }
-        return AttributeValueUtils.getFinalValue(value);
+        return attributeValueService.getFinalValue(value);
     }
 
     /**
@@ -165,9 +168,9 @@ public class HeroAttribute implements InBattleService {
             return;
         }
 
-        double oldValue = AttributeValueUtils.getFinalValue(value);
+        double oldValue = attributeValueService.getFinalValue(value);
         value.setBaseValue(value.getBaseValue() + delta);
-        notifyAttributeChanged(type, oldValue, AttributeValueUtils.getFinalValue(value));
+        notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(value));
     }
 
     /**
@@ -188,7 +191,7 @@ public class HeroAttribute implements InBattleService {
             return;
         }
 
-        double oldValue = AttributeValueUtils.getFinalValue(value);
+        double oldValue = attributeValueService.getFinalValue(value);
 
         // 应用修改器
         modifiers.add(modifier);
@@ -196,17 +199,17 @@ public class HeroAttribute implements InBattleService {
         // 根据修改器类型应用修改
         ModifierType modifierType = modifier.getModifierType();
         if (modifierType == ModifierType.MIXED) {
-            AttributeValueUtils.addModificationValue(value, modifier.getValue());
-            AttributeValueUtils.addPercentModification(value, modifier.getPercentValue());
+            attributeValueService.addModificationValue(value, modifier.getValue());
+            attributeValueService.addPercentModification(value, modifier.getPercentValue());
         } else if (modifierType == ModifierType.FIXED_VALUE) {
-            AttributeValueUtils.addModificationValue(value, modifier.getValue());
+            attributeValueService.addModificationValue(value, modifier.getValue());
         } else if (modifierType == ModifierType.PERCENT) {
-            AttributeValueUtils.addPercentModification(value, modifier.getPercentValue());
+            attributeValueService.addPercentModification(value, modifier.getPercentValue());
         }
 
         LOGGER.debug("Applied modifier '{}' to attribute '{}'", modifier.getName(), type.getDisplayName());
         notifyModifierApplied(modifier, true);
-        notifyAttributeChanged(type, oldValue, AttributeValueUtils.getFinalValue(value));
+        notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(value));
     }
 
     /**
@@ -231,22 +234,22 @@ public class HeroAttribute implements InBattleService {
             AttributeType type = modifier.getAttributeType();
             AttributeValue value = attributes.get(type);
             if (value != null) {
-                double oldValue = AttributeValueUtils.getFinalValue(value);
+                double oldValue = attributeValueService.getFinalValue(value);
 
                 // 反向应用修改
                 ModifierType modifierType = modifier.getModifierType();
                 if (modifierType == ModifierType.MIXED) {
-                    AttributeValueUtils.addModificationValue(value, -modifier.getValue());
-                    AttributeValueUtils.addPercentModification(value, -modifier.getPercentValue());
+                    attributeValueService.addModificationValue(value, -modifier.getValue());
+                    attributeValueService.addPercentModification(value, -modifier.getPercentValue());
                 } else if (modifierType == ModifierType.FIXED_VALUE) {
-                    AttributeValueUtils.addModificationValue(value, -modifier.getValue());
+                    attributeValueService.addModificationValue(value, -modifier.getValue());
                 } else if (modifierType == ModifierType.PERCENT) {
-                    AttributeValueUtils.addPercentModification(value, -modifier.getPercentValue());
+                    attributeValueService.addPercentModification(value, -modifier.getPercentValue());
                 }
 
                 LOGGER.debug("Removed modifier '{}' from attribute '{}'", modifier.getName(), type.getDisplayName());
                 notifyModifierApplied(modifier, false);
-                notifyAttributeChanged(type, oldValue, AttributeValueUtils.getFinalValue(value));
+                notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(value));
             }
         }
     }

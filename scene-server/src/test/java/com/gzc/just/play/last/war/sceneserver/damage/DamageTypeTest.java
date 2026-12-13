@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.DamageTypeService;
+
 /**
  * DamageType枚举的单元测试
  *
@@ -79,21 +81,21 @@ class DamageTypeTest {
     @DisplayName("测试fromCode方法")
     void testFromCode() {
         // 测试所有有效编码
-        assertEquals(DamageType.PHYSICAL, DamageTypeUtils.fromCode(1));
-        assertEquals(DamageType.MAGICAL, DamageTypeUtils.fromCode(2));
-        assertEquals(DamageType.PURE, DamageTypeUtils.fromCode(3));
-        assertEquals(DamageType.HEAL, DamageTypeUtils.fromCode(4));
-        assertEquals(DamageType.TRUE_DAMAGE, DamageTypeUtils.fromCode(5));
-        assertEquals(DamageType.POISON, DamageTypeUtils.fromCode(6));
-        assertEquals(DamageType.BURN, DamageTypeUtils.fromCode(7));
-        assertEquals(DamageType.BLEED, DamageTypeUtils.fromCode(8));
-        assertEquals(DamageType.MIXED, DamageTypeUtils.fromCode(9));
-        assertEquals(DamageType.UNKNOWN, DamageTypeUtils.fromCode(0));
+        assertEquals(DamageType.PHYSICAL, new DamageTypeService().fromCode(1));
+        assertEquals(DamageType.MAGICAL, new DamageTypeService().fromCode(2));
+        assertEquals(DamageType.PURE, new DamageTypeService().fromCode(3));
+        assertEquals(DamageType.HEAL, new DamageTypeService().fromCode(4));
+        assertEquals(DamageType.TRUE_DAMAGE, new DamageTypeService().fromCode(5));
+        assertEquals(DamageType.POISON, new DamageTypeService().fromCode(6));
+        assertEquals(DamageType.BURN, new DamageTypeService().fromCode(7));
+        assertEquals(DamageType.BLEED, new DamageTypeService().fromCode(8));
+        assertEquals(DamageType.MIXED, new DamageTypeService().fromCode(9));
+        assertEquals(DamageType.UNKNOWN, new DamageTypeService().fromCode(0));
 
         // 测试无效编码
-        assertEquals(DamageType.UNKNOWN, DamageTypeUtils.fromCode(-1));
-        assertEquals(DamageType.UNKNOWN, DamageTypeUtils.fromCode(100));
-        assertEquals(DamageType.UNKNOWN, DamageTypeUtils.fromCode(Integer.MAX_VALUE));
+        assertEquals(DamageType.UNKNOWN, new DamageTypeService().fromCode(-1));
+        assertEquals(DamageType.UNKNOWN, new DamageTypeService().fromCode(100));
+        assertEquals(DamageType.UNKNOWN, new DamageTypeService().fromCode(Integer.MAX_VALUE));
     }
 
     @ParameterizedTest
@@ -104,7 +106,7 @@ class DamageTypeTest {
             case PHYSICAL:
             case MAGICAL:
             case MIXED:
-                assertTrue(DamageTypeUtils.canBeDefended(damageType));
+                assertTrue(new DamageTypeService().canBeDefended(damageType));
                 break;
             case PURE:
             case HEAL:
@@ -113,7 +115,7 @@ class DamageTypeTest {
             case BURN:
             case BLEED:
             case UNKNOWN:
-                assertFalse(DamageTypeUtils.canBeDefended(damageType));
+                assertFalse(new DamageTypeService().canBeDefended(damageType));
                 break;
             default:
                 break;
@@ -129,7 +131,7 @@ class DamageTypeTest {
             case POISON:
             case BURN:
             case BLEED:
-                assertTrue(DamageTypeUtils.isDOT(damageType));
+                assertTrue(new DamageTypeService().isDOT(damageType));
                 break;
             case PHYSICAL:
             case MAGICAL:
@@ -138,7 +140,7 @@ class DamageTypeTest {
             case TRUE_DAMAGE:
             case MIXED:
             case UNKNOWN:
-                assertFalse(DamageTypeUtils.isDOT(damageType));
+                assertFalse(new DamageTypeService().isDOT(damageType));
                 break;
             default:
                 break;
@@ -150,27 +152,27 @@ class DamageTypeTest {
     @DisplayName("测试特定伤害类型属性")
     void testSpecificDamageTypeProperties() {
         // 测试可以被防御的伤害类型
-        assertTrue(DamageTypeUtils.canBeDefended(DamageType.PHYSICAL));
-        assertTrue(DamageTypeUtils.canBeDefended(DamageType.MAGICAL));
-        assertTrue(DamageTypeUtils.canBeDefended(DamageType.MIXED));
+        assertTrue(new DamageTypeService().canBeDefended(DamageType.PHYSICAL));
+        assertTrue(new DamageTypeService().canBeDefended(DamageType.MAGICAL));
+        assertTrue(new DamageTypeService().canBeDefended(DamageType.MIXED));
 
         // 测试无法被防御的伤害类型
-        assertFalse(DamageTypeUtils.canBeDefended(DamageType.PURE));
-        assertFalse(DamageTypeUtils.canBeDefended(DamageType.HEAL));
-        assertFalse(DamageTypeUtils.canBeDefended(DamageType.TRUE_DAMAGE));
+        assertFalse(new DamageTypeService().canBeDefended(DamageType.PURE));
+        assertFalse(new DamageTypeService().canBeDefended(DamageType.HEAL));
+        assertFalse(new DamageTypeService().canBeDefended(DamageType.TRUE_DAMAGE));
 
         // 测试持续伤害类型
-        assertTrue(DamageTypeUtils.isDOT(DamageType.POISON));
-        assertTrue(DamageTypeUtils.isDOT(DamageType.BURN));
-        assertTrue(DamageTypeUtils.isDOT(DamageType.BLEED));
+        assertTrue(new DamageTypeService().isDOT(DamageType.POISON));
+        assertTrue(new DamageTypeService().isDOT(DamageType.BURN));
+        assertTrue(new DamageTypeService().isDOT(DamageType.BLEED));
 
         // 测试非持续伤害类型
-        assertFalse(DamageTypeUtils.isDOT(DamageType.PHYSICAL));
-        assertFalse(DamageTypeUtils.isDOT(DamageType.MAGICAL));
-        assertFalse(DamageTypeUtils.isDOT(DamageType.PURE));
-        assertFalse(DamageTypeUtils.isDOT(DamageType.HEAL));
-        assertFalse(DamageTypeUtils.isDOT(DamageType.TRUE_DAMAGE));
-        assertFalse(DamageTypeUtils.isDOT(DamageType.MIXED));
+        assertFalse(new DamageTypeService().isDOT(DamageType.PHYSICAL));
+        assertFalse(new DamageTypeService().isDOT(DamageType.MAGICAL));
+        assertFalse(new DamageTypeService().isDOT(DamageType.PURE));
+        assertFalse(new DamageTypeService().isDOT(DamageType.HEAL));
+        assertFalse(new DamageTypeService().isDOT(DamageType.TRUE_DAMAGE));
+        assertFalse(new DamageTypeService().isDOT(DamageType.MIXED));
     }
 
     @Test
@@ -282,32 +284,32 @@ class DamageTypeTest {
     @DisplayName("测试特殊伤害类型属性")
     void testSpecialDamageTypes() {
         // 测试治疗
-        assertFalse(DamageTypeUtils.canBeDefended(DamageType.HEAL));
-        assertFalse(DamageTypeUtils.isDOT(DamageType.HEAL));
+        assertFalse(new DamageTypeService().canBeDefended(DamageType.HEAL));
+        assertFalse(new DamageTypeService().isDOT(DamageType.HEAL));
         assertEquals(4, DamageType.HEAL.getCode());
         assertEquals("治疗", DamageType.HEAL.getName());
 
         // 测试真实伤害
-        assertFalse(DamageTypeUtils.canBeDefended(DamageType.TRUE_DAMAGE));
-        assertFalse(DamageTypeUtils.isDOT(DamageType.TRUE_DAMAGE));
+        assertFalse(new DamageTypeService().canBeDefended(DamageType.TRUE_DAMAGE));
+        assertFalse(new DamageTypeService().isDOT(DamageType.TRUE_DAMAGE));
         assertEquals(5, DamageType.TRUE_DAMAGE.getCode());
         assertEquals("真实伤害", DamageType.TRUE_DAMAGE.getName());
 
         // 测试纯伤害
-        assertFalse(DamageTypeUtils.canBeDefended(DamageType.PURE));
-        assertFalse(DamageTypeUtils.isDOT(DamageType.PURE));
+        assertFalse(new DamageTypeService().canBeDefended(DamageType.PURE));
+        assertFalse(new DamageTypeService().isDOT(DamageType.PURE));
         assertEquals(3, DamageType.PURE.getCode());
         assertEquals("纯伤害", DamageType.PURE.getName());
 
         // 测试混合伤害
-        assertTrue(DamageTypeUtils.canBeDefended(DamageType.MIXED));
-        assertFalse(DamageTypeUtils.isDOT(DamageType.MIXED));
+        assertTrue(new DamageTypeService().canBeDefended(DamageType.MIXED));
+        assertFalse(new DamageTypeService().isDOT(DamageType.MIXED));
         assertEquals(9, DamageType.MIXED.getCode());
         assertEquals("混合伤害", DamageType.MIXED.getName());
 
         // 测试未知伤害
-        assertFalse(DamageTypeUtils.canBeDefended(DamageType.UNKNOWN));
-        assertFalse(DamageTypeUtils.isDOT(DamageType.UNKNOWN));
+        assertFalse(new DamageTypeService().canBeDefended(DamageType.UNKNOWN));
+        assertFalse(new DamageTypeService().isDOT(DamageType.UNKNOWN));
         assertEquals(0, DamageType.UNKNOWN.getCode());
         assertEquals("未知伤害", DamageType.UNKNOWN.getName());
     }
@@ -316,9 +318,9 @@ class DamageTypeTest {
     @DisplayName("测试边界值")
     void testEdgeCases() {
         // 测试fromCode的边界值
-        assertEquals(DamageType.UNKNOWN, DamageTypeUtils.fromCode(Integer.MIN_VALUE));
-        assertEquals(DamageType.UNKNOWN, DamageTypeUtils.fromCode(Integer.MAX_VALUE));
-        assertEquals(DamageType.UNKNOWN, DamageTypeUtils.fromCode(-100));
-        assertEquals(DamageType.UNKNOWN, DamageTypeUtils.fromCode(100));
+        assertEquals(DamageType.UNKNOWN, new DamageTypeService().fromCode(Integer.MIN_VALUE));
+        assertEquals(DamageType.UNKNOWN, new DamageTypeService().fromCode(Integer.MAX_VALUE));
+        assertEquals(DamageType.UNKNOWN, new DamageTypeService().fromCode(-100));
+        assertEquals(DamageType.UNKNOWN, new DamageTypeService().fromCode(100));
     }
 }

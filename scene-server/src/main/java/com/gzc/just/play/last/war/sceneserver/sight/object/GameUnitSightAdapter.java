@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.sight.object;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -15,6 +15,8 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
  * 并把单位通知细节继续下沉到 `SightNotifyService`。
  */
 public final class GameUnitSightAdapter implements InBattleService, ISSightObject, ISSightLight {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     private final long objGuid;
 
@@ -72,7 +74,7 @@ public final class GameUnitSightAdapter implements InBattleService, ISSightObjec
 
         GameObjectCamp oc = observer.getCamp();
         GameObjectCamp tc = target.getCamp();
-        if (oc == null || tc == null || !CampRelationUtils.isEnemy(oc, tc)) {
+        if (oc == null || tc == null || !campRelationService.isEnemy(oc, tc)) {
             return false;
         }
         return !GameUnitUtils.canRevealInvisibleForSight(observer);

@@ -5,7 +5,7 @@ import java.util.List;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.config.AbsorbFpEntry;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -20,6 +20,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * battle 特殊动作应用服务：负责吸怪、爆气等独立动作的 battle/session 定位与编排。
  */
 public class BattleSpecialActionAppUtils implements InBattleService {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     BattleCommandExecutor battleCommandExecutor;
 
@@ -151,7 +153,7 @@ public class BattleSpecialActionAppUtils implements InBattleService {
             return;
         }
         // 对齐 C++ CFunction::IfEnemy(怪物camp, 英雄camp)（SSAI_Hero.cpp:338）：附加敌对校验
-        if (!CampRelationUtils.isEnemy(targetUnit, hero)) {
+        if (!campRelationService.isEnemy(targetUnit, hero)) {
             return;
         }
 

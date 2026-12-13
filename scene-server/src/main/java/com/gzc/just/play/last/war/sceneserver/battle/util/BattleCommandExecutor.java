@@ -5,14 +5,16 @@ import java.util.function.Consumer;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 
 /**
  * 统一 battle/session 定位与 command 提交壳层，避免各 app service 重复拼装模板代码。
  */
 public class BattleCommandExecutor {
+
+    private final BattleInfoService battleInfoService = new BattleInfoService();
 
     BattleService battleService;
 
@@ -68,7 +70,7 @@ public class BattleCommandExecutor {
 
     public BattleSession resolveInProgressBattleSession(long userId) {
         BattleInfo battle = resolveBattle(userId);
-        if (battle == null || BattleInfoUtils.getStatus(battle) != BattleState.IN_PROGRESS) {
+        if (battle == null || battleInfoService.getStatus(battle) != BattleState.IN_PROGRESS) {
             return null;
         }
         return enhancedBattleSessionManager.getBattleSession(battle.getBattleId());

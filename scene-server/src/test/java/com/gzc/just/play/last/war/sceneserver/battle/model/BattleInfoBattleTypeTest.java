@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
+
 /**
  * 测试 BattleInfo 的 SceneBattleType 字段（对齐 C++ EBattleType）
  */
@@ -53,22 +55,22 @@ class BattleInfoBattleTypeTest {
     }
 
     @Test
-    @DisplayName("BattleTypeUtils.fromProto() 应正确映射协议枚举值")
+    @DisplayName("BattleTypeService.fromProto() 应正确映射协议枚举值")
     void fromProtoShouldMapProtoValuesCorrectly() {
-        assertEquals(SceneBattleType.FREE, BattleTypeUtils.fromProto(0));
-        assertEquals(SceneBattleType.ROOM, BattleTypeUtils.fromProto(1));
-        assertEquals(SceneBattleType.MATCH, BattleTypeUtils.fromProto(2));
-        assertEquals(SceneBattleType.GUIDE1, BattleTypeUtils.fromProto(3));
-        assertEquals(SceneBattleType.GUIDE2, BattleTypeUtils.fromProto(4));
+        assertEquals(SceneBattleType.FREE, new BattleTypeService().fromProto(0));
+        assertEquals(SceneBattleType.ROOM, new BattleTypeService().fromProto(1));
+        assertEquals(SceneBattleType.MATCH, new BattleTypeService().fromProto(2));
+        assertEquals(SceneBattleType.GUIDE1, new BattleTypeService().fromProto(3));
+        assertEquals(SceneBattleType.GUIDE2, new BattleTypeService().fromProto(4));
     }
 
     @Test
-    @DisplayName("BattleTypeUtils.toProto() 应正确返回协议枚举值")
+    @DisplayName("BattleTypeService.toProto() 应正确返回协议枚举值")
     void toProtoShouldReturnCorrectProtoValues() {
-        assertEquals(0, BattleTypeUtils.toProto(SceneBattleType.FREE));
-        assertEquals(1, BattleTypeUtils.toProto(SceneBattleType.ROOM));
-        assertEquals(2, BattleTypeUtils.toProto(SceneBattleType.MATCH));
-        assertEquals(3, BattleTypeUtils.toProto(SceneBattleType.GUIDE1));
-        assertEquals(4, BattleTypeUtils.toProto(SceneBattleType.GUIDE2));
+        assertEquals(0, new BattleTypeService().toProto(SceneBattleType.FREE));
+        assertEquals(1, new BattleTypeService().toProto(SceneBattleType.ROOM));
+        assertEquals(2, new BattleTypeService().toProto(SceneBattleType.MATCH));
+        assertEquals(3, new BattleTypeService().toProto(SceneBattleType.GUIDE1));
+        assertEquals(4, new BattleTypeService().toProto(SceneBattleType.GUIDE2));
     }
 }

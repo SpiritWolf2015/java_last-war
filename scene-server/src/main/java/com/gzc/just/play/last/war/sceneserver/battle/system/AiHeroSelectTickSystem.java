@@ -14,10 +14,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.AiHeroSelectState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 
@@ -30,6 +28,10 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
  * 既有的 deadline 与 selectHero 全选推进，SHALL NOT 另起一套阶段时钟。
  */
 public class AiHeroSelectTickSystem implements InBattleService {
+
+    private final BattleInfoService battleInfoService = new BattleInfoService();
+
+    private final BattleUserInfoService battleUserInfoService = new BattleUserInfoService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AiHeroSelectTickSystem.class);
 
@@ -44,7 +46,7 @@ public class AiHeroSelectTickSystem implements InBattleService {
 
     /** 由 owner 线程在选英雄阶段的 100ms 心跳节拍调用。 */
     public void tick(BattleInfo battle, long nowMillis) {
-        if (battle == null || BattleInfoUtils.getStatus(battle) != BattleState.SELECTING_HERO) {
+        if (battle == null || battleInfoService.getStatus(battle) != BattleState.SELECTING_HERO) {
             return;
         }
         Long deadline = battle.getSelectHeroDeadline();
@@ -54,10 +56,10 @@ public class AiHeroSelectTickSystem implements InBattleService {
         Map<Long, AiHeroSelectState> states = battle.getAiHeroSelectStates();
 
         for (BattleUserInfo user : battle.getPlayerInfos().values()) {
-            if (user == null || !Boolean.TRUE.equals(BattleUserInfoUtils.getIsAI(user))) {
+            if (user == null || !Boolean.TRUE.equals(battleUserInfoService.getIsAI(user))) {
                 continue;
             }
-            if (Boolean.TRUE.equals(BattleUserInfoUtils.getHeroChoosed(user))) {
+            if (Boolean.TRUE.equals(battleUserInfoService.getHeroChoosed(user))) {
                 continue;
             }
             long guid = user.getUserId();
@@ -92,7 +94,7 @@ public class AiHeroSelectTickSystem implements InBattleService {
         // 6 个座位最终互不相同由 BattleHeroTypeAssigner 在出场 bootstrap 时保证。
         Set<Integer> used = new HashSet<>();
         for (BattleUserInfo u : battle.getPlayerInfos().values()) {
-            if (u != null && Boolean.TRUE.equals(BattleUserInfoUtils.getHeroChoosed(u))
+            if (u != null && Boolean.TRUE.equals(battleUserInfoService.getHeroChoosed(u))
                 && u.getCharacterTypeId() != null && u.getCharacterTypeId() > 0) {
                 used.add(u.getCharacterTypeId());
             }

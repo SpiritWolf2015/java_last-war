@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.sceneserver.damage;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -7,8 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
-import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
@@ -18,6 +17,9 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.damage.CombatResult;
+import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
+import com.gzc.just.play.last.war.sceneserver.damage.DamageType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
@@ -30,14 +32,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * @version 1.0.0
  * @since 2025-11-22
  */
-public class DamageUtils {
+public class DamageService implements InBattleService {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(DamageUtils.class);
+    private final BattleMathService battleMathService = new BattleMathService();
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(DamageService.class);
 
     /** 静态工具类：不持有实例状态，禁止实例化。 */
-    private DamageUtils() {
-    }
-
     /** 历史遗留入口仅告警一次，避免日志刷屏。 */
     private static final AtomicBoolean LEGACY_DAMAGE_API_WARNED = new AtomicBoolean(false);
 
@@ -53,11 +54,11 @@ public class DamageUtils {
      *             现在统一收口到 {@link #calculateEffectDamage(GameUnit, GameUnit, EffectConfig, boolean)}。
      */
     @Deprecated(forRemoval = true, since = "2026-03")
-    public static DamageResult calculateDamage(GameUnit attacker, GameUnit defender,
+    public DamageResult calculateDamage(GameUnit attacker, GameUnit defender,
         int baseDamage, DamageType damageType) {
         if (LEGACY_DAMAGE_API_WARNED.compareAndSet(false, true)) {
             LOGGER.warn(
-                "DamageUtils.calculateDamage(...) is legacy and scheduled for removal; please migrate to calculateEffectDamage(...)");
+                "DamageService.calculateDamage(...) is legacy and scheduled for removal; please migrate to calculateEffectDamage(...)");
         }
 
         // 兼容：旧入口的 baseDamage 多数语义为“已计算出的基础伤害（未包含 C++ 统一的 value++ 细节）”。
@@ -102,7 +103,7 @@ public class DamageUtils {
      * @param skillDamageRate 技能伤害倍率
      * @return 伤害结果
      */
-    public static DamageResult calculateSkillDamage(GameUnit attacker, GameUnit defender,
+    public DamageResult calculateSkillDamage(GameUnit attacker, GameUnit defender,
         int skillId, float skillDamageRate) {
         // 兼容入口：历史上该方法直接走 calculateDamage（与 C++ ApplyHurt 口径差异较大）。
         // 现在统一收敛到 calculateEffectDamage（对齐 C++ SSSkillEffect_Caculate + ApplyHurt）。
@@ -147,7 +148,7 @@ public class DamageUtils {
      * @param defender 防守者
      * @return 伤害结果
      */
-    public static DamageResult calculateNormalAttackDamage(GameUnit attacker, GameUnit defender) {
+    public DamageResult calculateNormalAttackDamage(GameUnit attacker, GameUnit defender) {
         // 兼容入口：统一收敛到 calculateEffectDamage（对齐 C++ ApplyHurt/暴击基准 2.0 倍等口径）。
 
         if (attacker == null || defender == null) {
@@ -185,7 +186,7 @@ public class DamageUtils {
     /**
      * 计算真实伤害（不能被防御）
      */
-    public static DamageResult calculateTrueDamage(GameUnit attacker, GameUnit defender, int damage) {
+    public DamageResult calculateTrueDamage(GameUnit attacker, GameUnit defender, int damage) {
         DamageResult result = new DamageResult(attacker.getObjectId(), defender.getObjectId(),
             damage, damage, damage, damage,
             DamageType.TRUE_DAMAGE, false, 1.0f, false, false, false,
@@ -201,7 +202,7 @@ public class DamageUtils {
      * @param effectConfig 效果配置
      * @return 伤害结果
      */
-    public static DamageResult calculateEffectDamage(GameUnit attacker, GameUnit defender,
+    public DamageResult calculateEffectDamage(GameUnit attacker, GameUnit defender,
         EffectConfig effectConfig) {
         return calculateEffectDamage(attacker, defender, effectConfig, false);
     }
@@ -211,9 +212,9 @@ public class DamageUtils {
      *
      * <p>关键差异（相对 Java 旧实现）：
      * - 暴击：按 C++ 的“千分比概率 + 基准 2.0 倍”的口径，并区分“普攻额外叠加基础暴击属性”。
-     * - 取整：对齐 C++ float->int 的“向 0 截断”，并在入口处收口到 {@link BattleMathUtils#truncToInt(float)}。
+     * - 取整：对齐 C++ float->int 的“向 0 截断”，并在入口处收口到 {@link BattleMathService#truncToInt(float)}。
      */
-    public static DamageResult calculateEffectDamage(GameUnit attacker, GameUnit defender,
+    public DamageResult calculateEffectDamage(GameUnit attacker, GameUnit defender,
         EffectConfig effectConfig,
         boolean normalAttack) {
         long attackerId = attacker != null ? attacker.getObjectId() : 0;
@@ -283,7 +284,7 @@ public class DamageUtils {
 
             if (dodged) {
                 return new DamageResult(attackerId, defenderId,
-                    BattleMathUtils.truncToInt(raw), BattleMathUtils.truncToInt(raw), 0, 0,
+                    battleMathService.truncToInt(raw), battleMathService.truncToInt(raw), 0, 0,
 
                     damageType, false, 1.0f,
                     false, true, false,
@@ -327,7 +328,7 @@ public class DamageUtils {
         }
 
         // 5) 进入 ApplyHurt 的入参是 int（C++ 隐式截断）
-        int hurtValue = BattleMathUtils.truncToInt(afterCrit);
+        int hurtValue = battleMathService.truncToInt(afterCrit);
 
         if (hurtValue <= 0) {
             return new DamageResult(attackerId, defenderId,
@@ -390,10 +391,10 @@ public class DamageUtils {
         }
 
         // C++ 在这里发生一次 float->int 截断（向 0 取整）
-        int afterDefenseInt = BattleMathUtils.truncToInt(afterDefense);
+        int afterDefenseInt = battleMathService.truncToInt(afterDefense);
 
         // C++：先减 ReduceNum，再截断（ReduceNum 允许为负数，等价于增伤）
-        int finalDamage = BattleMathUtils.truncToInt(afterDefense - reduceNum);
+        int finalDamage = battleMathService.truncToInt(afterDefense - reduceNum);
 
         if (finalDamage <= 0) {
             finalDamage = 0;
@@ -411,7 +412,7 @@ public class DamageUtils {
             p = Math.max(0f, Math.min(1.0f, p));
 
             // C++ 在这里发生第二次截断（int *= float）
-            finalDamage = BattleMathUtils.truncToInt(finalDamage * (1.0f - p));
+            finalDamage = battleMathService.truncToInt(finalDamage * (1.0f - p));
 
             if (finalDamage <= 0) {
                 finalDamage = 0;
@@ -432,7 +433,7 @@ public class DamageUtils {
 
     }
 
-    private static float calculateValueByCaculateArray(EffectConfig effectConfig, GameUnit master, GameUnit target) {
+    private float calculateValueByCaculateArray(EffectConfig effectConfig, GameUnit master, GameUnit target) {
         float value = effectConfig.getBaseValue();
 
         // 先计算加法加成
@@ -464,7 +465,7 @@ public class DamageUtils {
         return value * (1.0f + multAdd);
     }
 
-    private static float getCaculateAttr(EffectCaculateCate cate, GameUnit master, GameUnit target) {
+    private float getCaculateAttr(EffectCaculateCate cate, GameUnit master, GameUnit target) {
         if (cate == null) {
             return 0;
         }
@@ -557,7 +558,7 @@ public class DamageUtils {
         return 0;
     }
 
-    private static float calculateLostPercent(int now, int max) {
+    private float calculateLostPercent(int now, int max) {
         if (max <= 0) {
             return 0;
         }
@@ -571,7 +572,7 @@ public class DamageUtils {
     /**
      * 转换属性修改器格式
      */
-    private static java.util.List<AttributeModifierSpec> convertToAttributeModifiers(
+    private java.util.List<AttributeModifierSpec> convertToAttributeModifiers(
         java.util.List<EffectAttributeModifier> sourceModifiers) {
 
         java.util.List<AttributeModifierSpec> result = new java.util.ArrayList<>();
@@ -595,7 +596,7 @@ public class DamageUtils {
      * @param effectConfig 效果配置
      * @return 完整的战斗结果
      */
-    public static CombatResult calculateCombatDamage(GameUnit attacker, GameUnit defender,
+    public CombatResult calculateCombatDamage(GameUnit attacker, GameUnit defender,
         EffectConfig effectConfig) {
 
         // 1. 计算基础伤害
@@ -630,7 +631,7 @@ public class DamageUtils {
     /**
      * 转换伤害类型
      */
-    private static DamageType convertDamageType(EffectDamageType effectDamageType) {
+    private DamageType convertDamageType(EffectDamageType effectDamageType) {
         if (effectDamageType == EffectDamageType.MAGIC) {
             return DamageType.MAGICAL;
         }
@@ -646,7 +647,7 @@ public class DamageUtils {
     /**
      * 计算治疗效果
      */
-    public static DamageResult calculateHealing(GameUnit healer, GameUnit target, int healAmount) {
+    public DamageResult calculateHealing(GameUnit healer, GameUnit target, int healAmount) {
         if (healer == null || target == null) {
             return new DamageResult();
         }

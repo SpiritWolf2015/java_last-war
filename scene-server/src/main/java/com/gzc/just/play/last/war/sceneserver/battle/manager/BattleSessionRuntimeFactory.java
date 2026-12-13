@@ -10,13 +10,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeartbeatTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
@@ -29,6 +29,8 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
  * SHALL NOT 保留 setter 绕行或字段兜底。
  */
 public class BattleSessionRuntimeFactory {
+
+    private final BattleInfoService battleInfoService = new BattleInfoService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSessionRuntimeFactory.class);
 
@@ -126,10 +128,10 @@ public class BattleSessionRuntimeFactory {
         Integer mapId,
         Integer maxPlayers) {
         long now = System.currentTimeMillis();
-        BattleInfoUtils.setStatus(battle, BattleState.SELECTING_HERO);
+        battleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
         battle.setBattleType(battleType);
-        BattleInfoUtils.setMapId(battle, mapId);
-        BattleInfoUtils.setMaxPlayers(battle, maxPlayers);
+        battleInfoService.setMapId(battle, mapId);
+        battleInfoService.setMaxPlayers(battle, maxPlayers);
         battle.setStartTime(now);
         battle.setHeartBeatTime(now);
     }

@@ -5,7 +5,7 @@ import java.util.Objects;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
@@ -17,6 +17,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * 选择/维持锁定目标：优先复用已锁目标，否则按共享 TargetSelectionService 选敌并发送 LockTar。
  */
 public class RobotAcquireTargetAction extends ActionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     /**
      * 机器人索敌扫描半径（世界单位）。
@@ -54,7 +56,7 @@ public class RobotAcquireTargetAction extends ActionNode {
         long locked = unit.getLockedTargetObjGuid();
         GameUnit lockedUnit = (locked > 0) ? spaceSession.getUnit(locked) : null;
         if (lockedUnit != null && !lockedUnit.isDead()
-            && CampRelationUtils.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
+            && campRelationService.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
             return Result.SUCCESS;
         }
 

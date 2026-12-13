@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -20,6 +20,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * Java 此处故意不读表，只检查英雄 CP 是否 >= 硬编码阈值（与 C++ 行为一致）。
  */
 public class RobotHasCpForAbsorbCondition extends ConditionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     public RobotHasCpForAbsorbCondition(String name) {
         super(name);
@@ -48,7 +50,7 @@ public class RobotHasCpForAbsorbCondition extends ConditionNode {
             return Result.FAILURE;
         }
         // 对齐 C++ CFunction::IfEnemy(怪物camp, 英雄camp)（SSAI_Hero.cpp:338）：附加敌对校验
-        if (!CampRelationUtils.isEnemy(target, hero)) {
+        if (!campRelationService.isEnemy(target, hero)) {
             return Result.FAILURE;
         }
 

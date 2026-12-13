@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -25,6 +24,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * - `UseSkill`：进入普攻距离后停移，并在普攻技能可起手时交给 `SkillManager.startCastSkill(...)`。
  */
 public class HeroAutoAttackService implements InBattleService {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     /**
      * 兜底普攻技能 ID。
@@ -192,7 +193,7 @@ public class HeroAutoAttackService implements InBattleService {
 
         GameUnit target = lookup.getUnit(desiredTargetObjGuid);
         if (target == null || target.isDead() || target.isReliving()
-            || !CampRelationUtils.isEnemy(attacker.getCamp(), target.getCamp())) {
+            || !campRelationService.isEnemy(attacker.getCamp(), target.getCamp())) {
             return null;
         }
 

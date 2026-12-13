@@ -9,10 +9,10 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroSkillChaseService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
@@ -32,6 +32,10 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * battle combat 应用服务：负责攻击输入与锁定目标写入的 battle/session 定位与 battle-command 编排。
  */
 public class BattleCombatAppService implements InBattleService {
+
+    private final BattleInfoService battleInfoService = new BattleInfoService();
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     private final HeroAutoAttackService heroAutoAttackService = new HeroAutoAttackService();
 
@@ -97,7 +101,7 @@ public class BattleCombatAppService implements InBattleService {
         if (curBattle == null || curBattle.getBattleId() != session.getCapabilityBundle().getBattleId()) {
             return;
         }
-        if (BattleInfoUtils.getStatus(curBattle) != BattleState.IN_PROGRESS) {
+        if (battleInfoService.getStatus(curBattle) != BattleState.IN_PROGRESS) {
             return;
         }
 
@@ -252,7 +256,7 @@ public class BattleCombatAppService implements InBattleService {
             stopAutoAttack(attacker);
             return;
         }
-        if (!CampRelationUtils.isEnemy(attacker.getCamp(), target.getCamp())) {
+        if (!campRelationService.isEnemy(attacker.getCamp(), target.getCamp())) {
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("[BATTLE_NORMAL_ATK] target is not enemy: battleId={} userId={} attacker={} target={} "
                     + "attackerCamp={} targetCamp={}",
@@ -310,7 +314,7 @@ public class BattleCombatAppService implements InBattleService {
             GameUnit lockedTarget = session.getCapabilityBundle().getUnit(lockedTargetObjGuid);
             if (isAliveAndTargetAllowed(cfg, attacker, lockedTarget)) {
                 return of(lockedTarget, lockedTargetObjGuid,
-                    CampRelationUtils.isEnemy(attacker.getCamp(), lockedTarget.getCamp()));
+                    campRelationService.isEnemy(attacker.getCamp(), lockedTarget.getCamp()));
             }
         }
 
@@ -330,7 +334,7 @@ public class BattleCombatAppService implements InBattleService {
                 .getUnit(enemyTargetObjGuid) : null;
             if (enemyTarget != null
                 && isAliveAndTargetAllowed(cfg, attacker, enemyTarget)
-                && CampRelationUtils.isEnemy(attacker.getCamp(), enemyTarget.getCamp())) {
+                && campRelationService.isEnemy(attacker.getCamp(), enemyTarget.getCamp())) {
                 return of(enemyTarget, enemyTargetObjGuid, true);
             }
         }

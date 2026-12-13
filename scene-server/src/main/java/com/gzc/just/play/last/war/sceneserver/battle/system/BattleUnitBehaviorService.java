@@ -23,7 +23,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -37,6 +36,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  * 首参统一为 GameUnit，Hero / NPC 专属逻辑在方法内按类型强转。
  */
 public class BattleUnitBehaviorService implements InBattleService, BattleUnitBehaviorAccess {
+
+    private final NpcService npcService = new NpcService();
 
     private final NpcAiKindService npcAiKindService = new NpcAiKindService();
 
@@ -375,17 +376,17 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
 
     @Override
     public void clearHoldNpcState(GameUnit unit) {
-        NpcUtils.setHoldNpcState((NPC) unit, false, 0, 0L);
+        npcService.setHoldNpcState((NPC) unit, false, 0, 0L);
     }
 
     @Override
     public void applyOccupyPathMoveIfNeeded(GameUnit unit) {
         NPC npc = (NPC) unit;
-        if (NpcUtils.getOccupyPath(npc) == null || NpcUtils.getOccupyPath(npc).isEmpty()) {
+        if (npcService.getOccupyPath(npc) == null || npcService.getOccupyPath(npc).isEmpty()) {
             return;
         }
-        List<WorldPoint> waypoints = new ArrayList<>(NpcUtils.getOccupyPath(npc).size());
-        for (Position p : NpcUtils.getOccupyPath(npc)) {
+        List<WorldPoint> waypoints = new ArrayList<>(npcService.getOccupyPath(npc).size());
+        for (Position p : npcService.getOccupyPath(npc)) {
             if (p == null) {
                 continue;
             }

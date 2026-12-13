@@ -1,5 +1,6 @@
-package com.gzc.just.play.last.war.sceneserver.battle.space;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -14,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * 判定均为静态纯函数，不依赖战斗上下文，调用方无需持有本场 service 实例；
  * 这样以 mock 单位作参数的既有测试不必为能力入口补桩。
  */
-public class BattleUnitImpactUtils {
+public class BattleUnitImpactService implements InBattleService {
 
     /**
      * 默认碰撞类型：
@@ -22,7 +23,7 @@ public class BattleUnitImpactUtils {
      * - BUILDING：全碰撞（对齐 C++ 建筑 `SSMoveObjectImpactType_ALL`）
      * - 其他：组碰撞
      */
-    public static ImpactType getImpactType(GameUnit unit) {
+    public ImpactType getImpactType(GameUnit unit) {
         ImpactType override = unit.getImpactTypeOverride();
         if (override != null) {
             return override;
@@ -37,7 +38,7 @@ public class BattleUnitImpactUtils {
     /**
      * 默认碰撞组：按对象类型映射（对齐 C++ `GetDefalutImpactGruopID` 的主干）。
      */
-    public static ImpactGroup getImpactGroupId(GameUnit unit) {
+    public ImpactGroup getImpactGroupId(GameUnit unit) {
         ImpactGroup g = unit.getImpactGroupOverride();
 
         if (g == null) {
@@ -78,7 +79,7 @@ public class BattleUnitImpactUtils {
      * - mover=ALL：与所有可碰撞体碰撞
      * - mover=NO_IMPACT：不与任何对象碰撞
      */
-    public static boolean canCollideWith(GameUnit mover, GameUnit obstacle) {
+    public boolean canCollideWith(GameUnit mover, GameUnit obstacle) {
         if (obstacle == null) {
             return false;
         }
@@ -104,7 +105,7 @@ public class BattleUnitImpactUtils {
     /**
      * 对齐 C++ `IfCanImpact`：是否参与动态碰撞。
      */
-    public static boolean ifCanImpact(GameUnit unit) {
+    public boolean ifCanImpact(GameUnit unit) {
         return unit.isActive()
             && !unit.isDestroyed()
             && !unit.isDead()

@@ -6,7 +6,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 
 /**
  * NPC AI 类型判定规则服务：无状态，按单位对象类型、祭坛归属与 NPC 配置判定 AI 类型。
@@ -15,6 +14,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
  * 判定均为静态纯函数，调用方无需持有本场 service 实例。
  */
 public class NpcAiKindService implements InBattleService {
+
+    private final NpcService npcService = new NpcService();
 
     /**
      * 判定 NPC 的 AI 类型（对齐 C++ `CSSAI_Soldier` / `CSSAI_Wild` 的分派）。
@@ -33,7 +34,7 @@ public class NpcAiKindService implements InBattleService {
         if (unit.getObjectType() == GameObjectType.MONSTER && npc.getBelongAltar() <= 0) {
             return NpcAiKind.WILD;
         }
-        UnitConfig cfg = NpcUtils.getNpcTypeConfig((NPC) unit);
+        UnitConfig cfg = npcService.getNpcTypeConfig((NPC) unit);
         if (cfg != null) {
             if (cfg.npcCate == 3) {
                 return NpcAiKind.BUILDING;

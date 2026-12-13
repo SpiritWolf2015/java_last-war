@@ -1,4 +1,7 @@
-package com.gzc.just.play.last.war.sceneserver.gameobject.base;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 /**
  * 三维向量的运算与调试展示服务。
@@ -6,11 +9,7 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.base;
  * <p>{@link Vector3} 是纯数据载体，其向量运算与格式化展示按贫血化判据落在服务层。
  * 返回新对象的运算 SHALL NOT 修改入参；{@code normalize} 为唯一的原地修改入口。
  */
-public final class Vector3Utils {
-
-    private Vector3Utils() {
-    }
-
+public class Vector3Service implements InBattleService {
     /**
      * 向量加法，返回新对象；other 为 null 时返回自身副本。
      *
@@ -18,7 +17,7 @@ public final class Vector3Utils {
      * @param other 加数，可为 null
      * @return 相加结果
      */
-    public static Vector3 add(Vector3 self, Vector3 other) {
+    public Vector3 add(Vector3 self, Vector3 other) {
         if (other == null) {
             return new Vector3(self.getX(), self.getY(), self.getZ());
         }
@@ -33,7 +32,7 @@ public final class Vector3Utils {
      * @param other 减数，可为 null
      * @return 相减结果
      */
-    public static Vector3 subtract(Vector3 self, Vector3 other) {
+    public Vector3 subtract(Vector3 self, Vector3 other) {
         if (other == null) {
             return new Vector3(self.getX(), self.getY(), self.getZ());
         }
@@ -48,7 +47,7 @@ public final class Vector3Utils {
      * @param other 另一个向量，可为 null
      * @return 点积
      */
-    public static double dot(Vector3 self, Vector3 other) {
+    public double dot(Vector3 self, Vector3 other) {
         if (other == null) {
             return 0.0;
         }
@@ -64,7 +63,7 @@ public final class Vector3Utils {
      * @param other 另一个向量，可为 null
      * @return 叉积结果
      */
-    public static Vector3 cross(Vector3 self, Vector3 other) {
+    public Vector3 cross(Vector3 self, Vector3 other) {
         if (other == null) {
             return new Vector3(0.0, 0.0, 0.0);
         }
@@ -81,7 +80,7 @@ public final class Vector3Utils {
      * @param scalar 缩放系数
      * @return 缩放结果
      */
-    public static Vector3 scale(Vector3 self, float scalar) {
+    public Vector3 scale(Vector3 self, float scalar) {
         return new Vector3(self.getX() * scalar, self.getY() * scalar, self.getZ() * scalar);
     }
 
@@ -92,7 +91,7 @@ public final class Vector3Utils {
      * @param scalar 缩放系数
      * @return 相乘结果
      */
-    public static Vector3 multiply(Vector3 self, float scalar) {
+    public Vector3 multiply(Vector3 self, float scalar) {
         return scale(self, scalar);
     }
 
@@ -103,7 +102,7 @@ public final class Vector3Utils {
      * @param scalar 缩放系数
      * @return 相乘结果
      */
-    public static Vector3 multiply(Vector3 self, double scalar) {
+    public Vector3 multiply(Vector3 self, double scalar) {
         return new Vector3(self.getX() * scalar, self.getY() * scalar, self.getZ() * scalar);
     }
 
@@ -113,7 +112,7 @@ public final class Vector3Utils {
      * @param self 源向量
      * @return 单位向量
      */
-    public static Vector3 normalized(Vector3 self) {
+    public Vector3 normalized(Vector3 self) {
         Vector3 v = new Vector3(self.getX(), self.getY(), self.getZ());
         normalize(v);
         return v;
@@ -125,7 +124,7 @@ public final class Vector3Utils {
      * @param self 源向量
      * @return 向量长度
      */
-    public static double length(Vector3 self) {
+    public double length(Vector3 self) {
         return Math.sqrt(self.getX() * self.getX()
             + self.getY() * self.getY()
             + self.getZ() * self.getZ());
@@ -136,7 +135,7 @@ public final class Vector3Utils {
      *
      * @param self 待修改的向量
      */
-    public static void normalize(Vector3 self) {
+    public void normalize(Vector3 self) {
         double len = length(self);
         if (len > 0) {
             self.setX(self.getX() / len);
@@ -152,7 +151,7 @@ public final class Vector3Utils {
      * @param other 另一个向量，可为 null
      * @return 夹角弧度
      */
-    public static double angleTo(Vector3 self, Vector3 other) {
+    public double angleTo(Vector3 self, Vector3 other) {
         if (other == null) {
             return 0.0;
         }
@@ -172,7 +171,7 @@ public final class Vector3Utils {
      * @param self 源向量
      * @return 含三个分量的展示串
      */
-    public static String toDebugString(Vector3 self) {
+    public String toDebugString(Vector3 self) {
         return String.format("Vector3{x=%.2f, y=%.2f, z=%.2f}",
             self.getX(), self.getY(), self.getZ());
     }

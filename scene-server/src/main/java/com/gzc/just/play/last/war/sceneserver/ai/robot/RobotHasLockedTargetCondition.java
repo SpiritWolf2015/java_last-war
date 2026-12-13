@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -11,6 +11,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * Java 侧硬编码兜底树辅助条件：当前仍持有一个有效敌方锁定目标。
  */
 public final class RobotHasLockedTargetCondition extends ConditionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     public RobotHasLockedTargetCondition(String name) {
         super(name);
@@ -34,7 +36,7 @@ public final class RobotHasLockedTargetCondition extends ConditionNode {
         GameUnit lockedUnit = (locked > 0) ? session.getUnit(locked) : null;
         lastResult = (lockedUnit != null
             && !lockedUnit.isDead()
-            && CampRelationUtils.isEnemy(unit.getCamp(), lockedUnit.getCamp()))
+            && campRelationService.isEnemy(unit.getCamp(), lockedUnit.getCamp()))
                 ? Result.SUCCESS
                 : Result.FAILURE;
         return lastResult;

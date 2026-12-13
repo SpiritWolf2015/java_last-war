@@ -10,19 +10,19 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 
-/** 测试辅助：为 NPC mock 打桩出祭坛/基地配置链，供 NpcUtils 静态判定读取。 */
+/** 测试辅助：为 NPC mock 打桩出祭坛/基地配置链，供 NpcService 静态判定读取。 */
 public final class NpcTypeConfigStub {
 
     private NpcTypeConfigStub() {
     }
 
-    /** 让 NpcUtils.isAltarBuildingForIcon(npc) 返回 true。 */
+    /** 让 new NpcService().isAltarBuildingForIcon(npc) 返回 true。 */
     public static void stubAltarBuilding(NPC npc) {
         stubConfig(npc, UnitCfgConsts.NPC_CATE_CHILD_ALTAR);
         when(npc.getObjectType()).thenReturn(GameObjectType.BUILDING);
     }
 
-    /** 让 NpcUtils.isBaseBuilding(npc) 返回 true。 */
+    /** 让 new NpcService().isBaseBuilding(npc) 返回 true。 */
     public static void stubBaseBuilding(NPC npc) {
         stubConfig(npc, UnitCfgConsts.NPC_CATE_CHILD_BASE);
     }

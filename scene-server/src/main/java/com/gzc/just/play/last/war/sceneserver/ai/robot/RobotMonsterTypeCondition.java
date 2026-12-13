@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -18,6 +18,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * </pre>
  */
 public class RobotMonsterTypeCondition extends ConditionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     private static final int NPC_CHILD_PER_SMALL = 3;
 
@@ -57,7 +59,7 @@ public class RobotMonsterTypeCondition extends ConditionNode {
             return Result.FAILURE;
         }
         // 对齐 C++ CFunction::IfEnemy(怪物camp, 英雄camp)（SSAI_Hero.cpp:338）：附加敌对校验
-        if (!CampRelationUtils.isEnemy(target, unit)) {
+        if (!campRelationService.isEnemy(target, unit)) {
             return Result.FAILURE;
         }
 

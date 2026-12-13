@@ -23,7 +23,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 
 /**
  * 小兵「血量可见」与「沿兵线推进」的定向回归。
@@ -168,7 +167,7 @@ class SolderBornHpAndMoveTest {
             .filter(n -> n.getNpcTypeId() == 20010)
             .findFirst()
             .orElseThrow(() -> new AssertionError("Expected 20010 soldiers"));
-        List<Position> path = NpcUtils.getOccupyPath(npc);
+        List<Position> path = new NpcService().getOccupyPath(npc);
         assertFalse(path.isEmpty(), "小兵应挂上兵线路径");
 
         Position startPos = new Position(npc.getPosX(), npc.getPosY(), npc.getPosZ());

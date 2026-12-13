@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.DamageService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -44,7 +45,7 @@ class SkillDamageCritFallbackTest {
         cfg.setBlastRatePermille(0);
         cfg.setBlastDamageRatePermille(0);
 
-        DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
+        DamageResult r = new DamageService().calculateEffectDamage(atk, def, cfg, false);
         assertFalse(r.isCritical());
         // 对齐 C++：正数 value++（base=100 => 101）
         assertEquals(101, r.getFinalDamage());

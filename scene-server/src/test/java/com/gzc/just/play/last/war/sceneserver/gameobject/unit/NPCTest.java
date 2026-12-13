@@ -19,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -187,7 +188,7 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC toString方法")
     void testNPCToString() {
-        String npcString = NpcUtils.toDebugString(npc);
+        String npcString = new NpcService().toDebugString(npc);
 
         // 验证字符串包含关键信息
         assertTrue(npcString.contains("id=54321"));
@@ -200,7 +201,7 @@ class NPCTest {
 
         // 启用AI后再测试
         GameUnitUtils.getBehaviorAccess(npc).enableAI(npc);
-        npcString = NpcUtils.toDebugString(npc);
+        npcString = new NpcService().toDebugString(npc);
         assertTrue(npcString.contains("hasAI=true"));
     }
 

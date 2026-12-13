@@ -15,7 +15,6 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
@@ -32,7 +31,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.config.SolderBornCfg;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -42,12 +40,17 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 
 /**
  * 出生/刷新系统：集中管理 Guide 出兵、祭坛正式出兵、通用野怪刷新与死亡回写。
  */
 public class BattleSpawnSystem implements InBattleService {
+
+    private final CampRelationService campRelationService = new CampRelationService();
+
+    private final NpcService npcService = new NpcService();
+
+    private final GameObjectCampService gameObjectCampService = new GameObjectCampService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSpawnSystem.class);
 
@@ -236,10 +239,10 @@ public class BattleSpawnSystem implements InBattleService {
         // altarId 来自协议，是配置域的裸 objIdx（MapObjCfg.un32ObjIdx）；
         // 静态建筑在单位表里的 key 就是配置的 objIdx，须按创建端同源规则组装后再查
         GameUnit altarUnit = unitLookup.getUnit(space.nextStaticNpcObjGuid(altarId));
-        if (!(altarUnit instanceof NPC altarNpc) || !NpcUtils.isAltarBuildingForIcon(altarNpc)) {
+        if (!(altarUnit instanceof NPC altarNpc) || !npcService.isAltarBuildingForIcon(altarNpc)) {
             return false;
         }
-        if (CampRelationUtils.isEnemy(altarNpc.getCamp(), hero.getCamp())) {
+        if (campRelationService.isEnemy(altarNpc.getCamp(), hero.getCamp())) {
             return false;
         }
 
@@ -268,7 +271,7 @@ public class BattleSpawnSystem implements InBattleService {
             existingState.campId = hero.getCamp().getCode();
         }
 
-        NpcUtils.setHoldNpcState(altarNpc, true, monsterTypeId, heroObjGuid);
+        npcService.setHoldNpcState(altarNpc, true, monsterTypeId, heroObjGuid);
         outbound.notifyHeroInfoChanged(heroObjGuid);
         outbound.notifyAltarBSIco(altarId, monsterTypeId, BattleSession.ALTAR_ICON_OP_ADD);
         return true;
@@ -508,13 +511,13 @@ public class BattleSpawnSystem implements InBattleService {
             objGuid,
             npcTypeId,
             "solder-born-" + npcTypeId,
-            GameObjectCampUtils.fromCode(campCode),
+            gameObjectCampService.fromCode(campCode),
             1000,
             0,
             30,
             10,
             4);
-        NpcUtils.setOccupyPath(npc, pathPoints);
+        npcService.setOccupyPath(npc, pathPoints);
 
         Position fixed =
             space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
@@ -810,14 +813,14 @@ public class BattleSpawnSystem implements InBattleService {
             objGuid,
             state.monsterTypeId,
             "altar-born-" + state.monsterTypeId,
-            GameObjectCampUtils.fromCode(state.campId),
+            gameObjectCampService.fromCode(state.campId),
             1000,
             0,
             30,
             10,
             4);
         npc.setBelongAltar(state.altarId);
-        NpcUtils.setOccupyPath(npc, state.cfg.pathPoints());
+        npcService.setOccupyPath(npc, state.cfg.pathPoints());
 
         Position fixed =
             space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
@@ -860,7 +863,7 @@ public class BattleSpawnSystem implements InBattleService {
             30,
             10,
             4);
-        NpcUtils.setOccupyPath(npc, state.cfg.pathPoints());
+        npcService.setOccupyPath(npc, state.cfg.pathPoints());
 
         Position fixed =
             space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
@@ -903,7 +906,7 @@ public class BattleSpawnSystem implements InBattleService {
         GameObjectUtils.setPosition(npc, spawnPos);
         GameObjectUtils.setDirection(npc, spawnBornDir);
 
-        NpcUtils.setWmBornPos(npc, spawnPos);
+        npcService.setWmBornPos(npc, spawnPos);
         npc.setBelongPoint(belongPoint);
 
         if (!space.registerUnit(npc)) {
@@ -915,7 +918,7 @@ public class BattleSpawnSystem implements InBattleService {
 
         var ai = GameUnitUtils.getAiController(npc);
         if (ai != null) {
-            Position wmBornPos = NpcUtils.getWmBornPos(npc);
+            Position wmBornPos = npcService.getWmBornPos(npc);
             ai.setPatrolCenter((float) wmBornPos.getX(), (float) wmBornPos.getZ(), 50f);
         }
     }
@@ -953,7 +956,7 @@ public class BattleSpawnSystem implements InBattleService {
         if (campId == -1) {
             return GameObjectCamp.ALL_ENEMY; // 对齐 C++ 的 eGOCamp_AllEnemy = -1
         }
-        return GameObjectCampUtils.fromCode(campId);
+        return gameObjectCampService.fromCode(campId);
     }
 
 }

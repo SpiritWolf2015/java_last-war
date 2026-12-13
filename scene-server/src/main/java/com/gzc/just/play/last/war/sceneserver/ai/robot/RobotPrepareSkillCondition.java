@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -24,6 +24,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * 再交给后续节点做 CD/距离过滤。
  */
 public class RobotPrepareSkillCondition extends ConditionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     /** 对齐 C++ `c_transHomeSkillID`：脚本回城技能不进入通用 PrepareSkill 候选。 */
     public RobotPrepareSkillCondition(String name) {
@@ -74,7 +76,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
         final boolean targetIsSelf = hasTarget && lockedObjGuid == unit.getObjectId();
         final boolean targetIsEnemy = hasTarget
-            && CampRelationUtils.isEnemy(unit.getCamp(),
+            && campRelationService.isEnemy(unit.getCamp(),
                 lockedCamp);
 
         // 0) 运行时技能：优先纳入 SkillManager 已加载技能（对齐 Java battle 运行态口径）

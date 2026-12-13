@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
@@ -27,6 +28,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * @since 2025-01-07
  */
 public class HealEffect extends SkillEffect implements InBattleService {
+
+    private final BattleMathService battleMathService = new BattleMathService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(HealEffect.class);
 
@@ -174,7 +177,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
         }
 
         // 对齐 C++ float->int：向 0 截断（避免 Math.round 带来的 0.5 上跳）。
-        return Math.max(0, com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils.truncToInt(healAmount));
+        return Math.max(0, battleMathService.truncToInt(healAmount));
     }
 
     /**

@@ -3,8 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -20,6 +20,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
  * @since 2025-01-07
  */
 public class EffectConfig {
+
+    private final CampRelationService campRelationService = new CampRelationService();
+
+    private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
 
     // 基础信息
     private int effectId;                   // 效果ID
@@ -733,7 +737,7 @@ public class EffectConfig {
         }
 
         GameObjectType type = target.getObjectType();
-        ImpactGroup impactGroup = BattleUnitImpactUtils.getImpactGroupId(target);
+        ImpactGroup impactGroup = battleUnitImpactService.getImpactGroupId(target);
         boolean buildingLike = type == GameObjectType.BUILDING || impactGroup == ImpactGroup.ALL;
         if (buildingLike) {
             return affectBuilding;
@@ -757,10 +761,10 @@ public class EffectConfig {
         }
         TargetType targetType = getTargetType();
         if (targetType == TargetType.ENEMY) {
-            return CampRelationUtils.isEnemy(caster, target);
+            return campRelationService.isEnemy(caster, target);
         }
         if (targetType == TargetType.ALLY) {
-            return caster == target || CampRelationUtils.isAlly(caster, target);
+            return caster == target || campRelationService.isAlly(caster, target);
         }
         if (targetType == TargetType.SELF) {
             return caster == target;

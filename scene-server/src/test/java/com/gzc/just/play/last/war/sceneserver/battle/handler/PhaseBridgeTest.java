@@ -19,9 +19,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("战前 phase 消息处理桥接")
@@ -99,6 +99,6 @@ class PhaseBridgeTest {
 
         verify(battleService).markPlayerLoadComplete(1L);
         verify(battleSession.getCapabilityBundle()).sendReconnectWorldSnapshots(1L);
-        assertFalse(BattleUserInfoUtils.getReconnected(userInfo));
+        assertFalse(new BattleUserInfoService().getReconnected(userInfo));
     }
 }

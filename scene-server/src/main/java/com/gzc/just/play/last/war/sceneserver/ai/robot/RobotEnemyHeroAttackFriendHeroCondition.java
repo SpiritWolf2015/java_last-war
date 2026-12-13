@@ -5,7 +5,7 @@ import java.util.Set;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -15,6 +15,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * 若“攻击过友方英雄（3 秒内）的敌方英雄”进入观察半径，则返回成功。
  */
 public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     private static final long HURT_WINDOW_MS = 3000;
 
@@ -47,7 +49,7 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
             if (!GameUnitUtils.isHero(around)) {
                 continue;
             }
-            if (CampRelationUtils.isEnemy(unit.getCamp(), around.getCamp())) {
+            if (campRelationService.isEnemy(unit.getCamp(), around.getCamp())) {
                 continue;
             }
             if (RobotBtUtil.dist2(unit, around) > scanR2) {
@@ -65,7 +67,7 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
             if (enemy == null || enemy.isDead() || !GameUnitUtils.isHero(enemy)) {
                 continue;
             }
-            if (!CampRelationUtils.isEnemy(unit.getCamp(), enemy.getCamp())) {
+            if (!campRelationService.isEnemy(unit.getCamp(), enemy.getCamp())) {
                 continue;
             }
             if (RobotBtUtil.dist2(unit, enemy) <= watchR2) {

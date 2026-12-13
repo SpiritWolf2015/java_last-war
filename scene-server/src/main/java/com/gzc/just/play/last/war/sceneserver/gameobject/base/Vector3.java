@@ -8,10 +8,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * 三维向量（pojo 层）。
  *
  * <p>只保留坐标字段、常量与构造器，访问器与值语义由 Lombok 生成；
- * 向量运算与调试展示见 {@link Vector3Utils}。
+ * 向量运算与调试展示见 {@code Vector3Service}。
  */
 @Data
 public class Vector3 implements InBattlePojo {
+
     public static final Vector3 ZERO = new Vector3(0.0, 0.0, 0.0);
 
     public static final Vector3 ONE = new Vector3(1.0, 1.0, 1.0);

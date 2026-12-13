@@ -19,12 +19,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.DaggerBattleRootComponen
 import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
@@ -81,7 +81,7 @@ class BattleSessionRuntimeFactoryTest {
         try {
             assertNotNull(runtime.getBattleInfo());
             assertEquals(9401L, runtime.getBattleInfo().getBattleId());
-            assertEquals(BattleState.SELECTING_HERO, BattleInfoUtils.getStatus(runtime.getBattleInfo()));
+            assertEquals(BattleState.SELECTING_HERO, new BattleInfoService().getStatus(runtime.getBattleInfo()));
             assertTrue(session.isRunning());
             assertNotNull(session.getProcessingThread());
         } finally {

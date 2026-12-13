@@ -3,8 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -23,6 +23,10 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * @since 2025-01-07
  */
 public class SkillConfig {
+
+    private final CampRelationService campRelationService = new CampRelationService();
+
+    private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
 
     private final SkillTypeService skillTypeService = new SkillTypeService();
 
@@ -475,8 +479,8 @@ public class SkillConfig {
         boolean same = caster.getObjectId() == target.getObjectId();
         GameObjectCamp casterCamp = caster.getCamp();
         GameObjectCamp targetCamp = target.getCamp();
-        boolean enemy = CampRelationUtils.isEnemy(casterCamp, targetCamp);
-        boolean ally = CampRelationUtils.isAlly(casterCamp, targetCamp);
+        boolean enemy = campRelationService.isEnemy(casterCamp, targetCamp);
+        boolean ally = campRelationService.isAlly(casterCamp, targetCamp);
 
         if (cate == SkillTargetCate.SELF) {
             return same;
@@ -518,7 +522,7 @@ public class SkillConfig {
 
         GameObjectType type = target.getObjectType();
         boolean buildingLike = type == GameObjectType.BUILDING
-            || BattleUnitImpactUtils.getImpactGroupId(target) == ImpactGroup.ALL;
+            || battleUnitImpactService.getImpactGroupId(target) == ImpactGroup.ALL;
         if (buildingLike) {
             return affectBuilding;
         }

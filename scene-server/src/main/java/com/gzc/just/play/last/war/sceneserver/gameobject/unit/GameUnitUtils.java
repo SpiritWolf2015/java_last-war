@@ -10,9 +10,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatServ
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleModelConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -556,12 +556,12 @@ public final class GameUnitUtils {
 
     /** 读取getLifeStealPermilleInt，按迁出前语义委托 POJO 方法。 */
     public static int getLifeStealPermilleInt(GameUnit unit) {
-        return BattleMathUtils.truncToInt(unit.getLifeSteal());
+        return new BattleMathService().truncToInt(unit.getLifeSteal());
     }
 
     /** 读取getSpellVampPermilleInt，按迁出前语义委托 POJO 方法。 */
     public static int getSpellVampPermilleInt(GameUnit unit) {
-        return BattleMathUtils.truncToInt(unit.getSpellVamp());
+        return new BattleMathService().truncToInt(unit.getSpellVamp());
     }
 
     /** 读取isInvisibleForSight，按迁出前语义委托 POJO 方法。 */

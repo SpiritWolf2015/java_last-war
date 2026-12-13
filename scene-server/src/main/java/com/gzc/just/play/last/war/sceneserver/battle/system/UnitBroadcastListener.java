@@ -13,10 +13,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 
 /** UnitBroadcastListener：由 BattleUnitEventBridgeService 拆出的顶层监听器。 */
 public class UnitBroadcastListener implements GameUnitListener {
+
+    private final NpcService npcService = new NpcService();
 
     private final BattleUnitEventBridgeService owner;
 
@@ -126,7 +127,7 @@ public class UnitBroadcastListener implements GameUnitListener {
         // 基地被摧毁：对齐 C++ SSNPC::BeginAction_Dead -> CSSBattle::CheckBattleFinish
         // （SSNPC.cpp:391 / SSBattle_Func.cpp:314-330）。命中则以摧毁者阵营结束战斗。
         BattleFinishRulesService finishRules = owner.lifecycle.getFinishRules();
-        if (finishRules != null && NpcUtils.isBaseBuilding(npc)) {
+        if (finishRules != null && npcService.isBaseBuilding(npc)) {
             int winnerCamp = finishRules.checkBaseDestroyed(owner.identity, npc, killer);
             owner.mapNpcManager.doNpcBuildDead(npc, killer);
             if (winnerCamp > 0) {
@@ -142,7 +143,7 @@ public class UnitBroadcastListener implements GameUnitListener {
             }
             return;
         }
-        if (NpcUtils.isAltarBuildingForIcon(npc)) {
+        if (npcService.isAltarBuildingForIcon(npc)) {
             owner.spawnSystem.removeAltarBornSoldierState((int) npc.getObjectId());
             // 对齐 C++ `DoNPCBuildDead()`：祭坛本身死亡，清理祭坛信息
             if (owner.mapNpcManager != null) {

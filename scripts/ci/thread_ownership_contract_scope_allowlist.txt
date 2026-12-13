@@ -7,7 +7,7 @@ common/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.ja
 scene-server/com/gzc/just/play/last/war/sceneserver/ai/AIManager.java # declared=process measured=battle
 scene-server/com/gzc/just/play/last/war/sceneserver/attribute/AttributeModifier.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/attribute/AttributeType.java # declared=battle measured=process
-scene-server/com/gzc/just/play/last/war/sceneserver/attribute/AttributeValue.java # declared=battle measured=process
+scene-server/com/gzc/just/play/last/war/sceneserver/attribute/AttributeValue.java # declared=battle measured=process | adapter: 3.2 调用方适配期，后续批次销项
 scene-server/com/gzc/just/play/last/war/sceneserver/attribute/HeroAttribute.java # declared=battle measured=process | adapter: 3.1 调用方适配期，后续批次销项
 scene-server/com/gzc/just/play/last/war/sceneserver/config/AltarBornNpcConfigManager.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/config/CommonWildMonsterConfigManager.java # declared=battle measured=process
@@ -18,10 +18,10 @@ scene-server/com/gzc/just/play/last/war/sceneserver/config/MapObjConfigManager.j
 scene-server/com/gzc/just/play/last/war/sceneserver/config/SceneFunctionSwitchManager.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/config/SkillConfigManager.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/GameObject.java # declared=battle measured=process
-scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/GameObjectCamp.java # declared=battle measured=process
+scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/GameObjectCamp.java # declared=battle measured=process | adapter: 3.2 调用方适配期，后续批次销项
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/GameObjectType.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/Position.java # declared=battle measured=process
-scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/Vector3.java # declared=battle measured=process
+scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/Vector3.java # declared=battle measured=process | adapter: 3.2 调用方适配期，后续批次销项
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/factory/BattleUnitFactory.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnitType.java # declared=battle measured=process

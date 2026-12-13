@@ -9,7 +9,8 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleModelConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
-import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -19,7 +20,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvide
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Utils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
@@ -48,6 +48,10 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * 调用方经 BattleMovementAccess 窄接口访问，不提供跨战斗的全局反查入口。
  */
 public class BattleUnitMovementService implements InBattleService, BattleMovementAccess {
+
+    private final Vector3Service vector3Service = new Vector3Service();
+
+    private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitMovementService.class);
 
@@ -193,7 +197,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         state.forceMoveSpeed = 0;
 
         state.moveSpeed = Math.min(speed, state.speed);
-        Vector3Utils.normalize(direction);
+        vector3Service.normalize(direction);
         Vector3 normalized = new Vector3(direction.x, direction.y, direction.z);
         GameObjectUtils.setDirection(unit, normalized);
 
@@ -399,7 +403,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         state.forceMoveEffectId = effectId;
 
         Vector3 dir = new Vector3(direction.x, direction.y, direction.z);
-        Vector3Utils.normalize(dir);
+        vector3Service.normalize(dir);
         state.forceMoveDirection = dir;
         state.forceMoveSpeed = Math.max(0, speed);
         state.forceMoveEndTimeMillis = System.currentTimeMillis() + durationMillis;
@@ -577,7 +581,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         double startY = unit.getPosY();
         double startZ = unit.getPosZ();
 
-        Vector3 movement = Vector3Utils.scale(dir, (float) moveDistance);
+        Vector3 movement = vector3Service.scale(dir, (float) moveDistance);
 
         double rawX = startX + movement.getX();
         double rawY = startY + movement.getY();
@@ -767,7 +771,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         if (session == null) {
             return false;
         }
-        if (BattleUnitImpactUtils.getImpactType(unit) == ImpactType.NO_IMPACT) {
+        if (battleUnitImpactService.getImpactType(unit) == ImpactType.NO_IMPACT) {
             return false;
         }
 
@@ -789,7 +793,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             if (id <= 0 || id == unit.getObjectId()) {
                 continue;
             }
-            if (!BattleUnitImpactUtils.ifCanImpact(u)) {
+            if (!battleUnitImpactService.ifCanImpact(u)) {
                 continue;
             }
             // 对齐 C++：只把 Stand 的对象当阻挡，moving 的不当阻挡避免互卡。
@@ -797,7 +801,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 continue;
             }
             // 对齐 C++：Group/All/NoImpact 碰撞规则
-            if (!BattleUnitImpactUtils.canCollideWith(unit, u)) {
+            if (!battleUnitImpactService.canCollideWith(unit, u)) {
                 continue;
             }
 
@@ -847,7 +851,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         ArrayList<CircleObstacle> obstacles = new ArrayList<>();
         var units = session.getAllUnits();
         if (units != null && !units.isEmpty()
-            && BattleUnitImpactUtils.getImpactType(unit) != ImpactType.NO_IMPACT) {
+            && battleUnitImpactService.getImpactType(unit) != ImpactType.NO_IMPACT) {
             double moverRadius = GameUnitUtils.getCollisionRadius(unit);
             if (moverRadius <= 0) {
                 moverRadius = UnitConsts.DEFAULT_UNIT_RADIUS;
@@ -861,10 +865,10 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 if (id <= 0 || id == unit.getObjectId()) {
                     continue;
                 }
-                if (!BattleUnitImpactUtils.ifCanImpact(u) || GameUnitUtils.isMoving(u)) {
+                if (!battleUnitImpactService.ifCanImpact(u) || GameUnitUtils.isMoving(u)) {
                     continue;
                 }
-                if (!BattleUnitImpactUtils.canCollideWith(unit, u)) {
+                if (!battleUnitImpactService.canCollideWith(unit, u)) {
                     continue;
                 }
 

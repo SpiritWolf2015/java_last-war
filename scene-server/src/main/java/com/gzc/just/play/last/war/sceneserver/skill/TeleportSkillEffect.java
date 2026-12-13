@@ -5,6 +5,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -12,13 +13,14 @@ import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Utils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 /** TeleportSkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class TeleportSkillEffect extends SkillEffect {
+
+    private final Vector3Service vector3Service = new Vector3Service();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TeleportSkillEffect.class);
 
@@ -68,7 +70,7 @@ public class TeleportSkillEffect extends SkillEffect {
                     if (d == null) {
                         d = new Vector3(1, 0, 0);
                     }
-                    Vector3Utils.normalize(d);
+                    vector3Service.normalize(d);
                     BattleNotifyGateway s = GameUnitUtils.getNotifyGateway(caster);
                     boolean started =
                         GameUnitUtils.getMovementAccess(caster).tryStartForceMove(caster,
@@ -96,7 +98,7 @@ public class TeleportSkillEffect extends SkillEffect {
                         if (d.getX() == 0 && d.getZ() == 0) {
                             d = new Vector3(1, 0, 0);
                         }
-                        Vector3Utils.normalize(d);
+                        vector3Service.normalize(d);
                         BattleNotifyGateway s = GameUnitUtils.getNotifyGateway(target);
                         boolean started =
                             GameUnitUtils.getMovementAccess(target).tryStartForceMove(target,

@@ -14,8 +14,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
 /**
@@ -35,7 +35,7 @@ class EnhancedBattleSessionManagerDuplicateBattleTest {
         when(session.actorRuntime()).thenReturn(actorRuntime);
         BattleInfo firstBattle = new BattleInfo();
         firstBattle.setBattleId(9601L);
-        BattleInfoUtils.setMapId(firstBattle, 1001);
+        new BattleInfoService().setMapId(firstBattle, 1001);
         BattleRuntime runtime =
             new BattleRuntime(firstBattle, session);
         when(runtimeFactory.createRuntime(anyLong(), any(), any(), anyInt(), any(), any()))

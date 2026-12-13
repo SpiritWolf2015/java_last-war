@@ -12,6 +12,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CommonWildMonsterSpawnPoint;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -30,7 +32,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
@@ -58,6 +59,10 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
  * </ul>
  */
 public class BattleMapNpcManager implements InBattleService {
+
+    private final NpcService npcService = new NpcService();
+
+    private final GameObjectCampService gameObjectCampService = new GameObjectCampService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMapNpcManager.class);
 
@@ -265,7 +270,7 @@ public class BattleMapNpcManager implements InBattleService {
             // 对齐 C++ AddNPC 末尾：基地进 m_BuildingBaseSet（依赖 npcCateChild，须在注册后判定）
             staticNpcCfgMap.put(cfg.objIdx(), new StaticNpcCfg(cfg.objTypeId(), cfg.objIdx(),
                 cfg.bornPos(), cfg.bornDir(), cfg.campId()));
-            if (NpcUtils.isBaseBuilding(npc)) {
+            if (npcService.isBaseBuilding(npc)) {
                 int campCode = npc.getCamp() != null ? npc.getCamp().getCode() : 0;
                 baseBuildingCampByGuid.put(objGuid, campCode);
                 LOGGER.info("[BASE] registered base building: mapId={}, objIdx={}, objGuid={}, camp={}",
@@ -320,7 +325,7 @@ public class BattleMapNpcManager implements InBattleService {
             objGuid,
             cfg.objTypeId(),
             "static-npc-" + cfg.objIdx(),
-            com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampUtils.fromCode(cfg.campId()),
+            gameObjectCampService.fromCode(cfg.campId()),
             5000,   // 默认血量（会由 UnitConfigManager.applyTo 覆盖）
             0,
             30,
@@ -378,7 +383,7 @@ public class BattleMapNpcManager implements InBattleService {
 
         // 4.3 若为祭坛本身，清理祭坛信息，触发超级兵提示和出兵逻辑
         // 对齐 C++: `pNPC->IfNPC_Building() && pNPC->GetNPCCfg()->eNPCCateChild == eNPCChild_BUILD_Altar`
-        if (NpcUtils.isAltarBuildingForIcon(npc)) {
+        if (npcService.isAltarBuildingForIcon(npc)) {
             int altarId = (int) npc.getObjectId();
             spawnSystem.removeAltarBornSoldierState(altarId);
 

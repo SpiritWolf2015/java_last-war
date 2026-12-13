@@ -1,4 +1,7 @@
-package com.gzc.just.play.last.war.sceneserver.battle.model;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 
 /**
  * 战斗中用户信息的非标准布尔访问器与带 null 兜底写入服务。
@@ -8,18 +11,14 @@ package com.gzc.just.play.last.war.sceneserver.battle.model;
  * {@code isXxx/setXxx}，历史 {@code getXxx/setIsXxx} 别名及包装类型入参的 null 兜底
  * 由本服务承接。
  */
-public final class BattleUserInfoUtils {
-
-    private BattleUserInfoUtils() {
-    }
-
+public class BattleUserInfoService implements InBattleService {
     /**
      * 离线标记，等价于历史 {@code getOffline()}。
      *
      * @param info 用户信息
      * @return 是否离线
      */
-    public static boolean getOffline(BattleUserInfo info) {
+    public boolean getOffline(BattleUserInfo info) {
         return info.isOffline();
     }
 
@@ -29,7 +28,7 @@ public final class BattleUserInfoUtils {
      * @param info 用户信息
      * @return 是否已重连
      */
-    public static boolean getReconnected(BattleUserInfo info) {
+    public boolean getReconnected(BattleUserInfo info) {
         return info.isReconnected();
     }
 
@@ -39,7 +38,7 @@ public final class BattleUserInfoUtils {
      * @param info 用户信息
      * @return 是否 AI
      */
-    public static boolean getIsAI(BattleUserInfo info) {
+    public boolean getIsAI(BattleUserInfo info) {
         return info.isAI();
     }
 
@@ -49,7 +48,7 @@ public final class BattleUserInfoUtils {
      * @param info 用户信息
      * @return 是否观战
      */
-    public static boolean getIsObserver(BattleUserInfo info) {
+    public boolean getIsObserver(BattleUserInfo info) {
         return info.isObserver();
     }
 
@@ -59,7 +58,7 @@ public final class BattleUserInfoUtils {
      * @param info 用户信息
      * @return 是否 GM
      */
-    public static boolean getIsGM(BattleUserInfo info) {
+    public boolean getIsGM(BattleUserInfo info) {
         return info.isGM();
     }
 
@@ -69,7 +68,7 @@ public final class BattleUserInfoUtils {
      * @param info 用户信息
      * @return 是否已选英雄
      */
-    public static boolean getHeroChoosed(BattleUserInfo info) {
+    public boolean getHeroChoosed(BattleUserInfo info) {
         return info.isHeroChoosed();
     }
 
@@ -79,7 +78,7 @@ public final class BattleUserInfoUtils {
      * @param info 用户信息
      * @return 是否加载完成
      */
-    public static boolean getLoadComplete(BattleUserInfo info) {
+    public boolean getLoadComplete(BattleUserInfo info) {
         return info.isLoadComplete();
     }
 
@@ -89,7 +88,7 @@ public final class BattleUserInfoUtils {
      * @param info 用户信息
      * @param value 目标值
      */
-    public static void setIsAI(BattleUserInfo info, boolean value) {
+    public void setIsAI(BattleUserInfo info, boolean value) {
         info.setAI(value);
     }
 
@@ -99,7 +98,7 @@ public final class BattleUserInfoUtils {
      * @param info 用户信息
      * @param value 目标值
      */
-    public static void setIsObserver(BattleUserInfo info, boolean value) {
+    public void setIsObserver(BattleUserInfo info, boolean value) {
         info.setObserver(value);
     }
 
@@ -109,7 +108,7 @@ public final class BattleUserInfoUtils {
      * @param info 用户信息
      * @param value 目标值
      */
-    public static void setIsGM(BattleUserInfo info, boolean value) {
+    public void setIsGM(BattleUserInfo info, boolean value) {
         info.setGM(value);
     }
 
@@ -119,7 +118,7 @@ public final class BattleUserInfoUtils {
      * @param info 用户信息
      * @param characterId 角色 ID，可为 null
      */
-    public static void setCharacterId(BattleUserInfo info, Long characterId) {
+    public void setCharacterId(BattleUserInfo info, Long characterId) {
         info.setCharacterId(characterId != null ? characterId.intValue() : 0);
     }
 
@@ -129,7 +128,7 @@ public final class BattleUserInfoUtils {
      * @param info 用户信息
      * @param position 座位号，可为 null
      */
-    public static void setPosition(BattleUserInfo info, Integer position) {
+    public void setPosition(BattleUserInfo info, Integer position) {
         info.setPosition(position != null ? position : 0);
     }
 }

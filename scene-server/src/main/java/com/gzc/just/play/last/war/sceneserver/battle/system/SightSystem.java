@@ -17,7 +17,6 @@ import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleOutbound;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -26,7 +25,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -56,6 +54,10 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
  * AOI/视野系统：负责可见集合增量 diff，输出 Appear/Disappear 事件，以及按"可见 watcher"定向发送。
  */
 public class SightSystem implements InBattleService {
+
+    private final CampRelationService campRelationService = new CampRelationService();
+
+    private final GameObjectCampService gameObjectCampService = new GameObjectCampService();
 
     private final BattleOutboundGateway outbound;
 
@@ -858,7 +860,7 @@ public class SightSystem implements InBattleService {
                 if (GameUnitUtils.isInvisibleForSight(unit)) {
                     GameObjectCamp oc = observer.getCamp();
                     GameObjectCamp tc = unit.getCamp();
-                    if (oc != null && tc != null && CampRelationUtils.isEnemy(oc, tc)
+                    if (oc != null && tc != null && campRelationService.isEnemy(oc, tc)
                         && !GameUnitUtils.canRevealInvisibleForSight(observer)) {
                         continue;
                     }
@@ -1679,7 +1681,7 @@ public class SightSystem implements InBattleService {
 
             if (resolvedCampGroup > 0) {
                 // 添加到阵营 sight 中
-                GameObjectCamp campForSight = GameObjectCampUtils.fromCode(resolvedCampGroup);
+                GameObjectCamp campForSight = gameObjectCampService.fromCode(resolvedCampGroup);
                 CssSight sight = getSightByCamp(campForSight, true, false);
                 if (sight != null) {
                     ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
@@ -1704,7 +1706,7 @@ public class SightSystem implements InBattleService {
                 }
                 if (resolvedCampGroup > 0) {
                     // 添加到新阵营 sight 中
-                    GameObjectCamp campForSight = GameObjectCampUtils.fromCode(resolvedCampGroup);
+                    GameObjectCamp campForSight = gameObjectCampService.fromCode(resolvedCampGroup);
                     CssSight sight = getSightByCamp(campForSight, true, false);
                     if (sight != null) {
                         ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);

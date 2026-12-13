@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
@@ -28,23 +29,23 @@ class NpcBaseBuildingTest {
     @DisplayName("child=11（eNPCChild_BUILD_Base）的建筑应为基地")
     void baseChild_shouldBeBaseBuilding() {
         NPC base = registerNpc(21006, 3, UnitCfgConsts.NPC_CATE_CHILD_BASE);
-        assertTrue(NpcUtils.isBaseBuilding(base));
-        assertFalse(NpcUtils.isAltarBuildingForIcon(base));
+        assertTrue(new NpcService().isBaseBuilding(base));
+        assertFalse(new NpcService().isAltarBuildingForIcon(base));
     }
 
     @Test
     @DisplayName("child=10（祭坛）不应判成基地")
     void altarChild_shouldNotBeBaseBuilding() {
         NPC altar = registerNpc(21008, 3, UnitCfgConsts.NPC_CATE_CHILD_ALTAR);
-        assertFalse(NpcUtils.isBaseBuilding(altar));
-        assertTrue(NpcUtils.isAltarBuildingForIcon(altar));
+        assertFalse(new NpcService().isBaseBuilding(altar));
+        assertTrue(new NpcService().isAltarBuildingForIcon(altar));
     }
 
     @Test
     @DisplayName("child=12（21002 商店）不应判成基地：只判 npcCate==3 会误伤")
     void shopChild_shouldNotBeBaseBuilding() {
         NPC shop = registerNpc(21002, 3, 12);
-        assertFalse(NpcUtils.isBaseBuilding(shop));
+        assertFalse(new NpcService().isBaseBuilding(shop));
     }
 
     @Test
@@ -62,7 +63,7 @@ class NpcBaseBuildingTest {
 
         // 野怪的 objectType 不是 BUILDING，注册与否都不应被判成基地
 
-        assertFalse(NpcUtils.isBaseBuilding(monster));
+        assertFalse(new NpcService().isBaseBuilding(monster));
     }
 
     /** NPC 是抽象类（与 BattleMapNpcManager#createStaticNpc 一致，用匿名实现）。 */

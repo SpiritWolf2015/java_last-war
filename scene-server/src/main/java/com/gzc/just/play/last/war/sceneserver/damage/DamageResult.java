@@ -95,7 +95,7 @@ public class DamageResult implements InBattlePojo {
     }
 
     /**
-     * 兼容 DamageUtils 中的“guid + 分段伤害值 + 标志位”的构造。
+     * 兼容 DamageService 中的“guid + 分段伤害值 + 标志位”的构造。
      */
     public DamageResult(long attackerId,
         long defenderId,

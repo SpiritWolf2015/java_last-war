@@ -8,7 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -33,6 +33,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * - End：可触发 endNextEffectIds（由基类 SkillEffect 统一处理）
  */
 public class RangeEffect extends SkillEffect implements InBattleService {
+
+    private final BattleMathService battleMathService = new BattleMathService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RangeEffect.class);
 
@@ -87,7 +89,7 @@ public class RangeEffect extends SkillEffect implements InBattleService {
 
         // 扇形/矩形需要方向；圆形也可复用。
         Vector3 baseDir = (getChainDir() != null) ? getChainDir() : GameObjectUtils.getDirection(caster);
-        this.shapeDir = BattleMathUtils.normalizeXZ(baseDir);
+        this.shapeDir = battleMathService.normalizeXZ(baseDir);
         if (this.shapeDir == null) {
             this.shapeDir = new Vector3(1, 0, 0);
         }
@@ -263,7 +265,7 @@ public class RangeEffect extends SkillEffect implements InBattleService {
             if (shape == RangeShapeType.RECTANGLE) {
                 double length = Math.max(0.0, (double) par1);
                 double width = Math.max(0.0, (double) par2);
-                in = BattleMathUtils.isInRect(up.getX(), up.getZ(), centerX, centerZ, length, width, shapeDir);
+                in = battleMathService.isInRect(up.getX(), up.getZ(), centerX, centerZ, length, width, shapeDir);
             } else if (shape == RangeShapeType.SECTOR) {
                 // 对齐 C++：目标与 AOE 中心重合时直接判定命中（避免零向量导致 isInCircularSector 失败）。
                 double dx = up.getX() - centerX;
@@ -278,11 +280,11 @@ public class RangeEffect extends SkillEffect implements InBattleService {
                         fullAngle = Math.toRadians(fullAngle);
                     }
                     double halfTheta = fullAngle * 0.5;
-                    in = BattleMathUtils.isInCircularSector(up.getX(), up.getZ(), centerX, centerZ, halfTheta, r,
+                    in = battleMathService.isInCircularSector(up.getX(), up.getZ(), centerX, centerZ, halfTheta, r,
                         shapeDir);
                 }
             } else {
-                in = BattleMathUtils.isInCircle(up.getX(), up.getZ(), centerX, centerZ,
+                in = battleMathService.isInCircle(up.getX(), up.getZ(), centerX, centerZ,
                     Math.max(0.0, (double) radius));
             }
 
@@ -321,7 +323,7 @@ public class RangeEffect extends SkillEffect implements InBattleService {
                 Vector3 tarDir = null;
                 if (tp != null) {
                     tarDir = new Vector3(tp.getX() - centerX, 0.0, tp.getZ() - centerZ);
-                    tarDir = BattleMathUtils.normalizeXZ(tarDir);
+                    tarDir = battleMathService.normalizeXZ(tarDir);
                 }
                 if (hasNext) {
                     Position chainPos = tp != null ? new Position(tp.getX(), tp.getY(), tp.getZ()) : null;

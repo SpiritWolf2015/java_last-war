@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -13,6 +13,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * C++ 参数语义：{@code parameters[0] * 100} 作为半径。
  */
 public class RobotHasEnemyHeroCondition extends ConditionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     /** 文档语义：parameters[0] * 100。若 <=0 则回退默认范围。 */
     private final int radiusFactor;
@@ -38,7 +40,7 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
         long locked = unit.getLockedTargetObjGuid();
         GameUnit lockedUnit = (locked > 0) ? session.getUnit(locked) : null;
         if (lockedUnit != null && !lockedUnit.isDead() && GameUnitUtils.isHero(lockedUnit)
-            && CampRelationUtils.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
+            && campRelationService.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
             return Result.SUCCESS;
         }
 
@@ -55,7 +57,7 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
             if (!GameUnitUtils.isHero(other) || other.isDead()) {
                 continue;
             }
-            if (!CampRelationUtils.isEnemy(unit.getCamp(), other.getCamp())) {
+            if (!campRelationService.isEnemy(unit.getCamp(), other.getCamp())) {
                 continue;
             }
             double d2 = RobotBtUtil.dist2(unit, other);

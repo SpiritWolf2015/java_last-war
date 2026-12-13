@@ -41,7 +41,6 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValueUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
@@ -51,13 +50,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleTypeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
@@ -67,8 +63,15 @@ import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHand
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeModifierService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeValueService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.DamageResultService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.DamageService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.DamageTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.EnterBattleResultService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GoodsTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirResultService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NavMapSnapshotService;
@@ -78,23 +81,20 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.StatusTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.damage.CombatResult;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageType;
-import com.gzc.just.play.last.war.sceneserver.damage.DamageTypeUtils;
-import com.gzc.just.play.last.war.sceneserver.damage.DamageUtils;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Utils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -173,7 +173,7 @@ class BattleLayerContractTest {
      * 每项 SHALL 在目标类确有声明，由 fourLayerClassesHoldNoCrossBattleState 校验。
      */
     private static final Map<Class<?>, Set<String>> ALLOWED_STATIC_STATE = Map.of(
-        DamageUtils.class, Set.of("LEGACY_DAMAGE_API_WARNED"));
+        DamageService.class, Set.of("LEGACY_DAMAGE_API_WARNED"));
 
     /**
      * 已知违规的跨战斗共享状态：SHALL 由后续 change 修复并从本清单移除，SHALL NOT 新增登记项。
@@ -375,13 +375,13 @@ class BattleLayerContractTest {
         BattleInfo firstBattle = new BattleInfo();
         BattleInfo secondBattle = new BattleInfo();
         firstBattle.setBattleId(101L);
-        BattleInfoUtils.setStatus(firstBattle, BattleState.IN_PROGRESS);
+        new BattleInfoService().setStatus(firstBattle, BattleState.IN_PROGRESS);
         secondBattle.setBattleId(202L);
-        BattleInfoUtils.setStatus(secondBattle, BattleState.LOADING);
+        new BattleInfoService().setStatus(secondBattle, BattleState.LOADING);
         assertEquals(101L, firstBattle.getBattleId());
         assertEquals(202L, secondBattle.getBattleId());
-        assertEquals(BattleState.IN_PROGRESS, BattleInfoUtils.getStatus(firstBattle));
-        assertEquals(BattleState.LOADING, BattleInfoUtils.getStatus(secondBattle));
+        assertEquals(BattleState.IN_PROGRESS, new BattleInfoService().getStatus(firstBattle));
+        assertEquals(BattleState.LOADING, new BattleInfoService().getStatus(secondBattle));
 
         BattleUserInfo firstUser = new BattleUserInfo();
         BattleUserInfo secondUser = new BattleUserInfo();
@@ -670,12 +670,12 @@ class BattleLayerContractTest {
                 fqn + " SHALL 零手写方法");
         }
         // 就近 service 的判定语义
-        assertEquals(DamageType.PHYSICAL, DamageTypeUtils.fromCode(1));
-        assertEquals(DamageType.UNKNOWN, DamageTypeUtils.fromCode(999));
-        assertTrue(DamageTypeUtils.canBeDefended(DamageType.MAGICAL));
-        assertTrue(DamageTypeUtils.isDOT(DamageType.POISON));
-        assertEquals(GameObjectCamp.ALL_PEACE, GameObjectCampUtils.fromCode(999));
-        assertEquals(GameObjectCamp.CAMP_2, GameObjectCampUtils.fromCode(2));
+        assertEquals(DamageType.PHYSICAL, new DamageTypeService().fromCode(1));
+        assertEquals(DamageType.UNKNOWN, new DamageTypeService().fromCode(999));
+        assertTrue(new DamageTypeService().canBeDefended(DamageType.MAGICAL));
+        assertTrue(new DamageTypeService().isDOT(DamageType.POISON));
+        assertEquals(GameObjectCamp.ALL_PEACE, new GameObjectCampService().fromCode(999));
+        assertEquals(GameObjectCamp.CAMP_2, new GameObjectCampService().fromCode(2));
         assertEquals(PassiveSkillTriggerType.NONE, new PassiveSkillTriggerTypeService().fromCode(999));
         assertTrue(new SkillStateService().isRunning(SkillState.USING));
         assertFalse(new SkillStateService().isRunning(SkillState.FREE));
@@ -837,45 +837,45 @@ class BattleLayerContractTest {
             assertTrue(handwrittenMethodNames(pojo).isEmpty(),
                 fqn + " SHALL 零手写方法");
         }
-        // BattleTypeUtils：协议枚举值与 C++ AI 类型映射 SHALL 不变
-        assertEquals(SceneBattleType.ROOM, BattleTypeUtils.fromProto(1));
-        assertEquals(SceneBattleType.GUIDE2, BattleTypeUtils.fromCode(4));
-        assertEquals(SceneBattleType.FREE, BattleTypeUtils.fromProto(99));
-        assertEquals(SceneBattleType.FREE, BattleTypeUtils.fromCode(-1));
-        assertEquals(3, BattleTypeUtils.toProto(SceneBattleType.GUIDE1));
-        assertEquals(1, BattleTypeUtils.toRobotAiType(SceneBattleType.FREE));
-        assertEquals(2, BattleTypeUtils.toRobotAiType(SceneBattleType.MATCH));
-        assertEquals(0, BattleTypeUtils.toRobotAiType(SceneBattleType.GUIDE1));
-        // BattleInfoUtils：状态别名、派生与 null 兜底
+        // BattleTypeService：协议枚举值与 C++ AI 类型映射 SHALL 不变
+        assertEquals(SceneBattleType.ROOM, new BattleTypeService().fromProto(1));
+        assertEquals(SceneBattleType.GUIDE2, new BattleTypeService().fromCode(4));
+        assertEquals(SceneBattleType.FREE, new BattleTypeService().fromProto(99));
+        assertEquals(SceneBattleType.FREE, new BattleTypeService().fromCode(-1));
+        assertEquals(3, new BattleTypeService().toProto(SceneBattleType.GUIDE1));
+        assertEquals(1, new BattleTypeService().toRobotAiType(SceneBattleType.FREE));
+        assertEquals(2, new BattleTypeService().toRobotAiType(SceneBattleType.MATCH));
+        assertEquals(0, new BattleTypeService().toRobotAiType(SceneBattleType.GUIDE1));
+        // BattleInfoService：状态别名、派生与 null 兜底
         BattleInfo battle = new BattleInfo();
         battle.getPlayerInfos().put(7L, new BattleUserInfo());
-        BattleInfoUtils.setStatus(battle, BattleState.LOADING);
-        assertEquals(BattleState.LOADING, BattleInfoUtils.getStatus(battle));
-        assertEquals(1, BattleInfoUtils.getPlayerCount(battle));
-        BattleInfoUtils.setMaxPlayers(battle, 1);
-        assertTrue(BattleInfoUtils.isFull(battle));
-        BattleInfoUtils.setMaxPlayers(battle, null);
+        new BattleInfoService().setStatus(battle, BattleState.LOADING);
+        assertEquals(BattleState.LOADING, new BattleInfoService().getStatus(battle));
+        assertEquals(1, new BattleInfoService().getPlayerCount(battle));
+        new BattleInfoService().setMaxPlayers(battle, 1);
+        assertTrue(new BattleInfoService().isFull(battle));
+        new BattleInfoService().setMaxPlayers(battle, null);
         assertEquals(0, battle.getMaxPlayers());
-        BattleInfoUtils.setLoadingDeadline(battle, null);
+        new BattleInfoService().setLoadingDeadline(battle, null);
         assertEquals(0L, battle.getLoadingDeadline());
-        BattleInfoUtils.setMapId(battle, null);
+        new BattleInfoService().setMapId(battle, null);
         assertEquals(0, battle.getMapId());
-        assertTrue(BattleInfoUtils.getUserBattleInfo(battle, 999L) == null);
-        // BattleUserInfoUtils：非标准布尔别名与 null 兜底
+        assertTrue(new BattleInfoService().getUserBattleInfo(battle, 999L) == null);
+        // BattleUserInfoService：非标准布尔别名与 null 兜底
         BattleUserInfo info = new BattleUserInfo();
-        BattleUserInfoUtils.setIsAI(info, true);
-        assertTrue(BattleUserInfoUtils.getIsAI(info));
-        BattleUserInfoUtils.setIsObserver(info, true);
-        assertTrue(BattleUserInfoUtils.getIsObserver(info));
-        BattleUserInfoUtils.setIsGM(info, true);
-        assertTrue(BattleUserInfoUtils.getIsGM(info));
-        assertFalse(BattleUserInfoUtils.getOffline(info));
-        assertFalse(BattleUserInfoUtils.getReconnected(info));
-        assertFalse(BattleUserInfoUtils.getHeroChoosed(info));
-        assertFalse(BattleUserInfoUtils.getLoadComplete(info));
-        BattleUserInfoUtils.setCharacterId(info, null);
+        new BattleUserInfoService().setIsAI(info, true);
+        assertTrue(new BattleUserInfoService().getIsAI(info));
+        new BattleUserInfoService().setIsObserver(info, true);
+        assertTrue(new BattleUserInfoService().getIsObserver(info));
+        new BattleUserInfoService().setIsGM(info, true);
+        assertTrue(new BattleUserInfoService().getIsGM(info));
+        assertFalse(new BattleUserInfoService().getOffline(info));
+        assertFalse(new BattleUserInfoService().getReconnected(info));
+        assertFalse(new BattleUserInfoService().getHeroChoosed(info));
+        assertFalse(new BattleUserInfoService().getLoadComplete(info));
+        new BattleUserInfoService().setCharacterId(info, null);
         assertEquals(0, info.getCharacterId());
-        BattleUserInfoUtils.setPosition(info, null);
+        new BattleUserInfoService().setPosition(info, null);
         assertEquals(0, info.getPosition());
     }
 
@@ -904,28 +904,28 @@ class BattleLayerContractTest {
         Vector3 dir = new PositionService().directionTo(origin, target);
         assertEquals(0.6, dir.getX(), 0.0001);
         assertEquals(0.8, dir.getY(), 0.0001);
-        assertEquals(0.0, Vector3Utils.length(new PositionService().directionTo(origin, origin)), 0.0001);
-        // Vector3Utils：运算、标准化与调试展示串
+        assertEquals(0.0, new Vector3Service().length(new PositionService().directionTo(origin, origin)), 0.0001);
+        // Vector3Service：运算、标准化与调试展示串
         Vector3 v1 = new Vector3(3, 4, 0);
-        assertEquals(5.0, Vector3Utils.length(v1), 0.0001);
-        assertEquals(25.0, Vector3Utils.dot(v1, v1), 0.0001);
-        Vector3 sum = Vector3Utils.add(new Vector3(1, 2, 3), new Vector3(4, 5, 6));
+        assertEquals(5.0, new Vector3Service().length(v1), 0.0001);
+        assertEquals(25.0, new Vector3Service().dot(v1, v1), 0.0001);
+        Vector3 sum = new Vector3Service().add(new Vector3(1, 2, 3), new Vector3(4, 5, 6));
         assertEquals(5.0, sum.getX(), 0.0001);
         assertEquals(7.0, sum.getY(), 0.0001);
         assertEquals(9.0, sum.getZ(), 0.0001);
-        assertEquals(1.0, Vector3Utils.length(Vector3Utils.normalized(v1)), 0.0001);
-        assertEquals("Vector3{x=3.00, y=4.00, z=0.00}", Vector3Utils.toDebugString(v1));
-        // AttributeValueUtils：派生最终值与百分比 [-1.0, 1.0] 截断
+        assertEquals(1.0, new Vector3Service().length(new Vector3Service().normalized(v1)), 0.0001);
+        assertEquals("Vector3{x=3.00, y=4.00, z=0.00}", new Vector3Service().toDebugString(v1));
+        // AttributeValueService：派生最终值与百分比 [-1.0, 1.0] 截断
         AttributeValue value = new AttributeValue(AttributeType.ATTACK, 100);
-        AttributeValueUtils.addModificationValue(value, 50);
-        assertEquals(150.0, AttributeValueUtils.getFinalValue(value), 0.0001);
-        AttributeValueUtils.setPercentModification(value, 5.0);
+        new AttributeValueService().addModificationValue(value, 50);
+        assertEquals(150.0, new AttributeValueService().getFinalValue(value), 0.0001);
+        new AttributeValueService().setPercentModification(value, 5.0);
         assertEquals(1.0, value.getPercentModification(), 0.0001);
-        AttributeValueUtils.setPercentModification(value, -5.0);
+        new AttributeValueService().setPercentModification(value, -5.0);
         assertEquals(-1.0, value.getPercentModification(), 0.0001);
-        AttributeValueUtils.addPercentModification(value, 0.5);
+        new AttributeValueService().addPercentModification(value, 0.5);
         assertEquals(-0.5, value.getPercentModification(), 0.0001);
-        assertEquals(75.0, AttributeValueUtils.getFinalValue(value), 0.0001);
+        assertEquals(75.0, new AttributeValueService().getFinalValue(value), 0.0001);
     }
 
     @Test

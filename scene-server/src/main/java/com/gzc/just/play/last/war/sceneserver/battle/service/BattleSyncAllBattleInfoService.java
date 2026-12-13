@@ -12,8 +12,8 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 
 /**
@@ -29,6 +29,8 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfi
  * {@code SSBattleMgr.cpp:121-122}），不设周期重发。</p>
  */
 public class BattleSyncAllBattleInfoService implements InBattleService {
+
+    private final BattleInfoService battleInfoService = new BattleInfoService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSyncAllBattleInfoService.class);
 
@@ -57,7 +59,7 @@ public class BattleSyncAllBattleInfoService implements InBattleService {
             if (battleId <= 0) {
                 continue;
             }
-            if (BattleInfoUtils.getStatus(battle) == BattleState.IN_PROGRESS) {
+            if (battleInfoService.getStatus(battle) == BattleState.IN_PROGRESS) {
                 builder.addPlaybattle(battleId);
                 playing++;
             }

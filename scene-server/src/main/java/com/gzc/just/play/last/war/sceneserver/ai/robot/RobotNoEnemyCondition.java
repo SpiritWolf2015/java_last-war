@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -12,6 +12,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * 在半径内不存在“任意敌方单位”时返回 SUCCESS。
  */
 public class RobotNoEnemyCondition extends ConditionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     /** C++ 语义：parameters[0] * 100。 */
     private final int radiusFactor;
@@ -35,7 +37,7 @@ public class RobotNoEnemyCondition extends ConditionNode {
             if (other == null || other == unit || other.isDead()) {
                 continue;
             }
-            if (!CampRelationUtils.isEnemy(unit.getCamp(), other.getCamp())) {
+            if (!campRelationService.isEnemy(unit.getCamp(), other.getCamp())) {
                 continue;
             }
             if (RobotBtUtil.dist2(unit, other) <= r2) {

@@ -6,17 +6,21 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 
 /**
  * battle phase 应用服务：统一承接选英雄、符文页、加载完成等战前 phase 入口桥接。
  */
 public class BattlePhaseAppService implements InBattleService {
+
+    private final BattleInfoService battleInfoService = new BattleInfoService();
+
+    private final BattleUserInfoService battleUserInfoService = new BattleUserInfoService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePhaseAppService.class);
 
@@ -87,13 +91,13 @@ public class BattlePhaseAppService implements InBattleService {
     void runLoadBattleComplete(BattleSession session, long uid) {
         try {
             BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
-            boolean shouldReplayReconnectWorld = userInfo != null && BattleUserInfoUtils.getReconnected(userInfo);
+            boolean shouldReplayReconnectWorld = userInfo != null && battleUserInfoService.getReconnected(userInfo);
 
             battleService.markPlayerLoadComplete(uid);
 
             BattleInfo currentBattle = battleService.getUserBattle(uid);
             boolean battleAlreadyPlaying = session.getBattleState() == BattleState.IN_PROGRESS
-                || (currentBattle != null && BattleInfoUtils.getStatus(currentBattle) == BattleState.IN_PROGRESS);
+                || (currentBattle != null && battleInfoService.getStatus(currentBattle) == BattleState.IN_PROGRESS);
             if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
                 session.getCapabilityBundle().sendReconnectWorldSnapshots(uid);
                 if (userInfo != null) {
@@ -141,7 +145,7 @@ public class BattlePhaseAppService implements InBattleService {
         try {
             BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
             if (userInfo != null) {
-                BattleUserInfoUtils.setCharacterId(userInfo, cid);
+                battleUserInfoService.setCharacterId(userInfo, cid);
                 userInfo.setCharacterTypeId(hid);
                 userInfo.setHeroChoosed(true);
             }

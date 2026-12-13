@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
+
 /**
  * 测试 GameObjectCamp 枚举的 fromCode 方法。
  * 对齐 C++ 的 EGameObjectCamp 枚举定义。
@@ -13,63 +15,63 @@ public class GameObjectCampTest {
     @Test
     void testFromCodeForAllEnemy() {
         // 对应 C++ 的 eGOCamp_AllEnemy = -1
-        GameObjectCamp camp = GameObjectCampUtils.fromCode(-1);
+        GameObjectCamp camp = new GameObjectCampService().fromCode(-1);
         assertEquals(GameObjectCamp.ALL_ENEMY, camp);
     }
 
     @Test
     void testFromCodeForAllPeace() {
         // 对应 C++ 的 eGOCamp_AllPeace = 0
-        GameObjectCamp camp = GameObjectCampUtils.fromCode(0);
+        GameObjectCamp camp = new GameObjectCampService().fromCode(0);
         assertEquals(GameObjectCamp.ALL_PEACE, camp);
     }
 
     @Test
     void testFromCodeForCamp1() {
         // 对应 C++ 的 eGOCamp_1
-        GameObjectCamp camp = GameObjectCampUtils.fromCode(1);
+        GameObjectCamp camp = new GameObjectCampService().fromCode(1);
         assertEquals(GameObjectCamp.CAMP_1, camp);
     }
 
     @Test
     void testFromCodeForCamp2() {
         // 对应 C++ 的 eGOCamp_2
-        GameObjectCamp camp = GameObjectCampUtils.fromCode(2);
+        GameObjectCamp camp = new GameObjectCampService().fromCode(2);
         assertEquals(GameObjectCamp.CAMP_2, camp);
     }
 
     @Test
     void testFromCodeForCamp3() {
         // 对应 C++ 的 eGOCamp_3
-        GameObjectCamp camp = GameObjectCampUtils.fromCode(3);
+        GameObjectCamp camp = new GameObjectCampService().fromCode(3);
         assertEquals(GameObjectCamp.CAMP_3, camp);
     }
 
     @Test
     void testFromCodeForCamp4() {
         // 对应 C++ 的 eGOCamp_4
-        GameObjectCamp camp = GameObjectCampUtils.fromCode(4);
+        GameObjectCamp camp = new GameObjectCampService().fromCode(4);
         assertEquals(GameObjectCamp.CAMP_4, camp);
     }
 
     @Test
     void testFromCodeForCamp5() {
         // 对应 C++ 的 eGOCamp_5
-        GameObjectCamp camp = GameObjectCampUtils.fromCode(5);
+        GameObjectCamp camp = new GameObjectCampService().fromCode(5);
         assertEquals(GameObjectCamp.CAMP_5, camp);
     }
 
     @Test
     void testFromCodeForCamp6() {
         // 对应 C++ 的 eGOCamp_6
-        GameObjectCamp camp = GameObjectCampUtils.fromCode(6);
+        GameObjectCamp camp = new GameObjectCampService().fromCode(6);
         assertEquals(GameObjectCamp.CAMP_6, camp);
     }
 
     @Test
     void testFromCodeForInvalidCode() {
         // 无效代码应返回默认值 ALL_PEACE（对应 C++ 的 eGOCamp_AllPeace = 0）
-        GameObjectCamp camp = GameObjectCampUtils.fromCode(999);
+        GameObjectCamp camp = new GameObjectCampService().fromCode(999);
         assertEquals(GameObjectCamp.ALL_PEACE, camp);
     }
 

@@ -1,5 +1,6 @@
-package com.gzc.just.play.last.war.sceneserver.battle.goods;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
@@ -11,26 +12,26 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
  * <p>承接自 Hero 的六个 setGoodsSlot 重载与两个归一化 helper，逻辑逐句迁移。
  * Hero 通过 lombok 生成的数组访问器暴露槽位数据，本服务直接写入，调用方无需持有本场 service 实例。
  */
-public class HeroGoodsSlotUtils {
+public class HeroGoodsSlotService implements InBattleService {
 
-    public static void setGoodsSlot(Hero hero, int pos, int skillId, int count) {
+    public void setGoodsSlot(Hero hero, int pos, int skillId, int count) {
         setGoodsSlot(hero, pos, skillId, skillId, count, false, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
 
-    public static void setGoodsSlot(Hero hero, int pos, int skillId, int count, boolean ifComposed) {
+    public void setGoodsSlot(Hero hero, int pos, int skillId, int count, boolean ifComposed) {
         setGoodsSlot(hero, pos, skillId, skillId, count, ifComposed, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
 
-    public static void setGoodsSlot(Hero hero, int pos, int skillId, int count, boolean ifComposed,
+    public void setGoodsSlot(Hero hero, int pos, int skillId, int count, boolean ifComposed,
         int specialFlag) {
         setGoodsSlot(hero, pos, skillId, skillId, count, ifComposed, specialFlag);
     }
 
-    public static void setGoodsSlot(Hero hero, int pos, int goodsTypeId, int skillId, int count) {
+    public void setGoodsSlot(Hero hero, int pos, int goodsTypeId, int skillId, int count) {
         setGoodsSlot(hero, pos, goodsTypeId, skillId, count, false, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
 
-    public static void setGoodsSlot(Hero hero, int pos, int goodsTypeId, int skillId, int count,
+    public void setGoodsSlot(Hero hero, int pos, int goodsTypeId, int skillId, int count,
         boolean ifComposed) {
         setGoodsSlot(hero, pos, goodsTypeId, skillId, count, ifComposed, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
@@ -46,7 +47,7 @@ public class HeroGoodsSlotUtils {
      * @param ifComposed 是否合成
      * @param specialFlag 特殊位
      */
-    public static void setGoodsSlot(Hero hero, int pos, int goodsTypeId, int skillId, int count,
+    public void setGoodsSlot(Hero hero, int pos, int goodsTypeId, int skillId, int count,
         boolean ifComposed, int specialFlag) {
         if (pos < 0 || pos >= hero.getGoodsTypeIds().length) {
             return;
@@ -74,7 +75,7 @@ public class HeroGoodsSlotUtils {
         hero.getGoodsComposedFlags()[pos] = ifComposed && HeroUtils.hasGoodsAt(hero, pos);
     }
 
-    private static int normalizeGoodsSpecialFlag(int specialFlag) {
+    private int normalizeGoodsSpecialFlag(int specialFlag) {
         var switchKey = specialFlag;
         if (switchKey == HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY
             || switchKey == HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE
@@ -84,7 +85,7 @@ public class HeroGoodsSlotUtils {
         return HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
     }
 
-    private static int normalizeGoodsCount(int count, int specialFlag) {
+    private int normalizeGoodsCount(int count, int specialFlag) {
         if (specialFlag == HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE
             || specialFlag == HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY) {
             return Math.max(1, count);

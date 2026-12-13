@@ -25,6 +25,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  */
 public class AttributeService implements InBattleService {
 
+    private final BattleMathService battleMathService = new BattleMathService();
+
     private static final Logger LOGGER = LoggerFactory.getLogger(AttributeService.class);
 
     /**
@@ -262,8 +264,7 @@ public class AttributeService implements InBattleService {
             return 0;
         }
 
-        return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils
-            .truncToInt(damage * lifeStealPermille / 1000.0f);
+        return battleMathService.truncToInt(damage * lifeStealPermille / 1000.0f);
     }
 
     /**
@@ -280,8 +281,7 @@ public class AttributeService implements InBattleService {
             return 0;
         }
 
-        return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils
-            .truncToInt(damage * spellVampPermille / 1000.0f);
+        return battleMathService.truncToInt(damage * spellVampPermille / 1000.0f);
     }
 
 }

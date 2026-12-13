@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.DamageService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
@@ -62,7 +63,7 @@ public class CxxDamageConsistencyTest {
 
         EffectConfig cfg = basePhysicalEffect(100);
 
-        DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
+        DamageResult r = new DamageService().calculateEffectDamage(atk, def, cfg, false);
         assertThat(r.isDodged()).isFalse();
         assertThat(r.isCritical()).isFalse();
         assertThat(r.getBaseDamage()).isEqualTo(101);
@@ -82,7 +83,7 @@ public class CxxDamageConsistencyTest {
 
         EffectConfig cfg = basePhysicalEffect(100);
 
-        DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
+        DamageResult r = new DamageService().calculateEffectDamage(atk, def, cfg, false);
         assertThat(r.getBaseDamage()).isEqualTo(101);
         assertThat(r.getFinalDamage()).isEqualTo(134);
     }
@@ -102,7 +103,7 @@ public class CxxDamageConsistencyTest {
 
         EffectConfig cfg = basePhysicalEffect(100);
 
-        DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
+        DamageResult r = new DamageService().calculateEffectDamage(atk, def, cfg, false);
         assertThat(r.getBaseDamage()).isEqualTo(101);
         assertThat(r.getFinalDamage()).isEqualTo(72);
     }
@@ -124,7 +125,7 @@ public class CxxDamageConsistencyTest {
         EffectConfig cfg = basePhysicalEffect(100);
         cfg.setCanCrit(true);
 
-        DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, true);
+        DamageResult r = new DamageService().calculateEffectDamage(atk, def, cfg, true);
         assertThat(r.isCritical()).isTrue();
         assertThat(r.getBaseDamage()).isEqualTo(202);
         assertThat(r.getFinalDamage()).isEqualTo(202);
@@ -147,7 +148,7 @@ public class CxxDamageConsistencyTest {
         cfg.setBlastRatePermille(1000);
         cfg.setBlastDamageRatePermille(0);
 
-        DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
+        DamageResult r = new DamageService().calculateEffectDamage(atk, def, cfg, false);
         assertThat(r.isCritical()).isTrue();
         assertThat(r.getBaseDamage()).isEqualTo(202);
         assertThat(r.getFinalDamage()).isEqualTo(202);
@@ -170,7 +171,7 @@ public class CxxDamageConsistencyTest {
         cfg.setBlastRatePermille(0);
         cfg.setBlastDamageRatePermille(0);
 
-        DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
+        DamageResult r = new DamageService().calculateEffectDamage(atk, def, cfg, false);
         assertThat(r.isCritical()).isFalse();
         assertThat(r.getBaseDamage()).isEqualTo(101);
         assertThat(r.getFinalDamage()).isEqualTo(101);
@@ -205,7 +206,7 @@ public class CxxDamageConsistencyTest {
 
         try {
             EffectConfig cfg = basePhysicalEffect(100);
-            DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
+            DamageResult r = new DamageService().calculateEffectDamage(atk, def, cfg, false);
 
             // 对齐 C++：InvalidTarget 视为“未命中/不生效”，这里用 dodged 表示不结算后续命中链。
             assertThat(r.isDodged()).isTrue();
@@ -240,10 +241,10 @@ public class CxxDamageConsistencyTest {
             cfg.setBlastDamageRatePermille(0);   // 基准 2.0 倍
 
             session.setRandomSeed(42L);
-            DamageResult r1 = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
+            DamageResult r1 = new DamageService().calculateEffectDamage(atk, def, cfg, false);
 
             session.setRandomSeed(42L);
-            DamageResult r2 = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
+            DamageResult r2 = new DamageService().calculateEffectDamage(atk, def, cfg, false);
 
             assertThat(r2.isDodged()).isEqualTo(r1.isDodged());
             assertThat(r2.isCritical()).isEqualTo(r1.isCritical());

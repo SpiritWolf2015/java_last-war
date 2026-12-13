@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -16,13 +17,14 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Utils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /** SummonSkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class SummonSkillEffect extends SkillEffect {
+
+    private final Vector3Service vector3Service = new Vector3Service();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SummonSkillEffect.class);
 
@@ -89,7 +91,7 @@ public class SummonSkillEffect extends SkillEffect {
             int distCfg = config.getSummonDistance();
             if (masterPos != null && dirSnap != null && distCfg != 0) {
                 Vector3 nd = new Vector3(dirSnap.x, dirSnap.y, dirSnap.z);
-                Vector3Utils.normalize(nd);
+                vector3Service.normalize(nd);
                 tarPos = new Position(
                     masterPos.getX() + nd.getX() * distCfg,
                     masterPos.getY(),

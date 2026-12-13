@@ -17,7 +17,6 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConstants;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveByPathAction;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -39,6 +38,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 单位主流水线系统：集中管理 unit heartbeat、技能推进、状态/移动同步与生命周期扫尾。
  */
 public class BattleUnitTickSystem implements InBattleService {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     private final HeroAutoAttackService heroAutoAttackService = new HeroAutoAttackService();
 
@@ -275,7 +276,7 @@ public class BattleUnitTickSystem implements InBattleService {
         long lockedTargetObjGuid = hero.getLockedTargetObjGuid();
         GameUnit target = lockedTargetObjGuid > 0L ? unitRegistry.getUnit(lockedTargetObjGuid) : null;
         if (target == null || target.isDead() || target.isReliving()
-            || !CampRelationUtils.isEnemy(hero.getCamp(), target.getCamp())) {
+            || !campRelationService.isEnemy(hero.getCamp(), target.getCamp())) {
             clearStandAttackOnCooldownTail(heroAi, normalAttackSkill, nowMillis);
             return;
         }

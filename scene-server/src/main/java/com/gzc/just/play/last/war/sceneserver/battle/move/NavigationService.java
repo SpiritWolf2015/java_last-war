@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
@@ -29,6 +29,8 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
  */
 @BattleScope
 public class NavigationService implements InBattleService {
+
+    private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NavigationService.class);
 
@@ -114,7 +116,7 @@ public class NavigationService implements InBattleService {
     private List<CircleObstacle> collectDynamicObstacles(BattleSession session, GameUnit unit) {
         List<CircleObstacle> obstacles = new ArrayList<>();
         if (session == null || unit == null
-            || BattleUnitImpactUtils.getImpactType(unit) == ImpactType.NO_IMPACT) {
+            || battleUnitImpactService.getImpactType(unit) == ImpactType.NO_IMPACT) {
             return obstacles;
         }
 
@@ -135,11 +137,11 @@ public class NavigationService implements InBattleService {
             if (GameUnitUtils.isMoving(obstacle)) {
                 continue;
             }
-            if (!BattleUnitImpactUtils.ifCanImpact(obstacle) || obstacle.isDead()
+            if (!battleUnitImpactService.ifCanImpact(obstacle) || obstacle.isDead()
                 || obstacle.isDestroyed() || !obstacle.isActive()) {
                 continue;
             }
-            if (!BattleUnitImpactUtils.canCollideWith(unit, obstacle)) {
+            if (!battleUnitImpactService.canCollideWith(unit, obstacle)) {
                 continue;
             }
 

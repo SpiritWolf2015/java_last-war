@@ -26,9 +26,9 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Utils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -91,7 +91,7 @@ class MoveManagerTest {
         // 验证移动状态
         assertTrue(moveManager.isMoving());
         assertEquals(50.0, moveManager.getSpeed(), 0.001);
-        assertEquals(Vector3Utils.normalized(moveDirection), moveManager.getDirection());
+        assertEquals(new Vector3Service().normalized(moveDirection), moveManager.getDirection());
         assertNull(moveManager.getTargetPosition());
         assertNull(moveManager.getTargetUnit());
 

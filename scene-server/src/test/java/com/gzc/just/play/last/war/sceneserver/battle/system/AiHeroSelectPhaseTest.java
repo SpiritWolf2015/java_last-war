@@ -25,10 +25,8 @@ import org.mockito.ArgumentCaptor;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -69,7 +67,7 @@ class AiHeroSelectPhaseTest {
     private static BattleInfo battle(long deadline) {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(9701L);
-        BattleInfoUtils.setStatus(battle, BattleState.SELECTING_HERO);
+        new BattleInfoService().setStatus(battle, BattleState.SELECTING_HERO);
         battle.setSelectHeroDeadline(deadline);
         addUser(battle, 1L, 1, false, true);
         for (int seat = 2; seat <= 6; seat++) {
@@ -81,8 +79,8 @@ class AiHeroSelectPhaseTest {
     private static void addUser(BattleInfo battle, long guid, int seat, boolean ai, boolean loadComplete) {
         BattleUserInfo user = new BattleUserInfo();
         user.setUserId(guid);
-        BattleUserInfoUtils.setPosition(user, seat);
-        BattleUserInfoUtils.setIsAI(user, ai);
+        new BattleUserInfoService().setPosition(user, seat);
+        new BattleUserInfoService().setIsAI(user, ai);
         user.setLoadComplete(loadComplete);
         user.setHeroChoosed(!ai);
         battle.getPlayerInfos().put(guid, user);
@@ -136,8 +134,8 @@ class AiHeroSelectPhaseTest {
             assertTrue(id >= 10001 && id <= 10005, "英雄 SHALL 取自机器人池，实际=" + id);
         }
         for (BattleUserInfo user : battle.getPlayerInfos().values()) {
-            if (Boolean.TRUE.equals(BattleUserInfoUtils.getIsAI(user))) {
-                assertTrue(Boolean.TRUE.equals(BattleUserInfoUtils.getHeroChoosed(user)),
+            if (Boolean.TRUE.equals(new BattleUserInfoService().getIsAI(user))) {
+                assertTrue(Boolean.TRUE.equals(new BattleUserInfoService().getHeroChoosed(user)),
                     "AI SHALL 最终锁定英雄");
             }
         }
@@ -186,8 +184,8 @@ class AiHeroSelectPhaseTest {
         ArgumentCaptor<BattleUserInfo> captor = ArgumentCaptor.forClass(BattleUserInfo.class);
         verify(manager).addPlayerToBattle(anyLong(), captor.capture());
         BattleUserInfo added = captor.getValue();
-        assertTrue(Boolean.TRUE.equals(BattleUserInfoUtils.getIsAI(added)));
-        assertFalse(Boolean.TRUE.equals(BattleUserInfoUtils.getHeroChoosed(added)),
+        assertTrue(Boolean.TRUE.equals(new BattleUserInfoService().getIsAI(added)));
+        assertFalse(Boolean.TRUE.equals(new BattleUserInfoService().getHeroChoosed(added)),
             "AI SHALL 由选英雄阶段驱动选定，建战时不直接标记已选");
         assertTrue(added.isLoadComplete(), "AI 无客户端加载过程，SHALL 直接视为已加载");
     }

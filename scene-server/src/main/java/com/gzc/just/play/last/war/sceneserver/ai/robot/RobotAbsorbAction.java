@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -22,6 +22,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * - 发送 AskAbsorbMonster(absorbSlot)
  */
 public class RobotAbsorbAction extends ActionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     public RobotAbsorbAction(String name) {
         super(name);
@@ -60,7 +62,7 @@ public class RobotAbsorbAction extends ActionNode {
             return Result.FAILURE;
         }
         // 对齐 C++ CFunction::IfEnemy(怪物camp, 英雄camp)（SSAI_Hero.cpp:338）：附加敌对校验
-        if (!CampRelationUtils.isEnemy(target, hero)) {
+        if (!campRelationService.isEnemy(target, hero)) {
             return Result.FAILURE;
         }
 

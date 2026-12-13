@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -14,6 +14,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * </pre>
  */
 public class RobotEnemyHeroHPLowerCondition extends ConditionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     private final int hpPercentThreshold;
 
@@ -43,7 +45,7 @@ public class RobotEnemyHeroHPLowerCondition extends ConditionNode {
         if (target == null || target.isDead() || !GameUnitUtils.isHero(target)) {
             return Result.FAILURE;
         }
-        if (!CampRelationUtils.isEnemy(unit.getCamp(), target.getCamp())) {
+        if (!campRelationService.isEnemy(unit.getCamp(), target.getCamp())) {
             return Result.FAILURE;
         }
 

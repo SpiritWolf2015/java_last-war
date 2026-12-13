@@ -20,12 +20,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
@@ -109,7 +109,7 @@ class CreateBattleThreadStartOrderTest {
             userInfo.setUserId(2L);
             userInfo.setNickname("tester");
             assertTrue(manager.addPlayerToBattle(9701L, userInfo), "装配期加人 SHALL 成功");
-            assertEquals(1, BattleInfoUtils.getPlayerCount(battle), "玩家数应已写入");
+            assertEquals(1, new BattleInfoService().getPlayerCount(battle), "玩家数应已写入");
 
             manager.startBattle(9701L);
             assertNotNull(session.getProcessingThread(), "startBattle 后 owner 线程 SHALL 已启动");
@@ -137,7 +137,7 @@ class CreateBattleThreadStartOrderTest {
             assertNotNull(session, "建战 SHALL 登记战斗会话");
             assertTrue(session.isRunning(), "建战完成后 owner 线程 SHALL 已启动");
             assertNotNull(session.getProcessingThread(), "建战完成后线程 SHALL 非 null");
-            assertEquals(1, BattleInfoUtils.getPlayerCount(manager.getBattleInfo(9702L)),
+            assertEquals(1, new BattleInfoService().getPlayerCount(manager.getBattleInfo(9702L)),
                 "真人玩家 SHALL 已装配进战斗");
         } finally {
             session.stop();

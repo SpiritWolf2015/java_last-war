@@ -8,8 +8,8 @@ import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -37,6 +37,8 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * 仅把隐式 this 换成显式 unit，确保战斗语义、数值与 C++ 对齐结论不变。
  */
 public class BattleUnitCombatService implements InBattleService, BattleCombatAccess {
+
+    private final BattleMathService battleMathService = new BattleMathService();
 
     private final AttributeService attributeService = new AttributeService();
 
@@ -98,10 +100,10 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
         // 兼容历史字段：全局伤害减免率（万分比）。
         // 注意：C++ ApplyHurt 里主要是“分类型 ReduceNum/ReducePercent”，全局字段仅作为 Java 侧保留扩展。
-        int finalDamage = BattleMathUtils.truncToInt(afterDefense);
+        int finalDamage = battleMathService.truncToInt(afterDefense);
         if (unit.getDamageReduceRate() > 0) {
             float r = Math.max(0f, 1.0f - (unit.getDamageReduceRate() / 10000.0f));
-            finalDamage = BattleMathUtils.truncToInt(finalDamage * r);
+            finalDamage = battleMathService.truncToInt(finalDamage * r);
         }
 
         if (finalDamage < 0) {

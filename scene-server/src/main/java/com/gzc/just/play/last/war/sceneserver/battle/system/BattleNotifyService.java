@@ -9,7 +9,6 @@ import com.google.protobuf.Message;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
@@ -22,7 +21,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
 /**
@@ -32,6 +30,10 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * BattleSession 仅保留 battle 线程边界和对外 facade。
  */
 public class BattleNotifyService implements InBattleService {
+
+    private final NpcService npcService = new NpcService();
+
+    private final BattleMathService battleMathService = new BattleMathService();
 
     private final BattleOutboundGateway outbound;
 
@@ -62,7 +64,7 @@ public class BattleNotifyService implements InBattleService {
 
         int x = (int) Math.round(beginPos.getX());
         int z = (int) Math.round(beginPos.getZ());
-        int angle = BattleMathUtils.calcAngleRadTimes10000(dir);
+        int angle = battleMathService.calcAngleRadTimes10000(dir);
 
         GSToGC.NotifySkillModelStartForceMove msg = GSToGC.NotifySkillModelStartForceMove.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMove)
@@ -109,7 +111,7 @@ public class BattleNotifyService implements InBattleService {
         int bz = (int) Math.round(beginPos.getZ());
         int tx = (int) Math.round(tarPos.getX());
         int tz = (int) Math.round(tarPos.getZ());
-        int angle = BattleMathUtils.calcAngleRadTimes10000(beginDir);
+        int angle = battleMathService.calcAngleRadTimes10000(beginDir);
 
         GSToGC.NotifySkillModelStartForceMoveTeleport msg = GSToGC.NotifySkillModelStartForceMoveTeleport.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartForceMoveTeleport)
@@ -136,7 +138,7 @@ public class BattleNotifyService implements InBattleService {
             return;
         }
 
-        int angle = BattleMathUtils.calcAngleRadTimes10000(dir);
+        int angle = battleMathService.calcAngleRadTimes10000(dir);
         GSToGC.EmitSkill.Builder b = GSToGC.EmitSkill.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit)
             .setGuid(guid)
@@ -222,7 +224,7 @@ public class BattleNotifyService implements InBattleService {
             .setUniqueid(uniqueId);
 
         if (dir != null) {
-            int angle = BattleMathUtils.calcAngleRadTimes10000(dir);
+            int angle = battleMathService.calcAngleRadTimes10000(dir);
             b.setDir(GSToGC.Dir.newBuilder().setAngle(angle).build());
         }
         if (pos != null) {
@@ -351,7 +353,7 @@ public class BattleNotifyService implements InBattleService {
 
         int x = (int) Math.round(pos.getX());
         int z = (int) Math.round(pos.getZ());
-        int angle = dir != null ? BattleMathUtils.calcAngleRadTimes10000(dir) : 0;
+        int angle = dir != null ? battleMathService.calcAngleRadTimes10000(dir) : 0;
 
         GSToGC.NotifySummonLifeTime msg = GSToGC.NotifySummonLifeTime.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
@@ -393,7 +395,7 @@ public class BattleNotifyService implements InBattleService {
         }
 
         NPC npc = (NPC) unit;
-        if (!NpcUtils.isAltarBuildingForIcon(npc)) {
+        if (!npcService.isAltarBuildingForIcon(npc)) {
             return;
         }
 
@@ -401,7 +403,7 @@ public class BattleNotifyService implements InBattleService {
             if (objType <= 0 || ownerGuid <= 0) {
                 return;
             }
-            NpcUtils.setHoldNpcState(npc, true, objType, ownerGuid);
+            npcService.setHoldNpcState(npc, true, objType, ownerGuid);
             notifyAltarBSIco(altarGuid, objType, BattleSession.ALTAR_ICON_OP_ADD);
             return;
         }
@@ -843,7 +845,7 @@ public class BattleNotifyService implements InBattleService {
         }
 
         long snapshotNowMillis = nowMillis > 0 ? nowMillis : System.currentTimeMillis();
-        int angle = BattleMathUtils.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
+        int angle = battleMathService.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
         GSToGC.NotifySummonLifeTime msg = GSToGC.NotifySummonLifeTime.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
             .setGuid(unit.getObjectId())
@@ -868,7 +870,7 @@ public class BattleNotifyService implements InBattleService {
         }
 
         NPC npc = (NPC) unit;
-        if (!NpcUtils.isAltarBuildingForIcon(npc) || !NpcUtils.hasHoldNpcState(npc)) {
+        if (!npcService.isAltarBuildingForIcon(npc) || !npcService.hasHoldNpcState(npc)) {
             return;
         }
 

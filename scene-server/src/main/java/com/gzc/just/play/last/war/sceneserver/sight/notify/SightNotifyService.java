@@ -12,8 +12,9 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
@@ -21,7 +22,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
@@ -33,6 +33,10 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
  * 让对象出口与 `SightSystem` 共用同一套通知实现。
  */
 public final class SightNotifyService implements InBattleService {
+
+    private final NpcService npcService = new NpcService();
+
+    private final BattleMathService battleMathService = new BattleMathService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SightNotifyService.class);
 
@@ -572,7 +576,7 @@ public final class SightNotifyService implements InBattleService {
      * @return 需要抑制时返回 true
      */
     private boolean isSightSyncSuppressed(GameUnit unit) {
-        return unit instanceof NPC npc && NpcUtils.isNotNeedSynSight(npc);
+        return unit instanceof NPC npc && npcService.isNotNeedSynSight(npc);
     }
 
     /**
@@ -638,7 +642,7 @@ public final class SightNotifyService implements InBattleService {
     private GSToGC.GOAppear.AppearInfo buildAppearInfo(GameUnit unit) {
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMathUtils.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
+        int angle = battleMathService.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
 
         GSToGC.ObjType objType = GameUnitUtils.isHero(unit)
             ? GSToGC.ObjType.ObjType_Hero : GSToGC.ObjType.ObjType_NPC;
@@ -670,7 +674,7 @@ public final class SightNotifyService implements InBattleService {
             .setUniqueid(sightObject.getUniqueId());
 
         if (sightObject.getDir() != null) {
-            int angle = BattleMathUtils.calcAngleRadTimes10000(sightObject.getDir());
+            int angle = battleMathService.calcAngleRadTimes10000(sightObject.getDir());
             builder.setDir(GSToGC.Dir.newBuilder().setAngle(angle).build());
         }
         if (sightObject.getPos() != null) {

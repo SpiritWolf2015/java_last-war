@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -16,6 +16,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * 迁移中间态说明：Java 侧尚未独立建模 C++ 的 `IfAbsorbing()` 运行态标记，当前用“技能态运行中 + 锁定目标为野怪”近似。
  */
 public class RobotAbsorbingCondition extends ConditionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     public RobotAbsorbingCondition(String name) {
         super(name);
@@ -52,6 +54,6 @@ public class RobotAbsorbingCondition extends ConditionNode {
             return Result.FAILURE;
         }
         // 对齐 C++ CFunction::IfEnemy(怪物camp, 英雄camp)（SSAI_Hero.cpp:338）：附加敌对校验
-        return CampRelationUtils.isEnemy(target, hero) ? Result.SUCCESS : Result.FAILURE;
+        return campRelationService.isEnemy(target, hero) ? Result.SUCCESS : Result.FAILURE;
     }
 }

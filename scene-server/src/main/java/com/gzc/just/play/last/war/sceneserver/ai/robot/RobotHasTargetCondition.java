@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -19,6 +19,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * <p>注意：该节点在 C++ 中会直接挑选并更新 LockedTarget（非纯判断）。</p>
  */
 public class RobotHasTargetCondition extends ConditionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     private final NpcAiKindService npcAiKindService = new NpcAiKindService();
 
@@ -93,11 +95,11 @@ public class RobotHasTargetCondition extends ConditionNode {
         var switchKey = targetType;
         if (switchKey == 1) {
             return other.getObjectType() == GameObjectType.BUILDING
-                && CampRelationUtils.isEnemy(self.getCamp(), other.getCamp());
+                && campRelationService.isEnemy(self.getCamp(), other.getCamp());
         } else if (switchKey == 2) {
-            return GameUnitUtils.isHero(other) && CampRelationUtils.isEnemy(self.getCamp(), other.getCamp());
+            return GameUnitUtils.isHero(other) && campRelationService.isEnemy(self.getCamp(), other.getCamp());
         } else if (switchKey == 3) {
-            return npcAiKindService.isSoldier(other) && CampRelationUtils.isEnemy(self.getCamp(), other.getCamp());
+            return npcAiKindService.isSoldier(other) && campRelationService.isEnemy(self.getCamp(), other.getCamp());
         } else if (switchKey == 4) {
             return other.getObjectType() == GameObjectType.MONSTER;
         }

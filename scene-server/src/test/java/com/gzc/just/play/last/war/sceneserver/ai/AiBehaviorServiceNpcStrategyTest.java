@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -26,7 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -119,7 +119,7 @@ class AiBehaviorServiceNpcStrategyTest {
         NPC soldier = newNpc(52001L, 92011, GameObjectCamp.CAMP_1, session);
         soldier.setObjectType(GameObjectType.SOLDIER);
         GameObjectUtils.setPosition(soldier, new Position(0, 0, 0));
-        NpcUtils.setOccupyPath(soldier, List.of(
+        new NpcService().setOccupyPath(soldier, List.of(
             new Position(20, 0, 0),
             new Position(40, 0, 0)));
 
@@ -150,7 +150,7 @@ class AiBehaviorServiceNpcStrategyTest {
         NPC wild = newNpc(53001L, 93011, GameObjectCamp.CAMP_1, session);
         wild.setObjectType(GameObjectType.MONSTER);
         GameObjectUtils.setPosition(wild, new Position(0, 0, 0));
-        NpcUtils.setWmBornPos(wild, new Position(0, 0, 0));
+        new NpcService().setWmBornPos(wild, new Position(0, 0, 0));
 
         Hero enemy = new Hero(53002L, 2L, 901, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));

@@ -1,4 +1,9 @@
-package com.gzc.just.play.last.war.sceneserver.battle.model;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 
 /**
  * 战斗信息的状态别名、派生计算与带 null 兜底的写入服务。
@@ -7,18 +12,14 @@ package com.gzc.just.play.last.war.sceneserver.battle.model;
  * 状态字段 {@code battleStatus} 由 Lombok 生成 {@code getBattleStatus/setBattleStatus}，
  * 历史别名 {@code getStatus/setStatus} 及派生结果由本服务承接。
  */
-public final class BattleInfoUtils {
-
-    private BattleInfoUtils() {
-    }
-
+public class BattleInfoService implements InBattleService {
     /**
      * 获取战斗状态，等价于历史 {@code getStatus()}。
      *
      * @param battle 战斗信息
      * @return 当前战斗状态
      */
-    public static BattleState getStatus(BattleInfo battle) {
+    public BattleState getStatus(BattleInfo battle) {
         return battle.getBattleStatus();
     }
 
@@ -28,7 +29,7 @@ public final class BattleInfoUtils {
      * @param battle 战斗信息
      * @param status 目标战斗状态
      */
-    public static void setStatus(BattleInfo battle, BattleState status) {
+    public void setStatus(BattleInfo battle, BattleState status) {
         battle.setBattleStatus(status);
     }
 
@@ -38,7 +39,7 @@ public final class BattleInfoUtils {
      * @param battle 战斗信息
      * @return 满员返回 true
      */
-    public static boolean isFull(BattleInfo battle) {
+    public boolean isFull(BattleInfo battle) {
         return battle.getMaxPlayers() > 0
             && battle.getPlayerInfos().size() >= battle.getMaxPlayers();
     }
@@ -49,7 +50,7 @@ public final class BattleInfoUtils {
      * @param battle 战斗信息
      * @return 玩家数
      */
-    public static int getPlayerCount(BattleInfo battle) {
+    public int getPlayerCount(BattleInfo battle) {
         return battle.getPlayerInfos().size();
     }
 
@@ -59,7 +60,7 @@ public final class BattleInfoUtils {
      * @param battle 战斗信息
      * @param userInfo 待加入的玩家信息
      */
-    public static void addBattleUser(BattleInfo battle, BattleUserInfo userInfo) {
+    public void addBattleUser(BattleInfo battle, BattleUserInfo userInfo) {
         if (userInfo == null) {
             return;
         }
@@ -74,7 +75,7 @@ public final class BattleInfoUtils {
      * @param userId 玩家 ID
      * @return 对应玩家信息，不存在返回 null
      */
-    public static BattleUserInfo getUserBattleInfo(BattleInfo battle, long userId) {
+    public BattleUserInfo getUserBattleInfo(BattleInfo battle, long userId) {
         return battle.getPlayerInfos().get(userId);
     }
 
@@ -84,7 +85,7 @@ public final class BattleInfoUtils {
      * @param battle 战斗信息
      * @return 战斗时长，无效时返回 0
      */
-    public static long getDuration(BattleInfo battle) {
+    public long getDuration(BattleInfo battle) {
         long startTime = battle.getStartTime();
         long endTime = battle.getEndTime();
         if (startTime > 0 && endTime > 0) {
@@ -99,7 +100,7 @@ public final class BattleInfoUtils {
      * @param battle 战斗信息
      * @param duration 战斗时长（毫秒）
      */
-    public static void setDuration(BattleInfo battle, long duration) {
+    public void setDuration(BattleInfo battle, long duration) {
         long normalized = Math.max(0, duration);
         long startTime = battle.getStartTime();
         if (startTime > 0) {
@@ -113,7 +114,7 @@ public final class BattleInfoUtils {
      * @param battle 战斗信息
      * @param time 状态开始时间（毫秒）
      */
-    public static void setStateStartTime(BattleInfo battle, long time) {
+    public void setStateStartTime(BattleInfo battle, long time) {
         battle.setStartTime(time);
     }
 
@@ -123,7 +124,7 @@ public final class BattleInfoUtils {
      * @param battle 战斗信息
      * @param maxPlayers 最大人数，可为 null
      */
-    public static void setMaxPlayers(BattleInfo battle, Integer maxPlayers) {
+    public void setMaxPlayers(BattleInfo battle, Integer maxPlayers) {
         battle.setMaxPlayers(maxPlayers != null ? maxPlayers : 0);
     }
 
@@ -133,7 +134,7 @@ public final class BattleInfoUtils {
      * @param battle 战斗信息
      * @param loadingDeadline 加载截止时间（毫秒），可为 null
      */
-    public static void setLoadingDeadline(BattleInfo battle, Long loadingDeadline) {
+    public void setLoadingDeadline(BattleInfo battle, Long loadingDeadline) {
         battle.setLoadingDeadline(loadingDeadline != null ? loadingDeadline : 0L);
     }
 
@@ -143,7 +144,7 @@ public final class BattleInfoUtils {
      * @param battle 战斗信息
      * @param mapId 地图 ID，可为 null
      */
-    public static void setMapId(BattleInfo battle, Integer mapId) {
+    public void setMapId(BattleInfo battle, Integer mapId) {
         battle.setMapId(mapId != null ? mapId : 0);
     }
 }

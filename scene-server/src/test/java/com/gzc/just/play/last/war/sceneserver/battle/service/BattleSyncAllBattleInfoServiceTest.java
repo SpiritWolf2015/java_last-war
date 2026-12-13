@@ -24,8 +24,8 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("BattleSyncAllBattleInfoService：SS 侧对账上报口径")
@@ -92,7 +92,7 @@ class BattleSyncAllBattleInfoServiceTest {
     private static BattleInfo battle(long battleId, BattleState state) {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(battleId);
-        BattleInfoUtils.setStatus(battle, state);
+        new BattleInfoService().setStatus(battle, state);
         return battle;
     }
 

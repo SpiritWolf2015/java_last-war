@@ -7,12 +7,12 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.DamageService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
-import com.gzc.just.play.last.war.sceneserver.damage.DamageUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
@@ -30,6 +30,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * @since 2025-01-07
  */
 public class DamageEffect extends SkillEffect implements InBattleService {
+
+    private final DamageService damageService = new DamageService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(DamageEffect.class);
 
@@ -126,7 +128,7 @@ public class DamageEffect extends SkillEffect implements InBattleService {
             }
 
             // 计算伤害（包含闪避/暴击/防御/减伤）
-            DamageResult damageResult = DamageUtils.calculateEffectDamage(caster, target, config, normalAttack);
+            DamageResult damageResult = damageService.calculateEffectDamage(caster, target, config, normalAttack);
 
             // 闪避：视为“未命中”，不扣血也不触发命中后效果链
             if (damageResult.isDodged()) {

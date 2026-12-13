@@ -11,7 +11,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 
 /**
@@ -30,6 +30,8 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
  * 全程不因池的问题抛异常（design.md §5：宁可开不了局也不让联调阻塞）。
  */
 public class BattleHeroTypeAssigner implements InBattleService {
+
+    private final BattleUserInfoService battleUserInfoService = new BattleUserInfoService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleHeroTypeAssigner.class);
 
@@ -88,7 +90,7 @@ public class BattleHeroTypeAssigner implements InBattleService {
                 result[i] = 0;
                 continue;
             }
-            if (BattleUserInfoUtils.getIsObserver(user)) {
+            if (battleUserInfoService.getIsObserver(user)) {
                 result[i] = 0;
                 continue;
             }
@@ -99,7 +101,7 @@ public class BattleHeroTypeAssigner implements InBattleService {
                 continue;
             }
             // 对齐 C++ SSBattle.cpp:339：真实玩家未选英雄时按 mapId 取地图默认英雄（机器人不走这条）
-            if (!Boolean.TRUE.equals(BattleUserInfoUtils.getIsAI(user))) {
+            if (!Boolean.TRUE.equals(battleUserInfoService.getIsAI(user))) {
                 int mapDefault = resolveMapDefaultHero(mapId);
                 if (mapDefault > 0) {
                     result[i] = mapDefault;
@@ -128,7 +130,7 @@ public class BattleHeroTypeAssigner implements InBattleService {
         boolean duplicated = false;
         for (int i = 0; i < users.size(); i++) {
             if (result[i] != 0 || users.get(i) == null
-                || BattleUserInfoUtils.getIsObserver(users.get(i))) {
+                || battleUserInfoService.getIsObserver(users.get(i))) {
                 continue;
             }
             int picked;

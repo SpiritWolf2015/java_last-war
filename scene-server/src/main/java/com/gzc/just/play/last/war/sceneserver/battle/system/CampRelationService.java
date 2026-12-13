@@ -1,5 +1,6 @@
-package com.gzc.just.play.last.war.sceneserver.battle.space;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -10,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * change verify-align-cpp-camp-semantics 对齐 C++ CFunction::IfEnemy 的奇偶分组规则。
  * 判定均为静态纯函数，不依赖战斗上下文，调用方无需持有本场 service 实例。
  */
-public class CampRelationUtils {
+public class CampRelationService implements InBattleService {
 
     /**
      * 判断两个阵营是否为敌对关系。
@@ -25,7 +26,7 @@ public class CampRelationUtils {
      * @param camp2 阵营二
      * @return 是否敌对
      */
-    public static boolean isEnemy(GameObjectCamp camp1, GameObjectCamp camp2) {
+    public boolean isEnemy(GameObjectCamp camp1, GameObjectCamp camp2) {
         if (camp1 == null || camp2 == null) {
             return false;
         }
@@ -52,7 +53,7 @@ public class CampRelationUtils {
      * @param camp2 阵营二
      * @return 是否友方
      */
-    public static boolean isAlly(GameObjectCamp camp1, GameObjectCamp camp2) {
+    public boolean isAlly(GameObjectCamp camp1, GameObjectCamp camp2) {
         if (camp1 == null || camp2 == null) {
             return false;
         }
@@ -69,7 +70,7 @@ public class CampRelationUtils {
      * @param other 被判定单位
      * @return 是否敌对
      */
-    public static boolean isEnemy(GameUnit self, GameUnit other) {
+    public boolean isEnemy(GameUnit self, GameUnit other) {
         if (other == null) {
             return false;
         }
@@ -83,7 +84,7 @@ public class CampRelationUtils {
      * @param other 被判定单位
      * @return 是否友方
      */
-    public static boolean isAlly(GameUnit self, GameUnit other) {
+    public boolean isAlly(GameUnit self, GameUnit other) {
         if (other == null) {
             return false;
         }

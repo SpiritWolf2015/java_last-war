@@ -15,11 +15,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * 战斗信息类（pojo 层）。
  *
  * <p>战斗状态使用独立的 {@link BattleState} 枚举，与 C++ ESSBattleState 对齐。
- * 状态别名、派生计算与协议转换见 {@link BattleInfoUtils} / {@link BattleTypeUtils}。
+ * 状态别名、派生计算与协议转换见 {@code BattleInfoService} / {@code BattleTypeService}。
  */
 @Getter
 @Setter
 public class BattleInfo implements InBattlePojo {
+
     private long battleId;
 
     /** 默认对齐 C++ eBattleType_Free，避免临时构造的 BattleInfo 出现 null 类型。 */

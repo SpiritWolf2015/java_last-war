@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyPlan;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -94,12 +94,12 @@ public class GoodsSlotTable implements InBattleDao {
         return hero == null || cfgMgr == null ? null : cfgMgr.buildGoodsBuyPlan(hero, itemTypeId);
     }
 
-    /** 按主键归一化并写入道具槽，归一化规则由 HeroGoodsSlotUtils 承载。 */
+    /** 按主键归一化并写入道具槽，归一化规则由 HeroGoodsSlotService 承载。 */
     public void setGoodsSlot(long heroId, int pos, int goodsTypeId, int skillId, int count,
         boolean ifComposed, int specialFlag) {
         Hero hero = hero(heroId);
         if (hero != null) {
-            HeroGoodsSlotUtils.setGoodsSlot(hero, pos, goodsTypeId, skillId, count, ifComposed, specialFlag);
+            new HeroGoodsSlotService().setGoodsSlot(hero, pos, goodsTypeId, skillId, count, ifComposed, specialFlag);
         }
     }
 

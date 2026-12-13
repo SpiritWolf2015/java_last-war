@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -78,7 +78,7 @@ class RobotSelfNoTargetSkillChainTest {
 
         // 放到物品槽：确保 UseSkill 能走 AskUseGoods 分支
         int goodsPos = 2;
-        HeroGoodsSlotUtils.setGoodsSlot(hero, goodsPos, noTargetSkillId, 1);
+        new HeroGoodsSlotService().setGoodsSlot(hero, goodsPos, noTargetSkillId, 1);
 
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 

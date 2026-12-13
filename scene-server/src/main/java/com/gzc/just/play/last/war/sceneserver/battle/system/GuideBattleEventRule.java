@@ -5,7 +5,6 @@ import java.util.Set;
 import java.util.function.BiPredicate;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -24,6 +23,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * - 支持按 `npcTypeId + objType + atkType` 做建筑可受击的细粒度约束。
  */
 public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUnit, GameUnit> {
+
+    private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
 
     /** 当前允许受击的建筑对象（objGuid）。 */
     private final Set<Long> hurtableBuildingGuids = new HashSet<>();
@@ -190,6 +191,6 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
         if (unit.getObjectType() == GameObjectType.BUILDING) {
             return true;
         }
-        return BattleUnitImpactUtils.getImpactGroupId(unit) == ImpactGroup.ALL;
+        return battleUnitImpactService.getImpactGroupId(unit) == ImpactGroup.ALL;
     }
 }

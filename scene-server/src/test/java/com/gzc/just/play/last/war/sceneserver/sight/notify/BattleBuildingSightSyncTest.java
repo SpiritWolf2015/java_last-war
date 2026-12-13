@@ -26,6 +26,7 @@ import org.mockito.ArgumentCaptor;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbound;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
@@ -35,7 +36,6 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleNpc;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 
 /** 建筑类 NPC 视野同步抑制门禁，对齐 C++ CSSNPC::IfNotNeedSynSight。 */
 @DisplayName("建筑 NPC 视野同步抑制验收")
@@ -76,7 +76,7 @@ class BattleBuildingSightSyncTest {
             {21008, 10}, {21009, 10}, {21014, 0}, {21015, 0}};
         for (int[] pair : cfgPairs) {
             NPC npc = npc(pair[0], pair[0], UnitCfgConsts.NPC_CATE_BUILDING, pair[1]);
-            assertTrue(NpcUtils.isNotNeedSynSight(npc),
+            assertTrue(new NpcService().isNotNeedSynSight(npc),
                 "objTypeId=" + pair[0] + " SHALL 被抑制（eNPCCate=3 且非召唤物）");
         }
     }
@@ -84,14 +84,14 @@ class BattleBuildingSightSyncTest {
     @Test
     @DisplayName("isNotNeedSynSight：召唤物与野怪/士兵不被抑制")
     void summonAndNonBuildingAreNotSuppressed() {
-        assertFalse(NpcUtils.isNotNeedSynSight(
+        assertFalse(new NpcService().isNotNeedSynSight(
             npc(30, 20030, UnitCfgConsts.NPC_CATE_BUILDING, UnitCfgConsts.NPC_CATE_CHILD_SUMMON)));
-        assertFalse(NpcUtils.isNotNeedSynSight(
+        assertFalse(new NpcService().isNotNeedSynSight(
             npc(31, 20031, UnitCfgConsts.NPC_CATE_BUILDING, UnitCfgConsts.NPC_CATE_CHILD_SUMMON_END)));
-        assertFalse(NpcUtils.isNotNeedSynSight(npc(32, 20001, 1, 0)));
-        assertFalse(NpcUtils.isNotNeedSynSight(npc(33, 20010, 2, 0)));
+        assertFalse(new NpcService().isNotNeedSynSight(npc(32, 20001, 1, 0)));
+        assertFalse(new NpcService().isNotNeedSynSight(npc(33, 20010, 2, 0)));
         when(unitConfig.getNpcConfigByTypeId(29999)).thenReturn(null);
-        assertFalse(NpcUtils.isNotNeedSynSight(
+        assertFalse(new NpcService().isNotNeedSynSight(
             new BattleNpc(34, 29999, "unknown", GameObjectCamp.CAMP_1, 1, 1, 1, 1, 1, bundle)));
     }
 
@@ -152,11 +152,11 @@ class BattleBuildingSightSyncTest {
         String consts = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UnitCfgConsts.java");
         assertTrue(consts.contains("NPC_CATE_CHILD_SUMMON = 20"));
         assertTrue(consts.contains("NPC_CATE_CHILD_SUMMON_END = 30"));
-        String utils = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/NpcUtils.java");
-        assertTrue(utils.contains("public static boolean isNotNeedSynSight(NPC npc)"));
+        String utils = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/NpcService.java");
+        assertTrue(utils.contains("public boolean isNotNeedSynSight(NPC npc)"));
         String notify = read(
             "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/notify/SightNotifyService.java");
-        assertTrue(notify.contains("unit instanceof NPC npc && NpcUtils.isNotNeedSynSight(npc)"));
+        assertTrue(notify.contains("unit instanceof NPC npc && npcService.isNotNeedSynSight(npc)"));
         assertTrue(notify.contains("if (isSightSyncSuppressed(unit))"));
         assertEquals(2, count(notify, "builder.addInfo(buildAppearInfo(unit))"),
             "两个 GOAppear 组包出口 SHALL 都在抑制判定之后");

@@ -38,10 +38,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
@@ -99,7 +99,7 @@ class BattleServiceHeroAppearNotifyTest {
     private static BattleInfo buildBattle() {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(BATTLE_ID);
-        BattleInfoUtils.setMapId(battle, MAP_ID);
+        new BattleInfoService().setMapId(battle, MAP_ID);
 
         addUser(battle, REAL_USER_ID, 1, 1);
         for (int seat = 2; seat <= 6; seat++) {
@@ -112,9 +112,9 @@ class BattleServiceHeroAppearNotifyTest {
         BattleUserInfo u = new BattleUserInfo();
         u.setBattleId(BATTLE_ID);
         u.setUserId(userId);
-        BattleUserInfoUtils.setPosition(u, seat);
+        new BattleUserInfoService().setPosition(u, seat);
         u.setTeamId(teamId);
-        BattleUserInfoUtils.setIsObserver(u, false);
+        new BattleUserInfoService().setIsObserver(u, false);
         u.setNickname(seat == 1 ? "Player_1" : ("AI-" + seat));
         battle.getPlayerInfos().put(userId, u);
     }
@@ -380,7 +380,7 @@ class BattleServiceHeroAppearNotifyTest {
         BattleService svc = buildServiceWithAssigner(battle, mgr, gate, assigned);
 
         invokeBootstrap(svc, battle);
-        BattleInfoUtils.setStatus(battle, BattleState.IN_PROGRESS);
+        new BattleInfoService().setStatus(battle, BattleState.IN_PROGRESS);
 
         GSToGC.GOAppear appear = captureGoAppear(gate);
         assertNotNull(appear, "bootstrap SHALL 下发 GOAppear");
@@ -412,7 +412,7 @@ class BattleServiceHeroAppearNotifyTest {
         BattleService svc = buildServiceWithAssigner(battle, mgr, gate, assigned);
 
         invokeBootstrap(svc, battle);
-        BattleInfoUtils.setStatus(battle, BattleState.IN_PROGRESS);
+        new BattleInfoService().setStatus(battle, BattleState.IN_PROGRESS);
 
         GSToGC.NotifyReconnectInfo reconnect = new BattleReconnectAssembler()
             .buildReconnectInfo(battle, findUser(battle, REAL_USER_ID));

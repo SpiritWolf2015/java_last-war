@@ -13,8 +13,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -27,7 +28,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -46,6 +46,10 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * @since 2025-01-07
  */
 public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
+
+    private final CampRelationService campRelationService = new CampRelationService();
+
+    private final NpcService npcService = new NpcService();
 
     private final HeroAutoAttackService heroAutoAttackService = new HeroAutoAttackService();
 
@@ -189,7 +193,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
                 continue;
             }
 
-            if (!CampRelationUtils.isEnemy(owner.getCamp(), unit.getCamp())) {
+            if (!campRelationService.isEnemy(owner.getCamp(), unit.getCamp())) {
                 continue;
             }
 
@@ -333,7 +337,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
         GameUnit candidate = session.getUnit(enemyGuid);
         if (candidate == null
             || candidate.isDead()
-            || !CampRelationUtils.isEnemy(owner.getCamp(), candidate.getCamp())
+            || !campRelationService.isEnemy(owner.getCamp(), candidate.getCamp())
             || !GameUnitUtils.isHero(candidate)) {
             GameUnitUtils.setCurrentEnemyObjGuid(owner, 0);
             currentTarget = null;
@@ -482,7 +486,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
     }
 
     private boolean executeSoldierPatrol(NPC npc) {
-        List<Position> path = npc != null ? NpcUtils.getOccupyPath(npc) : Collections.emptyList();
+        List<Position> path = npc != null ? npcService.getOccupyPath(npc) : Collections.emptyList();
         if (path.isEmpty()) {
             return false;
         }
@@ -509,7 +513,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
             soldierHasReturnTarget = false;
             return;
         }
-        List<Position> path = NpcUtils.getOccupyPath(npc);
+        List<Position> path = npcService.getOccupyPath(npc);
         if (path == null || path.isEmpty()) {
             soldierHasReturnTarget = false;
             return;
@@ -968,7 +972,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
             return;
         }
 
-        if (!CampRelationUtils.isEnemy(owner.getCamp(), target.getCamp())) {
+        if (!campRelationService.isEnemy(owner.getCamp(), target.getCamp())) {
             return;
         }
         BattleUnitSpaceLookup session = GameUnitUtils.getUnitSpace(owner);

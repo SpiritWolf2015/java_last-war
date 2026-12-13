@@ -22,10 +22,10 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -76,7 +76,7 @@ class BattleServiceFinishBattleReportTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(battleId);
-        BattleInfoUtils.setStatus(battle, BattleState.IN_PROGRESS);
+        new BattleInfoService().setStatus(battle, BattleState.IN_PROGRESS);
         battle.setWinnerTeamId(2);
         battle.setStartTime(now - 12_000L);
 
@@ -90,7 +90,7 @@ class BattleServiceFinishBattleReportTest {
         userInfo.setAssists(1);
         userInfo.setDestroyBuildingCount(2);
         userInfo.setLastHitCount(5);
-        BattleUserInfoUtils.setIsObserver(userInfo, false);
+        new BattleUserInfoService().setIsObserver(userInfo, false);
         battle.getPlayerInfos().put(userId, userInfo);
 
         Hero hero = new Hero(heroObjGuid, userId, 11001, "Hero_11001", "tester", GameObjectCamp.CAMP_1, 1000, 100);

@@ -37,14 +37,14 @@ class LayerHygieneContractTest {
     }
 
     @Test
-    @DisplayName("J8 存量基线 SHALL 存在且登记 44 个业务 Utils")
+    @DisplayName("J8 存量基线 SHALL 存在且登记 10 个业务 Utils")
     void baselineRegistersAllBusinessUtils() throws IOException {
         String baseline = readRepo(BASELINE);
         long entries = baseline.lines().filter(line -> !line.isBlank() && !line.startsWith("#")).count();
-        assertTrue(entries == 23, "J8 存量基线 SHALL 登记 23 个业务 Utils（首批销 1 + 子批 1 销 14 + 子批 2 销 5 + 子批 3 销 1）");
+        assertTrue(entries == 10, "J8 存量基线 SHALL 登记 10 个业务 Utils（3.2 子批 1 销 13 条）");
         assertFalse(baseline.contains("BattleGoodsRuleUtils.java"),
             "首批归位对象 SHALL 已销项（真红：恢复条目 SHALL FAIL）");
-        assertTrue(baseline.contains("HeroGoodsSlotUtils.java"),
+        assertTrue(baseline.contains("GameUnitUtils.java"),
             "后续批次对象 SHALL 仍在基线内");
     }
 

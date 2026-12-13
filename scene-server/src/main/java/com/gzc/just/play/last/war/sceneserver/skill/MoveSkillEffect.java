@@ -5,6 +5,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -12,12 +13,13 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Utils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /** MoveSkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class MoveSkillEffect extends SkillEffect {
+
+    private final Vector3Service vector3Service = new Vector3Service();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MoveSkillEffect.class);
 
@@ -186,7 +188,7 @@ public class MoveSkillEffect extends SkillEffect {
 
             // speed>0：强制位移
             forceSpeed = Math.max(0.0, speed);
-            forceDir = Vector3Utils.normalized(dir);
+            forceDir = vector3Service.normalized(dir);
 
             long durationMs;
             if (moveType == SkillConsts.MOVE_TYPE_OPPOSITE) {
@@ -404,7 +406,7 @@ public class MoveSkillEffect extends SkillEffect {
             base = new Vector3(1, 0, 0);
         }
         Vector3 b = new Vector3(base.getX(), 0, base.getZ());
-        Vector3Utils.normalize(b);
+        vector3Service.normalize(b);
 
         int ang = config.getMoveAngleDeg();
         double rad = Math.toRadians(ang);
@@ -413,7 +415,7 @@ public class MoveSkillEffect extends SkillEffect {
         double x = b.getX() * cos - b.getZ() * sin;
         double z = b.getX() * sin + b.getZ() * cos;
         Vector3 out = new Vector3(x, 0, z);
-        Vector3Utils.normalize(out);
+        vector3Service.normalize(out);
         return out;
     }
 

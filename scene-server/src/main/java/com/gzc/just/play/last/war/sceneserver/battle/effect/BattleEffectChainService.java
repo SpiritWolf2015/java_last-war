@@ -4,7 +4,7 @@ import java.util.Collections;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -26,6 +26,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * BattleSession 仅保留 battle 线程边界、对外 facade 与兼容测试覆写的入口。
  */
 public class BattleEffectChainService implements InBattleService {
+
+    private final BattleMathService battleMathService = new BattleMathService();
 
     private final BattleConfigLookup configLookup;
 
@@ -206,7 +208,7 @@ public class BattleEffectChainService implements InBattleService {
             dir = GameObjectUtils.getDirection(master);
         }
         if (dir != null) {
-            Vector3 normalizedDir = BattleMathUtils.normalizeXZ(dir);
+            Vector3 normalizedDir = battleMathService.normalizeXZ(dir);
             effect.setChainDir(normalizedDir != null ? normalizedDir : dir);
         }
     }

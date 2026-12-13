@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -32,6 +32,8 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * @since 2025-01-07
  */
 public abstract class SkillEffect implements InBattleService, MoveHolder {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     private final PositionService positionService = new PositionService();
 
@@ -273,7 +275,7 @@ public abstract class SkillEffect implements InBattleService, MoveHolder {
             return;
         }
 
-        if (!CampRelationUtils.isEnemy(caster, hitTarget)) {
+        if (!campRelationService.isEnemy(caster, hitTarget)) {
             return;
         }
 

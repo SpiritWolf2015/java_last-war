@@ -2,13 +2,13 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_HasSelfAltar(80028)`：
@@ -19,6 +19,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
  * </pre>
  */
 public class RobotHasSelfAltarCondition extends ConditionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
+
+    private final NpcService npcService = new NpcService();
 
     private final int radiusFactor;
 
@@ -52,14 +56,14 @@ public class RobotHasSelfAltarCondition extends ConditionNode {
             if (!(other instanceof NPC npc) || other == unit || other.isDead()) {
                 continue;
             }
-            if (CampRelationUtils.isEnemy(unit.getCamp(), other.getCamp())) {
+            if (campRelationService.isEnemy(unit.getCamp(), other.getCamp())) {
                 continue;
             }
             if (!isAltarBuilding(npc)) {
                 continue;
             }
 
-            boolean hasMonster = NpcUtils.hasHoldNpcState(npc);
+            boolean hasMonster = npcService.hasHoldNpcState(npc);
             if (altarStateFilter == 1 && hasMonster) {
                 continue;
             }

@@ -4,7 +4,7 @@ import java.util.Set;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -14,6 +14,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * 半径内存在“最近 3 秒被英雄伤害过”的友方英雄，则锁定该敌方英雄并返回成功。
  */
 public class RobotFriendHeroHurtedCondition extends ConditionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     private static final long HURT_WINDOW_MS = 3000;
 
@@ -47,7 +49,7 @@ public class RobotFriendHeroHurtedCondition extends ConditionNode {
             if (!GameUnitUtils.isHero(around)) {
                 continue;
             }
-            if (CampRelationUtils.isEnemy(unit.getCamp(), around.getCamp())) {
+            if (campRelationService.isEnemy(unit.getCamp(), around.getCamp())) {
                 continue;
             }
             if (RobotBtUtil.dist2(unit, around) > r2) {
@@ -64,7 +66,7 @@ public class RobotFriendHeroHurtedCondition extends ConditionNode {
                 if (enemy == null || enemy.isDead() || !GameUnitUtils.isHero(enemy)) {
                     continue;
                 }
-                if (!CampRelationUtils.isEnemy(unit.getCamp(), enemy.getCamp())) {
+                if (!campRelationService.isEnemy(unit.getCamp(), enemy.getCamp())) {
                     continue;
                 }
                 GameUnitUtils.setLockedTargetObjGuid(unit, enemy.getObjectId());

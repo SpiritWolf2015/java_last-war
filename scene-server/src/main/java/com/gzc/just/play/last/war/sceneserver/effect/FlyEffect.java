@@ -8,6 +8,7 @@ import java.util.Set;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -35,6 +36,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * 并未真正做 segment 交点；因此本实现也按"每 tick 在当前位置做半径判定"的方式对齐。
  */
 public class FlyEffect extends SkillEffect implements InBattleService {
+
+    private final BattleMathService battleMathService = new BattleMathService();
 
     private BattleIdentityAccess identity;
 
@@ -729,7 +732,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         Position tarPos = resolveOnHitPosition(target);
 
         // 对齐 C++：构建 EmitSkill 协议并调用 SendMsgToAllWatcher
-        int angle = com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils.calcAngleRadTimes10000(dir);
+        int angle = battleMathService.calcAngleRadTimes10000(dir);
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.EmitSkill.Builder b =
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.EmitSkill.newBuilder()
                 .setMsgid(

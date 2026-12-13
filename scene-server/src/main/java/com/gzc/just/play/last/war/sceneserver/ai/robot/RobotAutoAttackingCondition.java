@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -15,6 +15,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * `80037` 看的是"自动普攻运行态是否已启动"，而不是"普攻技能此刻是否正处于 skill sync using 态"。
  */
 public class RobotAutoAttackingCondition extends ConditionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     public RobotAutoAttackingCondition(String name) {
         super(name);
@@ -40,7 +42,7 @@ public class RobotAutoAttackingCondition extends ConditionNode {
         long lockedTarget = unit.getLockedTargetObjGuid();
         GameUnit target = (lockedTarget > 0) ? spaceSession.getUnit(lockedTarget) : null;
         if (target == null || target.isDead() || target.isReliving()
-            || !CampRelationUtils.isEnemy(unit.getCamp(), target.getCamp())) {
+            || !campRelationService.isEnemy(unit.getCamp(), target.getCamp())) {
             intentSession.clearAutoAttack(playerGuid);
             return Result.FAILURE;
         }

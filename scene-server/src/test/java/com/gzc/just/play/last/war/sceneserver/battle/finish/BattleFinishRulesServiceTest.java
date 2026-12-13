@@ -17,7 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
@@ -123,7 +123,7 @@ class BattleFinishRulesServiceTest {
         BattleInfo battle = new BattleInfo();
         BattleUserInfo observer = new BattleUserInfo();
         observer.setUserId(1001L);
-        BattleUserInfoUtils.setIsObserver(observer, true);
+        new BattleUserInfoService().setIsObserver(observer, true);
         observer.setOffline(false);
         battle.getPlayerInfos().put(1001L, observer);
 
@@ -148,7 +148,7 @@ class BattleFinishRulesServiceTest {
         BattleInfo battle = new BattleInfo();
         BattleUserInfo user = new BattleUserInfo();
         user.setUserId(1001L);
-        BattleUserInfoUtils.setIsObserver(user, false);
+        new BattleUserInfoService().setIsObserver(user, false);
         user.setOffline(offline);
         battle.getPlayerInfos().put(1001L, user);
         return battle;

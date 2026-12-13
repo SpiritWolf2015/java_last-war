@@ -22,8 +22,8 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
@@ -369,7 +369,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         int goodsPos = 3;
         int goodsTypeId = 835001;
-        HeroGoodsSlotUtils.setGoodsSlot(hero, goodsPos, goodsTypeId, goodsSkillId, 1);
+        new HeroGoodsSlotService().setGoodsSlot(hero, goodsPos, goodsTypeId, goodsSkillId, 1);
 
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
         session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid).setSelectedSkillId(goodsSkillId);
@@ -477,7 +477,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long heroGuid = 7101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             TestBundles.from(new TestCapabilitySource(session)));
-        HeroGoodsSlotUtils.setGoodsSlot(hero, 0, goodsTypeId, goodsSkillId, 1);
+        new HeroGoodsSlotService().setGoodsSlot(hero, 0, goodsTypeId, goodsSkillId, 1);
         HeroUtils.setAbsorbSlot(hero, 0, 30001, absorbSkillId);
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);

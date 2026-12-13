@@ -10,7 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
@@ -39,6 +39,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  * @since 2025-11-22
  */
 public class SkillManager implements InBattleService {
+
+    private final BattleMathService battleMathService = new BattleMathService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SkillManager.class);
 
@@ -638,7 +640,7 @@ public class SkillManager implements InBattleService {
             return java.util.Collections.emptyList();
         }
 
-        Vector3 shapeDir = BattleMathUtils.normalizeXZ(GameObjectUtils.getDirection(caster));
+        Vector3 shapeDir = battleMathService.normalizeXZ(GameObjectUtils.getDirection(caster));
         if (shapeDir == null) {
             shapeDir = new Vector3(1, 0, 0);
         }
@@ -661,7 +663,7 @@ public class SkillManager implements InBattleService {
             if (shapeType == RangeShapeType.RECTANGLE) {
                 double length = Math.max(0.0, (double) shapePar1);
                 double width = Math.max(0.0, (double) shapePar2);
-                in = BattleMathUtils.isInRect(u.getPosX(), u.getPosZ(), centerX, centerZ, length, width, shapeDir);
+                in = battleMathService.isInRect(u.getPosX(), u.getPosZ(), centerX, centerZ, length, width, shapeDir);
             } else if (shapeType == RangeShapeType.SECTOR) {
                 double r = Math.max(0.0, (shapePar1 > 0f) ? (double) shapePar1 : radius);
                 double fullAngle = Math.max(0.0, (double) shapePar2);
@@ -669,10 +671,10 @@ public class SkillManager implements InBattleService {
                     fullAngle = Math.toRadians(fullAngle);
                 }
                 double halfTheta = fullAngle * 0.5;
-                in = BattleMathUtils.isInCircularSector(u.getPosX(), u.getPosZ(), centerX, centerZ, halfTheta, r,
+                in = battleMathService.isInCircularSector(u.getPosX(), u.getPosZ(), centerX, centerZ, halfTheta, r,
                     shapeDir);
             } else {
-                in = BattleMathUtils.isInCircle(u.getPosX(), u.getPosZ(), centerX, centerZ, radius);
+                in = battleMathService.isInCircle(u.getPosX(), u.getPosZ(), centerX, centerZ, radius);
             }
 
             if (in) {

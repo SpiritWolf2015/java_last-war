@@ -1,4 +1,7 @@
-package com.gzc.just.play.last.war.sceneserver.attribute;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
 /**
  * 属性值的加成累加、百分比约束与最终值派生服务。
@@ -6,18 +9,14 @@ package com.gzc.just.play.last.war.sceneserver.attribute;
  * <p>{@link AttributeValue} 是纯数据载体，其派生计算与不变量按贫血化判据落在服务层。
  * 百分比加成 SHALL 始终被截断在 [-1.0, 1.0]。
  */
-public final class AttributeValueUtils {
-
-    private AttributeValueUtils() {
-    }
-
+public class AttributeValueService implements InBattleService {
     /**
      * 累加固定值加成。
      *
      * @param value 属性值
      * @param delta 增量
      */
-    public static void addModificationValue(AttributeValue value, double delta) {
+    public void addModificationValue(AttributeValue value, double delta) {
         value.setModificationValue(value.getModificationValue() + delta);
     }
 
@@ -27,7 +26,7 @@ public final class AttributeValueUtils {
      * @param value 属性值
      * @param percent 百分比加成
      */
-    public static void setPercentModification(AttributeValue value, double percent) {
+    public void setPercentModification(AttributeValue value, double percent) {
         value.setPercentModification(Math.max(-1.0, Math.min(1.0, percent)));
     }
 
@@ -37,7 +36,7 @@ public final class AttributeValueUtils {
      * @param value 属性值
      * @param delta 增量
      */
-    public static void addPercentModification(AttributeValue value, double delta) {
+    public void addPercentModification(AttributeValue value, double delta) {
         setPercentModification(value, value.getPercentModification() + delta);
     }
 
@@ -47,7 +46,7 @@ public final class AttributeValueUtils {
      * @param value 属性值
      * @return 最终属性值
      */
-    public static double getFinalValue(AttributeValue value) {
+    public double getFinalValue(AttributeValue value) {
         double temp = value.getBaseValue() + value.getModificationValue();
         return temp * (1.0 + value.getPercentModification());
     }

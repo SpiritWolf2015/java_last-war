@@ -25,7 +25,6 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotTransHomeAction;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUseSkillAction;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleTypeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -38,6 +37,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
  * Hero 机器人行为树工厂：优先复用配置树，缺失时退回 Java 侧兜底战斗决策树。
  */
 public class RobotHeroBehaviorTreeService implements InBattleService {
+
+    private final BattleTypeService battleTypeService = new BattleTypeService();
 
     /**
      * 索敌半径系数，单位是【米】；使用方按 C++ 语义换算成世界单位：radius = factor * 100。
@@ -108,7 +109,7 @@ public class RobotHeroBehaviorTreeService implements InBattleService {
             return RobotAiConsts.AI_TYPE_MATCH; // 默认 Match AI
         }
 
-        return BattleTypeUtils.toRobotAiType(battleType);
+        return battleTypeService.toRobotAiType(battleType);
     }
 
     private SequenceNode createTransHomeRetreatBranch() {

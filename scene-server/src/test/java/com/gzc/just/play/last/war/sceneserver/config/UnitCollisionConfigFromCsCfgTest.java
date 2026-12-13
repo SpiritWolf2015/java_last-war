@@ -12,7 +12,7 @@ import com.gzc.just.play.last.war.common.config.cs.SGoodsCfg;
 import com.gzc.just.play.last.war.common.config.cs.SHeroCfg;
 import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -52,8 +52,8 @@ class UnitCollisionConfigFromCsCfgTest {
         Hero hero = new Hero(90001L, 1L, heroTypeId, "h", "n", GameObjectCamp.CAMP_1, 100, 0);
         mgr.applyTo(hero);
         assertEquals(0.50, GameUnitUtils.getCollisionRadius(hero), 1e-9);
-        assertEquals(ImpactType.GROUP, BattleUnitImpactUtils.getImpactType(hero));
-        assertEquals(ImpactGroup.HERO, BattleUnitImpactUtils.getImpactGroupId(hero));
+        assertEquals(ImpactType.GROUP, new BattleUnitImpactService().getImpactType(hero));
+        assertEquals(ImpactGroup.HERO, new BattleUnitImpactService().getImpactGroupId(hero));
 
         // ---- npc 配置 ----
         int npcTypeId = 20001;
@@ -73,8 +73,8 @@ class UnitCollisionConfigFromCsCfgTest {
         TestNpc npc = new TestNpc(91001L, npcTypeId);
         mgr.applyTo(npc);
         assertEquals(1.50, GameUnitUtils.getCollisionRadius(npc), 1e-9);
-        assertEquals(ImpactType.ALL, BattleUnitImpactUtils.getImpactType(npc));
-        assertEquals(ImpactGroup.ALL, BattleUnitImpactUtils.getImpactGroupId(npc));
+        assertEquals(ImpactType.ALL, new BattleUnitImpactService().getImpactType(npc));
+        assertEquals(ImpactGroup.ALL, new BattleUnitImpactService().getImpactGroupId(npc));
         assertEquals(70002, mgr.getNpcAbsorbSkillId(npcTypeId));
         assertEquals(80, mgr.getNpcAbsorbCost(npc));
 

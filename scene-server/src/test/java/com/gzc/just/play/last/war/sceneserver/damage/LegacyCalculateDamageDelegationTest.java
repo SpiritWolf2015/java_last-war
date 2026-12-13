@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.DamageService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -43,7 +44,7 @@ class LegacyCalculateDamageDelegationTest {
 
         try {
             // legacy 入口的 baseDamage 语义：这里使用 101，对齐主链的 raw+1 后 baseDamage=101
-            DamageResult legacy = DamageUtils.calculateDamage(atk, def, 101, DamageType.PHYSICAL);
+            DamageResult legacy = new DamageService().calculateDamage(atk, def, 101, DamageType.PHYSICAL);
 
             EffectConfig cfg = new EffectConfig();
             cfg.setEffectType(EffectType.DAMAGE);
@@ -53,7 +54,7 @@ class LegacyCalculateDamageDelegationTest {
             cfg.setCanDodge(true);
             cfg.setCanCrit(false);
 
-            DamageResult expected = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
+            DamageResult expected = new DamageService().calculateEffectDamage(atk, def, cfg, false);
 
             assertThat(legacy.getBaseDamage()).isEqualTo(expected.getBaseDamage());
             assertThat(legacy.getFinalDamage()).isEqualTo(expected.getFinalDamage());

@@ -18,9 +18,10 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
@@ -37,7 +38,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -155,14 +155,14 @@ class RobotHighFreqNodesSemanticTest {
         session.getCapabilityBundle().registerUnit(hero);
 
         Memory mem = session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid);
-        HeroGoodsSlotUtils.setGoodsSlot(hero, 0, firstSkillId, 1);
+        new HeroGoodsSlotService().setGoodsSlot(hero, 0, firstSkillId, 1);
 
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
         assertTrue(mem.getCandidates().contains(firstSkillId));
 
         GameUnitUtils.getBehaviorAccess(hero).clearGoodsSlot(hero, 0);
-        HeroGoodsSlotUtils.setGoodsSlot(hero, 0, secondSkillId, 1);
+        new HeroGoodsSlotService().setGoodsSlot(hero, 0, secondSkillId, 1);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
         assertFalse(mem.getCandidates().contains(firstSkillId), "候选列表不应继续复用 800ms 内的旧技能");
         assertTrue(mem.getCandidates().contains(secondSkillId), "应立即看到本帧新的候选技能");
@@ -519,7 +519,7 @@ class RobotHighFreqNodesSemanticTest {
             };
             session.getCapabilityBundle().registerUnit(soldier);
             session.getCapabilityBundle().setLockedTarget(playerGuid, targetGuid);
-            assertTrue(CampRelationUtils.isEnemy(soldier, hero), "前置：该 NPC 与英雄确为敌对");
+            assertTrue(new CampRelationService().isEnemy(soldier, hero), "前置：该 NPC 与英雄确为敌对");
             assertEquals(Result.FAILURE, cond.tick(hero, 16),
                 "敌对但非野怪标记的 NPC 不得被吸附：" + hostileCamp);
             session.getCapabilityBundle().unregisterUnit(targetGuid, "swap");
@@ -617,7 +617,7 @@ class RobotHighFreqNodesSemanticTest {
         RobotHasSelfAltarCondition needHasMonster = new RobotHasSelfAltarCondition("HasSelfAltar", 1, 2);
         assertEquals(Result.FAILURE, needHasMonster.tick(hero, 16), "己方祭坛无怪时应失败");
 
-        NpcUtils.setHoldNpcState(allyAltar, true, 31001, playerGuid);
+        new NpcService().setHoldNpcState(allyAltar, true, 31001, playerGuid);
         assertEquals(Result.SUCCESS, needHasMonster.tick(hero, 16), "己方祭坛有怪时应成功");
         assertEquals(allyAltarGuid, session.getLockedTarget(playerGuid), "应锁定己方祭坛，不应选敌方祭坛");
 
@@ -1032,7 +1032,7 @@ class RobotHighFreqNodesSemanticTest {
         Hero hero = new Hero(1921L, 920L, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
             TestBundles.from(new TestCapabilitySource(session)));
         session.getCapabilityBundle().registerUnit(hero);
-        HeroGoodsSlotUtils.setGoodsSlot(hero, 0, childGoodsTypeId, 1);
+        new HeroGoodsSlotService().setGoodsSlot(hero, 0, childGoodsTypeId, 1);
         RobotHasCpToBuyItemCondition cond = new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
 
         GameUnitUtils.setPersonalCp(hero, 2);

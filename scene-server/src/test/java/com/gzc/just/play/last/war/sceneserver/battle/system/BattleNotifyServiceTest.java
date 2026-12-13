@@ -14,7 +14,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
@@ -29,7 +28,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
@@ -267,7 +265,7 @@ class BattleNotifyServiceTest {
         Hero hero =
             new Hero(ownerHeroGuid, ownerPlayerGuid, 13003, "HeroD", "P4", GameObjectCamp.CAMP_2, 1000, 100,
                 TestBundles.from(new TestCapabilitySource(session)));
-        HeroGoodsSlotUtils.setGoodsSlot(hero, 0, 93011, 93111, 2, false);
+        new HeroGoodsSlotService().setGoodsSlot(hero, 0, 93011, 93111, 2, false);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(visiblePlayerGuid, 6102L);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
@@ -380,10 +378,11 @@ class BattleNotifyServiceTest {
         Hero hero =
             new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.CAMP_1, 1000, 100,
                 TestBundles.from(new TestCapabilitySource(session)));
-        HeroGoodsSlotUtils.setGoodsSlot(hero, 0, 93001, 93101, 2, true);
+        new HeroGoodsSlotService().setGoodsSlot(hero, 0, 93001, 93101, 2, true);
         HeroUtils.setGoodsComposedAt(hero, 0, true);
         HeroUtils.setGoodsStateAt(hero, 0, 2, 1234L);
-        HeroGoodsSlotUtils.setGoodsSlot(hero, 2, 93002, 93102, 1, false, HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE);
+        new HeroGoodsSlotService().setGoodsSlot(hero, 2, 93002, 93102, 1, false,
+            HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE);
 
         HeroUtils.setAbsorbSlot(hero, 0, 30001, 94001);
         HeroUtils.setAbsorbSlot(hero, 1, 30002, 94002);
@@ -506,7 +505,7 @@ class BattleNotifyServiceTest {
         altarIcons.clear();
         session.getCapabilityBundle().updateAltarHeldNpcIcon(altarGuid, holdNpcType, heroGuid, true);
 
-        assertTrue(NpcUtils.hasHoldNpcState(altar), "启用后应写入祭坛持有图标状态");
+        assertTrue(new NpcService().hasHoldNpcState(altar), "启用后应写入祭坛持有图标状态");
         assertEquals(holdNpcType, altar.getHoldNpcObjectType());
         List<GSToGC.NotifyAltarBSIco> addMsgs = altarIcons.get(playerGuid);
         assertNotNull(addMsgs, "可见 watcher 应收到 icon add 广播");
@@ -518,7 +517,7 @@ class BattleNotifyServiceTest {
         altarIcons.clear();
         session.getCapabilityBundle().updateAltarHeldNpcIcon(altarGuid, 0, 0, false);
 
-        assertFalse(NpcUtils.hasHoldNpcState(altar), "关闭后应清空祭坛持有图标状态");
+        assertFalse(new NpcService().hasHoldNpcState(altar), "关闭后应清空祭坛持有图标状态");
         List<GSToGC.NotifyAltarBSIco> delMsgs = altarIcons.get(playerGuid);
         assertNotNull(delMsgs, "可见 watcher 应收到 icon del 广播");
         GSToGC.NotifyAltarBSIco delMsg = delMsgs.get(delMsgs.size() - 1);

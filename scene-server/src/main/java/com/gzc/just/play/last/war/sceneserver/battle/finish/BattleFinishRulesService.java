@@ -6,14 +6,14 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 
 /**
  * 战斗结束规则的判定层（对齐 C++ CSSBattle::CheckBattleFinish 与 CheckPlayTimeout）。
@@ -30,6 +30,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
  * <p>本类只做判定，不执行结束动作（广播 / 上报 / 收尾由 BattleService 负责）。
  */
 public class BattleFinishRulesService implements InBattleService {
+
+    private final BattleUserInfoService battleUserInfoService = new BattleUserInfoService();
+
+    private final NpcService npcService = new NpcService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleFinishRulesService.class);
 
@@ -66,7 +70,7 @@ public class BattleFinishRulesService implements InBattleService {
         if (session == null || deadNpc == null) {
             return 0;
         }
-        if (!NpcUtils.isBaseBuilding(deadNpc)) {
+        if (!npcService.isBaseBuilding(deadNpc)) {
             return 0;
         }
 
@@ -103,10 +107,10 @@ public class BattleFinishRulesService implements InBattleService {
             return true;
         }
         for (BattleUserInfo user : battle.getPlayerInfos().values()) {
-            if (user == null || Boolean.TRUE.equals(BattleUserInfoUtils.getIsObserver(user))) {
+            if (user == null || Boolean.TRUE.equals(battleUserInfoService.getIsObserver(user))) {
                 continue;
             }
-            if (!Boolean.TRUE.equals(BattleUserInfoUtils.getOffline(user))) {
+            if (!Boolean.TRUE.equals(battleUserInfoService.getOffline(user))) {
                 return false;
             }
         }

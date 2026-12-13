@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.space;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -14,6 +15,8 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
  * battle 级空间服务：统一承载静态阻挡、动态碰撞、ResetPos 与附近可落点搜索。
  */
 public class BattleSpaceService implements InBattleService {
+
+    private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
 
     private final BattleUnitSpaceLookup session;
 
@@ -38,9 +41,9 @@ public class BattleSpaceService implements InBattleService {
         GameUnit mover = (ignoreObjGuid > 0) ? unitRegistry.getUnit(ignoreObjGuid) : null;
 
         ImpactType moverImpactType = mover != null
-            ? BattleUnitImpactUtils.getImpactType(mover) : ImpactType.ALL;
+            ? battleUnitImpactService.getImpactType(mover) : ImpactType.ALL;
         ImpactGroup moverGroup = mover != null
-            ? BattleUnitImpactUtils.getImpactGroupId(mover) : ImpactGroup.ALL;
+            ? battleUnitImpactService.getImpactGroupId(mover) : ImpactGroup.ALL;
         double moverRadius = mover != null ? GameUnitUtils.getCollisionRadius(mover)
             : BattleSpaceConsts.DEFAULT_UNIT_RADIUS;
 
@@ -56,7 +59,7 @@ public class BattleSpaceService implements InBattleService {
             if (id <= 0 || id == ignoreObjGuid) {
                 continue;
             }
-            if (u.isDead() || !BattleUnitImpactUtils.ifCanImpact(u)) {
+            if (u.isDead() || !battleUnitImpactService.ifCanImpact(u)) {
                 continue;
             }
             if (GameUnitUtils.isMoving(u)) {
@@ -64,7 +67,7 @@ public class BattleSpaceService implements InBattleService {
             }
 
             if (moverImpactType == ImpactType.GROUP) {
-                ImpactGroup ug = BattleUnitImpactUtils.getImpactGroupId(u);
+                ImpactGroup ug = battleUnitImpactService.getImpactGroupId(u);
                 if (ug != moverGroup && ug != ImpactGroup.ALL) {
                     continue;
                 }

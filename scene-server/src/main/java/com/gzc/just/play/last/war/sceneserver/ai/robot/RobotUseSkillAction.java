@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -24,6 +24,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
  * 且当技能来自物品槽时：改走 `AskUseGoods(goodspos)`。
  */
 public class RobotUseSkillAction extends ActionNode {
+
+    private final CampRelationService campRelationService = new CampRelationService();
 
     /** 对齐 C++ `m_parameters[0]`：目标语义。 */
     private final int targetMode;
@@ -85,12 +87,12 @@ public class RobotUseSkillAction extends ActionNode {
         } else if (switchKey == 2) {
             long locked = unit.getLockedTargetObjGuid();
             GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
-            okToUse = (t != null && !t.isDead() && CampRelationUtils.isEnemy(unit.getCamp(), t.getCamp()))
+            okToUse = (t != null && !t.isDead() && campRelationService.isEnemy(unit.getCamp(), t.getCamp()))
                 && (!cfg.isRequiresTarget() || cfg.isCanTargetEnemy());
         } else if (switchKey == 3) {
             long locked = unit.getLockedTargetObjGuid();
             GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
-            okToUse = (t != null && !t.isDead() && !CampRelationUtils.isEnemy(unit.getCamp(), t.getCamp()))
+            okToUse = (t != null && !t.isDead() && !campRelationService.isEnemy(unit.getCamp(), t.getCamp()))
                 && (!cfg.isRequiresTarget() || cfg.isCanTargetAlly() || cfg.isCanTargetSelf());
         } else {
             okToUse = false;
