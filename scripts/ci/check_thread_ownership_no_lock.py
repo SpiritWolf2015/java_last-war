@@ -368,7 +368,8 @@ def contract_scope_check(root: Path, allowlist: dict, changed: set):
             violations.append("VIOLATION CONTRACT_SCOPE_MISMATCH %s %s；"
                               "SHALL 对齐契约声明与包路径作用域，SHALL NOT 扩基线"
                               % (rel_key, reason))
-        elif rel_key in changed:
+        elif rel_key in changed and "adapter" not in allowlist.get(rel_key, ""):
+            # 调用方适配期条目（reason 含 adapter）允许仅适配性改动，SHALL NOT 借此销项。
             violations.append("VIOLATION CONTRACT_SCOPE_CHANGED %s %s；"
                               "文件相对 origin/main 有变更，SHALL 对齐契约声明并销项"
                               % (rel_key, reason))
@@ -426,6 +427,12 @@ def run_contract_scope_self_test() -> int:
         results.append(("CS_CHANGED_BLOCKED",
                         any("CONTRACT_SCOPE_CHANGED" in x and bad_key in x for x in v3),
                         "改动过的存量错位 SHALL 阻断销项进度"))
+        allow_path.write_text(CS_ALLOWLIST_HEADER + bad_key
+                              + " # declared=battle measured=process | adapter: 3.1\n", encoding="utf-8")
+        v_adapter, _, _ = contract_scope_check(root, load_cs_allowlist(allow_path), {bad_key})
+        results.append(("CS_ADAPTER_CHANGED_GREEN",
+                        not any("CONTRACT_SCOPE_CHANGED" in x for x in v_adapter),
+                        "调用方适配期标记 SHALL 允许仅适配性改动，SHALL NOT 借此销项"))
         allow_path.write_text(CS_ALLOWLIST_HEADER + bad_key + " # declared=battle measured=process\n"
                               + "scene-server/Gone.java # stale\n", encoding="utf-8")
         v4, _, _ = contract_scope_check(root, load_cs_allowlist(allow_path), set())

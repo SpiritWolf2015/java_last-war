@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleModelConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
@@ -35,7 +36,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillStateUtils;
 
 /**
  * 游戏单位就近业务服务：承接 {@link GameUnit} 贫血化过程迁出的事件派发与数值归一化逻辑。
@@ -495,7 +495,7 @@ public final class GameUnitUtils {
     /** 读取isInSkillSyncState，按迁出前语义委托 POJO 方法。 */
     public static boolean isInSkillSyncState(GameUnit unit) {
         SkillState state = unit.getSkillSyncState();
-        return state != null && SkillStateUtils.isRunning(state);
+        return state != null && new SkillStateService().isRunning(state);
     }
 
     /** 读取getAttribute，按迁出前语义委托 POJO 方法。 */
@@ -704,7 +704,7 @@ public final class GameUnitUtils {
     /** 读取isCasting，按迁出前语义委托 POJO 方法。 */
     public static boolean isCasting(GameUnit unit) {
         SkillState state = unit.getSkillSyncState();
-        return state != null && SkillStateUtils.isRunning(state);
+        return state != null && new SkillStateService().isRunning(state);
     }
 
     /** 读取移动运行态：取值为空时按默认值兜底，与 *Access 的 session 兜底同风格。 */
@@ -782,7 +782,7 @@ public final class GameUnitUtils {
 
     /** 更新技能态快照，按迁出前语义对齐 C++ SyncState 的三参赋值。 */
     public static void setSkillSyncState(GameUnit unit, SkillState state, int skillId, long targetGuid) {
-        if (state == null || !SkillStateUtils.isRunning(state)) {
+        if (state == null || !new SkillStateService().isRunning(state)) {
             unit.setSkillSyncState(SkillState.FREE);
             unit.setSkillSyncSkillId(0);
             unit.setSkillSyncTargetGuid(0);

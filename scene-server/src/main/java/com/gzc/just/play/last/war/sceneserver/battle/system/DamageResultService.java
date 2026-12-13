@@ -1,22 +1,21 @@
-package com.gzc.just.play.last.war.sceneserver.damage;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
 
 /**
  * 伤害结果的兼容别名与调试展示服务。
  *
  * <p>{@link DamageResult} 是纯数据载体，其历史别名访问器与格式化展示按贫血化判据落在服务层。
  */
-public final class DamageResultUtils {
-
-    private DamageResultUtils() {
-    }
-
+public class DamageResultService implements InBattleService {
     /**
      * 攻击者 ID，等价于 {@code attackerGuid}。
      *
      * @param result 伤害结果
      * @return 攻击者对象 GUID
      */
-    public static long getAttackerId(DamageResult result) {
+    public long getAttackerId(DamageResult result) {
         return result.getAttackerGuid();
     }
 
@@ -26,7 +25,7 @@ public final class DamageResultUtils {
      * @param result 伤害结果
      * @return 防御者对象 GUID
      */
-    public static long getDefenderId(DamageResult result) {
+    public long getDefenderId(DamageResult result) {
         return result.getTargetGuid();
     }
 
@@ -36,7 +35,7 @@ public final class DamageResultUtils {
      * @param result 伤害结果
      * @return 发生时间戳（毫秒）
      */
-    public static long getTimestamp(DamageResult result) {
+    public long getTimestamp(DamageResult result) {
         return result.getOccurTime();
     }
 
@@ -46,7 +45,7 @@ public final class DamageResultUtils {
      * @param result 伤害结果
      * @param timestamp 发生时间戳（毫秒）
      */
-    public static void setTimestamp(DamageResult result, long timestamp) {
+    public void setTimestamp(DamageResult result, long timestamp) {
         result.setOccurTime(timestamp);
     }
 
@@ -56,7 +55,7 @@ public final class DamageResultUtils {
      * @param result 伤害结果
      * @return 含全部关键字段的展示串
      */
-    public static String toDebugString(DamageResult result) {
+    public String toDebugString(DamageResult result) {
         String typeName = result.getDamageType() != null ? result.getDamageType().getName() : "";
         return String.format(
             "DamageResult{attacker=%d, defender=%d, base=%d, bonus=%d, defense=%d, final=%d, "

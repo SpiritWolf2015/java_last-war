@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NavMapSnapshotService;
 
 /**
  * 导航网格管理器：启动期预加载全部 C++ .map 静态阻挡，并发布不可变快照。
@@ -15,6 +16,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
  * 以 {@link NavMapSnapshot} 的不可变映射在启动期一次性发布后共享给各战斗线程。
  */
 public class NavMapManager implements InBattleService {
+
+    private final NavMapSnapshotService navMapSnapshotService = new NavMapSnapshotService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NavMapManager.class);
 
@@ -43,7 +46,7 @@ public class NavMapManager implements InBattleService {
         }
         this.snapshot = new NavMapSnapshot(loaded);
         this.defaultMap = new GridNavMapFactory().createDefaultBattleMap();
-        LOGGER.info("Nav map startup load finished: {} maps", NavMapSnapshotUtils.size(snapshot));
+        LOGGER.info("Nav map startup load finished: {} maps", navMapSnapshotService.size(snapshot));
     }
 
     /**
@@ -54,7 +57,7 @@ public class NavMapManager implements InBattleService {
      */
     public GridNavMap getNavMap(Integer mapId) {
         int id = (mapId == null) ? 0 : mapId;
-        GridNavMap map = NavMapSnapshotUtils.get(snapshot, id);
+        GridNavMap map = navMapSnapshotService.get(snapshot, id);
         return map != null ? map : defaultMap;
     }
 }

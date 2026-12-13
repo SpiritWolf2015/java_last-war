@@ -6,8 +6,8 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
@@ -37,6 +37,8 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * 仅把隐式 this 换成显式 unit，确保战斗语义、数值与 C++ 对齐结论不变。
  */
 public class BattleUnitCombatService implements InBattleService, BattleCombatAccess {
+
+    private final AttributeService attributeService = new AttributeService();
 
     private final UnitCapabilityProvider capabilityProvider;
 
@@ -88,7 +90,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         int penetration = (attacker != null) ? attacker.getArmorPenetration() : 0;
         int penetrationPercentPermille = (attacker != null) ? attacker.getArmorPenetrationPercentPermille() : 0;
 
-        float afterDefense = AttributeUtils.calculateDamageReductionCxx(
+        float afterDefense = attributeService.calculateDamageReductionCxx(
             rawDamage,
             unit.getPhysicalDefense(),
             penetration,

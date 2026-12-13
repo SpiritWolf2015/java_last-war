@@ -5,13 +5,13 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillTypeUtils;
 
 /**
  * 技能配置类
@@ -23,6 +23,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillTypeUtils;
  * @since 2025-01-07
  */
 public class SkillConfig {
+
+    private final SkillTypeService skillTypeService = new SkillTypeService();
 
     // 基础信息
 
@@ -709,7 +711,7 @@ public class SkillConfig {
      * 获取技能类型枚举
      */
     public SkillType getSkillType() {
-        return SkillTypeUtils.fromCode(skillType);
+        return skillTypeService.fromCode(skillType);
     }
 
     /**

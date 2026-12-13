@@ -18,7 +18,6 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConstants;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveByPathAction;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPathRuntimeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackUtils;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroSkillChaseUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
@@ -42,6 +41,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 单位主流水线系统：集中管理 unit heartbeat、技能推进、状态/移动同步与生命周期扫尾。
  */
 public class BattleUnitTickSystem implements InBattleService {
+
+    private final HeroSkillChaseService heroSkillChaseService = new HeroSkillChaseService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitTickSystem.class);
 
@@ -162,7 +163,7 @@ public class BattleUnitTickSystem implements InBattleService {
 
         SkillManager skillManager = unitRegistry.getSkillManager(hero.getObjectId());
         Skill skill = skillManager != null ? skillManager.ensureSkill(heroAi.getChaseSkillId()) : null;
-        if (!HeroSkillChaseUtils.isSkillRequestAllowed(hero, skill, skillManager, nowMillis)) {
+        if (!heroSkillChaseService.isSkillRequestAllowed(hero, skill, skillManager, nowMillis)) {
             HeroAiStateUtils.stopSkillChase(heroAi);
             return;
         }
@@ -177,7 +178,7 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        if (HeroSkillChaseUtils.canStartSkillNow(skill, hero, target)) {
+        if (heroSkillChaseService.canStartSkillNow(skill, hero, target)) {
             if (GameUnitUtils.isMoving(hero)) {
                 GameUnitUtils.getMovementAccess(hero).stopMove(hero, false);
             }
@@ -194,7 +195,7 @@ public class BattleUnitTickSystem implements InBattleService {
             }
         }
 
-        if (!HeroSkillChaseUtils.shouldEnterWantUseSkill(skill, hero, target)) {
+        if (!heroSkillChaseService.shouldEnterWantUseSkill(skill, hero, target)) {
             HeroAiStateUtils.stopSkillChase(heroAi);
             return;
         }
@@ -276,11 +277,11 @@ public class BattleUnitTickSystem implements InBattleService {
             clearStandAttackOnCooldownTail(heroAi, normalAttackSkill, nowMillis);
             return;
         }
-        if (!HeroSkillChaseUtils.isSkillRequestAllowed(hero, normalAttackSkill, skillManager, nowMillis)) {
+        if (!heroSkillChaseService.isSkillRequestAllowed(hero, normalAttackSkill, skillManager, nowMillis)) {
             clearStandAttackOnCooldownTail(heroAi, normalAttackSkill, nowMillis);
             return;
         }
-        if (!HeroSkillChaseUtils.canStartSkillNow(normalAttackSkill, hero, target)) {
+        if (!heroSkillChaseService.canStartSkillNow(normalAttackSkill, hero, target)) {
             clearStandAttackOnCooldownTail(heroAi, normalAttackSkill, nowMillis);
             return;
         }

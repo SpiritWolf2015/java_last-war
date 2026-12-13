@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
@@ -210,8 +211,7 @@ public class DamageEffect extends SkillEffect implements InBattleService {
         // 生命偷取（对齐 C++：以实际造成的 hurtValue 为基准；按千分比计算并向 0 截断）
         if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.PHYSICAL) {
             float lifeStealPermille = caster.getLifeSteal();
-            int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils
-                .calculateLifeSteal(actualDamage, lifeStealPermille);
+            int healAmount = new AttributeService().calculateLifeSteal(actualDamage, lifeStealPermille);
             if (healAmount > 0) {
                 GameUnitUtils.getCombatAccess(caster).restoreHealth(caster, healAmount,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
@@ -221,8 +221,7 @@ public class DamageEffect extends SkillEffect implements InBattleService {
         // 法术吸血（按千分比计算并向 0 截断）
         if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.MAGICAL) {
             float spellVampPermille = caster.getSpellVamp();
-            int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils
-                .calculateSpellVamp(actualDamage, spellVampPermille);
+            int healAmount = new AttributeService().calculateSpellVamp(actualDamage, spellVampPermille);
             if (healAmount > 0) {
                 GameUnitUtils.getCombatAccess(caster).restoreHealth(caster, healAmount,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);

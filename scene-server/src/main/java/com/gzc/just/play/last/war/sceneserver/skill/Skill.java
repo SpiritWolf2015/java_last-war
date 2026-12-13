@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -36,6 +37,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
  * @since 2025-01-07
  */
 public class Skill implements InBattleService {
+
+    private final SkillStateService skillStateService = new SkillStateService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(Skill.class);
 
@@ -365,7 +368,7 @@ public class Skill implements InBattleService {
      * 中断技能
      */
     public void interrupt() {
-        if (running && config.isInterruptible() && SkillStateUtils.canBeInterrupted(state)) {
+        if (running && config.isInterruptible() && skillStateService.canBeInterrupted(state)) {
             this.interrupted = true;
             LOGGER.debug("Skill {} was interrupted", config.getSkillName());
         }

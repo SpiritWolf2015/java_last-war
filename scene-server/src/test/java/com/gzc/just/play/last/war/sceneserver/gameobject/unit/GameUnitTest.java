@@ -16,10 +16,10 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.ai.AIConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
@@ -172,7 +172,7 @@ class GameUnitTest {
     void testTakeDamage() {
         int beforeHp = gameUnit.getCurrentHealth();
         int expectedDamage = Math.max(1, Math.round(
-            AttributeUtils.calculateDamageReduction(100, gameUnit.getPhysicalDefense(), 0)));
+            new AttributeService().calculateDamageReduction(100, gameUnit.getPhysicalDefense(), 0)));
 
         GameUnitUtils.getCombatAccess(gameUnit).takeDamage(gameUnit, 100);
         assertEquals(beforeHp - expectedDamage, gameUnit.getCurrentHealth());

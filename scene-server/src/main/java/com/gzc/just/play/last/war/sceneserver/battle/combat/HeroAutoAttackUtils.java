@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.combat;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroSkillChaseService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -135,7 +136,7 @@ public final class HeroAutoAttackUtils {
             return;
         }
 
-        if (HeroSkillChaseUtils.canStartSkillNow(effectiveNormalAttackSkill, attacker, target)) {
+        if (new HeroSkillChaseService().canStartSkillNow(effectiveNormalAttackSkill, attacker, target)) {
             HeroAiStateUtils.enterUseSkill(heroAi);
             if (GameUnitUtils.isMoving(attacker)) {
                 GameUnitUtils.getMovementAccess(attacker).stopMove(attacker, false);

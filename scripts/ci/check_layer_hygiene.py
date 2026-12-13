@@ -493,7 +493,9 @@ def evaluate(violations: dict[str, set], allowlist: dict | None = None,
             j8_violating.add(rel)
             # 存量业务 Utils 可能同时命中 J7（直接写实体）；归位时 SHALL 一并收口，
             # 但在销项前由同一份 J8 基线放行，避免存量把门禁一次性染红。
-            if rules <= {"J7", "J8"} and rel in utils_allowlist and rel not in changed:
+            # 调用方适配期条目（reason 含 adapter）允许仅适配性改动，SHALL NOT 借此销项或新增错位。
+            adapter = "adapter" in utils_allowlist.get(rel, "")
+            if rules <= {"J7", "J8"} and rel in utils_allowlist and (rel not in changed or adapter):
                 problems.append(("ALLOWLISTED", rel,
                                  "rules: " + ",".join(sorted(rules)) + " (utils baseline)"))
                 continue
@@ -724,6 +726,12 @@ def run_self_test() -> int:
     cases.append(("J8_J7_COMBO_ALLOWLISTED",
                   [p[0] for p in evaluate({"a/BizUtils.java": {"J7", "J8"}}, {}, set(), {},
                                           {"a/BizUtils.java": "business"})] == ["ALLOWLISTED"]))
+    cases.append(("J8_ADAPTER_CHANGED_GREEN",
+                  [p[0] for p in evaluate(j8_base, {}, {"a/BizUtils.java"}, {},
+                                          {"a/BizUtils.java": "business | adapter: 3.1"})] == ["ALLOWLISTED"]))
+    cases.append(("J8_NON_ADAPTER_CHANGED_TRUE_RED",
+                  any(p[0] == "VIOLATION" for p in evaluate(
+                      j8_base, {}, {"a/BizUtils.java"}, {}, {"a/BizUtils.java": "business"}))))
 
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:

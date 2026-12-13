@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
@@ -180,7 +181,7 @@ public class CxxDamageConsistencyTest {
         BattleSession session = BattleSessions.create(1L, "unit-session");
         // 对齐 C++：heal = (int)(hurtValue * suckBloodPermille / 1000)
         // 例如：hurtValue=11, suckBlood=150(15%) => 11*0.15=1.65 => (int)1
-        int healed = com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils.calculateLifeSteal(11, 150);
+        int healed = new AttributeService().calculateLifeSteal(11, 150);
         assertThat(healed).isEqualTo(1);
 
         TestUnit u = new TestUnit(101, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);

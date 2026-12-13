@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -14,7 +15,6 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -32,6 +32,8 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * @since 2025-01-07
  */
 public abstract class SkillEffect implements InBattleService, MoveHolder {
+
+    private final PositionService positionService = new PositionService();
 
     protected EffectConfig config;          // 效果配置
 
@@ -234,7 +236,7 @@ public abstract class SkillEffect implements InBattleService, MoveHolder {
         Vector3 hitDirSnap = null;
         Position cp = GameObjectUtils.getPosition(caster);
         if (cp != null && hp != null) {
-            Vector3 d = PositionUtils.directionTo(cp, hp);
+            Vector3 d = positionService.directionTo(cp, hp);
             // 只保留 XZ 方向，避免 y 轴扰动。
             hitDirSnap = new Vector3(d.getX(), 0.0, d.getZ());
         }

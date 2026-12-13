@@ -38,6 +38,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  */
 public class BattleUnitBehaviorService implements InBattleService, BattleUnitBehaviorAccess {
 
+    private final NpcAiKindService npcAiKindService = new NpcAiKindService();
+
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitBehaviorService.class);
 
     @Override
@@ -406,7 +408,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
 
     @Override
     public NpcAiKind resolveAiKind(GameUnit unit) {
-        return NpcAiKindUtils.resolveAiKind(unit);
+        return npcAiKindService.resolveAiKind(unit);
     }
 
     @Override
@@ -426,7 +428,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         if (attacker == null) {
             return 1;
         }
-        if (NpcAiKindUtils.isSoldier(attacker)) {
+        if (npcAiKindService.isSoldier(attacker)) {
             return 2;
         }
         if (GameUnitUtils.isHero(attacker)) {

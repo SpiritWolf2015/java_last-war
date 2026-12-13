@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GoodsTypeService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
@@ -20,6 +21,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * @since 2025-11-22
  */
 public class GoodsUseSystem implements InBattleService {
+
+    private final GoodsTypeService goodsTypeService = new GoodsTypeService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GoodsUseSystem.class);
 
@@ -89,7 +92,7 @@ public class GoodsUseSystem implements InBattleService {
             return false;
         }
 
-        if (!GoodsTypeUtils.isConsumable(config.getGoodsType())) {
+        if (!goodsTypeService.isConsumable(config.getGoodsType())) {
             LOGGER.debug("Goods is not a consumable: goodsId={}", goodsId);
             return false;
         }
@@ -175,7 +178,7 @@ public class GoodsUseSystem implements InBattleService {
             return false;
         }
 
-        if (!GoodsTypeUtils.isEquipment(config.getGoodsType())) {
+        if (!goodsTypeService.isEquipment(config.getGoodsType())) {
             LOGGER.debug("Goods is not equipment: goodsId={}", goodsId);
             return false;
         }
@@ -222,7 +225,7 @@ public class GoodsUseSystem implements InBattleService {
             return false;
         }
 
-        if (!GoodsTypeUtils.isEquipment(config.getGoodsType())) {
+        if (!goodsTypeService.isEquipment(config.getGoodsType())) {
             return false;
         }
 

@@ -25,8 +25,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Utils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -119,10 +119,10 @@ class MoveManagerTest {
         // 验证方向指向目标位置
         Vector3 expectedDirection = new Vector3(
             (float) ((targetPosition.getX() - initialPosition.getX())
-                / PositionUtils.distance(initialPosition, targetPosition)),
+                / new PositionService().distance(initialPosition, targetPosition)),
             0.0f,
             (float) ((targetPosition.getZ() - initialPosition.getZ())
-                / PositionUtils.distance(initialPosition, targetPosition)));
+                / new PositionService().distance(initialPosition, targetPosition)));
         assertEquals(expectedDirection.getX(), moveManager.getDirection().getX(), 0.001f);
         assertEquals(expectedDirection.getY(), moveManager.getDirection().getY(), 0.001f);
         assertEquals(expectedDirection.getZ(), moveManager.getDirection().getZ(), 0.001f);

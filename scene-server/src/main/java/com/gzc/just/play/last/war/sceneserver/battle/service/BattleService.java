@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiHeroSelectTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
@@ -41,6 +42,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
  * 处理战斗相关的业务逻辑
  */
 public class BattleService implements InBattleService {
+
+    private final UserNetInfoService userNetInfoService = new UserNetInfoService();
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleService.class);
 
     /**
@@ -717,7 +720,7 @@ public class BattleService implements InBattleService {
             return;
         }
         var netInfo = enhancedBattleSessionManager.getUserNetInfo(userId);
-        if (!UserNetInfoUtils.isValid(netInfo)) {
+        if (!userNetInfoService.isValid(netInfo)) {
             return;
         }
         int gateServerId = netInfo.getGateServerId();
@@ -1393,7 +1396,7 @@ public class BattleService implements InBattleService {
             long guid = u.getUserId();
 
             var netInfo = enhancedBattleSessionManager.getUserNetInfo(guid);
-            if (!UserNetInfoUtils.isValid(netInfo)) {
+            if (!userNetInfoService.isValid(netInfo)) {
                 missingNetInfo++;
                 continue;
             }

@@ -39,7 +39,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierUtils;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValueUtils;
@@ -69,25 +68,31 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResultUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
-import com.gzc.just.play.last.war.sceneserver.battle.service.UserNetInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeModifierService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.DamageResultService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GoodsTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NavMapSnapshotService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.StatusTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.damage.CombatResult;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
-import com.gzc.just.play.last.war.sceneserver.damage.DamageResultUtils;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageType;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageTypeUtils;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageUtils;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusType;
-import com.gzc.just.play.last.war.sceneserver.effect.StatusTypeUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Utils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -96,22 +101,17 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveMode;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsConfig;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsType;
-import com.gzc.just.play.last.war.sceneserver.goods.GoodsTypeUtils;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshot;
-import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshotUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerTypeUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillStateUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillTypeUtils;
 
 /**
  * 战斗内四层契约的静态检查：层次声明唯一、依赖单向、契约不引入跨战斗共享状态。
@@ -605,11 +605,11 @@ class BattleLayerContractTest {
         assertTrue(handwrittenMethodNames(pojo).isEmpty(), "UserNetInfo SHALL 零手写方法");
         assertTrue(Arrays.stream(pojo.getDeclaredMethods())
                 .noneMatch(m -> m.getName().equals("isValid")),
-            "isValid SHALL 迁入 UserNetInfoUtils，POJO SHALL NOT 声明该方法");
-        assertFalse(UserNetInfoUtils.isValid(null), "null 信息 SHALL 判为无效");
-        assertTrue(UserNetInfoUtils.isValid(new UserNetInfo(1, 1001)),
+            "isValid SHALL 迁入 UserNetInfoService，POJO SHALL NOT 声明该方法");
+        assertFalse(new UserNetInfoService().isValid(null), "null 信息 SHALL 判为无效");
+        assertTrue(new UserNetInfoService().isValid(new UserNetInfo(1, 1001)),
             "gsid 与 gcnid 均为正 SHALL 判为有效");
-        assertFalse(UserNetInfoUtils.isValid(new UserNetInfo(0, 1001)),
+        assertFalse(new UserNetInfoService().isValid(new UserNetInfo(0, 1001)),
             "gsid 非正 SHALL 判为无效");
     }
 
@@ -676,19 +676,19 @@ class BattleLayerContractTest {
         assertTrue(DamageTypeUtils.isDOT(DamageType.POISON));
         assertEquals(GameObjectCamp.ALL_PEACE, GameObjectCampUtils.fromCode(999));
         assertEquals(GameObjectCamp.CAMP_2, GameObjectCampUtils.fromCode(2));
-        assertEquals(PassiveSkillTriggerType.NONE, PassiveSkillTriggerTypeUtils.fromCode(999));
-        assertTrue(SkillStateUtils.isRunning(SkillState.USING));
-        assertFalse(SkillStateUtils.isRunning(SkillState.FREE));
-        assertTrue(SkillStateUtils.canBeInterrupted(SkillState.PREPARING));
-        assertFalse(SkillStateUtils.canBeInterrupted(SkillState.FREE));
+        assertEquals(PassiveSkillTriggerType.NONE, new PassiveSkillTriggerTypeService().fromCode(999));
+        assertTrue(new SkillStateService().isRunning(SkillState.USING));
+        assertFalse(new SkillStateService().isRunning(SkillState.FREE));
+        assertTrue(new SkillStateService().canBeInterrupted(SkillState.PREPARING));
+        assertFalse(new SkillStateService().canBeInterrupted(SkillState.FREE));
         AttributeModifier mod = new AttributeModifier("m", "m", AttributeType.ATTACK,
             50, 100, 0L);
-        assertTrue(AttributeModifierUtils.update(mod, 50L));
-        assertFalse(AttributeModifierUtils.update(mod, 100L));
+        assertTrue(new AttributeModifierService().update(mod, 50L));
+        assertFalse(new AttributeModifierService().update(mod, 100L));
         assertFalse(mod.isActive());
         AttributeModifier manual = new AttributeModifier("n", "n", AttributeType.ATTACK,
             50, 100, 0L);
-        AttributeModifierUtils.deactivate(manual);
+        new AttributeModifierService().deactivate(manual);
         assertFalse(manual.isActive());
     }
 
@@ -711,14 +711,14 @@ class BattleLayerContractTest {
                 fqn + " SHALL 零手写方法");
         }
         // 就近 service 的判定语义
-        assertTrue(StatusTypeUtils.isCrowdControl(StatusType.STUN));
-        assertFalse(StatusTypeUtils.isCrowdControl(StatusType.NONE));
-        assertTrue(GoodsTypeUtils.isEquipment(GoodsType.WEAPON));
-        assertFalse(GoodsTypeUtils.isEquipment(GoodsType.HEALTH_POTION));
-        assertTrue(GoodsTypeUtils.isConsumable(GoodsType.HEALTH_POTION));
-        assertFalse(GoodsTypeUtils.isConsumable(GoodsType.WEAPON));
-        assertEquals(SkillType.AOE, SkillTypeUtils.fromCode(3));
-        assertEquals(SkillType.UNKNOWN, SkillTypeUtils.fromCode(999));
+        assertTrue(new StatusTypeService().isCrowdControl(StatusType.STUN));
+        assertFalse(new StatusTypeService().isCrowdControl(StatusType.NONE));
+        assertTrue(new GoodsTypeService().isEquipment(GoodsType.WEAPON));
+        assertFalse(new GoodsTypeService().isEquipment(GoodsType.HEALTH_POTION));
+        assertTrue(new GoodsTypeService().isConsumable(GoodsType.HEALTH_POTION));
+        assertFalse(new GoodsTypeService().isConsumable(GoodsType.WEAPON));
+        assertEquals(SkillType.AOE, new SkillTypeService().fromCode(3));
+        assertEquals(SkillType.UNKNOWN, new SkillTypeService().fromCode(999));
     }
 
     @Test
@@ -749,8 +749,8 @@ class BattleLayerContractTest {
         move.setErrorCode(1);
         assertFalse(MoveDirResultUtils.isSuccess(move));
         NavMapSnapshot snapshot = new NavMapSnapshot(Map.of());
-        assertEquals(0, NavMapSnapshotUtils.size(snapshot));
-        assertTrue(NavMapSnapshotUtils.get(snapshot, 1) == null);
+        assertEquals(0, new NavMapSnapshotService().size(snapshot));
+        assertTrue(new NavMapSnapshotService().get(snapshot, 1) == null);
     }
 
     @Test
@@ -771,16 +771,16 @@ class BattleLayerContractTest {
         }
         // 就近 service 的判定语义
         DamageResult damage = new DamageResult(11L, 22L, 100, DamageType.PHYSICAL);
-        assertEquals(11L, DamageResultUtils.getAttackerId(damage));
-        assertEquals(22L, DamageResultUtils.getDefenderId(damage));
-        assertTrue(DamageResultUtils.getTimestamp(damage) > 0);
-        DamageResultUtils.setTimestamp(damage, 12345L);
-        assertEquals(12345L, DamageResultUtils.getTimestamp(damage));
-        assertTrue(DamageResultUtils.toDebugString(damage).contains("attacker=11"));
+        assertEquals(11L, new DamageResultService().getAttackerId(damage));
+        assertEquals(22L, new DamageResultService().getDefenderId(damage));
+        assertTrue(new DamageResultService().getTimestamp(damage) > 0);
+        new DamageResultService().setTimestamp(damage, 12345L);
+        assertEquals(12345L, new DamageResultService().getTimestamp(damage));
+        assertTrue(new DamageResultService().toDebugString(damage).contains("attacker=11"));
         GoodsConfig goods = new GoodsConfig(1, "n", "d", GoodsType.HEALTH_POTION,
             1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, true, true, "common");
-        assertTrue(GoodsTypeUtils.isConsumable(goods.getGoodsType()));
-        assertFalse(GoodsTypeUtils.isEquipment(goods.getGoodsType()));
+        assertTrue(new GoodsTypeService().isConsumable(goods.getGoodsType()));
+        assertFalse(new GoodsTypeService().isEquipment(goods.getGoodsType()));
     }
 
     @Test
@@ -896,15 +896,15 @@ class BattleLayerContractTest {
             assertTrue(handwrittenMethodNames(pojo).isEmpty(),
                 fqn + " SHALL 零手写方法");
         }
-        // PositionUtils：距离、方向与 null / 重合兜底
+        // PositionService：距离、方向与 null / 重合兜底
         Position origin = new Position(0, 0, 0);
         Position target = new Position(3, 4, 0);
-        assertEquals(5.0, PositionUtils.distance(origin, target), 0.0001);
-        assertEquals(0.0, PositionUtils.distance(origin, null), 0.0001);
-        Vector3 dir = PositionUtils.directionTo(origin, target);
+        assertEquals(5.0, new PositionService().distance(origin, target), 0.0001);
+        assertEquals(0.0, new PositionService().distance(origin, null), 0.0001);
+        Vector3 dir = new PositionService().directionTo(origin, target);
         assertEquals(0.6, dir.getX(), 0.0001);
         assertEquals(0.8, dir.getY(), 0.0001);
-        assertEquals(0.0, Vector3Utils.length(PositionUtils.directionTo(origin, origin)), 0.0001);
+        assertEquals(0.0, Vector3Utils.length(new PositionService().directionTo(origin, origin)), 0.0001);
         // Vector3Utils：运算、标准化与调试展示串
         Vector3 v1 = new Vector3(3, 4, 0);
         assertEquals(5.0, Vector3Utils.length(v1), 0.0001);

@@ -7,8 +7,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
@@ -29,6 +29,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * @since 2025-01-07
  */
 public class SkillEffectFactory implements InBattleService {
+
+    private final AttributeService attributeService = new AttributeService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SkillEffectFactory.class);
 
@@ -144,9 +146,9 @@ public class SkillEffectFactory implements InBattleService {
             return Math.max(0, (int) Math.round(target.getMaxHealth() * ratio));
         }
 
-        // 非百分比：允许按 caster 属性做加法/乘法加成（复用 AttributeUtils 的 modifier 语义）。
+        // 非百分比：允许按 caster 属性做加法/乘法加成（复用 AttributeService 的 modifier 语义）。
         GameUnit unitForAttr = caster != null ? caster : target;
-        float v = AttributeUtils.calculateFinalAttribute(
+        float v = attributeService.calculateFinalAttribute(
             base,
             toAttributeModifiers(cfg.getAdditiveModifiers()),
             toAttributeModifiers(cfg.getMultiplicativeModifiers()),

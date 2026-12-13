@@ -1,15 +1,15 @@
-package com.gzc.just.play.last.war.sceneserver.gameobject.base;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 /**
  * 位置坐标的距离与方向计算服务。
  *
  * <p>{@link Position} 是纯数据载体，其几何计算按贫血化判据落在服务层。
  */
-public final class PositionUtils {
-
-    private PositionUtils() {
-    }
-
+public class PositionService implements InBattleService {
     /**
      * 计算到另一个位置的欧氏距离，other 为 null 时返回 0。
      *
@@ -17,7 +17,7 @@ public final class PositionUtils {
      * @param other 终点位置，可为 null
      * @return 两点距离，other 为 null 时返回 0
      */
-    public static double distance(Position self, Position other) {
+    public double distance(Position self, Position other) {
         if (other == null) {
             return 0;
         }
@@ -34,7 +34,7 @@ public final class PositionUtils {
      * @param other 终点位置，可为 null
      * @return 单位方向向量
      */
-    public static Vector3 directionTo(Position self, Position other) {
+    public Vector3 directionTo(Position self, Position other) {
         if (other == null) {
             return new Vector3(0, 0, 0);
         }

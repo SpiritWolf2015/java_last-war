@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.common.config.cs.SPassiveEffectCfg;
 import com.gzc.just.play.last.war.common.config.cs.SPassiveSkillCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
@@ -27,6 +28,8 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
  * payload 由 CS 侧用 {@link ConfigPayloadCodec} 编码为 msgpack，本类只读取解码后的共享 POJO 字段。
  */
 public class PassiveSkillConfigManager implements InBattleService {
+
+    private final PassiveSkillTriggerTypeService passiveSkillTriggerTypeService = new PassiveSkillTriggerTypeService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillConfigManager.class);
 
@@ -240,7 +243,7 @@ public class PassiveSkillConfigManager implements InBattleService {
         // lePassiveSkillTriggerType[64]
         int[] triggerCodes = src.triggerType != null ? src.triggerType : new int[0];
         for (int i = 0; i < triggerCodes.length && i < PassiveConsts.C_MAX_TRIGGER; i++) {
-            PassiveSkillTriggerType t = PassiveSkillTriggerTypeUtils.fromCode(triggerCodes[i]);
+            PassiveSkillTriggerType t = passiveSkillTriggerTypeService.fromCode(triggerCodes[i]);
             if (t != null && t != PassiveSkillTriggerType.NONE && t != PassiveSkillTriggerType.MAX) {
                 PassiveSkillConfigUtils.addTriggerType(cfg, t);
             }

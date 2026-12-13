@@ -1,5 +1,6 @@
-package com.gzc.just.play.last.war.sceneserver.battle.service;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
 
 /**
@@ -9,18 +10,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
  * 属于业务规则，按 controller → service → dao → pojo 单向依赖落在服务层。
  * 无状态，故用静态纯判定方法，无需注入、不改动 DI 装配图。
  */
-public final class UserNetInfoUtils {
-
-    private UserNetInfoUtils() {
-    }
-
+public class UserNetInfoService implements InBattleService {
     /**
      * 判断用户网络信息是否可用于路由（gsid 与 gcnid 均为正）。
      *
      * @param info 用户网络信息，可为 null
      * @return 信息非空且 gsid、gcnid 均为正时返回 true
      */
-    public static boolean isValid(UserNetInfo info) {
+    public boolean isValid(UserNetInfo info) {
         return info != null && info.getGateServerId() > 0 && info.getGameClientNetId() > 0;
     }
 }

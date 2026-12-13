@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.service.UserNetInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
@@ -32,6 +32,8 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
  * 对应C++的SSBattleMgr
  */
 public class EnhancedBattleSessionManager implements InBattleService {
+
+    private final UserNetInfoService userNetInfoService = new UserNetInfoService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(EnhancedBattleSessionManager.class);
 
@@ -283,7 +285,7 @@ public class EnhancedBattleSessionManager implements InBattleService {
         }
 
         UserNetInfo netInfo = getUserNetInfo(guid);
-        if (!UserNetInfoUtils.isValid(netInfo)) {
+        if (!userNetInfoService.isValid(netInfo)) {
             return false;
         }
 
@@ -336,7 +338,7 @@ public class EnhancedBattleSessionManager implements InBattleService {
             }
             long guid = u.getUserId();
             UserNetInfo netInfo = getUserNetInfo(guid);
-            if (!UserNetInfoUtils.isValid(netInfo)) {
+            if (!userNetInfoService.isValid(netInfo)) {
                 missingNetInfo++;
                 continue;
             }

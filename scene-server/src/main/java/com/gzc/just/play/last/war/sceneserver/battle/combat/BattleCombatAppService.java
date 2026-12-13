@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroSkillChaseService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
@@ -30,6 +31,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * battle combat 应用服务：负责攻击输入与锁定目标写入的 battle/session 定位与 battle-command 编排。
  */
 public class BattleCombatAppService implements InBattleService {
+
+    private final HeroSkillChaseService heroSkillChaseService = new HeroSkillChaseService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleCombatAppService.class);
 
@@ -137,7 +140,7 @@ public class BattleCombatAppService implements InBattleService {
             handleNormalAttackInBattle(session, userId, attacker, nowMillis, skillManager, skill);
             return;
         }
-        if (!HeroSkillChaseUtils.isSkillRequestAllowed(attacker, skill, skillManager, nowMillis)) {
+        if (!heroSkillChaseService.isSkillRequestAllowed(attacker, skill, skillManager, nowMillis)) {
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug(
                     "[BATTLE_SKILL] request not allowed: battleId={} userId={} skillId={} remainCdMs={} mp={} needMp={} "
@@ -181,7 +184,7 @@ public class BattleCombatAppService implements InBattleService {
         }
 
         if (resolution.enemyTarget()) {
-            if (HeroSkillChaseUtils.canStartSkillNow(skill, attacker, resolution.target())) {
+            if (heroSkillChaseService.canStartSkillNow(skill, attacker, resolution.target())) {
                 boolean started = tryStartCastSkill(session, attacker, resolution.targetObjGuid(), skillId,
                     resolution.target(), nowMillis);
                 stopSkillChase(attacker);
@@ -193,7 +196,7 @@ public class BattleCombatAppService implements InBattleService {
                 return;
             }
 
-            if (HeroSkillChaseUtils.shouldEnterWantUseSkill(skill, attacker, resolution.target())) {
+            if (heroSkillChaseService.shouldEnterWantUseSkill(skill, attacker, resolution.target())) {
                 rememberWantUseSkill(session, userId, attacker, skillId, resolution.targetObjGuid(),
                     resolution.target(), nowMillis);
                 return;

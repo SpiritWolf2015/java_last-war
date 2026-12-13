@@ -9,10 +9,10 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillStateUtils;
 
 /**
  * 移动拒绝状态回显服务：承接 MoveDir/MoveTar 被拒绝后的节流、状态快照构包与广播。
@@ -21,6 +21,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillStateUtils;
  * BattleSession，只被本战斗的 owner 线程读写，因此容器用普通 HashMap。
  */
 public class MoveRejectStateSyncService implements InBattleService {
+
+    private final SkillStateService skillStateService = new SkillStateService();
 
     private final Map<String, Long> moveRejectStateSyncAt = new HashMap<>();
 
@@ -98,7 +100,7 @@ public class MoveRejectStateSyncService implements InBattleService {
 
     private void sendSkillStateSnapshotNow(BattleSession session, long objGuid, GameUnit unit) {
         SkillState state = unit.getSkillSyncState();
-        if (state == null || !SkillStateUtils.isRunning(state)) {
+        if (state == null || !skillStateService.isRunning(state)) {
             sendFreeStateSnapshotNow(session, objGuid, unit);
             return;
         }

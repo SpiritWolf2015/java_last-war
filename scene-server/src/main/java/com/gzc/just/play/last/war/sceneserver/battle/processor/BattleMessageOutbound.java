@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.service.UserNetInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
 /**
@@ -21,6 +21,8 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
  * 路由，不依赖入站 ctx。进程级依赖经 {@code ProcessSingletonSeed} 在构造期显式传入。
  */
 public final class BattleMessageOutbound implements InBattleController {
+
+    private final UserNetInfoService userNetInfoService = new UserNetInfoService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageOutbound.class);
 
@@ -41,7 +43,7 @@ public final class BattleMessageOutbound implements InBattleController {
             payload = new byte[0];
         }
         var netInfo = enhancedBattleSessionManager.getUserNetInfo(guid);
-        if (!UserNetInfoUtils.isValid(netInfo)) {
+        if (!userNetInfoService.isValid(netInfo)) {
             LOGGER.warn("sendToUser failed: missing netInfo for guid={} otherMsgId={}", guid, otherMsgId);
             return false;
         }

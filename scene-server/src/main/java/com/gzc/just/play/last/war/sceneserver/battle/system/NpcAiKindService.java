@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -13,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
  * <p>承接自 BattleUnitBehaviorService.resolveAiKind 与 NPC.isSoldier，逻辑逐句迁移；
  * 判定均为静态纯函数，调用方无需持有本场 service 实例。
  */
-public class NpcAiKindUtils {
+public class NpcAiKindService implements InBattleService {
 
     /**
      * 判定 NPC 的 AI 类型（对齐 C++ `CSSAI_Soldier` / `CSSAI_Wild` 的分派）。
@@ -21,7 +22,7 @@ public class NpcAiKindUtils {
      * @param unit 目标 NPC
      * @return AI 类型
      */
-    public static NpcAiKind resolveAiKind(GameUnit unit) {
+    public NpcAiKind resolveAiKind(GameUnit unit) {
         NPC npc = (NPC) unit;
         if (unit.getObjectType() == GameObjectType.BUILDING) {
             return NpcAiKind.BUILDING;
@@ -59,7 +60,7 @@ public class NpcAiKindUtils {
      * @param unit 目标单位
      * @return 是否为 Soldier
      */
-    public static boolean isSoldier(GameUnit unit) {
+    public boolean isSoldier(GameUnit unit) {
         if (!(unit instanceof NPC)) {
             return false;
         }

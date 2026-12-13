@@ -86,7 +86,10 @@ J8 由 change `relocate-battle-utils-to-four-layers` 新增：`*Utils` SHALL 只
 通用工具；`scene-server/.../sceneserver/` 包树内的业务 `*Utils` 与其它模块命中耦合信号的 `*Utils`
 由 `scripts/ci/utils_hygiene_allowlist.txt` 登记 44 条存量（只减不增、STALE 销项、改动过的文件
 CHANGED 阻断），逐批归位到四层并声明恰好一个契约。存量业务 Utils 同时命中 J7 的，由同一份基线
-放行，归位时 SHALL 一并收口到 dao 具名更新入口。
+放行，归位时 SHALL 一并收口到 dao 具名更新入口。3.1 子批给 7 个「调用方适配期」条目登记
+`adapter` 标记（3 条 J8 基线 + 4 条契约作用域交叉校验基线）：仅适配性改动 SHALL NOT 触发 CHANGED
+阻断，条目仍须命中对应判据且 SHALL NOT 借此销项，后续批次销项后标记一并移除；由两个门禁的
+`--self-test` 真红锁定。
 
 | 判据 | 规则 | 反面样本 |
 |---|---|---|

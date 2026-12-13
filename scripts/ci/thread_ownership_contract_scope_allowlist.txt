@@ -8,7 +8,7 @@ scene-server/com/gzc/just/play/last/war/sceneserver/ai/AIManager.java # declared
 scene-server/com/gzc/just/play/last/war/sceneserver/attribute/AttributeModifier.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/attribute/AttributeType.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/attribute/AttributeValue.java # declared=battle measured=process
-scene-server/com/gzc/just/play/last/war/sceneserver/attribute/HeroAttribute.java # declared=battle measured=process
+scene-server/com/gzc/just/play/last/war/sceneserver/attribute/HeroAttribute.java # declared=battle measured=process | adapter: 3.1 调用方适配期，后续批次销项
 scene-server/com/gzc/just/play/last/war/sceneserver/config/AltarBornNpcConfigManager.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/config/CommonWildMonsterConfigManager.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/config/GuideBornNpcConfigManager.java # declared=battle measured=process
@@ -30,16 +30,16 @@ scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/unit/NPC.java # d
 scene-server/com/gzc/just/play/last/war/sceneserver/goods/GoodsConfig.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/goods/GoodsManager.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/goods/GoodsType.java # declared=battle measured=process
-scene-server/com/gzc/just/play/last/war/sceneserver/goods/GoodsUseSystem.java # declared=battle measured=process
+scene-server/com/gzc/just/play/last/war/sceneserver/goods/GoodsUseSystem.java # declared=battle measured=process | adapter: 3.1 调用方适配期，后续批次销项
 scene-server/com/gzc/just/play/last/war/sceneserver/goods/InventoryItem.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/gs/GateServerManager.java # declared=battle measured=process
-scene-server/com/gzc/just/play/last/war/sceneserver/move/MoveManager.java # declared=battle measured=process
+scene-server/com/gzc/just/play/last/war/sceneserver/move/MoveManager.java # declared=battle measured=process | adapter: 3.1 调用方适配期，后续批次销项
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/AStarPathFinder.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/AStarPathResult.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/GridNavMap.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/GridNavMapFactory.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/MapFileNavMapLoader.java # declared=battle measured=process
-scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/NavMapManager.java # declared=battle measured=process
+scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/NavMapManager.java # declared=battle measured=process | adapter: 3.1 调用方适配期，后续批次销项
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/NavMapSnapshot.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/TriBlockDir.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/WorldPoint.java # declared=battle measured=process

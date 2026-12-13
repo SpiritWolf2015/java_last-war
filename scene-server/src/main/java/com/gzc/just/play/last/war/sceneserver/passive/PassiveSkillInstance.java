@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Random;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
@@ -16,12 +17,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffect;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
-import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectUtils;
 
 /**
  * 被动技能运行时实例（对齐 C++ CSSPassiveSkill）。
  */
 public class PassiveSkillInstance implements InBattleService {
+
+    private final PassiveEffectService passiveEffectService = new PassiveEffectService();
 
     private final PassiveSkillConfig cfg;
 
@@ -292,7 +294,7 @@ public class PassiveSkillInstance implements InBattleService {
 
                 PassiveEffect pe = passiveEffectInstances.get(effectId);
                 if (pe == null) {
-                    pe = PassiveEffectUtils.create(pec, owner, capabilityProvider);
+                    pe = passiveEffectService.create(pec, owner, capabilityProvider);
                     if (pe == null) {
                         continue;
                     }

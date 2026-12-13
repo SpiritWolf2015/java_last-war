@@ -62,7 +62,7 @@
 
 ### D5 · 门禁接线与基线
 
-`check_layer_hygiene.py` 增加 J8 与 `utils_hygiene_allowlist.txt`（44 条，格式带 `reason`）；判据与线程归属规则 7 的 `thread_ownership_contract_scope_allowlist.txt` 同构：只减不增、STALE 强制销项、改动过的文件 CHANGED 阻断。J8 与 J1~J7 一样接 `check_all.py` 第 11 步；规范条款同步到 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.2、`openspec/config.yaml`、`.codebuddy/workflows/change-review.js`、4 个 agent 检查表、`openspec/architecture-principles.md` 检查项 19。
+`check_layer_hygiene.py` 增加 J8 与 `utils_hygiene_allowlist.txt`（44 条，格式带 `reason`）；判据与线程归属规则 7 的 `thread_ownership_contract_scope_allowlist.txt` 同构：只减不增、STALE 强制销项、改动过的文件 CHANGED 阻断。3.1 子批因「调用方构造期创建实例」触及 7 个仍在基线内的后续批次文件，两份基线给这些条目登记 `adapter` 标记：仅适配性改动不触发 CHANGED 阻断，条目仍须命中判据、后续批次销项时一并移除标记，由两个门禁的 `--self-test` 真红锁定。J8 与 J1~J7 一样接 `check_all.py` 第 11 步；规范条款同步到 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.2、`openspec/config.yaml`、`.codebuddy/workflows/change-review.js`、4 个 agent 检查表、`openspec/architecture-principles.md` 检查项 19。
 
 ## Risks / Trade-offs
 

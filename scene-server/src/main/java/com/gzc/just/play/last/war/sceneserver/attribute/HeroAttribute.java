@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeModifierService;
 
 /**
  * 英雄属性管理器 - 管理英雄的所有属性
@@ -26,6 +27,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
  * @since 2025-11-22
  */
 public class HeroAttribute implements InBattleService {
+
+    private final AttributeModifierService attributeModifierService = new AttributeModifierService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(HeroAttribute.class);
 
@@ -257,7 +260,7 @@ public class HeroAttribute implements InBattleService {
         List<AttributeModifier> toRemove = new ArrayList<>();
 
         for (AttributeModifier modifier : modifiers) {
-            if (!AttributeModifierUtils.update(modifier, currentTime)) {
+            if (!attributeModifierService.update(modifier, currentTime)) {
                 toRemove.add(modifier);
             }
         }

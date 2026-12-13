@@ -7,9 +7,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Utils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -31,6 +31,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * @since 2025-11-22
  */
 public class MoveManager implements InBattleService {
+
+    private final PositionService positionService = new PositionService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MoveManager.class);
 
@@ -204,7 +206,7 @@ public class MoveManager implements InBattleService {
 
         // 如果有目标位置，检查是否到达
         if (targetPosition != null) {
-            double dist = PositionUtils.distance(currentPos, targetPosition);
+            double dist = positionService.distance(currentPos, targetPosition);
             if (dist < 1.0) {
                 stopMove();
                 return;

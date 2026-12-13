@@ -1,5 +1,6 @@
-package com.gzc.just.play.last.war.sceneserver.battle.combat;
+package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -12,12 +13,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 /**
  * `CSSAI_Hero`“锁定目标 + 持续追击施法”链的公共判定辅助。
  */
-public final class HeroSkillChaseUtils {
-
-    private HeroSkillChaseUtils() {
-    }
-
-    public static boolean isSkillRequestAllowed(GameUnit attacker, Skill skill, SkillManager skillManager,
+public class HeroSkillChaseService implements InBattleService {
+    public boolean isSkillRequestAllowed(GameUnit attacker, Skill skill, SkillManager skillManager,
         long nowMillis) {
         if (attacker == null || skill == null || skillManager == null || attacker.isDead()) {
             return false;
@@ -43,7 +40,7 @@ public final class HeroSkillChaseUtils {
         return skill.canCast(nowMillis, attacker.getCurrentMana());
     }
 
-    public static boolean canStartSkillNow(Skill skill, GameUnit attacker, GameUnit target) {
+    public boolean canStartSkillNow(Skill skill, GameUnit attacker, GameUnit target) {
         if (skill == null || attacker == null || target == null || target.isDead() || target.isReliving()) {
             return false;
         }
@@ -54,7 +51,7 @@ public final class HeroSkillChaseUtils {
         return !isTargetOutOfRange(skill, attacker, target);
     }
 
-    public static boolean shouldEnterWantUseSkill(Skill skill, GameUnit attacker, GameUnit target) {
+    public boolean shouldEnterWantUseSkill(Skill skill, GameUnit attacker, GameUnit target) {
         if (skill == null || attacker == null || target == null || target.isDead() || target.isReliving()) {
             return false;
         }
@@ -80,7 +77,7 @@ public final class HeroSkillChaseUtils {
      * @param target   目标
      * @return 超出距离返回 true
      */
-    public static boolean isTargetOutOfRange(Skill skill, GameUnit attacker, GameUnit target) {
+    public boolean isTargetOutOfRange(Skill skill, GameUnit attacker, GameUnit target) {
         if (attacker == null || target == null) {
             return false;
         }
@@ -102,7 +99,7 @@ public final class HeroSkillChaseUtils {
         return dx * dx + dz * dz > (double) range * (double) range;
     }
 
-    public static boolean isTargetOutOfRange(SkillConfig cfg, GameUnit attacker, GameUnit target) {
+    public boolean isTargetOutOfRange(SkillConfig cfg, GameUnit attacker, GameUnit target) {
         if (cfg == null || attacker == null || target == null) {
             return false;
         }

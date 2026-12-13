@@ -17,6 +17,7 @@
 
 ## 3. 后续批次（按外部引用点从少到多）
 
+- [x] 3.1a 小引用点批子批 1（14 个纯静态、无常量、无字段的类）：统一归位到 `sceneserver/battle/system/*Service`、`implements InBattleService`、实例方法、调用方构造期创建实例；J8 基线销 14 条（43→29）；调用方适配期 `adapter` 标记 7 条；`check_all.py` 12 步 + scene-server 全量 1364 例通过。剩余 7 个常量类与 `BattleMovementAppUtils` 混合类留子批 2。
 - [ ] 3.1 小引用点批（2~20 处：`passive/`、`effect/`、`skill/`、`battle/model/`、`battle/move/`、`attribute/` 等）：按 design D3 落点纪律归位为 `InBattleService` / `InBattleDao` / `InBattlePojo`，每类恰好一个契约、类名后缀与层次一致；逐类销基线项。每个改动的 Java 文件单一顶层类型、A10 与规模同 2.1。验证：每批 `check_all.py` 12 步 + 对应 `-Dtest=` 定向回归 + 本地 commit（未 push）。
 - [ ] 3.2 中引用点批（20~283 处：`damage/`、`ai/`、`battle/combat/`、`battle/space/`、`GameObjectUtils` / `HeroUtils` / `Vector3Utils` 等）：同 3.1；`GameUnitUtils` 不在此批。验证同 3.1。
 - [ ] 3.3 `GameUnitUtils` 单批（1684 处）：按职责拆成多个 `InBattleService` / `InBattleDao`，落在 `battle/system/` 与 `battle/world/`，SHALL NOT 靠 `java_size_allowlist.txt` 放行；1071 有效行拆分后每类 ≤2000 / 每方法 ≤200 有效行。验证：`check_java_size.py --all`、`check_hotswap_shape.py --all`、全套 `check_all.py` 12 步、`./mvnw -q -pl scene-server test`，记录证据与 commit hash。
