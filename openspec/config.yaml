@@ -112,6 +112,16 @@ context: |
     excluded. Limits are strict: 2000/200 pass, 2001/201 fail and SHALL be split, never
     allowlisted. Enforced by scripts/ci/check_java_size.py as step 12 of check_all.py, with
     java_size_allowlist.txt baseline + STALE eviction and JavaSizeContractTest as source lock.
+  - Cross-thread dispatch only (change enforce-cross-thread-dispatch-only): command / message
+    dispatch SHALL happen only at a thread boundary. A call already on the owner thread SHALL
+    call the business method directly and SHALL NOT construct a command and submit it through
+    the command channel; SHALL NOT resolve the per-battle root object by userId for such a call.
+    Enforced by scripts/ci/check_cross_thread_dispatch.py as step 13 of check_all.py: a
+    shrink-only entry allowlist (cross_thread_dispatch_allowlist.txt) registers each dispatch
+    call site with its origin (cross-thread / framework / in-battle) and call count; undeclared
+    call sites, call-count increases and new in-battle entries are violations, stale entries
+    must be evicted. Cross-thread dispatch entry points SHALL be justified by their thread
+    origin, not by package path alone.
   - Never git push; local commits only.
 
 # Per-artifact rules (optional)
@@ -243,3 +253,9 @@ rules:
       the source-size limits (<=2000 effective lines per class, <=200 per method) and include
       python scripts/ci/check_java_size.py --all in verification. New violations SHALL NOT be
       added to java_size_allowlist.txt; that baseline only shrinks via STALE eviction.
+    - >-
+      Any task that adds a dispatch call site (submitCommand / offerCommand / executeInBattle)
+      SHALL justify its thread origin and include python scripts/ci/check_cross_thread_dispatch.py
+      plus the full check_all.py step 13 in verification. Adding an entry to
+      cross_thread_dispatch_allowlist.txt for a same-thread call site is a defect; that baseline
+      only shrinks via STALE eviction, and MAX_KNOWN_IN_BATTLE_ENTRIES SHALL NOT be raised.

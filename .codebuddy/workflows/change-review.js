@@ -212,6 +212,18 @@ const DIMENSIONS = [
       '发现超标 SHALL 报 finding 并在 fix_hint 给出拆分方向，SHALL NOT 建议加进基线放行。\n' +
       '每条 finding 必须带真实 文件:行号 证据；已核对项写进 checked_and_clean。',
   },
+  {
+    key: 'cross-thread-dispatch',
+    title: '跨线程投递仅边界',
+    agentType: 'architecture-reviewer',
+    task: '先全文读 openspec/specs/cross-thread-dispatch-only/spec.md（未归档时读对应 change 的 delta spec），再核对本批改动：\n' +
+      '命令 / 消息投递 SHALL 只发生在跨线程边界；已在 owner 线程内的调用 SHALL 直接调用业务方法，SHALL NOT 构造命令对象再投递；\n' +
+      'SHALL NOT 以 userId 反查本场战斗根对象作为同线程调用的参数获取手段；\n' +
+      '新增投递调用点 SHALL 注明线程归属，SHALL NOT 追加进 cross_thread_dispatch_allowlist.txt 放行同线程调用；\n' +
+      '核对 scripts/ci/check_cross_thread_dispatch.py（check_all.py 第 13 步）的基线 STALE 销项、CALLS_INCREASE 与 MAX_KNOWN_IN_BATTLE_ENTRIES 上限是否受影响；\n' +
+      '收口五服务时 SHALL 按 @BattleScope 子域 service + 编译期 DI 注入实际依赖，SHALL NOT 注入或传递 BattleSession 根对象。\n' +
+      '每条 finding 带真实 文件:行号 证据并在 why 写明违反的规则条目；已核对项写进 checked_and_clean。',
+  },
 ]
 
 phase('Review')

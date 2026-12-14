@@ -107,6 +107,14 @@ GUID 与线格式、JVM 热更友好结构）。
     （只剔除注释与空行，import / 字符串 / 文本块计入）？核对 `scripts/ci/check_java_size.py`
     （`check_all.py` 第 12 步）全量硬门禁；超标 SHALL 拆分重构，SHALL NOT 把新违规加进
     `java_size_allowlist.txt` 放行（基线只减不增）。`src/test` 与生成代码不在范围内。
+21. A1 / 跨线程投递仅边界：命令 / 消息投递（`submitCommand` / `offerCommand` /
+    `executeInBattle`）是否只发生在跨线程边界？已在 owner 线程内的调用 SHALL 直接调用业务方法，
+    SHALL NOT 构造命令对象再投递、SHALL NOT 以 userId 反查本场战斗根对象。核对
+    `scripts/ci/check_cross_thread_dispatch.py`（`check_all.py` 第 13 步）：调用点 SHALL 登记在
+    `cross_thread_dispatch_allowlist.txt` 并注明线程归属；未登记、`CALLS_INCREASE`、
+    `NEW_IN_BATTLE_ENTRY` 均为违规，基线只减不增且 `MAX_KNOWN_IN_BATTLE_ENTRIES` 不得抬高。
+    收口五服务时 SHALL 按 `@BattleScope` 子域 service + 编译期 DI 注入实际依赖，
+    SHALL NOT 注入或传递 `BattleSession` 根对象。
 
 ## 判定尺度（重要）
 
