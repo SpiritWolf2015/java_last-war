@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""四层架构卫生门禁：J1 静态常量位置 / J2 契约声明覆盖 / J3 类名后缀一致 / J4 transient 有效性 / J5 隐性反向依赖 / J6 实体间对象引用 / J7 业务侧直接写实体 / J8 *Utils 职责边界。
+"""四层架构卫生门禁：J1 静态常量位置 / J2 契约声明覆盖 / J3 类名后缀一致 / J4 transient 有效性 / J5 隐性反向依赖 / J6 实体间对象引用 / J7 业务侧直接写实体 / J8 *Utils 职责边界 / J9 子域不得持有战斗根对象。
 
 规范见 .codebuddy/rules/BattleSession拆分开发规则.md 4.1.2，接入 check_all.py 第 11 步。
 两套既有门禁都按「声明 / 构造点即纳入」：BattleLayerContractTest 只纳入已声明契约的类，
@@ -28,12 +28,17 @@ check_di_contract_coverage.py 只按 DI 构造点 + BUSINESS_SUFFIXES 后缀纳�
      声明推导，静态工具调用与非实体类型的同名 setter SHALL NOT 计入 J7；状态变更 SHALL 走 dao
      具名更新入口。
   J8 *Utils SHALL 只承载与游戏业务逻辑无关的通用工具；战斗核心包树内的 *Utils 与命中耦合
-     信号（领域类型 / 业务 import / 实例字段）的 *Utils 一律报违规，SHALL 归位四层类。
+    信号（领域类型 / 业务 import / 实例字段）的 *Utils 一律报违规，SHALL 归位四层类。
+  J9 声明 InBattle* 契约（含继承链）的类 SHALL NOT 以字段持有 BattleSession 根对象；
+     子域 service / dao 之间 SHALL 经编译期 DI 图注入实际依赖（子域服务或只读窄接口），
+     SHALL NOT 经根对象 accessor 转发。存量由 layer_hygiene_j9_allowlist.txt 以 fields=N
+     只减不增登记，已消除 J9 的条目报 STALE 强制销项。
 
 存量违规已由 change enforce-layer-hygiene / consolidate-battle-state-datasource /
 relocate-battle-utils-to-four-layers 逐批清零，J1~J4 / J6 / J7 / J8 均为纯全量硬门禁：
 无任何基线读取、无销项分支，任何违规即直接阻断。仅 J5 保留只减不增的临时基线
-layer_hygiene_allowlist.txt（存量已清零、仅剩格式说明），SHALL NOT 追加新条目。
+layer_hygiene_allowlist.txt（存量已清零、仅剩格式说明），SHALL NOT 追加新条目；
+J9 另用 layer_hygiene_j9_allowlist.txt 登记 16 条存量，随解耦批次逐批销项至 0。
 """
 
 from __future__ import annotations
@@ -100,6 +105,10 @@ PRIMITIVE_TYPES = {"boolean", "byte", "short", "int", "long", "char", "float", "
                    "Float", "Double"}
 J1_EXEMPT_NAMES = {"serialVersionUID", "LOGGER", "log", "logger"}
 J1_EXEMPT_CLASS_SUFFIXES = ("Consts", "Constants", "Config")
+
+# J9：战斗内四层契约族与根对象类型名。只按契约族判定，SHALL NOT 按包路径开豁免口。
+INBATTLE_MARKER_RE = re.compile(r"^InBattle(?:Controller|Service|Dao|Pojo)$")
+BATTLE_ROOT_TYPE = "BattleSession"
 
 def strip_comments(source: str) -> str:
     """剔除块注释与行注释，避免 Javadoc 里的注解 / 契约字样误判。"""
@@ -215,6 +224,25 @@ def resolve_serializable(name: str, infos: dict[str, ClassInfo], seen: set | Non
     if not info.extends:
         return False
     return resolve_serializable(info.extends, infos, seen | {name})
+
+
+def resolve_battle_contract(name: str, infos: dict[str, ClassInfo],
+                            seen: set | None = None) -> bool:
+    """沿 extends 链判定该类是否声明 InBattle* 四层契约（含继承基类契约的子类）。
+
+    J9 只覆盖战斗内契约族；Process* / TcpSession* 作用域不属于本判据，SHALL NOT 误报。
+    """
+    seen = seen or set()
+    if name in seen:
+        return False
+    info = infos.get(name)
+    if info is None:
+        return False
+    if any(INBATTLE_MARKER_RE.match(parent) for parent in info.impls):
+        return True
+    if not info.extends:
+        return False
+    return resolve_battle_contract(info.extends, infos, seen | {name})
 
 
 MARKER_CONTRACT_RE = re.compile(
@@ -364,6 +392,8 @@ def analyze(sources: dict[str, str]) -> dict[str, set]:
             if any("set" + m.group(2) in setters and m.group(1) in entity_vars
                    for m in SETTER_CALL_RE.finditer(code)):
                 violations[rel].add("J7")
+        if resolve_battle_contract(name, infos) and BATTLE_ROOT_TYPE in info.fields:
+            violations[rel].add("J9")
     return dict(violations)
 
 
@@ -422,11 +452,20 @@ def detail_lines(sources: dict[str, str], violations: dict[str, set],
                 lines.append("J7 service/controller directly writes entity: " + ", ".join(names))
             elif rule == "J8":
                 lines.append("J8 business *Utils SHALL be relocated to a four-layer class: " + name)
+            elif rule == "J9":
+                names = []
+                for line in code.splitlines():
+                    parsed = parse_field(line)
+                    if parsed and simple_name(parsed[1]) == BATTLE_ROOT_TYPE:
+                        names.append(parsed[2])
+                lines.append("J9 InBattle contract class holds BattleSession root field: "
+                             + ", ".join(names))
         result[rel] = lines
     return result
 
 
 ALLOWLIST_NAME = "layer_hygiene_allowlist.txt"
+J9_ALLOWLIST_NAME = "layer_hygiene_j9_allowlist.txt"
 
 
 def load_allowlist() -> dict:
@@ -444,27 +483,59 @@ def load_allowlist() -> dict:
     return result
 
 
+def load_j9_allowlist() -> dict:
+    """读取 J9 存量临时基线：path -> 登记时的 BattleSession 字段数（fields=N）。"""
+    path = Path(__file__).with_name(J9_ALLOWLIST_NAME)
+    if not path.is_file():
+        return {}
+    result = {}
+    for line in io.open(str(path), encoding="utf-8", errors="ignore").read().splitlines():
+        item = line.split("#", 1)[0].strip()
+        if not item:
+            continue
+        m = re.search(r"fields=(\d+)", line)
+        result[item.replace("\\", "/")] = int(m.group(1)) if m else 0
+    return result
+
+
 def evaluate(violations: dict[str, set], allowlist: dict | None = None,
-             field_counts: dict | None = None) -> list:
-    """J1~J4 / J6 / J7 / J8 纯全量硬门禁；仅 J5 按「字段数只减不增」临时基线放行。
+             field_counts: dict | None = None, j9_allowlist: dict | None = None,
+             j9_field_counts: dict | None = None) -> list:
+    """J1~J4 / J6 / J7 / J8 纯全量硬门禁；J5 / J9 按「字段数只减不增」临时基线放行。
 
     J8 无基线读取、无销项分支：业务 *Utils 与其它纯全量判据一样直接报 VIOLATION。
-    新增违规一律直接阻断，SHALL NOT 靠登记基线蒙混。
+    任何未登记基线的新违规、字段数回升或与硬判据叠加，一律直接阻断。
     """
     allowlist = allowlist or {}
     field_counts = field_counts or {}
+    j9_allowlist = j9_allowlist or {}
+    j9_field_counts = j9_field_counts or {}
     problems = []
+    j9_rels = {rel for rel, rules in violations.items() if "J9" in rules}
     for rel, rules in sorted(violations.items()):
         current = field_counts.get(rel, 0)
-        if rules == {"J5"} and rel in allowlist and current <= allowlist[rel]:
+        j9_current = j9_field_counts.get(rel, 0)
+        soft = rules & {"J5", "J9"}
+        hard = rules - soft
+        j5_ok = "J5" not in soft or (rel in allowlist and current <= allowlist[rel])
+        j9_ok = "J9" not in soft or (rel in j9_allowlist
+                                    and j9_current <= j9_allowlist[rel])
+        if not hard and soft and j5_ok and j9_ok:
+            registered = []
+            if "J5" in soft:
+                registered.append("J5 %d -> %d fields" % (allowlist[rel], current))
+            if "J9" in soft:
+                registered.append("J9 %d -> %d fields" % (j9_allowlist[rel], j9_current))
             problems.append(("ALLOWLISTED", rel,
-                             "rules: J5 (temporary baseline %d -> %d fields)"
-                             % (allowlist[rel], current)))
+                             "rules: " + ",".join(sorted(rules))
+                             + " (temporary baseline " + "; ".join(registered) + ")"))
         else:
             problems.append(("VIOLATION", rel,
                              "rules: " + ",".join(sorted(rules))))
     for rel in sorted(set(allowlist) - set(violations)):
         problems.append(("STALE", rel, "SHALL remove from " + ALLOWLIST_NAME))
+    for rel in sorted(set(j9_allowlist) - j9_rels):
+        problems.append(("STALE", rel, "SHALL remove from " + J9_ALLOWLIST_NAME))
     return problems
 
 
@@ -492,7 +563,7 @@ def java_main_sources(root: Path) -> dict[str, str]:
 
 
 def run_self_test() -> int:
-    """十四组真红：锁定 J1~J8 判据、继承链、豁免、J5 基线销项与纯全量违规判定不被改空。"""
+    """十五组真红：锁定 J1~J9 判据、继承链、豁免、J5 / J9 基线销项与纯全量违规判定不被改空。"""
     cases = []
 
     # CASE 1：J1 静态常量真红 + Logger / 非契约类 / 常量类豁免绿
@@ -682,6 +753,48 @@ def run_self_test() -> int:
                   "utils_allowlist" not in evaluate.__code__.co_varnames))
     cases.append(("J8_GATE_HAS_NO_BASELINE_LOAD", "load_utils_allowlist" not in globals()))
 
+    # CASE 15：J9 子域不得持有战斗根对象——契约族 / 继承链 / 字段类型 / 基线只减不增 / STALE
+    j9_rel = "a/GoodsService.java"
+    j9_red = {j9_rel: "package a;\npublic class GoodsService implements InBattleService {\n"
+              "    private final BattleSession battleSession;\n}\n"}
+    j9_violations = analyze(j9_red)
+    cases.append(("J9_ROOT_FIELD_TRUE_RED", "J9" in j9_violations.get(j9_rel, set())))
+    j9_green = {
+        "a/PlainService.java": "package a;\npublic class PlainService implements InBattleService {\n"
+                               "    private final BattleGoodsRuleService rules;\n}\n",
+        "a/ProcService.java": "package a;\npublic class ProcService implements ProcessService {\n"
+                              "    private final BattleSession battleSession;\n}\n",
+        "a/RootFieldOnly.java": "package a;\npublic class RootFieldOnly {\n"
+                                "    private final BattleSession battleSession;\n}\n",
+        "a/LocalService.java": "package a;\npublic class LocalService implements InBattleService {\n"
+                               "    void buy() { BattleSession session = null; }\n}\n",
+    }
+    cases.append(("J9_SCOPE_AND_TYPE_GREEN", analyze(j9_green) == {}))
+    j9_chain = {"a/BaseAppService.java": "package a;\npublic class BaseAppService "
+                "implements InBattleService {\n}\n",
+                "a/ChildAppService.java": "package a;\npublic class ChildAppService "
+                "extends BaseAppService {\n    private final BattleSession battleSession;\n}\n"}
+    cases.append(("J9_INHERITED_CONTRACT_TRUE_RED",
+                  "J9" in analyze(j9_chain).get("a/ChildAppService.java", set())))
+    cases.append(("J9_UNDECLARED_TRUE_RED",
+                  any(p[0] == "VIOLATION" and "J9" in p[2] for p in evaluate(j9_violations))))
+    cases.append(("J9_ALLOWLISTED_GREEN",
+                  all(p[0] == "ALLOWLISTED" for p in
+                      evaluate(j9_violations, j9_allowlist={j9_rel: 1},
+                               j9_field_counts={j9_rel: 1}))))
+    cases.append(("J9_FIELD_COUNT_GROWTH_TRUE_RED",
+                  any(p[0] == "VIOLATION" for p in
+                      evaluate(j9_violations, j9_allowlist={j9_rel: 1},
+                               j9_field_counts={j9_rel: 2}))))
+    cases.append(("J9_STALE_TRUE_RED",
+                  any(p[0] == "STALE" and J9_ALLOWLIST_NAME in p[2]
+                      for p in evaluate({}, j9_allowlist={j9_rel: 1}))))
+    cases.append(("J9_HARD_COMBO_TRUE_RED",
+                  any(p[0] == "VIOLATION" and "J1" in p[2] and "J9" in p[2]
+                      for p in evaluate({j9_rel: {"J1", "J9"}},
+                                        j9_allowlist={j9_rel: 1},
+                                        j9_field_counts={j9_rel: 1}))))
+
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
         print("  %-28s %s" % (name, "OK" if ok else "FAIL"))
@@ -690,7 +803,7 @@ def run_self_test() -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="四层架构卫生门禁 J1~J8（跨平台）")
+    parser = argparse.ArgumentParser(description="四层架构卫生门禁 J1~J9（跨平台）")
     parser.add_argument("--root", default=None, help="仓库根目录，默认取本脚本所在仓库根")
     parser.add_argument("--all", action="store_true",
                         help="全量扫描（默认即为全量硬门禁，保留参数与其它门禁一致）")
@@ -716,13 +829,19 @@ def main() -> int:
     setters = entity_setter_names(infos, declared)
     violations = analyze(sources)
     allowlist = load_allowlist()
+    j9_allowlist = load_j9_allowlist()
     field_counts = {}
+    j9_field_counts = {}
     for rel, rules in violations.items():
+        info = next((i for i in infos.values() if i.rel == rel), None)
+        if info is None:
+            continue
         if "J5" in rules:
-            info = next((i for i in infos.values() if i.rel == rel), None)
-            if info is not None:
-                field_counts[rel] = sum(1 for f in info.fields if f in hidden)
-    problems = evaluate(violations, allowlist, field_counts)
+            field_counts[rel] = sum(1 for f in info.fields if f in hidden)
+        if "J9" in rules:
+            j9_field_counts[rel] = info.fields.count(BATTLE_ROOT_TYPE)
+    problems = evaluate(violations, allowlist, field_counts,
+                        j9_allowlist, j9_field_counts)
     details = detail_lines(sources, violations, hidden, entities, setters)
 
     blocks = [p for p in problems if p[0] in ("VIOLATION", "STALE")]

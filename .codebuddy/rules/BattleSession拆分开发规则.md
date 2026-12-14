@@ -88,6 +88,14 @@ J8 由 change `relocate-battle-utils-to-four-layers` 新增：`*Utils` SHALL 只
 收口到 dao 具名更新入口以消除 J7。J8 现为纯全量硬门禁（无基线文件、无基线读取、无 STALE
 销项分支）：任何业务 `*Utils` 直接报 VIOLATION 并以非零码阻断；`--self-test` 的 J8 具名真红与
 `LayerHygieneContractTest` 源码锁 SHALL 锁定无基线形态。
+J9 由 change `decouple-battle-services-from-root` 新增：声明 `InBattle*` 四层契约（含继承链）
+的类 SHALL NOT 以字段持有 `BattleSession` 根对象。战斗内 service / dao 之间 SHALL 经编译期
+DI 图注入实际依赖（子域服务或只读窄接口），SHALL NOT 注入根对象后经 accessor 转发。
+实测 16 条存量（8 个 app/message service、`BattleLifecycleCoordinator`、7 个
+`battle/world/*Impl` 能力域适配层）由 `scripts/ci/layer_hygiene_j9_allowlist.txt` 以
+`fields=N` 只减不增登记，已消除 J9 的条目报 STALE 强制销项，随解耦批次逐批销项至 0；
+未登记的新违规、字段数回升或与硬判据叠加，一律直接报 VIOLATION 阻断。
+`--self-test` 的 J9 具名真红与 `LayerHygieneContractTest` 源码锁 SHALL 锁定判据与执行点。
 
 | 判据 | 规则 | 反面样本 |
 |---|---|---|
@@ -99,6 +107,7 @@ J8 由 change `relocate-battle-utils-to-four-layers` 新增：`*Utils` SHALL 只
 | J6 实体间只存主键 | 声明 `InBattleEntity`（含继承链）的类 SHALL NOT 以字段持有任何实体类型；跨实体引用 SHALL 只用基本类型主键，取值经数据源按主键解析，被注销实体 SHALL NOT 残留悬垂对象引用 | `GameUnit#currentTarget` 以 `GameUnit` 为类型，而 `lockedTargetObjGuid` 已是正确的 long 主键形态 |
 | J7 变更入口收口 | `controller` / `service` 层源码 SHALL NOT 出现实体 setter 调用；状态变更 SHALL 经 dao 层以主键定位的具名更新入口，SHALL NOT 接受函数式参数 / lambda / 匿名类（A10） | service 里 `unit.setCurrentHealth(v)` 应改为 `unitTable.updateVitals(id, ...)` |
 | J8 `*Utils` 职责边界 | `*Utils` SHALL 只承载与游戏业务逻辑无关的通用工具；引用游戏领域类型、持有业务运行态字段或位于战斗核心包树内的 `*Utils` SHALL 归位四层并声明恰好一个契约 | `BattleGoodsRuleUtils` 带 3 个能力域字段与 20+ 处实体 setter 调用，却因 `Utils` 后缀豁免游离在契约体系外 |
+| J9 子域不得持有战斗根对象 | 声明 `InBattle*` 契约（含继承链）的类 SHALL NOT 以字段持有 `BattleSession`；依赖 SHALL 经编译期 DI 图注入子域服务或只读窄接口，SHALL NOT 经根对象 accessor 转发；判据只按契约族判定，SHALL NOT 按包路径开豁免口 | `BattleGoodsService`（`InBattleService`）注入 `BattleSession` 后经 `getGoodsRuleService()` / `notifyService()` / `getCapabilityBundle()` 取子服务 |
 
 Why：
 1. 两套既有门禁都按「声明 / 构造点即纳入」——`BattleLayerContractTest.initLayerClasses()` 只纳入
@@ -112,12 +121,19 @@ Why：
 4. `BattleLayerContractTest.pojoDoesNotDependOnUpperLayers()` 只按 `InBattleService.isAssignableFrom(字段类型)`
    判定层次，能力域窄接口不带契约标记即被放行；`BattleCapabilityBundle` 还曾被显式豁免。J5 补的是
    「经窄接口间接引用上层实现类」这一已承认缺口，与 DIP 的抽象层归属无关。
+5. `enforce-cross-thread-dispatch-only` 的 proposal 已明确要求批 2「由编译期 Dagger 图注入实际依赖
+   （窄接口 / 子域服务），SHALL NOT 注入或传递 `BattleSession` 根对象」，但批 2 落地时把 session 从
+   `runXxx` 方法参数上提为构造器字段，原有 `session.getXxx()` 转发一字未改。根因是装配双轨：
+   `BattleGoodsRuleService` / `BattleNotifyService` / `BattleCapabilityBundle` 由 `BattleAssembler`
+   手工 new 后 `attachServices` 塞进根对象，没有 `@Inject` / `@Provides`，图内子域 service 唯一可达的
+   注入点就是根对象。J9 把这条已写进 proposal 却未执行的约束变成可判定门禁，避免收口时再次回退。
 
 How to apply：
 - 新增 / 改造四层类：常量放 `XxxConsts`、按职责声明恰好一个契约、类名后缀与层次一致、
   不写无序列化语义的 `transient`、pojo / dao 不持有由上层实现类承担的层间窄接口字段。
-- 新写代码即被门禁阻断：J1~J4 / J6 / J7 / J8 纯全量硬门禁无基线可扩，新写业务 `*Utils` 一律阻断；J5 基线 SHALL NOT 追加新条目或抬高 `fields=N`，唯一合规路径是逐批减少字段直至销项。
+- 新写代码即被门禁阻断：J1~J4 / J6 / J7 / J8 纯全量硬门禁无基线可扩，新写业务 `*Utils` 一律阻断；J5 / J9 基线 SHALL NOT 追加新条目或抬高 `fields=N`，唯一合规路径是逐批减少字段直至销项。
 - 归位业务 `*Utils` 时 SHALL 按「Service 编排 + DAO 具名入口」收口：service 只传主键，状态写经 dao 以主键定位的具名更新入口；SHALL NOT 靠加契约 / 改名绕过 J7。
+- 收口 J9 存量时 SHALL 先把所需承载者纳入 `@BattleScope` 的编译期图，再改子域 service 为注入子域服务 / 只读窄接口；`BattleCapabilityBundle` 构造依赖一批 `new XxxImpl(session)`，直接搬会形成 `BattleContextModule.java:51-53` 写明的 `[Dagger/DependencyCycle]`，须先解掉这批适配层对根对象的反向构造依赖。SHALL NOT 靠把新违规追加进 `layer_hygiene_j9_allowlist.txt` 放行。
 - 执行点（五处，全部随仓库分发）：`openspec/config.yaml` 的 context / design / tasks rules、
   `.codebuddy/workflows/change-review.js` 的 architecture-principles 维度、
   `.codebuddy/agents/{architecture-reviewer,rule-compliance-reviewer,java-implementer,hotswap-reviewer}.md`

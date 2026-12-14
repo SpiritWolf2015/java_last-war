@@ -17,7 +17,8 @@ import org.junit.jupiter.api.Test;
  * 四层架构卫生的源码语义锁（Scenario S1~S5）。
  *
  * <p>锁定「J1~J4 四项判据与自测接入」「纯全量硬门禁无基线」「Hero 试点落点」
- * 「规则文档与五类强制注入点已同步」「批 3 游离类契约与 pojo 窄接口解耦」。
+ * 「规则文档与五类强制注入点已同步」「批 3 游离类契约与 pojo 窄接口解耦」
+ * 「J9 子域不得持有战斗根对象的判据、真红与注入点」。
  * CI 全量扫描由 check_layer_hygiene.py 承担，本测试只锁源码形态，
  * 防止门禁被改空或试点被回退。
  */
@@ -27,6 +28,8 @@ class LayerHygieneContractTest {
     private static final String GATE = "scripts/ci/check_layer_hygiene.py";
 
     private static final String ALLOWLIST = "scripts/ci/layer_hygiene_allowlist.txt";
+
+    private static final String J9_ALLOWLIST = "scripts/ci/layer_hygiene_j9_allowlist.txt";
 
     private static final String AI_PKG =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/";
@@ -92,6 +95,45 @@ class LayerHygieneContractTest {
             "Scenario H5 J5 基线 SHALL NOT 可扩：字段数只减不增（真红：删判据 SHALL FAIL）");
         assertTrue(gate.contains("STALE"),
             "Scenario H5 J5 基线 SHALL 有 STALE 销项（真红：删销项 SHALL FAIL）");
+    }
+
+    @Test
+    @DisplayName("S7（Scenario S1~S3）J9 SHALL 拦截 InBattle 契约类持有 BattleSession 根对象并挂到执行点")
+    void s7_battleRootDependencyGate() throws IOException {
+        String gate = readRepo(GATE);
+        assertTrue(gate.contains("def resolve_battle_contract("),
+            "S7 J9 SHALL 沿继承链判定 InBattle 契约族（真红：删函数 SHALL FAIL）");
+        assertTrue(gate.contains("violations[rel].add(\"J9\")"),
+            "S7 J9 SHALL 检出根对象字段（真红：删判据 SHALL FAIL）");
+        assertTrue(gate.contains("J9_ALLOWLIST_NAME"),
+            "S7 J9 SHALL 使用独立临时基线（真红：删常量 SHALL FAIL）");
+        assertTrue(gate.contains("def load_j9_allowlist("),
+            "S7 J9 基线 SHALL 被门禁读取");
+        assertTrue(gate.contains("J9_ROOT_FIELD_TRUE_RED"),
+            "S7 自测 SHALL 含契约类持有根对象的具名真红");
+        assertTrue(gate.contains("J9_UNDECLARED_TRUE_RED"),
+            "S7 新违规 SHALL NOT 靠基线放行（真红：删真红 SHALL FAIL）");
+        assertTrue(gate.contains("J9_FIELD_COUNT_GROWTH_TRUE_RED"),
+            "S7 自测 SHALL 锁定字段数只减不增");
+        assertTrue(gate.contains("J9_STALE_TRUE_RED"),
+            "S7 自测 SHALL 锁定 STALE 销项");
+
+        Path root = repoRoot();
+        assertTrue(Files.isRegularFile(root.resolve(J9_ALLOWLIST)),
+            "S7 J9 存量基线 SHALL 存在（真红：删文件 SHALL FAIL）");
+        String baseline = readRepo(J9_ALLOWLIST);
+        assertTrue(countOccurrences(baseline, "fields=1;") <= 16,
+            "S7 基线条目 SHALL 只减不增（真红：追加第 17 条 SHALL FAIL）");
+
+        String rule = readRepo(".codebuddy/rules/BattleSession拆分开发规则.md");
+        assertTrue(rule.contains("J9 子域"),
+            "S7 规则文档 4.1.2 SHALL 列出 J9 判据（真红：删条款 SHALL FAIL）");
+        String config = readRepo("openspec/config.yaml");
+        assertTrue(config.contains("J9 is new"),
+            "S7 config.yaml SHALL 注入 J9 口径（真红：删注入 SHALL FAIL）");
+        String review = readRepo(".codebuddy/workflows/change-review.js");
+        assertTrue(review.contains("J9"),
+            "S7 change-review 评审维度 SHALL 覆盖 J9（真红：删维度 SHALL FAIL）");
     }
 
     @Test

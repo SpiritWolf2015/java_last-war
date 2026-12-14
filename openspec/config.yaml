@@ -71,7 +71,7 @@ context: |
     Legacy mismatches are registered in thread_ownership_contract_scope_allowlist.txt
     (shrink-only, STALE eviction, CHANGED blocking).
   - Layer hygiene (change enforce-layer-hygiene, rule
-    .codebuddy/rules/BattleSession拆分开发规则.md section 4.1.2): eight gates J1-J8 enforced by
+    .codebuddy/rules/BattleSession拆分开发规则.md section 4.1.2): nine gates J1-J9 enforced by
     scripts/ci/check_layer_hygiene.py as step 11 of check_all.py. J1: classes declaring a layer
     contract SHALL NOT hold static final primitive/String constants (move them to per-module
     XxxConsts). J2: business classes with Controller/Service/Dao/Pojo/Facade/Registry/Manager/
@@ -98,6 +98,17 @@ context: |
     allowlist file, no allowlist read, no eviction branch, and --self-test / LayerHygieneContractTest
     true-red cases locking the baseline-free shape. Relocation SHALL also route entity writes to
     named dao update entries keyed by id so that J7 stays green.
+    J9 is new (change decouple-battle-services-from-root): classes declaring an InBattle*
+    layer contract (including inherited contracts) SHALL NOT hold a BattleSession field.
+    In-battle services/daos SHALL obtain their real dependencies (subdomain services or
+    read-only narrow interfaces) from the compile-time Dagger graph and SHALL NOT forward
+    through root-object accessors. 16 legacy violations are registered in
+    scripts/ci/layer_hygiene_j9_allowlist.txt with fields=N; this is a shrink-only baseline
+    with STALE eviction, --self-test true-red cases and a LayerHygieneContractTest source lock.
+    Decoupling SHALL first put those carriers into the @BattleScope graph; moving
+    BattleCapabilityBundle directly forms the [Dagger/DependencyCycle] documented in
+    BattleContextModule.java:51-53, so the capability adapters reverse construction
+    dependency on the root object SHALL be resolved first.
   - Battle state datasource (change consolidate-battle-state-datasource): each battle SHALL have
     one datasource holding entity references in ordinary HashMap tables; service side SHALL hold
     only id keys and read-only capability views, SHALL NOT write entities directly. No eviction,
@@ -188,6 +199,9 @@ rules:
       *Utils to hold only utilities unrelated to game business logic; any business Utils SHALL be
       relocated to a four-layer class with exactly one layer contract, with service-side
       orchestration passing only id keys and state writes going through named dao update entries.
+      J9 requires classes declaring an InBattle* contract to obtain real dependencies from the
+      compile-time Dagger graph instead of holding a BattleSession root-object field; new
+      violations SHALL NOT be added to scripts/ci/layer_hygiene_j9_allowlist.txt.
     - >-
       New or edited Java files SHALL stay within the source-size limits: <=2000 effective lines
       per class and <=200 effective lines per method, where effective lines exclude only comments

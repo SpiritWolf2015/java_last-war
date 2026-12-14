@@ -1,0 +1,98 @@
+# Design
+
+## D1 · J9 判据形态（本轮批 1）
+
+在既有 `scripts/ci/check_layer_hygiene.py`（`check_all.py` 第 11 步）里新增第九项判据，
+复用现成的 `ClassInfo` / `collect_infos` / `analyze` / `detail_lines` / `evaluate` / `--self-test`
+骨架，不新建门禁脚本、不新增 CI 步骤：
+
+- 判定面：沿 `extends` 链解析直接声明的 `InBattle*` 契约（`INBATTLE_MARKER_RE` +
+  `resolve_battle_contract`），只覆盖战斗内契约族；`Process*` / `TcpSession*` 作用域不纳入，
+  不按包路径开可扩充豁免口。`battle/world/*Impl` 能力域适配层同样声明 `InBattleService`，
+  按用户裁定纳入判据。
+- 违规形态：类体字段类型为 `BattleSession`（`info.fields` 由 `parse_field` 解析，只认带修饰符
+  的字段声明；方法参数与 `BattleSession session = ...` 局部变量不会被误判）。
+- 明细行给出文件名与字段名，便于逐批销项；`evaluate` 把 J5 / J9 视为可基线放行的软判据，
+  J1~J4 / J6 / J7 / J8 仍是纯全量硬判据，与软判据叠加时一律 `VIOLATION`。
+- `--self-test` 新增 CASE 15（8 个具名真红）：契约类持有根对象、契约族边界与局部变量放行、
+  继承链、未登记违规、基线放行、字段数回升、`STALE` 销项、与硬判据叠加。自测由十四组
+  三十七断言扩为十五组四十五断言。
+
+全量实测（批 1 开工前）：`scanned=1280`，J9 命中 16 个文件，与独立实测脚本按类体深度统计的
+16 个完全一致；`InBattleDao` 零命中。
+
+## D2 · 装配双轨与 Dagger 循环（后续批次的前置条件）
+
+`BattleSessionModule.provideBattleSession`（`BattleSessionModule.java:53`）用
+`new BattleAssembler(...)` + `attachServices` 装配根对象；`BattleAssembler` 手工 new 了
+`BattleGoodsRuleService`（:266）、`BattleNotifyService`（:279）、`BattleCapabilityBundle`（:236）、
+`notifyGateway`（:306）等承载者，它们没有 `@Inject` 构造器、也没有 `@BattleScope @Provides`，
+因此不在 `BattleComponent` 图里。图内 `@BattleScope` 子域 service 唯一可达的 battle 级注入点
+就是 `BattleSession`，这是 `session.getGoodsRuleService()` / `notifyService()` /
+`getCapabilityBundle()` 转发的根因，不是设计意图。
+
+后续批次 SHALL 先把所需承载者纳入编译期图，再改子域 service 注入实际依赖。但
+`BattleCapabilityBundle` 的构造依赖一批 `new XxxImpl(session)`（`BattleAssembler.java:200-207`），
+而 `provideBattleSession` 又依赖 `BattleAssembler`；直接搬会形成
+`BattleContextModule.java:51-53` 明确写出的 `[Dagger/DependencyCycle]` 真红
+（「若任一 provider 的参数里出现 `BattleSession` 或任何战斗级 service，图立即形成
+`BattleSession → L0/service → BattleSession`」）。故 7 个 `battle/world/*Impl` 对根对象的
+反向构造依赖须先解掉；本轮只把这一约束写进规则文档与 config 注入，不动 Java 源码。
+
+目标形态的既有样板：`BattleGoodsMessageService.java:32` 注入 `BattleGoodsService` +
+`BattleCombatAppService`；`BattleReconnectSnapshotService`（`shrink-battle-session-facade/design.md:207`）
+注入 `BattleOutboundGateway` / `BattlePlayerRuntimeService` / `BattleUnitLookup` 且「不反向依赖根对象」。
+
+## D3 · 基线形态
+
+新增 `scripts/ci/layer_hygiene_j9_allowlist.txt`（独立文件，不污染已清零的 J5 基线
+`layer_hygiene_allowlist.txt`）：16 条相对 POSIX 路径，每条注释带 `fields=1` 与理由。
+`load_j9_allowlist` 复用 J5 基线解析格式；`evaluate` 增加 `j9_allowlist` / `j9_field_counts`
+两个可选参数，按「当前 `BattleSession` 字段数 SHALL NOT 超过登记数」放行，已无 J9 命中的
+条目报 `STALE`，未登记或字段数回升报 `VIOLATION`。基线条目只减不增，随后续批次销项至 0；
+`LayerHygieneContractTest` 的 S7 断言 `fields=1;` 条目数 `<= 16`，新增第 17 条即 FAIL。
+
+## D4 · 五处执行点
+
+| 执行点 | 本轮改动 |
+|---|---|
+| CI 门禁 | `check_layer_hygiene.py` J9 判据 + `--self-test` + `layer_hygiene_j9_allowlist.txt`；`check_all.py` 第 11 步注释 |
+| 产物注入 | `openspec/config.yaml` 的 context 与 design rules |
+| 评审维度 | `.codebuddy/workflows/change-review.js` 的 architecture-principles 维度 |
+| agent 检查表 | `architecture-reviewer` / `rule-compliance-reviewer` / `java-implementer` / `hotswap-reviewer` |
+| 规范与源码锁 | `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.2、`openspec/architecture-principles.md` 检查项 19、`LayerHygieneContractTest` S7 |
+
+## Architecture Principles Compliance
+
+| 检查项 | 结论 |
+|---|---|
+| 1 SRP | 触及：门禁脚本仍只做架构卫生扫描，J9 是同一职责下的新判据，未把业务逻辑塞进脚本之外的新主体。 |
+| 2 OCP | 满足：以新增 J9 判据 / 基线 / 真红扩展门禁，未修改 J1~J8 的既有判定语义。 |
+| 3 LSP | 不适用：本轮无继承体系变更。 |
+| 4 DIP | 触及（正是本 change 的目标）：J9 要求子域依赖编译期图里的子域服务 / 只读窄接口，而非根对象具体类型；本轮只落门禁，代码收口留后续批次。 |
+| 5 ISP | 不适用：未新增接口；后续批次复用既有 `BattleUnitLookup` / `BattlePlayerLookup` 等窄接口。 |
+| 6 LoD | 触及：J9 直接禁止「经根对象 accessor 再取子服务」的跨层链式访问。 |
+| 7 CARP | 不适用：无继承 / 组合关系调整。 |
+| 8 A1 | 满足：`BattleSession` 本轮零改动，不新增业务实现或门禁模板。 |
+| 9 A2 | 满足：无 Spring 容器注解、无 `getInstance()`、无手写单例；`config.yaml` 注入不引入运行时容器。 |
+| 10 A3 | 不适用：无异步 / 虚拟线程代码。 |
+| 11 A4 | 不适用：不触碰服务发现。 |
+| 12 A5 | 不适用：不触碰消息路由。 |
+| 13 A6 | 不适用：无 C++ 语义变更，不移植任何逻辑。 |
+| 14 A7 | 不适用：不触碰 ID 生成。 |
+| 15 A8 | 不适用：不触碰线格式。 |
+| 16 A9 | 满足：只写 `java_last-war`，`cpp_lastwar` / `unity_lastwar` 只读参考。 |
+| 17 A10（形态） | 满足：本轮只改 1 个 Java 测试类（`LayerHygieneContractTest` 加一个 `@Test` 方法），无嵌套类型 / 匿名类 / lambda / 方法引用 / switch；Python 脚本按跨平台约定实现。 |
+| 18 A10（结构变更） | 满足：本轮零 Java 生产源码改动；新增测试方法属 `src/test`，不进线上 JVM。 |
+| 19 A10 / 4.1.2 | 触及：新增 J9 判据、基线、真红、源码锁与检查项 19 描述；J8 无基线形态保持不变（`LayerHygieneContractTest` 的 J8 源码锁仍绿）。 |
+| 20 规模规范 | 满足：改动文件均远低于 2000 / 200 有效行；`check_java_size.py --all` 由 `check_all.py` 第 12 步验证。 |
+
+新增类落点：本轮无新增 Java 类；新增的 `scripts/ci/layer_hygiene_j9_allowlist.txt` 是 CI 基线，
+按 `scripts/ci/` 既有门禁基线惯例与 `layer_hygiene_allowlist.txt` 同目录存放。
+
+## 验证口径
+
+`python scripts/ci/check_all.py`（13 步，含第 11 步 J9 与 `--self-test`）、
+`mvnw.cmd -pl common -Dtest=LayerHygieneContractTest test`、
+`openspec validate --changes` / `--specs`，以及 `python scripts/ci/check_layer_hygiene.py --self-test`
+的真红复核（临时删掉 `violations[rel].add("J9")` 后 S7 与 J9 具名真红 SHALL FAIL，恢复后 GREEN）。

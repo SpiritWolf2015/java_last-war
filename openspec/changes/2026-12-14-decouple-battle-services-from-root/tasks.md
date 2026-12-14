@@ -1,0 +1,81 @@
+# Tasks
+
+> 所有 `mvn` 命令前置：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/25 && export PATH="$JAVA_HOME/bin:$PATH"`（默认 JDK 11 无法编译本工程）。
+> 本 change 分批推进：批 1 = 提案 + J9 门禁 + 基线 + 源码锁（本轮）；批 2~4 = 解循环 / service 收口 / 销项归档（后续子批）。
+> 每批独立回归、单独本地 commit（不 push），change 保持活动直到基线销项至 0 后再同步主 spec 并归档。
+> Scenario 映射：S1 → 3.1 / 3.2 / 4.3；S2 → 3.3 / 4.3；S3 → 4.1 / 4.2 / 4.3 / 5.1。
+> 对应测试方法 `LayerHygieneContractTest.s7_battleRootDependencyGate`（`@DisplayName` 带 `Scenario S1~S3` 引用）。
+
+## 1. 全库实测与方案裁定（批 1）
+
+- [x] 1.1 实测 `BattleGoodsService.java:18` 的 `battleSession` 字段 12 处使用全是「取子服务再调」或单行委托壳，无根域独有语义；`BattleSession.java:361/770/937` 为 accessor、`575` 为单行委托。
+- [x] 1.2 实测装配双轨：`BattleSessionModule.java:53` 经 `BattleAssembler` + `attachServices` 手工 new 承载者；`BattleAssembler.java:266/279/236/306` 的四类承载者无 `@Inject` / `@Provides`，不在 `BattleComponent` 图里。
+- [x] 1.3 实测 Dagger 循环约束：`BattleAssembler.java:200-207` 的 `new XxxImpl(session)` 与 `BattleContextModule.java:51-53` 的 `[Dagger/DependencyCycle]` 真红判据；确认代码收口须先解适配层反向构造依赖。
+- [x] 1.4 全库按类体深度实测 16 个契约类持有 `BattleSession` 字段，全部 `InBattleService`；`check_layer_hygiene.py` 全量扫描 `scanned=1280` 命中同一 16 个文件。
+- [x] 1.5 用户裁定三项：J9 判据 = 全 `InBattle*` 契约（含 7 个 `battle/world/*Impl`）、不开包路径豁免；存量 = 只减不增 `fields=N` 基线逐批销项；本轮 = 只做门禁 + 基线 + 源码锁，代码收口留后续批次。
+- [x] 1.6 复核既有产物：`enforce-cross-thread-dispatch-only/proposal.md` 已明确要求批 2「SHALL NOT 注入或传递 `BattleSession` 根对象」，与 `9faf3e31` 实际落地形态冲突，记为立项依据。
+
+## 2. 变更提案与 spec（批 1）
+
+- [x] 2.1 创建 change `2026-12-14-decouple-battle-services-from-root`，产出 proposal / design / `specs/layer-hygiene/spec.md` / tasks 四件产物；design 写清 D1 判据、D2 双轨与循环、D3 基线、D4 五处执行点与架构原则检查清单逐条结论。
+- [x] 2.2 `openspec validate --changes` / `--specs` 与 `openspec status --change` 通过（见验证证据）。
+
+## 3. CI 门禁脚本与基线（批 1，Scenario S1 / S2）
+
+- [x] 3.1 `scripts/ci/check_layer_hygiene.py` 新增 J9：`INBATTLE_MARKER_RE` + `resolve_battle_contract` 沿继承链判契约族，`analyze` 检出 `BattleSession` 字段，`detail_lines` 输出字段名；复用 `parse_field` 口径，方法参数 / 局部变量不误判，不按包路径开豁免口。
+- [x] 3.2 `--self-test` 新增 CASE 15 的 8 个具名真红（`J9_ROOT_FIELD_TRUE_RED` / `J9_SCOPE_AND_TYPE_GREEN` / `J9_INHERITED_CONTRACT_TRUE_RED` / `J9_UNDECLARED_TRUE_RED` / `J9_ALLOWLISTED_GREEN` / `J9_FIELD_COUNT_GROWTH_TRUE_RED` / `J9_STALE_TRUE_RED` / `J9_HARD_COMBO_TRUE_RED`），十四组三十七断言 → 十五组四十五断言。
+- [x] 3.3 新增 `scripts/ci/layer_hygiene_j9_allowlist.txt` 登记 16 条 `fields=1` 存量；`load_j9_allowlist` + `evaluate` 的 `j9_allowlist` / `j9_field_counts` 实现只减不增放行、STALE 强制销项、硬判据叠加不放行；`main` 接线。
+- [x] 3.4 脚本 SHALL 按「脚本优先跨平台语言」沿用既有 Python 实现与 `io.open(..., newline='')` 之外的现有约定，不新增 shell 步骤。
+
+## 4. 执行点与语义锁（批 1，Scenario S3）
+
+- [x] 4.1 `scripts/ci/check_all.py` 第 11 步注释由 J1~J8 更新为 J1~J9，写明 J9 基线形态与新自测规模；步骤数仍为 13。
+- [x] 4.2 `openspec/config.yaml` 的 context 增补「J9 is new」口径与循环约束，design rules 增补 J9 依赖注入要求；`.codebuddy/workflows/change-review.js` 的 architecture-principles 维度增补 J9 检查；`.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.2 增补 J9 表格行、Why 第 5 条与 How to apply 收口前提。
+- [x] 4.3 `common/.../layer/LayerHygieneContractTest.java` 新增 `s7_battleRootDependencyGate`（`@DisplayName` 带 `Scenario S1~S3`）：锁定 `resolve_battle_contract` / `violations[rel].add("J9")` / 基线常量与加载 / 四个具名真红 / 基线条目 `<=16` / 规则文档 / config.yaml / change-review.js 注入点。真红验证方式：删掉门禁里 `violations[rel].add("J9")` 一行，S7 与 `J9_ROOT_FIELD_TRUE_RED` SHALL FAIL，恢复后 GREEN。
+- [x] 4.4 `architecture-reviewer` / `rule-compliance-reviewer` / `java-implementer` / `hotswap-reviewer` 四份 agent 检查表与 `openspec/architecture-principles.md` 检查项 19 同步 J9，保留 J8 纯全量硬门禁的既有源码锁断言。
+
+## 5. 批 1 回归与提交
+
+- [x] 5.1 `python scripts/ci/check_all.py` 13 步 → `ALL CHECKS PASSED`；定向 `-Dtest=LayerHygieneContractTest` 全绿；`openspec validate --changes` / `--specs` 通过。
+- [x] 5.2 `git diff --check` CLEAN；新增文件 UTF-8 无 BOM、末尾单换行；既有 CRLF 文件行尾不变。
+- [x] 5.3 本地 `git commit`（不 push），**change 保持活动**，批 2 另起 commit。
+
+## 6. 批 2：解开能力域适配层对根对象的反向构造依赖（后续子批，本轮不实施）
+
+- [ ] 6.1 按 `BattleContextModule.java:51-53` 的循环判据，逐个把 `battle/world/*Impl` 对 `session` 的构造依赖改为注入 L0 叶子 / 只读窄接口，消除 `BattleAssembler.java:200-207` 的 `new XxxImpl(session)`。
+- [ ] 6.2 把 `BattleGoodsRuleService` / `BattleNotifyService` / `BattleCapabilityBundle` / `notifyGateway` 等承载者纳入 `@BattleScope @Provides`，保持与 `attachServices` 装配结果同一实例、跨战斗隔离。
+- [ ] 6.3 每销一条 J9 基线条目独立回归（定向测试 + 全套 `check_all.py`）与单独本地 commit；基线条目只减不增。
+
+## 7. 批 3：九个子域 service 收口（后续子批，本轮不实施）
+
+- [ ] 7.1 把 8 个 app/message service 与 `BattleLifecycleCoordinator` 改为注入子域服务 / 只读窄接口，删 `battleSession` 字段与经 accessor 的转发调用，逐类销减基线。
+- [ ] 7.2 保持 `BattleGoodsService` 的 `resolveHeroId` 只传主键、状态写经 dao 具名入口（J7）与 `InBattleService` 单一契约不变；定向回归 `GoodsAbsorbTest` 等触达测试。
+
+## 8. 批 4：基线清零与归档（后续子批，本轮不实施）
+
+- [ ] 8.1 `layer_hygiene_j9_allowlist.txt` 销项至 0，J9 转为纯全量硬门禁（删除基线读取与销项分支，同步 `--self-test` 与源码锁），按 J8 的既有形态收口。
+- [ ] 8.2 同步主 spec `layer-hygiene`、`openspec validate` 后归档 change；归档说明注明「无 C++ 语义变更，不同步对应服务器知识库」。
+
+## 验证证据（批 1，2026-12-14）
+
+被验证树 = 本批 commit 的工作树，基线 commit hash=`9faf3e31`（提交前 HEAD，本批改动全部已在工作树）。
+
+- `python scripts/ci/check_layer_hygiene.py --self-test` → EXIT=0，`cases=45 failed=0`（J9 CASE 15 共 8 个具名断言）。
+- 真红实证：把 `violations[rel].add("J9")` 临时改成 `"J9_PROBE"` →
+  `--self-test` EXIT=1、`cases=45 failed=3`（`J9_ROOT_FIELD_TRUE_RED` /
+  `J9_INHERITED_CONTRACT_TRUE_RED` / `J9_ALLOWLISTED_GREEN` FAIL）；
+  `./mvnw.cmd -q -pl common -Dtest=LayerHygieneContractTest#s7_battleRootDependencyGate test` →
+  EXIT=1、`Tests run: 1, Failures: 1`（S7 第 106 行断言）；逐字恢复后
+  `cmp` 与备份一致、`--self-test` EXIT=0、`--all` `violations=0`。
+- `python scripts/ci/check_layer_hygiene.py --root . --all` → EXIT=0，
+  `mode=all scanned=1280 violations=0`，`ALLOWLISTED` 16 条（J9 1 → 1 fields）。
+- `python scripts/ci/check_all.py` → EXIT=0，13 步 `===== ALL CHECKS PASSED =====`；
+  第 11 步 J1~J9、第 12 步 `cases=10 failed=0`、第 13 步 `scanned=11 allowlist=9 violations=0`。
+- `./mvnw.cmd -q -pl common -Dtest=LayerHygieneContractTest test` → EXIT=0（S1~S7 全绿）。
+- `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
+  `183 passed, 0 failed`（1 条存量 `user-profile-completion` Purpose 占位符 WARNING，与本 change 无关）；
+  `openspec status --change` → `4/4 artifacts complete`。
+- `git diff --check` CLEAN；既有 CRLF 文件保持 CRLF（`config.yaml` 275/275、
+  `check_all.py` 217/217、`check_layer_hygiene.py` 863/863、
+  `LayerHygieneContractTest.java` 308/308、规则文档 233/233）；
+  新增基线文件与四件 change 产物 UTF-8 无 BOM、无 NUL、末尾单换行。

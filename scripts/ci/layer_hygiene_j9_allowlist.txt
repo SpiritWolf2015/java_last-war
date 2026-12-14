@@ -1,0 +1,30 @@
+# J9 temporary baseline: InBattle* contract classes that still hold a BattleSession field.
+# One relative path (POSIX separators) per line; text after the first # is the reason.
+# Register fields=N (BattleSession field count at registration time). The current count
+# SHALL NOT exceed N, and an entry whose file no longer violates J9 is reported STALE.
+# Entries only shrink: SHALL NOT add new entries or raise fields=N to pass new violations.
+# Registered by change decouple-battle-services-from-root; retired batch by batch to 0.
+
+# App / message services: session was lifted from a runXxx method parameter to a
+# constructor field by the cross-thread-dispatch batch 2; actual deps still come from
+# BattleAssembler and are not Dagger bindings yet.
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/combat/BattleCombatAppService.java # fields=1; app service root-object forwarding
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsService.java # fields=1; app service root-object forwarding
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleLifecycleCoordinator.java # fields=1; lifecycle coordinator holds root
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/BattleMovementMessageService.java # fields=1; app service root-object forwarding
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/phase/BattlePhaseAppService.java # fields=1; app service root-object forwarding
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattlePlayerStateMessageService.java # fields=1; app service root-object forwarding
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleRecoveryAppService.java # fields=1; app service root-object forwarding
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleSpecialActionAppService.java # fields=1; app service root-object forwarding
+
+# Capability-domain adapters: constructed by BattleAssembler with the root object
+# (BattleAssembler.java:200-207). Dedoupling them requires resolving the Dagger cycle
+# described in BattleContextModule.java:51-53, so they are registered for later batches.
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCommandAccessImpl.java # fields=1; capability adapter built with root
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleEffectChainAccessImpl.java # fields=1; capability adapter built with root
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleGuideAccessImpl.java # fields=1; capability adapter built with root
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleLifecycleAccessImpl.java # fields=1; capability adapter built with root
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleMessageGatewayHandle.java # fields=1; capability adapter built with root
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleNotifyGatewayHandle.java # fields=1; capability adapter built with root
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattlePlayerIntentLookupImpl.java # fields=1; capability adapter built with root
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleUnitSpaceLookupImpl.java # fields=1; capability adapter built with root
