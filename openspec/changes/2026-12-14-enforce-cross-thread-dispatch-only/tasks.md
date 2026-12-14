@@ -50,7 +50,7 @@
 
 - [x] 5.1 `python scripts/ci/check_all.py` 13 步 → `ALL CHECKS PASSED`；定向 `-Dtest=*ContractTest` 全绿。
 - [x] 5.2 `git diff --check` CLEAN；新增文件 UTF-8 无 BOM、LF、末尾单换行。
-- [ ] 5.3 本地 `git commit`（不 push），**change 保持活动**，批 2 另起 commit。
+- [x] 5.3 本地 `git commit`（不 push），**change 保持活动**，批 2 另起 commit。
 
 ## 6. 批 2：五服务收口 + API 收敛（后续子批，本轮不实施）
 
@@ -69,6 +69,8 @@
 - [ ] 6.5 全批完成后同步主 spec（`cross-thread-dispatch-only`）、`openspec validate` 并归档 change。
 
 ## 验证证据（批 1，2026-12-14）
+
+被验证树在 commit `25ce3fbf` 之前（基线 HEAD=`074daea3`），本批 commit hash=`25ce3fbf`。
 
 - `python scripts/ci/check_cross_thread_dispatch.py --self-test` → EXIT=0，`cases=10 failed=0`
   （未登记 / CALLS_INCREASE / STALE / STALE_CALLS / NEW_IN_BATTLE_ENTRY / 扫描口径共 10 组真红）。
