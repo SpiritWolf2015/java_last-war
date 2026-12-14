@@ -7,7 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
  * 战斗记录（对应C++的SBattleResult）
@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class BattleRecord implements InBattleService {
+public class BattleRecord implements InBattlePojo {
 
     // ==================== 战斗基本信息 ====================
     /** 战斗ID */
@@ -77,52 +77,4 @@ public class BattleRecord implements InBattleService {
 
     /** 备注 */
     private String remarks;
-
-    /**
-     * 添加获胜玩家
-     */
-    public void addWinnerPlayer(Long playerId) {
-        if (this.winnerPlayerIds == null) {
-            this.winnerPlayerIds = new ArrayList<>();
-        }
-        this.winnerPlayerIds.add(playerId);
-    }
-
-    /**
-     * 添加失败玩家
-     */
-    public void addLoserPlayer(Long playerId) {
-        if (this.loserPlayerIds == null) {
-            this.loserPlayerIds = new ArrayList<>();
-        }
-        this.loserPlayerIds.add(playerId);
-    }
-
-    /**
-     * 增加总击杀数
-     */
-    public void addKill(int count) {
-        this.totalKills = (this.totalKills == null ? 0 : this.totalKills) + count;
-    }
-
-    /**
-     * 增加总死亡数
-     */
-    public void addDeath(int count) {
-        this.totalDeaths = (this.totalDeaths == null ? 0 : this.totalDeaths) + count;
-    }
-
-    /**
-     * 增加总伤害
-     */
-    public void addDamage(long damage) {
-        this.totalDamage = (this.totalDamage == null ? 0L : this.totalDamage) + damage;
-    }
-
-    /**
-     * 增加总治疗
-     */
-    public void addHealing(long healing) {
-        this.totalHealing = (this.totalHealing == null ? 0L : this.totalHealing) + healing;
-    }
 }

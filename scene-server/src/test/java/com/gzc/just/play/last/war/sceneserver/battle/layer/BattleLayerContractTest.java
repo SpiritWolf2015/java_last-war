@@ -605,6 +605,21 @@ class BattleLayerContractTest {
     }
 
     @Test
+    @DisplayName("BattleRecord SHALL 归位 pojo、零手写方法且未登记为缺口")
+    void battleRecordShallBeCleanPojoAndUnregistered() {
+        String fqn = "com.gzc.just.play.last.war.sceneserver.battle.model.BattleRecord";
+        assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),
+            fqn + " SHALL NOT 登记为手写方法缺口");
+        Class<?> pojo = layerClasses(InBattlePojo.class).stream()
+            .filter(c -> c.getName().equals(fqn))
+            .findFirst().orElse(null);
+        assertTrue(pojo != null, "BattleRecord SHALL 仍被 InBattlePojo 扫描到");
+        assertFalse(InBattleService.class.isAssignableFrom(pojo),
+            "BattleRecord SHALL NOT 再声明 InBattleService");
+        assertTrue(handwrittenMethodNames(pojo).isEmpty(), "BattleRecord SHALL 零手写方法");
+    }
+
+    @Test
     @DisplayName("UserNetInfo SHALL 零手写方法、未登记，isValid 迁入 service")
     void userNetInfoShallBeCleanAndUnregistered() {
         String fqn = "com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo";
