@@ -84,12 +84,10 @@ J6 / J7 由 change `consolidate-battle-state-datasource` 新增，同为纯全�
 （生成的方法源码不可见），骨架阶段无实体声明时两项判据不误报存量，实体接入后自动生效。
 J8 由 change `relocate-battle-utils-to-four-layers` 新增：`*Utils` SHALL 只承载与游戏业务逻辑无关的
 通用工具；`scene-server/.../sceneserver/` 包树内的业务 `*Utils` 与其它模块命中耦合信号的 `*Utils`
-由 `scripts/ci/utils_hygiene_allowlist.txt` 登记 44 条存量（只减不增、STALE 销项、改动过的文件
-CHANGED 阻断），逐批归位到四层并声明恰好一个契约。存量业务 Utils 同时命中 J7 的，由同一份基线
-放行，归位时 SHALL 一并收口到 dao 具名更新入口。3.1 子批给 7 个「调用方适配期」条目登记
-`adapter` 标记（3 条 J8 基线 + 4 条契约作用域交叉校验基线）：仅适配性改动 SHALL NOT 触发 CHANGED
-阻断，条目仍须命中对应判据且 SHALL NOT 借此销项，后续批次销项后标记一并移除；由两个门禁的
-`--self-test` 真红锁定。
+一律由 J8 检出。44 条存量业务 Utils 已逐批归位到四层并声明恰好一个契约，归位时 SHALL 一并
+收口到 dao 具名更新入口以消除 J7。J8 现为纯全量硬门禁（无基线文件、无基线读取、无 STALE
+销项分支）：任何业务 `*Utils` 直接报 VIOLATION 并以非零码阻断；`--self-test` 的 J8 具名真红与
+`LayerHygieneContractTest` 源码锁 SHALL 锁定无基线形态。
 
 | 判据 | 规则 | 反面样本 |
 |---|---|---|
@@ -118,7 +116,7 @@ Why：
 How to apply：
 - 新增 / 改造四层类：常量放 `XxxConsts`、按职责声明恰好一个契约、类名后缀与层次一致、
   不写无序列化语义的 `transient`、pojo / dao 不持有由上层实现类承担的层间窄接口字段。
-- 新写代码即被门禁阻断：J1~J4 无基线可扩；J5 基线 SHALL NOT 追加新条目或抬高 `fields=N`，唯一合规路径是逐批减少字段直至销项；J8 的 `utils_hygiene_allowlist.txt` 同样 SHALL NOT 追加新条目，新写业务 `*Utils` 一律阻断。
+- 新写代码即被门禁阻断：J1~J4 / J6 / J7 / J8 纯全量硬门禁无基线可扩，新写业务 `*Utils` 一律阻断；J5 基线 SHALL NOT 追加新条目或抬高 `fields=N`，唯一合规路径是逐批减少字段直至销项。
 - 归位业务 `*Utils` 时 SHALL 按「Service 编排 + DAO 具名入口」收口：service 只传主键，状态写经 dao 以主键定位的具名更新入口；SHALL NOT 靠加契约 / 改名绕过 J7。
 - 执行点（五处，全部随仓库分发）：`openspec/config.yaml` 的 context / design / tasks rules、
   `.codebuddy/workflows/change-review.js` 的 architecture-principles 维度、

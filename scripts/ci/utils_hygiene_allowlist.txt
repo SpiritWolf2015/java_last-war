@@ -1,4 +1,0 @@
-# J8 业务 *Utils 存量豁免清单（check_layer_hygiene.py 第 11 步）。
-# 每行一个相对 src/main/java 的路径；# 之后是理由。
-# 仅登记存量业务 Utils；条目只减不增，STALE 强制销项。
-# 相对 origin/main 有变更的文件一律 CHANGED 阻断，SHALL 归位四层后销项。

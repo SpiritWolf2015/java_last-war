@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""四层架构卫生门禁：J1 静态常量位置 / J2 契约声明覆盖 / J3 类名后缀一致 / J4 transient 有效性 / J5 隐性反向依赖 / J6 实体间对象引用 / J7 业务侧直接写实体。
+"""四层架构卫生门禁：J1 静态常量位置 / J2 契约声明覆盖 / J3 类名后缀一致 / J4 transient 有效性 / J5 隐性反向依赖 / J6 实体间对象引用 / J7 业务侧直接写实体 / J8 *Utils 职责边界。
 
 规范见 .codebuddy/rules/BattleSession拆分开发规则.md 4.1.2，接入 check_all.py 第 11 步。
 两套既有门禁都按「声明 / 构造点即纳入」：BattleLayerContractTest 只纳入已声明契约的类，
@@ -27,10 +27,13 @@ check_di_contract_coverage.py 只按 DI 构造点 + BUSINESS_SUFFIXES 后缀纳�
      setter 名由实体字段名按 Lombok 规则推导（生成的方法在源码不可见），接收者集合由局部类型
      声明推导，静态工具调用与非实体类型的同名 setter SHALL NOT 计入 J7；状态变更 SHALL 走 dao
      具名更新入口。
+  J8 *Utils SHALL 只承载与游戏业务逻辑无关的通用工具；战斗核心包树内的 *Utils 与命中耦合
+     信号（领域类型 / 业务 import / 实例字段）的 *Utils 一律报违规，SHALL 归位四层类。
 
-存量违规已由 change enforce-layer-hygiene 逐批清零，J1~J4 为纯全量硬门禁：
-任何 J1~J4 违规即阻断。J5 是本轮新增判据，2 处存量由 layer_hygiene_allowlist.txt
-临时登记（只减不增、改动过文件不放行、STALE 强制销项），逐批彻底消除后销项到 0。
+存量违规已由 change enforce-layer-hygiene / consolidate-battle-state-datasource /
+relocate-battle-utils-to-four-layers 逐批清零，J1~J4 / J6 / J7 / J8 均为纯全量硬门禁：
+无任何基线读取、无销项分支，任何违规即直接阻断。仅 J5 保留只减不增的临时基线
+layer_hygiene_allowlist.txt（存量已清零、仅剩格式说明），SHALL NOT 追加新条目。
 """
 
 from __future__ import annotations
@@ -39,7 +42,6 @@ import argparse
 import io
 import os
 import re
-import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -91,12 +93,6 @@ J8_BIZ_IMPORT_RE = re.compile(
     r"^import\s+com\.gzc\.just\.play\.last\.war\.(?:sceneserver|protobuf)\.", re.M)
 J8_INSTANCE_FIELD_RE = re.compile(
     r"^\s*(?:private|protected|public)\s+(?!static)(?:final\s+)?[\w.<>,\[\] ]+\s+\w+\s*;", re.M)
-UTILS_ALLOWLIST_NAME = "utils_hygiene_allowlist.txt"
-UTILS_ALLOWLIST_HEADER = (
-    "# J8 业务 *Utils 存量豁免清单（check_layer_hygiene.py 第 11 步）。\n"
-    "# 每行一个相对 src/main/java 的路径；# 之后是理由。\n"
-    "# 仅登记存量业务 Utils；条目只减不增，STALE 强制销项。\n"
-    "# 相对 origin/main 有变更的文件一律 CHANGED 阻断，SHALL 归位四层后销项。\n")
 
 # J1 只数不可变的基本类型 / String 常量。
 PRIMITIVE_TYPES = {"boolean", "byte", "short", "int", "long", "char", "float", "double",
@@ -448,57 +444,18 @@ def load_allowlist() -> dict:
     return result
 
 
-def load_utils_allowlist() -> dict:
-    """读取 J8 业务 Utils 存量基线：rel -> reason，支持分批只减不增。"""
-    path = Path(__file__).with_name(UTILS_ALLOWLIST_NAME)
-    if not path.is_file():
-        return {}
-    result = {}
-    for line in io.open(str(path), encoding="utf-8", errors="ignore").read().splitlines():
-        item = line.split("#", 1)[0].strip()
-        if item:
-            result[item.replace("\\", "/")] = line.partition("#")[2].strip()
-    return result
-
-
-def changed_files(root: Path) -> set:
-    """相对 origin/main 有变更的文件；改动过的文件 SHALL NOT 靠基线蒙混。"""
-    try:
-        result = subprocess.run(["git", "diff", "--name-only", "origin/main"],
-                                cwd=str(root), capture_output=True, text=True, check=False)
-        if result.returncode != 0:
-            return set()
-        return {line.strip().replace("\\", "/") for line in result.stdout.splitlines()
-                if line.strip()}
-    except OSError:
-        return set()
-
-
 def evaluate(violations: dict[str, set], allowlist: dict | None = None,
-             changed: set | None = None, field_counts: dict | None = None,
-             utils_allowlist: dict | None = None) -> list:
-    """J1~J4 纯全量硬门禁；J5 按「字段数只减不增」、J8 按存量清单放行并 STALE 销项。
+             field_counts: dict | None = None) -> list:
+    """J1~J4 / J6 / J7 / J8 纯全量硬门禁；仅 J5 按「字段数只减不增」临时基线放行。
 
-    改动过的文件 SHALL NOT 靠 J5 / J8 基线蒙混；新增违规一律直接阻断。
+    J8 无基线读取、无销项分支：业务 *Utils 与其它纯全量判据一样直接报 VIOLATION。
+    新增违规一律直接阻断，SHALL NOT 靠登记基线蒙混。
     """
     allowlist = allowlist or {}
-    changed = changed or set()
     field_counts = field_counts or {}
-    utils_allowlist = utils_allowlist or {}
     problems = []
-    j8_violating = set()
     for rel, rules in sorted(violations.items()):
         current = field_counts.get(rel, 0)
-        if "J8" in rules:
-            j8_violating.add(rel)
-            # 存量业务 Utils 可能同时命中 J7（直接写实体）；归位时 SHALL 一并收口，
-            # 但在销项前由同一份 J8 基线放行，避免存量把门禁一次性染红。
-            # 调用方适配期条目（reason 含 adapter）允许仅适配性改动，SHALL NOT 借此销项或新增错位。
-            adapter = "adapter" in utils_allowlist.get(rel, "")
-            if rules <= {"J7", "J8"} and rel in utils_allowlist and (rel not in changed or adapter):
-                problems.append(("ALLOWLISTED", rel,
-                                 "rules: " + ",".join(sorted(rules)) + " (utils baseline)"))
-                continue
         if rules == {"J5"} and rel in allowlist and current <= allowlist[rel]:
             problems.append(("ALLOWLISTED", rel,
                              "rules: J5 (temporary baseline %d -> %d fields)"
@@ -508,8 +465,6 @@ def evaluate(violations: dict[str, set], allowlist: dict | None = None,
                              "rules: " + ",".join(sorted(rules))))
     for rel in sorted(set(allowlist) - set(violations)):
         problems.append(("STALE", rel, "SHALL remove from " + ALLOWLIST_NAME))
-    for rel in sorted(set(utils_allowlist) - j8_violating):
-        problems.append(("STALE", rel, "SHALL remove from " + UTILS_ALLOWLIST_NAME))
     return problems
 
 
@@ -537,7 +492,7 @@ def java_main_sources(root: Path) -> dict[str, str]:
 
 
 def run_self_test() -> int:
-    """十二组真红：锁定 J1~J7 判据、继承链、豁免、基线销项与纯全量违规判定不被改空。"""
+    """十四组真红：锁定 J1~J8 判据、继承链、豁免、J5 基线销项与纯全量违规判定不被改空。"""
     cases = []
 
     # CASE 1：J1 静态常量真红 + Logger / 非契约类 / 常量类豁免绿
@@ -637,18 +592,18 @@ def run_self_test() -> int:
               "a/InBattleService.java": "package a;\npublic interface InBattleService {\n}\n"}
     cases.append(("J5_MARKER_CONTRACT_NOT_NARROW", analyze(marker) == {}))
 
-    # CASE 10：J5 临时基线只放行未改动的基线文件，改动过文件与 STALE 均阻断
+    # CASE 10：J5 临时基线按字段数只减不增放行，字段数增加与 STALE 均阻断
     base = {"a/Unit.java": {"J5"}}
     cases.append(("J5_ALLOWLIST_GREEN",
-                  [p[0] for p in evaluate(base, {"a/Unit.java": 1}, set(), {"a/Unit.java": 1})] == ["ALLOWLISTED"]))
+                  [p[0] for p in evaluate(base, {"a/Unit.java": 1}, {"a/Unit.java": 1})] == ["ALLOWLISTED"]))
     cases.append(("J5_FIELD_COUNT_INCREASE_TRUE_RED",
                   any(p[0] == "VIOLATION"
-                      for p in evaluate(base, {"a/Unit.java": 1}, {"a/Unit.java"}, {"a/Unit.java": 2}))))
+                      for p in evaluate(base, {"a/Unit.java": 1}, {"a/Unit.java": 2}))))
     cases.append(("J5_STALE_TRUE_RED",
-                  any(p[0] == "STALE" for p in evaluate({}, {"a/Gone.java": 1}, set()))))
+                  any(p[0] == "STALE" for p in evaluate({}, {"a/Gone.java": 1}))))
     cases.append(("J1_TO_J4_NOT_ALLOWLISTED",
                   any(p[0] == "VIOLATION"
-                      for p in evaluate({"a/A.java": {"J1"}}, {"a/A.java": 1}, set()))))
+                      for p in evaluate({"a/A.java": {"J1"}}, {"a/A.java": 1}))))
 
     # CASE 11：J6 实体间对象引用真红；改为主键后绿
     red6 = {"a/InBattleEntity.java": "package a;\npublic interface InBattleEntity {\n"
@@ -705,33 +660,27 @@ def run_self_test() -> int:
     cases.append(("J7_SUBCLASS_OWN_FIELD_GREEN",
                   "J7" not in analyze(sub).get("a/CombatService.java", set())))
 
-    # CASE 14：J8 业务 Utils 真红；通用工具类放行；存量基线放行 / CHANGED 阻断 / STALE 销项
+    # CASE 14：J8 纯全量硬门禁——业务 Utils 真红、通用工具绿、无基线放行 / 无销项分支
     j8_rel = ("scene-server/src/main/java/com/gzc/just/play/last/war/"
               "sceneserver/battle/goods/BizUtils.java")
     j8_red = {j8_rel: "package a;\npublic class BizUtils {\n"
               "    void buy(Hero hero) { }\n}\n"}
-    cases.append(("J8_BUSINESS_UTILS_TRUE_RED", "J8" in analyze(j8_red).get(j8_rel, set())))
+    j8_violations = analyze(j8_red)
+    cases.append(("J8_BUSINESS_UTILS_TRUE_RED", "J8" in j8_violations.get(j8_rel, set())))
     j8_green = {"a/MathUtils.java": "package a;\npublic class MathUtils {\n"
                 "    static int add(int a, int b) { return a + b; }\n}\n"}
     cases.append(("J8_GENERIC_UTILS_GREEN", analyze(j8_green) == {}))
-    j8_base = {"a/BizUtils.java": {"J8"}}
-    cases.append(("J8_BASELINE_ALLOWLISTED",
-                  [p[0] for p in evaluate(j8_base, {}, set(), {},
-                                          {"a/BizUtils.java": "business"})] == ["ALLOWLISTED"]))
-    cases.append(("J8_CHANGED_TRUE_RED",
-                  any(p[0] == "VIOLATION" for p in evaluate(
-                      j8_base, {}, {"a/BizUtils.java"}, {}, {"a/BizUtils.java": "business"}))))
-    cases.append(("J8_STALE_TRUE_RED",
-                  any(p[0] == "STALE" for p in evaluate({}, {}, set(), {}, {"a/Gone.java": "stale"}))))
-    cases.append(("J8_J7_COMBO_ALLOWLISTED",
-                  [p[0] for p in evaluate({"a/BizUtils.java": {"J7", "J8"}}, {}, set(), {},
-                                          {"a/BizUtils.java": "business"})] == ["ALLOWLISTED"]))
-    cases.append(("J8_ADAPTER_CHANGED_GREEN",
-                  [p[0] for p in evaluate(j8_base, {}, {"a/BizUtils.java"}, {},
-                                          {"a/BizUtils.java": "business | adapter: 3.1"})] == ["ALLOWLISTED"]))
-    cases.append(("J8_NON_ADAPTER_CHANGED_TRUE_RED",
-                  any(p[0] == "VIOLATION" for p in evaluate(
-                      j8_base, {}, {"a/BizUtils.java"}, {}, {"a/BizUtils.java": "business"}))))
+    j8_problems = evaluate(j8_violations)
+    cases.append(("J8_PURE_GATE_TRUE_RED",
+                  len(j8_problems) == 1 and j8_problems[0][0] == "VIOLATION"
+                  and "J8" in j8_problems[0][2]))
+    cases.append(("J8_J7_COMBO_TRUE_RED",
+                  any(p[0] == "VIOLATION" and "J7" in p[2] and "J8" in p[2]
+                      for p in evaluate({j8_rel: {"J7", "J8"}}))))
+    cases.append(("J8_NO_BASELINE_GATE_GREEN", evaluate({}) == []))
+    cases.append(("J8_EVALUATE_HAS_NO_BASELINE_PARAM",
+                  "utils_allowlist" not in evaluate.__code__.co_varnames))
+    cases.append(("J8_GATE_HAS_NO_BASELINE_LOAD", "load_utils_allowlist" not in globals()))
 
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
@@ -746,8 +695,6 @@ def main() -> int:
     parser.add_argument("--all", action="store_true",
                         help="全量扫描（默认即为全量硬门禁，保留参数与其它门禁一致）")
     parser.add_argument("--self-test", action="store_true", help="运行真红自测后退出")
-    parser.add_argument("--generate-utils-allowlist", action="store_true",
-                        help="把当前 J8 业务 Utils 存量写进基线")
     args = parser.parse_args()
 
     if args.self_test:
@@ -757,17 +704,6 @@ def main() -> int:
     if not root.is_dir():
         print("ERROR: root not found: %s" % root, file=sys.stderr)
         return 1
-
-    if args.generate_utils_allowlist:
-        violations = analyze(java_main_sources(root))
-        keys = sorted(rel for rel, rules in violations.items() if "J8" in rules)
-        lines = [UTILS_ALLOWLIST_HEADER]
-        for rel in keys:
-            lines.append("%s # business utils in battle core package tree\n" % rel)
-        io.open(str(Path(__file__).with_name(UTILS_ALLOWLIST_NAME)),
-                "w", encoding="utf-8", newline="\n").write("".join(lines))
-        print("layer-hygiene: J8 baseline written with %d entries" % len(keys))
-        return 0
 
     if run_self_test() != 0:
         return 1
@@ -786,8 +722,7 @@ def main() -> int:
             info = next((i for i in infos.values() if i.rel == rel), None)
             if info is not None:
                 field_counts[rel] = sum(1 for f in info.fields if f in hidden)
-    problems = evaluate(violations, allowlist, changed_files(root), field_counts,
-                        load_utils_allowlist())
+    problems = evaluate(violations, allowlist, field_counts)
     details = detail_lines(sources, violations, hidden, entities, setters)
 
     blocks = [p for p in problems if p[0] in ("VIOLATION", "STALE")]

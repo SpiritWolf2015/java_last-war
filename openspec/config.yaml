@@ -90,13 +90,14 @@ context: |
     id keys); controller/service sources SHALL NOT call entity setters, state changes SHALL go
     through dao named update methods keyed by id. Both are pure full-scan hard gates driven by
     the entity identity contract, with --self-test true-red cases and no allowlist.
-    J8 is new (change relocate-battle-utils-to-four-layers): *Utils classes SHALL contain only
+    J8 (change relocate-battle-utils-to-four-layers): *Utils classes SHALL contain only
     utilities unrelated to game business logic (math/net/environment, pure value conversion);
     *Utils under the scene-server battle core package tree or coupled to game domain types SHALL
-    be relocated to one of the four layers and declare exactly one layer contract. 44 legacy
-    business Utils are registered in scripts/ci/utils_hygiene_allowlist.txt (shrink-only,
-    STALE eviction, CHANGED blocking); a legacy file that also hits J7 is covered by the same
-    baseline until it is relocated to named dao update entries.
+    be relocated to one of the four layers and declare exactly one layer contract. All 44 legacy
+    business Utils were relocated in batches; J8 is now a pure full-scan hard gate with no
+    allowlist file, no allowlist read, no eviction branch, and --self-test / LayerHygieneContractTest
+    true-red cases locking the baseline-free shape. Relocation SHALL also route entity writes to
+    named dao update entries keyed by id so that J7 stays green.
   - Battle state datasource (change consolidate-battle-state-datasource): each battle SHALL have
     one datasource holding entity references in ordinary HashMap tables; service side SHALL hold
     only id keys and read-only capability views, SHALL NOT write entities directly. No eviction,

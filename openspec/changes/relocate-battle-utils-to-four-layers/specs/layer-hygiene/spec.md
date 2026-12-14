@@ -4,7 +4,7 @@
 
 ### Requirement: `*Utils` 类 SHALL 只承载与游戏业务逻辑无关的通用工具
 
-`*Utils` 类 SHALL 只承载与游戏业务逻辑无关的通用工具（数学 / 网络 / 环境、纯值对象转换等）；源码 SHALL NOT 引用游戏领域类型、持有业务运行态字段或依赖战斗能力域窄接口。承载游戏业务逻辑的类 SHALL 归位 controller / service / dao / pojo 四层之一并声明恰好一个层次契约，由 J8 判据检出，存量登记只减不增的基线并逐批销项。
+`*Utils` 类 SHALL 只承载与游戏业务逻辑无关的通用工具（数学 / 网络 / 环境、纯值对象转换等）；源码 SHALL NOT 引用游戏领域类型、持有业务运行态字段或依赖战斗能力域窄接口。承载游戏业务逻辑的类 SHALL 归位 controller / service / dao / pojo 四层之一并声明恰好一个层次契约，由 J8 判据全量检出。44 条存量业务 Utils 已逐批归位四层并把状态写收口到 dao 具名更新入口；J8 现为纯全量硬门禁：无基线文件、无基线读取、无 STALE 销项分支，任何业务 `*Utils` SHALL 直接报 VIOLATION 并以非零码阻断。`--self-test` 的 J8 具名真红与 `LayerHygieneContractTest` 源码锁 SHALL 锁定无基线形态；规范条款 SHALL 同步落到规则文档、openspec config、change-review 工作流、实施 / 评审 agent 与架构原则检查项 19。
 
 #### Scenario: 业务 Utils 被 J8 拦截
 
@@ -16,15 +16,16 @@
 - **WHEN** 一个 `*Utils` 类只做数学 / 网络 / 环境或纯值对象转换，不引用游戏领域类型
 - **THEN** J8 SHALL NOT 报该项，且 J2 / J7 的通用工具豁免仍生效
 
-#### Scenario: 归位后基线销项
+#### Scenario: 纯全量硬门禁无豁免
 
-- **WHEN** 某个基线内的业务 `*Utils` 改为对应四层类并声明恰好一个契约
-- **THEN** J8 SHALL 不再报该项，基线条目 SHALL 由 STALE 强制销项
+- **WHEN** 在任一 `src/main/java` 文件注入一个业务 `*Utils`（无基线文件可登记）
+- **THEN** 门禁 SHALL 直接报 VIOLATION 并以非零码失败
+- **AND THEN** 删除违规后恢复绿灯；`--self-test` 与 `LayerHygieneContractTest` SHALL 锁定无基线读取、无销项分支
 
-#### Scenario: 改动过的存量错位被阻断
+#### Scenario: 真红锁定判据与无基线形态
 
-- **WHEN** 相对 `origin/main` 有变更的文件仍登记在业务 Utils 存量基线内
-- **THEN** 门禁 SHALL 报 CHANGED 并以非零码失败，SHALL NOT 靠基线放行
+- **WHEN** 从脚本中删掉 J8 的匹配判据，或恢复基线读取 / 生成分支
+- **THEN** `--self-test` 对应 J8 用例与 `LayerHygieneContractTest` SHALL FAIL，逐字恢复后 SHALL 恢复 GREEN
 
 ## MODIFIED Requirements
 

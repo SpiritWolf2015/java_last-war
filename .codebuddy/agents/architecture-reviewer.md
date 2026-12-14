@@ -102,7 +102,7 @@ GUID 与线格式、JVM 热更友好结构）。
     带四层后缀的业务类是否声明恰好一个契约、类名后缀是否与层次一致、无序列化语义是否仍用 `transient`、
     实体类是否只以基本类型主键做跨实体引用（J6）、业务侧是否未直接调用实体 setter（J7）？
     核对 `scripts/ci/check_layer_hygiene.py`（`check_all.py` 第 11 步）：J1~J4 / J6 / J7 纯全量硬门禁无基线，
-    J5 / J8 存量基线只减不增、STALE 销项且改动过的文件 CHANGED 阻断。
+    J1~J4 / J6 / J7 / J8 纯全量硬门禁无基线读取、无销项分支；J5 临时基线只减不增、STALE 销项。
 20. A10 / 规模规范：新增 / 修改的手写业务 Java 文件是否超出单类 2000 / 单方法 200 有效行
     （只剔除注释与空行，import / 字符串 / 文本块计入）？核对 `scripts/ci/check_java_size.py`
     （`check_all.py` 第 12 步）全量硬门禁；超标 SHALL 拆分重构，SHALL NOT 把新违规加进

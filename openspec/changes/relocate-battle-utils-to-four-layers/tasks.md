@@ -28,7 +28,7 @@
 - [x] 3.2 中引用点批（20~283 处：`damage/`、`ai/`、`battle/combat/`、`battle/space/`、`GameObjectUtils` / `HeroUtils` / `Vector3Utils` 等）：同 3.1；`GameUnitUtils` 不在此批。验证同 3.1。
 - [x] 3.3a `GameUnitUtils` 单批（180 个 public static / 1588 调用点 / 200 文件）：按职责拆为 4 个类——`GameUnitNotifyService`(7)、`GameUnitQueryService`(49)、`GameUnitWriteDao`(58, InBattleDao 落在 battle/world 以消除 J7)、`GameUnitTableDao`(66, InBattleDao)；仅 WRITE 组 5 处跨组调用按单向依赖处理；调用方按方法名分发、dao 用局部 new；`BattleLayerContractTest` 源码锁改合并 4 类方法集合 helper；J8 基线清零（1→0）。`check_java_size.py --all` / `check_hotswap_shape.py --all` / `check_all.py` 12 步 + scene-server 全量 1364 例通过。
 - [x] 3.3 `GameUnitUtils` 单批（1684 处）：按职责拆成多个 `InBattleService` / `InBattleDao`，落在 `battle/system/` 与 `battle/world/`，SHALL NOT 靠 `java_size_allowlist.txt` 放行；1071 有效行拆分后每类 ≤2000 / 每方法 ≤200 有效行。验证：`check_java_size.py --all`、`check_hotswap_shape.py --all`、全套 `check_all.py` 12 步、`./mvnw -q -pl scene-server test`，记录证据与 commit hash。
-- [ ] 3.4 基线清零（0 条）后把 J8 转为纯全量硬门禁（无基线读取 / 无销项分支），同步 `openspec/specs/layer-hygiene/spec.md` 与 `openspec/architecture-principles.md` 检查项 19；`--self-test` 与 `LayerHygieneContractTest` SHALL 锁定无基线。验证：删掉基线文件后门禁仍绿；注入一个业务 `*Utils` 后 SHALL 报 J8 并以非零码失败。
+- [x] 3.4 基线清零（0 条）后把 J8 转为纯全量硬门禁（无基线读取 / 无销项分支），同步 `openspec/specs/layer-hygiene/spec.md` 与 `openspec/architecture-principles.md` 检查项 19；`--self-test` 与 `LayerHygieneContractTest` SHALL 锁定无基线。验证：删掉基线文件后门禁仍绿；注入一个业务 `*Utils` 后 SHALL 报 J8 并以非零码失败。
 
 ## Workflow follow-up
 
