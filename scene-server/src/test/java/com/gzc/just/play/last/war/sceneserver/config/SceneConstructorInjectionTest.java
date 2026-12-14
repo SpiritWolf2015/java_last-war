@@ -40,11 +40,9 @@ import com.gzc.just.play.last.war.sceneserver.handler.AskSelectHeroHandler;
  */
 class SceneConstructorInjectionTest {
 
-    /** 45 个由显式工厂构造、已补构造注入的进程级类。 */
+    /** 39 个由显式工厂构造、已补构造注入的进程级类。 */
     private static final String[] INJECTED_CLASSES = {
-        "RobotAiConfigManager", "BattleSpecialActionAppService", "BattleCombatAppService",
-        "BattleEntryAppService", "BattleGoodsService", "BattlePhaseAppService",
-        "BattleRecoveryAppService", "BattleService", "BattleCommandExecutor", "ShopConfigManager",
+        "RobotAiConfigManager", "BattleEntryAppService", "BattleService", "ShopConfigManager",
         "SkillConfigManager", "UnitConfigManager", "GateServerHandler", "AskSelectHeroHandler",
         "AskTrySelectHeroHandler", "CreateBattleHandler", "GSUserOfflineHandler",
         "NotifyGoodsCfgListHandler", "NotifyHeroCfgListHandler", "NotifyNPCCfgListHandler",
@@ -117,7 +115,7 @@ class SceneConstructorInjectionTest {
         for (String f : FACTORY_FILES) {
             factories.append(read(cfgDir.resolve(f)));
         }
-        // 45 个类在工厂里 SHALL NOT 以无参形式 new
+        // 39 个类在工厂里 SHALL NOT 以无参形式 new
         String classAlt = String.join("|", INJECTED_CLASSES);
         Pattern noArgNew = Pattern.compile("new\\s+(" + classAlt + ")\\s*\\(\\s*\\)");
         Matcher m = noArgNew.matcher(factories);

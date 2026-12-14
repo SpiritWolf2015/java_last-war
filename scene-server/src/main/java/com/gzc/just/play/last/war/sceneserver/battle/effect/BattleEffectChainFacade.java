@@ -71,7 +71,7 @@ public class BattleEffectChainFacade implements InBattleService {
         }
         if (threadContext.shouldEnqueueToBattleThread()) {
             int nextDepth = depth - 1;
-            threadContext.submitCommand(new AddEffectsFromCfgCommand(this, effectIds, caster, targets, nowMillis,
+            threadContext.offerCommand(new AddEffectsFromCfgCommand(this, effectIds, caster, targets, nowMillis,
                 startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
             return;
         }
@@ -93,7 +93,7 @@ public class BattleEffectChainFacade implements InBattleService {
         }
         if (threadContext.shouldEnqueueToBattleThread()) {
             int nextDepth = depth - 1;
-            threadContext.submitCommand(new AddEffectsFromNextCfgsCommand(this, nextCfgs, caster, targets,
+            threadContext.offerCommand(new AddEffectsFromNextCfgsCommand(this, nextCfgs, caster, targets,
                 nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
             return;
         }

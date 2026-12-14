@@ -215,8 +215,8 @@ class BattlePartialCapabilityGatewayParityTest {
         assertTrue(source.contains("return finishRules;"),
             "getFinishRules 有 setFinishRules 运行时注入陷阱，SHALL 保留");
         assertTrue(Files.readString(repoRoot().resolve(LIFECYCLE_REL), StandardCharsets.UTF_8)
-            .contains("battleRecoveryAppService.autoRebornHero(session,"),
-            "B3：rebornHero 传 session，SHALL 在生命周期承载者保留");
+            .contains("battleRecoveryAppService.autoRebornHero(heroObjGuid)"),
+            "B3：rebornHero 以主键委托复活服务，SHALL 在生命周期承载者保留");
         assertFalse(source.contains("combatService.beginReliving("));
         assertFalse(source.contains("partialGateway.addEffect("));
     }

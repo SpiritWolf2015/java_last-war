@@ -4,15 +4,10 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRuntimeFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.ProcessGraphEntry;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -40,19 +35,13 @@ public class SceneGraphEntryConfiguration {
         PassiveSkillConfigManager passiveSkillConfig, SkillConfigManager skillConfig,
         UnitConfigManager unitConfig, EnhancedBattleSessionManager enhancedBattleSessionManager,
         BattleFinishProtectConfig protectConfig, MapBaseConfigManager mapBaseConfig,
-        BattleService battleService, BattleGoodsService battleGoodsService,
-        BattleRecoveryAppService battleRecoveryAppService,
-        BattleSpecialActionAppService battleSpecialActionAppService,
-        BattleCombatAppService battleCombatAppService,
-        BattleEntryAppService battleEntryAppService,
-        BattlePhaseAppService battlePhaseAppService, GateServerManager gateServerManager,
+        BattleService battleService, BattleEntryAppService battleEntryAppService,
+        GateServerManager gateServerManager,
         SceneFunctionSwitchManager functionSwitch) {
         return new ProcessGraphEntry(springHandlers, config, runtimeFactory, navMapManager,
             guideHurtBuildConfig, mapObjConfig, altarBornNpcConfig, commonWildMonsterConfig,
             guideBornNpcConfig, robotAiConfig, passiveSkillConfig, skillConfig, unitConfig,
             enhancedBattleSessionManager, protectConfig, mapBaseConfig, battleService,
-            battleGoodsService, battleRecoveryAppService, battleSpecialActionAppService,
-            battleCombatAppService, battleEntryAppService, battlePhaseAppService,
-            gateServerManager, functionSwitch);
+            battleEntryAppService, gateServerManager, functionSwitch);
     }
 }

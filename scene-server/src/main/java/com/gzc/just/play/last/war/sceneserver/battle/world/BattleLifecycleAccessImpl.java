@@ -17,17 +17,18 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class BattleLifecycleAccessImpl implements BattleLifecycleAccess, InBattleService {
 
-    private final BattleRecoveryAppService battleRecoveryAppService = new BattleRecoveryAppService();
+    private final BattleRecoveryAppService battleRecoveryAppService;
 
     private final BattleSession session;
 
     public BattleLifecycleAccessImpl(BattleSession session) {
         this.session = session;
+        this.battleRecoveryAppService = new BattleRecoveryAppService(session);
     }
 
     @Override
     public boolean rebornHero(long heroObjGuid) {
-        return battleRecoveryAppService.autoRebornHero(session, heroObjGuid);
+        return battleRecoveryAppService.autoRebornHero(heroObjGuid);
     }
 
     @Override

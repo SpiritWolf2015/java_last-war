@@ -69,7 +69,7 @@ public class NotifyOBUserHandler implements SimpleMessageHandler {
             }
         }
 
-        session.submitCommand(new RefreshOBPlayersCommand(obPlayers));
+        session.offerCommand(new RefreshOBPlayersCommand(obPlayers));
 
         if (LOGGER.isInfoEnabled()) {
             LOGGER.info("NotifyOBUser applied: battleId={}, obCount={}", battleId, obPlayers.size());

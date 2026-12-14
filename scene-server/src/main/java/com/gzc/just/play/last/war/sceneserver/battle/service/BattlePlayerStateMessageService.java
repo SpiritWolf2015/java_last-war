@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 玩家状态类入站消息编排服务（service 层）。
  *
  * <p>承接选角 / 选英雄 / 符文页 / 加载完成 / 祭坛上报 / 引导步骤 / 断线 / 快速结束
- * 等消息的入口层参数校验与委托，业务逻辑仍由玩家战斗状态服务与战斗根对象承载。
+ * 等消息的入口层参数校验与直接调用，业务逻辑仍由玩家战斗状态服务与战斗根对象承载。
  * 本服务为战斗级组件，由战斗对象图在构造时注入本场依赖，不持有跨战斗状态，
  * 不提供全局反查入口。
  */
@@ -37,7 +37,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
     /** 玩家战斗状态服务：读战斗信息、选英雄 / 符文页、断线清理与结束流程。 */
     private final BattleService battleService;
 
-    /** 本场战斗根对象：消息经 submitCommand 收口到 owner 线程执行。 */
+    /** 本场战斗根对象：由战斗对象图注入，同线程直接调用业务方法。 */
     private final BattleSession battleSession;
 
     /**
@@ -52,7 +52,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         this.battleSession = battleSession;
     }
 
-    /** 选角：入口层校验后投递 command 写入角色与英雄类型。 */
+    /** 选角：入口层校验后写入角色与英雄类型。 */
     public void handleSelectCharacter(Long userId, Long characterId, Integer heroTypeId) {
         if (userId == null || userId <= 0) {
             return;
@@ -70,11 +70,10 @@ public class BattlePlayerStateMessageService implements InBattleService {
         final Long cid = characterId;
         final Integer hid = heroTypeId;
 
-        // 强 A 形态：只投递 command。
-        session.submitCommand(new SelectCharacterCommand(this, uid, cid, hid));
+        runSelectCharacter(uid, cid, hid);
     }
 
-    /** 试选英雄：入口层校验后投递 command 委托 trySelectHero。 */
+    /** 试选英雄：入口层校验后委托 trySelectHero。 */
     public void handleTrySelectHero(Long userId, Integer heroId) {
         if (userId == null || userId <= 0) {
             return;
@@ -91,11 +90,10 @@ public class BattlePlayerStateMessageService implements InBattleService {
         final long uid = userId;
         final int hid = (heroId != null) ? heroId : 0;
 
-        // 强 A 形态：只投递 command。
-        session.submitCommand(new TrySelectHeroCommand(this, uid, hid));
+        runTrySelectHero(uid, hid);
     }
 
-    /** 锁定英雄：入口层校验后投递 command 委托 selectHero。 */
+    /** 锁定英雄：入口层校验后委托 selectHero。 */
     public void handleSelectHero(Long userId, Integer heroId) {
         if (userId == null || userId <= 0) {
             return;
@@ -112,11 +110,10 @@ public class BattlePlayerStateMessageService implements InBattleService {
         final long uid = userId;
         final int hid = (heroId != null) ? heroId : 0;
 
-        // 强 A 形态：只投递 command。
-        session.submitCommand(new SelectHeroCommand(this, uid, hid));
+        runSelectHero(uid, hid);
     }
 
-    /** 选择符文页：入口层校验后投递 command 委托 selectRunePage。 */
+    /** 选择符文页：入口层校验后委托 selectRunePage。 */
     public void handleSelectRunePage(Long userId, Integer runePageIndex) {
         if (userId == null || userId <= 0) {
             return;
@@ -133,11 +130,10 @@ public class BattlePlayerStateMessageService implements InBattleService {
         final long uid = userId;
         final int page = (runePageIndex != null) ? runePageIndex : 0;
 
-        // 强 A 形态：只投递 command。
-        session.submitCommand(new SelectRunePageCommand(this, uid, page));
+        runSelectRunePage(uid, page);
     }
 
-    /** 加载完成：投递 command 标记完成并按重连状态回放下行快照。 */
+    /** 加载完成：标记完成并按重连状态回放下行快照。 */
     public void handleLoadBattleComplete(Long userId) {
         if (userId == null || userId <= 0) {
             return;
@@ -153,8 +149,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
 
         final long uid = userId;
 
-        // 强 A 形态：只投递 command。
-        session.submitCommand(new LoadBattleCompleteCommand(this, uid));
+        runLoadBattleComplete(uid);
     }
 
     /**
@@ -178,7 +173,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         final long uid = userId;
         final int altarId = msg.getIndex();
         final int objType = msg.getType();
-        session.submitCommand(new ReportAltarStrawSolderCommand(uid, altarId, objType));
+        battleSession.reportAltarStrawSolder(uid, altarId, objType);
     }
 
     /**
@@ -208,11 +203,11 @@ public class BattlePlayerStateMessageService implements InBattleService {
         }
 
         final long uid = userId;
-        session.submitCommand(new GuideStepCompCommand(uid, msg));
+        battleSession.handleGuideStepComp(uid, msg);
 
     }
 
-    /** 断线清理：仅投递 battle command；无会话时丢弃，SHALL NOT 就地写战斗状态。 */
+    /** 断线清理：直接调用断线处理；无会话时丢弃，SHALL NOT 就地写战斗状态。 */
     public void handlePlayerDisconnect(Long userId) {
         if (userId == null || userId <= 0) {
             return;
@@ -224,8 +219,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
             if (session != null) {
                 final long uid = userId;
 
-                // 强 A 形态：断线清理也尽量收口到 battle command。
-                session.submitCommand(new PlayerDisconnectCommand(battleService, uid));
+                battleService.handlePlayerDisconnection(uid);
                 return;
             }
         }
@@ -258,7 +252,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         LOGGER.info("[QUICK_END] request: userId={}, battleId={}, winnerCamp={}", userId, battle.getBattleId(),
             winnerCamp);
 
-        // 对齐线程归属规范：结束流程会写战斗状态与终态，SHALL 投递 command 由 owner 线程执行。
+        // 结束流程会写战斗状态与终态，由 battle actor 线程内直接调用。
         var session = battleSession;
         if (session == null) {
             LOGGER.warn("[QUICK_END] battle session missing: userId={}, battleId={}",
@@ -269,7 +263,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         final long battleId = battle.getBattleId();
         final int camp = winnerCamp;
         final long uid = userId;
-        session.submitCommand(new QuickBattleEndCommand(battleService, battleId, camp, uid));
+        battleService.finishBattleById(battleId, camp, "quickBattleEnd:userId=" + uid);
     }
 
     private int resolveHeroCamp(long battleId, long userId) {
@@ -277,18 +271,18 @@ public class BattlePlayerStateMessageService implements InBattleService {
         if (session == null) {
             return 0;
         }
-        Long heroObjGuid = session.getCapabilityBundle().getPlayerHeroObjGuid(userId);
+        Long heroObjGuid = battleSession.getCapabilityBundle().getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return 0;
         }
-        GameUnit unit = session.getCapabilityBundle().getUnit(heroObjGuid);
+        GameUnit unit = battleSession.getCapabilityBundle().getUnit(heroObjGuid);
         if (unit == null || unit.getCamp() == null) {
             return 0;
         }
         return unit.getCamp().getCode();
     }
 
-    void runLoadBattleComplete(BattleSession session, long uid) {
+    private void runLoadBattleComplete(long uid) {
         try {
             BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
             boolean shouldReplayReconnectWorld = userInfo != null && battleUserInfoService.getReconnected(userInfo);
@@ -296,10 +290,10 @@ public class BattlePlayerStateMessageService implements InBattleService {
             battleService.markPlayerLoadComplete(uid);
 
             BattleInfo currentBattle = battleService.getUserBattle(uid);
-            boolean battleAlreadyPlaying = session.getBattleState() == BattleState.IN_PROGRESS
+            boolean battleAlreadyPlaying = battleSession.getBattleState() == BattleState.IN_PROGRESS
                 || (currentBattle != null && battleInfoService.getStatus(currentBattle) == BattleState.IN_PROGRESS);
             if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
-                session.getCapabilityBundle().sendReconnectWorldSnapshots(uid);
+                battleSession.getCapabilityBundle().sendReconnectWorldSnapshots(uid);
                 if (userInfo != null) {
                     userInfo.setReconnected(false);
                 }
@@ -310,7 +304,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         }
     }
 
-    void runSelectRunePage(BattleSession session, long uid, int page) {
+    private void runSelectRunePage(long uid, int page) {
         try {
             battleService.selectRunePage(uid, page);
         } catch (Exception e) {
@@ -318,7 +312,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         }
     }
 
-    void runSelectHero(BattleSession session, long uid, int hid) {
+    private void runSelectHero(long uid, int hid) {
         try {
             boolean success = battleService.selectHero(uid, hid);
             if (!success) {
@@ -332,7 +326,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         }
     }
 
-    void runTrySelectHero(BattleSession session, long uid, int hid) {
+    private void runTrySelectHero(long uid, int hid) {
         try {
             boolean success = battleService.trySelectHero(uid, hid);
             if (!success) {
@@ -345,7 +339,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         }
     }
 
-    void runSelectCharacter(BattleSession session, long uid, Long cid, Integer hid) {
+    private void runSelectCharacter(long uid, Long cid, Integer hid) {
         try {
             BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
             if (userInfo != null) {

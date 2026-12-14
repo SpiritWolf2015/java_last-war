@@ -1,16 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleSyncAllBattleInfoService;
-import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerHandler;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.service.BattleMessageRoutingService;
@@ -26,13 +22,6 @@ import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
  */
 public class SceneServiceConfiguration {
 
-    /** 构造战斗计算应用服务。 */
-    public BattleCombatAppService battleCombatAppService(
-        BattleService battleService, BattleCommandExecutor battleCommandExecutor,
-        TargetSelectionService targetSelectionService) {
-        return new BattleCombatAppService(battleService, battleCommandExecutor, targetSelectionService);
-    }
-
     /** 构造入场应用服务。 */
     public BattleEntryAppService battleEntryAppService(
         BattleService battleService, BattlePhaseDurationConfig battlePhaseDurationConfig,
@@ -43,13 +32,6 @@ public class SceneServiceConfiguration {
             battlePhaseDurationConfig,
             enhancedBattleSessionManager,
             battleReconnectAssembler);
-    }
-
-    /** 构造阶段应用服务。 */
-    public BattlePhaseAppService battlePhaseAppService(
-        BattleService battleService,
-        BattleCommandExecutor battleCommandExecutor) {
-        return new BattlePhaseAppService(battleService, battleCommandExecutor);
     }
 
     /** 构造战斗服务（被图入口 / seed 注入，SHALL 保持 bean 形态）。 */
@@ -70,13 +52,6 @@ public class SceneServiceConfiguration {
     /** 构造全量战报同步服务。 */
     public BattleSyncAllBattleInfoService battleSyncAllBattleInfoService() {
         return new BattleSyncAllBattleInfoService();
-    }
-
-    /** 构造战斗命令执行器。 */
-    public BattleCommandExecutor battleCommandExecutor(
-        BattleService battleService,
-        EnhancedBattleSessionManager enhancedBattleSessionManager) {
-        return new BattleCommandExecutor(battleService, enhancedBattleSessionManager);
     }
 
     /** 构造 GS 消息处理器（{@code @MessageHandler}，SHALL 保持显式清单注册）。 */

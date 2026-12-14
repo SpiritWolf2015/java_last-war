@@ -12,19 +12,14 @@ import com.gzc.just.play.last.war.common.di.HandlerCollectionContribution;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleRootComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.DaggerBattleRootComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRuntimeFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -94,17 +89,7 @@ public class ProcessGraphEntry implements HandlerCollectionContribution, Deseria
 
     private final BattleService battleService;
 
-    private final BattleGoodsService battleGoodsService;
-
-    private final BattleRecoveryAppService battleRecoveryAppService;
-
-    private final BattleSpecialActionAppService battleSpecialActionAppService;
-
-    private final BattleCombatAppService battleCombatAppService;
-
     private final BattleEntryAppService battleEntryAppService;
-
-    private final BattlePhaseAppService battlePhaseAppService;
 
     private final GateServerManager gateServerManager;
 
@@ -115,8 +100,7 @@ public class ProcessGraphEntry implements HandlerCollectionContribution, Deseria
         ProcessSingletonSeed seed = new ProcessSingletonSeed(navMapManager, guideHurtBuildConfig, mapObjConfig,
             altarBornNpcConfig, commonWildMonsterConfig, guideBornNpcConfig, robotAiConfig, passiveSkillConfig,
             skillConfig, unitConfig, enhancedBattleSessionManager, protectConfig, mapBaseConfig, battleService,
-            battleGoodsService, battleRecoveryAppService, battleSpecialActionAppService, battleCombatAppService,
-            battleEntryAppService, battlePhaseAppService, gateServerManager, functionSwitch);
+            battleEntryAppService, gateServerManager, functionSwitch);
 
         BattleRootComponent component = DaggerBattleRootComponent.builder()
             .singletonSeed(seed)

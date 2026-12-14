@@ -6,14 +6,9 @@ import dagger.Module;
 import dagger.Provides;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -128,38 +123,8 @@ public final class ProcessSingletonModule {
 
     @Provides
     @Singleton
-    static BattleGoodsService provideBattleGoodsService(ProcessSingletonSeed seed) {
-        return seed.getBattleGoodsService();
-    }
-
-    @Provides
-    @Singleton
-    static BattleRecoveryAppService provideBattleRecoveryAppService(ProcessSingletonSeed seed) {
-        return seed.getBattleRecoveryAppService();
-    }
-
-    @Provides
-    @Singleton
-    static BattleSpecialActionAppService provideBattleSpecialActionAppService(ProcessSingletonSeed seed) {
-        return seed.getBattleSpecialActionAppService();
-    }
-
-    @Provides
-    @Singleton
-    static BattleCombatAppService provideBattleCombatAppService(ProcessSingletonSeed seed) {
-        return seed.getBattleCombatAppService();
-    }
-
-    @Provides
-    @Singleton
     static BattleEntryAppService provideBattleEntryAppService(ProcessSingletonSeed seed) {
         return seed.getBattleEntryAppService();
-    }
-
-    @Provides
-    @Singleton
-    static BattlePhaseAppService provideBattlePhaseAppService(ProcessSingletonSeed seed) {
-        return seed.getBattlePhaseAppService();
     }
 
     @Provides

@@ -4,14 +4,9 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -65,17 +60,7 @@ public class ProcessSingletonSeed {
 
     private final BattleService battleService;
 
-    private final BattleGoodsService battleGoodsService;
-
-    private final BattleRecoveryAppService battleRecoveryAppService;
-
-    private final BattleSpecialActionAppService battleSpecialActionAppService;
-
-    private final BattleCombatAppService battleCombatAppService;
-
     private final BattleEntryAppService battleEntryAppService;
-
-    private final BattlePhaseAppService battlePhaseAppService;
 
     private final GateServerManager gateServerManager;
 

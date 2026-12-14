@@ -63,7 +63,7 @@ public class BattleActorRuntime {
         Objects.requireNonNull(stopCommand, "stopCommand");
 
         if (shouldEnqueueToBattleThread()) {
-            submitCommand(stopCommand);
+            offerCommand(stopCommand);
             joinProcessingThread();
             return;
         }
@@ -85,15 +85,11 @@ public class BattleActorRuntime {
         return offerMessage(new NetMessage(playerId, messageId, messageBytes, ctx));
     }
 
-    public boolean submitCommand(BattleCommand cmd) {
-        return context.submitCommand(cmd);
-    }
-
     boolean offerMessage(NetMessage message) {
         return context.offerMessage(message);
     }
 
-    boolean offerCommand(BattleCommand command) {
+    public boolean offerCommand(BattleCommand command) {
         return context.offerCommand(command);
     }
 

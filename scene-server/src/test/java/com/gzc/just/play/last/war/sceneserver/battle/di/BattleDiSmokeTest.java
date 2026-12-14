@@ -15,17 +15,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -76,10 +71,8 @@ class BattleDiSmokeTest {
             new RobotAiConfigManager(), new PassiveSkillConfigManager(),
             new SkillConfigManager(), new UnitConfigManager(),
             mock(EnhancedBattleSessionManager.class), mock(BattleFinishProtectConfig.class),
-            new MapBaseConfigManager(), mock(BattleService.class), mock(BattleGoodsService.class),
-            mock(BattleRecoveryAppService.class), mock(BattleSpecialActionAppService.class),
-            mock(BattleCombatAppService.class), mock(BattleEntryAppService.class),
-            mock(BattlePhaseAppService.class), mock(GateServerManager.class), new SceneFunctionSwitchManager());
+            new MapBaseConfigManager(), mock(BattleService.class), mock(BattleEntryAppService.class),
+            mock(GateServerManager.class), new SceneFunctionSwitchManager());
     }
 
     private static BattleRootComponent newRoot() {

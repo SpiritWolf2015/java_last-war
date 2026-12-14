@@ -154,8 +154,11 @@ How to apply：
 ### 5. 线程边界规则（强制）
 - battle 逻辑层由每场战斗的单虚拟线程 actor 独占运行态；能力域承载者直接委托 service，
   SHALL NOT 在 `BattleSession` 内复制线程门禁模板或 `shouldEnqueueToBattleThread()` 判定。
-- 跨线程 SHALL 只经并发队列投递命令（`BattleThreadContext.submitCommand` /
-  `BattleActorRuntime` 的 actor 命令通道），SHALL NOT 共享可变对象、加锁或用并发容器兜底。
+- 跨线程 SHALL 只经并发队列投递命令（`BattleThreadContext.offerCommand` /
+  `BattleSession.offerCommand` / `BattleActorRuntime` 的 actor 命令通道），
+  SHALL NOT 共享可变对象、加锁或用并发容器兜底。同一 owner 线程内的调用 SHALL 直接调用业务方法，
+  SHALL NOT 经命令通道绕行；命令通道对外 API SHALL 只表达「跨线程入队」，
+  SHALL NOT 提供同线程内联执行分支（由 `scripts/ci/check_cross_thread_dispatch.py` 第 13 步门禁强制）。
 - 战斗命令入口 SHALL 由 `battle/world/BattleCommandAccessImpl` 单一承载者承接，经
   `BattleCapabilityBundle` 的 `BattleCommandAccess` 窄接口发布；根对象只保留 DI 根、
   生命周期、线程边界、装配 getter 与少量兼容桥接。

@@ -1093,8 +1093,9 @@ public class BattleSession {
     /**
      * 提交战斗内命令（用于 battle 外线程的写入操作）。
      */
-    public boolean submitCommand(BattleCommand cmd) {
-        return threadContext.submitCommand(cmd);
+    /** 跨线程入队入口：battle 外线程投递命令，由 owner 线程消费执行。 */
+    public boolean offerCommand(BattleCommand cmd) {
+        return threadContext.offerCommand(cmd);
     }
     public void processHeartbeatTick(long nowMillis) {
         heartbeatTickDelegate.accept(nowMillis);

@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
  *
  * <p>{@code BattleThreadGateHelper} 是 battle 线程门禁的统一模板，{@code BattleSession} 是唯一
  * 收口点。拆分规则第 5 节禁止新业务类复制 {@code shouldEnqueueToBattleThread()} /
- * {@code submitCommand(...)} 样板；{@code scripts/ci/check_thread_ownership_no_lock.py} 管并发
+ * {@code offerCommand(...)} 样板；{@code scripts/ci/check_thread_ownership_no_lock.py} 管并发
  * API 但不检查这些模板文本，本类补这个空白。
  *
  * <p>6 个用例（B4 门禁退场终态）：① 17 个 L0 载体与 14 个 {@code *Impl.java} 在位；
@@ -70,7 +70,7 @@ class BattleThreadGateNoDuplicationTest {
 
     /** 门禁模板关键字：统一 helper 的 API、根对象门禁入口与命令投递样板。 */
     private static final String[] GATE_TEMPLATES = {
-        "shouldEnqueueToBattleThread", "submitCommand(", "enqueueWriteIfNeeded",
+        "shouldEnqueueToBattleThread", "offerCommand(", "enqueueWriteIfNeeded",
         "enqueueWriteWithResult", "guardVoid(", "guardBoolean(", "runVoid(",
         "runBooleanWithResult(", "BattleThreadGateHelper", "BattleThreadContext",
         "EnqueueWritePredicate", "EnqueueWriteWithResultFunction", "gateHelper."};
@@ -151,7 +151,7 @@ class BattleThreadGateNoDuplicationTest {
 
         String context = Files.readString(root.resolve(CONTEXT_REL), StandardCharsets.UTF_8);
         assertTrue(context.contains("public boolean shouldEnqueueToBattleThread()"));
-        assertTrue(context.contains("public boolean submitCommand(BattleCommand command)"),
+        assertTrue(context.contains("public boolean offerCommand(BattleCommand command)"),
             "actor 命令通道 SHALL 保留在线程上下文");
 
         String session = Files.readString(root.resolve(SESSION_REL), StandardCharsets.UTF_8);
@@ -162,7 +162,7 @@ class BattleThreadGateNoDuplicationTest {
             assertFalse(session.contains(keyword),
                 "B4：根对象 SHALL NOT 回添门禁模板 " + keyword);
         }
-        assertTrue(session.contains("public boolean submitCommand(BattleCommand cmd)"),
+        assertTrue(session.contains("public boolean offerCommand(BattleCommand cmd)"),
             "根对象 SHALL 只保留 actor 命令通道入口");
     }
 

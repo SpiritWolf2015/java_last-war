@@ -130,7 +130,7 @@ public class BattleEntryAppService implements InBattleService {
             BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
             if (session != null) {
                 final long uid = userId;
-                session.submitCommand(new DisconnectPlayerCommand(battleService, uid));
+                session.offerCommand(new DisconnectPlayerCommand(battleService, uid));
                 return;
             }
         }

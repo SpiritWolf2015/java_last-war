@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.handler;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -18,7 +17,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -87,8 +85,8 @@ class MoveGateTest {
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);
         BattleMovementAppService battleMovementAppService = new BattleMovementAppService(
-            threadContext, TestBundles.from(new TestCapabilitySource(battleSession)), playerRuntimeService,
-                moveRejectStateSyncService,
+            TestBundles.from(new TestCapabilitySource(battleSession)), playerRuntimeService,
+            moveRejectStateSyncService,
             navigationService, guid -> battleUserInfo);
         lenient().when(battleSession.getMovementAppService()).thenReturn(battleMovementAppService);
 
@@ -107,12 +105,6 @@ class MoveGateTest {
         lenient().when(unit.isRooted()).thenReturn(false);
 
         lenient().when(skillManager.tryPrepareForMove()).thenReturn(false);
-
-        doAnswer(invocation -> {
-            BattleCommand cmd = invocation.getArgument(0);
-            cmd.execute(battleSession);
-            return true;
-        }).when(threadContext).submitCommand(any(BattleCommand.class));
     }
 
     @Test

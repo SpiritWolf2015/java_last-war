@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.handler;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -13,16 +12,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -35,7 +31,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GoodsSlotTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
@@ -95,16 +90,9 @@ class GoodsAbsorbTest {
     void setUp() {
         lenient().when(battleSession.notifyService()).thenReturn(notifyService);
 
-        BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
-        ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
-        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager",
-            enhancedBattleSessionManager);
+        BattleGoodsService battleGoodsService = new BattleGoodsService(battleSession);
 
-        BattleGoodsService battleGoodsService = new BattleGoodsService();
-        ReflectionTestUtils.setField(battleGoodsService, "battleCommandExecutor", battleCommandExecutor);
-
-        BattleSpecialActionAppService battleSpecialActionAppService = new BattleSpecialActionAppService();
-        ReflectionTestUtils.setField(battleSpecialActionAppService, "battleCommandExecutor", battleCommandExecutor);
+        BattleSpecialActionAppService battleSpecialActionAppService = new BattleSpecialActionAppService(battleSession);
         specialActionHandler = new BattleSpecialActionMessageService(battleSpecialActionAppService);
 
         battleCombatAppService =
@@ -145,14 +133,7 @@ class GoodsAbsorbTest {
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         goodsHandler.handleBuyGoods(1L, 5566);
-
-        BattleCommand cmd = commandCaptor.getValue();
-        assertNotNull(cmd, "应提交 battle command");
-        cmd.execute(battleSession);
 
         assertEquals(5566, new HeroService().getGoodsTypeIdAt(hero, 0));
         assertEquals(9566, new HeroService().getGoodsSkillIdAt(hero, 0));
@@ -203,14 +184,7 @@ class GoodsAbsorbTest {
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         goodsHandler.handleBuyGoods(1L, 5588);
-
-        BattleCommand cmd = commandCaptor.getValue();
-        assertNotNull(cmd, "应提交 battle command");
-        cmd.execute(battleSession);
 
         assertEquals(115, hero.getPhysicalAttack(), "物品 `sGoodsEffect[PhyAttack]` 应在买入时生效");
         assertEquals(1120, hero.getMaxHealth(), "物品 `sGoodsEffect[MaxHP]` 应在买入时抬高最大生命值");
@@ -220,7 +194,6 @@ class GoodsAbsorbTest {
             "goods passive 应通过 PassiveSkillManager 真正挂到英雄身上");
 
         goodsHandler.handleSellGoods(1L, 0);
-        commandCaptor.getAllValues().get(1).execute(battleSession);
         realPassiveManager.tick(System.currentTimeMillis(), 0);
 
         assertEquals(100, hero.getPhysicalAttack(), "卖出最后一件后，物品攻击加成应回退");
@@ -252,16 +225,11 @@ class GoodsAbsorbTest {
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         goodsHandler.handleBuyGoods(1L, 5590);
-        commandCaptor.getValue().execute(battleSession);
 
         assertEquals(200, hero.getCritRate(), "rate 类 goods effect 应同时叠加 value + percent");
 
         goodsHandler.handleSellGoods(1L, 0);
-        commandCaptor.getAllValues().get(1).execute(battleSession);
 
         assertEquals(0, hero.getCritRate(), "卖出后应完整回退 value + percent 的联合加成");
     }
@@ -304,25 +272,18 @@ class GoodsAbsorbTest {
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         goodsHandler.handleBuyGoods(1L, 88211);
-        commandCaptor.getValue().execute(battleSession);
         assertEquals(1, realPassiveManager.snapshotInstances().size());
 
         goodsHandler.handleBuyGoods(1L, 88212);
-        commandCaptor.getAllValues().get(1).execute(battleSession);
         assertEquals(1, realPassiveManager.snapshotInstances().size(), "相同 passiveSkillId 的第二件物品不应重复挂载被动");
 
         goodsHandler.handleSellGoods(1L, 0);
-        commandCaptor.getAllValues().get(2).execute(battleSession);
         realPassiveManager.tick(System.currentTimeMillis(), 0);
         assertEquals(1, realPassiveManager.snapshotInstances().size(), "仍有同被动物品在背包里时，不应提前卸载被动");
         assertTrue(new HeroService().getGoodsPassiveUniqueId(hero, passiveSkillId) > 0);
 
         goodsHandler.handleSellGoods(1L, 1);
-        commandCaptor.getAllValues().get(3).execute(battleSession);
         realPassiveManager.tick(System.currentTimeMillis(), 0);
         assertEquals(0, realPassiveManager.snapshotInstances().size(), "最后一件离槽后才应卸载 goods passive");
         assertEquals(0L, new HeroService().getGoodsPassiveUniqueId(hero, passiveSkillId));
@@ -372,14 +333,7 @@ class GoodsAbsorbTest {
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         goodsHandler.handleBuyGoods(1L, 6101);
-
-        BattleCommand cmd = commandCaptor.getValue();
-        assertNotNull(cmd, "应提交 battle command");
-        cmd.execute(battleSession);
 
         assertEquals(7101, new HeroService().getGoodsTypeIdAt(hero, 0));
         assertEquals(97101, new HeroService().getGoodsSkillIdAt(hero, 0));
@@ -418,14 +372,7 @@ class GoodsAbsorbTest {
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         goodsHandler.handleBuyGoods(1L, 8202);
-
-        BattleCommand cmd = commandCaptor.getValue();
-        assertNotNull(cmd, "应提交 battle command");
-        cmd.execute(battleSession);
 
         assertEquals(8201, new HeroService().getGoodsTypeIdAt(hero, 0));
         assertEquals(98201, new HeroService().getGoodsSkillIdAt(hero, 0));
@@ -448,17 +395,7 @@ class GoodsAbsorbTest {
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         goodsHandler.handleUseGoods(1L, 2);
-
-        verify(battleCombatAppService, never())
-            .attack(1L, 9001);
-
-        BattleCommand cmd = commandCaptor.getValue();
-        assertNotNull(cmd, "应提交 battle command");
-        cmd.execute(battleSession);
 
         verify(battleCombatAppService).attack(1L,
             9001);
@@ -482,14 +419,7 @@ class GoodsAbsorbTest {
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         goodsHandler.handleUseGoods(1L, 2);
-
-        BattleCommand cmd = commandCaptor.getValue();
-        assertNotNull(cmd, "应提交 battle command");
-        cmd.execute(battleSession);
 
         verify(battleCombatAppService).attack(1L,
             9002);
@@ -513,14 +443,7 @@ class GoodsAbsorbTest {
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         goodsHandler.handleUseGoods(1L, 2);
-
-        BattleCommand cmd = commandCaptor.getValue();
-        assertNotNull(cmd, "应提交 battle command");
-        cmd.execute(battleSession);
 
         verify(battleCombatAppService, never())
             .attack(1L, 9003);
@@ -551,14 +474,7 @@ class GoodsAbsorbTest {
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         goodsHandler.handleSellGoods(1L, 3);
-
-        BattleCommand cmd = commandCaptor.getValue();
-        assertNotNull(cmd, "应提交 battle command");
-        cmd.execute(battleSession);
 
         assertEquals(1, new HeroService().getGoodsCountAt(hero, 3));
         assertEquals(3, hero.getPersonalCp(), "应返还原价一半的个人 CP");
@@ -583,14 +499,7 @@ class GoodsAbsorbTest {
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         goodsHandler.handleMoveGoods(1L, 1, 4);
-
-        BattleCommand cmd = commandCaptor.getValue();
-        assertNotNull(cmd, "应提交 battle command");
-        cmd.execute(battleSession);
 
         assertEquals(9942, new HeroService().getGoodsTypeIdAt(hero, 1));
         assertEquals(9402, new HeroService().getGoodsSkillIdAt(hero, 1));
@@ -632,14 +541,7 @@ class GoodsAbsorbTest {
         when(battleSession.getLockedTarget(1L)).thenReturn(2001L);
         when(battleSession.getCapabilityBundle().getUnit(2001L)).thenReturn(monster);
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         specialActionHandler.handleAbsorbMonster(1L, 1);
-
-        BattleCommand cmd = commandCaptor.getValue();
-        assertNotNull(cmd, "应提交 battle command");
-        cmd.execute(battleSession);
 
         assertEquals(33001, new HeroService().getAbsorbMonsterTypeId(hero, 1));
         assertEquals(93001, new HeroService().getAbsorbSkillId(hero, 1));
@@ -660,14 +562,7 @@ class GoodsAbsorbTest {
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         specialActionHandler.handleGasExplosion(1L);
-
-        BattleCommand cmd = commandCaptor.getValue();
-        assertNotNull(cmd, "应提交 battle command");
-        cmd.execute(battleSession);
 
         assertEquals(100, hero.getCurrentMana(), "独立 Fury runtime 不应再误消费 MP");
         assertEquals(0, new HeroService().getCurrentFuryValue(hero));
@@ -723,14 +618,7 @@ class GoodsAbsorbTest {
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         specialActionHandler.handleGasExplosion(1L);
-
-        BattleCommand cmd = commandCaptor.getValue();
-        assertNotNull(cmd, "应提交 battle command");
-        cmd.execute(battleSession);
 
         assertEquals(40, hero.getCurrentMana());
         assertEquals(SkillState.USING, hero.getSkillSyncState());

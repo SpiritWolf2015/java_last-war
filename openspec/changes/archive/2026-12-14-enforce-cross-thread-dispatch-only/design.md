@@ -102,6 +102,31 @@
 `scene-server` 的 `*ContractTest` 源码锁（锁定接线与判据形态，随第 9 步执行）。
 SHALL NOT 只写规范文档。
 
+### D5 · 实施订正（2026-12-14 批 2）：D2 的 DI 落地形态
+
+- **实测推翻 D2 的前提**：`BattleAssembler.java:240-310` 把 `BattleCapabilityBundle` /
+  `BattleNotifyService` / `BattleGoodsRuleService` 等战斗级 service 全部手动 `new`，
+  `BattleContextModule` 只提供 L0 只读窄接口；逐项注入「实际依赖的窄接口 / 子域服务」
+  需把整条装配链 Dagger 化，远超收口五服务范围。用户据此拍板「改 `@BattleScope` 注入本场
+  `BattleSession`」。
+- **落地**：五个服务加 `@BattleScope` + `@Inject` 构造器注入本场 `BattleSession`（与
+  `BattlePlayerStateMessageService` / `BattleMovementMessageService` 的既有形态一致，
+  来源 `2026-11-06` D3），`runXxx` 去掉 session 参数并入公开入口，删
+  `battleCommandExecutor` 字段 / 15 个具名 `*Action` / `ConsumerBattleCommandAdapter` /
+  `BattleCommandExecutor` / 5 个 `@Provides` / 5 个 seed 字段与显式工厂方法。
+  **作用域由「进程级 `@Singleton`」摆正为「战斗级 `@BattleScope`」**，方法签名不带
+  `BattleSession`，用户否决的「`@Singleton` 反向依赖子作用域对象」未发生。
+- **少量装配期 new 点**：`BattleLifecycleAccessImpl` 以本场 session 构造
+  `BattleRecoveryAppService`；`BattleSpawnSystem` 复用的 `applyAbsorbFpChanges` 是无状态属性
+  规则，抽为 `AbsorbFpChangeService` 独立类，避免把根对象依赖扩散进刷怪系统。
+- **同线程投递销项**：`BattlePlayerStateMessageService` 9 处 `submitCommand` 改直接调用
+  （删 9 个 `*Command`）；`BattleMovementAppService` 3 处改为由
+  `BattleMovementMessageService` 传入本场 session 后直接调 `runXxx`（删 3 个 `*Command`）。
+- **API 收敛**：删 `BattleThreadContext.submitCommand` 内联分支、
+  `BattleSession.submitCommand` / `BattleActorRuntime.submitCommand` 转发壳，只留
+  `offerCommand` 纯入队（保留 `isRunning()` 保护）；全部跨线程调用点改 `offerCommand`。
+  两处语义锁与 `.codebuddy/rules/BattleSession拆分开发规则.md` 第 5 节同步改写。
+
 ## Risks / Trade-offs
 
 - **[风险] 白名单误放行了实际同线程的入口** → 每条 `thread-origin` SHALL 写明线程来源与判定依据；

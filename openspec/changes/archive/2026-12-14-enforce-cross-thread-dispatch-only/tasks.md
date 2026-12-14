@@ -54,19 +54,19 @@
 
 ## 6. 批 2：五服务收口 + API 收敛（后续子批，本轮不实施）
 
-- [ ] 6.1 把 5 个进程级 app service 的 `runXxx(BattleSession session, ...)` 逻辑迁到
+- [x] 6.1 把 5 个进程级 app service 的 `runXxx(BattleSession session, ...)` 逻辑迁到
   `@BattleScope` 子域 service，由编译期图注入实际依赖（窄接口 / 子域服务）；
   message service / handler 直接注入调用，签名不带 `BattleSession`、不带 `userId` 反查。
-- [ ] 6.2 删 `ProcessSingletonModule` 的 5 个 `@Provides`、`ProcessSingletonSeed` 对应字段、
+- [x] 6.2 删 `ProcessSingletonModule` 的 5 个 `@Provides`、`ProcessSingletonSeed` 对应字段、
   `SceneMiscConfiguration` / `SceneServiceConfiguration` 显式工厂方法、
   `BattleCommandExecutor`、约 20 个具名 `*Action` 与 `ConsumerBattleCommandAdapter`。
-- [ ] 6.3 删 `BattleThreadContext.submitCommand` 内联分支与 `BattleSession.submitCommand` /
+- [x] 6.3 删 `BattleThreadContext.submitCommand` 内联分支与 `BattleSession.submitCommand` /
   `BattleActorRuntime.submitCommand` 两个转发壳，只留 `offerCommand` 纯入队；
   改写 `BattleActorRuntimeTest` / `BattleThreadGateNoDuplicationTest` 两处语义锁与
   `.codebuddy/rules/BattleSession拆分开发规则.md` 第 5 节。
-- [ ] 6.4 逐项从 `cross_thread_dispatch_allowlist.txt` 销项至只剩确属跨线程的入口；
+- [x] 6.4 逐项从 `cross_thread_dispatch_allowlist.txt` 销项至只剩确属跨线程的入口；
   每销一批独立回归 + 本地 commit。
-- [ ] 6.5 全批完成后同步主 spec（`cross-thread-dispatch-only`）、`openspec validate` 并归档 change。
+- [x] 6.5 全批完成后同步主 spec（`cross-thread-dispatch-only`）、`openspec validate` 并归档 change。
 
 ## 验证证据（批 1，2026-12-14）
 
@@ -86,6 +86,25 @@
   （1 条存量 `user-profile-completion` Purpose 占位符 WARNING，与本 change 无关）。
 - `git diff --check` CLEAN；既有 CRLF 文件保持 CRLF（`config.yaml` 261/261、`check_all.py` 215/215、
   5 个 ContractTest 均 CRLF），新建文件 UTF-8 无 BOM、末尾单换行。
+
+## 验证证据（批 2，2026-12-14）
+
+- 五服务编译期图实证：`./mvnw.cmd -q -pl scene-server -am compile` 通过，Dagger 接受
+  `@BattleScope` + `@Inject` 构造器注入 `BattleSession`，无依赖环。
+- 删除清单实证：15 个具名 `*Action` + `ConsumerBattleCommandAdapter` + `BattleCommandExecutor`
+  + 9 个 `BattlePlayerStateMessageService` 用 `*Command` + 3 个移动 `*Command`，共 28 个文件 `git rm`；
+  生产源码 `grep -rn "submitCommand"` 零命中。
+- 基线销项：`cross_thread_dispatch_allowlist.txt` 17 条 → 9 条（8 条 `in-battle` 全部销项），
+  投递调用点 41 → 11；`MAX_KNOWN_IN_BATTLE_ENTRIES` 7 → 0；
+  `python scripts/ci/check_cross_thread_dispatch.py --self-test` → `cases=10 failed=0`，
+  实测 `scanned=11 allowlist=9 violations=0`。
+- `./mvnw.cmd -q -pl scene-server test` 模块全量通过；`./mvnw.cmd -q -pl scene-server test-compile` 通过。
+- `python scripts/ci/check_all.py` 13 步 `===== ALL CHECKS PASSED =====`；第 13 步
+  `cross-thread-dispatch: mode=all scanned=11 allowlist=9 violations=0`；
+  第 9 步 `*ContractTest` 含 `CrossThreadDispatchContractTest` 3 例全绿。
+- 首次门禁在第 8 步 `checkstyle:check` 报 43 条 warning（连续空行 + 行宽 >120），
+  按规则 5 / 2.7 逐条修正后复跑通过；`mvn spotless:apply` 用于 import 与空白收敛。
+- `openspec validate --changes` / `--specs` 通过；归档后主 spec `cross-thread-dispatch-only` 同步。
 
 ## Workflow follow-up
 

@@ -1,9 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.handler;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -15,7 +13,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -47,12 +44,6 @@ class GuideStepTest {
 
         when(battleInfo.getBattleId()).thenReturn(101L);
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
-
-        doAnswer(invocation -> {
-            BattleCommand cmd = invocation.getArgument(0);
-            cmd.execute(battleSession);
-            return true;
-        }).when(battleSession).submitCommand(any(BattleCommand.class));
     }
 
     @Test

@@ -103,7 +103,6 @@ public class BattleSessionRuntimeFactory {
             new MoveRejectStateSyncService(currentSeed.getEnhancedBattleSessionManager());
         battleSession.setMoveRejectStateSyncService(rejectSync);
         battleSession.setMovementAppService(new BattleMovementAppService(
-            battleSession.getThreadContext(),
             battleSession.getCapabilityBundle(),
             battleSession.getPlayerRuntimeService(),
             rejectSync,

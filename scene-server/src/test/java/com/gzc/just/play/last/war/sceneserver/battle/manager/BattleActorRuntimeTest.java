@@ -114,36 +114,8 @@ class BattleActorRuntimeTest {
         }
 
         assertFalse(session.isRunning());
-        assertFalse(session.submitCommand(s -> {
-        }));
-    }
-
-    @Test
-    @DisplayName("battle 线程内 submitCommand 应直接执行而非下一帧再入队")
-    void submitCommandInsideBattleThreadShouldExecuteImmediately() throws Exception {
-        BattleSession session = BattleSessions.create(9104L, "actor-inline-command");
-        CountDownLatch handled = new CountDownLatch(1);
-        List<Integer> events = new CopyOnWriteArrayList<>();
-        AtomicInteger queueSizeAfterInlineCommand = new AtomicInteger(-1);
-
-        session.setBattleMessageRouter(routerFor((playerId, messageId, messageBytes, ctx) -> {
-            events.add(messageId);
-            if (messageId == 5001) {
-                assertTrue(session.submitCommand(s -> events.add(9001)));
-                queueSizeAfterInlineCommand.set(session.getQueueSize());
-                handled.countDown();
-            }
-        }, 5001, 5002));
-
-        session.start();
-        try {
-            assertTrue(session.getCapabilityBundle().submitMessage(301L, 5001, new byte[0], null));
-            assertTrue(handled.await(2, TimeUnit.SECONDS));
-            assertEquals(List.of(5001, 9001), events);
-            assertEquals(0, queueSizeAfterInlineCommand.get(), "battle 线程内 command 不应再残留到队列");
-        } finally {
-            session.stop();
-        }
+        assertTrue(session.offerCommand(s -> {
+        }), "stop 后入队仍由 inbox 接受，但不再被消费");
     }
 
     @Test

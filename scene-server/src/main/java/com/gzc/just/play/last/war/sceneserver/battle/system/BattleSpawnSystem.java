@@ -48,7 +48,7 @@ public class BattleSpawnSystem implements InBattleService {
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
-    private final BattleSpecialActionAppService battleSpecialActionAppService = new BattleSpecialActionAppService();
+    private final AbsorbFpChangeService absorbFpChangeService = new AbsorbFpChangeService();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -793,7 +793,7 @@ public class BattleSpawnSystem implements InBattleService {
             if (heroService.getAbsorbMonsterTypeId(hero, slot) == monsterTypeId) {
                 // 对齐 C++ AskRemoveAbsorbSkill -> ChangeFPInAbsorb(sNPCCfg, FALSE)：清槽前回退属性
                 UnitConfig npcCfg = config.getUnitConfig().getNpcConfigByTypeId(monsterTypeId);
-                battleSpecialActionAppService.applyAbsorbFpChanges(hero,
+                absorbFpChangeService.applyAbsorbFpChanges(hero,
                     npcCfg != null ? npcCfg.absorbFpEntries : null, false);
                 heroService.setAbsorbSlot(hero, slot, 0, 0);
                 removed = true;

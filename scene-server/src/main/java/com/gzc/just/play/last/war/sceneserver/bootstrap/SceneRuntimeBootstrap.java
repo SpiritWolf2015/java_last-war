@@ -183,21 +183,12 @@ public class SceneRuntimeBootstrap implements ProcessController {
         var battleService = serviceFactory.battleService(
             battlePhaseDurations, heroBirthConfig, enhancedBattleSessionManager, gateServerManager,
             battleHeroTypeAssigner, unitConfigManager);
-        var battleCommandExecutor = serviceFactory.battleCommandExecutor(
-            battleService, enhancedBattleSessionManager);
         var battleMessageService = serviceFactory.battleMessageService(
             enhancedBattleSessionManager, gateServerManager, battlePhaseDurations, connectionManager);
         var battleMessageRoutingService = serviceFactory.battleMessageRoutingService(
             battleMessageParser, battleMessageService);
-        var battleCombatAppService = serviceFactory.battleCombatAppService(
-            battleService, battleCommandExecutor, targetSelectionService);
         var battleEntryAppService = serviceFactory.battleEntryAppService(
             battleService, battlePhaseDurations, enhancedBattleSessionManager, battleReconnectAssembler);
-        var battlePhaseAppService = serviceFactory.battlePhaseAppService(
-            battleService, battleCommandExecutor);
-        var battleGoodsService = miscFactory.battleGoodsService(battleCommandExecutor);
-        var battleRecoveryAppService = miscFactory.battleRecoveryAppService(battleCommandExecutor);
-        var battleSpecialActionAppService = miscFactory.battleSpecialActionAppService(battleCommandExecutor);
         var gateServerHandler = serviceFactory.gateServerHandler(gateServerManager);
         List<SimpleMessageHandler> handlers = List.of(
             handlerFactory.askEnterBattleHandler(enhancedBattleSessionManager),
@@ -246,10 +237,7 @@ public class SceneRuntimeBootstrap implements ProcessController {
             passiveSkillConfigManager, skillConfigManager,
             unitConfigManager, enhancedBattleSessionManager,
             configManagerFactory.battleFinishProtectConfig(), configManagerFactory.mapBaseConfigManager(),
-            battleService, battleGoodsService,
-            battleRecoveryAppService, battleSpecialActionAppService,
-            battleCombatAppService, battleEntryAppService,
-            battlePhaseAppService, gateServerManager, functionSwitch);
+            battleService, battleEntryAppService, gateServerManager, functionSwitch);
         graphEntry.initializeGraph();
 
         MessageHandlerRegistry registry = collectionConfig.messageHandlerRegistry(

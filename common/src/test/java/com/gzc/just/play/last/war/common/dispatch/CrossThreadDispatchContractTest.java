@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.common.dispatch;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -61,8 +62,10 @@ class CrossThreadDispatchContractTest {
         assertTrue(gate.contains("ORIGINS"), "thread-origin classification must exist");
         String allowlist = read(ALLOWLIST);
         assertTrue(allowlist.contains("只减不增"), "allowlist header must document shrink-only");
-        assertTrue(allowlist.contains("|in-battle|"), "legacy in-battle entries must be registered");
+        assertFalse(allowlist.contains("|in-battle|"), "in-battle entries SHALL be fully evicted");
         assertTrue(allowlist.contains("|cross-thread|"), "cross-thread entries must be registered");
+        assertTrue(gate.contains("MAX_KNOWN_IN_BATTLE_ENTRIES = 0"),
+            "in-battle cap SHALL stay at zero after eviction");
     }
 
     /** S3：真实仓库上全量执行门禁 SHALL 零违规。 */

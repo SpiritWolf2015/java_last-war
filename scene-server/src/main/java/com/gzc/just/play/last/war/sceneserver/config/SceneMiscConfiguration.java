@@ -3,13 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.sceneserver.ai.AIManager;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetRegistry;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 
 /**
@@ -45,21 +41,6 @@ public class SceneMiscConfiguration {
     /** 构造重连装配器。 */
     public BattleReconnectAssembler battleReconnectAssembler() {
         return new BattleReconnectAssembler();
-    }
-
-    /** 构造特殊动作应用服务。 */
-    public BattleSpecialActionAppService battleSpecialActionAppService(BattleCommandExecutor battleCommandExecutor) {
-        return new BattleSpecialActionAppService(battleCommandExecutor);
-    }
-
-    /** 构造战斗道具服务。 */
-    public BattleGoodsService battleGoodsService(BattleCommandExecutor battleCommandExecutor) {
-        return new BattleGoodsService(battleCommandExecutor);
-    }
-
-    /** 构造战复应用服务。 */
-    public BattleRecoveryAppService battleRecoveryAppService(BattleCommandExecutor battleCommandExecutor) {
-        return new BattleRecoveryAppService(battleCommandExecutor);
     }
 
     /** 构造被动技能配置管理器。 */

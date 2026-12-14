@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.AttackState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -28,9 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
-import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
-import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
@@ -55,17 +51,6 @@ class BattleCombatAppServiceTargetingTest {
 
     @BeforeEach
     void setUp() {
-        BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
-        ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
-        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager",
-            enhancedBattleSessionManager);
-
-        battleCombatAppService = new BattleCombatAppService();
-        Object service = battleCombatAppService;
-        ReflectionTestUtils.setField(service, "battleService", battleService);
-        ReflectionTestUtils.setField(service, "battleCommandExecutor", battleCommandExecutor);
-        ReflectionTestUtils.setField(service, "targetSelectionService",
-            new TargetSelectionService(new DefaultHatePolicy()));
 
     }
 
@@ -378,8 +363,8 @@ class BattleCombatAppServiceTargetingTest {
 
         battleInfo.setBattleId(battleId);
         new BattleInfoService().setStatus(battleInfo, BattleState.IN_PROGRESS);
-        when(battleService.getUserBattle(playerGuid)).thenReturn(battleInfo);
-        when(enhancedBattleSessionManager.getBattleSession(battleId)).thenReturn(session);
+        lenient().when(battleService.getUserBattle(playerGuid)).thenReturn(battleInfo);
+        battleCombatAppService = new BattleCombatAppService(battleService, session);
         return session;
     }
 
@@ -416,17 +401,5 @@ class BattleCombatAppServiceTargetingTest {
             super(battleId, battleName);
         }
 
-        @Override
-        public boolean submitCommand(BattleCommand cmd) {
-            if (cmd == null) {
-                return false;
-            }
-            try {
-                cmd.execute(this);
-                return true;
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        }
     }
 }

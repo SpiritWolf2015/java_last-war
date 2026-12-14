@@ -64,7 +64,7 @@ public class NotifyUserOfflineHandler implements SimpleMessageHandler {
         long now = System.currentTimeMillis();
 
         // 强 A 形态：离线标记也收口到 battle 线程（避免并发改 BattleUserInfo）。
-        session.submitCommand(new MarkBattleUserOfflineCommand(enhancedBattleSessionManager, guid, now));
+        session.offerCommand(new MarkBattleUserOfflineCommand(enhancedBattleSessionManager, guid, now));
 
     }
 

@@ -49,7 +49,7 @@ public class BattleMovementMessageService implements InBattleService {
         if (session == null || session.getMovementAppService() == null) {
             return moveDirCalcService.normalizeMoveDir(userId, dirX, dirZ, BattleMoveConsts.DEFAULT_MOVE_SPEED);
         }
-        return session.getMovementAppService().handlePlayerMove(userId, dirX, dirZ,
+        return session.getMovementAppService().handlePlayerMove(session, userId, dirX, dirZ,
             BattleMoveConsts.DEFAULT_MOVE_SPEED);
     }
 
@@ -60,7 +60,7 @@ public class BattleMovementMessageService implements InBattleService {
         }
         BattleSession session = resolveBattleSession(userId);
         if (session != null && session.getMovementAppService() != null) {
-            session.getMovementAppService().moveTo(userId, x, z, BattleMoveConsts.DEFAULT_MOVE_SPEED);
+            session.getMovementAppService().moveTo(session, userId, x, z, BattleMoveConsts.DEFAULT_MOVE_SPEED);
         }
     }
 
@@ -70,7 +70,7 @@ public class BattleMovementMessageService implements InBattleService {
         }
         BattleSession session = resolveBattleSession(userId);
         if (session != null && session.getMovementAppService() != null) {
-            session.getMovementAppService().stopMove(userId);
+            session.getMovementAppService().stopMove(session, userId);
         }
     }
 

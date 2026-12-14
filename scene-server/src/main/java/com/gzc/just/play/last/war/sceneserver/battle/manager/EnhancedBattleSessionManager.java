@@ -411,7 +411,7 @@ public class EnhancedBattleSessionManager implements InBattleService {
             return;
         }
         if (session != null) {
-            session.submitCommand(new FinishBattleCommand(this, battleId));
+            session.offerCommand(new FinishBattleCommand(this, battleId));
         } else {
             LOGGER.warn("End battle without session, only unregister: battleId={}", battleId);
             submitBattleUnregister(battleId);

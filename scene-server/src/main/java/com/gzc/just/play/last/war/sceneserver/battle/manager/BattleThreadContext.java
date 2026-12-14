@@ -2,9 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 /**
  * 战斗级线程上下文：承接 inbox、owner 虚拟线程句柄与运行状态。
  *
@@ -14,8 +11,6 @@ import org.slf4j.LoggerFactory;
  * 命令执行所需的 session 由工厂在装配期以 {@link CommandExecutor} 形式绑定。
  */
 public class BattleThreadContext {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(BattleThreadContext.class);
 
     private final long battleId;
 
@@ -60,32 +55,6 @@ public class BattleThreadContext {
         executor.execute(command);
     }
 
-    /**
-     * 统一写入入口：battle 线程内直接执行，battle 外线程投递到 inbox。
-     *
-     * @param command 待执行命令
-     * @return 已被内联执行或成功入队时返回 true
-     */
-    public boolean submitCommand(BattleCommand command) {
-        if (command == null) {
-            return false;
-        }
-        if (isRunning() && isInBattleThread()) {
-            try {
-                executeCommand(command);
-                return true;
-            } catch (Exception e) {
-                LOGGER.error("Error executing inline battle command: battleId={}", battleId, e);
-                return false;
-            }
-        }
-        if (!isRunning()) {
-            LOGGER.warn("Battle {} is not running, ignoring command", battleId);
-            return false;
-        }
-        return offerCommand(command);
-    }
-
     public boolean isInBattleThread() {
         Thread t = processingThread;
         return t != null && t == Thread.currentThread();
@@ -120,6 +89,14 @@ public class BattleThreadContext {
         return inbox.offerMessage(message);
     }
 
+    /**
+     * 跨线程入队入口：battle 外线程投递命令到 inbox，由 owner 线程消费执行。
+     *
+     * <p>同线程调用 SHALL 直接调用业务方法，SHALL NOT 经命令通道绕行。
+     *
+     * @param command 待执行命令
+     * @return 成功入队时返回 true
+     */
     public boolean offerCommand(BattleCommand command) {
         return inbox.offerCommand(command);
     }

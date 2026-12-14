@@ -6,14 +6,10 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.move.DirectionalMoveCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
-import com.gzc.just.play.last.war.sceneserver.battle.move.MoveToCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
-import com.gzc.just.play.last.war.sceneserver.battle.move.StopMoveCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
@@ -23,12 +19,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
 /**
- * battle movement 应用服务：负责 MoveDir/MoveTar/StopMove 的 battle-command 编排，
+ * battle movement 应用服务：负责 MoveDir/MoveTar/StopMove 的业务编排，
  * 并统一收口移动拒绝状态回显。
  *
- * <p>per-battle 实例：依赖由工厂装配期注入，字段 SHALL NOT 持有战斗根对象。
- * 写入统一经 {@link BattleThreadContext} 投递；命令参数里的 session 只透传给
- * {@link NavigationService} 与 {@link MoveRejectStateSyncService} 等需要它的服务。
+ * <p>per-battle 实例：依赖由工厂装配期注入，字段 SHALL NOT 持有战斗根对象；
+ * 本场根对象由调用方以参数透传给 {@link NavigationService} 与
+ * {@link MoveRejectStateSyncService} 等需要它的服务，同线程直接调用业务方法。
  */
 public class BattleMovementAppService implements InBattleService {
 
@@ -40,8 +36,6 @@ public class BattleMovementAppService implements InBattleService {
 
     private final MoveDirCalcService moveDirCalcService = new MoveDirCalcService();
 
-    private final BattleThreadContext threadContext;
-
     private final BattleUnitLookup unitLookup;
 
     private final BattlePlayerRuntimeService playerRuntimeService;
@@ -52,13 +46,11 @@ public class BattleMovementAppService implements InBattleService {
 
     private final LongFunction<BattleUserInfo> playerBattleStatsProvider;
 
-    public BattleMovementAppService(BattleThreadContext threadContext,
-        BattleUnitLookup unitLookup,
+    public BattleMovementAppService(BattleUnitLookup unitLookup,
         BattlePlayerRuntimeService playerRuntimeService,
         MoveRejectStateSyncService rejectSync,
         NavigationService navigationService,
         LongFunction<BattleUserInfo> playerBattleStatsProvider) {
-        this.threadContext = threadContext;
         this.unitLookup = unitLookup;
         this.playerRuntimeService = playerRuntimeService;
         this.rejectSync = rejectSync;
@@ -66,36 +58,39 @@ public class BattleMovementAppService implements InBattleService {
         this.playerBattleStatsProvider = playerBattleStatsProvider;
     }
 
-    public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ, double defaultSpeed) {
+    public MoveDirResult handlePlayerMove(BattleSession session, Long userId, Double dirX, Double dirZ,
+        double defaultSpeed) {
         MoveDirResult result = moveDirCalcService.normalizeMoveDir(userId, dirX, dirZ, defaultSpeed);
         if (moveDirResultService.isSuccess(result)) {
-            moveByDirection(userId, result.getNormalizedDirX(), result.getNormalizedDirZ(), defaultSpeed);
+            runDirectionalMove(session, userId, result.getNormalizedDirX(), result.getNormalizedDirZ(),
+                defaultSpeed);
         }
         return result;
     }
 
-    public void moveByDirection(long userId, double normalizedDirX, double normalizedDirZ, double speed) {
+    public void moveByDirection(BattleSession session, long userId, double normalizedDirX,
+        double normalizedDirZ, double speed) {
         if (userId <= 0) {
             return;
         }
 
-        threadContext.submitCommand(new DirectionalMoveCommand(this, userId, normalizedDirX, normalizedDirZ, speed));
+        runDirectionalMove(session, userId, normalizedDirX, normalizedDirZ, speed);
     }
 
-    public void moveTo(long userId, double targetX, double targetZ, double speed) {
+    public void moveTo(BattleSession session, long userId, double targetX, double targetZ, double speed) {
         if (userId <= 0) {
             return;
         }
 
-        threadContext.submitCommand(new MoveToCommand(this, userId, targetX, targetZ, speed));
+        runMoveTo(session, userId, targetX, targetZ, speed);
     }
 
-    public void stopMove(long userId) {
+    public void stopMove(BattleSession session, long userId) {
         if (userId <= 0) {
             return;
         }
 
-        threadContext.submitCommand(new StopMoveCommand(this, userId));
+        runStopMove(session, userId);
     }
 
     /**

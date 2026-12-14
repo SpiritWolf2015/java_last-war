@@ -1,7 +1,7 @@
 # 跨线程投递入口白名单（只减不增）。
 # 格式: <模块>/<相对 src/main/java 的路径>|<origin>|<calls>|<线程归属说明>|<reason>
 # origin: cross-thread=确属跨线程入口；framework=命令通道基础设施自身；
-#         in-battle=同线程投递存量缺口，由批 2 逐批销项，SHALL NOT 新增登记。
+#         in-battle=同线程投递存量缺口，已于批 2 销项至 0，SHALL NOT 再登记。
 # calls=该文件实测投递调用点数，只减不增；减少时 SHALL 同步下调并销项。
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/effect/BattleEffectChainFacade.java|cross-thread|2|shouldEnqueueToBattleThread 守卫后才投递，仅非 battle 线程生效|效果链跨线程收口，守卫失败时直接调 effectChainService
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/entry/BattleEntryAppService.java|cross-thread|1|断线处理由进程级入口 / 全局 actor 线程发起|handlePlayerDisconnect 在连接线程定位 session 后投递 DisconnectPlayerCommand
@@ -9,14 +9,6 @@ scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/EnhancedBattl
 scene-server/com/gzc/just/play/last/war/sceneserver/handler/GSUserOfflineHandler.java|cross-thread|1|GS 到 SS 的连接虚拟线程|离线消息入站后投递 MarkBattleUserOfflineCommand
 scene-server/com/gzc/just/play/last/war/sceneserver/handler/NotifyOBUserHandler.java|cross-thread|1|GS 到 SS 的连接虚拟线程|观战名单刷新入站后投递 RefreshOBPlayersCommand
 scene-server/com/gzc/just/play/last/war/sceneserver/handler/NotifyUserOfflineHandler.java|cross-thread|1|GS 到 SS 的连接虚拟线程|离线通知入站后投递 MarkBattleUserOfflineCommand
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleActorRuntime.java|framework|3|actor 自身线程模型（stop 命令与 context 转发）|声明 submitCommand/offerCommand 并转发 context，属命令通道框架基础设施
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java|framework|1|根对象 facade 转发|BattleSession.submitCommand 转发到 threadContext，批 2 删转发壳时销项
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleThreadContext.java|framework|2|统一写入入口自身|submitCommand 内联分支与 offerCommand 入队，批 2 删内联分支时销项
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/util/BattleCommandExecutor.java|framework|2|投递壳层自身|executeInBattle/executeInProgressBattle 构造适配器投递，批 2 删 executor 时销项
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/combat/BattleCombatAppService.java|in-battle|2|battle actor 线程内（经 @BattleScope handler 进入）|进程级单例经 executeInBattle 反查后同线程内联，批 2 收口销项
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsService.java|in-battle|4|battle actor 线程内（经 @BattleScope handler 进入）|买/卖/移/用道具四个入口经 executeInBattle 反查后同线程内联，批 2 收口销项
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/phase/BattlePhaseAppService.java|in-battle|5|battle actor 线程内（经 @BattleScope handler 进入）|选角/选英雄/符文页/加载完成五个入口经 executeInBattle 反查后同线程内联，批 2 收口销项
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/service/BattlePlayerStateMessageService.java|in-battle|9|@BattleScope，battle actor 线程内|9 处 session.submitCommand 在 owner 线程内联执行，批 2 改直接调用业务方法后销项
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/system/BattleMovementAppService.java|in-battle|3|battle actor 线程内（经 @BattleScope handler 进入）|3 处 threadContext.submitCommand 无守卫，同线程内联，批 2 收口销项
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/system/BattleRecoveryAppService.java|in-battle|1|battle actor 线程内（经 @BattleScope handler 进入）|buyRebornHero 经 executeInBattle 反查后同线程内联，批 2 收口销项
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/system/BattleSpecialActionAppService.java|in-battle|2|battle actor 线程内（经 @BattleScope handler 进入）|吸收怪/气爆两个入口经 executeInBattle 反查后同线程内联，批 2 收口销项
+scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleActorRuntime.java|framework|2|actor 自身线程模型（stop 命令与 context 转发）|声明 offerCommand 并转发 context，属命令通道框架基础设施
+scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java|framework|1|根对象 facade 转发|BattleSession.offerCommand 转发到 threadContext，仅跨线程入队
+scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleThreadContext.java|framework|1|统一入队入口自身|offerCommand 校验 running 后入 inbox，同线程调用 SHALL 直接调业务方法

@@ -1,8 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.phase;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -11,11 +14,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 
 /**
- * battle phase 应用服务：统一承接选英雄、符文页、加载完成等战前 phase 入口桥接。
+ * battle phase 应用服务：由每场战斗对象图持有，统一承接选英雄、符文页、加载完成等战前 phase 编排。
  */
+@BattleScope
 public class BattlePhaseAppService implements InBattleService {
 
     private final BattleInfoService battleInfoService = new BattleInfoService();
@@ -24,18 +27,15 @@ public class BattlePhaseAppService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePhaseAppService.class);
 
-    BattleService battleService;
+    private final BattleService battleService;
 
-    BattleCommandExecutor battleCommandExecutor;
+    private final BattleSession battleSession;
 
-    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
-    public BattlePhaseAppService() {
-    }
-
-    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
-    public BattlePhaseAppService(BattleService battleService, BattleCommandExecutor battleCommandExecutor) {
+    /** 由每场战斗对象图构造注入进程级服务与本场根对象。 */
+    @Inject
+    public BattlePhaseAppService(BattleService battleService, BattleSession battleSession) {
         this.battleService = battleService;
-        this.battleCommandExecutor = battleCommandExecutor;
+        this.battleSession = battleSession;
     }
 
     public void selectCharacter(Long userId, Long characterId, Integer heroTypeId) {
@@ -46,7 +46,7 @@ public class BattlePhaseAppService implements InBattleService {
         final long uid = userId;
         final Long cid = characterId;
         final Integer hid = heroTypeId;
-        battleCommandExecutor.executeInBattle(uid, new SelectCharacterAction(this, uid, cid, hid));
+        runSelectCharacter(uid, cid, hid);
     }
 
     public void trySelectHero(Long userId, Integer heroId) {
@@ -56,7 +56,7 @@ public class BattlePhaseAppService implements InBattleService {
 
         final long uid = userId;
         final int hid = heroId != null ? heroId : 0;
-        battleCommandExecutor.executeInBattle(uid, new TrySelectHeroAction(this, uid, hid));
+        runTrySelectHero(uid, hid);
     }
 
     public void selectHero(Long userId, Integer heroId) {
@@ -66,7 +66,7 @@ public class BattlePhaseAppService implements InBattleService {
 
         final long uid = userId;
         final int hid = heroId != null ? heroId : 0;
-        battleCommandExecutor.executeInBattle(uid, new SelectHeroAction(this, uid, hid));
+        runSelectHero(uid, hid);
     }
 
     public void selectRunePage(Long userId, Integer runePageIndex) {
@@ -76,7 +76,7 @@ public class BattlePhaseAppService implements InBattleService {
 
         final long uid = userId;
         final int page = runePageIndex != null ? runePageIndex : 0;
-        battleCommandExecutor.executeInBattle(uid, new SelectRunePageAction(this, uid, page));
+        runSelectRunePage(uid, page);
     }
 
     public void loadBattleComplete(Long userId) {
@@ -85,10 +85,10 @@ public class BattlePhaseAppService implements InBattleService {
         }
 
         final long uid = userId;
-        battleCommandExecutor.executeInBattle(uid, new LoadBattleCompleteAction(this, uid));
+        runLoadBattleComplete(uid);
     }
 
-    void runLoadBattleComplete(BattleSession session, long uid) {
+    private void runLoadBattleComplete(long uid) {
         try {
             BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
             boolean shouldReplayReconnectWorld = userInfo != null && battleUserInfoService.getReconnected(userInfo);
@@ -96,10 +96,10 @@ public class BattlePhaseAppService implements InBattleService {
             battleService.markPlayerLoadComplete(uid);
 
             BattleInfo currentBattle = battleService.getUserBattle(uid);
-            boolean battleAlreadyPlaying = session.getBattleState() == BattleState.IN_PROGRESS
+            boolean battleAlreadyPlaying = battleSession.getBattleState() == BattleState.IN_PROGRESS
                 || (currentBattle != null && battleInfoService.getStatus(currentBattle) == BattleState.IN_PROGRESS);
             if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
-                session.getCapabilityBundle().sendReconnectWorldSnapshots(uid);
+                battleSession.getCapabilityBundle().sendReconnectWorldSnapshots(uid);
                 if (userInfo != null) {
                     userInfo.setReconnected(false);
                 }
@@ -109,7 +109,7 @@ public class BattlePhaseAppService implements InBattleService {
         }
     }
 
-    void runSelectRunePage(BattleSession session, long uid, int page) {
+    private void runSelectRunePage(long uid, int page) {
         try {
             battleService.selectRunePage(uid, page);
         } catch (Exception e) {
@@ -117,7 +117,7 @@ public class BattlePhaseAppService implements InBattleService {
         }
     }
 
-    void runSelectHero(BattleSession session, long uid, int hid) {
+    private void runSelectHero(long uid, int hid) {
         try {
             boolean success = battleService.selectHero(uid, hid);
             if (!success && LOGGER.isDebugEnabled()) {
@@ -128,7 +128,7 @@ public class BattlePhaseAppService implements InBattleService {
         }
     }
 
-    void runTrySelectHero(BattleSession session, long uid, int hid) {
+    private void runTrySelectHero(long uid, int hid) {
         try {
             boolean success = battleService.trySelectHero(uid, hid);
             if (!success) {
@@ -141,7 +141,7 @@ public class BattlePhaseAppService implements InBattleService {
         }
     }
 
-    void runSelectCharacter(BattleSession session, long uid, Long cid, Integer hid) {
+    private void runSelectCharacter(long uid, Long cid, Integer hid) {
         try {
             BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
             if (userInfo != null) {

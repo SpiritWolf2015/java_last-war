@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -22,7 +21,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -91,7 +89,7 @@ class BattleMovementAppServiceTest {
         lenient().when(unit.getBattleSession()).thenReturn(movementAccess);
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);
-        battleMovementAppService = new BattleMovementAppService(threadContext, unitLookup, playerRuntimeService,
+        battleMovementAppService = new BattleMovementAppService(unitLookup, playerRuntimeService,
             moveRejectStateSyncService, navigationService, guid -> battleUserInfo);
 
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
@@ -105,12 +103,6 @@ class BattleMovementAppServiceTest {
         lenient().when(unit.getPosZ()).thenReturn(20.0);
         lenient().when(battleSession.getCapabilityBundle().getSightSystem()).thenReturn(null);
         lenient().when(unit.getHeroAi()).thenReturn(heroAi);
-
-        doAnswer(invocation -> {
-            BattleCommand command = invocation.getArgument(0);
-            command.execute(battleSession);
-            return true;
-        }).when(threadContext).submitCommand(any(BattleCommand.class));
     }
 
     @Test
@@ -119,7 +111,7 @@ class BattleMovementAppServiceTest {
         when(skillManager.tryPrepareForMove()).thenReturn(true);
         ArgumentCaptor<Vector3> directionCaptor = ArgumentCaptor.forClass(Vector3.class);
 
-        battleMovementAppService.moveByDirection(1L, 0.6, 0.8, 6.0);
+        battleMovementAppService.moveByDirection(battleSession, 1L, 0.6, 0.8, 6.0);
 
         verify(battleUserInfo).setOffline(false);
         verify(battleUserInfo).setReconnected(false);
@@ -139,7 +131,7 @@ class BattleMovementAppServiceTest {
         heroAi.setStandAttacking(true);
         heroAi.setChasingSkill(true);
 
-        battleMovementAppService.moveTo(1L, 11.0, 21.0, 6.0);
+        battleMovementAppService.moveTo(battleSession, 1L, 11.0, 21.0, 6.0);
 
         assertFalse(heroAi.isAutoAttacking());
         assertFalse(heroAi.isStandAttacking());
@@ -158,7 +150,7 @@ class BattleMovementAppServiceTest {
         movement.underControl = true;
         when(unit.getMovement()).thenReturn(movement);
 
-        battleMovementAppService.moveTo(1L, 11.0, 21.0, 6.0);
+        battleMovementAppService.moveTo(battleSession, 1L, 11.0, 21.0, 6.0);
 
         verify(movementAccess).stopMove(unit, false);
         verify(skillManager, never()).tryPrepareForMove();
@@ -175,7 +167,7 @@ class BattleMovementAppServiceTest {
     @DisplayName("StopMove：应同步当前位置并回显 FreeState")
     void stopMoveShouldSyncFreeState() {
         lenient().when(unit.getDirectionZ()).thenReturn(1.0f);
-        battleMovementAppService.stopMove(1L);
+        battleMovementAppService.stopMove(battleSession, 1L);
 
         verify(movementAccess).stopMove(unit);
         verify(playerRuntimeService).updateHeroPos(1001L, 10, 20, 90);

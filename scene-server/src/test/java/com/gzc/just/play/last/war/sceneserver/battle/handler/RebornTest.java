@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.handler;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -15,12 +14,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -30,7 +26,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -62,23 +57,12 @@ class RebornTest {
     void setUp() {
         lenient().when(battleSession.notifyService()).thenReturn(notifyService);
 
-        BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
-        ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
-        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager",
-            enhancedBattleSessionManager);
-
-        BattleRecoveryAppService battleRecoveryAppService = new BattleRecoveryAppService();
-        ReflectionTestUtils.setField(battleRecoveryAppService, "battleCommandExecutor", battleCommandExecutor);
+        BattleRecoveryAppService battleRecoveryAppService = new BattleRecoveryAppService(battleSession);
         recoveryHandler = new BattleRecoveryMessageService(battleRecoveryAppService);
 
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);
         lenient().when(battleSession.getMoveRejectStateSyncService()).thenReturn(moveRejectStateSyncService);
-
-        when(battleInfo.getBattleId()).thenReturn(101L);
-
-        when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
-        when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
 
     }
 
@@ -102,14 +86,7 @@ class RebornTest {
         when(battleSession.getCapabilityBundle().getHeroRuntime(1001L))
             .thenReturn(new HeroRuntime(1001L, GameObjectCamp.CAMP_1.getCode(), 13001, 10, 20, 45));
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         recoveryHandler.handleBuyRebornHero(1L);
-
-        BattleCommand cmd = commandCaptor.getValue();
-        assertNotNull(cmd, "应提交 battle command");
-        cmd.execute(battleSession);
 
         assertTrue(hero.isAlive());
         assertFalse(hero.isDead());
@@ -138,14 +115,7 @@ class RebornTest {
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
 
-        ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
-        when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
-
         recoveryHandler.handleBuyRebornHero(1L);
-
-        BattleCommand cmd = commandCaptor.getValue();
-        assertNotNull(cmd, "应提交 battle command");
-        cmd.execute(battleSession);
 
         assertTrue(hero.isDead());
         assertEquals(0, hero.getDiamondUsed());

@@ -27,7 +27,7 @@ ALLOWLIST_NAME = "cross_thread_dispatch_allowlist.txt"
 DISPATCH_NAMES = ("submitCommand", "offerCommand", "executeInBattle",
                   "executeInProgressBattle")
 ORIGINS = ("cross-thread", "framework", "in-battle")
-MAX_KNOWN_IN_BATTLE_ENTRIES = 7
+MAX_KNOWN_IN_BATTLE_ENTRIES = 0
 
 CALL_RE = re.compile(
     r"(?:[\w.]+\s*\.\s*)?(?:" + "|".join(DISPATCH_NAMES) + r")\s*\(")
