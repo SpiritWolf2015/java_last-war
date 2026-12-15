@@ -179,6 +179,35 @@ recording gateway，而不是保留覆写根对象方法。
 `BattleEffectChainServiceTest` / `SkillMasterRemapTest` 覆写 `addEffect(3参)` 的录制改为
 `spy(getEffectManager())` + `doAnswer` + `bindEffectManager(spy)`，断言零改动。
 
+## D9 · 批 2 子批 5：效果链句柄直达 facade
+
+`BattleEffectChainAccessImpl` 的 16 处调用分三类：
+
+1. 4 个 `session.getPartialGateway().getXxx()`（`getSightSystem` / `getUnitFactory` /
+   `getAiFactory` / `getEffectFactory`）。这些 getter 返回的正是 `BattleAssembler` 里同源的
+   `sightSystem` / `unitFactory` / `aiFactory` / `effectFactory`，故直接 bind 这 4 个对象即可，
+   不必像 D5 那样为 `InBattleController` 的 partialGateway 新建窄接口。
+2. `getPassiveSkillManager()`、2 处 `getCapabilityBundle()`（`addEffect(3参)` /
+   `capabilityProvider()`）→ bind `PassiveSkillManager` 与 `BattleCapabilityBundle`。
+3. 9 个效果链方法（`addEffect(2参)`、`addEffectsFromCfg` ×4、`addEffectsFromNextCfgs` ×4）
+   原本经根对象重载链补全参数，最终落到 `BattleEffectChainFacade` 的 8 参方法。改后在承载者内
+   逐字复刻参数补全、`addEffect(2参)` 补 `-1` 延迟覆盖，直接调用 facade。
+   **关键约束**：`BattleCapabilityBundle.addEffectsFromNextCfgs` 的全部重载都委托回
+   `effectChain`（即本句柄），故这些入口 SHALL NOT 再委托 bundle，否则无限递归；
+   `BattleEffectChainFacade` 类注释写明「子类覆写 4 参 addEffectsFromCfg 的兼容判定由
+   BattleSession 在对外入口完成」，因此 `isAddEffectsFromCfg4ArgsOverridden` 兼容逻辑留在
+   根对象对外入口（`BuffInstance` / `SkillEffect` 仍直接调用它），句柄路径不承载该判定。
+
+`BattleAssembler` 用 `bindDependencies` 在构造末尾一次性注入 7 个承载者（:309 的
+`effectChainFacade` 与其余对象此时均就绪），并补 `bindEffectChainFacade` 供录制覆盖。
+
+可观测性契约按 D7/D8 模板同批迁移：`SightSystemConstructorNarrowingTest` 的早构造形态锁与
+`BattlePartialCapabilityGatewayParityTest` 的 `getSightSystem` 断言同步为新形态；
+6 个覆写 `addEffectsFromCfg` / `addEffectsFromNextCfgs` 的测试改为
+`spy(getEffectChainFacade())` + `doAnswer` 录制到原字段 + `bindEffectChainFacade(spy)`，
+断言零改动；`FlyEffectTest` 走 `TestCapabilitySource` 路径，实测无需改动。
+21 例首次失败 → 8 例（漏录 targets）→ 全绿，逐轮定位未放宽任何断言。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |

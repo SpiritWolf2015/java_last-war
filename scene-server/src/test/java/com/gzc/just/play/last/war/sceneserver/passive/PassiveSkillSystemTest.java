@@ -3,17 +3,23 @@ package com.gzc.just.play.last.war.sceneserver.passive;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyLong;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.spy;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
@@ -79,6 +85,15 @@ class PassiveSkillSystemTest {
 
         public RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
+            // 效果链句柄已改为后置 bind，录制入口 SHALL 经 spy 注入实际承载者。
+            BattleEffectChainFacade facadeSpy = spy(getEffectChainFacade());
+            doAnswer(invocation -> {
+                triggeredEffectIds.addAll(invocation.getArgument(0));
+                return null;
+            }).when(facadeSpy).addEffectsFromCfg(any(), any(), any(), anyLong(),
+                any(), any(), any(), any());
+            ((BattleEffectChainAccessImpl) super.getCapabilityBundle().getEffectChain())
+                .bindEffectChainFacade(facadeSpy);
             BattleSession assembled = BattleSessions.create(battleId, battleName);
             try {
                 for (java.lang.reflect.Field field : BattleSession.class.getDeclaredFields()) {

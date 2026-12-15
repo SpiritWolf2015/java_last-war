@@ -17,8 +17,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
@@ -57,6 +59,35 @@ class RangeEffectTest {
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
+            // 效果链句柄已改为后置 bind，录制入口 SHALL 经 spy 注入实际承载者。
+            BattleEffectChainFacade facadeSpy = spy(getEffectChainFacade());
+            doAnswer(invocation -> {
+                triggeredEffectIds.addAll(invocation.getArgument(0));
+                List<GameUnit> targets = invocation.getArgument(2);
+                if (targets != null) {
+                    for (GameUnit t : targets) {
+                        if (t != null) {
+                            triggeredTargets.add(t.getObjectId());
+                        }
+                    }
+                }
+                return null;
+            }).when(facadeSpy).addEffectsFromCfg(any(), any(), any(), anyLong(),
+                any(), any(), any(), any());
+            doAnswer(invocation -> {
+                List<GameUnit> targets = invocation.getArgument(2);
+                if (targets != null) {
+                    for (GameUnit t : targets) {
+                        if (t != null) {
+                            triggeredTargetsByStructuredNext.add(t.getObjectId());
+                        }
+                    }
+                }
+                return null;
+            }).when(facadeSpy).addEffectsFromNextCfgs(any(), any(), any(), anyLong(),
+                any(), any(), any(), any());
+            ((BattleEffectChainAccessImpl) super.getCapabilityBundle().getEffectChain())
+                .bindEffectChainFacade(facadeSpy);
             // 通知句柄已改为后置 bind，录制入口 SHALL 经 spy 注入实际承载者。
             BattleNotifyGatewayImpl spy = spy(getNotifyGateway());
             doAnswer(invocation -> {

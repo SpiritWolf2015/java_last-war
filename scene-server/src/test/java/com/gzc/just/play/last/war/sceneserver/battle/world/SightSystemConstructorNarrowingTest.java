@@ -68,7 +68,7 @@ class SightSystemConstructorNarrowingTest {
         assertFalse(source.contains(
             "new SightSystem(unitCapabilitySource, lookupGateway, lookupGateway, configLookup,"),
             "B1 对称断言：换源后 SHALL NOT 再用万能转发类注入 outbound");
-        assertTrue(source.contains("effectChainAccess = new BattleEffectChainAccessImpl(session);"),
+        assertTrue(source.contains("effectChainAccess = new BattleEffectChainAccessImpl();"),
             "B1：5 个 GAP 承载者 SHALL 在 service 创建前早构造");
         assertFalse(source.contains("new SightSystem(session, lookupGateway, lookupGateway, configLookup, session,"),
             "对称断言：4.0c 的 session 形态 SHALL 消除");

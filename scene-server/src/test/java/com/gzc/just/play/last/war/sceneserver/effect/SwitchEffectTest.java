@@ -1,7 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyLong;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -12,8 +16,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -33,6 +39,23 @@ class SwitchEffectTest {
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
+            // 效果链句柄已改为后置 bind，录制入口 SHALL 经 spy 注入实际承载者。
+            BattleEffectChainFacade facadeSpy = spy(getEffectChainFacade());
+            doAnswer(invocation -> {
+                triggeredEffectIds.addAll(invocation.getArgument(0));
+                List<GameUnit> targets = invocation.getArgument(2);
+                if (targets != null) {
+                    for (GameUnit t : targets) {
+                        if (t != null) {
+                            triggeredTargets.add(t.getObjectId());
+                        }
+                    }
+                }
+                return null;
+            }).when(facadeSpy).addEffectsFromCfg(any(), any(), any(), anyLong(),
+                any(), any(), any(), any());
+            ((BattleEffectChainAccessImpl) super.getCapabilityBundle().getEffectChain())
+                .bindEffectChainFacade(facadeSpy);
         }
 
         @Override

@@ -181,7 +181,8 @@ class BattlePartialCapabilityGatewayParityTest {
         session.getCapabilityBundle().beginReliving(unit, 100L);
         session.getCapabilityBundle().nextStaticNpcObjGuid(5);
 
-        verify(spy).getSightSystem();
+        assertSame(session.getSightSystem(), session.getCapabilityBundle().getSightSystem(),
+            "效果链句柄 SHALL 直接返回装配的 SightSystem，不再经 partialGateway 反查");
         verify(spy).onGuideHeroDead(7L);
         verify(spy).beginReliving(unit, 100L);
         verify(spy).nextStaticNpcObjGuid(5);

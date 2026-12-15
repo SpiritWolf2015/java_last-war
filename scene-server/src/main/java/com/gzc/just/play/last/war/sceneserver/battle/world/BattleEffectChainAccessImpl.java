@@ -3,8 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
@@ -19,39 +19,74 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 /**
  * 效果链与被动管理能力承载者。
  *
- * <p>早构造、只依赖战斗根对象；运行期把能力方法委托回根对象，供单位对象图按能力域注入。
+ * <p>早构造、不依赖战斗根对象；装配末尾由 BattleAssembler 一次性 bind 实际承载者，供单位对象图按能力域注入。
  */
 public class BattleEffectChainAccessImpl implements BattleEffectChainAccess, InBattleService {
 
-    private final BattleSession session;
+    /** 效果链 facade。 */
+    private BattleEffectChainFacade effectChainFacade;
 
-    public BattleEffectChainAccessImpl(BattleSession session) {
-        this.session = session;
+    /** 单位能力发布承载者。 */
+    private BattleCapabilityBundle capabilityBundle;
+
+    /** 被动技能管理器。 */
+    private PassiveSkillManager passiveSkillManager;
+
+    /** 视野系统。 */
+    private SightSystem sightSystem;
+
+    /** 单位运行时工厂。 */
+    private BattleUnitFactory unitFactory;
+
+    /** AI 运行时工厂。 */
+    private BattleAiFactory aiFactory;
+
+    /** 效果运行时工厂。 */
+    private BattleEffectFactory effectFactory;
+
+    /** 由 BattleAssembler 在全部承载者构造完成后一次性注入。 */
+    public void bindDependencies(BattleEffectChainFacade effectChainFacade,
+        BattleCapabilityBundle capabilityBundle, PassiveSkillManager passiveSkillManager,
+        SightSystem sightSystem, BattleUnitFactory unitFactory,
+        BattleAiFactory aiFactory, BattleEffectFactory effectFactory) {
+        this.effectChainFacade = effectChainFacade;
+        this.capabilityBundle = capabilityBundle;
+        this.passiveSkillManager = passiveSkillManager;
+        this.sightSystem = sightSystem;
+        this.unitFactory = unitFactory;
+        this.aiFactory = aiFactory;
+        this.effectFactory = effectFactory;
+    }
+
+    /** 覆盖效果链 facade；供后置装配与效果链录制注入共用。 */
+    public void bindEffectChainFacade(BattleEffectChainFacade effectChainFacade) {
+        this.effectChainFacade = effectChainFacade;
     }
 
     @Override
     public PassiveSkillManager getPassiveSkillManager() {
-        return session.getPassiveSkillManager();
+        return passiveSkillManager;
     }
 
     @Override
     public SightSystem getSightSystem() {
-        return session.getPartialGateway().getSightSystem();
+        return sightSystem;
     }
 
     @Override
     public void addEffect(SkillEffect effect, long nowMillis) {
-        session.addEffect(effect, nowMillis);
+        capabilityBundle.addEffect(effect, nowMillis, -1);
     }
 
     @Override
     public void addEffect(SkillEffect effect, long nowMillis, int triggerDelayOverrideMs) {
-        session.getCapabilityBundle().addEffect(effect, nowMillis, triggerDelayOverrideMs);
+        capabilityBundle.addEffect(effect, nowMillis, triggerDelayOverrideMs);
     }
 
     @Override
     public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis) {
-        session.addEffectsFromCfg(effectIds, caster, targets, nowMillis);
+        effectChainFacade.addEffectsFromCfg(effectIds, caster, targets, nowMillis,
+            null, null, null, null);
     }
 
     @Override
@@ -60,7 +95,8 @@ public class BattleEffectChainAccessImpl implements BattleEffectChainAccess, InB
         List<GameUnit> targets,
         long nowMillis,
         GameUnit startSkillUnit) {
-        session.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit);
+        effectChainFacade.addEffectsFromCfg(effectIds, caster, targets, nowMillis,
+            startSkillUnit, null, null, null);
     }
 
     @Override
@@ -70,7 +106,8 @@ public class BattleEffectChainAccessImpl implements BattleEffectChainAccess, InB
         long nowMillis,
         GameUnit startSkillUnit,
         Skill sourceSkill) {
-        session.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill);
+        effectChainFacade.addEffectsFromCfg(effectIds, caster, targets, nowMillis,
+            startSkillUnit, sourceSkill, null, null);
     }
 
     @Override
@@ -82,7 +119,7 @@ public class BattleEffectChainAccessImpl implements BattleEffectChainAccess, InB
         Skill sourceSkill,
         Position chainPos,
         Vector3 chainDir) {
-        session.addEffectsFromCfg(effectIds,
+        effectChainFacade.addEffectsFromCfg(effectIds,
             caster,
             targets,
             nowMillis,
@@ -98,7 +135,8 @@ public class BattleEffectChainAccessImpl implements BattleEffectChainAccess, InB
         List<GameUnit> targets,
         long nowMillis,
         GameUnit startSkillUnit) {
-        session.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit);
+        effectChainFacade.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis,
+            startSkillUnit, null, null, null);
     }
 
     @Override
@@ -108,7 +146,8 @@ public class BattleEffectChainAccessImpl implements BattleEffectChainAccess, InB
         long nowMillis,
         GameUnit startSkillUnit,
         Skill sourceSkill) {
-        session.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill);
+        effectChainFacade.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis,
+            startSkillUnit, sourceSkill, null, null);
     }
 
     @Override
@@ -120,7 +159,7 @@ public class BattleEffectChainAccessImpl implements BattleEffectChainAccess, InB
         Skill sourceSkill,
         Position chainPos,
         Vector3 chainDir) {
-        session.addEffectsFromNextCfgs(nextCfgs,
+        effectChainFacade.addEffectsFromNextCfgs(nextCfgs,
             caster,
             targets,
             nowMillis,
@@ -135,26 +174,27 @@ public class BattleEffectChainAccessImpl implements BattleEffectChainAccess, InB
         GameUnit caster,
         List<GameUnit> targets,
         long nowMillis) {
-        session.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis);
+        effectChainFacade.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis,
+            null, null, null, null);
     }
 
     @Override
     public BattleUnitFactory getUnitFactory() {
-        return session.getPartialGateway().getUnitFactory();
+        return unitFactory;
     }
 
     @Override
     public BattleAiFactory getAiFactory() {
-        return session.getPartialGateway().getAiFactory();
+        return aiFactory;
     }
 
     @Override
     public BattleEffectFactory getEffectFactory() {
-        return session.getPartialGateway().getEffectFactory();
+        return effectFactory;
     }
 
     @Override
     public UnitCapabilityProvider capabilityProvider() {
-        return session.getCapabilityBundle().capabilityProvider();
+        return capabilityBundle.capabilityProvider();
     }
 }

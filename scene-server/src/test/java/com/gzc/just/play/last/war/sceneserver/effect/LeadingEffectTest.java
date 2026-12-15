@@ -3,7 +3,11 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyLong;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import java.util.Collections;
@@ -13,7 +17,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
@@ -29,6 +35,15 @@ class LeadingEffectTest {
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
+            // 效果链句柄已改为后置 bind，录制入口 SHALL 经 spy 注入实际承载者。
+            BattleEffectChainFacade facadeSpy = spy(getEffectChainFacade());
+            doAnswer(invocation -> {
+                triggeredEffectIds.add(invocation.getArgument(0));
+                return null;
+            }).when(facadeSpy).addEffectsFromCfg(any(), any(), any(), anyLong(),
+                any(), any(), any(), any());
+            ((BattleEffectChainAccessImpl) super.getCapabilityBundle().getEffectChain())
+                .bindEffectChainFacade(facadeSpy);
         }
 
         @Override
