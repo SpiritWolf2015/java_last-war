@@ -204,7 +204,7 @@ public class BattleAssembler {
         lifecycleAccess = new BattleLifecycleAccessImpl(session);
         playerIntentLookup = new BattlePlayerIntentLookupImpl(session);
         notifyHandle = new BattleNotifyGatewayHandle(session);
-        messageHandle = new BattleMessageGatewayHandle(session);
+        messageHandle = new BattleMessageGatewayHandle();
         lookupGateway = new BattleLookupGatewayImpl(unitRegistry, playerRuntimeService, runtimeState,
             runtimeContext, robotSkillMemory, seed.getBattleId());
         capabilityProvider = new UnitCapabilityProvider();
@@ -304,6 +304,7 @@ public class BattleAssembler {
         actorRuntime = new BattleActorRuntime(threadContext, tickDispatcher);
         messageGateway = new BattleMessageGatewayImpl(actorRuntime, playerMembershipService,
             seed.getBattleId());
+        messageHandle.bindMessageGateway(messageGateway);
         notifyGateway = new BattleNotifyGatewayImpl(sightSystem, notifyService, actionStateSyncSystem,
             skillStateSyncSystem, unitEventBridgeService,
             seed.getBattleOutbound(), seed.getBattleUnicastOutbound());

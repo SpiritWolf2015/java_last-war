@@ -22,6 +22,8 @@ import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -42,13 +44,21 @@ class RobotConfigDrivenBehaviorTreeTest {
 
     private final RobotAiConfigManager robotAiCfg = newRobotAiCfg();
 
-    private static final class RecordingSession extends BattleSession {
+    private static final class RecordingSession extends BattleSession implements BattleMessageGateway {
         private final List<Integer> msgIds = new ArrayList<>();
 
         private byte[] lastMovePosPayload;
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
+            BattleMessageGatewayHandle handle =
+                (BattleMessageGatewayHandle) getCapabilityBundle().getMessageGateway();
+            handle.bindMessageGateway(this);
+        }
+
+        @Override
+        public boolean submitMessage(long playerId, int messageId, byte[] messageBytes) {
+            return submitMessage(playerId, messageId, messageBytes, null);
         }
 
         @Override

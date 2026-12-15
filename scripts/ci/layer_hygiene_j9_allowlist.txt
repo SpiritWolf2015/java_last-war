@@ -23,7 +23,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCommandAccessImpl.java # fields=1; capability adapter built with root
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleEffectChainAccessImpl.java # fields=1; capability adapter built with root
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleLifecycleAccessImpl.java # fields=1; capability adapter built with root
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleMessageGatewayHandle.java # fields=1; capability adapter built with root
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleNotifyGatewayHandle.java # fields=1; capability adapter built with root
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattlePlayerIntentLookupImpl.java # fields=1; capability adapter built with root
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleUnitSpaceLookupImpl.java # fields=1; capability adapter built with root

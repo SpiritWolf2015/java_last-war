@@ -15,6 +15,8 @@ import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -24,13 +26,21 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 @DisplayName("RobotAi：self/no-target 技能链路")
 class RobotSelfNoTargetSkillChainTest {
 
-    private static final class RecordingSession extends BattleSession {
+    private static final class RecordingSession extends BattleSession implements BattleMessageGateway {
         private final List<Integer> msgIds = new ArrayList<>();
 
         private byte[] lastUseGoodsPayload;
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
+            BattleMessageGatewayHandle handle =
+                (BattleMessageGatewayHandle) getCapabilityBundle().getMessageGateway();
+            handle.bindMessageGateway(this);
+        }
+
+        @Override
+        public boolean submitMessage(long playerId, int messageId, byte[] messageBytes) {
+            return submitMessage(playerId, messageId, messageBytes, null);
         }
 
         @Override

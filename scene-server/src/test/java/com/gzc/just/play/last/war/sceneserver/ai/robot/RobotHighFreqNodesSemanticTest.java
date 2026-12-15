@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import com.google.protobuf.ByteString;
+import io.netty.channel.ChannelHandlerContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +26,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
@@ -62,7 +65,8 @@ class RobotHighFreqNodesSemanticTest {
         }
     }
 
-    private static final class RecordingSession extends TestSession {
+    private static final class RecordingSession extends TestSession
+        implements BattleMessageGateway {
         private long lastPlayerId;
 
         private int lastMessageId;
@@ -73,6 +77,15 @@ class RobotHighFreqNodesSemanticTest {
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
+            BattleMessageGatewayHandle handle =
+                (BattleMessageGatewayHandle) getCapabilityBundle().getMessageGateway();
+            handle.bindMessageGateway(this);
+        }
+
+        @Override
+        public boolean submitMessage(long playerId, int messageId, byte[] messageBytes,
+            ChannelHandlerContext ctx) {
+            return submitMessage(playerId, messageId, messageBytes);
         }
 
         @Override

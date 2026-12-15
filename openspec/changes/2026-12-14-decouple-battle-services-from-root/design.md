@@ -102,6 +102,27 @@ service 层只依赖窄接口。这同时符合 4.1 节「层间能力方法由�
 `hard = rules - soft`（把 J6 加进软集合即 FAIL）；`BattlePartialCapabilityGatewayParityTest`
 的 spy 改经 `bindPartialGateway` 注入，不再靠反射替换根对象字段生效。
 
+## D6 · 批 2 子批 2：消息句柄与覆写测试同批改
+
+`BattleMessageGatewayHandle` 改为后置 bind：构造不再收 `BattleSession`，持有
+`BattleMessageGateway` 窄接口并提供 `bindMessageGateway`，`BattleAssembler` 在
+`messageGateway`（`BattleMessageGatewayImpl`）构造完成后调用。运行期链路从
+`bundle → messageHandle → session.submitMessage(4参) → Impl` 收敛为
+`bundle → messageHandle → Impl`，少了根对象这一跳。
+
+关键在可观测性契约的迁移：5 个 robot 测试原本靠 `extends BattleSession` 覆写
+`submitMessage` 录制消息，句柄不再委托回根对象后该覆写失效。改法是让每个
+`RecordingSession` 同时 `implements BattleMessageGateway`，补齐缺失的 3 参 / 4 参覆写
+（两者互为转发，不回调默认实现以免递归），并在构造器里经
+`getCapabilityBundle().getMessageGateway()` 拿到句柄后 `bindMessageGateway(this)`：
+`super(...)` 已让 `BattleAssembler.forStandalone` 完成装配并 bind 到 Impl，此时再 bind
+到 recording 会话即可覆盖。26 处 `new RecordingSession(...)` 创建点无需改动，断言字段与
+录制语义逐字保持。`TestCapabilitySource` 是接口实现而非根对象覆写，其 4 参委托到 bundle
+后仍落到 recording 句柄，实测无需改动。
+
+这也验证了 D5 留下的问题可以收口：最终删根对象委托时，测试 SHALL 改为经 bind 注入
+recording gateway，而不是保留覆写根对象方法。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |
