@@ -550,6 +550,37 @@ Dagger 编译期解析通过。`GoodsAbsorbTest` 的 `battleSession` 是 deep st
 8 处 `var session = battleSession` 局部转发）；`BattleMovementMessageService` 与
 `BattleRecoveryAppService` 均需先解开各自的 `BattleSession` 参数链路。
 
+## D19 · 批 3 子批 6：BattleCombatAppService 收口
+
+`BattleCombatAppService` 是剩余 service 里调用最多（29 处）但形态最规整的一个：
+无 `BattleSession` 参数透传、无运行时 setter 陷阱、无自有状态。实测 27 处
+`getCapabilityBundle()` 的细分是 `getBattleId` ×9（日志）、`getUnit` ×5、
+`getSkillManager` ×2、`getPlayerHeroObjGuid` ×2、`getCurrentBattleTimeMillis` ×1，
+以及 **6 处把 bundle 实例作为方法实参传递**；另有 2 处 `battleSession.getLockedTarget(userId)`。
+
+关键实证：这 6 处实参的目标方法签名本来就收窄接口——
+`TargetSelectionService.resolveAttackTargetObjGuid(BattlePlayerIntentLookup,
+BattleUnitSpaceLookup, BattleIdentityAccess, GameUnit, long)` 与
+`HeroAutoAttackService.processAutoAttack(BattleUnitLookup, BattleConfigLookup, ...)`。
+`BattleCapabilityBundle` 自身 implements 上述全部窄接口，因此原代码是「同一实例满足
+多个窄接口参数位」。若拆成多个注入项，反而要新增 `BattleUnitSpaceLookup` 桥接并
+承担实例不一致风险；直接注入 `BattleCapabilityBundle`（D13 的
+`provideCapabilityBundle` 已就绪，且 `BattleGoodsService` 已有注入 bundle 的先例）
+是语义最稳、改动最小的方案：bundle 是 16 个窄接口的聚合，本身声明 `InBattleService`，
+属合法同层依赖。
+
+2 处 `getLockedTarget` 改走 `bundle.getLockedTarget`，其委托到
+`BattlePlayerIntentLookupImpl.getLockedTarget`——该实现在子批 7（D11）已逐字复刻
+根对象的 `heroAiQueryService.resolveHeroUnit` 与 `locked > 0 ? locked : null` 口径，
+故等价。`BattleCombatAppServiceTargetingTest` 用真实 `ImmediateBattleSession`，
+构造点改传 `session.getCapabilityBundle()` 后，所有基于真实 bundle 的 stub/verify
+继续生效，全量测试一次通过。
+
+**剩余 3 个 service**（D18 分类）：`BattlePlayerStateMessageService`（6 处，需迁
+2 个根对象方法与 8 处 `var session = battleSession` 局部转发）；
+`BattleMovementMessageService` 与 `BattleRecoveryAppService` 需先解开各自的
+`BattleSession` 参数链路（D17 / D18 已记录阻塞）。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |

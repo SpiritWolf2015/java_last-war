@@ -364,7 +364,7 @@ class BattleCombatAppServiceTargetingTest {
         battleInfo.setBattleId(battleId);
         new BattleInfoService().setStatus(battleInfo, BattleState.IN_PROGRESS);
         lenient().when(battleService.getUserBattle(playerGuid)).thenReturn(battleInfo);
-        battleCombatAppService = new BattleCombatAppService(battleService, session);
+        battleCombatAppService = new BattleCombatAppService(battleService, session.getCapabilityBundle());
         return session;
     }
 

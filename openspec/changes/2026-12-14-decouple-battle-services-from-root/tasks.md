@@ -12,8 +12,9 @@
 > 批 3 子批 2 = D14 方案 A：phase 编排归位到 BattleTickDispatcher；
 > 批 3 子批 3 = D14 方案 B：特化钩子策略类 + 身份/时间依赖注入、销 coordinator 基线；
 > 批 3 子批 4 = 窄接口桥接前置 + BattlePhaseAppService 样板；
-> 批 3 子批 5 = BattleSpecialActionAppService 样板（本轮，含 Recovery 阻塞实测与回退）；
-> 批 3 余下 4 个 service / 批 4 销项归档（后续子批）。
+> 批 3 子批 5 = BattleSpecialActionAppService 样板（含 Recovery 阻塞实测与回退）；
+> 批 3 子批 6 = BattleCombatAppService 收口（本轮）；
+> 批 3 余下 3 个 service / 批 4 销项归档（后续子批）。
 > 每批独立回归、单独本地 commit（不 push），change 保持活动直到基线销项至 0 后再同步主 spec 并归档。
 > Scenario 映射：S1 → 3.1 / 3.2 / 4.3；S2 → 3.3 / 4.3；S3 → 4.1 / 4.2 / 4.3 / 5.1。
 > 对应测试方法 `LayerHygieneContractTest.s7_battleRootDependencyGate`（`@DisplayName` 带 `Scenario S1~S3` 引用）。
@@ -155,6 +156,16 @@
   基线再销 1 条（5→4）。中途试做 `BattleRecoveryAppService` 时因
   `BattleSession SHALL NOT implements 任何窄接口` 的 6 个源码锁整体回退，
   结论记入 design D18。
+- [x] 7.7（子批 6，本轮）`BattleCombatAppService` 29 处根对象调用全改注入
+  `BattleCapabilityBundle`（D13 已就绪的 `provideCapabilityBundle` 桥接）：
+  27 处 `getCapabilityBundle()` 直接替换，其中 6 处把 bundle 作为窄接口实参传给
+  `TargetSelectionService.resolveAttackTargetObjGuid` 与
+  `HeroAutoAttackService.processAutoAttack`（两者参数本就是 `BattlePlayerIntentLookup` /
+  `BattleUnitSpaceLookup` / `BattleIdentityAccess` / `BattleUnitLookup` / `BattleConfigLookup`
+  窄接口），语义逐字不变；2 处 `getLockedTarget` 改走 `bundle.getLockedTarget`
+  （`BattlePlayerIntentLookupImpl` 已复刻根对象的 `locked > 0 ? locked : null` 语义）；
+  `BattleCombatAppServiceTargetingTest` 构造点传 `session.getCapabilityBundle()`；
+  基线再销 1 条（4→3），全量测试一次通过、零失败迭代。
 - [ ] 7.1 把其余 5 个 app/message service 改为注入子域服务 / 只读窄接口，
   删 `battleSession` 字段与经 accessor 的转发调用，逐类销减基线。
 - [x] 7.2 `BattleGoodsService` 保持 `resolveHeroId` 只传主键、状态写经 dao 具名入口（J7）
@@ -458,6 +469,21 @@
 - `python scripts/ci/check_layer_hygiene.py --self-test` → `cases=45 failed=0`；
   `python scripts/ci/check_layer_hygiene.py --root . --all` → EXIT=0，
   `mode=all scanned=1286 violations=0`，`ALLOWLISTED` 4 条（销 `BattleSpecialActionAppService` 1 条）。
+- `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
+  `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
+- `git diff --check` CLEAN；3 个改动文件均为纯 CRLF，行尾不变。
+
+## 验证证据（批 3 子批 6，2026-12-14）
+
+被验证树 = 本批 commit 的工作树，基线 commit hash=`640605e8`（提交前 HEAD，已推送）。
+
+- 全量 `./mvnw.cmd -q -pl scene-server test` → EXIT=0，1366 例一次通过、零失败迭代；
+  import / 格式经 `spotless:apply` 统一。
+- `python scripts/ci/check_all.py` → EXIT=0，13 步 `===== ALL CHECKS PASSED =====`；
+  第 12 步 `scanned=1286 allowlist=2 violations=0`，第 13 步 `scanned=11 allowlist=9 violations=0`。
+- `python scripts/ci/check_layer_hygiene.py --self-test` → `cases=45 failed=0`；
+  `python scripts/ci/check_layer_hygiene.py --root . --all` → EXIT=0，
+  `mode=all scanned=1286 violations=0`，`ALLOWLISTED` 3 条（销 `BattleCombatAppService` 1 条）。
 - `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
   `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
 - `git diff --check` CLEAN；3 个改动文件均为纯 CRLF，行尾不变。
