@@ -476,6 +476,39 @@ specialized 钩子 / 时间 / 身份，J9 基线仍 7 条），按 D14 子批 B 
   原 `guideLifecycleHooksShouldKeepBattleStateContract` 改为直接驱动 hooks 承载者，
   3 个状态断言与「hook 不引入 guide-only state」断言强度不变。
 
+## D17 · 批 3 子批 4：窄接口桥接前置与 BattlePhaseAppService 样板
+
+剩余 6 个 `@BattleScope @Inject` service 的 `getCapabilityBundle().xxx()` 调用，
+实测最终都委托到 3 个无契约窄接口：`BattleCommandAccess`（28 方法，承接
+registerUnit / updateHeroPos / sendReconnectWorldSnapshots / unregisterUnit）、
+`BattleNotifyGateway`（notifyHeroInfoChanged / notifySkillInfoChanged /
+notifyFuryStateChanged）、`BattlePlayerIntentLookup`（getHeroRuntime / getLockedTarget）。
+图内另有 `BattleUnitLookup` / `BattlePlayerLookup` / `BattleIdentityAccess` /
+`BattleConfigLookup` 等 L0 出口。因此按 D13 的 provider 桥接模板，
+`BattleSessionModule` 补 3 个 `@Provides @BattleScope` 从
+`session.getCapabilityBundle()` 的对应 getter 取实例；这 3 个句柄在 bundle 构造时
+即已注入，装配期无 null 风险，也不构成 Dagger 循环。
+
+`BattlePhaseAppService` 的两处调用分别落到 `getBattleState()` 与
+`getCapabilityBundle().sendReconnectWorldSnapshots(uid)`。前者是 `BattleSession`
+自有字段 `battleState`（`BattleState` 枚举，由 `startBattle` 与
+`EnhancedBattleSessionManager` 写入，读取方还有 `BattlePlayerStateMessageService`），
+属于 D7/D10 的「运行时 setter 注入陷阱」。按 D10 模板把状态归位到
+`BattleRuntimeState`（Lombok `@Getter/@Setter` 纯 POJO，新增字段不破坏贫血判据），
+`BattleSession.getBattleState()/setBattleState()` 改单行委托；后者走
+`BattleCommandAccess` 窄接口。service 构造器改为注入
+`(BattleService, BattleCommandAccess, BattleRuntimeState)`，Dagger 编译期解析通过。
+
+**实测新冲突**：裁定的第二个样板 `BattleMovementMessageService` 并非最简——
+它的 6 处 `session.getMovementAppService().xxx()` 最终要调用
+`BattleMovementAppService.handlePlayerMove/moveTo/stopMove`，这 3 个方法签名都带
+`BattleSession session` 参数，并继续透传给 `NavigationService.moveToPosition(session,...)`
+与 `syncRejectedMoveState(session,...)`；且 `movementAppService` 由
+`BattleSessionRuntimeFactory:105` 在 `component.create` 之后运行时 setter 注入，
+装配期桥接会拿到 null。要收口必须连带改 `BattleMovementAppService` 及其下游链路的
+签名，或让根对象实现窄接口（与既有裁定方向相悖）。故本子批只落地桥接前置与
+`BattlePhaseAppService`，把该选择留给用户裁定。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |

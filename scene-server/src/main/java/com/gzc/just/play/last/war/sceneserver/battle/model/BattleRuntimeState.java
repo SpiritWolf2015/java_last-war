@@ -30,6 +30,9 @@ public class BattleRuntimeState implements InBattlePojo {
     /** 战斗创建时间（毫秒），用于超时判定与生命周期统计。 */
     private final long creationTime = System.currentTimeMillis();
 
+    /** 战斗业务状态（对齐 C++ CSSBattle::SetBattleState）。 */
+    private BattleState battleState = BattleState.SELECTING_HERO;
+
     /** 当前 battle actor tick 的权威时间，由生命周期协调器逐 tick 写入。 */
     private long currentBattleTimeMillis = 0L;
 }

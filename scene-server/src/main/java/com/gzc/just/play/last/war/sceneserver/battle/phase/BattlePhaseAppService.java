@@ -7,13 +7,14 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
 
 /**
  * battle phase 应用服务：由每场战斗对象图持有，统一承接选英雄、符文页、加载完成等战前 phase 编排。
@@ -29,13 +30,19 @@ public class BattlePhaseAppService implements InBattleService {
 
     private final BattleService battleService;
 
-    private final BattleSession battleSession;
+    /** 战斗命令入口窄接口。 */
+    private final BattleCommandAccess commandAccess;
 
-    /** 由每场战斗对象图构造注入进程级服务与本场根对象。 */
+    /** 战斗运行态共享容器。 */
+    private final BattleRuntimeState runtimeState;
+
+    /** 由每场战斗对象图构造注入进程级服务与本场窄接口。 */
     @Inject
-    public BattlePhaseAppService(BattleService battleService, BattleSession battleSession) {
+    public BattlePhaseAppService(BattleService battleService, BattleCommandAccess commandAccess,
+        BattleRuntimeState runtimeState) {
         this.battleService = battleService;
-        this.battleSession = battleSession;
+        this.commandAccess = commandAccess;
+        this.runtimeState = runtimeState;
     }
 
     public void selectCharacter(Long userId, Long characterId, Integer heroTypeId) {
@@ -96,10 +103,10 @@ public class BattlePhaseAppService implements InBattleService {
             battleService.markPlayerLoadComplete(uid);
 
             BattleInfo currentBattle = battleService.getUserBattle(uid);
-            boolean battleAlreadyPlaying = battleSession.getBattleState() == BattleState.IN_PROGRESS
+            boolean battleAlreadyPlaying = runtimeState.getBattleState() == BattleState.IN_PROGRESS
                 || (currentBattle != null && battleInfoService.getStatus(currentBattle) == BattleState.IN_PROGRESS);
             if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
-                battleSession.getCapabilityBundle().sendReconnectWorldSnapshots(uid);
+                commandAccess.sendReconnectWorldSnapshots(uid);
                 if (userInfo != null) {
                     userInfo.setReconnected(false);
                 }

@@ -10,7 +10,6 @@
 # BattleAssembler and are not Dagger bindings yet.
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/combat/BattleCombatAppService.java # fields=1; app service root-object forwarding
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/BattleMovementMessageService.java # fields=1; app service root-object forwarding
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/phase/BattlePhaseAppService.java # fields=1; app service root-object forwarding
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattlePlayerStateMessageService.java # fields=1; app service root-object forwarding
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleRecoveryAppService.java # fields=1; app service root-object forwarding
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleSpecialActionAppService.java # fields=1; app service root-object forwarding

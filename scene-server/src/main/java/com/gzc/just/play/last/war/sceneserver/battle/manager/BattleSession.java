@@ -184,9 +184,6 @@ public class BattleSession {
     /** playerGuid -> BattleUserInfo 查询入口（用于重连补包和战斗内统计）。 */
     private LongFunction<BattleUserInfo> playerBattleStatsProvider = new NullPlayerBattleStatsProvider();
 
-    /** 对齐 C++ `m_eBattleState`：战斗业务状态，与 C++ `ESSBattleState` 对应。 */
-    private BattleState battleState = BattleState.SELECTING_HERO;
-
     /** 战斗内系统：AOI/视野增量。 */
     private SightSystem sightSystem;
 
@@ -503,12 +500,12 @@ public class BattleSession {
      * 对齐 C++ CSSBattle::SetBattleState(eSSBS_Playing)
      */
     public void startBattle() {
-        boolean enteringInProgress = this.battleState != BattleState.IN_PROGRESS;
+        boolean enteringInProgress = runtimeState.getBattleState() != BattleState.IN_PROGRESS;
         lifecycleCoordinator.startBattle();
 
         // 对齐 C++：当会话生命周期进入 IN_PROGRESS 时，更新战斗业务状态
         if (enteringInProgress && lifecycleCoordinator.getBattleState() == SessionLifecycleState.IN_PROGRESS) {
-            this.battleState = BattleState.IN_PROGRESS;
+            runtimeState.setBattleState(BattleState.IN_PROGRESS);
             reconnectSnapshotService.initializeRushTiming(System.currentTimeMillis());
 
             // 对齐 C++ CSSBattle::SetBattleState：循环所有玩家，调用 addUserToSight
@@ -536,14 +533,14 @@ public class BattleSession {
     }
 
     public BattleState getBattleState() {
-        return this.battleState;
+        return runtimeState.getBattleState();
     }
 
     /**
      * 对齐 C++ CSSBattle::SetBattleState()：设置战斗业务状态。
      */
     public void setBattleState(BattleState battleState) {
-        this.battleState = battleState;
+        runtimeState.setBattleState(battleState);
     }
 
     public BattleMapNpcManager getMapNpcManager() {

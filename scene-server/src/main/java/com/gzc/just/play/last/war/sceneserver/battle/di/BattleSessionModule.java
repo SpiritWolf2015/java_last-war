@@ -12,8 +12,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
@@ -109,5 +112,41 @@ public final class BattleSessionModule {
     @BattleScope
     BattleNotifyService provideNotifyService(BattleSession session) {
         return session.notifyService();
+    }
+
+    /**
+     * 暴露根对象装配的战斗命令入口窄接口，供战斗级 service 经编译期图注入。
+     *
+     * @param session 本场战斗根对象
+     * @return 与能力发布承载者同一实例的战斗命令入口
+     */
+    @Provides
+    @BattleScope
+    BattleCommandAccess provideCommandAccess(BattleSession session) {
+        return session.getCapabilityBundle().getCommandAccess();
+    }
+
+    /**
+     * 暴露根对象装配的通知网关窄接口，供战斗级 service 经编译期图注入。
+     *
+     * @param session 本场战斗根对象
+     * @return 与能力发布承载者同一实例的通知网关
+     */
+    @Provides
+    @BattleScope
+    BattleNotifyGateway provideNotifyGateway(BattleSession session) {
+        return session.getCapabilityBundle().getNotifyGateway();
+    }
+
+    /**
+     * 暴露根对象装配的玩家意图查询窄接口，供战斗级 service 经编译期图注入。
+     *
+     * @param session 本场战斗根对象
+     * @return 与能力发布承载者同一实例的玩家意图查询
+     */
+    @Provides
+    @BattleScope
+    BattlePlayerIntentLookup providePlayerIntentLookup(BattleSession session) {
+        return session.getCapabilityBundle().getPlayerIntent();
     }
 }
