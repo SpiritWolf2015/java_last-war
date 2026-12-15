@@ -312,6 +312,104 @@ playerRuntimeService, heroAiQueryService)` 一次性注入。实测
 `verify(battleSession).notifyCurCp` 改为 `verify(notifyService)`，而 absorb 路径仍由
 `BattleSpecialActionAppService`（尚未收口）经根对象调用，第 4 处 verify 保留原形态。
 
+## D14 · 批 3 后续设计：processXxxTick 编排归位（待实施）
+
+### 现状实证
+
+`BattleLifecycleCoordinator`（`battle/manager/BattleLifecycleCoordinator.java`）是 J9 基线里唯一
+由 `BattleAssembler:316` 手工 new 的 service（其余 7 个是 `@BattleScope @Inject` 图内 service），
+持有 `BattleSession` 字段，18 处调用分四类：
+
+| 类别 | 处数 | 根对象实现 |
+|---|---|---|
+| 7 个 phase tick（robot/unit/effect/passive/spawn/rushTiming/sight） | 7 | `BattleSession:675-701` 全部单行委托到 `tickDispatcher.dispatchXxxTick` |
+| 2 个 specialized 钩子 + `onBattleFinished` | 3 | `BattleSession:662-672` 空实现，`GuideBattleSession` 覆写记录 3 个状态字段 |
+| `setCurrentBattleTimeMillis` | 2 | `BattleSession:629-631` → `runtimeState.setCurrentBattleTimeMillis(Math.max(0, v))` |
+| 身份与日志（`getCapabilityBundle().getBattleId()` / `getBattleName()`） | 8 | 日志与 debug 节流 |
+
+关键接线：`ActorTickDelegate`（`battle/di/ActorTickDelegate.java`，具名 `LongConsumer`）把
+`coordinator.processActorTick` 接到 `BattleTickDispatcher.accept`，由
+`BattleActorRuntime.drainOneFrame:128` 每帧驱动；心跳另走 `SessionHeartbeatDelegate`。
+`BattleTickDispatcher` 类注释明确写「BattleSession 的 6 个 phase facade 委托到本对象，
+使 phase 系统只有一处持有者，且子类仍可经 facade 覆写扩展」——即 facade 是**刻意的可覆写
+扩展点**：`BattleLifecycleCoordinatorTest.RecordingBattleSession:113-143` 覆写 6 个方法记录
+phase 顺序，`BattleSessionGuideSpecializationTest:70-72` 直接调 3 个 guide 钩子。
+实测 `BattleSession` 的 7 个 phase facade **只被 coordinator 调用**（其它同名调用是
+`*TickSystem` 自身方法）；`BattleOpeningEconomySyncTest:135` 有源码锁断言
+`coordinator.contains("session.processRushTimingTick(nowMillis)")`。
+装配顺序：`BattleAssembler` 中 `tickDispatcher`（:305）早于 `lifecycleCoordinator`（:316），
+`runtimeState` / `threadContext` / `lookupGateway` 等在构造期均已可用。
+
+### 目标与约束
+
+1. coordinator 不再以字段持有 `BattleSession`，18 处调用改为注入实际承载者。
+2. 逐字保持 `updateBattleState`（:98-121）的顺序与参数：`state.beginTick` →
+   `setCurrentBattleTimeMillis` → specialized 心跳/超时 → 7 个 phase（含 `(int) deltaMillis`
+   转换）→ debug 节流。C++ 侧 phase 顺序不可变。
+3. 引导战 3 个钩子的可观测行为（3 个状态字段）保持不变，测试强度不降。
+4. 遵守 A10 热更形态：不引入 lambda / 匿名类 / switch，新类型一律独立顶层文件；
+   按 `seed.getBattleType() == SceneBattleType.GUIDE1` 的既有机制（`BattleSessionModule:60`）
+   选择实现，不用枚举 switch。
+5. `BattleTickDispatcher` 是 `final`，测试若用 Mockito spy 须先实测 inline mock maker 可用。
+
+### 推荐方案：编排权归位到 BattleTickDispatcher + 钩子策略类（3 个子批）
+
+**子批 A · phase 编排归位**
+- `BattleTickDispatcher` 新增 `dispatchAllPhaseTicks(long nowMillis, long deltaMillis)`，
+  按 :104-110 固定顺序调用 7 个 `dispatchXxxTick`（`effect`/`passive` 用 `(int) deltaMillis`，
+  `rushTiming`/`sight` 单参）。phase 系统仍只有一处持有者，且顺序内聚在 dispatcher。
+- coordinator 注入 `BattleTickDispatcher`（assembler 构造期直接传，无需 @Provides 桥接），
+  `updateBattleState` 用 1 行 `dispatchAllPhaseTicks` 替代 7 行 facade 调用。
+- 删除 `BattleSession` 的 7 个 `processXxxTick` facade（改后零生产调用点），同步
+  `BattleTickDispatcher` 类注释；`BattleOpeningEconomySyncTest:135` 源码锁改断言
+  `tickDispatcher.dispatchAllPhaseTicks(nowMillis, deltaMillis)`。
+- `BattleLifecycleCoordinatorTest` 的 `RecordingBattleSession` 改为 spy `BattleTickDispatcher`
+  + `InOrder` 验证 7 个 dispatch 顺序（若 final 类不可 spy，则给 dispatcher 加一个无契约
+  `BattlePhaseRecorder` 窄接口字段并在 `dispatchAllPhaseTicks` 内逐 phase 上报，测试注入
+  recording 实现）。
+
+**子批 B · specialized 钩子策略化 + 身份/时间依赖**
+- 新增无契约窄接口 `BattleSpecializedLifecycle`（`onSpecializedHeartbeat(now, delta)` /
+  `onSpecializedTimeout(now)` / `onBattleFinished()`）与 2 个具名顶层实现：
+  `DefaultSpecializedLifecycle`（空实现，逐字对应 `BattleSession:662-672` 注释语义）与
+  `GuideSpecializedLifecycle`（承接 `GuideBattleSession` 的 3 个状态字段及 getter）。
+  `BattleAssembler` 按 `seed.getBattleType()` 构造实现并注入 coordinator。
+- `GuideBattleSession` 删除 3 个覆写与 3 个状态字段；`BattleSessionGuideSpecializationTest`
+  改为经 `BattleComponent` 新出口（或 `BattleSession` 的只读 accessor）取 hooks 承载者验证，
+  断言的 3 个状态值不变。
+- `setCurrentBattleTimeMillis` → 注入 `BattleRuntimeState`（`BattleContextModule` 已提供，
+  assembler 构造期可传）；`getBattleId()` → `BattleIdentityAccess`（`BattleContextModule` 已提供）；
+  `getBattleName()` → `BattleThreadContext.getBattleName()`（:36）。
+- 这 3 项与 `BattleTickDispatcher` 一并经 `bindDependencies(...)` 一次性注入（沿用批 2 的
+  后置 bind 模板，避免 10 参数构造器），`BattleLifecycleCoordinatorTest` 的 2 处构造点适配。
+
+**子批 C · 销项与回归**
+- 从 J9 基线销 `BattleLifecycleCoordinator`（7→6）；全套 `check_all.py` 13 步、
+  `mvnw.cmd -q -pl scene-server test`（1364 例）、`openspec validate` 验证；
+  定向回归 `BattleLifecycleCoordinatorTest` / `BattleSessionGuideSpecializationTest` /
+  `BattleOpeningEconomySyncTest` / `BattleFacadeBehaviorParityTest` 的委托数源码锁。
+
+### 备选方案与取舍
+
+- **保留 facade + 窄接口注入**：新增 `BattlePhaseTickAccess`（由 `BattleSession` 实现，
+  含 7+3+1 方法），coordinator 经 provider 桥接注入。改动最小、零测试改动，但根对象仍被
+  子域间接持有，只是把 `BattleSession` 换成窄接口类型，与 change「子域不依赖根域」目标
+  有张力，且违反用户此前对「换类型绕过 J9」的裁定方向，不推荐。
+- **只注入 dispatcher、钩子留在根对象**：phase 归位但 specialized 钩子仍需根对象窄接口，
+  是推荐方案的不完整版本，可作为子批 A 的过渡形态。
+
+### 裁定结果（2026-12-14，用户确认）
+
+1. specialized 钩子采用**独立策略类**：`BattleSpecializedLifecycle` 窄接口 +
+   `DefaultSpecializedLifecycle` / `GuideSpecializedLifecycle` 两个具名顶层实现，
+   由 `BattleAssembler` 按 `seed.getBattleType()` 构造；`GuideBattleSession` 删除覆写与
+   3 个状态字段，`BattleSessionGuideSpecializationTest` 改验证 hooks 承载者。
+2. phase 顺序验证采用 **Mockito spy + `InOrder`**，不新增生产侧 recorder 注入点；
+   子批 A 开工前先实测 `final` 类 `BattleTickDispatcher` 能否被 spy
+   （项目用 Mockito 5 + inline mock maker），不可用则退到 `BattlePhaseRecorder` 窄接口。
+
+本轮只产出设计（D14），不改 Java 代码、不销基线；按裁定结果分 A / B / C 三个子批实施。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |
