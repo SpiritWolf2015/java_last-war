@@ -36,8 +36,20 @@
 而 `provideBattleSession` 又依赖 `BattleAssembler`；直接搬会形成
 `BattleContextModule.java:51-53` 明确写出的 `[Dagger/DependencyCycle]` 真红
 （「若任一 provider 的参数里出现 `BattleSession` 或任何战斗级 service，图立即形成
-`BattleSession → L0/service → BattleSession`」）。故 7 个 `battle/world/*Impl` 对根对象的
-反向构造依赖须先解掉；本轮只把这一约束写进规则文档与 config 注入，不动 Java 源码。
+`BattleSession → L0/service → BattleSession`」）。故 8 个 `battle/world` 早构造句柄
+（6 个 `*Impl` + 2 个 `*Handle`）对根对象的反向构造依赖须先解掉；本轮只把这一约束写进
+规则文档与 config 注入，不动 Java 源码。
+
+补充实测（批 2 开工前）：这批句柄是**刻意的早构造设计**，类注释直写「早构造、只依赖战斗根
+对象；运行期把能力方法委托回根对象」。`BattleAssembler` 的 `attachServices` 被调两次
+（:247 中段、:317 末尾），句柄靠 session 在运行时反查后装配的承载者；`BattleCapabilityBundle`
+实现 16 个窄接口并委托回这批句柄，构成 `bundle ↔ 句柄 ↔ session` 双向延迟解析。
+8 个句柄共 150 处 `session.` 调用（`BattleCommandAccessImpl` 52、`BattleNotifyGatewayHandle` 38），
+8 个 service 共 97 处，合计约 247 处；`BattleGoodsRuleService` / `BattleNotifyService` 的
+构造参数含 `effectChainAccess` / `unitSpaceLookup` 两个句柄，故「先做 service」也绕不开句柄。
+用户裁定解法为**后置 bind**：句柄构造不再收 session，装配末尾由 `BattleAssembler` 调用具名
+`bindXxx(承载者)` 注入，沿用项目既有 `bindBundle` / `bindUnitTable` / `bindActorTickDelegate`
+模式；SHALL NOT 用换字段类型绕过 J9。
 
 目标形态的既有样板：`BattleGoodsMessageService.java:32` 注入 `BattleGoodsService` +
 `BattleCombatAppService`；`BattleReconnectSnapshotService`（`shrink-battle-session-facade/design.md:207`）
@@ -61,6 +73,34 @@
 | 评审维度 | `.codebuddy/workflows/change-review.js` 的 architecture-principles 维度 |
 | agent 检查表 | `architecture-reviewer` / `rule-compliance-reviewer` / `java-implementer` / `hotswap-reviewer` |
 | 规范与源码锁 | `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.2、`openspec/architecture-principles.md` 检查项 19、`LayerHygieneContractTest` S7 |
+
+## D5 · 批 2 子批 1 样板与冲突裁定
+
+样板选 `BattleGuideAccessImpl`（6 处根对象调用）验证后置 bind：构造只收
+`guideSpecialized` 标志，不再收 `BattleSession`；新增 `bindPartialGateway` /
+`bindCapabilityBundle`，`BattleAssembler` 分别在 `bundle`（:236-239）与
+`partialGateway`（:314-316）构造完成后调用。由于 `BattleCapabilityBundle` 构造时又把
+`guideAccess` 作为参数，这一正是一处真实构造循环，用后置 bind 解开而非用 Provider/Lazy。
+
+`BattlePartialCapabilityGatewayImpl` 声明 `InBattleController`，若直接作为
+`BattleGuideAccessImpl` 的字段类型会违反 `BattleLayerContractTest.serviceDoesNotDependOnController`
+的单向判据；故新增无契约窄接口 `BattleGuidePartialAccess`（4 个方法），由该网关实现，
+service 层只依赖窄接口。这同时符合 4.1 节「层间能力方法由角色子接口承载」。
+
+**冲突与换样板**：最初按计划选 `BattleMessageGatewayHandle`（2 个方法），但该句柄的
+`submitMessage` 委托回 `BattleSession.submitMessage(4参)`，6 个测试文件
+（`RobotBuyItemAbsorbPrepareSkillTest` 等 5 个 robot 类与 `TestCapabilitySource`）
+通过 `extends BattleSession` 覆写该方法录制消息。改为 bind 直达
+`BattleMessageGatewayImpl` 后绕开覆写，`scene-server` 全量出现 18 例失败；
+用 `git stash` 在基线 `dfb4385e` 跑同组测试 EXIT=0，确认是本轮引入而非存量。
+用户裁定换样板为 `BattleGuideAccessImpl`，把 `BattleMessageGatewayHandle` 与
+6 个覆写测试留到专门批次一起改（最终删根对象委托时测试必须改为 bind recording gateway）。
+该文件本轮已逐字回滚，无 diff。
+
+同时修掉批 1 遗留的两处语义锁形态：`LayerHygieneJ6J7Test` 原锁
+`if rules == {"J5"} and rel in allowlist`，改为锁 `soft = rules & {"J5", "J9"}` 与
+`hard = rules - soft`（把 J6 加进软集合即 FAIL）；`BattlePartialCapabilityGatewayParityTest`
+的 spy 改经 `bindPartialGateway` 注入，不再靠反射替换根对象字段生效。
 
 ## Architecture Principles Compliance
 

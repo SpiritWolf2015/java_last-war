@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 故本类 SHALL NOT implements 任何窄接口，只做部分能力委托；由 {@code BattleAssembler}
  * 装配、不入编译期图（与 design D8 / D13 一致）。
  */
-public class BattlePartialCapabilityGatewayImpl implements InBattleController {
+public class BattlePartialCapabilityGatewayImpl implements InBattleController, BattleGuidePartialAccess {
 
     private final BattleSpaceService spaceService;
 

@@ -91,8 +91,11 @@ J8 由 change `relocate-battle-utils-to-four-layers` 新增：`*Utils` SHALL 只
 J9 由 change `decouple-battle-services-from-root` 新增：声明 `InBattle*` 四层契约（含继承链）
 的类 SHALL NOT 以字段持有 `BattleSession` 根对象。战斗内 service / dao 之间 SHALL 经编译期
 DI 图注入实际依赖（子域服务或只读窄接口），SHALL NOT 注入根对象后经 accessor 转发。
-实测 16 条存量（8 个 app/message service、`BattleLifecycleCoordinator`、7 个
-`battle/world/*Impl` 能力域适配层）由 `scripts/ci/layer_hygiene_j9_allowlist.txt` 以
+实测 16 条存量 = 8 个 app/message/协调 service（97 处根对象调用）与 8 个 `battle/world`
+早构造句柄（6 个 `*Impl` + 2 个 `*Handle`，150 处调用）；后者是刻意的早构造设计，
+`BattleAssembler` 靠两次 `attachServices` 做延迟解析，`BattleCapabilityBundle` 又委托回句柄，
+解耦 SHALL 用后置 bind 收敛装配时序，SHALL NOT 靠换字段类型绕过 J9。
+存量由 `scripts/ci/layer_hygiene_j9_allowlist.txt` 以
 `fields=N` 只减不增登记，已消除 J9 的条目报 STALE 强制销项，随解耦批次逐批销项至 0；
 未登记的新违规、字段数回升或与硬判据叠加，一律直接报 VIOLATION 阻断。
 `--self-test` 的 J9 具名真红与 `LayerHygieneContractTest` 源码锁 SHALL 锁定判据与执行点。

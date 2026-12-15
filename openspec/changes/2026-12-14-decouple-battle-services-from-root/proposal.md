@@ -17,8 +17,12 @@
    上层实现类，J6/J7 只管实体引用与 setter 写入，靠 review 口头约定挡不住
    `shrink-battle-session-facade` B2 留下的 accessor 转发中间态回潮。
 4. 全库实测：`src/main/java` 中 16 个类在类体字段持有 `BattleSession`，全部声明
-   `InBattleService`（`InBattleDao` 零命中）——8 个 app/message service、
-   `BattleLifecycleCoordinator`、7 个 `battle/world/*Impl` 能力域适配层。
+   `InBattleService`（`InBattleDao` 零命中）——8 个 app/message/协调 service 与
+   8 个 `battle/world` 早构造句柄（6 个 `*Impl` + 2 个 `*Handle`）。前者 97 处根对象方法调用，
+   后者 150 处；后者类注释直写「早构造、只依赖战斗根对象；运行期把能力方法委托回根对象」，
+   `BattleAssembler` 的 `attachServices` 被调两次（:247 中段、:317 末尾）实现延迟解析，
+   `BattleCapabilityBundle` 又实现 16 个窄接口并委托回这批句柄，构成 `bundle ↔ 句柄 ↔ session`
+   的双向委托。因此解耦 SHALL 采用后置 bind 收敛装配时序，而非机械替换字段类型。
 
 ## What Changes
 
@@ -32,9 +36,10 @@
   `.codebuddy/workflows/change-review.js` 的 architecture-principles 维度、
   四个只读评审 / 实施 agent 检查表、`openspec/architecture-principles.md` 检查项 19、
   `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.2 与 `check_all.py` 第 11 步注释。
-- **批 2 及以后（本 change 后续子批，本轮不实施）**：解掉 `battle/world/*Impl` 对根对象的
-  反向构造依赖，把所需承载者纳入 `@BattleScope @Provides`，再把 9 个 service 与 7 个适配层
-  逐个改成注入子域服务 / 只读窄接口，逐批销减 J9 基线至 0，最后同步主 spec 并归档。
+- **批 2 及以后（本 change 后续子批，本轮不实施）**：按后置 bind 解掉 8 个
+  `battle/world` 早构造句柄对根对象的反向构造依赖，把所需承载者纳入 `@BattleScope @Provides`，
+  再把 8 个 service 逐个改成注入子域服务 / 只读窄接口，逐批销减 J9 基线至 0，
+  最后同步主 spec 并归档。
 - **BREAKING**：本轮（批 1）零 Java 生产源码改动、零运行时行为变更，只新增门禁、基线、
   语义锁与文档；后续批次的结构变更随常规停服更新生效，patch 发布前按
   `JVM热更友好编码规范.md` 3.2 审查。

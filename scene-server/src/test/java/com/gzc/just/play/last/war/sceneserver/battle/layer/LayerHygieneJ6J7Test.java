@@ -43,11 +43,13 @@ class LayerHygieneJ6J7Test {
     }
 
     @Test
-    @DisplayName("G1S2 J6 / J7 SHALL 为纯全量硬门禁，无基线豁免")
+    @DisplayName("G1S2 J6 / J7 SHALL 为纯全量硬门禁，无基线豁免（J9 独立基线）")
     void noAllowlistForJ6J7_G1S2() throws IOException {
         String gate = readRepo(GATE);
-        assertTrue(gate.contains("if rules == {\"J5\"} and rel in allowlist"),
-            "G1S2 只有 J5 存量基线 SHALL 可放行，J6 / J7 SHALL NOT 有豁免分支");
+        assertTrue(gate.contains("soft = rules & {\"J5\", \"J9\"}"),
+            "G1S2 只有 J5 / J9 存量基线 SHALL 可放行，J6 / J7 SHALL NOT 有豁免分支");
+        assertTrue(gate.contains("hard = rules - soft"),
+            "G1S2 J6 / J7 等硬判据 SHALL 直接阻断（真红：把 J6 加进软判据集合 SHALL FAIL）");
         assertTrue(gate.contains("J7_DAO_WRITER_GREEN"),
             "G1S2 dao 层具名更新入口 SHALL 不被 J7 误报");
         assertTrue(gate.contains("J6_ID_FIELD_GREEN"),

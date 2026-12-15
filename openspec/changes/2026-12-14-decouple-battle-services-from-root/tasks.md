@@ -1,7 +1,8 @@
 # Tasks
 
 > 所有 `mvn` 命令前置：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/25 && export PATH="$JAVA_HOME/bin:$PATH"`（默认 JDK 11 无法编译本工程）。
-> 本 change 分批推进：批 1 = 提案 + J9 门禁 + 基线 + 源码锁（本轮）；批 2~4 = 解循环 / service 收口 / 销项归档（后续子批）。
+> 本 change 分批推进：批 1 = 提案 + J9 门禁 + 基线 + 源码锁；批 2 子批 1 = 订正 + 后置 bind 单文件样板（本轮）；
+> 批 2 余下 7 个句柄 / 批 3 service 收口 / 批 4 销项归档（后续子批）。
 > 每批独立回归、单独本地 commit（不 push），change 保持活动直到基线销项至 0 后再同步主 spec 并归档。
 > Scenario 映射：S1 → 3.1 / 3.2 / 4.3；S2 → 3.3 / 4.3；S3 → 4.1 / 4.2 / 4.3 / 5.1。
 > 对应测试方法 `LayerHygieneContractTest.s7_battleRootDependencyGate`（`@DisplayName` 带 `Scenario S1~S3` 引用）。
@@ -12,7 +13,8 @@
 - [x] 1.2 实测装配双轨：`BattleSessionModule.java:53` 经 `BattleAssembler` + `attachServices` 手工 new 承载者；`BattleAssembler.java:266/279/236/306` 的四类承载者无 `@Inject` / `@Provides`，不在 `BattleComponent` 图里。
 - [x] 1.3 实测 Dagger 循环约束：`BattleAssembler.java:200-207` 的 `new XxxImpl(session)` 与 `BattleContextModule.java:51-53` 的 `[Dagger/DependencyCycle]` 真红判据；确认代码收口须先解适配层反向构造依赖。
 - [x] 1.4 全库按类体深度实测 16 个契约类持有 `BattleSession` 字段，全部 `InBattleService`；`check_layer_hygiene.py` 全量扫描 `scanned=1280` 命中同一 16 个文件。
-- [x] 1.5 用户裁定三项：J9 判据 = 全 `InBattle*` 契约（含 7 个 `battle/world/*Impl`）、不开包路径豁免；存量 = 只减不增 `fields=N` 基线逐批销项；本轮 = 只做门禁 + 基线 + 源码锁，代码收口留后续批次。
+- [x] 1.5 用户裁定三项：J9 判据 = 全 `InBattle*` 契约（含 8 个 `battle/world` 早构造句柄）、不开包路径豁免；存量 = 只减不增 `fields=N` 基线逐批销项；本轮（批 1）= 只做门禁 + 基线 + 源码锁，代码收口留后续批次。
+- [x] 1.7（批 2 开工前补测）订正分组为 8 个 app/message/协调 service + 8 个 `battle/world` 早构造句柄（6 个 `*Impl` + 2 个 `*Handle`），实测 97 / 150 处根对象调用、双 `attachServices` 延迟解析与 `bundle ↔ 句柄 ↔ session` 双向委托；用户裁定解法 = 后置 bind，本轮范围 = 订正 + 单文件样板。
 - [x] 1.6 复核既有产物：`enforce-cross-thread-dispatch-only/proposal.md` 已明确要求批 2「SHALL NOT 注入或传递 `BattleSession` 根对象」，与 `9faf3e31` 实际落地形态冲突，记为立项依据。
 
 ## 2. 变更提案与 spec（批 1）
@@ -40,15 +42,28 @@
 - [x] 5.2 `git diff --check` CLEAN；新增文件 UTF-8 无 BOM、末尾单换行；既有 CRLF 文件行尾不变。
 - [x] 5.3 本地 `git commit`（不 push），**change 保持活动**，批 2 另起 commit。
 
-## 6. 批 2：解开能力域适配层对根对象的反向构造依赖（后续子批，本轮不实施）
+## 6. 批 2：解开早构造句柄对根对象的反向构造依赖（子批推进）
 
-- [ ] 6.1 按 `BattleContextModule.java:51-53` 的循环判据，逐个把 `battle/world/*Impl` 对 `session` 的构造依赖改为注入 L0 叶子 / 只读窄接口，消除 `BattleAssembler.java:200-207` 的 `new XxxImpl(session)`。
+- [x] 6.0（子批 1，本轮）订正 8/8 分组表述；`BattleGuideAccessImpl` 改为后置 bind 样板：
+  构造不再收 `BattleSession`，改持有 `BattleGuidePartialAccess` 无契约窄接口与
+  `BattleCapabilityBundle`，提供 `bindPartialGateway` / `bindCapabilityBundle`；
+  `BattleAssembler` 在 bundle 与 partialGateway 构造后分别 bind；新增
+  `BattleGuidePartialAccess.java` 使 service 层 SHALL NOT 依赖 `InBattleController`；
+  从基线销 1 条，独立回归 + 单独本地 commit。
+- [x] 6.0a 实证冲突与裁定：先试 `BattleMessageGatewayHandle` 后置 bind，因 6 个测试文件
+  （含 `TestCapabilitySource`）覆写 `BattleSession.submitMessage(4参)` 作消息录制契约，
+  基线 `dfb4385e` 跑同组全绿、改动后 18 例失败，确认是绕开覆写所致；用户裁定换样板为
+  `BattleGuideAccessImpl`，`BattleMessageGatewayHandle` 与这 6 个测试留专门批次一起改。
+- [x] 6.0b 修上一轮遗留的 `LayerHygieneJ6J7Test` 源码锁（改为锁定
+  `soft = rules & {"J5", "J9"}` 与 `hard = rules - soft`，强度不降）；
+  把 `BattlePartialCapabilityGatewayParityTest` 的 spy 改经 `bindPartialGateway` 注入。
+- [ ] 6.1 按 `BattleContextModule.java:51-53` 的循环判据，逐个把其余 7 个 `battle/world` 早构造句柄对 `session` 的构造依赖改为后置 bind 注入 L0 叶子 / 只读窄接口，消除 `BattleAssembler.java:200-207` 的 `new XxxImpl(session)`；其中 `BattleMessageGatewayHandle` SHALL 与 6.0a 的 6 个覆写测试同批改。
 - [ ] 6.2 把 `BattleGoodsRuleService` / `BattleNotifyService` / `BattleCapabilityBundle` / `notifyGateway` 等承载者纳入 `@BattleScope @Provides`，保持与 `attachServices` 装配结果同一实例、跨战斗隔离。
 - [ ] 6.3 每销一条 J9 基线条目独立回归（定向测试 + 全套 `check_all.py`）与单独本地 commit；基线条目只减不增。
 
 ## 7. 批 3：九个子域 service 收口（后续子批，本轮不实施）
 
-- [ ] 7.1 把 8 个 app/message service 与 `BattleLifecycleCoordinator` 改为注入子域服务 / 只读窄接口，删 `battleSession` 字段与经 accessor 的转发调用，逐类销减基线。
+- [ ] 7.1 把 8 个 app/message/协调 service 改为注入子域服务 / 只读窄接口，删 `battleSession` 字段与经 accessor 的转发调用，逐类销减基线（共 97 处根对象调用）。
 - [ ] 7.2 保持 `BattleGoodsService` 的 `resolveHeroId` 只传主键、状态写经 dao 具名入口（J7）与 `InBattleService` 单一契约不变；定向回归 `GoodsAbsorbTest` 等触达测试。
 
 ## 8. 批 4：基线清零与归档（后续子批，本轮不实施）
@@ -79,3 +94,30 @@
   `check_all.py` 217/217、`check_layer_hygiene.py` 863/863、
   `LayerHygieneContractTest.java` 308/308、规则文档 233/233）；
   新增基线文件与四件 change 产物 UTF-8 无 BOM、无 NUL、末尾单换行。
+
+## 验证证据（批 2 子批 1，2026-12-14）
+
+被验证树 = 本批 commit 的工作树，基线 commit hash=`dfb4385e`（提交前 HEAD，已推送）。
+
+- `python scripts/ci/check_layer_hygiene.py --self-test` → EXIT=0，`cases=45 failed=0`；
+  `python scripts/ci/check_layer_hygiene.py --root . --all` → EXIT=0，
+  `mode=all scanned=1281 violations=0`，`ALLOWLISTED` 15 条（销 `BattleGuideAccessImpl` 1 条）；
+  `python scripts/ci/check_encoding.py` → `scanned=3360 violations=0`。
+- 冲突实证：`git stash` 后基线 `dfb4385e` 跑 5 个 robot 类定向 → EXIT=0；
+  恢复本轮 `BattleMessageGatewayHandle` 改动后同组 → EXIT=1、`Tests run: 62, Failures: 18`，
+  单独跑与全量跑均复现；据此换样板并逐字回滚该文件（`git diff` 无输出）。
+- 定向回归 `./mvnw.cmd -q -pl scene-server -Dtest=BattlePartialCapabilityGatewayParityTest,
+  RobotSkillSelectionTest,RobotHighFreqNodesSemanticTest,LayerHygieneJ6J7Test,
+  BattleMessageGatewayParityTest,BattleFacadeBehaviorParityTest,BattleDiSmokeTest test` → EXIT=0。
+- 全量 `./mvnw.cmd -q -pl scene-server test` → EXIT=0，1364 例全绿。
+  中间三次失败均已定位修复：18 例 robot（换样板）、1 例
+  `BattlePartialCapabilityGatewayParityTest`（spy 改经 bind 注入）、1 例
+  `BattleLayerContractTest.serviceDoesNotDependOnController`（改用无契约窄接口）。
+- 新增 `BattleGuidePartialAccess.java` 首次触发第 7 步 `spotless:check` 格式违规，
+  `./mvnw.cmd -q spotless:apply` 修复后重跑通过（未改变判据与业务内容）。
+- `python scripts/ci/check_all.py` → EXIT=0，13 步 `===== ALL CHECKS PASSED =====`；
+  第 12 步 `scanned=1281 allowlist=2 violations=0`，第 13 步 `scanned=11 allowlist=9 violations=0`。
+- `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
+  `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）；
+  `openspec status --change` → `4/4 artifacts complete`。
+- `git diff --check` CLEAN；既有 CRLF 文件保持 CRLF，新增窄接口文件经 spotless 为 43/43 CRLF。

@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePartialCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
@@ -170,6 +171,10 @@ class BattlePartialCapabilityGatewayParityTest {
         Field field = BattleSession.class.getDeclaredField("partialGateway");
         field.setAccessible(true);
         field.set(session, spy);
+        // 引导战句柄已改为后置 bind，spy SHALL 经其具名入口注入，不再靠替换根对象字段生效。
+        BattleGuideAccessImpl guideAccess =
+            (BattleGuideAccessImpl) session.getCapabilityBundle().getGuideAccess();
+        guideAccess.bindPartialGateway(spy);
 
         session.getCapabilityBundle().getSightSystem();
         session.getCapabilityBundle().onGuideHeroDead(7L);

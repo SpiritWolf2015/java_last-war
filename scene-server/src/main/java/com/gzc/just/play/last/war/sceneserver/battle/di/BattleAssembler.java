@@ -199,7 +199,7 @@ public class BattleAssembler {
         RobotSkillMemory robotSkillMemory, UnitTable unitTable, BattleDataSource datasource) {
         effectChainAccess = new BattleEffectChainAccessImpl(session);
         unitSpaceLookup = new BattleUnitSpaceLookupImpl(session);
-        guideAccess = new BattleGuideAccessImpl(session, session instanceof GuideBattleSession);
+        guideAccess = new BattleGuideAccessImpl(session instanceof GuideBattleSession);
         commandAccess = new BattleCommandAccessImpl(session);
         lifecycleAccess = new BattleLifecycleAccessImpl(session);
         playerIntentLookup = new BattlePlayerIntentLookupImpl(session);
@@ -237,6 +237,7 @@ public class BattleAssembler {
             unitCapabilityGateway, lookupGateway, unitSpaceLookup, messageHandle, playerIntentLookup,
             lookupGateway, configLookup, lookupGateway, effectChainAccess, lifecycleAccess,
             notifyHandle, notifyHandle, guideAccess, commandAccess);
+        guideAccess.bindCapabilityBundle(bundle);
         capabilityProvider.bindBundle(bundle);
         bundle.bindCapabilityProvider(capabilityProvider);
         bundle.bindUnitTable(unitTable);
@@ -314,6 +315,7 @@ public class BattleAssembler {
         partialGateway = new BattlePartialCapabilityGatewayImpl(spaceService, hurtRuleService,
             effectChainFacade, runtimeContext, playerRuntimeService, sightSystem, unitFactory,
             aiFactory, effectFactory, combatService);
+        guideAccess.bindPartialGateway(partialGateway);
         session.attachServices(this);
 
     }
