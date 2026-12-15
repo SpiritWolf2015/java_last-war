@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleTickDispatcher;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
@@ -1358,9 +1359,11 @@ class RobotHighFreqNodesSemanticTest {
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
         session.getCapabilityBundle().setMoveByPath(playerGuid, 0, 0, true, 100L);
 
-        var processTick = BattleSession.class.getDeclaredMethod("processUnitTick", long.class, long.class);
-        processTick.setAccessible(true);
-        processTick.invoke(session, 200L, 50L);
+        // phase facade 已归位到 dispatcher，驱动入口改为装配的 tick 分发对象。
+        var dispatcherField = BattleSession.class.getDeclaredField("tickDispatcher");
+        dispatcherField.setAccessible(true);
+        BattleTickDispatcher tickDispatcher = (BattleTickDispatcher) dispatcherField.get(session);
+        tickDispatcher.dispatchUnitTick(200L, 50L);
 
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, session.lastMessageId, "到达当前路点后应继续下发下一路点移动");
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);

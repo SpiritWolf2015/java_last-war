@@ -671,35 +671,6 @@ public class BattleSession {
         // 默认 CSSBattle 路径没有仅引导使用的结束钩子
     }
 
-    /** owner 线程 100ms 心跳节拍：单行委托到本场心跳阶段推进系统。 */
-    void processUnitTick(long nowMillis, long deltaMillis) {
-        tickDispatcher.dispatchUnitTick(nowMillis, deltaMillis);
-    }
-
-    void processPassiveTick(long nowMillis, int deltaMillis) {
-        tickDispatcher.dispatchPassiveTick(nowMillis, deltaMillis);
-    }
-
-    void processEffectTick(long nowMillis, int deltaMillis) {
-        tickDispatcher.dispatchEffectTick(nowMillis, deltaMillis);
-    }
-
-    void processSpawnTick(long nowMillis) {
-        tickDispatcher.dispatchSpawnTick(nowMillis);
-    }
-
-    void processRushTimingTick(long nowMillis) {
-        tickDispatcher.dispatchRushTimingTick(nowMillis);
-    }
-
-    void processSightTick(long nowMillis) {
-        tickDispatcher.dispatchSightTick(nowMillis);
-    }
-
-    void processRobotAiTick(long nowMillis) {
-        tickDispatcher.dispatchRobotAiTick(nowMillis);
-    }
-
     BattleLifecycleCoordinator getLifecycleCoordinator() {
         return lifecycleCoordinator;
     }

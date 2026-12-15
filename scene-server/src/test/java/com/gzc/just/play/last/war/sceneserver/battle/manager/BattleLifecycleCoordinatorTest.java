@@ -1,18 +1,29 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleReconnectSnapshotService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
@@ -21,6 +32,26 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 
 @DisplayName("BattleLifecycleCoordinator：生命周期总编排")
 class BattleLifecycleCoordinatorTest {
+
+    /** 构造带 spy dispatcher 的编排入口，phase 顺序由 InOrder 校验。 */
+    private static BattleTickDispatcher recordingDispatcher() {
+        return spy(new BattleTickDispatcher(
+            mock(BattleRobotAiTickSystem.class),
+            mock(BattleUnitTickSystem.class),
+            mock(BattleEffectTickSystem.class),
+            mock(BattlePassiveTickSystem.class),
+            mock(BattleSpawnSystem.class),
+            mock(BattleSightTickSystem.class),
+            mock(BattleReconnectSnapshotService.class)));
+    }
+
+    private static BattleLifecycleCoordinator coordinator(BattleSession session,
+        BattleTickDispatcher dispatcher, BattleActorRuntime actorRuntime,
+        BattlePlayerMembershipService membershipService, UnitRegistry unitRegistry,
+        BattleLifecycleState state) {
+        return new BattleLifecycleCoordinator(session, dispatcher, actorRuntime, membershipService,
+            unitRegistry, new BattleDataSource(new UnitTable(), new PlayerBindingTable()), state);
+    }
 
     @Test
     @DisplayName("startBattle 应校验玩家数后进入 IN_PROGRESS")
@@ -32,10 +63,9 @@ class BattleLifecycleCoordinatorTest {
         when(session.getCapabilityBundle().getBattleId()).thenReturn(9201L);
         when(session.getBattleName()).thenReturn("lifecycle-start");
 
-        BattleLifecycleCoordinator coordinator =
-            new BattleLifecycleCoordinator(session, actorRuntime, membershipService, unitRegistry,
-                new BattleDataSource(new UnitTable(), new PlayerBindingTable()),
-                new BattleLifecycleState());
+        BattleLifecycleCoordinator coordinator = coordinator(session,
+            mock(BattleTickDispatcher.class), actorRuntime, membershipService, unitRegistry,
+            new BattleLifecycleState());
 
         when(membershipService.getPlayerCount()).thenReturn(1);
         coordinator.startBattle();
@@ -49,36 +79,52 @@ class BattleLifecycleCoordinatorTest {
     @Test
     @DisplayName("actor tick 应仅在 IN_PROGRESS 时按固定 phase 顺序执行")
     void processActorTickShouldRespectStateAndPhaseOrder() {
-        RecordingBattleSession session = new RecordingBattleSession(9202L, "lifecycle-order");
-        assertTrue(session.addPlayer(1L, "P1"));
-        assertTrue(session.addPlayer(2L, "P2"));
+        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
+        BattlePlayerMembershipService membershipService = mock(BattlePlayerMembershipService.class);
+        BattleTickDispatcher dispatcher = recordingDispatcher();
+        BattleLifecycleCoordinator coordinator = coordinator(session, dispatcher,
+            mock(BattleActorRuntime.class), membershipService, mock(UnitRegistry.class),
+            new BattleLifecycleState());
 
-        session.getLifecycleCoordinator().processActorTick(1000L);
-        assertEquals(List.of(), session.events);
+        // PREPARING 态不驱动 phase
+        coordinator.processActorTick(1000L);
+        verify(dispatcher, never()).dispatchAllPhaseTicks(anyLong(), anyLong());
 
-        session.startBattle();
-        session.getLifecycleCoordinator().processActorTick(1050L);
-        assertEquals(List.of("robot", "unit", "effect", "passive", "spawn", "sight"), session.events);
+        when(membershipService.getPlayerCount()).thenReturn(2);
+        coordinator.startBattle();
+        coordinator.processActorTick(1050L);
 
-        session.events.clear();
-        session.pauseBattle();
-        session.getLifecycleCoordinator().processActorTick(1100L);
-        assertEquals(List.of(), session.events);
+        InOrder order = inOrder(dispatcher);
+        order.verify(dispatcher).dispatchRobotAiTick(1050L);
+        order.verify(dispatcher).dispatchUnitTick(eq(1050L), anyLong());
+        order.verify(dispatcher).dispatchEffectTick(eq(1050L), anyInt());
+        order.verify(dispatcher).dispatchPassiveTick(eq(1050L), anyInt());
+        order.verify(dispatcher).dispatchSpawnTick(1050L);
+        order.verify(dispatcher).dispatchRushTimingTick(1050L);
+        order.verify(dispatcher).dispatchSightTick(1050L);
+
+        clearInvocations(dispatcher);
+        coordinator.pauseBattle();
+        coordinator.processActorTick(1100L);
+        verify(dispatcher, never()).dispatchAllPhaseTicks(anyLong(), anyLong());
     }
 
     @Test
-    @DisplayName("robot phase 的同帧输入应被后续 unit phase 立即看见")
+    @DisplayName("robot phase 应排在 unit phase 之前，保证同帧输入被 unit phase 看见")
     void robotPhaseShouldExposeSameTickInputsToUnitPhase() {
-        RecordingBattleSession session = new RecordingBattleSession(9203L, "lifecycle-robot-before-unit");
-        assertTrue(session.addPlayer(1L, "P1"));
-        assertTrue(session.addPlayer(2L, "P2"));
+        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
+        BattleTickDispatcher dispatcher = recordingDispatcher();
+        BattleLifecycleState state = new BattleLifecycleState();
+        state.setBattleState(SessionLifecycleState.IN_PROGRESS);
+        BattleLifecycleCoordinator coordinator = coordinator(session, dispatcher,
+            mock(BattleActorRuntime.class), mock(BattlePlayerMembershipService.class),
+            mock(UnitRegistry.class), state);
 
-        session.startBattle();
-        session.getLifecycleCoordinator().processActorTick(1200L);
+        coordinator.processActorTick(1200L);
 
-        assertTrue(session.didUnitSeeSameTickRobotInput(), "robot phase 在本帧发起的输入应被同帧 unit phase 看见");
-        assertEquals(List.of("robot", "unit", "effect", "passive", "spawn", "sight"), session.events);
-
+        InOrder order = inOrder(dispatcher);
+        order.verify(dispatcher).dispatchRobotAiTick(1200L);
+        order.verify(dispatcher).dispatchUnitTick(eq(1200L), anyLong());
     }
 
     @Test
@@ -89,61 +135,12 @@ class BattleLifecycleCoordinatorTest {
         BattlePlayerMembershipService membershipService = mock(BattlePlayerMembershipService.class);
         UnitRegistry unitRegistry = mock(UnitRegistry.class);
 
-        BattleLifecycleCoordinator coordinator =
-            new BattleLifecycleCoordinator(session, actorRuntime, membershipService, unitRegistry,
-                new BattleDataSource(new UnitTable(), new PlayerBindingTable()),
-                new BattleLifecycleState());
+        BattleLifecycleCoordinator coordinator = coordinator(session,
+            mock(BattleTickDispatcher.class), actorRuntime, membershipService, unitRegistry,
+            new BattleLifecycleState());
         coordinator.stopInBattleThread();
 
         assertEquals(SessionLifecycleState.FINISHED, coordinator.getBattleState());
         verify(actorRuntime).markStoppedInBattleThread();
-    }
-
-    private static class RecordingBattleSession extends BattleSession {
-        private final List<String> events = new ArrayList<>();
-
-        private long sameTickRobotInputAt = -1L;
-
-        private boolean unitSawSameTickRobotInput;
-
-        private RecordingBattleSession(long battleId, String battleName) {
-            super(battleId, battleName);
-        }
-
-        @Override
-        void processUnitTick(long nowMillis, long deltaMillis) {
-            events.add("unit");
-            unitSawSameTickRobotInput = (sameTickRobotInputAt == nowMillis);
-        }
-
-        @Override
-        void processPassiveTick(long nowMillis, int deltaMillis) {
-            events.add("passive");
-        }
-
-        @Override
-        void processEffectTick(long nowMillis, int deltaMillis) {
-            events.add("effect");
-        }
-
-        @Override
-        void processSpawnTick(long nowMillis) {
-            events.add("spawn");
-        }
-
-        @Override
-        void processSightTick(long nowMillis) {
-            events.add("sight");
-        }
-
-        @Override
-        void processRobotAiTick(long nowMillis) {
-            events.add("robot");
-            sameTickRobotInputAt = nowMillis;
-        }
-
-        private boolean didUnitSeeSameTickRobotInput() {
-            return unitSawSameTickRobotInput;
-        }
     }
 }

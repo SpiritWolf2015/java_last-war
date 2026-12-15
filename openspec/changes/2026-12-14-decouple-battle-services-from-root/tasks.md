@@ -8,8 +8,9 @@
 > 批 2 子批 5 = BattleEffectChainAccessImpl 效果链直达 facade；
 > 批 2 子批 6 = BattleUnitSpaceLookupImpl + navMap 状态归位；
 > 批 2 子批 7 = BattlePlayerIntentLookupImpl；批 2 子批 8 = BattleLifecycleAccessImpl（批 2 完成）；
-> 批 3 子批 1 = 承载者 provider 桥接入图 + BattleGoodsService 样板（本轮）；
-> 批 3 余下 7 个 service / 批 4 销项归档（后续子批）。
+> 批 3 子批 1 = 承载者 provider 桥接入图 + BattleGoodsService 样板；
+> 批 3 子批 2 = D14 方案 A：phase 编排归位到 BattleTickDispatcher（本轮）；
+> 批 3 子批 3+ = 方案 B / C 与余下 6 个 service / 批 4 销项归档（后续子批）。
 > 每批独立回归、单独本地 commit（不 push），change 保持活动直到基线销项至 0 后再同步主 spec 并归档。
 > Scenario 映射：S1 → 3.1 / 3.2 / 4.3；S2 → 3.3 / 4.3；S3 → 4.1 / 4.2 / 4.3 / 5.1。
 > 对应测试方法 `LayerHygieneContractTest.s7_battleRootDependencyGate`（`@DisplayName` 带 `Scenario S1~S3` 引用）。
@@ -138,6 +139,15 @@
   删 `battleSession` 字段与经 accessor 的转发调用，逐类销减基线。
 - [x] 7.2 `BattleGoodsService` 保持 `resolveHeroId` 只传主键、状态写经 dao 具名入口（J7）
   与 `InBattleService` 单一契约不变；`GoodsAbsorbTest` 定向回归通过。
+- [x] 7.3（子批 2 / D14 方案 A，本轮）phase 编排归位：
+  `BattleTickDispatcher` 新增 `dispatchAllPhaseTicks(nowMillis, deltaMillis)`，按
+  `robot → unit → effect → passive → spawn → rushTiming → sight` 逐字保持原顺序与
+  `(int) deltaMillis` 转换；`BattleLifecycleCoordinator` 注入 dispatcher 并一行替代 7 行
+  facade 调用；删 `BattleSession` 7 个零调用点 phase facade 与 dispatcher 类注释中的
+  facade 描述；`BattleOpeningEconomySyncTest` 两处源码锁同步；
+  `BattleLifecycleCoordinatorTest` 改为 `spy(BattleTickDispatcher)` + `InOrder` 验证
+  7 个 dispatch 顺序（含 PREPARING / PAUSED 不驱动），`RobotHighFreqNodesSemanticTest`
+  的反射驱动改经 dispatcher。本子批不销基线（仍 7 条），specialized 钩子留子批 3。
 
 ## 8. 批 4：基线清零与归档（后续子批，本轮不实施）
 
@@ -351,3 +361,22 @@
 - `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
   `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
 - `git diff --check` CLEAN；4 个改动文件均为纯 CRLF，行尾不变。
+
+## 验证证据（批 3 子批 2 / D14 方案 A，2026-12-14）
+
+被验证树 = 本批 commit 的工作树，基线 commit hash=`e4fa9707`（提交前 HEAD，已推送）。
+
+- 裁定点实测：Mockito 5.18.0 默认 inline mock maker，spy 能记录 `final` 类
+  `BattleTickDispatcher.dispatchAllPhaseTicks` 内部的 7 次自调用，`InOrder` 生效。
+- `python scripts/ci/check_layer_hygiene.py --self-test` → `cases=45 failed=0`；
+  `python scripts/ci/check_layer_hygiene.py --root . --all` → EXIT=0，
+  `mode=all scanned=1283 violations=0`，`ALLOWLISTED` 7 条（本子批不销基线）。
+- 全量 `./mvnw.cmd -q -pl scene-server test` → EXIT=0，1364 例全绿。
+  首次 1 例 `NoSuchMethodError`（`RobotHighFreqNodesSemanticTest` 反射调已删除的
+  `BattleSession.processUnitTick`），改为反射取装配的 dispatcher 后绿；
+  import / 格式经 `spotless:apply` 统一。
+- `python scripts/ci/check_all.py` → EXIT=0，13 步 `===== ALL CHECKS PASSED =====`；
+  第 12 步 `scanned=1283 allowlist=2 violations=0`，第 13 步 `scanned=11 allowlist=9 violations=0`。
+- `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
+  `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
+- `git diff --check` CLEAN；7 个改动文件均为纯 CRLF，行尾不变。

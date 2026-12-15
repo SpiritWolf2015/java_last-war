@@ -16,8 +16,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem
  * tick 分发对象：持有各 phase 系统，统一收口 battle 主循环的阶段调用。
  *
  * <p>{@link BattleActorRuntime} 以本对象作为 tick 入口驱动主循环；
- * {@link BattleSession} 的 6 个 phase facade 委托到本对象，
- * 使 phase 系统只有一处持有者，且子类仍可经 facade 覆写扩展。
+ * 本对象收口全部 phase 系统与一帧内的固定推进顺序，
+ * 由 {@link BattleLifecycleCoordinator} 在一次调用中驱动。
  */
 public final class BattleTickDispatcher implements InBattleService, LongConsumer {
 
@@ -81,6 +81,17 @@ public final class BattleTickDispatcher implements InBattleService, LongConsumer
     /** 由 BattleActorRuntime 按 100ms 节拍调用，在 owner 线程内推进本场战斗阶段。 */
     public void dispatchHeartbeatTick(long nowMillis) {
         heartbeatDelegate.accept(nowMillis);
+    }
+
+    /** 按主循环固定顺序推进本帧全部 phase，顺序 SHALL 与生命周期编排器逐字一致。 */
+    public void dispatchAllPhaseTicks(long nowMillis, long deltaMillis) {
+        dispatchRobotAiTick(nowMillis);
+        dispatchUnitTick(nowMillis, deltaMillis);
+        dispatchEffectTick(nowMillis, (int) deltaMillis);
+        dispatchPassiveTick(nowMillis, (int) deltaMillis);
+        dispatchSpawnTick(nowMillis);
+        dispatchRushTimingTick(nowMillis);
+        dispatchSightTick(nowMillis);
     }
 
     public void dispatchRobotAiTick(long nowMillis) {

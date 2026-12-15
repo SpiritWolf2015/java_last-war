@@ -126,14 +126,12 @@ class BattleOpeningEconomySyncTest {
             "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleAssembler.java");
         assertTrue(assembler.contains("passiveTickSystem, spawnSystem, sightTickSystem, reconnectSnapshotService)"),
             "装配器 SHALL 把承载者显式传给 dispatcher");
-        String session = read(
-            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java");
-        assertTrue(session.contains("tickDispatcher.dispatchRushTimingTick(nowMillis)"),
-            "BattleSession SHALL 只做单行 facade 转发");
+        assertTrue(dispatcher.contains("dispatchRushTimingTick(nowMillis);"),
+            "dispatcher SHALL 在 dispatchAllPhaseTicks 中承载 rush timing tick");
         String coordinator = read(
             "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleLifecycleCoordinator.java");
-        assertTrue(coordinator.contains("session.processRushTimingTick(nowMillis)"),
-            "生命周期编排 SHALL 在 IN_PROGRESS tick 中驱动 rush timing");
+        assertTrue(coordinator.contains("tickDispatcher.dispatchAllPhaseTicks(nowMillis, deltaMillis)"),
+            "生命周期编排 SHALL 在 IN_PROGRESS tick 中一次驱动全部 phase");
     }
 
     private static String read(String relative) throws IOException {

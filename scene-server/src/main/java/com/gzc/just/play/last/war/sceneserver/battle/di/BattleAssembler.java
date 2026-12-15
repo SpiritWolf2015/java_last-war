@@ -313,8 +313,8 @@ public class BattleAssembler {
             seed.getBattleOutbound(), seed.getBattleUnicastOutbound());
         notifyHandle.bindNotifyGateway(notifyGateway);
         effectChainFacade = new BattleEffectChainFacade(threadContext, effectChainService);
-        lifecycleCoordinator = new BattleLifecycleCoordinator(session, actorRuntime, playerMembershipService,
-            unitRegistry, datasource, lifecycleState);
+        lifecycleCoordinator = new BattleLifecycleCoordinator(session, tickDispatcher,
+            actorRuntime, playerMembershipService, unitRegistry, datasource, lifecycleState);
         tickDispatcher.bindActorTickDelegate(new ActorTickDelegate(lifecycleCoordinator));
         tickDispatcher.bindHeartbeatDelegate(new SessionHeartbeatDelegate(session));
         partialGateway = new BattlePartialCapabilityGatewayImpl(spaceService, hurtRuleService,

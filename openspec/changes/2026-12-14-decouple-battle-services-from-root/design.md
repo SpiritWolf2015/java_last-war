@@ -410,6 +410,36 @@ phase 顺序，`BattleSessionGuideSpecializationTest:70-72` 直接调 3 个 guid
 
 本轮只产出设计（D14），不改 Java 代码、不销基线；按裁定结果分 A / B / C 三个子批实施。
 
+## D15 · 方案 A 实施记录：phase 编排归位
+
+**裁定点实测**：`mockito-core` 5.18.0 默认启用 inline mock maker，
+`BattleActorRuntimeTest:50/73` 已在 `mock(BattleTickDispatcher.class)`（`final` 类）；
+本轮用 `spy(new BattleTickDispatcher(7 个 mock system))` 验证
+`dispatchAllPhaseTicks` 内部的 7 次 `dispatchXxxTick` 自调用**会被 spy 记录**，
+`InOrder` 顺序断言生效，故无需 D14 备选的 `BattlePhaseRecorder` 窄接口。
+
+**改动**：
+- `BattleTickDispatcher.dispatchAllPhaseTicks(long nowMillis, long deltaMillis)` 按
+  `BattleLifecycleCoordinator:104-110` 的原顺序调用 7 个 dispatch，逐字保留
+  `dispatchUnitTick(long, long)` 与 `dispatchEffectTick/dispatchPassiveTick` 的
+  `(int) deltaMillis` 转换；`dispatchRushTimingTick` / `dispatchSightTick` 为单参。
+- `BattleLifecycleCoordinator` 新增 `BattleTickDispatcher` 注入（由 `BattleAssembler`
+  在 :316 构造时直接传，`tickDispatcher` 于 :305 已就绪，无需 @Provides 桥接），
+  `updateBattleState` 用一次 `dispatchAllPhaseTicks` 替代 7 行 facade 调用；
+  specialized 心跳/超时、`setCurrentBattleTimeMillis`、身份与日志仍走根对象，留子批 B。
+- 删除 `BattleSession:674-701` 的 7 个 phase facade（改后零生产调用点），同步
+  `BattleTickDispatcher` 类注释（不再声称「子类可经 facade 覆写扩展」）。
+- 测试可观测性契约同批迁移：`BattleLifecycleCoordinatorTest` 用 spy + `InOrder`
+  验证 7 个 phase 顺序（比原 `RecordingBattleSession` 的 6 项多覆盖 rushTiming），
+  并保留 PREPARING / PAUSED 不驱动的断言；`robotPhaseShouldExposeSameTickInputsToUnitPhase`
+  改为验证 `dispatchRobotAiTick` 先于 `dispatchUnitTick`（与「同帧输入被看见」等价）。
+  `OpeningEconomySyncTest` 两处源码锁改为断言 dispatcher 承载与 coordinator 一次驱动；
+  `RobotHighFreqNodesSemanticTest` 的反射 `processUnitTick` 改经
+  `BattleSession.tickDispatcher` 字段反射取 dispatcher 后 `dispatchUnitTick`。
+
+本子批**不销基线**（`BattleLifecycleCoordinator` 仍持有 `BattleSession` 用于
+specialized 钩子 / 时间 / 身份，J9 基线仍 7 条），按 D14 子批 B / C 继续。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |

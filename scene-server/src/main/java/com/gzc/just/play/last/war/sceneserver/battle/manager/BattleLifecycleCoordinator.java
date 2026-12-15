@@ -14,13 +14,16 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
  * battle 生命周期总编排器：统一承接状态机、主 tick 顺序与停机清理语义。
  *
  * <p>运行态由 {@link BattleLifecycleState} 持有，本类只保留流程决策；
- * phase 系统调用经 {@link BattleSession} 的 facade 委托到 {@link BattleTickDispatcher}。
+ * phase 系统调用经 {@link BattleTickDispatcher} 的 dispatchAllPhaseTicks 一次驱动。
  */
 public class BattleLifecycleCoordinator implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleLifecycleCoordinator.class);
 
     private final BattleSession session;
+
+    /** 一帧内 phase 推进顺序的承载者。 */
+    private final BattleTickDispatcher tickDispatcher;
 
     private final BattleActorRuntime actorRuntime;
 
@@ -33,12 +36,13 @@ public class BattleLifecycleCoordinator implements InBattleService {
     private final BattleLifecycleState state;
 
     public BattleLifecycleCoordinator(BattleSession session,
-        BattleActorRuntime actorRuntime,
+        BattleTickDispatcher tickDispatcher, BattleActorRuntime actorRuntime,
         BattlePlayerMembershipService playerMembershipService,
         UnitRegistry unitRegistry,
         BattleDataSource datasource,
         BattleLifecycleState state) {
         this.session = Objects.requireNonNull(session, "session");
+        this.tickDispatcher = Objects.requireNonNull(tickDispatcher, "tickDispatcher");
         this.actorRuntime = Objects.requireNonNull(actorRuntime, "actorRuntime");
         this.playerMembershipService = Objects.requireNonNull(playerMembershipService, "playerMembershipService");
         this.unitRegistry = Objects.requireNonNull(unitRegistry, "unitRegistry");
@@ -101,13 +105,7 @@ public class BattleLifecycleCoordinator implements InBattleService {
         session.processSpecializedHeartbeat(nowMillis, deltaMillis);
         session.processSpecializedTimeout(nowMillis);
 
-        session.processRobotAiTick(nowMillis);
-        session.processUnitTick(nowMillis, deltaMillis);
-        session.processEffectTick(nowMillis, (int) deltaMillis);
-        session.processPassiveTick(nowMillis, (int) deltaMillis);
-        session.processSpawnTick(nowMillis);
-        session.processRushTimingTick(nowMillis);
-        session.processSightTick(nowMillis);
+        tickDispatcher.dispatchAllPhaseTicks(nowMillis, deltaMillis);
 
         if (LOGGER.isDebugEnabled() && (nowMillis - state.getLastDebugLogMillis()) >= 5000) {
             state.setLastDebugLogMillis(nowMillis);
