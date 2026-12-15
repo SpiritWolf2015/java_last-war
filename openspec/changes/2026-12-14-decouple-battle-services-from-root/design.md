@@ -440,6 +440,42 @@ phase 顺序，`BattleSessionGuideSpecializationTest:70-72` 直接调 3 个 guid
 本子批**不销基线**（`BattleLifecycleCoordinator` 仍持有 `BattleSession` 用于
 specialized 钩子 / 时间 / 身份，J9 基线仍 7 条），按 D14 子批 B / C 继续。
 
+## D16 · 方案 B 实施记录：特化钩子策略化与 coordinator 彻底解耦
+
+按 D14 裁定结果落地：
+
+1. 新增无契约窄接口 `BattleSpecializedLifecycle`（`onSpecializedHeartbeat` /
+   `onSpecializedTimeout` / `onBattleFinished`）+ `DefaultSpecializedLifecycle`
+   （逐字对应原 `BattleSession:662-672` 的空实现语义）与 `GuideSpecializedLifecycle`
+   （承接原 `GuideBattleSession` 的 3 个状态字段及 getter），两者均声明 `InBattleService`
+   单一契约。`BattleAssembler` 按 `seed.getBattleType() == SceneBattleType.GUIDE1`
+   用三元表达式选实现（不引入 switch，符合 A10），实例进 `attachServices` 供
+   `BattleSession.specializedLifecycle()` 只读暴露。
+2. `GuideBattleSession` 删除 3 个覆写、3 个字段与 3 个 getter；`BattleSession` 删除
+   3 个空钩子实现。引导战特化不再依赖「子类覆写根对象包级方法」这一隐式契约。
+3. `BattleLifecycleCoordinator` 删除 `BattleSession` 字段，构造器回到 5 个业务依赖；
+   `tickDispatcher` 与 4 个新依赖一并经 `bindDependencies` 后置注入（沿用批 2 模板，
+   避免 10 参数构造器）。13 处根对象调用逐一替换：
+   `setCurrentBattleTimeMillis(x)` → `runtimeState.setCurrentBattleTimeMillis(Math.max(0L, x))`
+   （复刻原根对象语义）；`getCapabilityBundle().getBattleId()` →
+   `identityAccess.getBattleId()`（bind 目标 `lookupGateway`，其 `battleId` 来自 seed）；
+   `getBattleName()` → `threadContext.getBattleName()`；3 个钩子 → `specializedLifecycle`。
+   `updateBattleState` 的 `state.beginTick` → 时间 → 特化心跳/超时 →
+   `dispatchAllPhaseTicks` → debug 节流顺序逐字不变。
+
+**销项提前**：coordinator 不再命中 J9，基线条目会报 STALE，故本子批同批销
+`BattleLifecycleCoordinator`（7→6），D14 方案 C 的销项动作并入本批；剩余 6 个均为
+`@BattleScope @Inject` 的 app/message service，可按 D13 的 provider 桥接模板逐类收口。
+
+**补测试**（用户明确要求）：
+- `BattleLifecycleCoordinatorTest.specializedLifecycleShouldBeDrivenThroughBinding`：
+  用 `spy(GuideSpecializedLifecycle)` 经 `bindDependencies` 注入，验证
+  `processActorTick` 触发心跳/超时钩子、`stopInBattleThread` 触发结束钩子。
+- `BattleSessionGuideSpecializationTest.specializedLifecycleShouldBeSelectedByBattleType`：
+  经 `BattleSessions.create` / `createGuide` 验证普通战与 GUIDE1 拿到不同具名实现；
+  原 `guideLifecycleHooksShouldKeepBattleStateContract` 改为直接驱动 hooks 承载者，
+  3 个状态断言与「hook 不引入 guide-only state」断言强度不变。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |

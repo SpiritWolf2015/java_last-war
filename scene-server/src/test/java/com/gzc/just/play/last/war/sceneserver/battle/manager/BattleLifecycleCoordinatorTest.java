@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -17,6 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleReconnectSnapshotService;
@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSyste
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
@@ -45,25 +46,28 @@ class BattleLifecycleCoordinatorTest {
             mock(BattleReconnectSnapshotService.class)));
     }
 
-    private static BattleLifecycleCoordinator coordinator(BattleSession session,
-        BattleTickDispatcher dispatcher, BattleActorRuntime actorRuntime,
-        BattlePlayerMembershipService membershipService, UnitRegistry unitRegistry,
-        BattleLifecycleState state) {
-        return new BattleLifecycleCoordinator(session, dispatcher, actorRuntime, membershipService,
-            unitRegistry, new BattleDataSource(new UnitTable(), new PlayerBindingTable()), state);
+    private static BattleLifecycleCoordinator coordinator(BattleTickDispatcher dispatcher,
+        BattleActorRuntime actorRuntime, BattlePlayerMembershipService membershipService,
+        UnitRegistry unitRegistry, BattleLifecycleState state) {
+        return bind(new BattleLifecycleCoordinator(actorRuntime, membershipService,
+            unitRegistry, new BattleDataSource(new UnitTable(), new PlayerBindingTable()), state),
+            dispatcher, new DefaultSpecializedLifecycle());
+    }
+
+    private static BattleLifecycleCoordinator bind(BattleLifecycleCoordinator result,
+        BattleTickDispatcher dispatcher, BattleSpecializedLifecycle specializedLifecycle) {
+        result.bindDependencies(dispatcher, specializedLifecycle, new BattleRuntimeState(),
+            mock(BattleIdentityAccess.class), new BattleThreadContext(9200L, "lifecycle-test"));
+        return result;
     }
 
     @Test
     @DisplayName("startBattle 应校验玩家数后进入 IN_PROGRESS")
     void startBattleShouldRequireTwoPlayers() {
-        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         BattleActorRuntime actorRuntime = mock(BattleActorRuntime.class);
         BattlePlayerMembershipService membershipService = mock(BattlePlayerMembershipService.class);
         UnitRegistry unitRegistry = mock(UnitRegistry.class);
-        when(session.getCapabilityBundle().getBattleId()).thenReturn(9201L);
-        when(session.getBattleName()).thenReturn("lifecycle-start");
-
-        BattleLifecycleCoordinator coordinator = coordinator(session,
+        BattleLifecycleCoordinator coordinator = coordinator(
             mock(BattleTickDispatcher.class), actorRuntime, membershipService, unitRegistry,
             new BattleLifecycleState());
 
@@ -79,10 +83,9 @@ class BattleLifecycleCoordinatorTest {
     @Test
     @DisplayName("actor tick 应仅在 IN_PROGRESS 时按固定 phase 顺序执行")
     void processActorTickShouldRespectStateAndPhaseOrder() {
-        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         BattlePlayerMembershipService membershipService = mock(BattlePlayerMembershipService.class);
         BattleTickDispatcher dispatcher = recordingDispatcher();
-        BattleLifecycleCoordinator coordinator = coordinator(session, dispatcher,
+        BattleLifecycleCoordinator coordinator = coordinator(dispatcher,
             mock(BattleActorRuntime.class), membershipService, mock(UnitRegistry.class),
             new BattleLifecycleState());
 
@@ -112,11 +115,10 @@ class BattleLifecycleCoordinatorTest {
     @Test
     @DisplayName("robot phase 应排在 unit phase 之前，保证同帧输入被 unit phase 看见")
     void robotPhaseShouldExposeSameTickInputsToUnitPhase() {
-        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         BattleTickDispatcher dispatcher = recordingDispatcher();
         BattleLifecycleState state = new BattleLifecycleState();
         state.setBattleState(SessionLifecycleState.IN_PROGRESS);
-        BattleLifecycleCoordinator coordinator = coordinator(session, dispatcher,
+        BattleLifecycleCoordinator coordinator = coordinator(dispatcher,
             mock(BattleActorRuntime.class), mock(BattlePlayerMembershipService.class),
             mock(UnitRegistry.class), state);
 
@@ -130,17 +132,34 @@ class BattleLifecycleCoordinatorTest {
     @Test
     @DisplayName("stopInBattleThread 应收口 stop 标记与 unit 绑定清理")
     void stopInBattleThreadShouldMarkStoppedAndCleanupBindings() {
-        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         BattleActorRuntime actorRuntime = mock(BattleActorRuntime.class);
         BattlePlayerMembershipService membershipService = mock(BattlePlayerMembershipService.class);
         UnitRegistry unitRegistry = mock(UnitRegistry.class);
 
-        BattleLifecycleCoordinator coordinator = coordinator(session,
+        BattleLifecycleCoordinator coordinator = coordinator(
             mock(BattleTickDispatcher.class), actorRuntime, membershipService, unitRegistry,
             new BattleLifecycleState());
         coordinator.stopInBattleThread();
 
         assertEquals(SessionLifecycleState.FINISHED, coordinator.getBattleState());
         verify(actorRuntime).markStoppedInBattleThread();
+    }
+    @Test
+    @DisplayName("特化钩子应经 bindDependencies 注入并在生命周期节点被调用")
+    void specializedLifecycleShouldBeDrivenThroughBinding() {
+        GuideSpecializedLifecycle hooks = spy(new GuideSpecializedLifecycle());
+        BattleLifecycleState state = new BattleLifecycleState();
+        state.setBattleState(SessionLifecycleState.IN_PROGRESS);
+        BattleLifecycleCoordinator target = bind(new BattleLifecycleCoordinator(
+            mock(BattleActorRuntime.class), mock(BattlePlayerMembershipService.class),
+            mock(UnitRegistry.class),
+            new BattleDataSource(new UnitTable(), new PlayerBindingTable()), state),
+            mock(BattleTickDispatcher.class), hooks);
+
+        target.processActorTick(1_000L);
+        verify(hooks).onSpecializedHeartbeat(eq(1_000L), anyLong());
+        verify(hooks).onSpecializedTimeout(1_000L);
+        target.stopInBattleThread();
+        verify(hooks).onBattleFinished();
     }
 }

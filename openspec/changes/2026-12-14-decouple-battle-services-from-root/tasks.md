@@ -9,8 +9,9 @@
 > 批 2 子批 6 = BattleUnitSpaceLookupImpl + navMap 状态归位；
 > 批 2 子批 7 = BattlePlayerIntentLookupImpl；批 2 子批 8 = BattleLifecycleAccessImpl（批 2 完成）；
 > 批 3 子批 1 = 承载者 provider 桥接入图 + BattleGoodsService 样板；
-> 批 3 子批 2 = D14 方案 A：phase 编排归位到 BattleTickDispatcher（本轮）；
-> 批 3 子批 3+ = 方案 B / C 与余下 6 个 service / 批 4 销项归档（后续子批）。
+> 批 3 子批 2 = D14 方案 A：phase 编排归位到 BattleTickDispatcher；
+> 批 3 子批 3 = D14 方案 B：特化钩子策略类 + 身份/时间依赖注入、销 coordinator 基线（本轮）；
+> 批 3 余下 6 个 service / 批 4 销项归档（后续子批）。
 > 每批独立回归、单独本地 commit（不 push），change 保持活动直到基线销项至 0 后再同步主 spec 并归档。
 > Scenario 映射：S1 → 3.1 / 3.2 / 4.3；S2 → 3.3 / 4.3；S3 → 4.1 / 4.2 / 4.3 / 5.1。
 > 对应测试方法 `LayerHygieneContractTest.s7_battleRootDependencyGate`（`@DisplayName` 带 `Scenario S1~S3` 引用）。
@@ -135,7 +136,7 @@
   基线再销 1 条（8→7），Dagger 编译期注入校验通过。
 
 
-- [ ] 7.1 把其余 7 个 app/message/协调 service 改为注入子域服务 / 只读窄接口，
+- [ ] 7.1 把其余 6 个 app/message service 改为注入子域服务 / 只读窄接口，
   删 `battleSession` 字段与经 accessor 的转发调用，逐类销减基线。
 - [x] 7.2 `BattleGoodsService` 保持 `resolveHeroId` 只传主键、状态写经 dao 具名入口（J7）
   与 `InBattleService` 单一契约不变；`GoodsAbsorbTest` 定向回归通过。
@@ -148,6 +149,16 @@
   `BattleLifecycleCoordinatorTest` 改为 `spy(BattleTickDispatcher)` + `InOrder` 验证
   7 个 dispatch 顺序（含 PREPARING / PAUSED 不驱动），`RobotHighFreqNodesSemanticTest`
   的反射驱动改经 dispatcher。本子批不销基线（仍 7 条），specialized 钩子留子批 3。
+- [x] 7.4（子批 3 / D14 方案 B，本轮）`BattleLifecycleCoordinator` 彻底解耦：
+  新增无契约窄接口 `BattleSpecializedLifecycle` 与 `DefaultSpecializedLifecycle` /
+  `GuideSpecializedLifecycle` 两个具名实现，`BattleAssembler` 按
+  `seed.getBattleType() == SceneBattleType.GUIDE1` 选择；`GuideBattleSession` 删除 3 个
+  覆写与 3 个状态字段，`BattleSession` 删除 3 个空钩子实现并新增只读 accessor；
+  coordinator 删 `BattleSession` 字段，改由 `bindDependencies` 一次性注入
+  `BattleTickDispatcher` / 特化钩子 / `BattleRuntimeState` / `BattleIdentityAccess` /
+  `BattleThreadContext`，`setCurrentBattleTimeMillis` 复刻 `Math.max(0, v)` 语义；
+  补 2 个定向测试（钩子经 bind 在生命周期节点被调用、按战斗类型选实现），
+  `BattleLifecycleCoordinatorTest` 构造点适配；J9 基线再销 1 条（7→6）。
 
 ## 8. 批 4：基线清零与归档（后续子批，本轮不实施）
 
@@ -380,3 +391,20 @@
 - `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
   `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
 - `git diff --check` CLEAN；7 个改动文件均为纯 CRLF，行尾不变。
+
+## 验证证据（批 3 子批 3 / D14 方案 B，2026-12-14）
+
+被验证树 = 本批 commit 的工作树，基线 commit hash=`3dc1eaf1`（提交前 HEAD，已推送）。
+
+- 全量 `./mvnw.cmd -q -pl scene-server test` → EXIT=0（含新增 2 个定向用例）；
+  新增窄接口与 import 经 `spotless:apply` 统一格式。
+- `python scripts/ci/check_all.py` → 首次 EXIT=1，1 条 Checkstyle warning
+  （`BattleSessionGuideSpecializationTest` 连续两个空行），删多余空行后 EXIT=0，
+  13 步 `===== ALL CHECKS PASSED =====`；第 12 步 `scanned=1286 allowlist=2 violations=0`，
+  第 13 步 `scanned=11 allowlist=9 violations=0`。
+- `python scripts/ci/check_layer_hygiene.py --self-test` → `cases=45 failed=0`；
+  `python scripts/ci/check_layer_hygiene.py --root . --all` → EXIT=0，
+  `mode=all scanned=1286 violations=0`，`ALLOWLISTED` 6 条（销 `BattleLifecycleCoordinator` 1 条）。
+- `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
+  `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
+- `git diff --check` CLEAN；7 个改动文件与 3 个新增文件均为纯 CRLF，行尾不变。

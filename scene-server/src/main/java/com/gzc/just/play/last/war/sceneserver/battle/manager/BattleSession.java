@@ -157,6 +157,9 @@ public class BattleSession {
     /** 单位生命周期能力承载者：结束规则与结束出口的装配期转发目标。 */
     private BattleLifecycleAccessImpl lifecycleAccess;
 
+    /** 生命周期特化钩子：由 BattleAssembler 按战斗类型注入。 */
+    private BattleSpecializedLifecycle specializedLifecycle;
+
     /** 战斗内系统：被动技能管理器（对齐 C++ CSSPassiveSkillMgr）。 */
     private PassiveSkillManager passiveSkillManager;
 
@@ -354,6 +357,7 @@ public class BattleSession {
         this.capabilityBundle = assembler.bundle;
         this.unitSpaceLookup = assembler.unitSpaceLookup;
         this.lifecycleAccess = assembler.lifecycleAccess;
+        this.specializedLifecycle = assembler.specializedLifecycle;
         this.commandAccess = assembler.commandAccess;
         threadContext.bindCommandExecutor(new DirectCommandExecutor(this));
     }
@@ -659,18 +663,6 @@ public class BattleSession {
         guideEventService.handleGuideStepComp(playerId, msg);
     }
 
-    void processSpecializedHeartbeat(long nowMillis, long deltaMillis) {
-        // 默认 CSSBattle 路径没有仅引导使用的心跳钩子
-    }
-
-    void processSpecializedTimeout(long nowMillis) {
-        // 默认 CSSBattle 路径没有仅引导使用的超时钩子
-    }
-
-    void onBattleFinished() {
-        // 默认 CSSBattle 路径没有仅引导使用的结束钩子
-    }
-
     BattleLifecycleCoordinator getLifecycleCoordinator() {
         return lifecycleCoordinator;
     }
@@ -914,6 +906,11 @@ public class BattleSession {
     }
 
     /** 暴露notify承载者（B2 通知壳迁移后由调用方直接使用）。 */
+    /** 暴露本场生命周期特化钩子（只读）。 */
+    public BattleSpecializedLifecycle specializedLifecycle() {
+        return specializedLifecycle;
+    }
+
     public BattleNotifyService notifyService() {
         return notifyService;
     }

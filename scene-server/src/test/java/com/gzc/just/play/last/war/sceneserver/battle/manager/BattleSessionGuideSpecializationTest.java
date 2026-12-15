@@ -67,14 +67,25 @@ class BattleSessionGuideSpecializationTest {
         battleInfo.setBattleType(SceneBattleType.GUIDE1);
         session.setBattleInfo(battleInfo);
 
-        session.processSpecializedHeartbeat(1_000L, 16L);
-        session.processSpecializedTimeout(1_000L);
-        session.onBattleFinished();
+        GuideSpecializedLifecycle hooks = (GuideSpecializedLifecycle) session.specializedLifecycle();
+        hooks.onSpecializedHeartbeat(1_000L, 16L);
+        hooks.onSpecializedTimeout(1_000L);
+        hooks.onBattleFinished();
 
-        assertEquals(1_000L, session.getLastGuideHeartbeatMillis());
-        assertEquals(1_000L, session.getLastGuideTimeoutCheckMillis());
-        assertTrue(session.isGuideFinishHookInvoked());
+        assertEquals(1_000L, hooks.getLastGuideHeartbeatMillis());
+        assertEquals(1_000L, hooks.getLastGuideTimeoutCheckMillis());
+        assertTrue(hooks.isGuideFinishHookInvoked());
         assertEquals(BattleState.SELECTING_HERO, session.getBattleState(), "hook 本身不应引入 guide-only state");
+    }
+
+    @Test
+    @DisplayName("生命周期特化钩子应按战斗类型选择具名实现")
+    void specializedLifecycleShouldBeSelectedByBattleType() {
+        BattleSession normal = BattleSessions.create(9604L, "normal-hooks");
+        GuideBattleSession guide = BattleSessions.createGuide(9605L, "guide-hooks");
+
+        assertTrue(normal.specializedLifecycle() instanceof DefaultSpecializedLifecycle);
+        assertTrue(guide.specializedLifecycle() instanceof GuideSpecializedLifecycle);
     }
 
     private static GCToSS.AskSSGuideStepComp guideStep(GCToSS.AskSSGuideStepComp.edotype type, int stepId) {

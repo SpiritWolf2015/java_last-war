@@ -13,10 +13,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleStat
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSpecializedLifecycle;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleTickDispatcher;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.DefaultSpecializedLifecycle;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideSpecializedLifecycle;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
@@ -128,6 +132,7 @@ public class BattleAssembler {
     public BattleGuideAccessImpl guideAccess;
     public BattleLifecycleAccessImpl lifecycleAccess;
     public BattleRecoveryAppService battleRecoveryAppService;
+    public BattleSpecializedLifecycle specializedLifecycle;
     public BattlePlayerIntentLookupImpl playerIntentLookup;
     public BattleNotifyGatewayHandle notifyHandle;
     public BattleMessageGatewayHandle messageHandle;
@@ -205,6 +210,8 @@ public class BattleAssembler {
         commandAccess = new BattleCommandAccessImpl();
         lifecycleAccess = new BattleLifecycleAccessImpl();
         battleRecoveryAppService = new BattleRecoveryAppService(session);
+        specializedLifecycle = seed.getBattleType() == SceneBattleType.GUIDE1
+            ? new GuideSpecializedLifecycle() : new DefaultSpecializedLifecycle();
         playerIntentLookup = new BattlePlayerIntentLookupImpl();
         notifyHandle = new BattleNotifyGatewayHandle();
         messageHandle = new BattleMessageGatewayHandle();
@@ -313,8 +320,8 @@ public class BattleAssembler {
             seed.getBattleOutbound(), seed.getBattleUnicastOutbound());
         notifyHandle.bindNotifyGateway(notifyGateway);
         effectChainFacade = new BattleEffectChainFacade(threadContext, effectChainService);
-        lifecycleCoordinator = new BattleLifecycleCoordinator(session, tickDispatcher,
-            actorRuntime, playerMembershipService, unitRegistry, datasource, lifecycleState);
+        lifecycleCoordinator = new BattleLifecycleCoordinator(actorRuntime,
+            playerMembershipService, unitRegistry, datasource, lifecycleState);
         tickDispatcher.bindActorTickDelegate(new ActorTickDelegate(lifecycleCoordinator));
         tickDispatcher.bindHeartbeatDelegate(new SessionHeartbeatDelegate(session));
         partialGateway = new BattlePartialCapabilityGatewayImpl(spaceService, hurtRuleService,
@@ -332,6 +339,8 @@ public class BattleAssembler {
             heroAiQueryService);
         lifecycleAccess.bindDependencies(battleRecoveryAppService, commandAccess, partialGateway,
             heroAssistService, reconnectSnapshotService, seed.getBattleId());
+        lifecycleCoordinator.bindDependencies(tickDispatcher, specializedLifecycle,
+            runtimeState, lookupGateway, threadContext);
         session.attachServices(this);
 
     }
