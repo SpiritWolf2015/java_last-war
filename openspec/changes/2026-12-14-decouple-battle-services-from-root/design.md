@@ -233,6 +233,27 @@ mapNpcManager)` 一次性注入；补 `bindPartialAccess` 让
 `BattlePartialCapabilityGatewayParityTest` 的反射 spy 也经具名入口注入（这是本轮唯一失败用例，
 `nextStaticNpcObjGuid` 不再经根对象动态反查）。
 
+## D11 · 批 2 子批 7：玩家意图句柄的窄接口直达
+
+`BattlePlayerIntentLookupImpl` 的 12 处调用全部可用既有窄接口或同层 service 承接，
+本轮无需新增窄接口：
+
+1. 5 个 `session.getCapabilityBundle().xxx()`（`clearWantUseSkill` / `setMoveByPath` /
+   `clearMoveByPath` / `setAutoAttack` / `clearAutoAttack`）改走 `BattleCommandAccess`。
+   `BattleCapabilityBundle` 自身实现 `BattlePlayerIntentLookup` 且 `playerIntent` 就是本句柄，
+   但 bundle 的这 5 个方法实际委托到 `commandAccess`，故直达等价且避开回环。
+2. 4 个 `session.getLookupGateway().xxx()` 改走现有 `BattlePlayerLookup` 窄接口
+   （`BattleLookupGatewayImpl` 已实现）。
+3. `getHeroRuntime` 直达 `BattlePlayerRuntimeService`（`partialGateway.getHeroRuntime` 的
+   最终承载者），避免为单个方法再建 `InBattleController` 窄接口。
+4. `isAutoAttacking` / `getLockedTarget` 在根对象上是对 `BattleHeroAiQueryService` 的查询
+   实现体（含 `getLockedTargetObjGuid() > 0` 的 null 口径），在句柄内逐字复刻。
+
+`BattleAssembler` 在构造末尾 `bindDependencies(commandAccess, lookupGateway,
+playerRuntimeService, heroAiQueryService)` 一次性注入。实测
+`BattleLookupGatewayParityTest` 的 `lookupGateway` 反射替换与本句柄路径无交集，
+本轮是全 change 里唯一零测试改动的子批。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |

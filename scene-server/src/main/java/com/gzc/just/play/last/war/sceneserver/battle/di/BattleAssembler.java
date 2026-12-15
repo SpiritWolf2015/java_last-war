@@ -202,7 +202,7 @@ public class BattleAssembler {
         guideAccess = new BattleGuideAccessImpl(session instanceof GuideBattleSession);
         commandAccess = new BattleCommandAccessImpl();
         lifecycleAccess = new BattleLifecycleAccessImpl(session);
-        playerIntentLookup = new BattlePlayerIntentLookupImpl(session);
+        playerIntentLookup = new BattlePlayerIntentLookupImpl();
         notifyHandle = new BattleNotifyGatewayHandle();
         messageHandle = new BattleMessageGatewayHandle();
         lookupGateway = new BattleLookupGatewayImpl(unitRegistry, playerRuntimeService, runtimeState,
@@ -325,6 +325,8 @@ public class BattleAssembler {
         effectChainAccess.bindDependencies(effectChainFacade, bundle, passiveSkillManager,
             sightSystem, unitFactory, aiFactory, effectFactory);
         unitSpaceLookup.bindDependencies(partialGateway, lookupGateway, commandAccess, mapNpcManager);
+        playerIntentLookup.bindDependencies(commandAccess, lookupGateway, playerRuntimeService,
+            heroAiQueryService);
         session.attachServices(this);
 
     }

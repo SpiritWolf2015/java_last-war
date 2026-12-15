@@ -6,8 +6,9 @@
 > 批 2 子批 3 = BattleNotifyGatewayHandle + outbound setter 契约同批改；
 > 批 2 子批 4 = BattleCommandAccessImpl 13 个承载者一次性 bind；
 > 批 2 子批 5 = BattleEffectChainAccessImpl 效果链直达 facade；
-> 批 2 子批 6 = BattleUnitSpaceLookupImpl + navMap 状态归位（本轮）；
-> 批 2 余下 2 个句柄 / 批 3 service 收口 / 批 4 销项归档（后续子批）。
+> 批 2 子批 6 = BattleUnitSpaceLookupImpl + navMap 状态归位；
+> 批 2 子批 7 = BattlePlayerIntentLookupImpl（本轮）；
+> 批 2 余下 1 个句柄 / 批 3 service 收口 / 批 4 销项归档（后续子批）。
 > 每批独立回归、单独本地 commit（不 push），change 保持活动直到基线销项至 0 后再同步主 spec 并归档。
 > Scenario 映射：S1 → 3.1 / 3.2 / 4.3；S2 → 3.3 / 4.3；S3 → 4.1 / 4.2 / 4.3 / 5.1。
 > 对应测试方法 `LayerHygieneContractTest.s7_battleRootDependencyGate`（`@DisplayName` 带 `Scenario S1~S3` 引用）。
@@ -97,7 +98,15 @@
   `bindDependencies` 一次性注入 4 个承载者；导航网格状态（含默认地图单例与 null 兜底）从
   `BattleSession` 迁到句柄，`BattleSession.getNavMap/setNavMap` 改为单行委托，保住 setter 注入链；
   补 `bindPartialAccess` 供 parity 测试的反射 spy 注入；基线再销 1 条（11→10）。
-- [ ] 6.1 按 `BattleContextModule.java:51-53` 的循环判据，逐个把其余 2 个 `battle/world` 早构造句柄对 `session` 的构造依赖改为后置 bind 注入 L0 叶子 / 只读窄接口，消除 `BattleAssembler.java:200-207` 的 `new XxxImpl(session)`。
+- [x] 6.0h（子批 7，本轮）`BattlePlayerIntentLookupImpl` 12 处根对象调用全改后置 bind：
+  5 个意图写入方法走 `BattleCommandAccess` 窄接口（避开 bundle ↔ playerIntent 回环），
+  4 个映射查询走现有 `BattlePlayerLookup` 窄接口，`getHeroRuntime` 直达
+  `BattlePlayerRuntimeService`，`isAutoAttacking` / `getLockedTarget` 复刻根对象对
+  `BattleHeroAiQueryService` 的查询逻辑；`bindDependencies` 一次性注入 4 个承载者；
+  基线再销 1 条（10→9），全量测试一次通过、零测试改动。
+- [ ] 6.1 按 `BattleContextModule.java:51-53` 的循环判据，把最后一个 `battle/world` 早构造句柄
+  `BattleLifecycleAccessImpl` 对 `session` 的构造依赖改为后置 bind 注入 L0 叶子 / 只读窄接口，
+  消除 `BattleAssembler.java:200-207` 的 `new XxxImpl(session)`。
 - [ ] 6.2 把 `BattleGoodsRuleService` / `BattleNotifyService` / `BattleCapabilityBundle` / `notifyGateway` 等承载者纳入 `@BattleScope @Provides`，保持与 `attachServices` 装配结果同一实例、跨战斗隔离。
 - [ ] 6.3 每销一条 J9 基线条目独立回归（定向测试 + 全套 `check_all.py`）与单独本地 commit；基线条目只减不增。
 
@@ -260,3 +269,21 @@
 - `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
   `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
 - `git diff --check` CLEAN；6 个改动文件与 1 个新增文件均为纯 CRLF，行尾不变。
+
+## 验证证据（批 2 子批 7，2026-12-14）
+
+被验证树 = 本批 commit 的工作树，基线 commit hash=`1b3890c3`（提交前 HEAD，已推送）。
+
+- 实测开工前：12 处根对象调用 = 5 个 capabilityBundle + 4 个 lookupGateway +
+  1 个 partialGateway + 2 个根对象查询方法；`BattleLookupGatewayParityTest` 反射替换
+  `session.lookupGateway`，实测与句柄路径无交集。
+- `python scripts/ci/check_layer_hygiene.py --self-test` → `cases=45 failed=0`；
+  `python scripts/ci/check_layer_hygiene.py --root . --all` → EXIT=0，
+  `mode=all scanned=1282 violations=0`，`ALLOWLISTED` 9 条（销 `BattlePlayerIntentLookupImpl` 1 条）。
+- 全量 `./mvnw.cmd -q -pl scene-server test` → EXIT=0，1364 例一次通过，零测试改动；
+  import 顺序经 `./mvnw.cmd -q spotless:apply` 修复。
+- `python scripts/ci/check_all.py` → EXIT=0，13 步 `===== ALL CHECKS PASSED =====`；
+  第 12 步 `scanned=1282 allowlist=2 violations=0`，第 13 步 `scanned=11 allowlist=9 violations=0`。
+- `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
+  `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
+- `git diff --check` CLEAN；3 个改动文件均为纯 CRLF，行尾不变。
