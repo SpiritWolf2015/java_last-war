@@ -589,10 +589,12 @@ public class BattleSession {
 
     public void setBattleOutbound(BattleOutbound battleOutbound) {
         this.battleOutbound = battleOutbound;
+        notifyGateway.setBattleOutbound(battleOutbound);
     }
 
     public void setBattleUnicastOutbound(BattleUnicastOutbound battleUnicastOutbound) {
         this.battleUnicastOutbound = battleUnicastOutbound;
+        notifyGateway.setBattleUnicastOutbound(battleUnicastOutbound);
     }
 
     public void setPlayerBattleStatsProvider(LongFunction<BattleUserInfo> playerBattleStatsProvider) {

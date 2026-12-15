@@ -174,7 +174,8 @@ class BattleFacadeBehaviorParityTest {
                     "委托语句 SHALL NOT 混有日志等实现体: " + statement);
             }
         }
-        assertEquals(9, delegations, "B3：根对象 SHALL 只保留 9 处覆写桥接转发，契约委托壳已删除");
+        assertEquals(11, delegations,
+            "B3：根对象 SHALL 只保留 9 处覆写桥接转发 + 2 处 outbound setter 到通知承载者的转发，契约委托壳已删除");
         assertTrue(readBundle().contains("public class BattleCapabilityBundle implements"),
             "B3：能力方法 SHALL 全部由能力域集合承载");
     }

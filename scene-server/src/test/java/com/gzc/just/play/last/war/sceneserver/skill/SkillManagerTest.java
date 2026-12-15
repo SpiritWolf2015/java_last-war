@@ -7,8 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyInt;
+import static org.mockito.Mockito.anyLong;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -31,6 +34,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
@@ -129,16 +134,19 @@ class SkillManagerTest {
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
-        }
-
-        @Override
-        public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
-            curCpNotifications.add(targetGuid + ":" + personCp + ":" + teamCp);
-        }
-
-        @Override
-        public void notifySkillInfoChanged(long heroObjGuid) {
-            notifySkillInfoHeroGuids.add(heroObjGuid);
+            // 通知句柄已改为后置 bind，录制入口 SHALL 经 spy 注入实际承载者。
+            BattleNotifyGatewayImpl spy = spy(getNotifyGateway());
+            doAnswer(invocation -> {
+                curCpNotifications.add(invocation.getArgument(0) + ":"
+                    + invocation.getArgument(1) + ":" + invocation.getArgument(2));
+                return null;
+            }).when(spy).notifyCurCp(anyLong(), anyInt(), anyInt());
+            doAnswer(invocation -> {
+                notifySkillInfoHeroGuids.add(invocation.getArgument(0));
+                return null;
+            }).when(spy).notifySkillInfoChanged(anyLong());
+            ((BattleNotifyGatewayHandle) getCapabilityBundle().getNotifyGateway())
+                .bindNotifyGateway(spy);
         }
     }
 

@@ -27,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -232,6 +233,10 @@ class BattleNotifyGatewayParityTest {
         Field field = BattleSession.class.getDeclaredField("notifyGateway");
         field.setAccessible(true);
         field.set(session, spy);
+        // 通知句柄已改为后置 bind，spy SHALL 经其具名入口注入，不再靠替换根对象字段生效。
+        BattleNotifyGatewayHandle handle =
+            (BattleNotifyGatewayHandle) session.getCapabilityBundle().getNotifyGateway();
+        handle.bindNotifyGateway(spy);
         Message msg = mock(Message.class);
 
         session.getCapabilityBundle().sendMsgToAllWatcher(1L, msg, 4001);

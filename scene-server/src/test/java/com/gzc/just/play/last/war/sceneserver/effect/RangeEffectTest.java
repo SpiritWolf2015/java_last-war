@@ -2,7 +2,12 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyInt;
+import static org.mockito.Mockito.anyLong;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import java.util.Collections;
@@ -14,6 +19,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -50,6 +57,18 @@ class RangeEffectTest {
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
+            // 通知句柄已改为后置 bind，录制入口 SHALL 经 spy 注入实际承载者。
+            BattleNotifyGatewayImpl spy = spy(getNotifyGateway());
+            doAnswer(invocation -> {
+                rangeModelEmits.add(invocation.getArgument(2));
+                return null;
+            }).when(spy).notifySkillModelRange(anyLong(), anyInt(), anyInt(), any(), any());
+            doAnswer(invocation -> {
+                rangeModelEnds.add(invocation.getArgument(1));
+                return null;
+            }).when(spy).notifySkillModelRangeEnd(anyLong(), anyInt(), any());
+            ((BattleNotifyGatewayHandle) getCapabilityBundle().getNotifyGateway())
+                .bindNotifyGateway(spy);
         }
 
         @Override
@@ -97,23 +116,6 @@ class RangeEffectTest {
             }
         }
 
-        @Override
-        public void notifySkillModelRange(long guid, int effectId, int uniqueId,
-            Vector3 dir,
-            Position pos) {
-            rangeModelEmits.add(uniqueId);
-        }
-
-        @Override
-        public void notifySkillModelRangeEnd(long guid, int uniqueId) {
-            // 兼容老签名：走重载
-            notifySkillModelRangeEnd(guid, uniqueId, null);
-        }
-
-        @Override
-        public void notifySkillModelRangeEnd(long guid, int uniqueId, Position pos) {
-            rangeModelEnds.add(uniqueId);
-        }
     }
 
     private static void markEnemies(GameUnit caster, GameUnit target) {

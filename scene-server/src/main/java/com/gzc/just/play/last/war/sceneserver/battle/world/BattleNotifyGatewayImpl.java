@@ -46,9 +46,9 @@ public class BattleNotifyGatewayImpl implements BattleNotifyGateway, InBattleCon
 
     private final BattleUnitEventBridgeService unitEventBridgeService;
 
-    private final BattleOutbound battleOutbound;
+    private BattleOutbound battleOutbound;
 
-    private final BattleUnicastOutbound battleUnicastOutbound;
+    private BattleUnicastOutbound battleUnicastOutbound;
 
     /**
      * 由装配器注入本场战斗唯一的出站依赖。
@@ -82,6 +82,16 @@ public class BattleNotifyGatewayImpl implements BattleNotifyGateway, InBattleCon
     @Override
     public BattleUnicastOutbound getBattleUnicastOutboundInternal() {
         return battleUnicastOutbound;
+    }
+
+    /** 运行期替换广播出口；由根对象 setter 转发，供装配后置与测试注入共用。 */
+    public void setBattleOutbound(BattleOutbound battleOutbound) {
+        this.battleOutbound = battleOutbound;
+    }
+
+    /** 运行期替换单播出口；由根对象 setter 转发，供装配后置与测试注入共用。 */
+    public void setBattleUnicastOutbound(BattleUnicastOutbound battleUnicastOutbound) {
+        this.battleUnicastOutbound = battleUnicastOutbound;
     }
 
     @Override

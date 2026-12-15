@@ -2,8 +2,9 @@
 
 > 所有 `mvn` 命令前置：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/25 && export PATH="$JAVA_HOME/bin:$PATH"`（默认 JDK 11 无法编译本工程）。
 > 本 change 分批推进：批 1 = 提案 + J9 门禁 + 基线 + 源码锁；批 2 子批 1 = 订正 + 后置 bind 单文件样板；
-> 批 2 子批 2 = 消息句柄 + 5 个覆写测试同批改（本轮）；
-> 批 2 余下 6 个句柄 / 批 3 service 收口 / 批 4 销项归档（后续子批）。
+> 批 2 子批 2 = 消息句柄 + 5 个覆写测试同批改；
+> 批 2 子批 3 = BattleNotifyGatewayHandle + outbound setter 契约同批改（本轮）；
+> 批 2 余下 5 个句柄 / 批 3 service 收口 / 批 4 销项归档（后续子批）。
 > 每批独立回归、单独本地 commit（不 push），change 保持活动直到基线销项至 0 后再同步主 spec 并归档。
 > Scenario 映射：S1 → 3.1 / 3.2 / 4.3；S2 → 3.3 / 4.3；S3 → 4.1 / 4.2 / 4.3 / 5.1。
 > 对应测试方法 `LayerHygieneContractTest.s7_battleRootDependencyGate`（`@DisplayName` 带 `Scenario S1~S3` 引用）。
@@ -65,7 +66,15 @@
   `getCapabilityBundle().getMessageGateway()` 拿到句柄 bind(this)，26 处创建点零改动；
   `TestCapabilitySource` 经实测无需改动（4 参委托到 bundle 后仍落到 recording 句柄）；
   基线再销 1 条（15→14），独立回归 + 单独本地 commit。
-- [ ] 6.1 按 `BattleContextModule.java:51-53` 的循环判据，逐个把其余 6 个 `battle/world` 早构造句柄对 `session` 的构造依赖改为后置 bind 注入 L0 叶子 / 只读窄接口，消除 `BattleAssembler.java:200-207` 的 `new XxxImpl(session)`。
+- [x] 6.0d（子批 3，本轮）`BattleNotifyGatewayHandle` 38 处根对象调用全改后置 bind：
+  字段为无契约 `BattleNotifyGateway` 窄接口，`bindNotifyGateway` 由 `BattleAssembler` 在
+  `notifyGateway` 构造后调用；`BattleAssembler` 构造期取单播出口改直接用
+  `seed.getBattleUnicastOutbound()`；把 `BattleSession.setBattleOutbound` /
+  `setBattleUnicastOutbound` 的语义转发到 `BattleNotifyGatewayImpl`（字段去 final + setter），
+  保住 60+ 处测试注入链；4 个覆写 `notifyXxx` 的测试改为 spy 承载者后 bind，
+  `BattleNotifyGatewayParityTest` 的反射 spy 改经 bind 注入，
+  `BattleFacadeBehaviorParityTest` 委托数源码锁 9→11；基线再销 1 条（14→13）。
+- [ ] 6.1 按 `BattleContextModule.java:51-53` 的循环判据，逐个把其余 5 个 `battle/world` 早构造句柄对 `session` 的构造依赖改为后置 bind 注入 L0 叶子 / 只读窄接口，消除 `BattleAssembler.java:200-207` 的 `new XxxImpl(session)`。
 - [ ] 6.2 把 `BattleGoodsRuleService` / `BattleNotifyService` / `BattleCapabilityBundle` / `notifyGateway` 等承载者纳入 `@BattleScope @Provides`，保持与 `attachServices` 装配结果同一实例、跨战斗隔离。
 - [ ] 6.3 每销一条 J9 基线条目独立回归（定向测试 + 全套 `check_all.py`）与单独本地 commit；基线条目只减不增。
 
@@ -143,6 +152,29 @@
   BattleFacadeBehaviorParityTest,BattleDiSmokeTest,LayerHygieneJ6J7Test test` → EXIT=0
   （首次因 `RobotHighFreqNodesSemanticTest` 缺 `ChannelHandlerContext` import 编译失败，补齐后绿）。
 - 全量 `./mvnw.cmd -q -pl scene-server test` → EXIT=0，1364 例全绿。
+- `python scripts/ci/check_all.py` → EXIT=0，13 步 `===== ALL CHECKS PASSED =====`；
+  第 12 步 `scanned=1281 allowlist=2 violations=0`，第 13 步 `scanned=11 allowlist=9 violations=0`。
+- `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
+  `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
+- `git diff --check` CLEAN；10 个改动文件均为纯 CRLF，行尾不变。
+
+## 验证证据（批 2 子批 3，2026-12-14）
+
+被验证树 = 本批 commit 的工作树，基线 commit hash=`22083901`（提交前 HEAD，已推送）。
+
+- 实测开工前：6 个句柄共 142 处 `session.` 调用、13+ 个承载者；
+  `BattleNotifyGatewayImpl` / `BattlePartialCapabilityGatewayImpl` 声明 `InBattleController`；
+  `BattleNotifyGatewayParityTest:232` 与 `BattlePartialCapabilityGatewayParityTest:272` 反射替换根对象字段。
+- `python scripts/ci/check_layer_hygiene.py --self-test` → `cases=45 failed=0`；
+  `python scripts/ci/check_layer_hygiene.py --root . --all` → EXIT=0，
+  `mode=all scanned=1281 violations=0`，`ALLOWLISTED` 13 条（销 `BattleNotifyGatewayHandle` 1 条）。
+- 定向回归 `./mvnw.cmd -q -pl scene-server -Dtest=BattleNotifyGatewayParityTest,
+  BattleMessageGatewayParityTest,BattlePartialCapabilityGatewayParityTest,BattleFacadeBehaviorParityTest,
+  BattleDiSmokeTest,LayerHygieneJ6J7Test test` → EXIT=0
+  （首次 11 例 NPE：`BattleAssembler` 构造期从未 bind 的句柄取单播出口，改直接用 seed 后绿）。
+- 全量 `./mvnw.cmd -q -pl scene-server test` → EXIT=0，1364 例全绿。
+  中间两轮失败均已定位修复：75 例（outbound setter 注入链，转发到 Impl 后降为 4 例）、
+  4 例（3 个测试的 notify 覆写改 spy+bind、1 个委托数源码锁 9→11）。
 - `python scripts/ci/check_all.py` → EXIT=0，13 步 `===== ALL CHECKS PASSED =====`；
   第 12 步 `scanned=1281 allowlist=2 violations=0`，第 13 步 `scanned=11 allowlist=9 violations=0`。
 - `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →

@@ -123,6 +123,37 @@ service 层只依赖窄接口。这同时符合 4.1 节「层间能力方法由�
 这也验证了 D5 留下的问题可以收口：最终删根对象委托时，测试 SHALL 改为经 bind 注入
 recording gateway，而不是保留覆写根对象方法。
 
+## D7 · 批 2 子批 3：通知句柄与 outbound setter 契约同批改
+
+`BattleNotifyGatewayHandle` 的 38 处根对象调用全部改为后置 bind：字段为无契约
+`BattleNotifyGateway` 窄接口（`BattleNotifyGatewayImpl` 实现它且声明 `InBattleController`，
+经窄接口依赖不违反 `serviceDoesNotDependOnController`），`BattleAssembler` 在
+`notifyGateway` 构造完成后 `bindNotifyGateway(notifyGateway)`。原本的 9 个根对象委托方法
+（`notifySkillModelRange` / `notifySkillModelRangeEnd` 两重载 / `notifySkillModelStartLink` /
+`notifySkillInfoChanged` / `notifyCurCp` / `notifyPassitiveSkillRelease` 与两个 outbound getter）
+在 `BattleNotifyGatewayImpl` 上都有等价实现，故直接委托即语义等价，少了 bundle 回环。
+
+实测暴露两处可观测性契约，均同批迁移而非在生产代码留后门：
+
+1. **构造期取值**：`BattleAssembler.java:293` 构造 `BattleHeroAssistService` 时经
+   `notifyHandle.getBattleUnicastOutboundInternal()` 取值，此时句柄尚未 bind → NPE（11 例）。
+   改为直接用 `seed.getBattleUnicastOutbound()`（与 `BattleNotifyGatewayImpl` 同源）。
+2. **运行时 setter 注入**：60+ 处测试用 `BattleSession.setBattleOutbound(...)` /
+   `setBattleUnicastOutbound(...)` 注入录制回调，`BattleNotifyGatewayParityTest` 的源码锁
+   明确写明「避免破坏 60+ 处测试注入链」。改后句柄读 Impl 的 seed 值导致 75 例失败。
+   解法是把根对象两个 setter 的语义转发到 `BattleNotifyGatewayImpl`（字段去 final + 两个
+   setter），根对象 getter 仍返回注入实例，句柄经 bind 的 Impl 拿到同一实例。
+   根对象因此多 2 处纯转发语句，`BattleFacadeBehaviorParityTest` 的委托数源码锁由 9 改 11，
+   `PURE_DELEG` 单行转发断言强度不变。
+3. **notify 覆写**：`RangeEffectTest` / `SkillEffectCooldownTimingTest` / `SkillManagerTest`
+   覆写根对象 `notifyXxx` 录制，改后不再经根对象（剩 4 例失败）。改为在 `RecordingSession`
+   构造器里 `spy(getNotifyGateway())` + `doAnswer` 录到原字段 + `bindNotifyGateway(spy)`，
+   断言零改动；`PassiveSkillSystemTest` 走 `TestCapabilitySource` 路径，实测无需改动。
+   `BattleNotifyGatewayParityTest` 的反射 spy 同样改经 bind 注入。
+
+这轮确认了「后置 bind + 可观测性契约同批迁移」是可复用的收口模板：生产侧只依赖窄接口，
+测试侧通过 bind/spy 注入录制实现，不保留根对象引用、不靠换字段类型绕过 J9。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |

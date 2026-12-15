@@ -203,7 +203,7 @@ public class BattleAssembler {
         commandAccess = new BattleCommandAccessImpl(session);
         lifecycleAccess = new BattleLifecycleAccessImpl(session);
         playerIntentLookup = new BattlePlayerIntentLookupImpl(session);
-        notifyHandle = new BattleNotifyGatewayHandle(session);
+        notifyHandle = new BattleNotifyGatewayHandle();
         messageHandle = new BattleMessageGatewayHandle();
         lookupGateway = new BattleLookupGatewayImpl(unitRegistry, playerRuntimeService, runtimeState,
             runtimeContext, robotSkillMemory, seed.getBattleId());
@@ -290,7 +290,7 @@ public class BattleAssembler {
             notifyHandle,
             lifecycleAccess, playerIntentLookup, lookupGateway, notifyService, spawnSystem);
         heroAssistService = new BattleHeroAssistService(lookupGateway, lookupGateway,
-            unitEventBridgeService, notifyHandle.getBattleUnicastOutboundInternal());
+            unitEventBridgeService, seed.getBattleUnicastOutbound());
         guideEventService = new BattleGuideEventService(guideAccess, lookupGateway, playerIntentLookup,
             configLookup);
         effectChainService = new BattleEffectChainService(configLookup, effectChainAccess,
@@ -308,6 +308,7 @@ public class BattleAssembler {
         notifyGateway = new BattleNotifyGatewayImpl(sightSystem, notifyService, actionStateSyncSystem,
             skillStateSyncSystem, unitEventBridgeService,
             seed.getBattleOutbound(), seed.getBattleUnicastOutbound());
+        notifyHandle.bindNotifyGateway(notifyGateway);
         effectChainFacade = new BattleEffectChainFacade(threadContext, effectChainService);
         lifecycleCoordinator = new BattleLifecycleCoordinator(session, actorRuntime, playerMembershipService,
             unitRegistry, datasource, lifecycleState);

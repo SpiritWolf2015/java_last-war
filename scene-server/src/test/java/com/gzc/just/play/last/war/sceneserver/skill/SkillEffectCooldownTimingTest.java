@@ -2,6 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.spy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,6 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -30,11 +35,14 @@ class SkillEffectCooldownTimingTest {
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
-        }
-
-        @Override
-        public void notifySkillInfoChanged(long heroObjGuid) {
-            notifySkillInfoHeroGuids.add(heroObjGuid);
+            // 通知句柄已改为后置 bind，录制入口 SHALL 经 spy 注入实际承载者。
+            BattleNotifyGatewayImpl spy = spy(getNotifyGateway());
+            doAnswer(invocation -> {
+                notifySkillInfoHeroGuids.add(invocation.getArgument(0));
+                return null;
+            }).when(spy).notifySkillInfoChanged(anyLong());
+            ((BattleNotifyGatewayHandle) getCapabilityBundle().getNotifyGateway())
+                .bindNotifyGateway(spy);
         }
     }
 
