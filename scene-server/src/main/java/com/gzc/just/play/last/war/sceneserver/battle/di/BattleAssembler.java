@@ -198,7 +198,7 @@ public class BattleAssembler {
         BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext,
         RobotSkillMemory robotSkillMemory, UnitTable unitTable, BattleDataSource datasource) {
         effectChainAccess = new BattleEffectChainAccessImpl();
-        unitSpaceLookup = new BattleUnitSpaceLookupImpl(session);
+        unitSpaceLookup = new BattleUnitSpaceLookupImpl();
         guideAccess = new BattleGuideAccessImpl(session instanceof GuideBattleSession);
         commandAccess = new BattleCommandAccessImpl();
         lifecycleAccess = new BattleLifecycleAccessImpl(session);
@@ -324,6 +324,7 @@ public class BattleAssembler {
             playerMembershipService, effectManager);
         effectChainAccess.bindDependencies(effectChainFacade, bundle, passiveSkillManager,
             sightSystem, unitFactory, aiFactory, effectFactory);
+        unitSpaceLookup.bindDependencies(partialGateway, lookupGateway, commandAccess, mapNpcManager);
         session.attachServices(this);
 
     }

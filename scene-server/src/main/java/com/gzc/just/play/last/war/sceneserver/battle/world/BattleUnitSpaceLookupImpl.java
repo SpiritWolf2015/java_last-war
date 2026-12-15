@@ -4,24 +4,51 @@ import java.util.Collection;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
 /**
  * 单位与空间落点能力承载者。
  *
- * <p>早构造、只依赖战斗根对象；运行期把能力方法委托回根对象，供单位对象图按能力域注入。
+ * <p>早构造、不依赖战斗根对象；装配末尾由 BattleAssembler 一次性 bind 实际承载者，供单位对象图按能力域注入。
  */
 public class BattleUnitSpaceLookupImpl implements BattleUnitSpaceLookup, InBattleService {
 
-    private final BattleSession session;
+    /** 默认导航网格，与根对象原有默认值同源。 */
+    private static final GridNavMap DEFAULT_NAV_MAP = new GridNavMapFactory().createDefaultBattleMap();
 
-    public BattleUnitSpaceLookupImpl(BattleSession session) {
-        this.session = session;
+    /** 部分能力承载者（无契约窄接口）。 */
+    private BattleUnitSpacePartialAccess partialAccess;
+
+    /** 单位只读查询窄接口。 */
+    private BattleUnitLookup unitLookup;
+
+    /** 战斗命令入口窄接口。 */
+    private BattleCommandAccess commandAccess;
+
+    /** 地图 NPC 管理器。 */
+    private BattleMapNpcManager mapNpcManager;
+
+    /** battle 使用的导航网格（按 mapId 绑定）。 */
+    private GridNavMap navMap;
+
+    /** 由 BattleAssembler 在全部承载者构造完成后一次性注入。 */
+    public void bindDependencies(BattleUnitSpacePartialAccess partialAccess,
+        BattleUnitLookup unitLookup, BattleCommandAccess commandAccess,
+        BattleMapNpcManager mapNpcManager) {
+        this.partialAccess = partialAccess;
+        this.unitLookup = unitLookup;
+        this.commandAccess = commandAccess;
+        this.mapNpcManager = mapNpcManager;
+    }
+
+    /** 覆盖部分能力承载者；供后置装配与能力录制注入共用。 */
+    public void bindPartialAccess(BattleUnitSpacePartialAccess partialAccess) {
+        this.partialAccess = partialAccess;
     }
 
     @Override
@@ -30,12 +57,12 @@ public class BattleUnitSpaceLookupImpl implements BattleUnitSpaceLookup, InBattl
         boolean checkStatic,
         boolean checkDynamic,
         int maxRadiusCells) {
-        return session.getPartialGateway().resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic, maxRadiusCells);
+        return partialAccess.resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic, maxRadiusCells);
     }
 
     @Override
     public Position resetPos(Position desired, long ignoreObjGuid, boolean checkStatic, boolean checkDynamic) {
-        return session.getPartialGateway().resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic);
+        return partialAccess.resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic);
     }
 
     @Override
@@ -46,7 +73,7 @@ public class BattleUnitSpaceLookupImpl implements BattleUnitSpaceLookup, InBattl
         double endZ,
         boolean checkStatic,
         boolean checkDynamic) {
-        return session.getPartialGateway().resetPosByPath(moverObjGuid, startX, startZ, endX, endZ, checkStatic,
+        return partialAccess.resetPosByPath(moverObjGuid, startX, startZ, endX, endZ, checkStatic,
             checkDynamic);
     }
 
@@ -56,66 +83,66 @@ public class BattleUnitSpaceLookupImpl implements BattleUnitSpaceLookup, InBattl
         long ignoreObjGuid,
         boolean checkStatic,
         boolean checkDynamic) {
-        return session.getPartialGateway().getFirstFreePosByPath(start, end, ignoreObjGuid, checkStatic, checkDynamic);
+        return partialAccess.getFirstFreePosByPath(start, end, ignoreObjGuid, checkStatic, checkDynamic);
     }
 
     @Override
     public boolean registerUnit(GameUnit unit) {
-        return session.getCapabilityBundle().registerUnit(unit);
+        return commandAccess.registerUnit(unit);
     }
 
     @Override
     public boolean checkObjCanBeHurt(GameUnit beHurtObj, GameUnit atkObj) {
-        return session.getPartialGateway().checkObjCanBeHurt(beHurtObj, atkObj);
+        return partialAccess.checkObjCanBeHurt(beHurtObj, atkObj);
     }
 
     @Override
     public GameUnit resolveMasterAsHeroForEffects(GameUnit master) {
-        return session.getPartialGateway().resolveMasterAsHeroForEffects(master);
+        return partialAccess.resolveMasterAsHeroForEffects(master);
     }
 
     @Override
     public void updateHeroPos(long heroObjGuid, int x, int z, int angle) {
-        session.getCapabilityBundle().updateHeroPos(heroObjGuid, x, z, angle);
+        commandAccess.updateHeroPos(heroObjGuid, x, z, angle);
     }
 
     @Override
     public BattleMapNpcManager getMapNpcManager() {
-        return session.getMapNpcManager();
+        return mapNpcManager;
     }
 
     @Override
     public GridNavMap getNavMap() {
-        return session.getNavMap();
+        return navMap != null ? navMap : DEFAULT_NAV_MAP;
     }
 
     @Override
     public void setNavMap(GridNavMap navMap) {
-        session.setNavMap(navMap);
+        this.navMap = navMap;
     }
 
     @Override
     public long nextStaticNpcObjGuid(int objIdx) {
-        return session.getPartialGateway().nextStaticNpcObjGuid(objIdx);
+        return partialAccess.nextStaticNpcObjGuid(objIdx);
     }
 
     @Override
     public GameUnit getUnit(long objGuid) {
-        return session.getLookupGateway().getUnit(objGuid);
+        return unitLookup.getUnit(objGuid);
     }
 
     @Override
     public Collection<GameUnit> getAllUnits() {
-        return session.getLookupGateway().getAllUnits();
+        return unitLookup.getAllUnits();
     }
 
     @Override
     public SkillManager getSkillManager(long objGuid) {
-        return session.getLookupGateway().getSkillManager(objGuid);
+        return unitLookup.getSkillManager(objGuid);
     }
 
     @Override
     public StatusEffectManager getStatusEffectManager(long objGuid) {
-        return session.getLookupGateway().getStatusEffectManager(objGuid);
+        return unitLookup.getStatusEffectManager(objGuid);
     }
 }

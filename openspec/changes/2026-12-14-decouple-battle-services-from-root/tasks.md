@@ -5,8 +5,9 @@
 > 批 2 子批 2 = 消息句柄 + 5 个覆写测试同批改；
 > 批 2 子批 3 = BattleNotifyGatewayHandle + outbound setter 契约同批改；
 > 批 2 子批 4 = BattleCommandAccessImpl 13 个承载者一次性 bind；
-> 批 2 子批 5 = BattleEffectChainAccessImpl 效果链直达 facade（本轮）；
-> 批 2 余下 3 个句柄 / 批 3 service 收口 / 批 4 销项归档（后续子批）。
+> 批 2 子批 5 = BattleEffectChainAccessImpl 效果链直达 facade；
+> 批 2 子批 6 = BattleUnitSpaceLookupImpl + navMap 状态归位（本轮）；
+> 批 2 余下 2 个句柄 / 批 3 service 收口 / 批 4 销项归档（后续子批）。
 > 每批独立回归、单独本地 commit（不 push），change 保持活动直到基线销项至 0 后再同步主 spec 并归档。
 > Scenario 映射：S1 → 3.1 / 3.2 / 4.3；S2 → 3.3 / 4.3；S3 → 4.1 / 4.2 / 4.3 / 5.1。
 > 对应测试方法 `LayerHygieneContractTest.s7_battleRootDependencyGate`（`@DisplayName` 带 `Scenario S1~S3` 引用）。
@@ -90,7 +91,13 @@
   直达 `BattleEffectChainFacade` 的 8 参入口（避开 bundle ↔ effectChain 回环与
   `isAddEffectsFromCfg4ArgsOverridden` 兼容判定）；补 `bindEffectChainFacade` 供录制注入；
   2 个源码锁、6 个覆写效果链方法的测试改 spy facade + `doAnswer` 录制；基线再销 1 条（12→11）。
-- [ ] 6.1 按 `BattleContextModule.java:51-53` 的循环判据，逐个把其余 3 个 `battle/world` 早构造句柄对 `session` 的构造依赖改为后置 bind 注入 L0 叶子 / 只读窄接口，消除 `BattleAssembler.java:200-207` 的 `new XxxImpl(session)`。
+- [x] 6.0g（子批 6，本轮）`BattleUnitSpaceLookupImpl` 16 处根对象调用全改后置 bind：
+  新增无契约窄接口 `BattleUnitSpacePartialAccess`（7 个方法，由 `BattlePartialCapabilityGatewayImpl` 实现），
+  4 个 lookup 方法走现有 `BattleUnitLookup` 窄接口、2 个注册/位置方法走 `BattleCommandAccess` 窄接口，
+  `bindDependencies` 一次性注入 4 个承载者；导航网格状态（含默认地图单例与 null 兜底）从
+  `BattleSession` 迁到句柄，`BattleSession.getNavMap/setNavMap` 改为单行委托，保住 setter 注入链；
+  补 `bindPartialAccess` 供 parity 测试的反射 spy 注入；基线再销 1 条（11→10）。
+- [ ] 6.1 按 `BattleContextModule.java:51-53` 的循环判据，逐个把其余 2 个 `battle/world` 早构造句柄对 `session` 的构造依赖改为后置 bind 注入 L0 叶子 / 只读窄接口，消除 `BattleAssembler.java:200-207` 的 `new XxxImpl(session)`。
 - [ ] 6.2 把 `BattleGoodsRuleService` / `BattleNotifyService` / `BattleCapabilityBundle` / `notifyGateway` 等承载者纳入 `@BattleScope @Provides`，保持与 `attachServices` 装配结果同一实例、跨战斗隔离。
 - [ ] 6.3 每销一条 J9 基线条目独立回归（定向测试 + 全套 `check_all.py`）与单独本地 commit；基线条目只减不增。
 
@@ -234,3 +241,22 @@
 - `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
   `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
 - `git diff --check` CLEAN；11 个改动文件均为纯 CRLF，行尾不变。
+
+## 验证证据（批 2 子批 6，2026-12-14）
+
+被验证树 = 本批 commit 的工作树，基线 commit hash=`98ffea38`（提交前 HEAD，已推送）。
+
+- 实测开工前：16 处根对象调用 = 7 个 partialGateway + 4 个 lookupGateway + 2 个
+  capabilityBundle + 3 个 navMap / mapNpcManager；`BattleLookupGatewayImpl` 与
+  `BattlePartialCapabilityGatewayImpl` 均声明 `InBattleController`，需窄接口隔离。
+- `python scripts/ci/check_layer_hygiene.py --self-test` → `cases=45 failed=0`；
+  `python scripts/ci/check_layer_hygiene.py --root . --all` → EXIT=0，
+  `mode=all scanned=1282 violations=0`，`ALLOWLISTED` 10 条（销 `BattleUnitSpaceLookupImpl` 1 条）。
+- 全量 `./mvnw.cmd -q -pl scene-server test` → EXIT=0，1364 例全绿。
+  首次仅 1 例失败（`BattlePartialCapabilityGatewayParityTest.nextStaticNpcObjGuid` 的反射 spy
+  不再经根对象反查），补 `bindPartialAccess` 注入后绿；新增窄接口经 `spotless:apply` 统一格式。
+- `python scripts/ci/check_all.py` → EXIT=0，13 步 `===== ALL CHECKS PASSED =====`；
+  第 12 步 `scanned=1282 allowlist=2 violations=0`，第 13 步 `scanned=11 allowlist=9 violations=0`。
+- `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
+  `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
+- `git diff --check` CLEAN；6 个改动文件与 1 个新增文件均为纯 CRLF，行尾不变。

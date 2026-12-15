@@ -29,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePartialCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
@@ -175,6 +176,10 @@ class BattlePartialCapabilityGatewayParityTest {
         BattleGuideAccessImpl guideAccess =
             (BattleGuideAccessImpl) session.getCapabilityBundle().getGuideAccess();
         guideAccess.bindPartialGateway(spy);
+        // 空间落点句柄已改为后置 bind，spy SHALL 经其具名入口注入。
+        BattleUnitSpaceLookupImpl unitSpaceLookup =
+            (BattleUnitSpaceLookupImpl) session.getCapabilityBundle().getUnitSpace();
+        unitSpaceLookup.bindPartialAccess(spy);
 
         session.getCapabilityBundle().getSightSystem();
         session.getCapabilityBundle().onGuideHeroDead(7L);

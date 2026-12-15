@@ -208,6 +208,31 @@ recording gateway，而不是保留覆写根对象方法。
 断言零改动；`FlyEffectTest` 走 `TestCapabilitySource` 路径，实测无需改动。
 21 例首次失败 → 8 例（漏录 targets）→ 全绿，逐轮定位未放宽任何断言。
 
+## D10 · 批 2 子批 6：空间落点句柄与 navMap 状态归位
+
+`BattleUnitSpaceLookupImpl` 的 16 处调用按承载者层次分三类处理：
+
+1. 7 个 `session.getPartialGateway().xxx()`（空间落点 / 可受伤判定 / 主人解析 / 静态 NPC ID）。
+   `BattlePartialCapabilityGatewayImpl` 声明 `InBattleController`，故新增无契约窄接口
+   `BattleUnitSpacePartialAccess` 并由它实现；句柄只依赖窄接口，不违反
+   `serviceDoesNotDependOnController`。
+2. 4 个 `session.getLookupGateway().xxx()` 直接复用现有 `BattleUnitLookup` 窄接口
+   （`BattleLookupGatewayImpl` 已实现）。2 个 `session.getCapabilityBundle().xxx()`
+   （`registerUnit` / `updateHeroPos`）改走 `BattleCommandAccess` 窄接口：
+   `BattleCapabilityBundle` 自身也实现 `BattleUnitSpaceLookup` 且 `unitSpace` 就是本句柄，
+   委托回 bundle 会形成回环；bundle 的这两个方法实际委托到 `commandAccess`，故直达等价。
+3. `getMapNpcManager()` bind `BattleMapNpcManager`。`getNavMap()` / `setNavMap()` 涉及
+   `BattleSession` 自身字段 `navMap` 与私有静态默认地图 `DEFAULT_NAV_MAP`（带 null 兜底）：
+   把状态权威（含默认地图单例）迁到句柄，`BattleSession.getNavMap()` / `setNavMap()` 改为
+   单行委托到 `attachServices` 注入的 `unitSpaceLookup`。这样 `ForceMoveStopOnBlockedTest`
+   的 `session.setNavMap(map)` 注入链、`BattleSessionRuntimeFactory` 的读取、
+   `BattleMapNpcManager` 经 `bundle.setNavMap(...)` 的写入三方看到同一份状态。
+
+`BattleAssembler` 在构造末尾 `bindDependencies(partialGateway, lookupGateway, commandAccess,
+mapNpcManager)` 一次性注入；补 `bindPartialAccess` 让
+`BattlePartialCapabilityGatewayParityTest` 的反射 spy 也经具名入口注入（这是本轮唯一失败用例，
+`nextStaticNpcObjGuid` 不再经根对象动态反查）。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |

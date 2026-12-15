@@ -63,6 +63,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePartialCapabili
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
@@ -73,7 +74,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
-import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
@@ -91,7 +91,6 @@ public class BattleSession {
 
     /** 单位能力发布承载者：由装配器早构造，作为效果 bindBattleContext 的能力视图。 */
     private BattleCapabilityBundle capabilityBundle;
-    private static final GridNavMap DEFAULT_NAV_MAP = new GridNavMapFactory().createDefaultBattleMap();
 
     /** 本场战斗的机器人行为树运行时状态容器，由图提供、随战斗对象图创建与释放。 */
     private RobotSkillMemory robotSkillMemory;
@@ -118,8 +117,8 @@ public class BattleSession {
     /** battle 生命周期总编排器：统一承接状态机、总 tick 顺序与停机清理。 */
     private BattleLifecycleCoordinator lifecycleCoordinator;
 
-    /** battle 使用的导航网格（按 mapId 绑定）。 */
-    private GridNavMap navMap;
+    /** 单位空间落点承载者：导航网格状态的权威持有者。 */
+    private BattleUnitSpaceLookupImpl unitSpaceLookup;
 
     /** battle 运行时上下文：统一承接随机源与战斗内序列生成。 */
     private BattleRuntimeContext runtimeContext;
@@ -349,6 +348,7 @@ public class BattleSession {
         this.effectChainFacade = assembler.effectChainFacade;
         this.lifecycleCoordinator = assembler.lifecycleCoordinator;
         this.capabilityBundle = assembler.bundle;
+        this.unitSpaceLookup = assembler.unitSpaceLookup;
         this.commandAccess = assembler.commandAccess;
         threadContext.bindCommandExecutor(new DirectCommandExecutor(this));
     }
@@ -540,11 +540,11 @@ public class BattleSession {
     }
 
     public GridNavMap getNavMap() {
-        return navMap != null ? navMap : DEFAULT_NAV_MAP;
+        return unitSpaceLookup.getNavMap();
     }
 
     public void setNavMap(GridNavMap navMap) {
-        this.navMap = navMap;
+        unitSpaceLookup.setNavMap(navMap);
     }
 
     // ==================== battle 级位置/碰撞工具（对齐 C++ MoveMgr/ResetPos/GetAroundFreePos/IfPosImpact） ====================

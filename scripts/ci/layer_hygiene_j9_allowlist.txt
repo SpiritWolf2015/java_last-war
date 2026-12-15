@@ -22,4 +22,3 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/
 # described in BattleContextModule.java:51-53, so they are registered for later batches.
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleLifecycleAccessImpl.java # fields=1; capability adapter built with root
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattlePlayerIntentLookupImpl.java # fields=1; capability adapter built with root
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleUnitSpaceLookupImpl.java # fields=1; capability adapter built with root
