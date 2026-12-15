@@ -29,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleServic
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleReconnectSnapshotService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightRegistrationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
@@ -126,6 +127,7 @@ public class BattleAssembler {
     public BattleUnitSpaceLookupImpl unitSpaceLookup;
     public BattleGuideAccessImpl guideAccess;
     public BattleLifecycleAccessImpl lifecycleAccess;
+    public BattleRecoveryAppService battleRecoveryAppService;
     public BattlePlayerIntentLookupImpl playerIntentLookup;
     public BattleNotifyGatewayHandle notifyHandle;
     public BattleMessageGatewayHandle messageHandle;
@@ -201,7 +203,8 @@ public class BattleAssembler {
         unitSpaceLookup = new BattleUnitSpaceLookupImpl();
         guideAccess = new BattleGuideAccessImpl(session instanceof GuideBattleSession);
         commandAccess = new BattleCommandAccessImpl();
-        lifecycleAccess = new BattleLifecycleAccessImpl(session);
+        lifecycleAccess = new BattleLifecycleAccessImpl();
+        battleRecoveryAppService = new BattleRecoveryAppService(session);
         playerIntentLookup = new BattlePlayerIntentLookupImpl();
         notifyHandle = new BattleNotifyGatewayHandle();
         messageHandle = new BattleMessageGatewayHandle();
@@ -327,6 +330,8 @@ public class BattleAssembler {
         unitSpaceLookup.bindDependencies(partialGateway, lookupGateway, commandAccess, mapNpcManager);
         playerIntentLookup.bindDependencies(commandAccess, lookupGateway, playerRuntimeService,
             heroAiQueryService);
+        lifecycleAccess.bindDependencies(battleRecoveryAppService, commandAccess, partialGateway,
+            heroAssistService, reconnectSnapshotService, seed.getBattleId());
         session.attachServices(this);
 
     }

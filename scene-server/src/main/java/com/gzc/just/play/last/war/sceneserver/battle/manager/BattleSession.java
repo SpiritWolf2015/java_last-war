@@ -56,6 +56,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
@@ -152,6 +153,9 @@ public class BattleSession {
 
     /** 战斗结束出口（由 BattleService 注册）。 */
     private BattleFinishSink battleFinishSink;
+
+    /** 单位生命周期能力承载者：结束规则与结束出口的装配期转发目标。 */
+    private BattleLifecycleAccessImpl lifecycleAccess;
 
     /** 战斗内系统：被动技能管理器（对齐 C++ CSSPassiveSkillMgr）。 */
     private PassiveSkillManager passiveSkillManager;
@@ -349,6 +353,7 @@ public class BattleSession {
         this.lifecycleCoordinator = assembler.lifecycleCoordinator;
         this.capabilityBundle = assembler.bundle;
         this.unitSpaceLookup = assembler.unitSpaceLookup;
+        this.lifecycleAccess = assembler.lifecycleAccess;
         this.commandAccess = assembler.commandAccess;
         threadContext.bindCommandExecutor(new DirectCommandExecutor(this));
     }
@@ -375,6 +380,7 @@ public class BattleSession {
     public void setFinishRules(BattleFinishRulesService finishRules) {
         if (finishRules != null) {
             this.finishRules = finishRules;
+            lifecycleAccess.bindFinishRules(finishRules);
         }
     }
 
@@ -427,6 +433,7 @@ public class BattleSession {
      */
     public void setBattleFinishSink(BattleFinishSink battleFinishSink) {
         this.battleFinishSink = battleFinishSink;
+        lifecycleAccess.bindBattleFinishSink(battleFinishSink);
     }
 
     /**

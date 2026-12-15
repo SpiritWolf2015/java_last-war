@@ -7,8 +7,8 @@
 > 批 2 子批 4 = BattleCommandAccessImpl 13 个承载者一次性 bind；
 > 批 2 子批 5 = BattleEffectChainAccessImpl 效果链直达 facade；
 > 批 2 子批 6 = BattleUnitSpaceLookupImpl + navMap 状态归位；
-> 批 2 子批 7 = BattlePlayerIntentLookupImpl（本轮）；
-> 批 2 余下 1 个句柄 / 批 3 service 收口 / 批 4 销项归档（后续子批）。
+> 批 2 子批 7 = BattlePlayerIntentLookupImpl；批 2 子批 8 = BattleLifecycleAccessImpl（本轮，批 2 完成）；
+> 批 3 的 8 个 service 收口 / 批 4 销项归档（后续子批）。
 > 每批独立回归、单独本地 commit（不 push），change 保持活动直到基线销项至 0 后再同步主 spec 并归档。
 > Scenario 映射：S1 → 3.1 / 3.2 / 4.3；S2 → 3.3 / 4.3；S3 → 4.1 / 4.2 / 4.3 / 5.1。
 > 对应测试方法 `LayerHygieneContractTest.s7_battleRootDependencyGate`（`@DisplayName` 带 `Scenario S1~S3` 引用）。
@@ -104,9 +104,18 @@
   `BattlePlayerRuntimeService`，`isAutoAttacking` / `getLockedTarget` 复刻根对象对
   `BattleHeroAiQueryService` 的查询逻辑；`bindDependencies` 一次性注入 4 个承载者；
   基线再销 1 条（10→9），全量测试一次通过、零测试改动。
-- [ ] 6.1 按 `BattleContextModule.java:51-53` 的循环判据，把最后一个 `battle/world` 早构造句柄
-  `BattleLifecycleAccessImpl` 对 `session` 的构造依赖改为后置 bind 注入 L0 叶子 / 只读窄接口，
-  消除 `BattleAssembler.java:200-207` 的 `new XxxImpl(session)`。
+- [x] 6.0i（子批 8，本轮）`BattleLifecycleAccessImpl` 8 处根对象调用全改后置 bind：
+  新增无契约窄接口 `BattleLifecyclePartialAccess`（`beginReliving` / `endReliving`），
+  2 个野怪刷新方法走 `BattleCommandAccess`、`addHeroAssist` / `setBattleRushDelayMillis` 直达
+  同层 service；`getFinishRules` 与 `requestBattleFinish` 的运行时 setter 注入语义由
+  `BattleSession.setFinishRules` / `setBattleFinishSink` 转发到句柄的
+  `bindFinishRules` / `bindBattleFinishSink`，`requestBattleFinish` 复刻 sink 回调与告警；
+  原本在句柄内 `new BattleRecoveryAppService(session)` 提到 `BattleAssembler` 装配；
+  `bindDependencies` 一次性注入 6 项；补 `bindPartialAccess` 供 parity 测试 spy 注入；
+  基线再销 1 条（9→8）。
+- [x] 6.1 批 2 完成：8 个 `battle/world` 早构造句柄全部改为后置 bind，
+  `BattleAssembler.java:200-207` 的 `new XxxImpl(session)` 全部消除；J9 基线只剩
+  8 个 app/message/协调 service（批 3 范围）。
 - [ ] 6.2 把 `BattleGoodsRuleService` / `BattleNotifyService` / `BattleCapabilityBundle` / `notifyGateway` 等承载者纳入 `@BattleScope @Provides`，保持与 `attachServices` 装配结果同一实例、跨战斗隔离。
 - [ ] 6.3 每销一条 J9 基线条目独立回归（定向测试 + 全套 `check_all.py`）与单独本地 commit；基线条目只减不增。
 
@@ -287,3 +296,24 @@
 - `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
   `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
 - `git diff --check` CLEAN；3 个改动文件均为纯 CRLF，行尾不变。
+
+## 验证证据（批 2 子批 8 / 批 2 完成，2026-12-14）
+
+被验证树 = 本批 commit 的工作树，基线 commit hash=`b129b860`（提交前 HEAD，已推送）。
+
+- 实测开工前：8 处根对象调用 = 2 个 partialGateway + 2 个 capabilityBundle + 2 个同层 service
+  + 2 个运行时 setter 注入陷阱（`setFinishRules` / `setBattleFinishSink`）；
+  句柄构造器还手工 `new BattleRecoveryAppService(session)`。
+- `python scripts/ci/check_layer_hygiene.py --self-test` → `cases=45 failed=0`；
+  `python scripts/ci/check_layer_hygiene.py --root . --all` → EXIT=0，
+  `mode=all scanned=1283 violations=0`，`ALLOWLISTED` 8 条（销 `BattleLifecycleAccessImpl` 1 条）。
+- 全量 `./mvnw.cmd -q -pl scene-server test` → EXIT=0，1364 例全绿。
+  首次仅 1 例失败（parity 测试的 `beginReliving` 反射 spy 不再经根对象反查），
+  补 `bindPartialAccess` 注入后绿；新增窄接口与 import 经 `spotless:apply` 统一格式。
+- `python scripts/ci/check_all.py` → EXIT=0，13 步 `===== ALL CHECKS PASSED =====`；
+  第 12 步 `scanned=1283 allowlist=2 violations=0`，第 13 步 `scanned=11 allowlist=9 violations=0`。
+- `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
+  `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
+- `git diff --check` CLEAN；6 个改动文件与 1 个新增文件均为纯 CRLF，行尾不变。
+- 批 2 闭环：8 个 `battle/world` 早构造句柄全部销项，基线 16→8，
+  `BattleAssembler` 构造期不再向任何 `*Impl` 句柄传 `session`。

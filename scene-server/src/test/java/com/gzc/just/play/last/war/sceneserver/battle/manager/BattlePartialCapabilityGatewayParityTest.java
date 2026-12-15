@@ -27,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleServic
 import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePartialCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
@@ -180,6 +181,10 @@ class BattlePartialCapabilityGatewayParityTest {
         BattleUnitSpaceLookupImpl unitSpaceLookup =
             (BattleUnitSpaceLookupImpl) session.getCapabilityBundle().getUnitSpace();
         unitSpaceLookup.bindPartialAccess(spy);
+        // 生命周期句柄已改为后置 bind，spy SHALL 经其具名入口注入。
+        BattleLifecycleAccessImpl lifecycleAccess =
+            (BattleLifecycleAccessImpl) session.getCapabilityBundle().getLifecycle();
+        lifecycleAccess.bindPartialAccess(spy);
 
         session.getCapabilityBundle().getSightSystem();
         session.getCapabilityBundle().onGuideHeroDead(7L);

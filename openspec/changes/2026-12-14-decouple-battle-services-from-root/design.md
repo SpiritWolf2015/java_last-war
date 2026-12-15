@@ -254,6 +254,36 @@ playerRuntimeService, heroAiQueryService)` 一次性注入。实测
 `BattleLookupGatewayParityTest` 的 `lookupGateway` 反射替换与本句柄路径无交集，
 本轮是全 change 里唯一零测试改动的子批。
 
+## D12 · 批 2 子批 8：生命周期句柄与运行时 setter 转发（批 2 完成）
+
+`BattleLifecycleAccessImpl` 的 8 处调用分四类：
+
+1. 2 个 `session.getPartialGateway().xxx()`（`beginReliving` / `endReliving`）→
+   新增无契约窄接口 `BattleLifecyclePartialAccess`，由 `BattlePartialCapabilityGatewayImpl`
+   实现（至此该网关共实现 3 个角色窄接口，仍不向 service 层暴露 `InBattleController`）。
+2. 2 个 `session.getCapabilityBundle().xxx()`（野怪刷新点 / 等级延迟）→
+   `BattleCommandAccess` 窄接口（bundle 的这两个方法委托到 `commandAccess`，
+   且 bundle 的 `lifecycle` 字段就是本句柄，直达避开回环）。
+3. `addHeroAssist` / `setBattleRushDelayMillis` → 直达同层 `BattleHeroAssistService` /
+   `BattleReconnectSnapshotService`。
+4. `getFinishRules` / `requestBattleFinish` 是**运行时 setter 注入陷阱**：
+   `BattleSessionRuntimeFactory` 在 `component.create(seed)` 之后才 `setFinishRules(...)`，
+   `BattleService` 在战斗开局才 `setBattleFinishSink(...)`，装配期 bind 拿不到最终值。
+   按 D7 的 outbound setter 迁移模板，把两个 setter 的语义转发到句柄的
+   `bindFinishRules` / `bindBattleFinishSink`；`BattleSession.getFinishRules()` 保持
+   `return finishRules;`（`BattlePartialCapabilityGatewayParityTest` 的源码锁明确要求保留），
+   `requestBattleFinish` 在句柄内复刻 sink 回调、`battleId` 与 sink 缺失时的告警。
+   `battleId` 由 `BattleAssembler` 在 `bindDependencies` 时从 `seed` 传入。
+
+原构造器里的 `new BattleRecoveryAppService(session)` 上提到 `BattleAssembler`（装配器本就负责
+装配），句柄改为 bind 该服务；源码锁要求的 `battleRecoveryAppService.autoRebornHero(heroObjGuid)`
+调用逐字保留。唯一失败用例是 parity 测试的 `beginReliving` 反射 spy，补
+`bindPartialAccess` 注入后绿。
+
+**批 2 结论**：8 个 `battle/world` 早构造句柄全部改为后置 bind，
+`BattleAssembler` 构造期不再把 `session` 传给任何 `*Impl` 句柄；J9 基线只剩
+8 个 app/message/协调 service，进入批 3。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |

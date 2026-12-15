@@ -2,9 +2,14 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
+import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishSink;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAssistService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleReconnectSnapshotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -13,17 +18,62 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 /**
  * 单位生命周期能力承载者。
  *
- * <p>早构造、只依赖战斗根对象；运行期把能力方法委托回根对象，供单位对象图按能力域注入。
+ * <p>早构造、不依赖战斗根对象；装配末尾由 BattleAssembler 一次性 bind 实际承载者，供单位对象图按能力域注入。
  */
 public class BattleLifecycleAccessImpl implements BattleLifecycleAccess, InBattleService {
 
-    private final BattleRecoveryAppService battleRecoveryAppService;
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleLifecycleAccessImpl.class);
 
-    private final BattleSession session;
+    /** 复活服务。 */
+    private BattleRecoveryAppService battleRecoveryAppService;
 
-    public BattleLifecycleAccessImpl(BattleSession session) {
-        this.session = session;
-        this.battleRecoveryAppService = new BattleRecoveryAppService(session);
+    /** 战斗命令入口窄接口。 */
+    private BattleCommandAccess commandAccess;
+
+    /** 复活状态部分能力窄接口。 */
+    private BattleLifecyclePartialAccess partialAccess;
+
+    /** 英雄辅助服务。 */
+    private BattleHeroAssistService heroAssistService;
+
+    /** 重连快照服务。 */
+    private BattleReconnectSnapshotService reconnectSnapshotService;
+
+    /** 战斗结束规则（运行时由根对象 setter 转发）。 */
+    private BattleFinishRulesService finishRules;
+
+    /** 战斗结束出口（运行时由根对象 setter 转发）。 */
+    private BattleFinishSink battleFinishSink;
+
+    /** 战斗 ID。 */
+    private long battleId;
+
+    /** 由 BattleAssembler 在全部承载者构造完成后一次性注入。 */
+    public void bindDependencies(BattleRecoveryAppService battleRecoveryAppService,
+        BattleCommandAccess commandAccess, BattleLifecyclePartialAccess partialAccess,
+        BattleHeroAssistService heroAssistService,
+        BattleReconnectSnapshotService reconnectSnapshotService, long battleId) {
+        this.battleRecoveryAppService = battleRecoveryAppService;
+        this.commandAccess = commandAccess;
+        this.partialAccess = partialAccess;
+        this.heroAssistService = heroAssistService;
+        this.reconnectSnapshotService = reconnectSnapshotService;
+        this.battleId = battleId;
+    }
+
+    /** 覆盖复活状态部分能力承载者；供后置装配与能力录制注入共用。 */
+    public void bindPartialAccess(BattleLifecyclePartialAccess partialAccess) {
+        this.partialAccess = partialAccess;
+    }
+
+    /** 覆盖战斗结束规则；由根对象 setFinishRules 转发。 */
+    public void bindFinishRules(BattleFinishRulesService finishRules) {
+        this.finishRules = finishRules;
+    }
+
+    /** 覆盖战斗结束出口；由根对象 setBattleFinishSink 转发。 */
+    public void bindBattleFinishSink(BattleFinishSink battleFinishSink) {
+        this.battleFinishSink = battleFinishSink;
     }
 
     @Override
@@ -33,22 +83,27 @@ public class BattleLifecycleAccessImpl implements BattleLifecycleAccess, InBattl
 
     @Override
     public BattleFinishRulesService getFinishRules() {
-        return session.getFinishRules();
+        return finishRules;
     }
 
     @Override
     public void requestBattleFinish(int winnerCamp, String reason) {
-        session.requestBattleFinish(winnerCamp, reason);
+        if (battleFinishSink != null) {
+            battleFinishSink.requestFinish(battleId, winnerCamp, reason);
+        } else {
+            LOGGER.warn("[BATTLE_FINISH] finish sink not registered: battleId={}, winnerCamp={}, reason={}",
+                battleId, winnerCamp, reason);
+        }
     }
 
     @Override
     public void addHeroAssist(long heroObjGuid) {
-        session.getHeroAssistService().addHeroAssist(heroObjGuid);
+        heroAssistService.addHeroAssist(heroObjGuid);
     }
 
     @Override
     public void setBattleRushDelayMillis(long battleRushDelayMillis) {
-        session.getReconnectSnapshotService().setBattleRushDelayMillis(battleRushDelayMillis);
+        reconnectSnapshotService.setBattleRushDelayMillis(battleRushDelayMillis);
     }
 
     @Override
@@ -60,7 +115,7 @@ public class BattleLifecycleAccessImpl implements BattleLifecycleAccess, InBattl
         Position bornPos,
         Vector3 bornDir,
         long refreshTimeMillis) {
-        session.getCapabilityBundle().registerCommonWildMonsterSpawnPoint(pointId,
+        commandAccess.registerCommonWildMonsterSpawnPoint(pointId,
             level,
             npcTypeIds,
             num,
@@ -72,16 +127,16 @@ public class BattleLifecycleAccessImpl implements BattleLifecycleAccess, InBattl
 
     @Override
     public void setCommonWildMonsterLevelDelay(int level, long delayMillis) {
-        session.getCapabilityBundle().setCommonWildMonsterLevelDelay(level, delayMillis);
+        commandAccess.setCommonWildMonsterLevelDelay(level, delayMillis);
     }
 
     @Override
     public void beginReliving(GameUnit unit, long reliveEndTimeMillis) {
-        session.getPartialGateway().beginReliving(unit, reliveEndTimeMillis);
+        partialAccess.beginReliving(unit, reliveEndTimeMillis);
     }
 
     @Override
     public void endReliving(GameUnit unit) {
-        session.getPartialGateway().endReliving(unit);
+        partialAccess.endReliving(unit);
     }
 }

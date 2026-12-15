@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 装配、不入编译期图（与 design D8 / D13 一致）。
  */
 public class BattlePartialCapabilityGatewayImpl implements InBattleController,
-    BattleGuidePartialAccess, BattleUnitSpacePartialAccess {
+    BattleGuidePartialAccess, BattleLifecyclePartialAccess, BattleUnitSpacePartialAccess {
 
     private final BattleSpaceService spaceService;
 
