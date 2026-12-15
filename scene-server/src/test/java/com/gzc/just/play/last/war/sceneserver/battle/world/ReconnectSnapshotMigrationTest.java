@@ -75,8 +75,8 @@ class ReconnectSnapshotMigrationTest {
         assertFalse(source.contains("reconnectSnapshotService.setBattleRushDelayMillis("),
             "B3：能力委托壳 SHALL 随真正瘦身删除");
         String carrier = read(COMMAND_ACCESS_REL);
-        assertTrue(carrier.contains("getReconnectSnapshotService().sendReconnectBattleTimingSnapshots("));
-        assertTrue(carrier.contains("getReconnectSnapshotService().broadcastBattleHeroInfoSnapshot("));
+        assertTrue(carrier.contains("reconnectSnapshotService.sendReconnectBattleTimingSnapshots("));
+        assertTrue(carrier.contains("reconnectSnapshotService.broadcastBattleHeroInfoSnapshot("));
         assertTrue(source.contains("reconnectSnapshotService.setPlayerBattleStatsProvider("));
     }
 

@@ -60,7 +60,7 @@ class ResidualBusinessMigrationTest {
         String carrier = read(SIGHT_REL);
         assertTrue(session.contains("sightRegistrationService.addAllPlayersToSight();"));
         String commandAccess = read(COMMAND_ACCESS_REL);
-        assertTrue(commandAccess.contains("getSightRegistrationService().addUserToSightForReconnect(playerGuid);"));
+        assertTrue(commandAccess.contains("sightRegistrationService.addUserToSightForReconnect(playerGuid);"));
         assertTrue(session.contains("public BattleSightRegistrationService sightRegistrationService() {"));
         assertFalse(session.contains("sightSystem.addUserToSight("),
             "根对象 SHALL NOT 直接调用 sightSystem.addUserToSight");

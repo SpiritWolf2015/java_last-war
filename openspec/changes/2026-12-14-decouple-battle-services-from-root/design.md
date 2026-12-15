@@ -154,6 +154,31 @@ recording gateway，而不是保留覆写根对象方法。
 这轮确认了「后置 bind + 可观测性契约同批迁移」是可复用的收口模板：生产侧只依赖窄接口，
 测试侧通过 bind/spy 注入录制实现，不保留根对象引用、不靠换字段类型绕过 J9。
 
+## D8 · 批 2 子批 4：命令入口承载者 13 个依赖一次性后置 bind
+
+`BattleCommandAccessImpl` 是 6 个句柄里最大的一个（52 处根对象调用、13 个不同承载者）：
+`getCapabilityBundle` 11、`getHeroAiQueryService` 10、`getNotifyService` 9、
+`getPlayerRuntimeService` 5、`getWorldLifecycleService` 4、`getSpawnSystem` 4、
+`getSightSystem` 2、`getReconnectSnapshotService` 2，以及各 1 处的
+`getUnitRegistry` / `getSightRegistrationService` / `getRobotSkillMemory` /
+`getPlayerMembershipService`。实测这 13 个承载者全部声明 `InBattleService`（同层依赖），
+没有 `InBattleController`，故不需像 D5 那样补窄接口，直接以具体类型作字段即可满足
+`serviceDoesNotDependOnController`。
+
+依赖多但装配顺序集中：`BattleAssembler` 在 :203 早构造句柄，13 个承载者从构造参数到
+:285 陆续构造完毕，:320 之前已全部就绪。因此用单个 `bindDependencies(...)` 在构造末尾
+一次性注入，而不是 13 个分散的 `bindXxx`；`commandAccess` 在 :239 已作为参数进入
+`BattleCapabilityBundle` 构造，后置 bind 正好解开这处真实构造循环。
+
+唯一带实现体的是 `addEffect(3参)`：根对象桥接里有 null 校验、
+`effect.bindBattleContext(bundle×5)` 与 `getEffectManager().addEffect(...)`，
+在承载者内逐字复刻；另补 `bindEffectManager` 供效果录制覆盖。
+可观测性契约按 D7 模板同批迁移：`NotifyShellMigrationTest` /
+`ReconnectSnapshotMigrationTest` / `ResidualBusinessMigrationTest` 三个源码锁断言改为
+新字段形态（仍要求承载者持有实现体、根对象只委托）；
+`BattleEffectChainServiceTest` / `SkillMasterRemapTest` 覆写 `addEffect(3参)` 的录制改为
+`spy(getEffectManager())` + `doAnswer` + `bindEffectManager(spy)`，断言零改动。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |

@@ -3,8 +3,9 @@
 > 所有 `mvn` 命令前置：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/25 && export PATH="$JAVA_HOME/bin:$PATH"`（默认 JDK 11 无法编译本工程）。
 > 本 change 分批推进：批 1 = 提案 + J9 门禁 + 基线 + 源码锁；批 2 子批 1 = 订正 + 后置 bind 单文件样板；
 > 批 2 子批 2 = 消息句柄 + 5 个覆写测试同批改；
-> 批 2 子批 3 = BattleNotifyGatewayHandle + outbound setter 契约同批改（本轮）；
-> 批 2 余下 5 个句柄 / 批 3 service 收口 / 批 4 销项归档（后续子批）。
+> 批 2 子批 3 = BattleNotifyGatewayHandle + outbound setter 契约同批改；
+> 批 2 子批 4 = BattleCommandAccessImpl 13 个承载者一次性 bind（本轮）；
+> 批 2 余下 4 个句柄 / 批 3 service 收口 / 批 4 销项归档（后续子批）。
 > 每批独立回归、单独本地 commit（不 push），change 保持活动直到基线销项至 0 后再同步主 spec 并归档。
 > Scenario 映射：S1 → 3.1 / 3.2 / 4.3；S2 → 3.3 / 4.3；S3 → 4.1 / 4.2 / 4.3 / 5.1。
 > 对应测试方法 `LayerHygieneContractTest.s7_battleRootDependencyGate`（`@DisplayName` 带 `Scenario S1~S3` 引用）。
@@ -74,7 +75,14 @@
   保住 60+ 处测试注入链；4 个覆写 `notifyXxx` 的测试改为 spy 承载者后 bind，
   `BattleNotifyGatewayParityTest` 的反射 spy 改经 bind 注入，
   `BattleFacadeBehaviorParityTest` 委托数源码锁 9→11；基线再销 1 条（14→13）。
-- [ ] 6.1 按 `BattleContextModule.java:51-53` 的循环判据，逐个把其余 5 个 `battle/world` 早构造句柄对 `session` 的构造依赖改为后置 bind 注入 L0 叶子 / 只读窄接口，消除 `BattleAssembler.java:200-207` 的 `new XxxImpl(session)`。
+- [x] 6.0e（子批 4，本轮）`BattleCommandAccessImpl` 52 处根对象调用全改后置 bind：
+  13 个承载者字段（全部 `InBattleService` 同层依赖，不违反 `serviceDoesNotDependOnController`）
+  + `bindDependencies` 一次性注入，由 `BattleAssembler` 在构造末尾调用；
+  `addEffect(3参)` 复刻根对象的 null 校验、`bindBattleContext` 与 `effectManager.addEffect` 语义，
+  并补 `bindEffectManager` 供效果录制注入；3 个源码锁断言同步为新字段形态，
+  2 个覆写 `addEffect(3参)` 的测试改 spy `BattleEffectManager` + `doAnswer` 录制；
+  基线再销 1 条（13→12）。
+- [ ] 6.1 按 `BattleContextModule.java:51-53` 的循环判据，逐个把其余 4 个 `battle/world` 早构造句柄对 `session` 的构造依赖改为后置 bind 注入 L0 叶子 / 只读窄接口，消除 `BattleAssembler.java:200-207` 的 `new XxxImpl(session)`。
 - [ ] 6.2 把 `BattleGoodsRuleService` / `BattleNotifyService` / `BattleCapabilityBundle` / `notifyGateway` 等承载者纳入 `@BattleScope @Provides`，保持与 `attachServices` 装配结果同一实例、跨战斗隔离。
 - [ ] 6.3 每销一条 J9 基线条目独立回归（定向测试 + 全套 `check_all.py`）与单独本地 commit；基线条目只减不增。
 
@@ -180,3 +188,23 @@
 - `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
   `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
 - `git diff --check` CLEAN；10 个改动文件均为纯 CRLF，行尾不变。
+
+## 验证证据（批 2 子批 4，2026-12-14）
+
+被验证树 = 本批 commit 的工作树，基线 commit hash=`504b9b33`（提交前 HEAD，已推送）。
+
+- 实测开工前：`BattleCommandAccessImpl` 52 处根对象调用、13 个承载者，全部声明 `InBattleService`；
+  `BattleEffectChainServiceTest` / `SkillMasterRemapTest` 覆写根对象 `addEffect(3参)`，
+  3 个迁移源码锁断言承载者持有 `session.getXxx()` 形态。
+- `python scripts/ci/check_layer_hygiene.py --self-test` → `cases=45 failed=0`；
+  `python scripts/ci/check_layer_hygiene.py --root . --all` → EXIT=0，
+  `mode=all scanned=1281 violations=0`，`ALLOWLISTED` 12 条（销 `BattleCommandAccessImpl` 1 条）。
+- 全量 `./mvnw.cmd -q -pl scene-server test` → EXIT=0，1364 例全绿。
+  首次 7 例失败已定位修复：4 例（2 个测试的 addEffect 覆写改 spy+bind）、
+  3 例（源码锁断言同步为新字段形态）；两轮 import 顺序 / 未用 import 触发
+  `spotless:check`，`./mvnw.cmd -q spotless:apply` 修复后重跑通过。
+- `python scripts/ci/check_all.py` → EXIT=0，13 步 `===== ALL CHECKS PASSED =====`；
+  第 12 步 `scanned=1281 allowlist=2 violations=0`，第 13 步 `scanned=11 allowlist=9 violations=0`。
+- `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
+  `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
+- `git diff --check` CLEAN；8 个改动文件均为纯 CRLF，行尾不变。

@@ -20,7 +20,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/
 # Capability-domain adapters: constructed by BattleAssembler with the root object
 # (BattleAssembler.java:200-207). Dedoupling them requires resolving the Dagger cycle
 # described in BattleContextModule.java:51-53, so they are registered for later batches.
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCommandAccessImpl.java # fields=1; capability adapter built with root
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleEffectChainAccessImpl.java # fields=1; capability adapter built with root
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleLifecycleAccessImpl.java # fields=1; capability adapter built with root
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattlePlayerIntentLookupImpl.java # fields=1; capability adapter built with root

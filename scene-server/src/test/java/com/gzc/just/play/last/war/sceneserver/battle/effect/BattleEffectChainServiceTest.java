@@ -3,7 +3,12 @@ package com.gzc.just.play.last.war.sceneserver.battle.effect;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyInt;
+import static org.mockito.Mockito.anyLong;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Field;
@@ -15,6 +20,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
@@ -35,14 +41,18 @@ class BattleEffectChainServiceTest {
 
         private RecordingSession(long battleId, String battleName) {
             super(battleId, battleName);
-        }
-
-        @Override
-        public void addEffect(SkillEffect effect, long nowMillis, int triggerDelayOverrideMs) {
-            if (effect != null) {
-                recordedEffects.add(effect);
-                recordedDelayOverrides.add(triggerDelayOverrideMs);
-            }
+            // 命令入口已改为后置 bind，效果录制 SHALL 经 spy 注入实际承载者。
+            BattleEffectManager spy = spy(getEffectManager());
+            doAnswer(invocation -> {
+                SkillEffect effect = invocation.getArgument(0);
+                if (effect != null) {
+                    recordedEffects.add(effect);
+                    recordedDelayOverrides.add(invocation.getArgument(2));
+                }
+                return null;
+            }).when(spy).addEffect(any(), anyLong(), anyInt());
+            ((BattleCommandAccessImpl) getCapabilityBundle().getCommandAccess())
+                .bindEffectManager(spy);
         }
     }
 

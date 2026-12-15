@@ -62,7 +62,7 @@ class NotifyShellMigrationTest {
         assertTrue(source.contains("public BattleNotifyService notifyService() {"),
             "SHALL 暴露 notifyService() 供调用方直接调用承载者");
         String carrier = Files.readString(repoRoot().resolve(COMMAND_ACCESS_REL), StandardCharsets.UTF_8);
-        assertTrue(carrier.contains("getNotifyService().notifyHeroRebornTimes("),
+        assertTrue(carrier.contains("notifyService.notifyHeroRebornTimes("),
             "B4：通知发送实现 SHALL 由战斗命令入口承载者持有");
     }
 
