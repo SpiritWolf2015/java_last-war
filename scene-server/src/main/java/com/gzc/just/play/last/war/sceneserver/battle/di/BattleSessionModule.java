@@ -9,6 +9,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
@@ -70,5 +73,41 @@ public final class BattleSessionModule {
             session.getCapabilityBundle().enableGuideBattleEventRule();
         }
         return session;
+    }
+
+    /**
+     * 暴露根对象装配的单位能力发布承载者，供战斗级 service 经编译期图注入。
+     *
+     * @param session 本场战斗根对象
+     * @return 与根对象同一实例的能力发布承载者
+     */
+    @Provides
+    @BattleScope
+    BattleCapabilityBundle provideCapabilityBundle(BattleSession session) {
+        return session.getCapabilityBundle();
+    }
+
+    /**
+     * 暴露根对象装配的道具规则服务，供战斗级 service 经编译期图注入。
+     *
+     * @param session 本场战斗根对象
+     * @return 与根对象同一实例的道具规则服务
+     */
+    @Provides
+    @BattleScope
+    BattleGoodsRuleService provideGoodsRuleService(BattleSession session) {
+        return session.getGoodsRuleService();
+    }
+
+    /**
+     * 暴露根对象装配的通知服务，供战斗级 service 经编译期图注入。
+     *
+     * @param session 本场战斗根对象
+     * @return 与根对象同一实例的通知服务
+     */
+    @Provides
+    @BattleScope
+    BattleNotifyService provideNotifyService(BattleSession session) {
+        return session.notifyService();
     }
 }

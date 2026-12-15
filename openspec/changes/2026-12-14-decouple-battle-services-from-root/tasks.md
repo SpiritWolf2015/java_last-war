@@ -7,8 +7,9 @@
 > 批 2 子批 4 = BattleCommandAccessImpl 13 个承载者一次性 bind；
 > 批 2 子批 5 = BattleEffectChainAccessImpl 效果链直达 facade；
 > 批 2 子批 6 = BattleUnitSpaceLookupImpl + navMap 状态归位；
-> 批 2 子批 7 = BattlePlayerIntentLookupImpl；批 2 子批 8 = BattleLifecycleAccessImpl（本轮，批 2 完成）；
-> 批 3 的 8 个 service 收口 / 批 4 销项归档（后续子批）。
+> 批 2 子批 7 = BattlePlayerIntentLookupImpl；批 2 子批 8 = BattleLifecycleAccessImpl（批 2 完成）；
+> 批 3 子批 1 = 承载者 provider 桥接入图 + BattleGoodsService 样板（本轮）；
+> 批 3 余下 7 个 service / 批 4 销项归档（后续子批）。
 > 每批独立回归、单独本地 commit（不 push），change 保持活动直到基线销项至 0 后再同步主 spec 并归档。
 > Scenario 映射：S1 → 3.1 / 3.2 / 4.3；S2 → 3.3 / 4.3；S3 → 4.1 / 4.2 / 4.3 / 5.1。
 > 对应测试方法 `LayerHygieneContractTest.s7_battleRootDependencyGate`（`@DisplayName` 带 `Scenario S1~S3` 引用）。
@@ -116,13 +117,27 @@
 - [x] 6.1 批 2 完成：8 个 `battle/world` 早构造句柄全部改为后置 bind，
   `BattleAssembler.java:200-207` 的 `new XxxImpl(session)` 全部消除；J9 基线只剩
   8 个 app/message/协调 service（批 3 范围）。
-- [ ] 6.2 把 `BattleGoodsRuleService` / `BattleNotifyService` / `BattleCapabilityBundle` / `notifyGateway` 等承载者纳入 `@BattleScope @Provides`，保持与 `attachServices` 装配结果同一实例、跨战斗隔离。
+- [x] 6.2 `BattleSessionModule` 新增 3 个 `@Provides @BattleScope` 桥接：
+  `BattleCapabilityBundle` / `BattleGoodsRuleService` / `BattleNotifyService` 从本场
+  `BattleSession` 取已装配承载者，保持与 `attachServices` 同一实例、跨战斗隔离；
+  实测不构成 Dagger 循环（session 的 provider 不依赖桥接 provider）。
+  后续批次按 service 需要继续补桥接，最终再把构造逻辑真正迁入图。
 - [ ] 6.3 每销一条 J9 基线条目独立回归（定向测试 + 全套 `check_all.py`）与单独本地 commit；基线条目只减不增。
 
-## 7. 批 3：九个子域 service 收口（后续子批，本轮不实施）
+## 7. 批 3：八个子域 service 收口（子批推进）
 
-- [ ] 7.1 把 8 个 app/message/协调 service 改为注入子域服务 / 只读窄接口，删 `battleSession` 字段与经 accessor 的转发调用，逐类销减基线（共 97 处根对象调用）。
-- [ ] 7.2 保持 `BattleGoodsService` 的 `resolveHeroId` 只传主键、状态写经 dao 具名入口（J7）与 `InBattleService` 单一契约不变；定向回归 `GoodsAbsorbTest` 等触达测试。
+- [x] 7.0（子批 1，本轮）`BattleGoodsService` 11 处根对象调用全部改为 `@Inject` 注入
+  `BattleGoodsRuleService` / `BattleCapabilityBundle` / `BattleNotifyService`：
+  4 处规则调用、4 处能力查询、3 处通知（含 `notifyCurCp` 改走 notifyService 等价入口）；
+  `GoodsAbsorbTest` 的 setUp 重排（规则服务 stub 后再构造 service）与 3 处
+  `verify(battleSession).notifyCurCp` 改 `verify(notifyService)`，absorb 路径的第 4 处保留；
+  基线再销 1 条（8→7），Dagger 编译期注入校验通过。
+
+
+- [ ] 7.1 把其余 7 个 app/message/协调 service 改为注入子域服务 / 只读窄接口，
+  删 `battleSession` 字段与经 accessor 的转发调用，逐类销减基线。
+- [x] 7.2 `BattleGoodsService` 保持 `resolveHeroId` 只传主键、状态写经 dao 具名入口（J7）
+  与 `InBattleService` 单一契约不变；`GoodsAbsorbTest` 定向回归通过。
 
 ## 8. 批 4：基线清零与归档（后续子批，本轮不实施）
 
@@ -317,3 +332,22 @@
 - `git diff --check` CLEAN；6 个改动文件与 1 个新增文件均为纯 CRLF，行尾不变。
 - 批 2 闭环：8 个 `battle/world` 早构造句柄全部销项，基线 16→8，
   `BattleAssembler` 构造期不再向任何 `*Impl` 句柄传 `session`。
+
+## 验证证据（批 3 子批 1，2026-12-14）
+
+被验证树 = 本批 commit 的工作树，基线 commit hash=`73cca797`（提交前 HEAD，已推送）。
+
+- 实测开工前：8 个 service 共 97 处根对象调用，`getCapabilityBundle()` 独占 60 处；
+  7 个为 `@BattleScope @Inject` 图内 service、`BattleLifecycleCoordinator` 由 assembler new；
+  承载者不在 `BattleComponent` 图里，10+ 处测试 `new Xxx(session, ...)` 构造点。
+- `python scripts/ci/check_layer_hygiene.py --self-test` → `cases=45 failed=0`；
+  `python scripts/ci/check_layer_hygiene.py --root . --all` → EXIT=0，
+  `mode=all scanned=1283 violations=0`，`ALLOWLISTED` 7 条（销 `BattleGoodsService` 1 条）。
+- 全量 `./mvnw.cmd -q -pl scene-server test` → EXIT=0，1364 例全绿，Dagger 编译期注入校验通过。
+  首次 9 例失败（`GoodsAbsorbTest` 的 deep stub 顺序陷阱），重排 setUp 与 3 处 verify 后降为
+  1 例（absorb 路径 verify 误改），恢复后全绿；两轮格式问题经 `spotless:apply` 修复。
+- `python scripts/ci/check_all.py` → EXIT=0，13 步 `===== ALL CHECKS PASSED =====`；
+  第 12 步 `scanned=1283 allowlist=2 violations=0`，第 13 步 `scanned=11 allowlist=9 violations=0`。
+- `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
+  `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
+- `git diff --check` CLEAN；4 个改动文件均为纯 CRLF，行尾不变。

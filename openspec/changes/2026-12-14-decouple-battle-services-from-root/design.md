@@ -284,6 +284,34 @@ playerRuntimeService, heroAiQueryService)` 一次性注入。实测
 `BattleAssembler` 构造期不再把 `session` 传给任何 `*Impl` 句柄；J9 基线只剩
 8 个 app/message/协调 service，进入批 3。
 
+## D13 · 批 3 子批 1：承载者桥接入图与 BattleGoodsService 样板
+
+批 3 与批 2 的形态不同：8 个剩余 service 是 `@BattleScope` + `@Inject` 的**图内 service**
+（`BattleLifecycleCoordinator` 例外，由 `BattleAssembler` 手工 new），而它们依赖的
+`BattleCapabilityBundle` / `BattleGoodsRuleService` / `BattleNotifyService` 等承载者仍由
+`BattleAssembler` 手工 new、`attachServices` 塞进根对象，不在 `BattleComponent` 图里。
+实测 97 处调用里 `getCapabilityBundle()` 独占 60 处，直接改 `@Inject` 具体类型会编译失败。
+
+按用户裁定的「provider 桥接过渡」，`BattleSessionModule` 加 3 个
+`@Provides @BattleScope` 从本场 `BattleSession` 取已装配承载者。这不构成
+`[Dagger/DependencyCycle]`：`provideBattleSession` 只依赖 `BattleSeed` 与 L0 叶子，
+不依赖桥接 provider；而桥接 provider 依赖 `BattleSession`，方向单向，且 Dagger 编译期
+校验通过。同一实例、跨战斗隔离由 `@BattleScope` 与根对象装配结果共同保证。
+后续批次按 service 需要继续补桥接，最终再把承载者构造逻辑真正迁入图。
+
+`BattleGoodsService`（正是本 change 立项时被质疑的类）作为样板：11 处调用改为 `@Inject`
+注入 `BattleGoodsRuleService`（4 处规则）、`BattleCapabilityBundle`（4 处能力查询）、
+`BattleNotifyService`（2 处 `notifyService()` + 1 处 `notifyCurCp`）。
+`BattleSession.notifyCurCp` 是委托到 `notifyGateway` → `notifyService.notifyCurCp` 的
+单行壳，故直接调 `notifyService.notifyCurCp(...)` 语义等价。
+
+测试适配要点在 `GoodsAbsorbTest`：`battleSession` 是 `RETURNS_DEEP_STUBS` mock，
+原 setUp 在构造 `BattleGoodsService` **之后**才 `when(battleSession.getGoodsRuleService())`
+换成真实规则服务；改注入后必须把规则服务实例显式构造并传给 service，故重排 setUp
+为「stub → 构造 service → 构造 handler」。3 处 buy/sell 路径的
+`verify(battleSession).notifyCurCp` 改为 `verify(notifyService)`，而 absorb 路径仍由
+`BattleSpecialActionAppService`（尚未收口）经根对象调用，第 4 处 verify 保留原形态。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |

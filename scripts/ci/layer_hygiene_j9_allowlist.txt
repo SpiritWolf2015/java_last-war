@@ -9,7 +9,6 @@
 # constructor field by the cross-thread-dispatch batch 2; actual deps still come from
 # BattleAssembler and are not Dagger bindings yet.
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/combat/BattleCombatAppService.java # fields=1; app service root-object forwarding
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsService.java # fields=1; app service root-object forwarding
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleLifecycleCoordinator.java # fields=1; lifecycle coordinator holds root
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/BattleMovementMessageService.java # fields=1; app service root-object forwarding
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/phase/BattlePhaseAppService.java # fields=1; app service root-object forwarding

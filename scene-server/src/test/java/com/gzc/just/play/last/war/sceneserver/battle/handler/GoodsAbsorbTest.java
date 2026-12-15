@@ -90,14 +90,11 @@ class GoodsAbsorbTest {
     void setUp() {
         lenient().when(battleSession.notifyService()).thenReturn(notifyService);
 
-        BattleGoodsService battleGoodsService = new BattleGoodsService(battleSession);
-
         BattleSpecialActionAppService battleSpecialActionAppService = new BattleSpecialActionAppService(battleSession);
         specialActionHandler = new BattleSpecialActionMessageService(battleSpecialActionAppService);
 
         battleCombatAppService =
             org.mockito.Mockito.mock(BattleCombatAppService.class);
-        goodsHandler = new BattleGoodsMessageService(battleGoodsService, battleCombatAppService);
 
         // 进程级单例在容器场景由 factory 注入；mock session 场景显式给一份真实配置
         lenient().when(battleSession.getCapabilityBundle()
@@ -109,11 +106,15 @@ class GoodsAbsorbTest {
         lenient().when(battleInfo.getBattleId()).thenReturn(101L);
         lenient().when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
-        lenient().when(battleSession.getGoodsRuleService())
-            .thenReturn(new BattleGoodsRuleService(TestBundles.from(new TestCapabilitySource(battleSession)),
+        BattleGoodsRuleService goodsRuleService =
+            new BattleGoodsRuleService(TestBundles.from(new TestCapabilitySource(battleSession)),
                 TestBundles.from(new TestCapabilitySource(battleSession)),
                 TestBundles.from(new TestCapabilitySource(battleSession)),
-                new GoodsSlotTable(unitTable)));
+                new GoodsSlotTable(unitTable));
+        lenient().when(battleSession.getGoodsRuleService()).thenReturn(goodsRuleService);
+        BattleGoodsService battleGoodsService = new BattleGoodsService(
+            goodsRuleService, battleSession.getCapabilityBundle(), notifyService);
+        goodsHandler = new BattleGoodsMessageService(battleGoodsService, battleCombatAppService);
     }
 
     @Test
@@ -140,7 +141,7 @@ class GoodsAbsorbTest {
         assertEquals(1, new HeroService().getGoodsCountAt(hero, 0));
 
         assertEquals(1, hero.getPersonalCp());
-        verify(battleSession).notifyCurCp(1001L, 1, 0);
+        verify(notifyService).notifyCurCp(1001L, 1, 0);
         verify(notifyService).notifyGoodsInfoChanged(1001L);
         verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
 
@@ -342,7 +343,7 @@ class GoodsAbsorbTest {
         assertEquals(0, new HeroService().getGoodsCountAt(hero, 1));
         assertEquals(0, new HeroService().getGoodsCountAt(hero, 2));
         assertEquals(0, hero.getPersonalCp(), "应按补差价 3 点扣个人 CP");
-        verify(battleSession).notifyCurCp(1001L, 0, 0);
+        verify(notifyService).notifyCurCp(1001L, 0, 0);
         verify(notifyService).notifyGoodsInfoChanged(1001L);
         verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
     }
@@ -480,7 +481,7 @@ class GoodsAbsorbTest {
         assertEquals(3, hero.getPersonalCp(), "应返还原价一半的个人 CP");
         assertFalse(new HeroService().isGoodsComposedAt(hero, 3), "卖出后保留的同槽物品不应继续带 composed 展示态");
         assertEquals(HeroConsts.GOODS_STATE_FREE, new HeroService().getGoodsStateAt(hero, 3));
-        verify(battleSession).notifyCurCp(1001L, 3, 0);
+        verify(notifyService).notifyCurCp(1001L, 3, 0);
         verify(notifyService).notifyGoodsInfoChanged(1001L);
         verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
     }

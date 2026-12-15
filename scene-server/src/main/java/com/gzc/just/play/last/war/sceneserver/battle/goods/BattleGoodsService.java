@@ -4,23 +4,35 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * battle goods 入口编排服务：由每场战斗对象图持有，负责道具规则调用与同步通知。
+ * battle goods 入口编排服务：由每场战斗对象图持有，经编译期图注入子域服务，负责道具规则调用与同步通知。
  *
  * <p>SHALL 只把单位主键交给规则服务，SHALL NOT 持有或传递实体引用。
  */
 @BattleScope
 public class BattleGoodsService implements InBattleService {
 
-    private final BattleSession battleSession;
+    /** 道具规则服务。 */
+    private final BattleGoodsRuleService goodsRuleService;
 
-    /** 由每场战斗对象图构造注入本场根对象。 */
+    /** 单位能力发布承载者。 */
+    private final BattleCapabilityBundle capabilityBundle;
+
+    /** 通知服务。 */
+    private final BattleNotifyService notifyService;
+
+    /** 由每场战斗对象图构造注入本场子域服务。 */
     @Inject
-    public BattleGoodsService(BattleSession battleSession) {
-        this.battleSession = battleSession;
+    public BattleGoodsService(BattleGoodsRuleService goodsRuleService,
+        BattleCapabilityBundle capabilityBundle, BattleNotifyService notifyService) {
+        this.goodsRuleService = goodsRuleService;
+        this.capabilityBundle = capabilityBundle;
+        this.notifyService = notifyService;
     }
 
     public void buyGoods(long userId, int typeId) {
@@ -47,7 +59,7 @@ public class BattleGoodsService implements InBattleService {
         if (heroId <= 0) {
             return;
         }
-        GoodsMutationResult result = battleSession.getGoodsRuleService().buyGoods(heroId, typeId);
+        GoodsMutationResult result = goodsRuleService.buyGoods(heroId, typeId);
         syncMutation(heroId, result);
     }
 
@@ -56,7 +68,7 @@ public class BattleGoodsService implements InBattleService {
         if (heroId <= 0) {
             return;
         }
-        GoodsMutationResult result = battleSession.getGoodsRuleService().sellGoods(heroId, goodsPos);
+        GoodsMutationResult result = goodsRuleService.sellGoods(heroId, goodsPos);
         syncMutation(heroId, result);
     }
 
@@ -65,7 +77,7 @@ public class BattleGoodsService implements InBattleService {
         if (heroId <= 0) {
             return;
         }
-        GoodsMutationResult result = battleSession.getGoodsRuleService().moveGoods(heroId, fromPos, toPos);
+        GoodsMutationResult result = goodsRuleService.moveGoods(heroId, fromPos, toPos);
         syncMutation(heroId, result);
     }
 
@@ -74,7 +86,7 @@ public class BattleGoodsService implements InBattleService {
         if (heroId <= 0) {
             return;
         }
-        GoodsUseResult result = battleSession.getGoodsRuleService().useGoods(heroId, goodsPos);
+        GoodsUseResult result = goodsRuleService.useGoods(heroId, goodsPos);
         syncUseResult(heroId, result);
         if (result.success() && goodsUseBridge != null && result.skillId() > 0) {
             goodsUseBridge.useSkill(userId, result.skillId());
@@ -86,7 +98,7 @@ public class BattleGoodsService implements InBattleService {
             return 0;
         }
 
-        Long heroObjGuid = battleSession.getCapabilityBundle().getPlayerHeroObjGuid(userId);
+        Long heroObjGuid = capabilityBundle.getPlayerHeroObjGuid(userId);
         return heroObjGuid == null || heroObjGuid <= 0 ? 0 : heroObjGuid;
     }
 
@@ -97,16 +109,16 @@ public class BattleGoodsService implements InBattleService {
         }
 
         if (result.cpChanged()) {
-            GameUnit unit = battleSession.getCapabilityBundle().getUnit(heroId);
+            GameUnit unit = capabilityBundle.getUnit(heroId);
             if (unit != null) {
-                battleSession.notifyCurCp(heroId, unit.getPersonalCp(), unit.getTeamCp());
+                notifyService.notifyCurCp(heroId, unit.getPersonalCp(), unit.getTeamCp());
             }
         }
         if (result.goodsChanged()) {
-            battleSession.notifyService().notifyGoodsInfoChanged(heroId);
+            notifyService.notifyGoodsInfoChanged(heroId);
         }
         if (result.heroChanged()) {
-            battleSession.getCapabilityBundle().notifyHeroInfoChanged(heroId);
+            capabilityBundle.notifyHeroInfoChanged(heroId);
         }
     }
 
@@ -117,10 +129,10 @@ public class BattleGoodsService implements InBattleService {
         }
 
         if (result.goodsChanged()) {
-            battleSession.notifyService().notifyGoodsInfoChanged(heroId);
+            notifyService.notifyGoodsInfoChanged(heroId);
         }
         if (result.heroChanged()) {
-            battleSession.getCapabilityBundle().notifyHeroInfoChanged(heroId);
+            capabilityBundle.notifyHeroInfoChanged(heroId);
         }
     }
 
