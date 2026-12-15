@@ -31,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GoodsSlotTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
@@ -71,6 +72,9 @@ class GoodsAbsorbTest {
     @Mock
     private BattleNotifyService notifyService;
 
+    @Mock
+    private BattlePlayerLookup playerLookup;
+
     /** 批 1 迁出的道具消息服务。 */
     private BattleGoodsMessageService goodsHandler;
 
@@ -89,8 +93,13 @@ class GoodsAbsorbTest {
     @BeforeEach
     void setUp() {
         lenient().when(battleSession.notifyService()).thenReturn(notifyService);
+        lenient().when(playerLookup.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
 
-        BattleSpecialActionAppService battleSpecialActionAppService = new BattleSpecialActionAppService(battleSession);
+        BattleSpecialActionAppService battleSpecialActionAppService =
+            new BattleSpecialActionAppService(notifyService,
+                battleSession.getCapabilityBundle(), playerLookup,
+                battleSession.getCapabilityBundle(), battleSession.getCapabilityBundle(),
+                battleSession.getCapabilityBundle(), battleSession.getCapabilityBundle());
         specialActionHandler = new BattleSpecialActionMessageService(battleSpecialActionAppService);
 
         battleCombatAppService =
@@ -130,7 +139,7 @@ class GoodsAbsorbTest {
         goodsCfg.cpCost = 2;
         unitCfg.registerGoodsBuyConfig(5566, goodsCfg);
 
-        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
@@ -181,7 +190,7 @@ class GoodsAbsorbTest {
 
         PassiveSkillManager realPassiveManager = realSession.getPassiveSkillManager();
         when(battleSession.getPassiveSkillManager()).thenReturn(realPassiveManager);
-        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
@@ -222,7 +231,7 @@ class GoodsAbsorbTest {
         goodsCfg.effects.add(critEffect);
         unitCfg.registerGoodsBuyConfig(5590, goodsCfg);
 
-        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
@@ -269,7 +278,7 @@ class GoodsAbsorbTest {
 
         PassiveSkillManager realPassiveManager = realSession.getPassiveSkillManager();
         when(battleSession.getPassiveSkillManager()).thenReturn(realPassiveManager);
-        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
@@ -330,7 +339,7 @@ class GoodsAbsorbTest {
         parentCfg.combineCpCost = 0;
         unitCfg.registerGoodsBuyConfig(7101, parentCfg);
 
-        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
@@ -369,7 +378,7 @@ class GoodsAbsorbTest {
         buyCfg.uniqueTypeId = 9;
         unitCfg.registerGoodsBuyConfig(8202, buyCfg);
 
-        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
@@ -392,7 +401,7 @@ class GoodsAbsorbTest {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         new HeroGoodsSlotService().setGoodsSlot(hero, 2, 9901, 9001, 2);
 
-        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
@@ -416,7 +425,7 @@ class GoodsAbsorbTest {
 
         new HeroService().setGoodsStateAt(hero, 2, SkillState.USING.getValue(), 1234L);
 
-        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
@@ -440,7 +449,7 @@ class GoodsAbsorbTest {
         new HeroGoodsSlotService().setGoodsSlot(hero, 2, 9903, 9003, 1, false,
             HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY);
 
-        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
@@ -471,7 +480,7 @@ class GoodsAbsorbTest {
         goodsCfg.cpCost = 5;
         unitCfg.registerGoodsBuyConfig(9931, goodsCfg);
 
-        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
@@ -496,7 +505,7 @@ class GoodsAbsorbTest {
         new HeroGoodsSlotService().setGoodsSlot(hero, 4, 9942, 9402, 2);
         new HeroService().setGoodsStateAt(hero, 4, SkillState.RELEASING.getValue(), 2222L);
 
-        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
@@ -536,10 +545,10 @@ class GoodsAbsorbTest {
         npcCfg.absorbSkillId = 93001;
         unitCfg.registerNpcConfig(33001, npcCfg);
 
-        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
-        when(battleSession.getLockedTarget(1L)).thenReturn(2001L);
+        when(battleSession.getCapabilityBundle().getLockedTarget(1L)).thenReturn(2001L);
         when(battleSession.getCapabilityBundle().getUnit(2001L)).thenReturn(monster);
 
         specialActionHandler.handleAbsorbMonster(1L, 1);
@@ -548,7 +557,7 @@ class GoodsAbsorbTest {
         assertEquals(93001, new HeroService().getAbsorbSkillId(hero, 1));
         assertEquals(2, hero.getPersonalCp());
         verify(battleSession.getCapabilityBundle()).unregisterUnit(2001L, "ask-absorb-monster");
-        verify(battleSession).notifyCurCp(1001L, 2, 0);
+        verify(notifyService).notifyCurCp(1001L, 2, 0);
         verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
     }
 
@@ -559,7 +568,7 @@ class GoodsAbsorbTest {
         hero.setCurrentMana(100);
         new GameUnitWriteDao().setSkillSyncState(hero, SkillState.USING, 99001, 2001L);
 
-        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 
@@ -615,7 +624,7 @@ class GoodsAbsorbTest {
         hero.setCurrentMana(40);
         new GameUnitWriteDao().setSkillSyncState(hero, SkillState.USING, 99001, 2001L);
 
-        when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
 

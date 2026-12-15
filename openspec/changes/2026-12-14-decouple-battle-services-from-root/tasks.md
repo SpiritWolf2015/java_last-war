@@ -11,8 +11,9 @@
 > 批 3 子批 1 = 承载者 provider 桥接入图 + BattleGoodsService 样板；
 > 批 3 子批 2 = D14 方案 A：phase 编排归位到 BattleTickDispatcher；
 > 批 3 子批 3 = D14 方案 B：特化钩子策略类 + 身份/时间依赖注入、销 coordinator 基线；
-> 批 3 子批 4 = 窄接口桥接前置 + BattlePhaseAppService 样板（本轮）；
-> 批 3 余下 5 个 service / 批 4 销项归档（后续子批）。
+> 批 3 子批 4 = 窄接口桥接前置 + BattlePhaseAppService 样板；
+> 批 3 子批 5 = BattleSpecialActionAppService 样板（本轮，含 Recovery 阻塞实测与回退）；
+> 批 3 余下 4 个 service / 批 4 销项归档（后续子批）。
 > 每批独立回归、单独本地 commit（不 push），change 保持活动直到基线销项至 0 后再同步主 spec 并归档。
 > Scenario 映射：S1 → 3.1 / 3.2 / 4.3；S2 → 3.3 / 4.3；S3 → 4.1 / 4.2 / 4.3 / 5.1。
 > 对应测试方法 `LayerHygieneContractTest.s7_battleRootDependencyGate`（`@DisplayName` 带 `Scenario S1~S3` 引用）。
@@ -145,6 +146,15 @@
   `BattleCommandAccess` + `BattleRuntimeState`，删 `battleSession` 字段；基线再销 1 条（6→5）。
   实测 `BattleMovementMessageService` 因 `BattleMovementAppService` 方法签名带
   `BattleSession` 参数暂不具备最简收口条件，留待裁定。
+- [x] 7.6（子批 5，本轮）`BattleSpecialActionAppService` 16 处根对象调用全部改为
+  `@Inject` 注入 7 个子域服务 / 窄接口（`BattleNotifyService` / `BattleUnitLookup` /
+  `BattlePlayerLookup` / `BattleConfigLookup` / `BattleCommandAccess` /
+  `BattleNotifyGateway` / `BattlePlayerIntentLookup`），全部落在已就绪桥接与图内 L0；
+  `GoodsAbsorbTest` 构造点适配（bundle deep stub 复用为多个窄接口），14 处
+  `getPlayerHeroObjGuid` stub 改 lenient 并补 `playerLookup` 的 lenient stub；
+  基线再销 1 条（5→4）。中途试做 `BattleRecoveryAppService` 时因
+  `BattleSession SHALL NOT implements 任何窄接口` 的 6 个源码锁整体回退，
+  结论记入 design D18。
 - [ ] 7.1 把其余 5 个 app/message service 改为注入子域服务 / 只读窄接口，
   删 `battleSession` 字段与经 accessor 的转发调用，逐类销减基线。
 - [x] 7.2 `BattleGoodsService` 保持 `resolveHeroId` 只传主键、状态写经 dao 具名入口（J7）
@@ -433,3 +443,21 @@
 - `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
   `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
 - `git diff --check` CLEAN；5 个改动文件均为纯 CRLF，行尾不变。
+
+## 验证证据（批 3 子批 5，2026-12-14）
+
+被验证树 = 本批 commit 的工作树，基线 commit hash=`4cc09ed9`（提交前 HEAD，已推送）。
+
+- 全量 `./mvnw.cmd -q -pl scene-server test` → EXIT=0，1366 例全绿。
+  首次 9 failures + 2 errors（`GoodsAbsorbTest` 的 `getPlayerHeroObjGuid` stub 迁到
+  `playerLookup` 后 `BattleGoodsService` 路径失效），恢复 stub 并补 lenient 后降为
+  3 个 `UnnecessaryStubbingException`，14 处 stub 改 `lenient()` 后全绿；
+  import / 格式经 `spotless:apply` 统一。
+- `python scripts/ci/check_all.py` → EXIT=0，13 步 `===== ALL CHECKS PASSED =====`；
+  第 12 步 `scanned=1286 allowlist=2 violations=0`，第 13 步 `scanned=11 allowlist=9 violations=0`。
+- `python scripts/ci/check_layer_hygiene.py --self-test` → `cases=45 failed=0`；
+  `python scripts/ci/check_layer_hygiene.py --root . --all` → EXIT=0，
+  `mode=all scanned=1286 violations=0`，`ALLOWLISTED` 4 条（销 `BattleSpecialActionAppService` 1 条）。
+- `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
+  `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
+- `git diff --check` CLEAN；3 个改动文件均为纯 CRLF，行尾不变。

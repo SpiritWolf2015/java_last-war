@@ -509,6 +509,47 @@ notifyFuryStateChanged）、`BattlePlayerIntentLookup`（getHeroRuntime / getLoc
 签名，或让根对象实现窄接口（与既有裁定方向相悖）。故本子批只落地桥接前置与
 `BattlePhaseAppService`，把该选择留给用户裁定。
 
+## D18 · 批 3 子批 5：BattleSpecialActionAppService 样板与两次阻塞实测
+
+按用户对 D17 阻塞的裁定，第二个样板改为 `BattleSpecialActionAppService`（16 处调用，
+实测无 `BattleSession` 参数透传）。构造器改为 `@Inject` 注入 7 个子域服务 / 窄接口，
+16 处逐一映射：
+
+| 原调用 | 注入项 |
+|---|---|
+| `getPlayerHeroObjGuid` ×2 | `BattlePlayerLookup` |
+| `getUnit` ×2 | `BattleUnitLookup` |
+| `getUnitConfig` ×4 | `BattleConfigLookup.getUnitConfig()` |
+| `unregisterUnit` | `BattleCommandAccess` |
+| `notifyHeroInfoChanged` ×2 / `notifyFuryStateChanged` / `notifySkillInfoChanged` | `BattleNotifyGateway`（继承 `BattleOutboundGateway`） |
+| `getLockedTarget` | `BattlePlayerIntentLookup` |
+| `notifyCurCp` / `notifyService().notifyFuryValueChanged` | `BattleNotifyService` |
+
+7 项全部落在 D13/D17 已就绪的 `@Provides` 桥接或 `BattleContextModule` 的 L0 出口，
+Dagger 编译期解析通过。`GoodsAbsorbTest` 的 `battleSession` 是 deep stub mock，
+其 `getCapabilityBundle()` 返回的 `BattleCapabilityBundle` mock 本身实现了
+`BattleUnitLookup` / `BattleConfigLookup` / `BattleCommandAccess` /
+`BattleNotifyGateway` / `BattlePlayerIntentLookup`，故构造 service 时复用同一实例作
+5 个窄接口入参，既有 stub 与 verify 继续生效；仅 `BattlePlayerLookup` 需新增
+`@Mock` 与 lenient stub，14 处 `getPlayerHeroObjGuid` stub 改 `lenient()` 避免
+`UnnecessaryStubbingException`（部分用例只走 `BattleGoodsService` 路径）。
+
+**中途试做 `BattleRecoveryAppService` 的阻塞与回退**：该 service 唯一带根对象的
+透传点是 `freeStateSyncBridge.syncFreeState(battleSession, ...)` →
+`MoveRejectStateSyncService.sendFreeStateSnapshotNow(session, ...)`，后者深度使用
+`session.getCapabilityBundle()` / `getBattleOutboundInternal()`。试图让
+`BattleSession implements BattleFreeStateSyncAccess` 显式化时触发 6 个源码锁
+（`BattleFacadeBehaviorParityTest` / `BattleContextViewContractTest` /
+`ContractTerminalStateTest` / `RuntimeObjectContextNarrowingTest`）——项目硬性规定
+`BattleSession SHALL NOT implements` 任何窄接口。合规收口须连带改
+`MoveRejectStateSyncService` 的签名链路，超出样板范围，故整体回退、不留下绕过门禁的
+适配类。同样，D17 记录的 `BattleMovementMessageService` 签名链路阻塞依然成立。
+
+**剩余 4 个 service 的收口难度分类**：`BattleCombatAppService`（29 处，无透传、
+可沿用本样板）；`BattlePlayerStateMessageService`（6 处，需迁 2 个根对象方法与
+8 处 `var session = battleSession` 局部转发）；`BattleMovementMessageService` 与
+`BattleRecoveryAppService` 均需先解开各自的 `BattleSession` 参数链路。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |
