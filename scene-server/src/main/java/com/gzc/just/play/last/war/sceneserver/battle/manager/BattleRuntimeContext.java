@@ -2,7 +2,10 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicLong;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 
 /**
@@ -22,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
  * {@link InBattleDao} 表达「战斗内状态仓储」层次；根对象与 L0 承载者 SHALL 持有
  * 同一实例，ID 序列与随机源 SHALL NOT 出现两份。
  */
+@BattleScope
 public class BattleRuntimeContext implements InBattleDao {
 
     private final long battleId;
@@ -43,6 +47,12 @@ public class BattleRuntimeContext implements InBattleDao {
 
     /** 对齐 C++ battle->GetUniqueEffectID()：战斗内效果实例 ID 生成器（独立于 objguid）。 */
     private final AtomicLong uniqueEffectIdSeq = new AtomicLong(0);
+
+    /** 由图按本场入参构造，委托既有构造器以免改动运行期调用点。 */
+    @Inject
+    public BattleRuntimeContext(BattleSeed seed) {
+        this(seed.getBattleId(), seed.getMiniBattleObjNum());
+    }
 
     public BattleRuntimeContext(long battleId, long miniBattleObjNum) {
         this.battleId = battleId;

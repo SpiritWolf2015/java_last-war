@@ -63,6 +63,12 @@
 
 进度：562 → 558（销 4 对）。
 
+## D8.6 · 基本类型 / JDK 接口参数的处理形态（批 2 第五切片）
+
+`UnitRegistry` 构造器含 `LongSupplier`、`BattleRuntimeContext` 构造器含两个 `long`，Dagger 无法直接注入基本类型。处理形态：`BattleRuntimeContext` 保留原 `(long, long)` 构造器供运行期调用点，另加 `@Inject BattleRuntimeContext(BattleSeed seed)` 委托构造器（`this(seed.getBattleId(), seed.getMiniBattleObjNum())`，不产生 `new` 边）；`LongSupplier` 由 `@Provides @BattleScope LongSupplier provideBattleIdSupplier(BattleSeed seed)` 返回 `new BattleIdSupplier(seed)`（`BattleIdSupplier` 不声明三层契约，落在判定面之外）。至此 `BattleContextModule` 里所有 `new` 三层契约类的 provider 清零，剩余 provider 全是接口绑定或 Pojo / 非契约叶子。静态锁的 `UNIT_PROVIDER` 断言改为 `assertInjectOnly(readSource("UnitRegistry"))` 并核对 `LongSupplier` 注入形态。
+
+进度：558 → 556（销 2 对）。
+
 ## D8.5 · 剩余深水区与语义张力（供后续批次裁定前参考）
 
 按当前口径继续推进会触及两类需要架构处理的对象，SHALL 在批 3 / 批 4 而非零散切片中解决：

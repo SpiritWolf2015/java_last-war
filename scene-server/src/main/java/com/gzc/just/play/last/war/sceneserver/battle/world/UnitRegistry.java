@@ -5,10 +5,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.LongSupplier;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -29,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  *
  * <p>依赖经构造器显式声明：技能配置与 battleId 供应器由装配方传入，本类 SHALL NOT 持有战斗根对象。
  */
+@BattleScope
 public class UnitRegistry implements BattleUnitLookup, InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -53,6 +56,7 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
      * @param battleIdSupplier battleId 延迟取值（构造期 battleId 尚未赋值）
      * @param unitTable 本场唯一持有单位实体引用的 dao 层内存表
      */
+    @Inject
     public UnitRegistry(SkillConfigManager skillConfig, LongSupplier battleIdSupplier,
         BattleSkillFactory skillFactory, UnitTable unitTable) {
         this.skillConfig = skillConfig;

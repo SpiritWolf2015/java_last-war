@@ -59,11 +59,11 @@ class BattleContextGraphAcyclicTest {
         assertNotNull(session.getPlayerRuntimeService(), "第二批 service 由图提供");
 
         String source = readModule();
-        assertNoReverseDependency(providerSignature(source, UNIT_PROVIDER));
+        assertInjectOnly(readSource("UnitRegistry"));
         assertInjectOnly(readSource("BattlePlayerRuntimeService"));
         assertInjectOnly(readSource("BattleConfigLookupImpl"));
         assertNoReverseDependency(providerSignature(source, "BattleRuntimeState provideRuntimeState("));
-        assertNoReverseDependency(providerSignature(source, "BattleRuntimeContext provideRuntimeContext("));
+        assertInjectOnly(readSource("BattleRuntimeContext"));
         assertInjectOnly(readSource("BattleIdentityAccessImpl"));
         assertInjectOnly(readSource("RobotSkillMemory"));
         assertInjectOnly(readSource("BattleRobotSkillMemoryAccessImpl"));
@@ -90,10 +90,11 @@ class BattleContextGraphAcyclicTest {
     @Test
     @DisplayName("第一批：UnitRegistry provider 只依赖叶子对象")
     void l0UnitProviderDependsOnlyOnLeaves() throws IOException {
-        String provider = providerSignature(readModule(), UNIT_PROVIDER);
-        assertTrue(provider.contains("SkillConfigManager"), "进程级配置应由图注入");
-        assertTrue(provider.contains("BattleSeed"), "battleId 应取自本场入参而非战斗根对象");
-        assertTrue(provider.contains("BattleSkillFactory"), "技能工厂应为无状态叶子");
+        String carrier = readSource("UnitRegistry");
+        assertInjectOnly(carrier);
+        assertTrue(carrier.contains("SkillConfigManager"), "进程级配置应由图注入");
+        assertTrue(carrier.contains("LongSupplier"), "战斗内 ID 序列应由图注入");
+        assertTrue(carrier.contains("BattleSkillFactory"), "技能工厂应为无状态叶子");
     }
 
     @Test
@@ -168,7 +169,7 @@ class BattleContextGraphAcyclicTest {
     /** 读取指定战斗内类的源码，用于 @Inject 构造器形态断言。 */
     private static String readSource(String className) throws IOException {
         String rel = "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/";
-        String[] dirs = {"ai/robot", "battle/world", "battle/model"};
+        String[] dirs = {"ai/robot", "battle/world", "battle/model", "battle/manager"};
         for (String dir : dirs) {
             Path candidate = repoRoot().resolve(rel + dir + "/" + className + ".java");
             if (Files.isRegularFile(candidate)) {

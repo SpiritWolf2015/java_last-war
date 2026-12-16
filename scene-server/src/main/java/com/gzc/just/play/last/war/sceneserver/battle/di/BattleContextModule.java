@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.di;
 
+import java.util.function.LongSupplier;
+
 import dagger.Module;
 import dagger.Provides;
 
@@ -16,8 +18,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemor
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
-import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
-import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
@@ -58,19 +58,11 @@ public final class BattleContextModule {
         return new BattleSkillFactory(effectFactory);
     }
 
-    /**
-     * 单位注册表（{@code BattleUnitLookup} 的 L0 实现）由图提供，运行时装配不再自行 new。
-     *
-     * @param skillConfig 进程级技能配置
-     * @param seed 本场战斗入参
-     * @param skillFactory 技能运行时工厂
-     * @return 本场战斗唯一的单位注册表
-     */
+    /** 战斗内 ID 序列由图按本场入参提供，供单位注册表注入。 */
     @Provides
     @BattleScope
-    UnitRegistry provideUnitRegistry(SkillConfigManager skillConfig, BattleSeed seed,
-        BattleSkillFactory skillFactory, UnitTable unitTable) {
-        return new UnitRegistry(skillConfig, new BattleIdSupplier(seed), skillFactory, unitTable);
+    LongSupplier provideBattleIdSupplier(BattleSeed seed) {
+        return new BattleIdSupplier(seed);
     }
 
     /** 把只读单位查询窄接口绑定到 L0 权威实现，使窄接口成为编译期图里的真实节点。 */
@@ -113,13 +105,6 @@ public final class BattleContextModule {
     @BattleScope
     BattleRuntimeState provideRuntimeState() {
         return new BattleRuntimeState();
-    }
-
-    /** 随机源与战斗内 ID 序列由图提供，根对象与 L0 承载者 SHALL 持有同一实例。 */
-    @Provides
-    @BattleScope
-    BattleRuntimeContext provideRuntimeContext(BattleSeed seed) {
-        return new BattleRuntimeContext(seed.getBattleId(), seed.getMiniBattleObjNum());
     }
 
 }
