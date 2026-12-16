@@ -392,6 +392,9 @@ def build_fixture(root: Path) -> None:
     (base / "ChildService.java").write_text(
         "package com.example.battle;\npublic class ChildService extends BaseService { }\n",
         encoding="utf-8")
+    (base / "InjectedService.java").write_text(
+        "package com.example.battle;\npublic class InjectedService {\n"
+        "    @Inject public InjectedService(ProcessDao dao) { }\n}\n", encoding="utf-8")
     (base / "BattleSession.java").write_text(
         "package com.example.battle;\npublic class BattleSession { }\n", encoding="utf-8")
     (base / "DupType.java").write_text(
@@ -457,6 +460,10 @@ def run_self_test() -> int:
             "central-server/.../battle/ 业务域包 SHALL 判 process 而非 battle"))
         results.append(("NON_DI_EXCLUDED", "BizHandler" not in points,
             "*Handler SHALL NOT 进入构造点"))
+        results.append(("INJECT_CTOR_CAPTURED",
+            "InjectedService" in points
+            and any(s.startswith("inject@") for s in points["InjectedService"]["sources"]),
+            "@Inject 构造器 SHALL 进入构造点（单轨化后 82 个类型入图的识别锁定）"))
         results.append(("INHERITED_EXEMPT",
             any(i["type"] == "ChildService" and i["reason"] == "inherited-layer-contract"
                 for i in buckets["exempt"]),

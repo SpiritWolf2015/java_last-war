@@ -39,6 +39,9 @@ class BattleContextGraphAcyclicTest {
     private static final String MODULE_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleContextModule.java";
 
+    private static final String SESSION_MODULE_REL =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleSessionModule.java";
+
     private static final String UNIT_PROVIDER = "UnitRegistry provideUnitRegistry(";
 
     private static final String PLAYER_SERVICE_PROVIDER =
@@ -118,6 +121,21 @@ class BattleContextGraphAcyclicTest {
             && provider.contains("MapBaseConfigManager"), "配置窄接口 SHALL 只依赖进程级配置管理器");
         assertFalse(provider.contains("BattleSeed"),
             "配置查询为进程级能力，SHALL NOT 依赖本场战斗入参");
+    }
+
+    @Test
+    @DisplayName("单轨化批 0：窄接口 provider 只依赖能力发布承载者，不反向依赖根对象")
+    void sessionModuleNarrowProvidersDependOnBundle() throws IOException {
+        String source = Files.readString(repoRoot().resolve(SESSION_MODULE_REL), StandardCharsets.UTF_8);
+        String[] providers = {"BattleCommandAccess provideCommandAccess(",
+            "BattleNotifyGateway provideNotifyGateway(",
+            "BattlePlayerIntentLookup providePlayerIntentLookup("};
+        for (String marker : providers) {
+            String signature = providerSignature(source, marker);
+            assertTrue(signature.contains("BattleCapabilityBundle"),
+                marker + " SHALL 由能力发布承载者提供，不经过根对象转发");
+            assertNoReverseDependency(signature);
+        }
     }
 
     /** 断言 provider 签名里没有战斗根对象或战斗级 service 的反向依赖。 */

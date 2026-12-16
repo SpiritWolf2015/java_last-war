@@ -27,6 +27,8 @@ tools: Read, Grep, Glob, Bash
 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.2；J6（实体间只存主键）与 J7（业务侧
 不直接写实体、状态变更走 dao 具名更新入口）同由该门禁强制；本维度不重复报，但发现相关
 结构改动（`implements` / 类名变更）时 SHALL 在 P6 里如实记录。
+单轨化改造（change `2026-12-16-battle-single-track-di`）各批次会改字段 / 构造器签名 / `implements`，
+SHALL 在发布建议里注明本轮只能停服更新、SHALL NOT 走 patch 发布（P1 / P6 结构变更）。
 
 Java 源文件规模（单类 2000 / 单方法 200 有效行，只剔除注释与空行）由
 `check_all.py` 第 12 步的 `check_java_size.py` 独立强制，细则见

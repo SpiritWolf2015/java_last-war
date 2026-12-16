@@ -14,6 +14,15 @@
 
 `BattleContextGraphAcyclicTest.java` 的 `assertNoReverseDependency` 现只锁 `BattleContextModule`（`MODULE_REL` 常量），批 0 SHALL 扩到 `BattleSessionModule` 全部 provider；`check_di_contract_coverage.py` 的 `--self-test` 现无任何 `@Inject` 构造器 fixture（`build_fixture()` 只造 `@Provides` 与手写 `new`），批 0 SHALL 补 `INJECT_CTOR_CAPTURED` 具名真红，锁定 40 个 `@Inject` 类 / 46 个 `@Provides` 可被 `INJECT_CTOR_RE` / `PROVIDES_RE` 识别。
 
+## D2.1 · 批 0 实证订正（2026-12-16）
+
+原计划批 0 一次削掉 9 个 `@Provides(BattleSession)` 并同批删除 `BATTLE_FACADE_EXEMPT` / `Assembler` 装配类豁免，实施中发现两处不可行，按项目惯例作实证订正（非放宽范围）：
+
+1. **9 个 provider 无法同批全削**：其中 6 个的返回类型（`BattleCapabilityBundle`、`BattleGoodsRuleService`、`BattleNotifyService`、`BattleSpawnSystem`、`BattleGuideEventService`、`BattleMovementAppService`）由 `BattleAssembler` 手工 new，构造参数依赖 8 个 `battle/world` 早构造句柄与后置 bind，这些句柄尚未入图；强行改成 `@Provides` 直接构造会拉进整条 service 链，正是批 3 的工作。批 0 只削 3 个窄接口 provider（`provideCommandAccess` / `provideNotifyGateway` / `providePlayerIntentLookup`），参数由 `BattleSession` 改为 `BattleCapabilityBundle`（`BattleCapabilityBundle` provider 仍依赖 session，但窄接口 → bundle → session → L0 不成环）。`mvn -pl scene-server -am clean compile` 实测零环通过。其余 6 个登记为 tasks 2.6，随批 2 / 批 3 逐步削除。
+2. **豁免删除须与根对象重构同批**：`BATTLE_FACADE_EXEMPT` 删除会让 `BattleSession`（未声明契约）立刻被 `check_di_contract_coverage.py` 判 `no-layer-contract` 违规，`Assembler` 豁免删除会让 `BattleAssembler` 里的 82 个手写 new 进入构造点判定；二者 SHALL 与批 4 的 `BattleSession` 彻底重构、`BattleAssembler` 删除同批，SHALL NOT 提前造成门禁自我打架。批 0 只补 `@Inject` 构造器 fixture 具名真红（`INJECT_CTOR_CAPTURED`，自测 16 组 0 失败）与 `BattleContextGraphAcyclicTest` 对已削 3 个 provider 的静态锁。
+
+规范同步按「规则先行、代码分批对齐」在批 0 完成，文本一律写目标态 SHALL 而非「现状已单轨」。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

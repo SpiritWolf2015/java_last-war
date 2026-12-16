@@ -155,6 +155,8 @@ const DIMENSIONS = [
       '通用 SOLID（检查项 1-7）与项目级约束 A1-A10（检查项 8-19）。\n' +
       '重点核对：是否出现上帝类或 BattleSession 混入业务实现（SRP / A1）；\n' +
       '是否依赖抽象而非 new 具体实现、业务单例是否由编译期 DI 图单一入口持有、\n' +
+      '战斗内 InBattleController/Service/Dao 是否由 @BattleScope 图构造并注入、未出现 new 这三类契约实例或手写装配器\n' +
+      '（check_di_contract_coverage.py 第 4 步纯全量硬门禁按被构造类型契约族判定，值对象/POJO/JDK 创建不受约束）；\n' +
       '是否新增 getInstance() / 容器反查桥接，或残留 Spring 容器注解 / Spring Boot 启动壳 / SpringApplication.run；配置是否只在构造期从 XML 读取（DIP / A2）；\n' +
       '异步是否走 VirtualExecutors（A3）；是否为服务发现加了静态兜底或静默降级（A4）；\n' +
       '共享连接的路由是否按 (namespace, msgId) 判唯一归属、歧义是否报错（A5）；\n' +

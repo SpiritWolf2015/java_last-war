@@ -106,10 +106,17 @@ context: |
     temporary baseline scripts/ci/layer_hygiene_j9_allowlist.txt was deleted; J9 is now a
     pure full-scan hard gate with no allowlist file, no allowlist read, no eviction branch,
     and --self-test / LayerHygieneContractTest true-red cases locking the baseline-free shape.
-    Decoupling SHALL first put those carriers into the @BattleScope graph; moving
-    BattleCapabilityBundle directly forms the [Dagger/DependencyCycle] documented in
-    BattleContextModule.java:51-53, so the capability adapters reverse construction
-    dependency on the root object SHALL be resolved first.
+    Single-track target (change 2026-12-16-battle-single-track-di): InBattleController,
+    InBattleService and InBattleDao instances SHALL be battle-scoped singletons constructed
+    by the @BattleScope compile-time Dagger graph (via @Inject constructors or @Provides
+    @BattleScope) and constructor-injected; they SHALL NOT be created with new anywhere,
+    and the hand-written BattleAssembler SHALL be removed. The gate lives in
+    check_di_contract_coverage.py as a pure full-scan hard gate keyed on the constructed
+    type's layer contract (including extends chains); new of POJOs, value objects and
+    JDK/third-party types stays out of scope. The [Dagger/DependencyCycle] documented in
+    BattleContextModule.java:51-53 still holds: reverse construction dependency on the
+    root object SHALL be resolved before a carrier enters the graph, and bindDependencies
+    parameters SHALL NOT be written into @Inject constructors.
   - Battle state datasource (change consolidate-battle-state-datasource): each battle SHALL have
     one datasource holding entity references in ordinary HashMap tables; service side SHALL hold
     only id keys and read-only capability views, SHALL NOT write entities directly. No eviction,

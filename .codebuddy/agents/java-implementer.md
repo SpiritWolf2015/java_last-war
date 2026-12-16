@@ -47,6 +47,9 @@ skills: scene-server-cpp-java-migration
     J9：声明 `InBattle*` 契约的类 SHALL NOT 以字段持有 `BattleSession`，依赖 SHALL 经编译期 DI 图注入
     子域服务 / 只读窄接口，SHALL NOT 注入根对象后经 accessor 转发；J9 为纯全量硬门禁，
     无基线文件、无销项分支，新违规即报 VIOLATION。
+    单轨目标态：战斗内 controller / service / dao 三类 SHALL 由 `@BattleScope` 图构造并构造器注入，
+    SHALL NOT `new` 这三类契约实例或新增手写装配器；值对象 / POJO / JDK 类型的运行期创建不受约束
+    （`check_di_contract_coverage.py` 第 4 步纯全量硬门禁按被构造类型契约族判定）。
 13. **Java 源文件规模（规则 `Java源文件规模规范.md`，`check_all.py` 第 12 步）**：新增 / 修改
     的类 SHALL NOT 超过 2000 有效行、方法 SHALL NOT 超过 200 有效行（只剔除注释与空行）；
     超标 SHALL 拆分到独立类 / 方法，SHALL NOT 把新违规加进 `java_size_allowlist.txt` 放行。

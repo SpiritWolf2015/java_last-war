@@ -146,7 +146,10 @@ DI 图承担，入口是各模块手写 `main()`，不经过 `SpringApplication.
 存量 Spring 用法已由 change `remove-spring-boot`（6 批）清理完毕，classpath 零 `org.springframework`；运行时装配接线与生命周期显式 `init()` / `close()` 回调按该 change 决策 15.6 留后续，`jakarta.annotation` 生命周期注解按 Q2 口径保留。
 服务发现仍走原生 `NamingService`、语义不变（见 A4）。
 禁止为"少改调用点"保留 `getInstance()` 过渡桥接或容器反查桥接（两套入口会互相打架）。
-细则：`.codebuddy/rules/禁止手写进程级单例.md`
+**战斗级单例同理**：`InBattleController` / `InBattleService` / `InBattleDao` 三类实例 SHALL 由每场战斗的
+`@BattleScope` 子组件构造并经构造器注入，SHALL NOT 由 `new` 产生、SHALL NOT 经手写装配器构造；
+门禁按被构造类型的契约族判定，值对象 / POJO / JDK 类型的运行期创建不受约束。
+细则：`.codebuddy/rules/禁止手写进程级单例.md`、`openspec/changes/2026-12-16-battle-single-track-di/design.md`
 
 **A3 · 异步与并发统一走 `VirtualExecutors`**（可观测性 > 便利性）
 业务代码禁止 `Thread.ofVirtual()` / `startVirtualThread`；必须带业务语义名、异常兜底与关闭路径。
@@ -240,7 +243,7 @@ Java 源文件规模（单个类 SHALL NOT 超过 2000 有效行、单个方法 
 | # | 检查项 | 对应约束 |
 |---|--------|---------|
 | 8 | `BattleSession` 是否只加了门禁与单行委托，没有塞业务实现？ | A1 |
-| 9 | 业务单例是否由编译期 DI 图单一入口持有？是否新增 `static INSTANCE` / `getInstance()` / 容器反查桥接，或残留 Spring 容器注解（`@Autowired` / `@Bean` / `@Value` / `@Component` 等）与 Spring Boot 启动壳？配置是否只在构造期从 XML 读取？ | A2 |
+| 9 | 业务单例是否由编译期 DI 图单一入口持有？战斗内 controller/service/dao 是否由 `@BattleScope` 图构造并注入、未出现 `new` 这三类契约实例或手写装配器？是否新增 `static INSTANCE` / `getInstance()` / 容器反查桥接，或残留 Spring 容器注解（`@Autowired` / `@Bean` / `@Value` / `@Component` 等）与 Spring Boot 启动壳？配置是否只在构造期从 XML 读取？ | A2 |
 | 10 | 起虚拟线程是否走 `VirtualExecutors` 且带业务名与异常兜底？ | A3 |
 | 11 | 是否为服务发现/配置缺失加了静态兜底或静默降级？ | A4 |
 | 12 | 共享连接的路由是否按 `(namespace, msgId)` 判唯一归属，歧义是否报错？ | A5 |

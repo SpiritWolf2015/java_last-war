@@ -82,6 +82,9 @@ GUID 与线格式、JVM 热更友好结构）。
    @Component / @PostConstruct 等）与 Spring Boot 启动壳 / SpringApplication.run？
    新增 / 修改代码是否只在构造期从 XML 读取配置、生命周期走显式 init() / close()？
    原生 NamingService 的服务发现封装不判为违规（A4 语义不变）。
+   战斗内 InBattleController / InBattleService / InBattleDao 是否由 @BattleScope 图构造并构造器注入、
+   SHALL NOT 由 new 产生或经手写装配器构造（change 2026-12-16-battle-single-track-di 单轨目标态）；
+   门禁按被构造类型契约族判定，值对象 / POJO / JDK 类型的运行期创建不受约束。
 10. A3：是否直接 Thread.ofVirtual() / startVirtualThread 而未走 VirtualExecutors？
     是否缺业务语义命名、异常兜底或关闭路径？
 11. A4：是否为 Nacos / 服务发现加了静态 host:port 兜底、缩短注册等待、或 enabled=false 时静默降级？

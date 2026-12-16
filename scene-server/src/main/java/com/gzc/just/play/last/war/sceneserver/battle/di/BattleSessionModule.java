@@ -122,39 +122,39 @@ public final class BattleSessionModule {
     }
 
     /**
-     * 暴露根对象装配的战斗命令入口窄接口，供战斗级 service 经编译期图注入。
+     * 暴露战斗命令入口窄接口，供战斗级 service 经编译期图注入。
      *
-     * @param session 本场战斗根对象
+     * @param bundle 本场能力发布承载者
      * @return 与能力发布承载者同一实例的战斗命令入口
      */
     @Provides
     @BattleScope
-    BattleCommandAccess provideCommandAccess(BattleSession session) {
-        return session.getCapabilityBundle().getCommandAccess();
+    BattleCommandAccess provideCommandAccess(BattleCapabilityBundle bundle) {
+        return bundle.getCommandAccess();
     }
 
     /**
-     * 暴露根对象装配的通知网关窄接口，供战斗级 service 经编译期图注入。
+     * 暴露通知网关窄接口，供战斗级 service 经编译期图注入。
      *
-     * @param session 本场战斗根对象
+     * @param bundle 本场能力发布承载者
      * @return 与能力发布承载者同一实例的通知网关
      */
     @Provides
     @BattleScope
-    BattleNotifyGateway provideNotifyGateway(BattleSession session) {
-        return session.getCapabilityBundle().getNotifyGateway();
+    BattleNotifyGateway provideNotifyGateway(BattleCapabilityBundle bundle) {
+        return bundle.getNotifyGateway();
     }
 
     /**
-     * 暴露根对象装配的玩家意图查询窄接口，供战斗级 service 经编译期图注入。
+     * 暴露玩家意图查询窄接口，供战斗级 service 经编译期图注入。
      *
-     * @param session 本场战斗根对象
+     * @param bundle 本场能力发布承载者
      * @return 与能力发布承载者同一实例的玩家意图查询
      */
     @Provides
     @BattleScope
-    BattlePlayerIntentLookup providePlayerIntentLookup(BattleSession session) {
-        return session.getCapabilityBundle().getPlayerIntent();
+    BattlePlayerIntentLookup providePlayerIntentLookup(BattleCapabilityBundle bundle) {
+        return bundle.getPlayerIntent();
     }
 
     /**
