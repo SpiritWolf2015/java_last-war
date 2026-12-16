@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.di;
 import dagger.Module;
 import dagger.Provides;
 
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
@@ -16,19 +15,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
-import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
@@ -90,15 +80,25 @@ public final class BattleContextModule {
         return unitRegistry;
     }
 
-    /**
-     * 玩家运行态服务由图提供，运行时装配不再自行 new 它。
-     *
-     * @return 本场战斗唯一的玩家运行态服务
-     */
+    /** 把配置查询窄接口绑定到由图构造的 L0 承载者，SHALL NOT 在 provider 内 new 契约类。 */
     @Provides
     @BattleScope
-    BattlePlayerRuntimeService providePlayerRuntimeService(PlayerBindingTable playerBindingTable) {
-        return new BattlePlayerRuntimeService(playerBindingTable);
+    BattleConfigLookup provideConfigLookup(BattleConfigLookupImpl impl) {
+        return impl;
+    }
+
+    /** 把身份与 ID 窄接口绑定到由图构造的 L0 承载者。 */
+    @Provides
+    @BattleScope
+    BattleIdentityAccess provideIdentityAccess(BattleIdentityAccessImpl impl) {
+        return impl;
+    }
+
+    /** 把机器人技能态窄接口绑定到由图构造的 L0 承载者。 */
+    @Provides
+    @BattleScope
+    BattleRobotSkillMemoryAccess provideRobotSkillMemoryAccess(BattleRobotSkillMemoryAccessImpl impl) {
+        return impl;
     }
 
     /** 把只读玩家查询窄接口绑定到 service 持有的权威实现，保证与运行时同一实例。 */
@@ -106,20 +106,6 @@ public final class BattleContextModule {
     @BattleScope
     BattlePlayerLookup providePlayerLookup(BattlePlayerRuntimeService playerRuntimeService) {
         return playerRuntimeService.getPlayerRegistry();
-    }
-
-    /** 配置查询窄接口绑定到只依赖进程级配置的 L0 承载者，10 个配置管理器已在根组件图里。 */
-    @Provides
-    @BattleScope
-    BattleConfigLookup provideConfigLookup(UnitConfigManager unitConfig, SkillConfigManager skillConfig,
-        RobotAiConfigManager robotAiConfig, PassiveSkillConfigManager passiveSkillConfig,
-        MapObjConfigManager mapObjConfig, AltarBornNpcConfigManager altarBornNpcConfig,
-        CommonWildMonsterConfigManager commonWildMonsterConfig,
-        GuideHurtBuildConfigManager guideHurtBuildConfig, GuideBornNpcConfigManager guideBornNpcConfig,
-        MapBaseConfigManager mapBaseConfig) {
-        return new BattleConfigLookupImpl(unitConfig, skillConfig, robotAiConfig, passiveSkillConfig,
-            mapObjConfig, altarBornNpcConfig, commonWildMonsterConfig, guideHurtBuildConfig,
-            guideBornNpcConfig, mapBaseConfig);
     }
 
     /** 运行态共享容器由图提供，根对象与后续 L0 承载者 SHALL 持有同一实例。 */
@@ -134,21 +120,6 @@ public final class BattleContextModule {
     @BattleScope
     BattleRuntimeContext provideRuntimeContext(BattleSeed seed) {
         return new BattleRuntimeContext(seed.getBattleId(), seed.getMiniBattleObjNum());
-    }
-
-    /** 身份与 ID 窄接口绑定到只依赖两份 L0 叶子对象的承载者。 */
-    @Provides
-    @BattleScope
-    BattleIdentityAccess provideIdentityAccess(BattleRuntimeContext runtimeContext,
-        BattleRuntimeState runtimeState) {
-        return new BattleIdentityAccessImpl(runtimeContext, runtimeState);
-    }
-
-    /** 机器人技能态窄接口绑定到只依赖 L0 状态容器的承载者。 */
-    @Provides
-    @BattleScope
-    BattleRobotSkillMemoryAccess provideRobotSkillMemoryAccess(RobotSkillMemory robotSkillMemory) {
-        return new BattleRobotSkillMemoryAccessImpl(robotSkillMemory);
     }
 
 }

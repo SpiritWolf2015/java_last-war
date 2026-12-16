@@ -1,7 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.Random;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -19,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
  * <p>阶段 A 不动 {@code BattleSession} 的方法体：根对象仍实现该窄接口并薄转发到同一批
  * 叶子对象，两条实现路径行为逐字等价。
  */
+@BattleScope
 public class BattleIdentityAccessImpl implements BattleIdentityAccess, InBattleService {
 
     private final BattleRuntimeContext runtimeContext;
@@ -31,6 +34,7 @@ public class BattleIdentityAccessImpl implements BattleIdentityAccess, InBattleS
      * @param runtimeContext 随机源与战斗内 ID 序列
      * @param runtimeState 战斗元数据、地图 ID 与 actor 时钟
      */
+    @Inject
     public BattleIdentityAccessImpl(BattleRuntimeContext runtimeContext, BattleRuntimeState runtimeState) {
         this.runtimeContext = runtimeContext;
         this.runtimeState = runtimeState;

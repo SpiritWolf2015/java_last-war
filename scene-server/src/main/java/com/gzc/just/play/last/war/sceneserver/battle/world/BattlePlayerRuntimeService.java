@@ -2,7 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.Collection;
 import java.util.Map;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
 /**
@@ -14,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
  * <p>容器为普通 {@code HashMap}：本类状态只被 battle owner 线程读写，外部线程写入 SHALL 经
  * battle command 通道，不得依赖并发容器兜底。
  */
+@BattleScope
 public class BattlePlayerRuntimeService implements InBattleService {
 
     /** 本场唯一的玩家级状态表，装配期注入。 */
@@ -25,6 +28,7 @@ public class BattlePlayerRuntimeService implements InBattleService {
     /**
      * @param table 由图提供的本场玩家绑定表
      */
+    @Inject
     public BattlePlayerRuntimeService(PlayerBindingTable table) {
         this.table = table;
         this.playerRegistry = new PlayerRegistry(table);

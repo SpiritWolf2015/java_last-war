@@ -55,6 +55,22 @@
 
 进度：566 → 562（销 4 对）。
 
+## D8.4 · 绑定型 provider 形态（批 2 第四切片）
+
+删掉返回**接口**的 provider（`provideConfigLookup` / `provideIdentityAccess` / `provideRobotSkillMemoryAccess`）后实测 `[Dagger/MissingBinding]`：`@Inject` 构造的是具体实现类，Dagger 不会自动把它绑到接口。故 A2 配方补一条形态约束：**返回接口时 SHALL 保留 provider，但参数改为由图构造的实现类、方法体只 `return impl`，SHALL NOT 在 provider 内 `new` 契约类**（与 D8.1 的 `provideHatePolicy` 同构）；只有返回具体类的 provider（`providePlayerRuntimeService`）才可整段删除。这一形态既满足门禁（无 `new` 边），又满足 `BattleComponent` 的窄接口出口与 `BattleContextGraphAcyclicTest` 的静态锁目标。
+
+同批把静态锁的「provider 签名不含反向依赖」对这 4 个承载者改为 `assertInjectOnly`（断言 `@Inject` 构造器签名不含 `BattleSession`，只查构造器片段以免被 Javadoc 里的字样误判）；其余 8 个 provider 断言不变。
+
+进度：562 → 558（销 4 对）。
+
+## D8.5 · 剩余深水区与语义张力（供后续批次裁定前参考）
+
+按当前口径继续推进会触及两类需要架构处理的对象，SHALL 在批 3 / 批 4 而非零散切片中解决：
+1. **进程级 / 配置域构造战斗级对象**：`RobotAiConfigManager`（54 对，声明 `InBattleService` 但位于 `ai/robot/` 包）在运行期按配置 new 行为树节点；`SceneConfigManagerConfiguration`（7 对）、`SceneRuntimeConfiguration`（5 对）同样在配置装配期 new 三层契约类。这些节点/服务若改成 `@BattleScope` 单例，会与「每场战斗 / 每请求独立状态」语义冲突，且配置类作用域与 `@BattleScope` 不匹配。
+2. **运行期有状态对象被归位成 `InBattleService`**：`SkillEffectFactory`（11 对）按 `EffectConfig` 每次施放 new `DamageEffect` / `HealEffect` / `BuffSkillEffect` 等带 `config/caster/targets/currentTime` 状态的对象。它们因 J2 契约声明覆盖 / J8 业务 Utils 归位而带上 `InBattleService` 标记，本质上不是可单例化的 service。
+
+这两类不是「补个 `@Inject` 构造器」能收敛的，需要把行为树构建 / 效果创建下沉到战斗级承载者并按工厂或 dao 具名入口收口；在批 4 删装配器与根对象重构时统一处理，SHALL NOT 靠加门禁基线或豁免清单放行。当前门禁对这些边保持报告态、不阻断，逐批核对总数下降即可。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

@@ -60,15 +60,13 @@ class BattleContextGraphAcyclicTest {
 
         String source = readModule();
         assertNoReverseDependency(providerSignature(source, UNIT_PROVIDER));
-        assertNoReverseDependency(providerSignature(source, PLAYER_SERVICE_PROVIDER));
-        assertNoReverseDependency(providerSignature(source, CONFIG_PROVIDER));
+        assertInjectOnly(readSource("BattlePlayerRuntimeService"));
+        assertInjectOnly(readSource("BattleConfigLookupImpl"));
         assertNoReverseDependency(providerSignature(source, "BattleRuntimeState provideRuntimeState("));
         assertNoReverseDependency(providerSignature(source, "BattleRuntimeContext provideRuntimeContext("));
-        assertNoReverseDependency(providerSignature(source, "BattleIdentityAccess provideIdentityAccess("));
-        assertTrue(readSource("RobotSkillMemory").contains("@Inject"),
-            "RobotSkillMemory SHALL 由 @Inject 构造器入图，不再由 provider new");
-        assertNoReverseDependency(
-            providerSignature(source, "BattleRobotSkillMemoryAccess provideRobotSkillMemoryAccess("));
+        assertInjectOnly(readSource("BattleIdentityAccessImpl"));
+        assertInjectOnly(readSource("RobotSkillMemory"));
+        assertInjectOnly(readSource("BattleRobotSkillMemoryAccessImpl"));
         assertNotNull(session.getCapabilityBundle().getSkillConfig(), "根对象 SHALL 经 BattleConfigLookup 拿到进程级配置");
         assertNotNull(session.getCapabilityBundle().getUnitConfig(), "根对象 SHALL 经 BattleConfigLookup 拿到进程级配置");
     }
@@ -107,20 +105,20 @@ class BattleContextGraphAcyclicTest {
             "窄接口 SHALL 绑定到 service 持有的 PlayerRegistry，避免两份实例");
         assertNoReverseDependency(lookup);
 
-        String service = providerSignature(source, PLAYER_SERVICE_PROVIDER);
+        String service = readSource("BattlePlayerRuntimeService");
         assertTrue(service.contains("PlayerBindingTable"),
-            "service provider SHALL 由 dao 层玩家绑定表注入，避免两份实例");
-        assertNoReverseDependency(service);
+            "service SHALL 由 dao 层玩家绑定表注入，避免两份实例");
+        assertInjectOnly(service);
     }
 
     @Test
     @DisplayName("第三批：BattleConfigLookup provider 只依赖进程级配置且无反向依赖")
     void configLookupDependsOnlyOnProcessSingletons() throws IOException {
-        String provider = providerSignature(readModule(), CONFIG_PROVIDER);
-        assertNoReverseDependency(provider);
-        assertTrue(provider.contains("UnitConfigManager") && provider.contains("SkillConfigManager")
-            && provider.contains("MapBaseConfigManager"), "配置窄接口 SHALL 只依赖进程级配置管理器");
-        assertFalse(provider.contains("BattleSeed"),
+        String carrier = readSource("BattleConfigLookupImpl");
+        assertInjectOnly(carrier);
+        assertTrue(carrier.contains("UnitConfigManager") && carrier.contains("SkillConfigManager")
+            && carrier.contains("MapBaseConfigManager"), "配置窄接口 SHALL 只依赖进程级配置管理器");
+        assertFalse(carrier.contains("BattleSeed"),
             "配置查询为进程级能力，SHALL NOT 依赖本场战斗入参");
     }
 
@@ -137,6 +135,16 @@ class BattleContextGraphAcyclicTest {
                 marker + " SHALL 由能力发布承载者提供，不经过根对象转发");
             assertNoReverseDependency(signature);
         }
+    }
+
+    /** 断言承载者由 @Inject 构造器入图且不反向依赖根对象。 */
+    private static void assertInjectOnly(String classSource) {
+        int at = classSource.indexOf("@Inject");
+        assertTrue(at >= 0, "承载者 SHALL 由 @Inject 构造器入图");
+        int end = classSource.indexOf(") {", at);
+        assertTrue(end > at, "构造器签名应可读");
+        assertFalse(classSource.substring(at, end).contains("BattleSession"),
+            "承载者构造器 SHALL NOT 反向依赖根对象");
     }
 
     /** 断言 provider 签名里没有战斗根对象或战斗级 service 的反向依赖。 */

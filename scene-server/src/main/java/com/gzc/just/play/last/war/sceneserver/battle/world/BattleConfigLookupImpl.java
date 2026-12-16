@@ -1,9 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
+import javax.inject.Inject;
+
 import lombok.Getter;
 import lombok.Setter;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -28,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
  */
 @Getter
 @Setter
+@BattleScope
 public class BattleConfigLookupImpl implements BattleConfigLookup, InBattleService {
 
     private UnitConfigManager unitConfig;
@@ -64,6 +68,7 @@ public class BattleConfigLookupImpl implements BattleConfigLookup, InBattleServi
      * @param guideBornNpcConfig 引导战出生 NPC 配置
      * @param mapBaseConfig 地图基础配置
      */
+    @Inject
     public BattleConfigLookupImpl(UnitConfigManager unitConfig, SkillConfigManager skillConfig,
         RobotAiConfigManager robotAiConfig, PassiveSkillConfigManager passiveSkillConfig,
         MapObjConfigManager mapObjConfig, AltarBornNpcConfigManager altarBornNpcConfig,

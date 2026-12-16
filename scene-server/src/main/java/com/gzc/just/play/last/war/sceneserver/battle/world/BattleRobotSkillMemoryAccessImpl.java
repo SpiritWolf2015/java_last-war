@@ -1,6 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
 /**
@@ -14,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
  * <p>阶段 A 不动 {@code BattleSession} 的 {@code robotSkillMemoryStore()} 方法体：根对象
  * 仍返回同一份由图注入的容器，两条实现路径行为逐字等价。
  */
+@BattleScope
 public class BattleRobotSkillMemoryAccessImpl implements BattleRobotSkillMemoryAccess, InBattleService {
 
     private final RobotSkillMemory robotSkillMemory;
@@ -23,6 +27,7 @@ public class BattleRobotSkillMemoryAccessImpl implements BattleRobotSkillMemoryA
      *
      * @param robotSkillMemory 本场战斗的状态容器
      */
+    @Inject
     public BattleRobotSkillMemoryAccessImpl(RobotSkillMemory robotSkillMemory) {
         this.robotSkillMemory = robotSkillMemory;
     }
