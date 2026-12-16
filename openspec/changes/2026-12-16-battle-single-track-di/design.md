@@ -1,0 +1,59 @@
+# Design
+
+## D1 · 口径与判据形态（定稿）
+
+用户口径经澄清后定稿：禁的是「**被构造类型**声明（含继承链）`InBattleController` / `InBattleService` / `InBattleDao` 时被 `new`」，不是「这三层类的方法体里不能出现 `new` 语句」。故 POJO / 值对象 / 运行期对象 / JDK / 第三方类型的 `new` 全部不在范围，SHALL NOT 工厂化、SHALL NOT 重新设计、门禁 SHALL NOT 触及。
+
+判据落在既有 `scripts/ci/check_di_contract_coverage.py`（`check_all.py` 第 4 步）rather than 新增 CI 步骤：复用 `java_main_files()` / `by_type` 映射、`strip_comments()`、`contract_families()`、`resolve_contracts()` 的等价逻辑（沿 `extends` 链解析契约族），对全库 `src/main/java` 扫 `NEW_EXPR_RE`，命中「类型 ∈ 282 个三层契约类」即 `VIOLATION no-new-of-in-battle-layer`。纯全量硬门禁：无基线读取、无 STALE 销项分支、无可扩充豁免清单（与 J8 / J9 的无基线形态一致）。`--self-test` 增具名真红：`NEW_OF_INBATTLE_SERVICE_TRUE_RED`（`new HeroService()` 报违规）、`NEW_OF_POJO_GREEN`（`new EffectConfig(...)` 与 JDK 类型不报）、`INHERITED_CONTRACT_TRUE_RED`（继承契约基类的子类被 new 同样报）。
+
+**口径边界的实证**：756 条边 / 169 源 / 225 个被构造类型；字段初始化器 332 条、方法体内 424 条；装配类文件内 131 条、其它文件 625 条；源类本身也是三层的 621 条；按被构造层 Service 668 / Dao 86 / Controller 2。范围外：`new` 值对象 144 条 / 92 类型、JDK 与第三方 38 条 / 9 类型。
+
+## D2 · 环的形态与必须先削的 9 个 provider
+
+`BattleSessionModule.java` 有 9 个 `@Provides` 参数含 `BattleSession`（`:96` `provideCapabilityBundle`、`:108` `provideGoodsRuleService`、`:120` `provideNotifyService`、`:132` `provideCommandAccess`、`:144` `provideNotifyGateway`、`:156` `providePlayerIntentLookup`、`:168` `provideSpawnSystem`、`:180` `provideGuideEventService`，以及 `:222` `provideMovementAppService`），它们转发 `session.getXxx()`；`provideBattleSession`（`:64-86`）又 `new BattleAssembler(...)` + `attachServices`。一旦这些类型改 `@Inject` 入图，立即形成 `service → session → assembler → service` 的编译期环，`BattleContextModule.java:51-53` 已写死该真红。因此**批 0 必须先削环**，SHALL NOT 先删装配器、SHALL NOT 先把 756 条边一次改完。
+
+`BattleContextGraphAcyclicTest.java` 的 `assertNoReverseDependency` 现只锁 `BattleContextModule`（`MODULE_REL` 常量），批 0 SHALL 扩到 `BattleSessionModule` 全部 provider；`check_di_contract_coverage.py` 的 `--self-test` 现无任何 `@Inject` 构造器 fixture（`build_fixture()` 只造 `@Provides` 与手写 `new`），批 0 SHALL 补 `INJECT_CTOR_CAPTURED` 具名真红，锁定 40 个 `@Inject` 类 / 46 个 `@Provides` 可被 `INJECT_CTOR_RE` / `PROVIDES_RE` 识别。
+
+## D3 · 225 个被构造类型的三类归属（开工前实测）
+
+按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
+
+| 类 | 判据 | 代表 |
+|---|---|---|
+| A1 自动入图 | 构造器只依赖窄接口 / dao，已声明 `InBattle*`，无需条件分支 | `BattleNotifyService`、`BattleSpawnSystem`、`BattleUnitTickSystem`、`BattleEffectTickSystem`、`BattleWorldLifecycleService`、`BattlePlayerMembershipService`、`BattleUnitEventBridgeService`；样板 `BattleGoodsService.java:17,30-36`、`BattlePhaseAppService.java:22,40-46` |
+| A2 `@Provides @BattleScope` | 依赖 `BattleSeed`、GUIDE1 条件分支、接口→实现绑定、需二次 bind | `BattleSpecializedLifecycle`、`BattleMessageGatewayImpl` / `BattleNotifyGatewayImpl`、`BattleReconnectSnapshotService`、`BattleTickDispatcher`、`BattleCapabilityBundle`、各窄接口绑定；样板 `BattleSessionModule.java:191-230` |
+| A3 无状态叶子 / 运行期回调 | 无战斗运行态、可由图提供单例或工厂 | `BattleEffectFactory`、`BattleSkillFactory`、`BattleIdSupplier`、`DirectCommandExecutor`、`ActorTickDelegate`、`SessionHeartbeatDelegate` |
+
+SHALL NOT 把 `bindDependencies` 参数写进 `@Inject` 构造器（会重新引入编译期环）；SHALL NOT 把值对象改成 `@BattleScope` 单例（会破坏每请求独立状态）。
+
+## D4 · 批顺序（一个 change，多个 commit）
+
+| 批 | 目标 | 完成判据 |
+|---|---|---|
+| 0 | 削 9 个 provider 的反向依赖 + 门禁/规范强制点同步 | 9 个 provider 参数无 `BattleSession`；注入 `BattleSession` 仍报 `[Dagger/DependencyCycle]`；`clean compile` 零环 |
+| 1~2 | 按包族分包入图 756 条边 + 落新门禁判据 | 该包族零个 `new` 三层契约类；`check_all.py` 13 步全绿 |
+| 3 | tick 链入图、`BattleGraphInitializer` 承接双向 bind | 真红仍有效 + tick / 广播 / 心跳 / command 行为等价 |
+| 4 | 删 `BattleAssembler` + `attachServices`、彻底重构 `BattleSession`、收敛工厂 | 装配器与 setter 兜底清零；21 getter 取消；`BATTLE_FACADE_EXEMPT` / `J2_EXEMPT_NAMES` 删除 |
+| 5 | 测试夹具收敛、现行 spec 同步、归档 | ~82 测试全绿、`openspec validate --changes` 通过、主 spec 同步并归档 |
+
+每批单独本地 commit、单独 `mvn -pl scene-server -am clean compile` + 定向 `-Dtest=XxxTest` + `python scripts/ci/check_all.py`；change 保持活动直到批 5 才同步主 spec 并归档。
+
+## D5 · 时序陷阱与替代方案
+
+`BattleAssembler` 的两次 `session.attachServices(this)`（`:257` 中段、`:344` 末尾）不是冗余：`:292` 读 `session.getPlayerBattleStatsProvider()`、`:325` 构造 `SessionHeartbeatDelegate(session)` 需要根对象在中段可用；`BattleSession.attachServices()`（`:303-360`）把 55 个字段从 assembler 取值并在 `:359` 执行 `threadContext.bindCommandExecutor(new DirectCommandExecutor(this))`，须早于 `:313` 的 `new BattleActorRuntime`。后置 bind（`:245-251` / `:316` / `:320` / `:329-343`）解 8 个 `battle/world` 句柄与 `BattleCapabilityBundle` 的双向延迟解析。
+
+单轨下由「图的构造依赖顺序 + `@BattleScope` 的 `BattleGraphInitializer` 初始化阶段」替代：编译期 DAG 顺序 SHALL NOT 被当作汇编器行序的等价物，必须配 tick 分发 / 广播 / 心跳 / command 入队的行为等价性测试（时序漂移表现为运行时 NPE 而编译与门禁全绿）。`BattleSessionRuntimeFactory.java:90-98` / `:161-166` / `:167` 的 setter 兜底与 `playerBattleStatsProvider` 的延迟注入，由 `BattleSeed` 扩运行期参数（仍为 Lombok `@Getter` 纯 POJO，SHALL NOT 加业务逻辑）在 `factory.create(seed)` 时一次性提供。
+
+## D6 · 推翻归档决策的落点与 sync 面
+
+归档 `2026-11-29-decouple-battle-context-implementations/design.md:239-240` 的「SHALL NOT 为了入图把整条 tick system 链硬塞进 Dagger 图」是在 8 个句柄仍以 `new XxxImpl(session)` 反向构造、`BattleContextModule` 尚未成为叶子图的阶段写下的；本 change 的前置实证（句柄已改后置 bind、15 个 L0 provider 全叶子、J9 存量清零、14 个 `@Inject` 样板可跑）使「先解反向构造依赖再入图」成立，故按只增不改留档冻结归档文字，把推翻结论记在本 design 与现行执行点。
+
+批 0 必须同批同步（否则 propose/apply 产物与评审维度继续按旧口径生成）：`openspec/config.yaml` context `:8-12` / `:101-112`、design `:160-167` / `:203-205`；`openspec/architecture-principles.md` A2 `:138-149`、检查项 9 `:243`、19 `:253`；`.codebuddy/rules/BattleSession拆分开发规则.md` `:129-132`（J9 Why 5「装配双轨」）、`:173-183`（装配 getter）、`:54`；`.codebuddy/workflows/change-review.js` `:157-173` / `:225` 与 4 个 agent 检查表。批 5 统一改 `openspec/specs/di-contract-coverage/spec.md:51-59` / `:70-73`、6 处主 spec 的 attachServices 描述与 `.codebuddy/rules/禁止手写进程级单例.md`。
+
+## D7 · 已识别冲突与处置
+
+1. 基线不可用：`di_contract_allowlist.txt`、`hotswap_shape_allowlist.txt`、`layer_hygiene_allowlist.txt` 现均为空，多条规则明令「基线只减不增、SHALL NOT 追加新条目放行新增违规」⇒ 新判据走纯全量硬门禁 + 逐批销项代码，不建基线。
+2. `MIXED_SCOPE_BY_FILE` 兜底：扩大扫描面后同一类型被多作用域构造点归并时按文件业务包反推 `expected_scope`，可能让 `InBattleService` 声明报 `scope-mismatch` ⇒ 门禁增强与代码批次同批、跑全 13 步，SHALL NOT 靠新增 allowlist 绕过。
+3. 热更 P1/P6：改字段 / 构造器签名 / `implements` 触发 `check_hotswap_structural_diff.py` 结构变更清单，日常 report 不阻断、`HOTSWAP_PATCH_MODE=1` 阻断 ⇒ 本 change 各批次只能停服更新。
+4. Spotless / Checkstyle ratchet：169 文件改动纳入 `origin/main` 增量门禁 ⇒ 每批 `spotless:apply` 后随批提交。
+5. 测试夹具：`TestCapabilitySource`（2116 行 / 18 窄接口）与图内 `BattleCapabilityBundle` 16 参不对齐，收敛前 SHALL 先核对差额并补 `@Provides @BattleScope` 绑定。

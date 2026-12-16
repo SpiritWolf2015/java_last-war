@@ -1,0 +1,56 @@
+# Tasks
+
+> 所有 `mvn` 命令前置：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/25 && export PATH="$JAVA_HOME/bin:$PATH"`。
+> **一个 change、多个本地 commit**（不 push）：批 0 = 削环 + 强制点同步；批 1 = 新门禁判据 + `battle/world` 样板；批 2 = 按包族分批入图；批 3 = tick 链入图与后置 bind 收口；批 4 = 删装配器与根对象重构；批 5 = 测试夹具 + 现行 spec 同步 + 归档。
+> 每批独立回归（`mvn -pl scene-server -am clean compile` + 定向 `-Dtest=XxxTest` + `python scripts/ci/check_all.py`），change 保持活动直到批 5 才同步主 spec 并归档。
+> 口径：禁的是「`new` 的类型声明 `InBattleController` / `InBattleService` / `InBattleDao`（含继承链）」，值对象 / POJO / JDK 类型的 `new` 不在范围。
+
+## 1. 前置实测与 change 建立
+
+- [x] 1.1 实测 282 个三层契约类、756 条违规 `new` 边 / 169 源 / 225 个被构造类型，按包族与构造器形态分类（design.md D3）。
+- [x] 1.2 实测 `BattleSessionModule` 9 个 `@Provides(BattleSession)`、`BattleAssembler` 两次 `attachServices` 时序、`BattleContextGraphAcyclicTest` 静态锁范围（design.md D2 / D5）。
+- [x] 1.3 建立唯一 change `2026-12-16-battle-single-track-di` 与 proposal / design / tasks / delta spec。
+
+## 2. 批 0 · 削环 + 强制点同步
+
+- [ ] 2.1 把 `BattleSessionModule.java` 9 个 `@Provides(BattleSession)` 改为依赖窄接口 / 子域 service，`enableGuideBattleEventRule()` 移入初始化阶段。
+- [ ] 2.2 `BattleContextGraphAcyclicTest.java` 的 `assertNoReverseDependency` 扩到 `BattleSessionModule` 全部 provider。
+- [ ] 2.3 `scripts/ci/check_di_contract_coverage.py` 补 `@Inject` 构造器 fixture 具名真红，删除 `Assembler` 相关装配类豁免与 `BATTLE_FACADE_EXEMPT`，改为按契约族判定。
+- [ ] 2.4 同步现行执行点：`openspec/config.yaml`、`openspec/architecture-principles.md`、`.codebuddy/rules/BattleSession拆分开发规则.md`、`.codebuddy/workflows/change-review.js` 与 4 个 agent 检查表。
+- [ ] 2.5 验证：`clean compile` 零环、`BattleContextGraphAcyclicTest`、`check_all.py` 第 4/11 步；往任一 provider 注入 `BattleSession` 仍触发 `[Dagger/DependencyCycle]` 真红后恢复；单独本地 commit。
+
+## 3. 批 1 · 新增门禁判据 + battle/world 样板
+
+- [ ] 3.1 在 `check_di_contract_coverage.py` 落 `no-new-of-in-battle-layer` 判据：沿 `extends` 链解析契约族，`new` 三层契约类即 VIOLATION；纯全量硬门禁、无基线、无豁免清单。
+- [ ] 3.2 `--self-test` 增三组具名真红/绿灯：`NEW_OF_INBATTLE_SERVICE_TRUE_RED` / `NEW_OF_POJO_GREEN` / `INHERITED_CONTRACT_TRUE_RED`。
+- [ ] 3.3 `battle/world` 包族按 A1/A2/A3 收敛为第一批样板，验证「自动入图」与 `@Provides @BattleScope` 两条路径可跑通。
+- [ ] 3.4 验证：`clean compile` + `battle/world` 定向测试 + `check_all.py` 13 步；单独本地 commit。
+
+## 4. 批 2 · 按包族分批入图（756 条边主体）
+
+- [ ] 4.1 `battle/system` 包族（187 条）收敛。
+- [ ] 4.2 `ai/robot` + `ai` + `ai/factory` 包族（207 条）收敛。
+- [ ] 4.3 `battle/di` + `battle/manager` 包族（98 条）收敛。
+- [ ] 4.4 `skill` + `effect` + `buff` + `passive` + `config` 包族（109 条）收敛。
+- [ ] 4.5 `battle/combat|move|service|entry|effect` + `sight` + `move` + `attribute` 等剩余包族收敛。
+- [ ] 4.6 每包族单独 `clean compile` + 定向 `*Test` + `check_all.py` 13 步，单独本地 commit；全部完成后新门禁 `violations=0` 且值对象 `new` 保持绿灯。
+
+## 5. 批 3 · tick 链入图与后置 bind 收口
+
+- [ ] 5.1 用 `@BattleScope` 的 `BattleGraphInitializer` 初始化阶段承接 `BattleAssembler` 的双向 bind，整条 tick system 链纳入图。
+- [ ] 5.2 保证 `bindCommandExecutor` 与 `BattleActorRuntime` 的先后语义由图构造顺序 + 初始化阶段保证。
+- [ ] 5.3 补 tick 分发 / 广播 / 心跳 / command 入队的行为等价性测试；`BattleContextGraphAcyclicTest` 真红仍有效；单独本地 commit。
+
+## 6. 批 4 · 删装配器、重构根对象、收敛工厂
+
+- [ ] 6.1 删 `BattleAssembler.java` 与 `BattleSession.attachServices(...)`，`BattleSessionModule.provideBattleSession` 不再 `new BattleAssembler`。
+- [ ] 6.2 `BattleSession` 取消 `BATTLE_FACADE_EXEMPT` 与 `J2_EXEMPT_NAMES`、按四层拆分、取消 21 个 service getter，图外调用者改注入对应子域。
+- [ ] 6.3 `BattleSeed` 扩运行期参数（仍为 Lombok `@Getter` 纯 POJO），删 `BattleSessionRuntimeFactory` 的 setter 兜底。
+- [ ] 6.4 验证：`clean compile` + 全量 `mvn test` + `check_all.py` 13 步；单独本地 commit。
+
+## 7. 批 5 · 测试夹具、现行 spec 同步与归档
+
+- [ ] 7.1 核对图内 bundle 16 参 vs `TestCapabilitySource` 18 窄接口差额并补 `@Provides @BattleScope` 绑定。
+- [ ] 7.2 测试统一收敛到 `BattleSessions.createComponent(new BattleSeed(...))`，逐类替换约 82 个测试，最后删 `TestBundles` / `TestCapabilitySource`。
+- [ ] 7.3 统一改 `openspec/specs/di-contract-coverage/spec.md:51-59`/`:70-73`、6 处主 spec 的 attachServices 描述、`.codebuddy/rules/禁止手写进程级单例.md` 措辞。
+- [ ] 7.4 收尾验证：全量 `mvn test`、`python scripts/ci/check_all.py`、`openspec validate --changes`；同步主 spec 并归档唯一 change；本地 commit（不 push）。
