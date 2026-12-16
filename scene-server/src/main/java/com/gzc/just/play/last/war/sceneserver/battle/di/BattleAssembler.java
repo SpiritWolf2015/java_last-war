@@ -41,6 +41,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
@@ -65,6 +68,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GoodsSlotTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
@@ -336,7 +340,9 @@ public class BattleAssembler {
         unitSpaceLookup.bindDependencies(partialGateway, lookupGateway, commandAccess, mapNpcManager);
         playerIntentLookup.bindDependencies(commandAccess, lookupGateway, playerRuntimeService,
             heroAiQueryService);
-        battleRecoveryAppService = new BattleRecoveryAppService(notifyService, bundle);
+        battleRecoveryAppService = new BattleRecoveryAppService(notifyService, bundle,
+            new GameUnitQueryService(), new GameUnitTableDao(), new HeroService(),
+            new GameObjectService());
         lifecycleAccess.bindDependencies(battleRecoveryAppService, commandAccess, partialGateway,
             heroAssistService, reconnectSnapshotService, seed.getBattleId());
         lifecycleCoordinator.bindDependencies(tickDispatcher, specializedLifecycle,

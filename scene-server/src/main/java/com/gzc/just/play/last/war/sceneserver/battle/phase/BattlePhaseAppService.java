@@ -22,9 +22,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
 @BattleScope
 public class BattlePhaseAppService implements InBattleService {
 
-    private final BattleInfoService battleInfoService = new BattleInfoService();
+    private final BattleInfoService battleInfoService;
 
-    private final BattleUserInfoService battleUserInfoService = new BattleUserInfoService();
+    private final BattleUserInfoService battleUserInfoService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePhaseAppService.class);
 
@@ -39,7 +39,10 @@ public class BattlePhaseAppService implements InBattleService {
     /** 由每场战斗对象图构造注入进程级服务与本场窄接口。 */
     @Inject
     public BattlePhaseAppService(BattleService battleService, BattleCommandAccess commandAccess,
-        BattleRuntimeState runtimeState) {
+        BattleRuntimeState runtimeState,
+        BattleInfoService battleInfoService, BattleUserInfoService battleUserInfoService) {
+        this.battleInfoService = battleInfoService;
+        this.battleUserInfoService = battleUserInfoService;
         this.battleService = battleService;
         this.commandAccess = commandAccess;
         this.runtimeState = runtimeState;

@@ -1,6 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
@@ -12,7 +15,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
  * 英雄实例，通过 Lombok 生成的裸访问器读写字段，逻辑与迁出前逐字一致。
  * {@link Hero} 仅保留字段、构造器、常量与 Lombok 注解。
  */
+@BattleScope
 public class HeroService implements InBattleService {
+    @Inject
+    public HeroService() {
+    }
+
     /** 设置复活时长（毫秒），非负值钳制。 */
     public void setReliveTimeMillis(Hero hero, long reliveTimeMillis) {
         hero.setReliveTimeMillis(Math.max(0L, reliveTimeMillis));

@@ -23,15 +23,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 @BattleScope
 public class BattleSpecialActionAppService implements InBattleService {
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+    private final GameUnitWriteDao gameUnitWriteDao;
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final AbsorbFpChangeService absorbFpChangeService = new AbsorbFpChangeService();
+    private final AbsorbFpChangeService absorbFpChangeService;
 
-    private final HeroService heroService = new HeroService();
+    private final HeroService heroService;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
 
     /** 通知服务。 */
     private final BattleNotifyService notifyService;
@@ -59,7 +59,15 @@ public class BattleSpecialActionAppService implements InBattleService {
     public BattleSpecialActionAppService(BattleNotifyService notifyService,
         BattleUnitLookup unitLookup, BattlePlayerLookup playerLookup,
         BattleConfigLookup configLookup, BattleCommandAccess commandAccess,
-        BattleNotifyGateway notifyGateway, BattlePlayerIntentLookup playerIntent) {
+        BattleNotifyGateway notifyGateway, BattlePlayerIntentLookup playerIntent,
+        GameUnitWriteDao gameUnitWriteDao, GameUnitQueryService gameUnitQueryService,
+        AbsorbFpChangeService absorbFpChangeService, HeroService heroService,
+        CampRelationService campRelationService) {
+        this.gameUnitWriteDao = gameUnitWriteDao;
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.absorbFpChangeService = absorbFpChangeService;
+        this.heroService = heroService;
+        this.campRelationService = campRelationService;
         this.notifyService = notifyService;
         this.unitLookup = unitLookup;
         this.playerLookup = playerLookup;

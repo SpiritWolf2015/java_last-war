@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 
@@ -11,7 +14,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
  * {@code isXxx/setXxx}，历史 {@code getXxx/setIsXxx} 别名及包装类型入参的 null 兜底
  * 由本服务承接。
  */
+@BattleScope
 public class BattleUserInfoService implements InBattleService {
+    @Inject
+    public BattleUserInfoService() {
+    }
+
     /**
      * 离线标记，等价于历史 {@code getOffline()}。
      *

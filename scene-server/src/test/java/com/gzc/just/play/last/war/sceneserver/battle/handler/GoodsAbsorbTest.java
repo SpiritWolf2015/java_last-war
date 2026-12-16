@@ -24,9 +24,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AbsorbFpChangeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
@@ -99,7 +101,9 @@ class GoodsAbsorbTest {
             new BattleSpecialActionAppService(notifyService,
                 battleSession.getCapabilityBundle(), playerLookup,
                 battleSession.getCapabilityBundle(), battleSession.getCapabilityBundle(),
-                battleSession.getCapabilityBundle(), battleSession.getCapabilityBundle());
+                battleSession.getCapabilityBundle(), battleSession.getCapabilityBundle(),
+                new GameUnitWriteDao(), new GameUnitQueryService(), new AbsorbFpChangeService(),
+                new HeroService(), new CampRelationService());
         specialActionHandler = new BattleSpecialActionMessageService(battleSpecialActionAppService);
 
         battleCombatAppService =

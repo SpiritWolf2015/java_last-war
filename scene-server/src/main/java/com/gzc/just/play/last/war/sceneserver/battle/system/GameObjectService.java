@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -12,7 +15,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  * 这些方法原为 GameObject 的实例方法、被 GameUnit / Hero / NPC 继承，迁出后调用方
  * SHALL 改调本服务且行为不变。
  */
+@BattleScope
 public class GameObjectService implements InBattleService {
+    @Inject
+    public GameObjectService() {
+    }
+
     /**
      * 由 posX/Y/Z 组装位置对象。
      *

@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMoveConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
@@ -10,7 +13,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
  * <p>无状态、无战斗依赖，玩家所在战斗尚未装配时也可用它产出回包，
  * 保持与 battle 内一致的校验口径。
  */
+@BattleScope
 public class MoveDirCalcService implements InBattleService {
+    @Inject
+    public MoveDirCalcService() {
+    }
 
     /**
      * 参数校验与方向归一化。

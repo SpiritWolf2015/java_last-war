@@ -19,13 +19,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 @BattleScope
 public class BattleRecoveryAppService implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
+    private final GameUnitTableDao gameUnitTableDao;
 
-    private final HeroService heroService = new HeroService();
+    private final HeroService heroService;
 
-    private final GameObjectService gameObjectService = new GameObjectService();
+    private final GameObjectService gameObjectService;
 
     /** 本场通知服务：复活 / 买活成功 / 次数与英雄信息变更通知。 */
     private final BattleNotifyService notifyService;
@@ -41,7 +41,13 @@ public class BattleRecoveryAppService implements InBattleService {
      */
     @Inject
     public BattleRecoveryAppService(BattleNotifyService notifyService,
-        BattleCapabilityBundle capabilityBundle) {
+        BattleCapabilityBundle capabilityBundle,
+        GameUnitQueryService gameUnitQueryService, GameUnitTableDao gameUnitTableDao,
+        HeroService heroService, GameObjectService gameObjectService) {
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.gameUnitTableDao = gameUnitTableDao;
+        this.heroService = heroService;
+        this.gameObjectService = gameObjectService;
         this.notifyService = notifyService;
         this.capabilityBundle = capabilityBundle;
     }

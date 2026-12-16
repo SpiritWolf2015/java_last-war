@@ -17,7 +17,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 
 @ExtendWith(MockitoExtension.class)
@@ -51,7 +53,8 @@ class AltarTest {
     @BeforeEach
     void setUp() {
         playerStateHandler = new BattlePlayerStateMessageService(battleService, capabilityBundle,
-            runtimeState, spawnSystem, guideEventService);
+            runtimeState, spawnSystem, guideEventService,
+            new BattleInfoService(), new BattleUserInfoService());
 
         when(battleInfo.getBattleId()).thenReturn(101L);
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);

@@ -31,9 +31,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 @BattleScope
 public class BattlePlayerStateMessageService implements InBattleService {
 
-    private final BattleInfoService battleInfoService = new BattleInfoService();
+    private final BattleInfoService battleInfoService;
 
-    private final BattleUserInfoService battleUserInfoService = new BattleUserInfoService();
+    private final BattleUserInfoService battleUserInfoService;
 
     /** 日志：记录选英雄 / 加载完成 / 快速结束等流程的异常与关键分支。 */
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePlayerStateMessageService.class);
@@ -65,7 +65,10 @@ public class BattlePlayerStateMessageService implements InBattleService {
     @Inject
     public BattlePlayerStateMessageService(BattleService battleService,
         BattleCapabilityBundle capabilityBundle, BattleRuntimeState runtimeState,
-        BattleSpawnSystem spawnSystem, BattleGuideEventService guideEventService) {
+        BattleSpawnSystem spawnSystem, BattleGuideEventService guideEventService,
+        BattleInfoService battleInfoService, BattleUserInfoService battleUserInfoService) {
+        this.battleInfoService = battleInfoService;
+        this.battleUserInfoService = battleUserInfoService;
         this.battleService = battleService;
         this.capabilityBundle = capabilityBundle;
         this.runtimeState = runtimeState;

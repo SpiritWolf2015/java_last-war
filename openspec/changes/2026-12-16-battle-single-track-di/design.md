@@ -41,7 +41,11 @@
 3. 每包族收尾：`mvn -pl scene-server -am clean compile`（Dagger 零环）→ 该包族定向 `-Dtest=XxxTest` → `python scripts/ci/check_all.py` 13 步 → `python scripts/ci/check_di_contract_coverage.py --root . --no-new-report` 核对违规对数下降 → 本地 commit。
 4. 最后一包销完后，把 `check_all.py` 第 4 步的命令加上 `--enforce-no-new`，判据由报告态转为纯全量硬门禁；`di_contract_allowlist.txt` 等基线条目仍为 0，不追加。
 
-进度记录：583（判据落地）→ 578（批 1 A1 样板，销 5 对）→ 576（批 2 首切片 A2 样板，销 3 对：其中 `TargetSelectionService` 的 Module new 边同步消除）。
+进度记录：583（判据落地）→ 578（批 1 A1 样板，销 5 对）→ 576（批 2 首切片 A2 样板，销 3 对：其中 `TargetSelectionService` 的 Module new 边同步消除）→ 566（批 2 第二切片，销 10 对：14 个字段注入化，装配器过渡期补 4 个 `new` 无参实例）。
+
+## D8.2 · 装配器是调用点的实证（批 2 第二切片）
+
+把 5 个已在图内的 service 改为构造器注入后，`BattleAssembler.java:339` 的 `new BattleRecoveryAppService(notifyService, bundle)` 编译失败，补 4 个无参实例参数后恢复。这实证了 D2 的判断：**装配器也是调用点，双轨未拆之前改构造器签名必然波及装配器与测试**。后续包族按「先给被构造类型加无参 `@Inject` 构造器保编译兼容 → 再改调用点字段为注入 → 同步装配器/测试构造点」三步推进；装配器里新增的过渡 `new` 边会随批 4 删除装配器一并消失，SHALL NOT 视作新增违规放行（门禁只报告、不阻断，逐批核对总数下降即可）。
 
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 

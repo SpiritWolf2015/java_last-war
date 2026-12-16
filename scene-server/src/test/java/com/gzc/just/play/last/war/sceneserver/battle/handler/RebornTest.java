@@ -25,7 +25,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMess
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -58,7 +61,9 @@ class RebornTest {
         lenient().when(battleSession.notifyService()).thenReturn(notifyService);
 
         BattleRecoveryAppService battleRecoveryAppService =
-            new BattleRecoveryAppService(notifyService, battleSession.getCapabilityBundle());
+            new BattleRecoveryAppService(notifyService, battleSession.getCapabilityBundle(),
+                new GameUnitQueryService(), new GameUnitTableDao(), new HeroService(),
+                new GameObjectService());
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager,
                 battleSession.getCapabilityBundle());

@@ -1,8 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.List;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -12,7 +14,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 /**
  * 吸怪属性变更规则服务：遍历吸附配置条目做属性加减，不持有战斗运行态。
  */
+@BattleScope
 public class AbsorbFpChangeService implements InBattleService {
+    @Inject
+    public AbsorbFpChangeService() {
+    }
 
     private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 

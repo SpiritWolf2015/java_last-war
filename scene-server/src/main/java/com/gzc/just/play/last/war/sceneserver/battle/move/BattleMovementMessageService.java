@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirCalcService;
 public class BattleMovementMessageService implements InBattleService {
 
     /** 无状态方向计算服务，构造期创建，SHALL NOT 用静态工具调用。 */
-    private final MoveDirCalcService moveDirCalcService = new MoveDirCalcService();
+    private final MoveDirCalcService moveDirCalcService;
 
     /** 本场移动编排服务：图装配期注入，同线程直接调用业务方法。 */
     private final BattleMovementAppService movementAppService;
@@ -36,7 +36,9 @@ public class BattleMovementMessageService implements InBattleService {
      */
     @Inject
     public BattleMovementMessageService(BattleMovementAppService movementAppService,
-        BattleService battleService) {
+        BattleService battleService,
+        MoveDirCalcService moveDirCalcService) {
+        this.moveDirCalcService = moveDirCalcService;
         this.movementAppService = movementAppService;
         this.battleService = battleService;
     }

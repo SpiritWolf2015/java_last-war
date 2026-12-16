@@ -1,6 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -8,7 +11,12 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 /**
  * 单位以主键定位的状态更新入口（由 GameUnitUtils 按职责拆分，规则 4.1 四层架构）。
  */
+@BattleScope
 public class GameUnitTableDao implements InBattleDao {
+    @Inject
+    public GameUnitTableDao() {
+    }
+
 /** 读取本场单位表（dao 层变更入口）；standalone 单位返回 null。 */
     public UnitTable getUnitTable(GameUnit unit) {
         if (unit == null || unit.getBattleSession() == null) {
