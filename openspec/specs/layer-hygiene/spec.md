@@ -2,7 +2,7 @@
 
 ## Purpose
 
-把四层架构（controller / service / dao / pojo）从「声明即纳入」的被动门禁，补成覆盖静态常量位置、契约声明覆盖、类名后缀一致性、transient 有效性、实体间引用、实体 setter 写入入口与 `*Utils` 职责边界的可判定卫生规范，使 `Hero` 这类 POJO 不再混排静态常量与误导性修饰符，使 `HeroAiController` 这类游离业务类与 `BattleGoodsRuleUtils` 这类业务 Utils 不再绕过 POJO 贫血判据与四层契约。
+把四层架构（controller / service / dao / pojo）从「声明即纳入」的被动门禁，补成覆盖静态常量位置、契约声明覆盖、类名后缀一致性、transient 有效性、实体间引用、实体 setter 写入入口、`*Utils` 职责边界与战斗内子域对根对象反向依赖的可判定卫生规范，使 `Hero` 这类 POJO 不再混排静态常量与误导性修饰符，使 `HeroAiController` 这类游离业务类与 `BattleGoodsRuleUtils` 这类业务 Utils 不再绕过 POJO 贫血判据与四层契约，使声明 `InBattle*` 契约的类经编译期 DI 图注入实际依赖而非经根对象 accessor 转发。
 
 ## Requirements
 
@@ -134,3 +134,25 @@ CI 形态门禁 SHALL 检出未实现 `java.io.Serializable` / `Externalizable`�
 
 - **WHEN** 从脚本中删掉 J8 的匹配判据，或恢复基线读取 / 生成分支
 - **THEN** `--self-test` 对应 J8 用例与 `LayerHygieneContractTest` SHALL FAIL，逐字恢复后 SHALL 恢复 GREEN
+
+### Requirement: 声明 InBattle 四层契约的类 SHALL NOT 以字段持有 BattleSession 根对象，依赖 SHALL 经编译期 DI 图注入子域服务 / 只读窄接口
+
+卫生门禁 SHALL 沿 `extends` 链判定直接声明的 `InBattleController` / `InBattleService` / `InBattleDao` / `InBattlePojo` 契约，检出以 `BattleSession` 为类型的类体字段并报 J9 违规，SHALL 给出文件路径与字段名；判据只按契约族判定，SHALL NOT 按包路径提供可扩充豁免清单，`Process*` / `TcpSession*` 作用域与方法参数 / 局部变量 SHALL NOT 被误判。战斗内 service / dao 之间 SHALL 经编译期 DI 图注入子域服务或只读窄接口，SHALL NOT 经根对象 accessor 取子服务。16 条存量已由 change `decouple-battle-services-from-root` 逐批销项至 0，`scripts/ci/layer_hygiene_j9_allowlist.txt` 已删除；J9 现为纯全量硬门禁：无基线文件、无基线读取、无 STALE 销项分支，任何违规 SHALL 直接报 VIOLATION 并以非零码阻断，与 J1~J4 / J6 / J7 / J8 同形态。
+
+#### Scenario: S1 契约类持有根对象字段被拦截，作用域与局部变量放行
+
+- **WHEN** 运行 `check_layer_hygiene.py --all` 扫描 8 个模块 `src/main/java`，一个 `InBattleService` 类存在 `private final BattleSession battleSession;` 字段；同时在 `ProcessService` 类、无契约类、只有 `BattleSession` 局部变量的方法里注入同类形态
+- **THEN** 前者 SHALL 报 `VIOLATION J9` 并以非零码失败，后者 SHALL NOT 报 J9；继承基类契约的子类持有该字段 SHALL 同样报 J9
+- **AND THEN** 删掉门禁里的 J9 判据 SHALL 令 `--self-test` 的 `J9_ROOT_FIELD_TRUE_RED` 与 `LayerHygieneContractTest` 的 S7 源码锁 FAIL，逐字恢复后 GREEN
+
+#### Scenario: 纯全量硬门禁无豁免
+
+- **WHEN** 在任一 `src/main/java` 文件注入一个 J9 违规（无基线文件可登记）、把该文件登记进 J5 基线、或让 J9 与 J1 同时命中同一文件
+- **THEN** 门禁 SHALL 直接报 `VIOLATION` 并以非零码失败，SHALL NOT 存在可登记放行的基线文件
+- **AND THEN** `--self-test` 的 `J9_PURE_GATE_TRUE_RED` / `J9_HARD_COMBO_TRUE_RED` / `J9_NO_BASELINE_GATE_GREEN` / `J9_EVALUATE_HAS_NO_J9_BASELINE_PARAM` / `J9_GATE_HAS_NO_BASELINE_LOAD` 与 `LayerHygieneContractTest` 源码锁 SHALL 锁定无基线形态
+
+#### Scenario: 注入点缺失 SHALL 被检出
+
+- **WHEN** 移除 `config.yaml` 的 J9 注入、删掉 `check_all.py` 第 11 步、删掉规则文档 4.1.2 的 J9 条款或删掉语义锁的 S7 断言
+- **THEN** SHALL 分别报注入点缺失 / 步骤缺失 / 源码锁失败并 FAIL
+- **AND THEN** `openspec validate --changes` 与 `openspec validate --specs` SHALL 通过，全套 `check_all.py` 13 步 SHALL ALL CHECKS PASSED

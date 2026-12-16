@@ -189,10 +189,9 @@ def main() -> int:
 
     # 四层架构卫生 J1~J9：静态常量归位 / 契约声明覆盖 / 类名后缀一致 / transient 有效性 /
     # Utils 职责边界 / 子域不得持有 BattleSession 根对象。
-    # J1~J4 / J6 / J7 / J8 纯全量硬门禁（无基线读取、无销项分支），仅 J5 保留只减不增的
-    # 临时基线 layer_hygiene_allowlist.txt（存量已清零）；J9 用 layer_hygiene_j9_allowlist.txt
-    # 登记 16 条存量，fields=N 只减不增、STALE 强制销项，新违规一律 VIOLATION；
-    # 脚本先跑十五组四十五断言真红自测；规范见 BattleSession拆分开发规则.md 4.1.2。
+    # J1~J4 / J6 / J7 / J8 / J9 纯全量硬门禁（无基线读取、无销项分支），仅 J5 保留
+    # 只减不增的临时基线 layer_hygiene_allowlist.txt（存量已清零）；
+    # 脚本先跑十五组四十六断言真红自测；规范见 BattleSession拆分开发规则.md 4.1.2。
     run_step("[11/13] layer hygiene: constants/contracts/naming/transient (full)",
              [sys.executable, str(hygiene_script), "--root", str(root), "--all"], root, env)
 

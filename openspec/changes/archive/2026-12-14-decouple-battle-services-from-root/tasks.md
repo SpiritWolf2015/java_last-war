@@ -17,7 +17,7 @@
 > 批 3 子批 7 = BattlePlayerStateMessageService 收口；
 > 批 3 子批 8 = 按 D17 解开移动参数链路 + BattleMovementMessageService 收口；
 > 批 3 子批 9 = BattleRecoveryAppService 收口、基线清零（本轮）；
-> 批 4 销项归档（后续子批）。
+> 批 4 = J9 转纯全量硬门禁 + 同步主规约归档（本轮，change 完成）。
 > 每批独立回归、单独本地 commit（不 push），change 保持活动直到基线销项至 0 后再同步主 spec 并归档。
 > Scenario 映射：S1 → 3.1 / 3.2 / 4.3；S2 → 3.3 / 4.3；S3 → 4.1 / 4.2 / 4.3 / 5.1。
 > 对应测试方法 `LayerHygieneContractTest.s7_battleRootDependencyGate`（`@DisplayName` 带 `Scenario S1~S3` 引用）。
@@ -130,7 +130,7 @@
   `BattleSession` 取已装配承载者，保持与 `attachServices` 同一实例、跨战斗隔离；
   实测不构成 Dagger 循环（session 的 provider 不依赖桥接 provider）。
   后续批次按 service 需要继续补桥接，最终再把构造逻辑真正迁入图。
-- [ ] 6.3 每销一条 J9 基线条目独立回归（定向测试 + 全套 `check_all.py`）与单独本地 commit；基线条目只减不增。
+- [x] 6.3 每销一条 J9 基线条目独立回归（定向测试 + 全套 `check_all.py`）与单独本地 commit；基线条目只减不增（批 2 / 批 3 共 16 条逐条销项完成）。
 
 ## 7. 批 3：八个子域 service 收口（子批推进）
 
@@ -228,10 +228,23 @@
   补 2 个定向测试（钩子经 bind 在生命周期节点被调用、按战斗类型选实现），
   `BattleLifecycleCoordinatorTest` 构造点适配；J9 基线再销 1 条（7→6）。
 
-## 8. 批 4：基线清零与归档（后续子批，本轮不实施）
+## 8. 批 4：基线清零与归档（本轮实施）
 
-- [ ] 8.1 `layer_hygiene_j9_allowlist.txt` 销项至 0，J9 转为纯全量硬门禁（删除基线读取与销项分支，同步 `--self-test` 与源码锁），按 J8 的既有形态收口。
-- [ ] 8.2 同步主 spec `layer-hygiene`、`openspec validate` 后归档 change；归档说明注明「无 C++ 语义变更，不同步对应服务器知识库」。
+- [x] 8.1 `layer_hygiene_j9_allowlist.txt` 销项至 0（子批 9），J9 转为纯全量硬门禁：
+  `check_layer_hygiene.py` 删 `J9_ALLOWLIST_NAME` / `load_j9_allowlist()` /
+  `evaluate` 的 `j9_allowlist` / `j9_field_counts` 参数与 J9 软判据、STALE 销项分支，
+  `soft` 收回 `{"J5"}`，`main()` 删基线读取与字段计数；`--self-test` CASE 15
+  删 3 个基线真红、补 `J9_PURE_GATE_TRUE_RED` / `J9_NO_BASELINE_GATE_GREEN` /
+  `J9_EVALUATE_HAS_NO_J9_BASELINE_PARAM` / `J9_GATE_HAS_NO_BASELINE_LOAD`
+  （十五组四十六断言）；基线文件删除；`check_all.py` 第 11 步注释、
+  `LayerHygieneContractTest` S7 与 `LayerHygieneJ6J7Test` G1S2 源码锁同步；
+  规则文档 / config.yaml / change-review.js / 两个 agent / 架构原则检查项 19
+  口径统一为「J9 纯全量硬门禁，无基线文件、无销项分支」。
+- [x] 8.2 同步主 spec `layer-hygiene`（追加 J9 requirement 与 3 个 Scenario，
+  Purpose 补根对象反向依赖口径），`openspec validate --changes` / `--specs` 通过后
+  用 `openspec archive --skip-specs --yes` 归档 change。归档说明：**无 C++ 语义变更，
+  不同步对应服务器知识库**（本 change 为纯重构 / 门禁工程化，`.codebuddy/rules/移植文档沉淀规则.md`
+  第 4 节不适用时应明确注明理由）。
 
 ## 验证证据（批 1，2026-12-14）
 
@@ -589,3 +602,23 @@
   `183 passed, 0 failed`（1 条存量 Purpose 占位符 WARNING，与本 change 无关）。
 - `git diff --check` CLEAN；改动文件行尾不变（基线 txt 14/14 CRLF、
   两份 change 文档纯 CRLF）。
+
+## 验证证据（批 4，2026-12-16）
+
+被验证树 = 本批 commit 的工作树，基线 commit hash=`32c6d74c`（提交前 HEAD，已推送）。
+
+- `python scripts/ci/check_layer_hygiene.py --self-test` → EXIT=0，
+  `cases=46 failed=0`（删 3 个基线真红、补 4 个无基线形态真红）；
+  `python scripts/ci/check_layer_hygiene.py --root . --all` → EXIT=0，
+  `mode=all scanned=1286 violations=0`，无 `ALLOWLISTED` / `STALE` 输出。
+- `./mvnw.cmd -q -pl common -Dtest=LayerHygieneContractTest test` 与
+  `./mvnw.cmd -q -pl scene-server -Dtest=LayerHygieneJ6J7Test test` → 均 EXIT=0
+  （S7 与 G1S2 源码锁按无基线形态改写后全绿）。
+- `python scripts/ci/check_all.py` → EXIT=0，13 步 `===== ALL CHECKS PASSED =====`；
+  第 11 步 J1~J9 自测 46 断言全绿、第 12 步 `scanned=1286 allowlist=2 violations=0`、
+  第 13 步 `scanned=11 allowlist=9 violations=0`。
+- `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
+  `183 passed, 0 failed`（1 条存量 Purpose 占位符 WARNING，与本 change 无关）；
+  `openspec archive --skip-specs --yes` 归档成功。
+- `git diff --check` CLEAN；删除 `scripts/ci/layer_hygiene_j9_allowlist.txt`，
+  其余改动文件行尾不变（change 文档 / 主 spec / 规则文档均为既有行尾形态）。

@@ -29,8 +29,6 @@ class LayerHygieneContractTest {
 
     private static final String ALLOWLIST = "scripts/ci/layer_hygiene_allowlist.txt";
 
-    private static final String J9_ALLOWLIST = "scripts/ci/layer_hygiene_j9_allowlist.txt";
-
     private static final String AI_PKG =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/";
 
@@ -105,25 +103,22 @@ class LayerHygieneContractTest {
             "S7 J9 SHALL 沿继承链判定 InBattle 契约族（真红：删函数 SHALL FAIL）");
         assertTrue(gate.contains("violations[rel].add(\"J9\")"),
             "S7 J9 SHALL 检出根对象字段（真红：删判据 SHALL FAIL）");
-        assertTrue(gate.contains("J9_ALLOWLIST_NAME"),
-            "S7 J9 SHALL 使用独立临时基线（真红：删常量 SHALL FAIL）");
-        assertTrue(gate.contains("def load_j9_allowlist("),
-            "S7 J9 基线 SHALL 被门禁读取");
         assertTrue(gate.contains("J9_ROOT_FIELD_TRUE_RED"),
             "S7 自测 SHALL 含契约类持有根对象的具名真红");
         assertTrue(gate.contains("J9_UNDECLARED_TRUE_RED"),
-            "S7 新违规 SHALL NOT 靠基线放行（真红：删真红 SHALL FAIL）");
-        assertTrue(gate.contains("J9_FIELD_COUNT_GROWTH_TRUE_RED"),
-            "S7 自测 SHALL 锁定字段数只减不增");
-        assertTrue(gate.contains("J9_STALE_TRUE_RED"),
-            "S7 自测 SHALL 锁定 STALE 销项");
+            "S7 新违规 SHALL 直接报 VIOLATION（真红：删真红 SHALL FAIL）");
+        assertTrue(gate.contains("J9_PURE_GATE_TRUE_RED"),
+            "S7 J9 SHALL NOT 被 J5 基线放行（真红：把 J9 加回软判据集合 SHALL FAIL）");
+        assertTrue(gate.contains("J9_NO_BASELINE_GATE_GREEN")
+            && gate.contains("J9_EVALUATE_HAS_NO_J9_BASELINE_PARAM")
+            && gate.contains("J9_GATE_HAS_NO_BASELINE_LOAD"),
+            "S7 自测 SHALL 锁定无基线形态（真红：恢复基线读取 SHALL FAIL）");
+        assertFalse(gate.contains("def load_j9_allowlist(") || gate.contains("J9_ALLOWLIST_NAME"),
+            "S7 J9 SHALL 无基线读取与销项分支");
 
         Path root = repoRoot();
-        assertTrue(Files.isRegularFile(root.resolve(J9_ALLOWLIST)),
-            "S7 J9 存量基线 SHALL 存在（真红：删文件 SHALL FAIL）");
-        String baseline = readRepo(J9_ALLOWLIST);
-        assertTrue(countOccurrences(baseline, "fields=1;") <= 16,
-            "S7 基线条目 SHALL 只减不增（真红：追加第 17 条 SHALL FAIL）");
+        assertFalse(Files.exists(root.resolve("scripts/ci/layer_hygiene_j9_allowlist.txt")),
+            "S7 J9 存量基线 SHALL 已删除（真红：恢复文件 SHALL FAIL）");
 
         String rule = readRepo(".codebuddy/rules/BattleSession拆分开发规则.md");
         assertTrue(rule.contains("J9 子域"),

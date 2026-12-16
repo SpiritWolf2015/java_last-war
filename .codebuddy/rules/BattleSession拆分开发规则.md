@@ -95,10 +95,10 @@ DI 图注入实际依赖（子域服务或只读窄接口），SHALL NOT 注入�
 早构造句柄（6 个 `*Impl` + 2 个 `*Handle`，150 处调用）；后者是刻意的早构造设计，
 `BattleAssembler` 靠两次 `attachServices` 做延迟解析，`BattleCapabilityBundle` 又委托回句柄，
 解耦 SHALL 用后置 bind 收敛装配时序，SHALL NOT 靠换字段类型绕过 J9。
-存量由 `scripts/ci/layer_hygiene_j9_allowlist.txt` 以
-`fields=N` 只减不增登记，已消除 J9 的条目报 STALE 强制销项，随解耦批次逐批销项至 0；
-未登记的新违规、字段数回升或与硬判据叠加，一律直接报 VIOLATION 阻断。
-`--self-test` 的 J9 具名真红与 `LayerHygieneContractTest` 源码锁 SHALL 锁定判据与执行点。
+存量已由 change `decouple-battle-services-from-root` 逐批销项至 0，`scripts/ci/layer_hygiene_j9_allowlist.txt`
+随之删除；J9 现为纯全量硬门禁（无基线文件、无基线读取、无 STALE 销项分支）：任何声明
+`InBattle*` 契约的类持有 `BattleSession` 字段 SHALL 直接报 VIOLATION 并以非零码阻断。
+`--self-test` 的 J9 具名真红与 `LayerHygieneContractTest` 源码锁 SHALL 锁定无基线形态与执行点。
 
 | 判据 | 规则 | 反面样本 |
 |---|---|---|
@@ -134,9 +134,9 @@ Why：
 How to apply：
 - 新增 / 改造四层类：常量放 `XxxConsts`、按职责声明恰好一个契约、类名后缀与层次一致、
   不写无序列化语义的 `transient`、pojo / dao 不持有由上层实现类承担的层间窄接口字段。
-- 新写代码即被门禁阻断：J1~J4 / J6 / J7 / J8 纯全量硬门禁无基线可扩，新写业务 `*Utils` 一律阻断；J5 / J9 基线 SHALL NOT 追加新条目或抬高 `fields=N`，唯一合规路径是逐批减少字段直至销项。
+- 新写代码即被门禁阻断：J1~J4 / J6 / J7 / J8 / J9 纯全量硬门禁无基线可扩，新写业务 `*Utils` 与持有根对象的子域类一律阻断；仅 J5 基线 SHALL NOT 追加新条目或抬高 `fields=N`。
 - 归位业务 `*Utils` 时 SHALL 按「Service 编排 + DAO 具名入口」收口：service 只传主键，状态写经 dao 以主键定位的具名更新入口；SHALL NOT 靠加契约 / 改名绕过 J7。
-- 收口 J9 存量时 SHALL 先把所需承载者纳入 `@BattleScope` 的编译期图，再改子域 service 为注入子域服务 / 只读窄接口；`BattleCapabilityBundle` 构造依赖一批 `new XxxImpl(session)`，直接搬会形成 `BattleContextModule.java:51-53` 写明的 `[Dagger/DependencyCycle]`，须先解掉这批适配层对根对象的反向构造依赖。SHALL NOT 靠把新违规追加进 `layer_hygiene_j9_allowlist.txt` 放行。
+- 收口 J9 存量时 SHALL 先把所需承载者纳入 `@BattleScope` 的编译期图，再改子域 service 为注入子域服务 / 只读窄接口；`BattleCapabilityBundle` 构造依赖一批 `new XxxImpl(session)`，直接搬会形成 `BattleContextModule.java:51-53` 写明的 `[Dagger/DependencyCycle]`，须先解掉这批适配层对根对象的反向构造依赖。基线已删除，SHALL NOT 回添基线读取或销项分支放行。
 - 执行点（五处，全部随仓库分发）：`openspec/config.yaml` 的 context / design / tasks rules、
   `.codebuddy/workflows/change-review.js` 的 architecture-principles 维度、
   `.codebuddy/agents/{architecture-reviewer,rule-compliance-reviewer,java-implementer,hotswap-reviewer}.md`

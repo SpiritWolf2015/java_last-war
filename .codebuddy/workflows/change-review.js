@@ -170,7 +170,7 @@ const DIMENSIONS = [
       '类名后缀是否与契约层次一致（状态载体不得叫 XxxController）、无 Serializable 语义是否仍写 transient；\n' +
       '核对 scripts/ci/check_layer_hygiene.py（check_all.py 第 11 步）纯全量硬门禁（无基线）是否受影响（规则 4.1.2）；；J5: pojo/dao 层类 SHALL NOT 以字段引用「无契约窄接口且实现类声明 Service/Controller 契约」的隐性反向依赖，按实现类层次判定，无豁免可扩；\n' +
       'J6/J7（change consolidate-battle-state-datasource）：声明 InBattleEntity 的类是否只以基本类型主键做跨实体引用、controller/service 源码是否未出现实体 setter 调用（状态变更走 dao 以主键定位的具名更新入口）；\n' +
-      'J9（change decouple-battle-services-from-root）：声明 InBattle* 契约的类是否仍以字段持有 BattleSession 根对象并经 accessor 转发，新增违规是否被 check_layer_hygiene.py 第 11 步拦下，layer_hygiene_j9_allowlist.txt 基线条目是否只减不增；\n' +
+      'J9（change decouple-battle-services-from-root）：声明 InBattle* 契约的类是否仍以字段持有 BattleSession 根对象并经 accessor 转发，新增违规是否被 check_layer_hygiene.py 第 11 步纯全量硬门禁直接拦下（无基线文件、无销项分支）；\n' +
       '是否引入 P1/P5/P6 结构变更且本次要走 patch 发布（详见 .codebuddy/rules/JVM热更友好编码规范.md）。\n' +
       '本批不涉及但已核对的条目写进 checked_and_clean，不要留白。',
   },

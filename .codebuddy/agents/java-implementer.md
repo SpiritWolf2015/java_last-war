@@ -45,8 +45,8 @@ skills: scene-server-cpp-java-migration
     J8：`*Utils` SHALL 只承载与游戏业务逻辑无关的通用工具，业务 Utils SHALL 归位四层并声明恰好一个契约，
     归位时 SHALL 按「Service 编排 + DAO 具名入口」收口（service 只传主键），SHALL NOT 靠改名绕过 J7；
     J9：声明 `InBattle*` 契约的类 SHALL NOT 以字段持有 `BattleSession`，依赖 SHALL 经编译期 DI 图注入
-    子域服务 / 只读窄接口，SHALL NOT 注入根对象后经 accessor 转发，SHALL NOT 把新违规追加进
-    `layer_hygiene_j9_allowlist.txt`。
+    子域服务 / 只读窄接口，SHALL NOT 注入根对象后经 accessor 转发；J9 为纯全量硬门禁，
+    无基线文件、无销项分支，新违规即报 VIOLATION。
 13. **Java 源文件规模（规则 `Java源文件规模规范.md`，`check_all.py` 第 12 步）**：新增 / 修改
     的类 SHALL NOT 超过 2000 有效行、方法 SHALL NOT 超过 200 有效行（只剔除注释与空行）；
     超标 SHALL 拆分到独立类 / 方法，SHALL NOT 把新违规加进 `java_size_allowlist.txt` 放行。

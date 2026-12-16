@@ -31,14 +31,14 @@ check_di_contract_coverage.py 只按 DI 构造点 + BUSINESS_SUFFIXES 后缀纳�
     信号（领域类型 / 业务 import / 实例字段）的 *Utils 一律报违规，SHALL 归位四层类。
   J9 声明 InBattle* 契约（含继承链）的类 SHALL NOT 以字段持有 BattleSession 根对象；
      子域 service / dao 之间 SHALL 经编译期 DI 图注入实际依赖（子域服务或只读窄接口），
-     SHALL NOT 经根对象 accessor 转发。存量由 layer_hygiene_j9_allowlist.txt 以 fields=N
-     只减不增登记，已消除 J9 的条目报 STALE 强制销项。
+     SHALL NOT 经根对象 accessor 转发。现为纯全量硬门禁：无基线文件、无基线读取、
+     无销项分支，任何违规即直接阻断。
 
 存量违规已由 change enforce-layer-hygiene / consolidate-battle-state-datasource /
-relocate-battle-utils-to-four-layers 逐批清零，J1~J4 / J6 / J7 / J8 均为纯全量硬门禁：
-无任何基线读取、无销项分支，任何违规即直接阻断。仅 J5 保留只减不增的临时基线
-layer_hygiene_allowlist.txt（存量已清零、仅剩格式说明），SHALL NOT 追加新条目；
-J9 另用 layer_hygiene_j9_allowlist.txt 登记 16 条存量，随解耦批次逐批销项至 0。
+relocate-battle-utils-to-four-layers / decouple-battle-services-from-root 逐批清零，
+J1~J4 / J6 / J7 / J8 / J9 均为纯全量硬门禁：无任何基线读取、无销项分支，
+任何违规即直接阻断。仅 J5 保留只减不增的临时基线 layer_hygiene_allowlist.txt
+（存量已清零、仅剩格式说明），SHALL NOT 追加新条目。
 """
 
 from __future__ import annotations
@@ -465,7 +465,6 @@ def detail_lines(sources: dict[str, str], violations: dict[str, set],
 
 
 ALLOWLIST_NAME = "layer_hygiene_allowlist.txt"
-J9_ALLOWLIST_NAME = "layer_hygiene_j9_allowlist.txt"
 
 
 def load_allowlist() -> dict:
@@ -483,59 +482,31 @@ def load_allowlist() -> dict:
     return result
 
 
-def load_j9_allowlist() -> dict:
-    """读取 J9 存量临时基线：path -> 登记时的 BattleSession 字段数（fields=N）。"""
-    path = Path(__file__).with_name(J9_ALLOWLIST_NAME)
-    if not path.is_file():
-        return {}
-    result = {}
-    for line in io.open(str(path), encoding="utf-8", errors="ignore").read().splitlines():
-        item = line.split("#", 1)[0].strip()
-        if not item:
-            continue
-        m = re.search(r"fields=(\d+)", line)
-        result[item.replace("\\", "/")] = int(m.group(1)) if m else 0
-    return result
-
-
 def evaluate(violations: dict[str, set], allowlist: dict | None = None,
-             field_counts: dict | None = None, j9_allowlist: dict | None = None,
-             j9_field_counts: dict | None = None) -> list:
-    """J1~J4 / J6 / J7 / J8 纯全量硬门禁；J5 / J9 按「字段数只减不增」临时基线放行。
+             field_counts: dict | None = None) -> list:
+    """J1~J4 / J6 / J7 / J8 / J9 纯全量硬门禁；仅 J5 按「字段数只减不增」临时基线放行。
 
-    J8 无基线读取、无销项分支：业务 *Utils 与其它纯全量判据一样直接报 VIOLATION。
-    任何未登记基线的新违规、字段数回升或与硬判据叠加，一律直接阻断。
+    J8 / J9 无基线读取、无销项分支：业务 *Utils 与持有根对象的子域类同其它纯全量
+    判据一样直接报 VIOLATION。任何新违规或与硬判据叠加，一律直接阻断。
     """
     allowlist = allowlist or {}
     field_counts = field_counts or {}
-    j9_allowlist = j9_allowlist or {}
-    j9_field_counts = j9_field_counts or {}
     problems = []
-    j9_rels = {rel for rel, rules in violations.items() if "J9" in rules}
     for rel, rules in sorted(violations.items()):
         current = field_counts.get(rel, 0)
-        j9_current = j9_field_counts.get(rel, 0)
-        soft = rules & {"J5", "J9"}
+        soft = rules & {"J5"}
         hard = rules - soft
         j5_ok = "J5" not in soft or (rel in allowlist and current <= allowlist[rel])
-        j9_ok = "J9" not in soft or (rel in j9_allowlist
-                                    and j9_current <= j9_allowlist[rel])
-        if not hard and soft and j5_ok and j9_ok:
-            registered = []
-            if "J5" in soft:
-                registered.append("J5 %d -> %d fields" % (allowlist[rel], current))
-            if "J9" in soft:
-                registered.append("J9 %d -> %d fields" % (j9_allowlist[rel], j9_current))
+        if not hard and soft and j5_ok:
             problems.append(("ALLOWLISTED", rel,
                              "rules: " + ",".join(sorted(rules))
-                             + " (temporary baseline " + "; ".join(registered) + ")"))
+                             + " (temporary baseline J5 %d -> %d fields)"
+                             % (allowlist[rel], current)))
         else:
             problems.append(("VIOLATION", rel,
                              "rules: " + ",".join(sorted(rules))))
     for rel in sorted(set(allowlist) - set(violations)):
         problems.append(("STALE", rel, "SHALL remove from " + ALLOWLIST_NAME))
-    for rel in sorted(set(j9_allowlist) - j9_rels):
-        problems.append(("STALE", rel, "SHALL remove from " + J9_ALLOWLIST_NAME))
     return problems
 
 
@@ -563,7 +534,7 @@ def java_main_sources(root: Path) -> dict[str, str]:
 
 
 def run_self_test() -> int:
-    """十五组真红：锁定 J1~J9 判据、继承链、豁免、J5 / J9 基线销项与纯全量违规判定不被改空。"""
+    """十五组真红：锁定 J1~J9 判据、继承链、豁免、J5 基线销项与纯全量违规判定不被改空。"""
     cases = []
 
     # CASE 1：J1 静态常量真红 + Logger / 非契约类 / 常量类豁免绿
@@ -753,7 +724,7 @@ def run_self_test() -> int:
                   "utils_allowlist" not in evaluate.__code__.co_varnames))
     cases.append(("J8_GATE_HAS_NO_BASELINE_LOAD", "load_utils_allowlist" not in globals()))
 
-    # CASE 15：J9 子域不得持有战斗根对象——契约族 / 继承链 / 字段类型 / 基线只减不增 / STALE
+    # CASE 15：J9 子域不得持有战斗根对象——契约族 / 继承链 / 字段类型 / 纯全量硬门禁无基线
     j9_rel = "a/GoodsService.java"
     j9_red = {j9_rel: "package a;\npublic class GoodsService implements InBattleService {\n"
               "    private final BattleSession battleSession;\n}\n"}
@@ -778,22 +749,17 @@ def run_self_test() -> int:
                   "J9" in analyze(j9_chain).get("a/ChildAppService.java", set())))
     cases.append(("J9_UNDECLARED_TRUE_RED",
                   any(p[0] == "VIOLATION" and "J9" in p[2] for p in evaluate(j9_violations))))
-    cases.append(("J9_ALLOWLISTED_GREEN",
-                  all(p[0] == "ALLOWLISTED" for p in
-                      evaluate(j9_violations, j9_allowlist={j9_rel: 1},
-                               j9_field_counts={j9_rel: 1}))))
-    cases.append(("J9_FIELD_COUNT_GROWTH_TRUE_RED",
-                  any(p[0] == "VIOLATION" for p in
-                      evaluate(j9_violations, j9_allowlist={j9_rel: 1},
-                               j9_field_counts={j9_rel: 2}))))
-    cases.append(("J9_STALE_TRUE_RED",
-                  any(p[0] == "STALE" and J9_ALLOWLIST_NAME in p[2]
-                      for p in evaluate({}, j9_allowlist={j9_rel: 1}))))
+    cases.append(("J9_PURE_GATE_TRUE_RED",
+                  any(p[0] == "VIOLATION" and "J9" in p[2]
+                      for p in evaluate(j9_violations, allowlist={j9_rel: 1},
+                                        field_counts={j9_rel: 1}))))
     cases.append(("J9_HARD_COMBO_TRUE_RED",
                   any(p[0] == "VIOLATION" and "J1" in p[2] and "J9" in p[2]
-                      for p in evaluate({j9_rel: {"J1", "J9"}},
-                                        j9_allowlist={j9_rel: 1},
-                                        j9_field_counts={j9_rel: 1}))))
+                      for p in evaluate({j9_rel: {"J1", "J9"}}))))
+    cases.append(("J9_NO_BASELINE_GATE_GREEN", evaluate({}) == []))
+    cases.append(("J9_EVALUATE_HAS_NO_J9_BASELINE_PARAM",
+                  "j9_allowlist" not in evaluate.__code__.co_varnames))
+    cases.append(("J9_GATE_HAS_NO_BASELINE_LOAD", "load_j9_allowlist" not in globals()))
 
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
@@ -829,19 +795,14 @@ def main() -> int:
     setters = entity_setter_names(infos, declared)
     violations = analyze(sources)
     allowlist = load_allowlist()
-    j9_allowlist = load_j9_allowlist()
     field_counts = {}
-    j9_field_counts = {}
     for rel, rules in violations.items():
         info = next((i for i in infos.values() if i.rel == rel), None)
         if info is None:
             continue
         if "J5" in rules:
             field_counts[rel] = sum(1 for f in info.fields if f in hidden)
-        if "J9" in rules:
-            j9_field_counts[rel] = info.fields.count(BATTLE_ROOT_TYPE)
-    problems = evaluate(violations, allowlist, field_counts,
-                        j9_allowlist, j9_field_counts)
+    problems = evaluate(violations, allowlist, field_counts)
     details = detail_lines(sources, violations, hidden, entities, setters)
 
     blocks = [p for p in problems if p[0] in ("VIOLATION", "STALE")]

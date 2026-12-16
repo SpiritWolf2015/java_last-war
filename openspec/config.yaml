@@ -102,9 +102,10 @@ context: |
     layer contract (including inherited contracts) SHALL NOT hold a BattleSession field.
     In-battle services/daos SHALL obtain their real dependencies (subdomain services or
     read-only narrow interfaces) from the compile-time Dagger graph and SHALL NOT forward
-    through root-object accessors. 16 legacy violations are registered in
-    scripts/ci/layer_hygiene_j9_allowlist.txt with fields=N; this is a shrink-only baseline
-    with STALE eviction, --self-test true-red cases and a LayerHygieneContractTest source lock.
+    through root-object accessors. All 16 legacy violations were retired in batches and the
+    temporary baseline scripts/ci/layer_hygiene_j9_allowlist.txt was deleted; J9 is now a
+    pure full-scan hard gate with no allowlist file, no allowlist read, no eviction branch,
+    and --self-test / LayerHygieneContractTest true-red cases locking the baseline-free shape.
     Decoupling SHALL first put those carriers into the @BattleScope graph; moving
     BattleCapabilityBundle directly forms the [Dagger/DependencyCycle] documented in
     BattleContextModule.java:51-53, so the capability adapters reverse construction
@@ -200,8 +201,8 @@ rules:
       relocated to a four-layer class with exactly one layer contract, with service-side
       orchestration passing only id keys and state writes going through named dao update entries.
       J9 requires classes declaring an InBattle* contract to obtain real dependencies from the
-      compile-time Dagger graph instead of holding a BattleSession root-object field; new
-      violations SHALL NOT be added to scripts/ci/layer_hygiene_j9_allowlist.txt.
+      compile-time Dagger graph instead of holding a BattleSession root-object field; J9 is a
+      pure full-scan hard gate with no baseline file, so new violations SHALL be blocked directly.
     - >-
       New or edited Java files SHALL stay within the source-size limits: <=2000 effective lines
       per class and <=200 effective lines per method, where effective lines exclude only comments

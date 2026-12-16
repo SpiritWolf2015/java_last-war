@@ -694,6 +694,39 @@ D21 已解开 `FreeStateSyncBridge` 的 `BattleSession` 参数链路，本子批
 批 4 待办：删除基线读取与销项分支，把 J9 转为 J8 同形态的纯全量硬门禁，
 同步 `--self-test` 与源码锁，最后同步主 spec 并归档 change。
 
+## D23 · 批 4：J9 转纯全量硬门禁、同步主规约与归档
+
+子批 9 把 J9 基线销至 0 后，按 J8 的既有形态收口门禁：`check_layer_hygiene.py` 删除
+`J9_ALLOWLIST_NAME` 常量、`load_j9_allowlist()` 与 `evaluate` 的 `j9_allowlist` /
+`j9_field_counts` 参数，`soft` 集合由 `{"J5", "J9"}` 收回 `{"J5"}`，删除 J9 的
+`ALLOWLISTED` 放行分支与 J9 `STALE` 销项分支，`main()` 不再读基线、不再统计
+`BattleSession` 字段数。`layer_hygiene_j9_allowlist.txt` 删除。至此
+J1~J4 / J6 / J7 / J8 / J9 全为纯全量硬门禁，仅 J5 保留只减不增的存量基线
+（存量已清零、仅剩格式说明）。
+
+`--self-test` CASE 15 由「基线只减不增 / STALE」改为「纯全量硬门禁无基线」：
+删 `J9_ALLOWLISTED_GREEN` / `J9_FIELD_COUNT_GROWTH_TRUE_RED` / `J9_STALE_TRUE_RED`，
+补 `J9_PURE_GATE_TRUE_RED`（即使 J5 基线登记也不放行 J9）、
+`J9_NO_BASELINE_GATE_GREEN` / `J9_EVALUATE_HAS_NO_J9_BASELINE_PARAM` /
+`J9_GATE_HAS_NO_BASELINE_LOAD`（锁定 evaluate 签名与 globals 无基线读取），
+`J9_HARD_COMBO_TRUE_RED` 去掉基线参数；十五组四十六断言。
+`LayerHygieneContractTest` S7 删 `J9_ALLOWLIST` 常量与基线文件存在 / 条目数断言，
+改断言 4 个新真红、`load_j9_allowlist` 不出现、基线文件不存在；
+`LayerHygieneJ6J7Test` G1S2 的 `soft` 源码锁同步为 `{"J5"}`。
+执行点口径（规则文档 4.1.2 / `openspec/config.yaml` / `change-review.js` /
+`architecture-reviewer` / `java-implementer` / 架构原则检查项 19）统一改为
+「J9 纯全量硬门禁，无基线文件、无基线读取、无销项分支」；历史 tasks 验证证据
+与 delta spec 按「只增不改留档」冻结不改。
+
+主 spec `openspec/specs/layer-hygiene/spec.md` 追加 J9 requirement
+（首行含 SHALL）与 S1 / 纯全量硬门禁无豁免 / 注入点缺失三个 Scenario，
+Purpose 补「战斗内子域对根对象反向依赖」口径；`openspec validate --specs`
+183 passed、`--changes` 1 passed 后用 `openspec archive --skip-specs --yes`
+归档（主 spec 已手工同步，跳过 CLI 的确定性 delta 合并）。
+
+**归档说明**：本 change 为纯重构 / 门禁工程化，**无 C++ 语义变更，
+不同步对应服务器知识库**（`.codebuddy/rules/移植文档沉淀规则.md` 第 4 节）。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |
