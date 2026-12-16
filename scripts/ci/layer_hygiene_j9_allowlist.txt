@@ -8,7 +8,6 @@
 # App / message services: session was lifted from a runXxx method parameter to a
 # constructor field by the cross-thread-dispatch batch 2; actual deps still come from
 # BattleAssembler and are not Dagger bindings yet.
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleRecoveryAppService.java # fields=1; app service root-object forwarding
 
 # Capability-domain adapters: constructed by BattleAssembler with the root object
 # (BattleAssembler.java:200-207). Dedoupling them requires resolving the Dagger cycle

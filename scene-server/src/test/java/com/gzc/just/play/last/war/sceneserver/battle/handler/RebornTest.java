@@ -57,7 +57,8 @@ class RebornTest {
     void setUp() {
         lenient().when(battleSession.notifyService()).thenReturn(notifyService);
 
-        BattleRecoveryAppService battleRecoveryAppService = new BattleRecoveryAppService(battleSession);
+        BattleRecoveryAppService battleRecoveryAppService =
+            new BattleRecoveryAppService(notifyService, battleSession.getCapabilityBundle());
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager,
                 battleSession.getCapabilityBundle());

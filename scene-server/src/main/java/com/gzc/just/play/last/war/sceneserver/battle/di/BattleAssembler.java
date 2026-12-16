@@ -209,7 +209,6 @@ public class BattleAssembler {
         guideAccess = new BattleGuideAccessImpl(session instanceof GuideBattleSession);
         commandAccess = new BattleCommandAccessImpl();
         lifecycleAccess = new BattleLifecycleAccessImpl();
-        battleRecoveryAppService = new BattleRecoveryAppService(session);
         specializedLifecycle = seed.getBattleType() == SceneBattleType.GUIDE1
             ? new GuideSpecializedLifecycle() : new DefaultSpecializedLifecycle();
         playerIntentLookup = new BattlePlayerIntentLookupImpl();
@@ -337,6 +336,7 @@ public class BattleAssembler {
         unitSpaceLookup.bindDependencies(partialGateway, lookupGateway, commandAccess, mapNpcManager);
         playerIntentLookup.bindDependencies(commandAccess, lookupGateway, playerRuntimeService,
             heroAiQueryService);
+        battleRecoveryAppService = new BattleRecoveryAppService(notifyService, bundle);
         lifecycleAccess.bindDependencies(battleRecoveryAppService, commandAccess, partialGateway,
             heroAssistService, reconnectSnapshotService, seed.getBattleId());
         lifecycleCoordinator.bindDependencies(tickDispatcher, specializedLifecycle,

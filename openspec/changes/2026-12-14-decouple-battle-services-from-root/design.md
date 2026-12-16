@@ -668,6 +668,32 @@ RebornTest）同批改构造点、stub 与 verify；`MoveGateTest` 的 setUp 重
 app service 再构造 handler，删 `getMovementAppService()` stub。
 全量 1366 例一次通过（除一处 `moveToPosition` verify 签名漏改的编译错误外）。
 
+## D22 · 批 3 子批 9：BattleRecoveryAppService 收口与基线清零
+
+D21 已解开 `FreeStateSyncBridge` 的 `BattleSession` 参数链路，本子批处理该 service
+剩余的根对象 accessor 转发。实测 11 处调用分两类：7 处
+`getCapabilityBundle().xxx()`（`getPlayerHeroObjGuid` / `getHeroRuntime` / `getUnit` /
+`updateHeroPos` ×2 / `notifyHeroInfoChanged` ×2）与 4 处 `notifyService().xxx()`
+（`notifyHeroReborn` ×2 / `notifyHeroRebornTimes` / `notifyBuyRebornSuccess`）。
+两者都是 D13 已就绪的 `@Provides @BattleScope` 桥接（`provideCapabilityBundle` /
+`provideNotifyService`），且 `BattleCapabilityBundle` 与 `BattleNotifyService` 均声明
+`InBattleService`，属合法同层依赖；按 D19 的 bundle 聚合先例直接注入这两项，
+不拆成 8 个窄接口、不新增桥接。
+
+构造器改为 `@Inject (BattleNotifyService, BattleCapabilityBundle)`，11 处调用逐字
+替换为注入项；`BattleAssembler` 原在构造早期（212 行）`new BattleRecoveryAppService(session)`，
+彼时 `notifyService` 尚未构造，故把该装配移到 `notifyService` 之后的
+`lifecycleAccess.bindDependencies` 前，改传同实例 `(notifyService, bundle)`，
+`BattleLifecycleAccessImpl` 的 `autoRebornHero` 承载者语义不变。
+`RebornTest` 构造点改传 `(notifyService, battleSession.getCapabilityBundle())`，
+其既有 `verify(battleSession.getCapabilityBundle())` 与 `verify(notifyService)`
+恰好指向这两个注入实例，stub / verify 零改动。
+
+`layer_hygiene_j9_allowlist.txt` 最后 1 条销项，基线由 16 条清零（1→0），
+全库 J9 判据下 `scanned=1286 violations=0`、无 `ALLOWLISTED` 条目。
+批 4 待办：删除基线读取与销项分支，把 J9 转为 J8 同形态的纯全量硬门禁，
+同步 `--self-test` 与源码锁，最后同步主 spec 并归档 change。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |

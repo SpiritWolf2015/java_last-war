@@ -4,8 +4,8 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.FreeStateSyncBridge;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -27,12 +27,23 @@ public class BattleRecoveryAppService implements InBattleService {
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
-    private final BattleSession battleSession;
+    /** 本场通知服务：复活 / 买活成功 / 次数与英雄信息变更通知。 */
+    private final BattleNotifyService notifyService;
 
-    /** 由每场战斗对象图构造注入本场根对象。 */
+    /** 本场能力发布承载者：英雄映射、单位与运行态查询、位置与信息变更入口。 */
+    private final BattleCapabilityBundle capabilityBundle;
+
+    /**
+     * 由 Dagger 战斗对象图构造。
+     *
+     * @param notifyService 本场通知服务
+     * @param capabilityBundle 本场能力发布承载者
+     */
     @Inject
-    public BattleRecoveryAppService(BattleSession battleSession) {
-        this.battleSession = battleSession;
+    public BattleRecoveryAppService(BattleNotifyService notifyService,
+        BattleCapabilityBundle capabilityBundle) {
+        this.notifyService = notifyService;
+        this.capabilityBundle = capabilityBundle;
     }
 
     public void buyRebornHero(long userId, FreeStateSyncBridge freeStateSyncBridge) {
@@ -66,7 +77,7 @@ public class BattleRecoveryAppService implements InBattleService {
         }
 
         // 对齐 C++ SendMsgToSelfAndOB：复活消息只发给英雄主人和OB观众
-        battleSession.notifyService().notifyHeroReborn(heroObjGuid);
+        notifyService.notifyHeroReborn(heroObjGuid);
         gameUnitTableDao.updateCurrentHealth(hero, hero.getMaxHealth());
         gameUnitTableDao.updateCurrentMana(hero, hero.getMaxMana());
         gameUnitQueryService.getCombatAccess(hero).revive(hero, 100);
@@ -76,13 +87,13 @@ public class BattleRecoveryAppService implements InBattleService {
 
         int posX = (int) Math.round(hero.getPosX());
         int posZ = (int) Math.round(hero.getPosZ());
-        battleSession.getCapabilityBundle().updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
-        battleSession.getCapabilityBundle().notifyHeroInfoChanged(heroObjGuid);
+        capabilityBundle.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
+        capabilityBundle.notifyHeroInfoChanged(heroObjGuid);
         return true;
     }
 
     private void runBuyRebornHero(long userId, FreeStateSyncBridge freeStateSyncBridge) {
-        Long heroObjGuid = battleSession.getCapabilityBundle().getPlayerHeroObjGuid(userId);
+        Long heroObjGuid = capabilityBundle.getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return;
         }
@@ -97,7 +108,7 @@ public class BattleRecoveryAppService implements InBattleService {
             return;
         }
 
-        HeroRuntime heroRuntime = battleSession.getCapabilityBundle().getHeroRuntime(heroObjGuid);
+        HeroRuntime heroRuntime = capabilityBundle.getHeroRuntime(heroObjGuid);
         int targetAngle = normalizeAngleDeg(
             (int) Math.round(Math.toDegrees(gameUnitQueryService.getDirectionAngle(hero))));
         if (heroRuntime != null) {
@@ -109,20 +120,20 @@ public class BattleRecoveryAppService implements InBattleService {
         }
 
         // 对齐 C++ SendMsgToSelfAndOB：复活消息只发给英雄主人和OB观众
-        battleSession.notifyService().notifyHeroReborn(heroObjGuid);
+        notifyService.notifyHeroReborn(heroObjGuid);
         gameUnitQueryService.getCombatAccess(hero).revive(hero, 100);
         gameUnitQueryService.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, rebornCost);
 
         int posX = (int) Math.round(hero.getPosX());
         int posZ = (int) Math.round(hero.getPosZ());
-        battleSession.getCapabilityBundle().updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
-        battleSession.getCapabilityBundle().notifyHeroInfoChanged(heroObjGuid);
-        battleSession.notifyService().notifyHeroRebornTimes(userId, hero, 0, true);
+        capabilityBundle.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
+        capabilityBundle.notifyHeroInfoChanged(heroObjGuid);
+        notifyService.notifyHeroRebornTimes(userId, hero, 0, true);
         if (freeStateSyncBridge != null) {
             freeStateSyncBridge.syncFreeState(heroObjGuid, hero);
         }
         // 对齐 C++ SendMsgToSelfAndOB：复活成功消息只发给英雄主人和OB观众
-        battleSession.notifyService().notifyBuyRebornSuccess(heroObjGuid);
+        notifyService.notifyBuyRebornSuccess(heroObjGuid);
     }
 
     private Hero resolveHero(long heroObjGuid) {
@@ -130,7 +141,7 @@ public class BattleRecoveryAppService implements InBattleService {
             return null;
         }
 
-        GameUnit unit = battleSession.getCapabilityBundle().getUnit(heroObjGuid);
+        GameUnit unit = capabilityBundle.getUnit(heroObjGuid);
         return unit instanceof Hero hero ? hero : null;
     }
 
