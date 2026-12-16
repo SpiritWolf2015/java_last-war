@@ -8,19 +8,23 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
  * 玩家状态类入站消息编排服务（service 层）。
  *
  * <p>承接选角 / 选英雄 / 符文页 / 加载完成 / 祭坛上报 / 引导步骤 / 断线 / 快速结束
- * 等消息的入口层参数校验与直接调用，业务逻辑仍由玩家战斗状态服务与战斗根对象承载。
+ * 等消息的入口层参数校验与直接调用，业务逻辑由玩家战斗状态服务与注入的子域服务 / 窄接口承载。
  * 本服务为战斗级组件，由战斗对象图在构造时注入本场依赖，不持有跨战斗状态，
  * 不提供全局反查入口。
  */
@@ -37,19 +41,36 @@ public class BattlePlayerStateMessageService implements InBattleService {
     /** 玩家战斗状态服务：读战斗信息、选英雄 / 符文页、断线清理与结束流程。 */
     private final BattleService battleService;
 
-    /** 本场战斗根对象：由战斗对象图注入，同线程直接调用业务方法。 */
-    private final BattleSession battleSession;
+    /** 单位能力发布承载者：读玩家英雄映射与单位、补发重连快照。 */
+    private final BattleCapabilityBundle capabilityBundle;
+
+    /** 战斗运行态共享容器：读战斗阶段。 */
+    private final BattleRuntimeState runtimeState;
+
+    /** 野怪刷新系统：承接祭坛上报命令。 */
+    private final BattleSpawnSystem spawnSystem;
+
+    /** 引导 battle 事件服务：承接引导步骤消息。 */
+    private final BattleGuideEventService guideEventService;
 
     /**
      * 由 Dagger 战斗对象图构造。
      *
      * @param battleService 玩家战斗状态服务
-     * @param battleSession 本场战斗根对象
+     * @param capabilityBundle 单位能力发布承载者
+     * @param runtimeState 战斗运行态共享容器
+     * @param spawnSystem 野怪刷新系统
+     * @param guideEventService 引导 battle 事件服务
      */
     @Inject
-    public BattlePlayerStateMessageService(BattleService battleService, BattleSession battleSession) {
+    public BattlePlayerStateMessageService(BattleService battleService,
+        BattleCapabilityBundle capabilityBundle, BattleRuntimeState runtimeState,
+        BattleSpawnSystem spawnSystem, BattleGuideEventService guideEventService) {
         this.battleService = battleService;
-        this.battleSession = battleSession;
+        this.capabilityBundle = capabilityBundle;
+        this.runtimeState = runtimeState;
+        this.spawnSystem = spawnSystem;
+        this.guideEventService = guideEventService;
     }
 
     /** 选角：入口层校验后写入角色与英雄类型。 */
@@ -61,11 +82,6 @@ public class BattlePlayerStateMessageService implements InBattleService {
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
-        var session = battleSession;
-        if (session == null) {
-            return;
-        }
-
         final long uid = userId;
         final Long cid = characterId;
         final Integer hid = heroTypeId;
@@ -82,11 +98,6 @@ public class BattlePlayerStateMessageService implements InBattleService {
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
-        var session = battleSession;
-        if (session == null) {
-            return;
-        }
-
         final long uid = userId;
         final int hid = (heroId != null) ? heroId : 0;
 
@@ -102,11 +113,6 @@ public class BattlePlayerStateMessageService implements InBattleService {
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
-        var session = battleSession;
-        if (session == null) {
-            return;
-        }
-
         final long uid = userId;
         final int hid = (heroId != null) ? heroId : 0;
 
@@ -122,11 +128,6 @@ public class BattlePlayerStateMessageService implements InBattleService {
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
-        var session = battleSession;
-        if (session == null) {
-            return;
-        }
-
         final long uid = userId;
         final int page = (runePageIndex != null) ? runePageIndex : 0;
 
@@ -142,11 +143,6 @@ public class BattlePlayerStateMessageService implements InBattleService {
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
-        var session = battleSession;
-        if (session == null) {
-            return;
-        }
-
         final long uid = userId;
 
         runLoadBattleComplete(uid);
@@ -165,15 +161,10 @@ public class BattlePlayerStateMessageService implements InBattleService {
             return;
         }
 
-        var session = battleSession;
-        if (session == null) {
-            return;
-        }
-
         final long uid = userId;
         final int altarId = msg.getIndex();
         final int objType = msg.getType();
-        battleSession.reportAltarStrawSolder(uid, altarId, objType);
+        spawnSystem.reportAltarStrawSolder(uid, altarId, objType);
     }
 
     /**
@@ -197,14 +188,16 @@ public class BattlePlayerStateMessageService implements InBattleService {
             return;
         }
 
-        var session = battleSession;
-        if (session == null) {
+        final long uid = userId;
+        BattleInfo info = capabilityBundle.getBattleInfo();
+        SceneBattleType battleType = info == null ? SceneBattleType.FREE : info.getBattleType();
+        if (!capabilityBundle.supportsGuideBattleSpecialization() || battleType != SceneBattleType.GUIDE1) {
+            LOGGER.warn("GuideStepComp rejected: battleId={}, playerId={}, battleType={}, guideSpecialized={}",
+                capabilityBundle.getBattleId(), uid, battleType,
+                capabilityBundle.supportsGuideBattleSpecialization());
             return;
         }
-
-        final long uid = userId;
-        battleSession.handleGuideStepComp(uid, msg);
-
+        guideEventService.handleGuideStepComp(uid, msg);
     }
 
     /** 断线清理：直接调用断线处理；无会话时丢弃，SHALL NOT 就地写战斗状态。 */
@@ -215,13 +208,10 @@ public class BattlePlayerStateMessageService implements InBattleService {
 
         BattleInfo battle = battleService.getUserBattle(userId);
         if (battle != null && battle.getBattleId() > 0) {
-            var session = battleSession;
-            if (session != null) {
-                final long uid = userId;
+            final long uid = userId;
 
-                battleService.handlePlayerDisconnection(uid);
-                return;
-            }
+            battleService.handlePlayerDisconnection(uid);
+            return;
         }
 
         // 无会话即无战斗可写；netinfo 清理由离线消息入口承担，SHALL NOT 在此就地写战斗状态
@@ -253,13 +243,6 @@ public class BattlePlayerStateMessageService implements InBattleService {
             winnerCamp);
 
         // 结束流程会写战斗状态与终态，由 battle actor 线程内直接调用。
-        var session = battleSession;
-        if (session == null) {
-            LOGGER.warn("[QUICK_END] battle session missing: userId={}, battleId={}",
-                userId, battle.getBattleId());
-            return;
-        }
-
         final long battleId = battle.getBattleId();
         final int camp = winnerCamp;
         final long uid = userId;
@@ -267,15 +250,11 @@ public class BattlePlayerStateMessageService implements InBattleService {
     }
 
     private int resolveHeroCamp(long battleId, long userId) {
-        var session = battleSession;
-        if (session == null) {
-            return 0;
-        }
-        Long heroObjGuid = battleSession.getCapabilityBundle().getPlayerHeroObjGuid(userId);
+        Long heroObjGuid = capabilityBundle.getPlayerHeroObjGuid(userId);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return 0;
         }
-        GameUnit unit = battleSession.getCapabilityBundle().getUnit(heroObjGuid);
+        GameUnit unit = capabilityBundle.getUnit(heroObjGuid);
         if (unit == null || unit.getCamp() == null) {
             return 0;
         }
@@ -290,10 +269,10 @@ public class BattlePlayerStateMessageService implements InBattleService {
             battleService.markPlayerLoadComplete(uid);
 
             BattleInfo currentBattle = battleService.getUserBattle(uid);
-            boolean battleAlreadyPlaying = battleSession.getBattleState() == BattleState.IN_PROGRESS
+            boolean battleAlreadyPlaying = runtimeState.getBattleState() == BattleState.IN_PROGRESS
                 || (currentBattle != null && battleInfoService.getStatus(currentBattle) == BattleState.IN_PROGRESS);
             if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
-                battleSession.getCapabilityBundle().sendReconnectWorldSnapshots(uid);
+                capabilityBundle.sendReconnectWorldSnapshots(uid);
                 if (userInfo != null) {
                     userInfo.setReconnected(false);
                 }

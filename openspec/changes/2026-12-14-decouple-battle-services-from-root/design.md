@@ -581,6 +581,46 @@ BattleUnitSpaceLookup, BattleIdentityAccess, GameUnit, long)` 与
 `BattleMovementMessageService` 与 `BattleRecoveryAppService` 需先解开各自的
 `BattleSession` 参数链路（D17 / D18 已记录阻塞）。
 
+## D20 · 批 3 子批 7：BattlePlayerStateMessageService 收口
+
+`BattlePlayerStateMessageService` 是 D18 分类里"需迁 2 个根对象方法与 8 处局部转发"
+的一个：实测 10 处 `var session = battleSession` 局部守卫中，7 处形态完全一致
+（取字段后仅判 null 即 return，注入项由编译期图保证非 null，语义等价于放行），
+另 3 处分别带 warn 日志 / `return 0` / 嵌套 if，逐一按等价语义删除；
+真正的根对象调用只有 6 处：`reportAltarStrawSolder`、`handleGuideStepComp`、
+`getCapabilityBundle().getPlayerHeroObjGuid` / `getUnit`、`getBattleState()`、
+`getCapabilityBundle().sendReconnectWorldSnapshots`。
+
+按 D13 的 provider 桥接模板与 D19 的 bundle 聚合先例，构造器改为 `@Inject` 注入
+`(BattleService, BattleCapabilityBundle, BattleRuntimeState, BattleSpawnSystem,
+BattleGuideEventService)`：后 4 项全部是同层 `InBattleService` / 图内 L0 纯 POJO，
+`BattleSessionModule` 新增 `provideSpawnSystem` / `provideGuideEventService`
+两个 `@Provides @BattleScope` 桥接（分别取 `session.getSpawnSystem()` 与新增的
+`getGuideEventService()` 只读 accessor），与 `attachServices` 同一实例、不构成循环。
+`getBattleState` 与 `sendReconnectWorldSnapshots` 沿用 D17 的 `BattleRuntimeState`
+归位与 `BattleCommandAccess` 等价入口（bundle 已发布同名委托），
+`resolveHeroCamp` 的两处查询走 bundle 的 `getPlayerHeroObjGuid` / `getUnit`。
+
+**2 个根对象方法的迁移**：`BattleSession.reportAltarStrawSolder` 的
+`playerGuid <= 0 || altarId <= 0 || monsterTypeId <= 0` 校验与委托语义
+`BattleSpawnSystem` 自身已逐字具备，service 直接调注入的 `spawnSystem` 即可；
+`BattleSession.handleGuideStepComp` 的 guide 特化门禁（`getBattleInfo()` 判
+`battleType == GUIDE1`、`supportsGuideBattleSpecialization()`、拒绝时 warn
+`battleId/playerId/battleType/guideSpecialized`）复刻到 service 入口层，再委托
+`BattleGuideEventService.handleGuideStepComp`。根对象两个方法保留为兼容历史单测
+的 façade（`AltarBornSoldierSpawnTest` / `BattleSessionGuideSpecializationTest`
+直接调用），但已无生产调用点；SHALL NOT 让根对象 implements 任何窄接口（D18 结论）。
+
+3 个定向测试同批改：`AltarTest` / `GuideStepTest` / `PhaseBridgeTest` 构造点改新签名，
+verify 由根对象改到 `spawnSystem` / `guideEventService` / `capabilityBundle`，
+`GuideStepTest` 补 `getBattleInfo` / `getBattleType` / `supports...` 三个 stub
+以通过复刻的特化门禁，`PhaseBridgeTest` 的 `getBattleState` stub 改到 `runtimeState`、
+`sendReconnectWorldSnapshots` verify 改到 bundle。全量 1366 例一次通过，
+J9 基线再销 1 条（3→2）。
+
+**剩余 2 个 service**（D17 / D18 已记录阻塞）：`BattleMovementMessageService` 与
+`BattleRecoveryAppService` 均需先解开各自的 `BattleSession` 参数链路。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |

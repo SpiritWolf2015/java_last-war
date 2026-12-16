@@ -1017,6 +1017,11 @@ public class BattleSession {
         return spawnSystem;
     }
 
+    /** 装配 getter：供引导步骤消息服务延迟解引用（A1 白名单装配职责）。 */
+    public BattleGuideEventService getGuideEventService() {
+        return guideEventService;
+    }
+
     /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
     public BattleUnitCapabilityGatewayImpl getUnitCapabilityGateway() {
         return unitCapabilityGateway;

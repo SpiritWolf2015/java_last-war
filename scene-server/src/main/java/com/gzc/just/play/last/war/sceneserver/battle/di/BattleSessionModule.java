@@ -10,7 +10,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
@@ -148,5 +150,29 @@ public final class BattleSessionModule {
     @BattleScope
     BattlePlayerIntentLookup providePlayerIntentLookup(BattleSession session) {
         return session.getCapabilityBundle().getPlayerIntent();
+    }
+
+    /**
+     * 暴露根对象装配的野怪刷新系统，供战斗级 service 经编译期图注入。
+     *
+     * @param session 本场战斗根对象
+     * @return 与根对象同一实例的野怪刷新系统
+     */
+    @Provides
+    @BattleScope
+    BattleSpawnSystem provideSpawnSystem(BattleSession session) {
+        return session.getSpawnSystem();
+    }
+
+    /**
+     * 暴露根对象装配的引导事件服务，供战斗级 service 经编译期图注入。
+     *
+     * @param session 本场战斗根对象
+     * @return 与根对象同一实例的引导事件服务
+     */
+    @Provides
+    @BattleScope
+    BattleGuideEventService provideGuideEventService(BattleSession session) {
+        return session.getGuideEventService();
     }
 }

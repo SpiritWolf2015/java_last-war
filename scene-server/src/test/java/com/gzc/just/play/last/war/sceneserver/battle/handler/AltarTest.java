@@ -11,11 +11,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("16397 祭坛业务消息路由")
@@ -31,22 +34,32 @@ class AltarTest {
     private BattleInfo battleInfo;
 
     @Mock
-    private BattleSession battleSession;
+    private BattleCapabilityBundle capabilityBundle;
+
+    @Mock
+    private BattleRuntimeState runtimeState;
+
+    @Mock
+    private BattleSpawnSystem spawnSystem;
+
+    @Mock
+    private BattleGuideEventService guideEventService;
 
     /** 批 7 迁出的玩家状态消息服务。 */
     private BattlePlayerStateMessageService playerStateHandler;
 
     @BeforeEach
     void setUp() {
-        playerStateHandler = new BattlePlayerStateMessageService(battleService, battleSession);
+        playerStateHandler = new BattlePlayerStateMessageService(battleService, capabilityBundle,
+            runtimeState, spawnSystem, guideEventService);
 
         when(battleInfo.getBattleId()).thenReturn(101L);
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
     }
 
     @Test
-    @DisplayName("16397 应路由到 BattleSession.reportAltarStrawSolder")
-    void reportAltarStrawSolderShouldRouteToBattleSession() {
+    @DisplayName("16397 应路由到 BattleSpawnSystem.reportAltarStrawSolder")
+    void reportAltarStrawSolderShouldRouteToSpawnSystem() {
         GCToSS.ReportAltarStrawSolder msg = GCToSS.ReportAltarStrawSolder.newBuilder()
             .setIndex(102)
             .setType(22001)
@@ -54,6 +67,6 @@ class AltarTest {
 
         playerStateHandler.handleReportAltarStrawSolder(1L, msg);
 
-        verify(battleSession).reportAltarStrawSolder(1L, 102, 22001);
+        verify(spawnSystem).reportAltarStrawSolder(1L, 102, 22001);
     }
 }

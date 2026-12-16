@@ -13,8 +13,9 @@
 > 批 3 子批 3 = D14 方案 B：特化钩子策略类 + 身份/时间依赖注入、销 coordinator 基线；
 > 批 3 子批 4 = 窄接口桥接前置 + BattlePhaseAppService 样板；
 > 批 3 子批 5 = BattleSpecialActionAppService 样板（含 Recovery 阻塞实测与回退）；
-> 批 3 子批 6 = BattleCombatAppService 收口（本轮）；
-> 批 3 余下 3 个 service / 批 4 销项归档（后续子批）。
+> 批 3 子批 6 = BattleCombatAppService 收口；
+> 批 3 子批 7 = BattlePlayerStateMessageService 收口（本轮）；
+> 批 3 余下 2 个 service / 批 4 销项归档（后续子批）。
 > 每批独立回归、单独本地 commit（不 push），change 保持活动直到基线销项至 0 后再同步主 spec 并归档。
 > Scenario 映射：S1 → 3.1 / 3.2 / 4.3；S2 → 3.3 / 4.3；S3 → 4.1 / 4.2 / 4.3 / 5.1。
 > 对应测试方法 `LayerHygieneContractTest.s7_battleRootDependencyGate`（`@DisplayName` 带 `Scenario S1~S3` 引用）。
@@ -166,7 +167,19 @@
   （`BattlePlayerIntentLookupImpl` 已复刻根对象的 `locked > 0 ? locked : null` 语义）；
   `BattleCombatAppServiceTargetingTest` 构造点传 `session.getCapabilityBundle()`；
   基线再销 1 条（4→3），全量测试一次通过、零失败迭代。
-- [ ] 7.1 把其余 5 个 app/message service 改为注入子域服务 / 只读窄接口，
+- [x] 7.8（子批 7，本轮）`BattlePlayerStateMessageService` 收口：删
+  `battleSession` 字段与 10 处 `var session = battleSession` 局部守卫，构造器改为
+  `@Inject` 注入 `BattleCapabilityBundle` / `BattleRuntimeState` /
+  `BattleSpawnSystem` / `BattleGuideEventService`；`BattleSessionModule` 补
+  `provideSpawnSystem` / `provideGuideEventService` 两个 `@Provides @BattleScope`
+  桥接，`BattleSession` 补 `getGuideEventService()` 只读 accessor；
+  `reportAltarStrawSolder` 直达 `spawnSystem`（其自身已具备同等参数校验），
+  `handleGuideStepComp` 在入口层复刻根对象的 guide 特化门禁与 warn 后委托
+  `guideEventService`；`getBattleState` 改 `runtimeState`，
+  `sendReconnectWorldSnapshots` / `getPlayerHeroObjGuid` / `getUnit` 走 bundle；
+  3 个定向测试（AltarTest / GuideStepTest / PhaseBridgeTest）构造点、stub 与
+  verify 同步迁移；基线再销 1 条（3→2），全量测试一次通过。
+- [ ] 7.1 把其余 2 个 app/message service 改为注入子域服务 / 只读窄接口，
   删 `battleSession` 字段与经 accessor 的转发调用，逐类销减基线。
 - [x] 7.2 `BattleGoodsService` 保持 `resolveHeroId` 只传主键、状态写经 dao 具名入口（J7）
   与 `InBattleService` 单一契约不变；`GoodsAbsorbTest` 定向回归通过。
@@ -487,3 +500,22 @@
 - `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
   `183 passed, 0 failed`（1 条存量 `user-profile-completion` WARNING，与本 change 无关）。
 - `git diff --check` CLEAN；3 个改动文件均为纯 CRLF，行尾不变。
+
+## 验证证据（批 3 子批 7，2026-12-16）
+
+被验证树 = 本批 commit 的工作树，基线 commit hash=`a6c3c60b`（提交前 HEAD，已推送）。
+
+- 实测开工前：10 处 `var session = battleSession` 局部守卫（7 处同形）、
+  6 处真实根对象调用；`AltarTest` / `GuideStepTest` / `PhaseBridgeTest`
+  构造点均为 `(battleService, battleSession)`。
+- 定向 `./mvnw.cmd -q -pl scene-server -Dtest=AltarTest,GuideStepTest,PhaseBridgeTest test`
+  → EXIT=0；全量 `./mvnw.cmd -q -pl scene-server test` → EXIT=0，1366 例一次通过、
+  零失败迭代（Dagger 编译期注入校验通过）。
+- `python scripts/ci/check_all.py` → EXIT=0，13 步 `===== ALL CHECKS PASSED =====`；
+  第 11 步 `mode=all scanned=1286 violations=0`、`cases=45 failed=0`，
+  `ALLOWLISTED` 2 条（销 `BattlePlayerStateMessageService` 1 条）；
+  第 12 步 `scanned=1286 allowlist=2 violations=0`，第 13 步 `scanned=11 allowlist=9 violations=0`。
+- `openspec validate --changes` → `1 passed, 0 failed`；`openspec validate --specs` →
+  `183 passed, 0 failed`（1 条存量 Purpose 占位符 WARNING，与本 change 无关）。
+- `git diff --check` CLEAN；7 个改动文件行尾不变（基线 txt 16/16 CRLF、
+  两份 change 文档纯 CRLF）。

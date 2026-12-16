@@ -13,11 +13,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Guide步骤消息驱动事件规则切换")
@@ -33,22 +37,36 @@ class GuideStepTest {
     private BattleInfo battleInfo;
 
     @Mock
-    private BattleSession battleSession;
+    private BattleCapabilityBundle capabilityBundle;
+
+    @Mock
+    private BattleRuntimeState runtimeState;
+
+    @Mock
+    private BattleSpawnSystem spawnSystem;
+
+    @Mock
+    private BattleGuideEventService guideEventService;
 
     /** 批 7 迁出的玩家状态消息服务。 */
     private BattlePlayerStateMessageService playerStateHandler;
 
     @BeforeEach
     void setUp() {
-        playerStateHandler = new BattlePlayerStateMessageService(battleService, battleSession);
+        playerStateHandler = new BattlePlayerStateMessageService(battleService, capabilityBundle,
+            runtimeState, spawnSystem, guideEventService);
 
         when(battleInfo.getBattleId()).thenReturn(101L);
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
     }
 
     @Test
-    @DisplayName("GuideStep 消息应投递到 BattleSession guide facade")
-    void shouldDelegateGuideStepCompToBattleSessionFacade() {
+    @DisplayName("GuideStep 消息应投递到 BattleGuideEventService")
+    void shouldDelegateGuideStepCompToGuideEventService() {
+        when(capabilityBundle.getBattleInfo()).thenReturn(battleInfo);
+        when(battleInfo.getBattleType()).thenReturn(SceneBattleType.GUIDE1);
+        when(capabilityBundle.supportsGuideBattleSpecialization()).thenReturn(true);
+
         GCToSS.AskSSGuideStepComp msg = GCToSS.AskSSGuideStepComp.newBuilder()
             .addInfo(GCToSS.AskSSGuideStepComp.taskinfo.newBuilder()
                 .setDtype(GCToSS.AskSSGuideStepComp.edotype.ebornhero)
@@ -62,7 +80,7 @@ class GuideStepTest {
 
         playerStateHandler.handleGuideStepComp(1L, msg);
 
-        verify(battleSession).handleGuideStepComp(eq(1L), argThat(x -> x != null
+        verify(guideEventService).handleGuideStepComp(eq(1L), argThat(x -> x != null
             && x.getInfoCount() == 2
             && x.getInfo(0).getDtype() == GCToSS.AskSSGuideStepComp.edotype.ebornhero
             && x.getInfo(0).getStepid() == 1001
