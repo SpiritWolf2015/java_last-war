@@ -9,9 +9,9 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
@@ -42,28 +42,30 @@ public class NavigationService implements InBattleService {
 
     private final AStarPathFinder pathFinder;
 
-    public NavigationService(BattlePathCacheService battlePathCacheService) {
-        this(battlePathCacheService, new AStarPathFinder());
+    /** 本场能力发布承载者：读导航网格、全量单位与战斗 ID。 */
+    private final BattleCapabilityBundle capabilityBundle;
+
+    public NavigationService(BattlePathCacheService battlePathCacheService,
+        BattleCapabilityBundle capabilityBundle) {
+        this(battlePathCacheService, new AStarPathFinder(), capabilityBundle);
     }
 
-    NavigationService(BattlePathCacheService battlePathCacheService, AStarPathFinder pathFinder) {
+    NavigationService(BattlePathCacheService battlePathCacheService, AStarPathFinder pathFinder,
+        BattleCapabilityBundle capabilityBundle) {
         this.battlePathCacheService = battlePathCacheService;
         this.pathFinder = pathFinder;
+        this.capabilityBundle = capabilityBundle;
     }
 
-    public void moveToPosition(BattleSession session,
-        long userId,
-        GameUnit unit,
-        double targetX,
-        double targetZ,
-        double speed) {
+    public void moveToPosition(long userId, GameUnit unit, double targetX, double targetZ, double speed) {
         if (unit == null) {
             return;
         }
 
         try {
             long now = System.currentTimeMillis();
-            GridNavMap navMap = session != null ? session.getNavMap() : gameUnitQueryService.getNavMap(unit);
+            GridNavMap navMap = capabilityBundle != null ? capabilityBundle.getNavMap()
+                : gameUnitQueryService.getNavMap(unit);
             if (navMap == null || !gameUnitQueryService.canAttemptPathFind(unit, now)) {
                 gameUnitQueryService.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
                 return;
@@ -74,7 +76,7 @@ public class NavigationService implements InBattleService {
             int targetCellX = navMap.toCellX(targetX);
             int targetCellY = navMap.toCellY(targetZ);
 
-            List<CircleObstacle> obstacles = collectDynamicObstacles(session, unit);
+            List<CircleObstacle> obstacles = collectDynamicObstacles(unit);
             boolean hasDynamicBlock = !obstacles.isEmpty();
 
             List<Cell> path = null;
@@ -109,20 +111,20 @@ public class NavigationService implements InBattleService {
             } catch (Exception ignore) {
             }
             gameUnitQueryService.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
-            long battleId = session != null ? session.getCapabilityBundle().getBattleId() : 0L;
+            long battleId = capabilityBundle != null ? capabilityBundle.getBattleId() : 0L;
             LOGGER.debug("A* pathfinding failed, fallback to direct MoveTar: userId={} battleId={} target=({}, {})",
                 userId, battleId, targetX, targetZ, e);
         }
     }
 
-    private List<CircleObstacle> collectDynamicObstacles(BattleSession session, GameUnit unit) {
+    private List<CircleObstacle> collectDynamicObstacles(GameUnit unit) {
         List<CircleObstacle> obstacles = new ArrayList<>();
-        if (session == null || unit == null
+        if (capabilityBundle == null || unit == null
             || battleUnitImpactService.getImpactType(unit) == ImpactType.NO_IMPACT) {
             return obstacles;
         }
 
-        Collection<GameUnit> allUnits = session.getCapabilityBundle().getAllUnits();
+        Collection<GameUnit> allUnits = capabilityBundle.getAllUnits();
         if (allUnits == null || allUnits.isEmpty()) {
             return obstacles;
         }

@@ -6,11 +6,16 @@ import dagger.Provides;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
@@ -174,5 +179,53 @@ public final class BattleSessionModule {
     @BattleScope
     BattleGuideEventService provideGuideEventService(BattleSession session) {
         return session.getGuideEventService();
+    }
+
+    /**
+     * 构造本场移动拒绝状态回显服务，供移动编排与回生桥接注入。
+     *
+     * @param enhancedBattleSessionManager 进程级广播出口
+     * @param capabilityBundle 本场能力发布承载者
+     * @return 本场移动拒绝状态回显服务
+     */
+    @Provides
+    @BattleScope
+    MoveRejectStateSyncService provideMoveRejectStateSyncService(
+        EnhancedBattleSessionManager enhancedBattleSessionManager,
+        BattleCapabilityBundle capabilityBundle) {
+        return new MoveRejectStateSyncService(enhancedBattleSessionManager, capabilityBundle);
+    }
+
+    /**
+     * 构造本场导航服务，注入能力发布承载者以取代根对象参数透传。
+     *
+     * @param capabilityBundle 本场能力发布承载者
+     * @return 本场导航服务
+     */
+    @Provides
+    @BattleScope
+    NavigationService provideNavigationService(BattleCapabilityBundle capabilityBundle) {
+        return new NavigationService(new BattlePathCacheService(), capabilityBundle);
+    }
+
+    /**
+     * 构造本场移动编排服务并登记到根对象，装配期完成以消除运行时 setter 时序陷阱。
+     *
+     * @param session 本场战斗根对象
+     * @param rejectSync 本场移动拒绝状态回显服务
+     * @param navigationService 本场导航服务
+     * @param capabilityBundle 本场能力发布承载者
+     * @return 本场移动编排服务
+     */
+    @Provides
+    @BattleScope
+    BattleMovementAppService provideMovementAppService(BattleSession session,
+        MoveRejectStateSyncService rejectSync, NavigationService navigationService,
+        BattleCapabilityBundle capabilityBundle) {
+        BattleMovementAppService movementAppService = new BattleMovementAppService(capabilityBundle,
+            session.getPlayerRuntimeService(), rejectSync, navigationService,
+            session.getPlayerBattleStatsProvider());
+        session.setMovementAppService(movementAppService);
+        return movementAppService;
     }
 }

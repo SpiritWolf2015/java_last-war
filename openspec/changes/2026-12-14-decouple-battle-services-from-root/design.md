@@ -621,6 +621,53 @@ J9 基线再销 1 条（3→2）。
 **剩余 2 个 service**（D17 / D18 已记录阻塞）：`BattleMovementMessageService` 与
 `BattleRecoveryAppService` 均需先解开各自的 `BattleSession` 参数链路。
 
+## D21 · 批 3 子批 8：按 D17 解开移动参数链路并收口 BattleMovementMessageService
+
+D17 记录的阻塞不是单一 service 的注入问题，而是四层 `BattleSession` 参数透传：
+`BattleMovementMessageService` → `BattleMovementAppService.handlePlayerMove/moveTo/stopMove`
+→ `NavigationService.moveToPosition(session,...)` 与
+`MoveRejectStateSyncService.syncRejectedMoveStateIfNeeded/sendFreeStateSnapshotNow(session,...)`，
+另有 `BattleSessionRuntimeFactory:105` 在 `component.create` 之后运行时 setter 装配
+`movementAppService`，使装配期 `@Provides` 桥接必然拿到 null。按用户裁定走「连带改签名」，
+不采用「让根对象实现窄接口」（D18 已实证触发 6 个源码锁）。
+
+**能力来源实证**：`BattleCapabilityBundle` 已发布 `getNavMap()`（672）、`getAllUnits()`（609）、
+`getSightSystem()`（862）、`getBattleId()`（757）、`getBattleOutboundInternal()`（1104），
+恰好覆盖两个下游服务经 `session.getCapabilityBundle()` / `session.getNavMap()` /
+`session.getBattleOutboundInternal()` 取的全部能力。因此把根对象参数整体替换为
+**构造期注入 bundle**：`NavigationService` / `MoveRejectStateSyncService` 各加一个
+`BattleCapabilityBundle` 字段，方法签名删 `BattleSession`，原 `session == null` 兜底改写为
+`capabilityBundle == null` 兜底，业务分支与日志字段逐字保留；`BattleMovementAppService`
+10 个方法（含 4 个 `runXxx` 与 3 个私有同步方法）全部删 `BattleSession` 参数。
+
+**连带解开 `FreeStateSyncBridge`**：`syncFreeState(BattleSession, ...)` 是 D18 记录的
+`BattleRecoveryAppService` 阻塞链，其实现只经 `session.getMoveRejectStateSyncService()`
+调 `sendFreeStateSnapshotNow`。改为 `FreeStateSyncBridgeImpl` 构造注入
+`MoveRejectStateSyncService`、接口方法删根对象参数；`BattleRecoveryMessageService`
+改 `@Inject` 注入该服务后构造具名桥接（替代每次 `new FreeStateSyncBridgeImpl()`），
+`BattleRecoveryAppService.runBuyRebornHero` 调用点同步。本子批不销
+`BattleRecoveryAppService` 基线（它还有 6 处其它根对象调用），但阻塞已解除。
+
+**装配上提消除时序陷阱**：`BattleSessionModule` 新增 3 个 `@Provides @BattleScope`
+（`MoveRejectStateSyncService` / `NavigationService` / `BattleMovementAppService`），
+后者在装配期构造并 `session.setMovementAppService(...)`；`BattleSessionRuntimeFactory`
+删除 102-110 行的运行时 new 与 setter 装配。玩家战绩查询入口仍由工厂在
+`setPlayerBattleStatsProvider` 时注入，故 `BattleMovementAppService` 新增
+`setPlayerBattleStatsProvider` bind，由 `BattleSession.setPlayerBattleStatsProvider`
+与既有 3 个同款转发并列转发，保住 `markUserActive` 的运行时 provider 语义。
+三个 provider 都只依赖 `BattleSession` / `BattleCapabilityBundle` / 进程级
+`EnhancedBattleSessionManager`（`ProcessSingletonModule` 的 `@Singleton` 绑定），
+Dagger 编译期校验通过、无环。
+
+**service 收口**：`BattleMovementMessageService` 删 `battleSession` 字段，
+`@Inject` 注入 `(BattleMovementAppService, BattleService)`；`resolveBattleSession`
+改为 `isUserInBattle`（只判 `getUserBattle` 有效性，注入项由图保证非 null），
+3 个入口方法的空会话兜底与委托语义逐字等价。J9 基线再销 1 条（2→1）。
+4 个定向测试（MoveGateTest / NavigationServiceTest / BattleMovementAppServiceTest /
+RebornTest）同批改构造点、stub 与 verify；`MoveGateTest` 的 setUp 重排为先构造
+app service 再构造 handler，删 `getMovementAppService()` stub。
+全量 1366 例一次通过（除一处 `moveToPosition` verify 签名漏改的编译错误外）。
+
 ## Architecture Principles Compliance
 
 | 检查项 | 结论 |

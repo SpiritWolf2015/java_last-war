@@ -119,7 +119,7 @@ public class BattleRecoveryAppService implements InBattleService {
         battleSession.getCapabilityBundle().notifyHeroInfoChanged(heroObjGuid);
         battleSession.notifyService().notifyHeroRebornTimes(userId, hero, 0, true);
         if (freeStateSyncBridge != null) {
-            freeStateSyncBridge.syncFreeState(battleSession, heroObjGuid, hero);
+            freeStateSyncBridge.syncFreeState(heroObjGuid, hero);
         }
         // 对齐 C++ SendMsgToSelfAndOB：复活成功消息只发给英雄主人和OB观众
         battleSession.notifyService().notifyBuyRebornSuccess(heroObjGuid);

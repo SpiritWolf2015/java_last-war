@@ -7,18 +7,18 @@ import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 /**
  * 移动拒绝状态回显服务：承接 MoveDir/MoveTar 被拒绝后的节流、状态快照构包与广播。
  *
- * <p>per-battle 实例：节流时间戳随战斗生命周期，由 BattleSessionRuntimeFactory 每场 new 并注入
- * BattleSession，只被本战斗的 owner 线程读写，因此容器用普通 HashMap。
+ * <p>per-battle 实例：节流时间戳随战斗生命周期，由战斗对象图每场 new 并注入本场能力发布承载者，
+ * 只被本战斗的 owner 线程读写，因此容器用普通 HashMap。
  */
 public class MoveRejectStateSyncService implements InBattleService {
 
@@ -30,18 +30,20 @@ public class MoveRejectStateSyncService implements InBattleService {
 
     private final EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    public MoveRejectStateSyncService(EnhancedBattleSessionManager enhancedBattleSessionManager) {
+    /** 本场能力发布承载者：读视野系统、战斗 ID 与广播出口。 */
+    private final BattleCapabilityBundle capabilityBundle;
+
+    public MoveRejectStateSyncService(EnhancedBattleSessionManager enhancedBattleSessionManager,
+        BattleCapabilityBundle capabilityBundle) {
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
+        this.capabilityBundle = capabilityBundle;
     }
 
     /**
      * 输入被拒绝后，显式做一次状态回显（USING/RELEASING/... 或 Free）并节流，压低客户端表现抖动。
      */
-    public void syncRejectedMoveStateIfNeeded(BattleSession session,
-        long playerGuid,
-        long objGuid,
-        GameUnit unit) {
-        if (session == null || unit == null || objGuid <= 0 || playerGuid <= 0) {
+    public void syncRejectedMoveStateIfNeeded(long playerGuid, long objGuid, GameUnit unit) {
+        if (unit == null || objGuid <= 0 || playerGuid <= 0) {
             return;
         }
 
@@ -54,15 +56,15 @@ public class MoveRejectStateSyncService implements InBattleService {
         moveRejectStateSyncAt.put(throttleKey, now);
 
         if (gameUnitQueryService.isInSkillSyncState(unit)) {
-            sendSkillStateSnapshotNow(session, objGuid, unit);
+            sendSkillStateSnapshotNow(objGuid, unit);
             return;
         }
 
-        sendFreeStateSnapshotNow(session, objGuid, unit);
+        sendFreeStateSnapshotNow(objGuid, unit);
     }
 
-    public void sendFreeStateSnapshotNow(BattleSession session, long objGuid, GameUnit unit) {
-        if (session == null || unit == null || objGuid <= 0) {
+    public void sendFreeStateSnapshotNow(long objGuid, GameUnit unit) {
+        if (unit == null || objGuid <= 0) {
             return;
         }
 
@@ -77,7 +79,7 @@ public class MoveRejectStateSyncService implements InBattleService {
             .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
             .build();
 
-        sendToVisibleWatchersOrBroadcast(session, objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE,
+        sendToVisibleWatchersOrBroadcast(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE,
             free);
     }
 
@@ -100,10 +102,10 @@ public class MoveRejectStateSyncService implements InBattleService {
         return playerGuid + ":" + stateBucket;
     }
 
-    private void sendSkillStateSnapshotNow(BattleSession session, long objGuid, GameUnit unit) {
+    private void sendSkillStateSnapshotNow(long objGuid, GameUnit unit) {
         SkillState state = unit.getSkillSyncState();
         if (state == null || !skillStateService.isRunning(state)) {
-            sendFreeStateSnapshotNow(session, objGuid, unit);
+            sendFreeStateSnapshotNow(objGuid, unit);
             return;
         }
 
@@ -157,24 +159,27 @@ public class MoveRejectStateSyncService implements InBattleService {
                 .build();
             msgId = GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectLastingSkillState_VALUE;
         } else {
-            sendFreeStateSnapshotNow(session, objGuid, unit);
+            sendFreeStateSnapshotNow(objGuid, unit);
             return;
         }
 
-        sendToVisibleWatchersOrBroadcast(session, objGuid, msgId, msg);
+        sendToVisibleWatchersOrBroadcast(objGuid, msgId, msg);
     }
 
-    private void sendToVisibleWatchersOrBroadcast(BattleSession session, long objGuid, int msgId, Message msg) {
-        if (session.getCapabilityBundle().getSightSystem() != null) {
-            session.getCapabilityBundle().getSightSystem().aoiSendToVisibleWatchers(objGuid, msgId, msg);
+    private void sendToVisibleWatchersOrBroadcast(long objGuid, int msgId, Message msg) {
+        if (capabilityBundle == null) {
+            return;
+        }
+        if (capabilityBundle.getSightSystem() != null) {
+            capabilityBundle.getSightSystem().aoiSendToVisibleWatchers(objGuid, msgId, msg);
             return;
         }
         if (enhancedBattleSessionManager != null) {
-            enhancedBattleSessionManager.broadcastToBattle(session.getCapabilityBundle().getBattleId(), msg, msgId);
+            enhancedBattleSessionManager.broadcastToBattle(capabilityBundle.getBattleId(), msg, msgId);
             return;
         }
-        if (session.getBattleOutboundInternal() != null) {
-            session.getBattleOutboundInternal().broadcast(session.getCapabilityBundle().getBattleId(), msg, msgId);
+        if (capabilityBundle.getBattleOutboundInternal() != null) {
+            capabilityBundle.getBattleOutboundInternal().broadcast(capabilityBundle.getBattleId(), msg, msgId);
         }
     }
 

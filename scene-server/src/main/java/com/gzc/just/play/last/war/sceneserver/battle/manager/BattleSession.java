@@ -611,6 +611,9 @@ public class BattleSession {
         unitEventBridgeService.setPlayerBattleStatsProvider(this.playerBattleStatsProvider);
         heroAssistService.setPlayerBattleStatsProvider(this.playerBattleStatsProvider);
         reconnectSnapshotService.setPlayerBattleStatsProvider(this.playerBattleStatsProvider);
+        if (movementAppService != null) {
+            movementAppService.setPlayerBattleStatsProvider(this.playerBattleStatsProvider);
+        }
     }
 
     /**

@@ -80,15 +80,15 @@ class MoveGateTest {
     @BeforeEach
     void setUp() throws Exception {
         lenient().when(unit.getBattleSession()).thenReturn(movementAccess);
-        movementHandler = new BattleMovementMessageService(battleSession, battleService);
 
         MoveRejectStateSyncService moveRejectStateSyncService =
-            new MoveRejectStateSyncService(enhancedBattleSessionManager);
+            new MoveRejectStateSyncService(enhancedBattleSessionManager,
+                battleSession.getCapabilityBundle());
         BattleMovementAppService battleMovementAppService = new BattleMovementAppService(
             TestBundles.from(new TestCapabilitySource(battleSession)), playerRuntimeService,
             moveRejectStateSyncService,
             navigationService, guid -> battleUserInfo);
-        lenient().when(battleSession.getMovementAppService()).thenReturn(battleMovementAppService);
+        movementHandler = new BattleMovementMessageService(battleMovementAppService, battleService);
 
         when(battleInfo.getBattleId()).thenReturn(101L);
 
@@ -239,7 +239,7 @@ class MoveGateTest {
         movementHandler.handleMoveToPosition(1L, 11.0, 21.0);
 
         verify(movementAccess, never()).stopMove(unit, false);
-        verify(navigationService).moveToPosition(battleSession, 1L, unit, 11.0, 21.0,
+        verify(navigationService).moveToPosition(1L, unit, 11.0, 21.0,
                 BattleMoveConsts.DEFAULT_MOVE_SPEED);
     }
 

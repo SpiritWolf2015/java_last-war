@@ -12,12 +12,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesSer
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
-import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
-import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeartbeatTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 
@@ -99,15 +95,6 @@ public class BattleSessionRuntimeFactory {
         // per-battle 业务 service：随战斗创建，状态不跨战斗共享（对齐 C++ 里 CSSBattle 的成员语义）
         battleSession.setFinishRules(new BattleFinishRulesService(currentSeed.getMapBaseConfig(),
             currentSeed.getProtectConfig()));
-        MoveRejectStateSyncService rejectSync =
-            new MoveRejectStateSyncService(currentSeed.getEnhancedBattleSessionManager());
-        battleSession.setMoveRejectStateSyncService(rejectSync);
-        battleSession.setMovementAppService(new BattleMovementAppService(
-            battleSession.getCapabilityBundle(),
-            battleSession.getPlayerRuntimeService(),
-            rejectSync,
-            new NavigationService(new BattlePathCacheService()),
-            new BattleInfoStatsProvider(battleInfo)));
         configureSession(battleInfo, battleSession, mapId, battleOutbound, battleUnicastOutbound);
         return new BattleRuntime(battleInfo, battleSession);
     }

@@ -4,9 +4,9 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirCalcService;
 
 /**
@@ -22,8 +22,8 @@ public class BattleMovementMessageService implements InBattleService {
     /** 无状态方向计算服务，构造期创建，SHALL NOT 用静态工具调用。 */
     private final MoveDirCalcService moveDirCalcService = new MoveDirCalcService();
 
-    /** 本场战斗根对象。 */
-    private final BattleSession battleSession;
+    /** 本场移动编排服务：图装配期注入，同线程直接调用业务方法。 */
+    private final BattleMovementAppService movementAppService;
 
     /** 玩家战斗状态服务：查询玩家所在战斗。 */
     private final BattleService battleService;
@@ -31,12 +31,13 @@ public class BattleMovementMessageService implements InBattleService {
     /**
      * 由 Dagger 战斗对象图构造。
      *
-     * @param battleSession 本场战斗根对象
+     * @param movementAppService 本场移动编排服务
      * @param battleService 玩家战斗状态服务
      */
     @Inject
-    public BattleMovementMessageService(BattleSession battleSession, BattleService battleService) {
-        this.battleSession = battleSession;
+    public BattleMovementMessageService(BattleMovementAppService movementAppService,
+        BattleService battleService) {
+        this.movementAppService = movementAppService;
         this.battleService = battleService;
     }
 
@@ -45,12 +46,10 @@ public class BattleMovementMessageService implements InBattleService {
      * C++ 对应：CSSBattleMgr::OnMsgFromGC_AskMoveDir -> CSSAI_Hero::AskMoveDir
      */
     public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ) {
-        BattleSession session = resolveBattleSession(userId);
-        if (session == null || session.getMovementAppService() == null) {
+        if (!isUserInBattle(userId)) {
             return moveDirCalcService.normalizeMoveDir(userId, dirX, dirZ, BattleMoveConsts.DEFAULT_MOVE_SPEED);
         }
-        return session.getMovementAppService().handlePlayerMove(session, userId, dirX, dirZ,
-            BattleMoveConsts.DEFAULT_MOVE_SPEED);
+        return movementAppService.handlePlayerMove(userId, dirX, dirZ, BattleMoveConsts.DEFAULT_MOVE_SPEED);
     }
 
     /** MoveTar：目标点移动。 */
@@ -58,9 +57,8 @@ public class BattleMovementMessageService implements InBattleService {
         if (userId == null || userId <= 0) {
             return;
         }
-        BattleSession session = resolveBattleSession(userId);
-        if (session != null && session.getMovementAppService() != null) {
-            session.getMovementAppService().moveTo(session, userId, x, z, BattleMoveConsts.DEFAULT_MOVE_SPEED);
+        if (isUserInBattle(userId)) {
+            movementAppService.moveTo(userId, x, z, BattleMoveConsts.DEFAULT_MOVE_SPEED);
         }
     }
 
@@ -68,26 +66,22 @@ public class BattleMovementMessageService implements InBattleService {
         if (userId == null || userId <= 0) {
             return;
         }
-        BattleSession session = resolveBattleSession(userId);
-        if (session != null && session.getMovementAppService() != null) {
-            session.getMovementAppService().stopMove(session, userId);
+        if (isUserInBattle(userId)) {
+            movementAppService.stopMove(userId);
         }
     }
 
     /**
-     * 定位玩家所在战斗的 BattleSession（per-battle service 的获取入口）。
+     * 判定玩家是否处于有效战斗中；移动编排服务由图注入，不再需要反查战斗根对象。
      *
      * @param userId 玩家 guid
-     * @return 玩家所在战斗的会话；玩家不在战斗中时返回 null
+     * @return 玩家处于有效战斗中时返回 true
      */
-    private BattleSession resolveBattleSession(Long userId) {
-        if (userId == null || userId <= 0 || battleSession == null) {
-            return null;
+    private boolean isUserInBattle(Long userId) {
+        if (userId == null || userId <= 0) {
+            return false;
         }
         BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() <= 0) {
-            return null;
-        }
-        return battleSession;
+        return battle != null && battle.getBattleId() > 0;
     }
 }

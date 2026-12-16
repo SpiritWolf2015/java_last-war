@@ -21,7 +21,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
@@ -32,8 +31,8 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 @DisplayName("NavigationService MoveTar 导航")
 class NavigationServiceTest {
 
-    @Mock(answer = org.mockito.Answers.RETURNS_DEEP_STUBS)
-    private BattleSession session;
+    @Mock
+    private BattleCapabilityBundle capabilityBundle;
 
     @Mock
     private GameUnit unit;
@@ -52,14 +51,14 @@ class NavigationServiceTest {
     void setUp() {
         lenient().when(unit.getBattleSession()).thenReturn(movementAccess);
         battlePathCacheService = new BattlePathCacheService();
-        navigationService = new NavigationService(battlePathCacheService);
+        navigationService = new NavigationService(battlePathCacheService, capabilityBundle);
     }
 
     @Test
     @DisplayName("无动态阻挡时应缓存路径并复用 waypoint 移动")
     void shouldCachePathWhenNoDynamicObstacle() {
         GridNavMap map = createEmptyMap(12, 12);
-        when(session.getNavMap()).thenReturn(map);
+        when(capabilityBundle.getNavMap()).thenReturn(map);
         when(unit.getPosX()).thenReturn(1.5);
         when(unit.getPosZ()).thenReturn(1.5);
         when(unit.getImpactTypeOverride()).thenReturn(ImpactType.NO_IMPACT);
@@ -68,8 +67,8 @@ class NavigationServiceTest {
         ArgumentCaptor<List<WorldPoint>> pathCaptor =
             (ArgumentCaptor<List<WorldPoint>>) (ArgumentCaptor<?>) ArgumentCaptor.forClass(List.class);
 
-        navigationService.moveToPosition(session, 1001L, unit, 8.5, 1.5, 6.0);
-        navigationService.moveToPosition(session, 1001L, unit, 8.5, 1.5, 6.0);
+        navigationService.moveToPosition(1001L, unit, 8.5, 1.5, 6.0);
+        navigationService.moveToPosition(1001L, unit, 8.5, 1.5, 6.0);
 
         verify(movementAccess, times(2)).moveToPositionWithPath(eq(unit), pathCaptor.capture(),
             eq(8.5), eq(1.5), eq(6.0));
@@ -82,8 +81,8 @@ class NavigationServiceTest {
     @DisplayName("存在动态阻挡时应绕行且不写路径缓存")
     void shouldBypassCacheWhenDynamicObstacleExists() {
         GridNavMap map = createEmptyMap(12, 12);
-        when(session.getNavMap()).thenReturn(map);
-        when(session.getCapabilityBundle().getAllUnits()).thenReturn(List.of(unit, obstacle));
+        when(capabilityBundle.getNavMap()).thenReturn(map);
+        when(capabilityBundle.getAllUnits()).thenReturn(List.of(unit, obstacle));
         when(unit.getPosX()).thenReturn(1.5);
         when(unit.getPosZ()).thenReturn(1.5);
         when(unit.getImpactTypeOverride()).thenReturn(ImpactType.ALL);
@@ -97,7 +96,7 @@ class NavigationServiceTest {
         when(obstacle.getPosZ()).thenReturn(1.5);
         when(obstacle.getCollisionRadiusOverride()).thenReturn(0.4);
 
-        navigationService.moveToPosition(session, 1002L, unit, 8.5, 1.5, 6.0);
+        navigationService.moveToPosition(1002L, unit, 8.5, 1.5, 6.0);
 
         verify(movementAccess).moveToPositionWithPath(eq(unit), anyList(), eq(8.5), eq(1.5), eq(6.0));
         assertEquals(0, battlePathCacheService.entryCount(map), "动态阻挡参与寻路时不应落缓存");
@@ -107,12 +106,12 @@ class NavigationServiceTest {
     @DisplayName("无可达路径时应标记失败并回退直线移动")
     void shouldFallbackToDirectMoveWhenPathNotFound() {
         GridNavMap map = createWallMap(12, 12, 5);
-        when(session.getNavMap()).thenReturn(map);
+        when(capabilityBundle.getNavMap()).thenReturn(map);
         when(unit.getPosX()).thenReturn(1.5);
         when(unit.getPosZ()).thenReturn(1.5);
         when(unit.getImpactTypeOverride()).thenReturn(ImpactType.NO_IMPACT);
 
-        navigationService.moveToPosition(session, 1003L, unit, 9.5, 1.5, 6.0);
+        navigationService.moveToPosition(1003L, unit, 9.5, 1.5, 6.0);
 
         verify(movementAccess).markPathFindFailed(eq(unit), anyLong());
         verify(movementAccess).moveToPosition(eq(unit), eq(9.5), eq(1.5), eq(6.0));

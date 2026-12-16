@@ -58,11 +58,11 @@ class RebornTest {
         lenient().when(battleSession.notifyService()).thenReturn(notifyService);
 
         BattleRecoveryAppService battleRecoveryAppService = new BattleRecoveryAppService(battleSession);
-        recoveryHandler = new BattleRecoveryMessageService(battleRecoveryAppService);
-
         MoveRejectStateSyncService moveRejectStateSyncService =
-            new MoveRejectStateSyncService(enhancedBattleSessionManager);
-        lenient().when(battleSession.getMoveRejectStateSyncService()).thenReturn(moveRejectStateSyncService);
+            new MoveRejectStateSyncService(enhancedBattleSessionManager,
+                battleSession.getCapabilityBundle());
+        recoveryHandler = new BattleRecoveryMessageService(battleRecoveryAppService,
+            moveRejectStateSyncService);
 
     }
 

@@ -4,6 +4,7 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
 
 /**
@@ -19,14 +20,20 @@ public class BattleRecoveryMessageService implements InBattleService {
     /** 复活子域服务：扣钻石与回生计数。 */
     private final BattleRecoveryAppService battleRecoveryAppService;
 
+    /** 本场移动拒绝状态回显服务：构造 Free 状态快照桥接。 */
+    private final MoveRejectStateSyncService moveRejectStateSyncService;
+
     /**
      * 由 Dagger 战斗对象图构造。
      *
      * @param battleRecoveryAppService 复活子域服务
+     * @param moveRejectStateSyncService 本场移动拒绝状态回显服务
      */
     @Inject
-    public BattleRecoveryMessageService(BattleRecoveryAppService battleRecoveryAppService) {
+    public BattleRecoveryMessageService(BattleRecoveryAppService battleRecoveryAppService,
+        MoveRejectStateSyncService moveRejectStateSyncService) {
         this.battleRecoveryAppService = battleRecoveryAppService;
+        this.moveRejectStateSyncService = moveRejectStateSyncService;
     }
 
     /**
@@ -36,7 +43,7 @@ public class BattleRecoveryMessageService implements InBattleService {
         if (userId == null || userId <= 0) {
             return;
         }
-        battleRecoveryAppService.buyRebornHero(userId, new FreeStateSyncBridgeImpl());
+        battleRecoveryAppService.buyRebornHero(userId, new FreeStateSyncBridgeImpl(moveRejectStateSyncService));
     }
 
 }

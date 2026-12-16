@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.recovery;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -8,11 +8,18 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class FreeStateSyncBridgeImpl implements FreeStateSyncBridge {
 
+    /** 本场移动拒绝状态回显服务。 */
+    private final MoveRejectStateSyncService moveRejectStateSyncService;
+
+    public FreeStateSyncBridgeImpl(MoveRejectStateSyncService moveRejectStateSyncService) {
+        this.moveRejectStateSyncService = moveRejectStateSyncService;
+    }
+
     @Override
-    public void syncFreeState(BattleSession session, long objGuid, GameUnit unit) {
-        if (session == null || session.getMoveRejectStateSyncService() == null) {
+    public void syncFreeState(long objGuid, GameUnit unit) {
+        if (moveRejectStateSyncService == null) {
             return;
         }
-        session.getMoveRejectStateSyncService().sendFreeStateSnapshotNow(session, objGuid, unit);
+        moveRejectStateSyncService.sendFreeStateSnapshotNow(objGuid, unit);
     }
 }
