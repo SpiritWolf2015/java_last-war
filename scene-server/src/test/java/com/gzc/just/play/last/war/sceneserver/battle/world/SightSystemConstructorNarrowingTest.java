@@ -76,7 +76,7 @@ class SightSystemConstructorNarrowingTest {
             "对称断言：4.0b 的 4 个 session 旧形态 SHALL 消除");
         assertFalse(source.contains("BattleResidualCapabilityFacade"),
             "v3：万能门面 SHALL 被删除");
-        assertTrue(source.contains("BattleCapabilityBundle bundle)"),
+        assertTrue(source.contains("BattleCapabilityBundle bundle,"),
             "批 3：能力发布承载者 SHALL 由图构造后经装配器构造参数注入");
         assertTrue(source.contains("playerRuntimeService.getPlayerRegistry(), unitRegistry);"),
             "playerLookup / unitRegistry 参数 SHALL 保持不变");

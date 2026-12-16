@@ -12,9 +12,11 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
+import javax.inject.Inject;
 
 import com.google.protobuf.Message;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
@@ -52,6 +54,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
 /**
  * AOI/视野系统：负责可见集合增量 diff，输出 Appear/Disappear 事件，以及按"可见 watcher"定向发送。
  */
+@BattleScope
 public class SightSystem implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -182,6 +185,7 @@ public class SightSystem implements InBattleService {
 
     private CssSightSourceAdapter sourceAdapter;
 
+    @Inject
     public SightSystem(BattleOutboundGateway outbound, BattleIdentityAccess identity,
         BattlePlayerLookup playerView, BattleConfigLookup configLookup,
         BattleEffectChainAccess effectChain, BattlePlayerLookup playerLookup,

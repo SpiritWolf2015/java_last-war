@@ -5,8 +5,12 @@ import dagger.Provides;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleTickDispatcher;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
@@ -15,12 +19,23 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleReconnectSnapshotService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.HatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
@@ -40,11 +55,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLoo
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 
 /**
  * 战斗根对象的装配模块：由每场入参创建战斗根对象并完成集中装配。
@@ -91,7 +108,24 @@ public final class BattleSessionModule {
         BattleMessageGatewayHandle messageHandle, BattleLookupGatewayImpl lookupGateway,
         UnitCapabilityProvider capabilityProvider, BattleUnitCombatService combatService,
         BattleUnitMovementService movementService, BattleUnitBehaviorService behaviorService,
-        BattleUnitCapabilityGatewayImpl unitCapabilityGateway, BattleCapabilityBundle bundle) {
+        BattleUnitCapabilityGatewayImpl unitCapabilityGateway, BattleCapabilityBundle bundle,
+        BattleThreadContext threadContext, BattleTickDispatcher tickDispatcher,
+        BattleActorRuntime actorRuntime,
+        BattleEffectManager graphEffectManager,
+        PassiveSkillManager graphPassiveSkillManager,
+        RobotAiSystem graphRobotAiSystem,
+        SightSystem graphSightSystem,
+        ActionStateSyncSystem graphActionStateSyncSystem,
+        BattlePassiveTickSystem graphPassiveTickSystem,
+        SkillStateSyncSystem graphSkillStateSyncSystem,
+        MovementSyncSystem graphMovementSyncSystem,
+        BattleSpawnSystem graphSpawnSystem,
+        BattleWorldLifecycleService graphWorldLifecycleService,
+        BattleUnitTickSystem graphUnitTickSystem,
+        BattleEffectTickSystem graphEffectTickSystem,
+        BattleSightTickSystem graphSightTickSystem,
+        BattleRobotAiTickSystem graphRobotAiTickSystem,
+        BattleReconnectSnapshotService graphReconnectSnapshotService) {
         BattleSession session;
         if (seed.getBattleType() == SceneBattleType.GUIDE1) {
             session = new GuideBattleSession(seed.getBattleId(), seed.getBattleName(), seed.getMiniBattleObjNum());
@@ -103,7 +137,12 @@ public final class BattleSessionModule {
             runtimeContext, robotSkillMemory, unitTable, datasource,
             effectChainAccess, unitSpaceLookup, guideAccess, commandAccess, lifecycleAccess,
             playerIntentLookup, notifyHandle, messageHandle, lookupGateway, capabilityProvider,
-            combatService, movementService, behaviorService, unitCapabilityGateway, bundle);
+            combatService, movementService, behaviorService, unitCapabilityGateway, bundle,
+            threadContext, tickDispatcher, actorRuntime,
+            graphEffectManager, graphPassiveSkillManager, graphRobotAiSystem, graphSightSystem,
+            graphActionStateSyncSystem, graphPassiveTickSystem, graphSkillStateSyncSystem, graphMovementSyncSystem,
+            graphSpawnSystem, graphWorldLifecycleService, graphUnitTickSystem, graphEffectTickSystem,
+            graphSightTickSystem, graphRobotAiTickSystem, graphReconnectSnapshotService);
         session.attachServices(assembler);
         if (assembler.guideAccess.supportsGuideBattleSpecialization()) {
             session.getCapabilityBundle().enableGuideBattleEventRule();
@@ -169,18 +208,6 @@ public final class BattleSessionModule {
     @BattleScope
     BattlePlayerIntentLookup providePlayerIntentLookup(BattlePlayerIntentLookupImpl impl) {
         return impl;
-    }
-
-    /**
-     * 暴露根对象装配的野怪刷新系统，供战斗级 service 经编译期图注入。
-     *
-     * @param session 本场战斗根对象
-     * @return 与根对象同一实例的野怪刷新系统
-     */
-    @Provides
-    @BattleScope
-    BattleSpawnSystem provideSpawnSystem(BattleSession session) {
-        return session.getSpawnSystem();
     }
 
     /**

@@ -23,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleRootComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.DaggerBattleRootComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleActorRuntime;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleActorRuntimeConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
 
@@ -92,8 +92,8 @@ class SceneProcessGraphAlignmentTest {
     @Test
     @DisplayName("D7.3 判定 4：每战斗 50ms tick 与 100ms 心跳 SHALL 保持不变")
     void perBattleActorShallRemainUnchanged() throws Exception {
-        Field tick = BattleActorRuntime.class.getDeclaredField("TICK_INTERVAL_MS");
-        Field heartbeat = BattleActorRuntime.class.getDeclaredField("HEARTBEAT_INTERVAL_MS");
+        Field tick = BattleActorRuntimeConsts.class.getDeclaredField("TICK_INTERVAL_MS");
+        Field heartbeat = BattleActorRuntimeConsts.class.getDeclaredField("HEARTBEAT_INTERVAL_MS");
         tick.setAccessible(true);
         heartbeat.setAccessible(true);
         assertEquals(50L, tick.getLong(null));

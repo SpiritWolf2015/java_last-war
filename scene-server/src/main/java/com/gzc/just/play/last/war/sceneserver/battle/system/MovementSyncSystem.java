@@ -2,8 +2,10 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -12,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 /**
  * 移动同步系统：决定何时下发 RunState/FreeState，并把消息仅发送给“可见 watcher”。
  */
+@BattleScope
 public class MovementSyncSystem implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -26,6 +29,7 @@ public class MovementSyncSystem implements InBattleService {
 
     private final Map<Long, UnitMoveSyncState> unitMoveSyncStates = new HashMap<>();
 
+    @Inject
     public MovementSyncSystem(BattleNotifyGateway notifyGateway,
         BattleUnitSpaceLookup unitSpace, SightSystem sightSystem) {
         this.notifyGateway = notifyGateway;

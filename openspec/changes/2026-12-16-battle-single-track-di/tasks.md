@@ -44,7 +44,8 @@
 ## 5. 批 3 · tick 链入图与后置 bind 收口
 
 - [x] 5.0 批 3 起步（能力域链条入图）：14 个能力域类加 `@Inject` 构造能力；新增 `BattleCapabilityModule`（9 个窄接口绑定 provider）并接入 `BattleComponent`；删 `provideCapabilityBundle`、3 个窄接口 provider 改「参数实现类」形态；`BattleLookupGatewayImpl` 加 `@Inject(BattleSeed)` 委托构造器；`provideBattleSession` 与 `BattleAssembler` 构造参数接收图构造的 15 个对象、删除对应 `new`（`forStandalone` 同步）；5 个历史源码锁同步；`check_di_contract_coverage.py` 的 `contract_families` 先剥注释修 Javadoc 误匹配。`clean compile` 零环、全量 1367 测试通过、`check_all.py` 13 步全绿。
-- [ ] 5.1 用 `@BattleScope` 的 `BattleGraphInitializer` 初始化阶段承接 `BattleAssembler` 的双向 bind，整条 tick system 链纳入图。
+- [x] 5.1a 批 3 剩余（tick 链入图）：18 个 tick 链类加 `@Inject` 构造能力（`BattleThreadContext` / `BattleReconnectSnapshotService` 用 `@Inject(BattleSeed)` 委托构造器解基本类型 / `LongFunction` 参数；`BattleActorRuntime` 补 `InBattleService`、`BattleThreadContext` 补 `InBattleDao`，4 个静态常量按 J1 迁 `BattleActorRuntimeConsts`）；新增 `PlayerRegistry` 绑定 provider、删 `provideSpawnSystem`；`provideBattleSession` 与 `BattleAssembler` 构造参数接收图构造的 18 个对象（参数名加 `graph` 前缀避免遮蔽字段），装配器删对应 `new` 并对 standalone 路径保留 null 兜底。`clean compile` 零环、全量 1367 测试通过、13 步全绿。
+- [ ] 5.1 用 `@BattleScope` 的 `BattleGraphInitializer` 初始化阶段承接 `BattleAssembler` 的双向 bind（`bindXxx`），把 bind 从装配器移入图初始化阶段。
 - [ ] 5.2 保证 `bindCommandExecutor` 与 `BattleActorRuntime` 的先后语义由图构造顺序 + 初始化阶段保证。
 - [ ] 5.3 补 tick 分发 / 广播 / 心跳 / command 入队的行为等价性测试；`BattleContextGraphAcyclicTest` 真红仍有效；单独本地 commit。
 

@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConstants;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveByPathAction;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -35,6 +37,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 /**
  * 单位主流水线系统：集中管理 unit heartbeat、技能推进、状态/移动同步与生命周期扫尾。
  */
+@BattleScope
 public class BattleUnitTickSystem implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -80,6 +83,7 @@ public class BattleUnitTickSystem implements InBattleService {
     /** 上一 tick 仍处于冷却中的技能：objGuid -> skillId 集合，用于检测「剩余 CD 由 >0 变为 0」的边沿。 */
     private final Map<Long, Set<Integer>> coolingSkillIdsByUnit = new HashMap<>();
 
+    @Inject
     public BattleUnitTickSystem(BattleIdentityAccess identity,
         BattleUnitSpaceLookup space,
         BattleEffectChainAccess effectChain,

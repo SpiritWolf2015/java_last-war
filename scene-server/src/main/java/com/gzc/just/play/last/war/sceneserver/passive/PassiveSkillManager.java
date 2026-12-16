@@ -7,11 +7,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
@@ -30,6 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * - 根据触发类型派发触发事件
  * - 心跳驱动：处理延迟删除 +（可选）心跳触发
  */
+@BattleScope
 public class PassiveSkillManager implements ProcessService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -65,6 +68,7 @@ public class PassiveSkillManager implements ProcessService {
         return identity != null ? identity.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
     }
 
+    @Inject
     public PassiveSkillManager(BattleIdentityAccess identity, BattleConfigLookup configLookup,
         BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway) {
         this.identity = identity;

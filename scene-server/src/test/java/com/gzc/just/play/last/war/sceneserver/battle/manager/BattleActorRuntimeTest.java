@@ -75,17 +75,17 @@ class BattleActorRuntimeTest {
         AtomicInteger messageCount = new AtomicInteger();
         AtomicInteger tickCount = new AtomicInteger();
 
-        for (int i = 0; i < BattleActorRuntime.MAX_COMMANDS_PER_TICK + 5; i++) {
+        for (int i = 0; i < BattleActorRuntimeConsts.MAX_COMMANDS_PER_TICK + 5; i++) {
             assertTrue(runtime.offerCommand(s -> commandCount.incrementAndGet()));
         }
-        for (int i = 0; i < BattleActorRuntime.MAX_MESSAGES_PER_TICK + 7; i++) {
+        for (int i = 0; i < BattleActorRuntimeConsts.MAX_MESSAGES_PER_TICK + 7; i++) {
             assertTrue(runtime.offerMessage(new NetMessage(201L, 3000 + i, new byte[0], null)));
         }
 
         runtime.drainOneFrame(message -> messageCount.incrementAndGet(), nowMillis -> tickCount.incrementAndGet());
 
-        assertEquals(BattleActorRuntime.MAX_COMMANDS_PER_TICK, commandCount.get());
-        assertEquals(BattleActorRuntime.MAX_MESSAGES_PER_TICK, messageCount.get());
+        assertEquals(BattleActorRuntimeConsts.MAX_COMMANDS_PER_TICK, commandCount.get());
+        assertEquals(BattleActorRuntimeConsts.MAX_MESSAGES_PER_TICK, messageCount.get());
         assertEquals(1, tickCount.get());
         assertEquals(12, runtime.getQueueSize());
     }

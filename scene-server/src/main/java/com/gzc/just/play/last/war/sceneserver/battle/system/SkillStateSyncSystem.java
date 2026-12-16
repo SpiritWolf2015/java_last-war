@@ -2,10 +2,12 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.inject.Inject;
 
 import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -19,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  * 说明：Java 的技能状态机在 {@link com.gzc.just.play.last.war.sceneserver.skill.Skill} 内推进；
  * 该系统只负责把“技能态状态变化”同步给当前可见 watcher（AOI 定向发送）。
  */
+@BattleScope
 public class SkillStateSyncSystem implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -38,6 +41,7 @@ public class SkillStateSyncSystem implements InBattleService {
     /** objGuid -> 上一次下发的技能快照 */
     private final Map<Long, Snapshot> lastSent = new HashMap<>();
 
+    @Inject
     public SkillStateSyncSystem(BattleNotifyGateway notifyGateway,
         BattleIdentityAccess identity, SightSystem sightSystem) {
         this.notifyGateway = notifyGateway;

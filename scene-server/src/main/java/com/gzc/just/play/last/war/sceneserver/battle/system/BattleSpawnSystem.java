@@ -8,10 +8,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
@@ -40,6 +42,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 /**
  * 出生/刷新系统：集中管理 Guide 出兵、祭坛正式出兵、通用野怪刷新与死亡回写。
  */
+@BattleScope
 public class BattleSpawnSystem implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -121,6 +124,7 @@ public class BattleSpawnSystem implements InBattleService {
      */
     private final Set<Integer> solderBornFailureLoggedPaths = new HashSet<>();
 
+    @Inject
     public BattleSpawnSystem(BattleIdentityAccess identity, BattleConfigLookup config,
         BattleUnitSpaceLookup space, BattleEffectChainAccess effectChain,
         BattleOutboundGateway outbound, BattleGuideAccess guide,

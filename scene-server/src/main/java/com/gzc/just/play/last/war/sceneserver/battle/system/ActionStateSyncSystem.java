@@ -2,8 +2,10 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -16,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 说明：Java 已有 {@link MovementSyncSystem} 负责高频 Free/Run 同步；本类只补"状态切换"缺口，
  * 避免客户端在死亡/回生阶段缺表现。
  */
+@BattleScope
 public class ActionStateSyncSystem implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -29,6 +32,7 @@ public class ActionStateSyncSystem implements InBattleService {
     /** objGuid -> 上一次同步过的特殊状态 */
     private final Map<Long, State> lastState = new HashMap<>();
 
+    @Inject
     public ActionStateSyncSystem(BattleNotifyGateway session, SightSystem sightSystem) {
         this.session = session;
     }

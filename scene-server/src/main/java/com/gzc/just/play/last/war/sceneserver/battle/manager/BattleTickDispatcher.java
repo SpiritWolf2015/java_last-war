@@ -2,7 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import java.util.Objects;
 import java.util.function.LongConsumer;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
@@ -19,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem
  * 本对象收口全部 phase 系统与一帧内的固定推进顺序，
  * 由 {@link BattleLifecycleCoordinator} 在一次调用中驱动。
  */
+@BattleScope
 public final class BattleTickDispatcher implements InBattleService, LongConsumer {
 
     private final BattleRobotAiTickSystem robotAiTickSystem;
@@ -39,6 +42,7 @@ public final class BattleTickDispatcher implements InBattleService, LongConsumer
 
     private LongConsumer heartbeatDelegate = new NoopLongConsumer();
 
+    @Inject
     public BattleTickDispatcher(BattleRobotAiTickSystem robotAiTickSystem,
         BattleUnitTickSystem unitTickSystem,
         BattleEffectTickSystem effectTickSystem,

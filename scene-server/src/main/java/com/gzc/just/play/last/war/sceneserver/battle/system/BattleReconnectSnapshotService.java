@@ -2,9 +2,13 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.Map;
 import java.util.function.LongFunction;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.NullPlayerBattleStatsProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
@@ -20,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * 本类不反向依赖战斗根对象：单位查询走 {@link BattleUnitLookup}，出站走
  * {@link BattleOutboundGateway}，玩家数据走 {@link BattlePlayerRuntimeService}。
  */
+@BattleScope
 public class BattleReconnectSnapshotService implements InBattleService {
 
     private final long battleId;
@@ -49,6 +54,14 @@ public class BattleReconnectSnapshotService implements InBattleService {
      * @param unitLookup 单位只读查询
      * @param playerBattleStatsProvider 玩家战绩提供者
      */
+    @Inject
+    public BattleReconnectSnapshotService(BattleSeed seed,
+        BattleOutboundGateway outboundGateway, BattlePlayerRuntimeService playerRuntimeService,
+        BattleUnitLookup unitLookup) {
+        this(seed.getBattleId(), outboundGateway,
+            playerRuntimeService, unitLookup, new NullPlayerBattleStatsProvider());
+    }
+
     public BattleReconnectSnapshotService(long battleId, BattleOutboundGateway outboundGateway,
         BattlePlayerRuntimeService playerRuntimeService, BattleUnitLookup unitLookup,
         LongFunction<BattleUserInfo> playerBattleStatsProvider) {

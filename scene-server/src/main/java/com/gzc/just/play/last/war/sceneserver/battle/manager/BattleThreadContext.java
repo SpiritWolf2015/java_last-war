@@ -1,6 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 
 /**
  * 战斗级线程上下文：承接 inbox、owner 虚拟线程句柄与运行状态。
@@ -10,7 +15,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * 共享同一份状态，不再各自复制判定逻辑。本对象 SHALL NOT 持有战斗根对象引用：
  * 命令执行所需的 session 由工厂在装配期以 {@link CommandExecutor} 形式绑定。
  */
-public class BattleThreadContext {
+@BattleScope
+public class BattleThreadContext implements InBattleDao {
 
     private final long battleId;
 
@@ -23,6 +29,11 @@ public class BattleThreadContext {
     private volatile Thread processingThread;
 
     private volatile CommandExecutor commandExecutor;
+
+    @Inject
+    public BattleThreadContext(BattleSeed seed) {
+        this(seed.getBattleId(), seed.getBattleName());
+    }
 
     public BattleThreadContext(long battleId, String battleName) {
         this.battleId = battleId;

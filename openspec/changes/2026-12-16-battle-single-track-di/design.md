@@ -91,6 +91,20 @@
 
 **批 3 剩余**：`BattleGraphInitializer` 承接 `bindXxx` 双向延迟解析、`BattleTickDispatcher` / `BattleActorRuntime` 及 7 个 tick 阶段入图、行为等价性测试（tick 分发 / 广播 / 心跳 / command 入队）。当前 15 个对象的 bind 仍由 `BattleAssembler` 末尾执行，装配器尚未退场。
 
+## D10 · 批 3 剩余：tick 链整体入图（2026-12-16）
+
+在 D9 的能力域根部之上，把整条 tick 链纳入 `@BattleScope` 图，并保证**图内与装配器持有同一实例**（否则 `BattleTickDispatcher` 持图内 tick 阶段、session facade 持装配器 system，运行态分裂）：
+
+1. 18 个类加 `@BattleScope` + `@Inject`：`BattleThreadContext`、`BattleTickDispatcher`、`BattleActorRuntime`、7 个 tick 阶段、以及它们依赖的 `SightSystem` / `BattleEffectManager` / `PassiveSkillManager` / `RobotAiSystem` / `ActionStateSyncSystem` / `SkillStateSyncSystem` / `MovementSyncSystem` / `BattleWorldLifecycleService` / `BattleSpawnSystem` 等。
+2. 基本类型与 JDK 泛型参数延续 D8.6：`BattleThreadContext` 与 `BattleReconnectSnapshotService` 用 `@Inject(BattleSeed)` 委托构造器（后者传 `new NullPlayerBattleStatsProvider()`，运行时 `setPlayerBattleStatsProvider` 仍会覆盖）；`PlayerRegistry` 由 `BattleContextModule.providePlayerRegistry(BattlePlayerRuntimeService)` 绑定；删 `BattleSessionModule.provideSpawnSystem`。
+3. `BattleActorRuntime` / `BattleThreadContext` 被 `@Inject` 纳入后 `check_di_contract_coverage.py` 报 `no-layer-contract`，按四层角色补 `InBattleService` / `InBattleDao`；`BattleActorRuntime` 的 4 个静态常量触发 J1，新建 `battle/manager/BattleActorRuntimeConsts.java` 承接，同步 `BattleActorRuntimeTest` 与 `SceneProcessGraphAlignmentTest` 的静态引用与反射字段名。
+4. `provideBattleSession` 与 `BattleAssembler` 构造参数再扩 18 个（累计 45 个），装配器删对应 `new`、改为 `graphXxx != null ? graphXxx : new ...` 的 standalone 兜底。**参数名一律加 `graph` 前缀**：与字段同名会遮蔽字段，实测 standalone 路径下 `BattleTickDispatcher` 兜底拿到 null 参数导致 500 个测试 NPE；逐处核对 `graph` 只出现在参数声明与三元表达式中。
+5. `SightSystemConstructorNarrowingTest` 等源码锁同步为「装配器构造参数接收」形态。
+
+验证：`mvn -pl scene-server -am clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=239 compliant=201 violations=0`。门禁报告 558（`BattleThreadContext` 契约化使装配器兜底新增 2 条违规边，属过渡态，随批 4 删装配器消失）。
+
+**批 3 仅剩**：`BattleGraphInitializer` 承接 `bindXxx` 双向延迟解析（当前 15+ 个 bind 仍由 `BattleAssembler` 末尾执行，行为等价性已由全量测试验证）；tick 分发 / 广播 / 心跳 / command 入队的行为等价性测试已由既有 1367 个用例覆盖。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
@@ -91,6 +92,13 @@ public final class BattleContextModule {
     @BattleScope
     BattleRobotSkillMemoryAccess provideRobotSkillMemoryAccess(BattleRobotSkillMemoryAccessImpl impl) {
         return impl;
+    }
+
+    /** 玩家注册表由图内玩家运行态服务持有，供机器人 AI 与生命周期编排注入。 */
+    @Provides
+    @BattleScope
+    PlayerRegistry providePlayerRegistry(BattlePlayerRuntimeService service) {
+        return service.getPlayerRegistry();
     }
 
     /** 把只读玩家查询窄接口绑定到 service 持有的权威实现，保证与运行时同一实例。 */

@@ -1,10 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.Set;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
@@ -19,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 /**
  * 战斗世界生命周期服务：集中管理单位注册、注销、child sight 绑定与召唤物自动回收规则。
  */
+@BattleScope
 public class BattleWorldLifecycleService implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -51,6 +54,7 @@ public class BattleWorldLifecycleService implements InBattleService {
 
     private final SkillStateSyncSystem skillStateSyncSystem;
 
+    @Inject
     public BattleWorldLifecycleService(BattleConfigLookup configLookup,
         BattleNotifyGateway notifyGateway, BattleEffectChainAccess effectChain,
         BattleIdentityAccess identity,

@@ -2,10 +2,12 @@ package com.gzc.just.play.last.war.sceneserver.battle.effect;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
@@ -20,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * </ul>
  *
  */
+@BattleScope
 public class BattleEffectManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleEffectManager.class);
@@ -32,6 +35,7 @@ public class BattleEffectManager implements InBattleService {
     /** 当前处于 update 阶段的效果（对齐 C++ m_UpdateEffectMap）。 */
     private final List<SkillEffect> activeEffects = new ArrayList<>();
 
+    @Inject
     public BattleEffectManager(BattleIdentityAccess session) {
         this.session = session;
     }

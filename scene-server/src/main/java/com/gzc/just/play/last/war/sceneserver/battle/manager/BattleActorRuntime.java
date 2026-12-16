@@ -4,10 +4,14 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.LongConsumer;
+import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
 /**
  * battle actor 运行时：承接虚拟线程循环、message/command drain 与 stop/join 边界。
@@ -15,18 +19,10 @@ import org.slf4j.LoggerFactory;
  * <p>inbox、owner 线程句柄与运行状态全部下沉到 {@link BattleThreadContext}，
  * 本类 SHALL NOT 持有战斗根对象引用；命令由上下文绑定的执行器执行。
  */
-public class BattleActorRuntime {
+@BattleScope
+public class BattleActorRuntime implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleActorRuntime.class);
-
-    static final long TICK_INTERVAL_MS = 50L;
-
-    /** 心跳阶段推进节拍（对齐 C++ 每 actor 100ms 的 OnBattleHeartBeat 定时器）。 */
-    static final long HEARTBEAT_INTERVAL_MS = 100L;
-
-    static final int MAX_MESSAGES_PER_TICK = 256;
-
-    static final int MAX_COMMANDS_PER_TICK = 1024;
 
     private final BattleThreadContext context;
 
@@ -34,6 +30,7 @@ public class BattleActorRuntime {
 
     private final AtomicBoolean started = new AtomicBoolean(false);
 
+    @Inject
     public BattleActorRuntime(BattleThreadContext context, BattleTickDispatcher tickDispatcher) {
         this.context = Objects.requireNonNull(context, "context");
         this.tickDispatcher = Objects.requireNonNull(tickDispatcher, "tickDispatcher");
@@ -106,7 +103,7 @@ public class BattleActorRuntime {
         Objects.requireNonNull(tickConsumer, "tickConsumer");
 
         int drainedCmd = 0;
-        while (drainedCmd < MAX_COMMANDS_PER_TICK) {
+        while (drainedCmd < BattleActorRuntimeConsts.MAX_COMMANDS_PER_TICK) {
             BattleCommand cmd = context.pollCommand();
             if (cmd == null) {
                 break;
@@ -116,7 +113,7 @@ public class BattleActorRuntime {
         }
 
         int drainedMsg = 0;
-        while (drainedMsg < MAX_MESSAGES_PER_TICK) {
+        while (drainedMsg < BattleActorRuntimeConsts.MAX_MESSAGES_PER_TICK) {
             NetMessage message = context.pollMessage();
             if (message == null) {
                 break;
@@ -153,7 +150,7 @@ public class BattleActorRuntime {
             context.getBattleId(), context.getBattleName(), Thread.currentThread().getName());
 
         long nextTickAt = System.currentTimeMillis();
-        long nextHeartbeatAt = System.currentTimeMillis() + HEARTBEAT_INTERVAL_MS;
+        long nextHeartbeatAt = System.currentTimeMillis() + BattleActorRuntimeConsts.HEARTBEAT_INTERVAL_MS;
 
         try {
             while (context.isRunning() && !Thread.currentThread().isInterrupted()) {
@@ -162,11 +159,11 @@ public class BattleActorRuntime {
 
                     long nowMillis = System.currentTimeMillis();
                     if (nowMillis >= nextHeartbeatAt) {
-                        nextHeartbeatAt = nowMillis + HEARTBEAT_INTERVAL_MS;
+                        nextHeartbeatAt = nowMillis + BattleActorRuntimeConsts.HEARTBEAT_INTERVAL_MS;
                         tickDispatcher.dispatchHeartbeatTick(nowMillis);
                     }
 
-                    nextTickAt += TICK_INTERVAL_MS;
+                    nextTickAt += BattleActorRuntimeConsts.TICK_INTERVAL_MS;
                     long sleepMs = nextTickAt - System.currentTimeMillis();
                     if (sleepMs > 0) {
                         Thread.sleep(sleepMs);

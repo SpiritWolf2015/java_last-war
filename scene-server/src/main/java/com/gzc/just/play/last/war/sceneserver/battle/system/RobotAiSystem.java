@@ -1,6 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
@@ -17,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  *
  * <p>依赖经构造器显式声明：玩家注册表与单位注册表由装配方注入，本类 SHALL NOT 持有战斗根对象。
  */
+@BattleScope
 public class RobotAiSystem implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -35,6 +39,7 @@ public class RobotAiSystem implements InBattleService {
      * @param playerRegistry 玩家注册表
      * @param unitRegistry 单位注册表
      */
+    @Inject
     public RobotAiSystem(PlayerRegistry playerRegistry, UnitRegistry unitRegistry) {
         this.playerRegistry = playerRegistry;
         this.unitRegistry = unitRegistry;
