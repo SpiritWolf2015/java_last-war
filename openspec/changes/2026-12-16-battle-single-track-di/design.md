@@ -77,6 +77,20 @@
 
 这两类不是「补个 `@Inject` 构造器」能收敛的，需要把行为树构建 / 效果创建下沉到战斗级承载者并按工厂或 dao 具名入口收口；在批 4 删装配器与根对象重构时统一处理，SHALL NOT 靠加门禁基线或豁免清单放行。当前门禁对这些边保持报告态、不阻断，逐批核对总数下降即可。
 
+## D9 · 批 3 起步：能力域链条入图（2026-12-16）
+
+批 3 的目标是把 tick system 链纳入 `@BattleScope` 图，但链条根部是 8 个早构造句柄与 `BattleCapabilityBundle`（16 个窄接口参数），先让这条根部链入图：
+
+1. 给 14 个能力域类（8 句柄、`UnitCapabilityProvider`、3 个 combat/move/behavior service、`BattleUnitCapabilityGatewayImpl`、`BattleCapabilityBundle`）加 `@BattleScope` + `@Inject` 构造器；`BattleGuideAccessImpl` 保留 `boolean` 构造器、另加 `@Inject(BattleSeed)` 委托构造器（Dagger 只允许一个 `@Inject` 构造器，实测双注解会编译报错）；`BattleLookupGatewayImpl` 的 `long battleId` 同样用 `@Inject(BattleSeed)` 委托构造器解决。
+2. 新增 `battle/di/BattleCapabilityModule.java`：9 个「参数实现类、返回窄接口」的绑定型 provider（`BattleCombatAccess` / `BattleMovementAccess` / `BattleUnitBehaviorAccess` / `BattleUnitSpaceLookup` / `BattleMessageGateway` / `BattleEffectChainAccess` / `BattleLifecycleAccess` / `BattleOutboundGateway` / `BattleGuideAccess`），接入 `BattleComponent` 的 modules。SHALL NOT 在 provider 内 `new` 契约类（D8.4）。
+3. 删 `BattleSessionModule.provideCapabilityBundle`，3 个窄接口 provider 参数由 `BattleCapabilityBundle` 改为具体句柄；`provideBattleSession` 构造参数扩到 27 个（新增 15 个图构造对象），`BattleAssembler` 同步接收这 15 个对象并删除对应 `new`，`forStandalone` 自行构造等价实例。**这保证图内句柄 / bundle 与装配器持有的是同一实例**，后置 `bindXxx` 状态不分裂；Dagger 构造依赖仍是 DAG，编译期零环。
+4. 5 个历史源码锁（`BattleIdentityAccessGraphTest` / `BattleLookupGatewayParityTest` / `BattleRobotSkillMemoryAccessGraphTest` / `BattleUnitCapabilityGatewayParityTest` / `SightSystemConstructorNarrowingTest`）由「装配器里 `new Xxx`」同步为「装配器构造参数接收 / 图内绑定」形态；`BattleContextGraphAcyclicTest` 的窄接口 provider 断言同步。
+5. 门禁订正：`contract_families()` 原先直接对 `read(path)` 跑 `IMPLEMENTS_RE`，会把 Javadoc 里的 "implements" 字样误判为 implements 子句，导致 `BattleUnitCapabilityGatewayImpl` 报 `no-layer-contract`；改为与 `collect_points` 同口径先 `strip_comments`。
+
+验证：`mvn -pl scene-server -am clean compile` 零环、**全量 1367 个测试通过**、`check_all.py` 13 步全绿、`di-contract points=225 compliant=187 violations=0`。门禁报告仍 556（装配器删 15 个 new 与 `forStandalone` 新增等价 new 相抵，`forStandalone` 属装配类过渡态，随批 4 删装配器一并消失）。
+
+**批 3 剩余**：`BattleGraphInitializer` 承接 `bindXxx` 双向延迟解析、`BattleTickDispatcher` / `BattleActorRuntime` 及 7 个 tick 阶段入图、行为等价性测试（tick 分发 / 广播 / 心跳 / command 入队）。当前 15 个对象的 bind 仍由 `BattleAssembler` 末尾执行，装配器尚未退场。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

@@ -34,6 +34,8 @@ class BattleRobotSkillMemoryAccessGraphTest {
     private static final String BUNDLE_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCapabilityBundle.java";
 
+    private static final String STORE_REL = "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotSkillMemory.java";
+
     private static final String MODULE_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleContextModule.java";
 
@@ -88,11 +90,12 @@ class BattleRobotSkillMemoryAccessGraphTest {
             "B3 起 robotSkillMemoryStore() SHALL 由能力域集合委托到记忆承载者");
 
         String module = Files.readString(repoRoot().resolve(MODULE_REL), StandardCharsets.UTF_8);
-        assertTrue(module.contains("RobotSkillMemory provideRobotSkillMemory()"),
+        assertTrue(Files.readString(repoRoot().resolve(STORE_REL), StandardCharsets.UTF_8)
+            .contains("@Inject"),
             "状态容器 SHALL 由图提供");
         assertTrue(module.contains(
-            "BattleRobotSkillMemoryAccess provideRobotSkillMemoryAccess(RobotSkillMemory robotSkillMemory)"),
-            "窄接口 SHALL 只依赖 L0 状态容器");
+            "BattleRobotSkillMemoryAccess provideRobotSkillMemoryAccess(BattleRobotSkillMemoryAccessImpl impl)"),
+            "窄接口 SHALL 绑定到由图构造的承载者");
         assertFalse(module.contains("provideRobotSkillMemoryAccess(BattleSession"),
             "窄接口 provider SHALL NOT 反向依赖战斗根对象");
     }

@@ -2,8 +2,10 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManager;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
@@ -18,7 +20,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveHolder;
  * owner 为 {@code BattleActorRuntime} 单虚拟线程，状态用普通 HashMap，SHALL NOT 加锁 / volatile /
  * 原子类 / 并发容器。单位数据载体 SHALL NOT 保存本类实例或能力域窄接口字段。
  */
+@BattleScope
 public class UnitCapabilityProvider implements InBattleService {
+    @Inject
+    public UnitCapabilityProvider() {
+    }
 
     private final Map<Long, MoveHolder> moveHolders = new HashMap<>();
 

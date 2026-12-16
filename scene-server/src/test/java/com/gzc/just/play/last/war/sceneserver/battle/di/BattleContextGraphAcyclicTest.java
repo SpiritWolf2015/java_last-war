@@ -130,10 +130,12 @@ class BattleContextGraphAcyclicTest {
         String[] providers = {"BattleCommandAccess provideCommandAccess(",
             "BattleNotifyGateway provideNotifyGateway(",
             "BattlePlayerIntentLookup providePlayerIntentLookup("};
-        for (String marker : providers) {
-            String signature = providerSignature(source, marker);
-            assertTrue(signature.contains("BattleCapabilityBundle"),
-                marker + " SHALL 由能力发布承载者提供，不经过根对象转发");
+        String[] carriers = {"BattleCommandAccessImpl", "BattleNotifyGatewayHandle",
+            "BattlePlayerIntentLookupImpl"};
+        for (int i = 0; i < providers.length; i++) {
+            String signature = providerSignature(source, providers[i]);
+            assertTrue(signature.contains(carriers[i]),
+                providers[i] + " SHALL 由图构造的具名承载者绑定，不经过根对象转发");
             assertNoReverseDependency(signature);
         }
     }

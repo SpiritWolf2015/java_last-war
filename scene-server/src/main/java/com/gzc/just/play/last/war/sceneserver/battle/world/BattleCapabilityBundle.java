@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import javax.inject.Inject;
 
 import com.google.protobuf.Message;
 import io.netty.channel.ChannelHandlerContext;
@@ -17,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
@@ -60,6 +62,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 每个能力方法委托到构造期注入的具名承载者，不再回根对象委托。
  */
 @Getter
+@BattleScope
 public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovementAccess, BattleUnitBehaviorAccess,
     BattleUnitLookup, BattleUnitSpaceLookup, BattleMessageGateway, BattlePlayerIntentLookup, BattleIdentityAccess,
     BattleConfigLookup, BattleRobotSkillMemoryAccess, BattleEffectChainAccess, BattleLifecycleAccess,
@@ -88,6 +91,7 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
     /** 本场单位表（dao 层内存表），装配期绑定，供变更入口收口取用。 */
     private UnitTable unitTable;
 
+    @Inject
     public BattleCapabilityBundle(
         BattleCombatAccess combatAccess,
         BattleMovementAccess movementAccess,

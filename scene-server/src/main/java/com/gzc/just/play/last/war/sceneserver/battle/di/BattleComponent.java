@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
  */
 @BattleScope
 @Subcomponent(modules = {BattleSessionModule.class, BattleMessageRoutingModule.class,
-    GuideBattleMessageRoutingModule.class, BattleContextModule.class})
+    GuideBattleMessageRoutingModule.class, BattleContextModule.class, BattleCapabilityModule.class})
 public interface BattleComponent {
 
     /**

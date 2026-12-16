@@ -2,8 +2,11 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.Map;
 import java.util.Random;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -25,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * {@link BattleConfigLookup} 的 10 个 getter 不在本批：其字段由测试 setter 注入，
  * 按 design D12 SHALL 保留在根对象。
  */
+@BattleScope
 public class BattleLookupGatewayImpl implements BattleUnitLookup, BattlePlayerLookup,
     BattleIdentityAccess, BattleRobotSkillMemoryAccess, InBattleController {
 
@@ -51,6 +55,15 @@ public class BattleLookupGatewayImpl implements BattleUnitLookup, BattlePlayerLo
      * @param robotSkillMemory 机器人技能态容器
      * @param battleId 战斗 ID
      */
+    /** 由图按本场入参构造，委托既有构造器以免改动运行期调用点。 */
+    @Inject
+    public BattleLookupGatewayImpl(BattleUnitLookup unitRegistry,
+        BattlePlayerRuntimeService playerRuntimeService, BattleRuntimeState runtimeState,
+        BattleRuntimeContext runtimeContext, RobotSkillMemory robotSkillMemory, BattleSeed seed) {
+        this(unitRegistry, playerRuntimeService, runtimeState, runtimeContext, robotSkillMemory,
+            seed.getBattleId());
+    }
+
     public BattleLookupGatewayImpl(BattleUnitLookup unitRegistry,
         BattlePlayerRuntimeService playerRuntimeService, BattleRuntimeState runtimeState,
         BattleRuntimeContext runtimeContext, RobotSkillMemory robotSkillMemory, long battleId) {

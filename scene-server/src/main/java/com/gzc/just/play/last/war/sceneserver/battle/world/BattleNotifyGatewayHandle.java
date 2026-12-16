@@ -1,9 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.Set;
+import javax.inject.Inject;
 
 import com.google.protobuf.Message;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbound;
@@ -20,7 +22,11 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
  * <p>早构造、不依赖战斗根对象；装配末尾由 BattleAssembler 经 bindNotifyGateway 注入
  * 实际承载者，运行期把能力方法委托给该承载者，供单位对象图按能力域注入。
  */
+@BattleScope
 public class BattleNotifyGatewayHandle implements BattleNotifyGateway, BattleOutboundGateway, InBattleService {
+    @Inject
+    public BattleNotifyGatewayHandle() {
+    }
 
     /** 装配末尾注入的本场通知承载者。 */
     private BattleNotifyGateway notifyGateway;

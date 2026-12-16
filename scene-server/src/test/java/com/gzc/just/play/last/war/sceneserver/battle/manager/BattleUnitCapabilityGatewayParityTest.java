@@ -345,10 +345,10 @@ class BattleUnitCapabilityGatewayParityTest {
         assertTrue(gatewaySource.contains("implements BattleCombatAccess, BattleMovementAccess,"));
         assertTrue(gatewaySource.contains("BattleUnitBehaviorAccess, InBattleController"));
 
-        assertTrue(assembler.contains("combatService = new BattleUnitCombatService(capabilityProvider);"));
-        assertTrue(assembler.contains("movementService = new BattleUnitMovementService(capabilityProvider);"));
-        assertTrue(assembler.contains("behaviorService = new BattleUnitBehaviorService();"));
-        assertTrue(assembler.contains("unitCapabilityGateway = new BattleUnitCapabilityGatewayImpl("));
+        assertTrue(assembler.contains("BattleUnitCombatService combatService,"));
+        assertTrue(assembler.contains("BattleUnitMovementService movementService,"));
+        assertTrue(assembler.contains("BattleUnitBehaviorService behaviorService,"));
+        assertTrue(assembler.contains("BattleUnitCapabilityGatewayImpl unitCapabilityGateway,"));
     }
 
     /** B3：反射注入能力域集合字段。 */

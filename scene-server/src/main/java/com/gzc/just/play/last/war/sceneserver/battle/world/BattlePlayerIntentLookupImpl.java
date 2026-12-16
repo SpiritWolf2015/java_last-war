@@ -1,8 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.Map;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAiQueryService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -12,7 +14,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  *
  * <p>早构造、不依赖战斗根对象；装配末尾由 BattleAssembler 一次性 bind 实际承载者，供单位对象图按能力域注入。
  */
+@BattleScope
 public class BattlePlayerIntentLookupImpl implements BattlePlayerIntentLookup, InBattleService {
+    @Inject
+    public BattlePlayerIntentLookupImpl() {
+    }
 
     /** 战斗命令入口窄接口。 */
     private BattleCommandAccess commandAccess;

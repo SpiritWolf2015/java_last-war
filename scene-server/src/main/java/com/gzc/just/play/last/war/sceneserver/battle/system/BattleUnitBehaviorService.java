@@ -5,12 +5,14 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -35,7 +37,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  * 方法体与迁移前逐句对齐，仅把隐式 this 换成显式 unit，状态读写经 pojo 的访问器完成。
  * 首参统一为 GameUnit，Hero / NPC 专属逻辑在方法内按类型强转。
  */
+@BattleScope
 public class BattleUnitBehaviorService implements InBattleService, BattleUnitBehaviorAccess {
+    @Inject
+    public BattleUnitBehaviorService() {
+    }
 
     private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 

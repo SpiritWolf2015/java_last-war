@@ -36,6 +36,8 @@ class BattleIdentityAccessGraphTest {
     private static final String BUNDLE_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCapabilityBundle.java";
 
+    private static final String RUNTIME_CONTEXT_REL = "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleRuntimeContext.java";
+
     private static final String MODULE_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleContextModule.java";
 
@@ -102,10 +104,11 @@ class BattleIdentityAccessGraphTest {
             "B3 起能力域集合 SHALL 委托到身份承载者");
 
         String module = Files.readString(repoRoot().resolve(MODULE_REL), StandardCharsets.UTF_8);
-        assertTrue(module.contains("BattleRuntimeContext provideRuntimeContext(BattleSeed seed)"),
-            "运行时上下文 SHALL 由图按本场 seed 提供");
-        assertTrue(module.contains("BattleIdentityAccess provideIdentityAccess(BattleRuntimeContext runtimeContext,"),
-            "身份窄接口 SHALL 只依赖两份 L0 叶子对象");
+        assertTrue(Files.readString(repoRoot().resolve(RUNTIME_CONTEXT_REL), StandardCharsets.UTF_8)
+            .contains("@Inject"),
+            "运行时上下文 SHALL 由 @Inject(BattleSeed) 构造器入图");
+        assertTrue(module.contains("BattleIdentityAccess provideIdentityAccess(BattleIdentityAccessImpl impl)"),
+            "身份窄接口 SHALL 绑定到由图构造的承载者");
         assertFalse(module.contains("BattleIdentityAccess provideIdentityAccess(BattleSession"),
             "身份窄接口 SHALL NOT 反向依赖战斗根对象");
     }

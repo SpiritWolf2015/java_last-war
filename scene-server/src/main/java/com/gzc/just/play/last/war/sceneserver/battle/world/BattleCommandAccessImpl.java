@@ -1,10 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.List;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAiQueryService;
@@ -26,7 +28,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  *
  * <p>对齐 D4：原 guardVoid 的 shouldSkip 参数校验逐字保留，门禁投递与命令类退场。
  */
+@BattleScope
 public class BattleCommandAccessImpl implements BattleCommandAccess, InBattleService {
+    @Inject
+    public BattleCommandAccessImpl() {
+    }
 
     private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 

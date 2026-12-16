@@ -1,0 +1,95 @@
+package com.gzc.just.play.last.war.sceneserver.battle.di;
+
+import dagger.Module;
+import dagger.Provides;
+
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
+
+/**
+ * 能力域窄接口绑定：把由图构造的具名承载者绑定到 {@code BattleCapabilityBundle} 的构造器参数。
+ *
+ * <p>单轨化批 3：这些承载者此前由 {@link BattleAssembler} 手工 new，现带 {@code @Inject}
+ * 构造器入图；本模块只做接口→实现绑定，SHALL NOT 在 provider 内 new 三层契约类，
+ * 后置 {@code bindXxx} 延迟解析仍由初始化阶段承接，避免把双向依赖写进构造图。
+ */
+@Module
+public final class BattleCapabilityModule {
+
+    /** 绑定战斗能力域到三 service 的聚合承载者。 */
+    @Provides
+    @BattleScope
+    BattleCombatAccess provideCombatAccess(BattleUnitCapabilityGatewayImpl impl) {
+        return impl;
+    }
+
+    /** 绑定移动能力域到聚合承载者。 */
+    @Provides
+    @BattleScope
+    BattleMovementAccess provideMovementAccess(BattleUnitCapabilityGatewayImpl impl) {
+        return impl;
+    }
+
+    /** 绑定单位行为能力域到聚合承载者。 */
+    @Provides
+    @BattleScope
+    BattleUnitBehaviorAccess provideBehaviorAccess(BattleUnitCapabilityGatewayImpl impl) {
+        return impl;
+    }
+
+    /** 绑定单位空间查询窄接口到具名承载者。 */
+    @Provides
+    @BattleScope
+    BattleUnitSpaceLookup provideUnitSpaceLookup(BattleUnitSpaceLookupImpl impl) {
+        return impl;
+    }
+
+    /** 绑定消息入站网关窄接口到具名句柄。 */
+    @Provides
+    @BattleScope
+    BattleMessageGateway provideMessageGateway(BattleMessageGatewayHandle impl) {
+        return impl;
+    }
+
+    /** 绑定效果链能力域到具名承载者。 */
+    @Provides
+    @BattleScope
+    BattleEffectChainAccess provideEffectChainAccess(BattleEffectChainAccessImpl impl) {
+        return impl;
+    }
+
+    /** 绑定生命周期能力域到具名承载者。 */
+    @Provides
+    @BattleScope
+    BattleLifecycleAccess provideLifecycleAccess(BattleLifecycleAccessImpl impl) {
+        return impl;
+    }
+
+    /** 绑定出站网关到通知网关句柄。 */
+    @Provides
+    @BattleScope
+    BattleOutboundGateway provideOutboundGateway(BattleNotifyGatewayHandle impl) {
+        return impl;
+    }
+
+    /** 绑定引导战特化能力域到具名承载者。 */
+    @Provides
+    @BattleScope
+    BattleGuideAccess provideGuideAccess(BattleGuideAccessImpl impl) {
+        return impl;
+    }
+}

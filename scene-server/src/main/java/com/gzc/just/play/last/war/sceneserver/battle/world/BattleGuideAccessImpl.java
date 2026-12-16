@@ -1,6 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
 
 /**
@@ -10,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule
  * 需要本承载者、而本承载者又需要 bundle 的构造循环。特化判定由装配期写入的标志承接，
  * 供单位对象图按能力域注入。
  */
+@BattleScope
 public class BattleGuideAccessImpl implements BattleGuideAccess, InBattleService {
 
     /** 装配末尾注入的部分能力承载者（无契约窄接口）。 */
@@ -20,6 +26,11 @@ public class BattleGuideAccessImpl implements BattleGuideAccess, InBattleService
 
     /** 装配期按 GuideBattleSession 实例类型写入，运行期只读。 */
     private final boolean guideSpecialized;
+
+    @Inject
+    public BattleGuideAccessImpl(BattleSeed seed) {
+        this(seed.getBattleType() == SceneBattleType.GUIDE1);
+    }
 
     public BattleGuideAccessImpl(boolean guideSpecialized) {
         this.guideSpecialized = guideSpecialized;

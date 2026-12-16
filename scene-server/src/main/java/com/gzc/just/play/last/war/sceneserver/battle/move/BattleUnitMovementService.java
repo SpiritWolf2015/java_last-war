@@ -2,10 +2,12 @@ package com.gzc.just.play.last.war.sceneserver.battle.move;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleModelConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
@@ -49,6 +51,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * 连同 UnitMovementState 值对象一起整体迁移。无状态，由本场 BattleSession 持有，
  * 调用方经 BattleMovementAccess 窄接口访问，不提供跨战斗的全局反查入口。
  */
+@BattleScope
 public class BattleUnitMovementService implements InBattleService, BattleMovementAccess {
 
     private final GameUnitNotifyService gameUnitNotifyService = new GameUnitNotifyService();
@@ -71,6 +74,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
     private final UnitCapabilityProvider capabilityProvider;
 
+    @Inject
     public BattleUnitMovementService(UnitCapabilityProvider capabilityProvider) {
         this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
             "capabilityProvider");

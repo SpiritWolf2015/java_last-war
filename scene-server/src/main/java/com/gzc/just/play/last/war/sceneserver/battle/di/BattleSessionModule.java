@@ -4,6 +4,7 @@ import dagger.Module;
 import dagger.Provides;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -11,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleService;
@@ -18,15 +20,27 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventServ
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.HatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
@@ -70,7 +84,14 @@ public final class BattleSessionModule {
         BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext,
         RobotSkillMemory robotSkillMemory, NavMapManager navMapManager,
         SceneFunctionSwitchManager functionSwitch, UnitTable unitTable,
-        BattleDataSource datasource) {
+        BattleDataSource datasource, BattleEffectChainAccessImpl effectChainAccess,
+        BattleUnitSpaceLookupImpl unitSpaceLookup, BattleGuideAccessImpl guideAccess,
+        BattleCommandAccessImpl commandAccess, BattleLifecycleAccessImpl lifecycleAccess,
+        BattlePlayerIntentLookupImpl playerIntentLookup, BattleNotifyGatewayHandle notifyHandle,
+        BattleMessageGatewayHandle messageHandle, BattleLookupGatewayImpl lookupGateway,
+        UnitCapabilityProvider capabilityProvider, BattleUnitCombatService combatService,
+        BattleUnitMovementService movementService, BattleUnitBehaviorService behaviorService,
+        BattleUnitCapabilityGatewayImpl unitCapabilityGateway, BattleCapabilityBundle bundle) {
         BattleSession session;
         if (seed.getBattleType() == SceneBattleType.GUIDE1) {
             session = new GuideBattleSession(seed.getBattleId(), seed.getBattleName(), seed.getMiniBattleObjNum());
@@ -79,24 +100,15 @@ public final class BattleSessionModule {
         }
         BattleAssembler assembler = new BattleAssembler(session, seed, configLookup,
             navMapManager, functionSwitch, unitRegistry, playerRuntimeService, runtimeState,
-            runtimeContext, robotSkillMemory, unitTable, datasource);
+            runtimeContext, robotSkillMemory, unitTable, datasource,
+            effectChainAccess, unitSpaceLookup, guideAccess, commandAccess, lifecycleAccess,
+            playerIntentLookup, notifyHandle, messageHandle, lookupGateway, capabilityProvider,
+            combatService, movementService, behaviorService, unitCapabilityGateway, bundle);
         session.attachServices(assembler);
         if (assembler.guideAccess.supportsGuideBattleSpecialization()) {
             session.getCapabilityBundle().enableGuideBattleEventRule();
         }
         return session;
-    }
-
-    /**
-     * 暴露根对象装配的单位能力发布承载者，供战斗级 service 经编译期图注入。
-     *
-     * @param session 本场战斗根对象
-     * @return 与根对象同一实例的能力发布承载者
-     */
-    @Provides
-    @BattleScope
-    BattleCapabilityBundle provideCapabilityBundle(BattleSession session) {
-        return session.getCapabilityBundle();
     }
 
     /**
@@ -126,37 +138,37 @@ public final class BattleSessionModule {
     /**
      * 暴露战斗命令入口窄接口，供战斗级 service 经编译期图注入。
      *
-     * @param bundle 本场能力发布承载者
-     * @return 与能力发布承载者同一实例的战斗命令入口
+     * @param impl 由图构造的命令入口承载者
+     * @return 本场战斗命令入口
      */
     @Provides
     @BattleScope
-    BattleCommandAccess provideCommandAccess(BattleCapabilityBundle bundle) {
-        return bundle.getCommandAccess();
+    BattleCommandAccess provideCommandAccess(BattleCommandAccessImpl impl) {
+        return impl;
     }
 
     /**
      * 暴露通知网关窄接口，供战斗级 service 经编译期图注入。
      *
-     * @param bundle 本场能力发布承载者
-     * @return 与能力发布承载者同一实例的通知网关
+     * @param impl 由图构造的通知网关句柄
+     * @return 本场通知网关
      */
     @Provides
     @BattleScope
-    BattleNotifyGateway provideNotifyGateway(BattleCapabilityBundle bundle) {
-        return bundle.getNotifyGateway();
+    BattleNotifyGateway provideNotifyGateway(BattleNotifyGatewayHandle impl) {
+        return impl;
     }
 
     /**
      * 暴露玩家意图查询窄接口，供战斗级 service 经编译期图注入。
      *
-     * @param bundle 本场能力发布承载者
-     * @return 与能力发布承载者同一实例的玩家意图查询
+     * @param impl 由图构造的玩家意图查询承载者
+     * @return 本场玩家意图查询
      */
     @Provides
     @BattleScope
-    BattlePlayerIntentLookup providePlayerIntentLookup(BattleCapabilityBundle bundle) {
-        return bundle.getPlayerIntent();
+    BattlePlayerIntentLookup providePlayerIntentLookup(BattlePlayerIntentLookupImpl impl) {
+        return impl;
     }
 
     /**

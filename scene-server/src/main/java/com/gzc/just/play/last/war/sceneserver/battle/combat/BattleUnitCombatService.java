@@ -1,11 +1,14 @@
 package com.gzc.just.play.last.war.sceneserver.battle.combat;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
@@ -39,6 +42,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * 窄接口访问，不提供跨战斗的全局反查入口。方法体与迁移前 GameUnit 的实现逐句对齐，
  * 仅把隐式 this 换成显式 unit，确保战斗语义、数值与 C++ 对齐结论不变。
  */
+@BattleScope
 public class BattleUnitCombatService implements InBattleService, BattleCombatAccess {
 
     private final GameUnitNotifyService gameUnitNotifyService = new GameUnitNotifyService();
@@ -57,6 +61,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
     private final UnitCapabilityProvider capabilityProvider;
 
+    @Inject
     public BattleUnitCombatService(UnitCapabilityProvider capabilityProvider) {
         this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
             "capabilityProvider");

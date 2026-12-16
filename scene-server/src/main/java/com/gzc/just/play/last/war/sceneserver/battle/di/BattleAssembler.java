@@ -17,7 +17,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSpecializedLi
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleTickDispatcher;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.DefaultSpecializedLifecycle;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideSpecializedLifecycle;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
@@ -195,11 +194,42 @@ public class BattleAssembler {
         BattleDataSource standaloneDatasource = new BattleDataSource(standaloneUnitTable, standaloneBindingTable);
         UnitRegistry standaloneUnitRegistry = new UnitRegistry(standaloneConfig.getSkillConfig(),
             new BattleIdSupplier(seed), new BattleSkillFactory(new BattleEffectFactory()), standaloneUnitTable);
+        BattlePlayerRuntimeService standalonePlayerService =
+            new BattlePlayerRuntimeService(standaloneBindingTable);
+        BattleRuntimeState standaloneState = new BattleRuntimeState();
+        BattleRuntimeContext standaloneContext =
+            new BattleRuntimeContext(seed.getBattleId(), seed.getMiniBattleObjNum());
+        RobotSkillMemory standaloneSkillMemory = new RobotSkillMemory();
+        UnitCapabilityProvider standaloneProvider = new UnitCapabilityProvider();
+        BattleEffectChainAccessImpl standaloneEffectChain = new BattleEffectChainAccessImpl();
+        BattleUnitSpaceLookupImpl standaloneSpace = new BattleUnitSpaceLookupImpl();
+        BattleGuideAccessImpl standaloneGuide = new BattleGuideAccessImpl(seed);
+        BattleCommandAccessImpl standaloneCommand = new BattleCommandAccessImpl();
+        BattleLifecycleAccessImpl standaloneLifecycle = new BattleLifecycleAccessImpl();
+        BattlePlayerIntentLookupImpl standaloneIntent = new BattlePlayerIntentLookupImpl();
+        BattleNotifyGatewayHandle standaloneNotifyHandle = new BattleNotifyGatewayHandle();
+        BattleMessageGatewayHandle standaloneMessageHandle = new BattleMessageGatewayHandle();
+        BattleLookupGatewayImpl standaloneLookup = new BattleLookupGatewayImpl(standaloneUnitRegistry,
+            standalonePlayerService, standaloneState, standaloneContext, standaloneSkillMemory, seed);
+        BattleUnitCombatService standaloneCombat = new BattleUnitCombatService(standaloneProvider);
+        BattleUnitMovementService standaloneMovement = new BattleUnitMovementService(standaloneProvider);
+        BattleUnitBehaviorService standaloneBehavior = new BattleUnitBehaviorService();
+        BattleUnitCapabilityGatewayImpl standaloneCapabilityGateway =
+            new BattleUnitCapabilityGatewayImpl(standaloneCombat, standaloneMovement, standaloneBehavior);
+        BattleCapabilityBundle standaloneBundle = new BattleCapabilityBundle(
+            standaloneCapabilityGateway, standaloneCapabilityGateway, standaloneCapabilityGateway,
+            standaloneLookup, standaloneSpace, standaloneMessageHandle, standaloneIntent,
+            standaloneLookup, standaloneConfig, standaloneLookup, standaloneEffectChain,
+            standaloneLifecycle, standaloneNotifyHandle, standaloneNotifyHandle, standaloneGuide,
+            standaloneCommand);
         return new BattleAssembler(session, seed, standaloneConfig, null,
             SceneFunctionSwitchManager.allEnabled(), standaloneUnitRegistry,
-            new BattlePlayerRuntimeService(standaloneBindingTable), new BattleRuntimeState(),
-            new BattleRuntimeContext(seed.getBattleId(), seed.getMiniBattleObjNum()),
-            new RobotSkillMemory(), standaloneUnitTable, standaloneDatasource);
+            standalonePlayerService, standaloneState, standaloneContext,
+            standaloneSkillMemory, standaloneUnitTable, standaloneDatasource,
+            standaloneEffectChain, standaloneSpace, standaloneGuide, standaloneCommand,
+            standaloneLifecycle, standaloneIntent, standaloneNotifyHandle, standaloneMessageHandle,
+            standaloneLookup, standaloneProvider, standaloneCombat, standaloneMovement,
+            standaloneBehavior, standaloneCapabilityGateway, standaloneBundle);
     }
 
     public BattleAssembler(BattleSession session, BattleSeed seed,
@@ -207,25 +237,32 @@ public class BattleAssembler {
         NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch,
         UnitRegistry unitRegistry, BattlePlayerRuntimeService playerRuntimeService,
         BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext,
-        RobotSkillMemory robotSkillMemory, UnitTable unitTable, BattleDataSource datasource) {
-        effectChainAccess = new BattleEffectChainAccessImpl();
-        unitSpaceLookup = new BattleUnitSpaceLookupImpl();
-        guideAccess = new BattleGuideAccessImpl(session instanceof GuideBattleSession);
-        commandAccess = new BattleCommandAccessImpl();
-        lifecycleAccess = new BattleLifecycleAccessImpl();
+        RobotSkillMemory robotSkillMemory, UnitTable unitTable, BattleDataSource datasource,
+        BattleEffectChainAccessImpl effectChainAccess, BattleUnitSpaceLookupImpl unitSpaceLookup,
+        BattleGuideAccessImpl guideAccess, BattleCommandAccessImpl commandAccess,
+        BattleLifecycleAccessImpl lifecycleAccess, BattlePlayerIntentLookupImpl playerIntentLookup,
+        BattleNotifyGatewayHandle notifyHandle, BattleMessageGatewayHandle messageHandle,
+        BattleLookupGatewayImpl lookupGateway, UnitCapabilityProvider capabilityProvider,
+        BattleUnitCombatService combatService, BattleUnitMovementService movementService,
+        BattleUnitBehaviorService behaviorService,
+        BattleUnitCapabilityGatewayImpl unitCapabilityGateway, BattleCapabilityBundle bundle) {
+        this.effectChainAccess = effectChainAccess;
+        this.unitSpaceLookup = unitSpaceLookup;
+        this.guideAccess = guideAccess;
+        this.commandAccess = commandAccess;
+        this.lifecycleAccess = lifecycleAccess;
+        this.playerIntentLookup = playerIntentLookup;
+        this.notifyHandle = notifyHandle;
+        this.messageHandle = messageHandle;
+        this.lookupGateway = lookupGateway;
+        this.capabilityProvider = capabilityProvider;
+        this.combatService = combatService;
+        this.movementService = movementService;
+        this.behaviorService = behaviorService;
+        this.unitCapabilityGateway = unitCapabilityGateway;
+        this.bundle = bundle;
         specializedLifecycle = seed.getBattleType() == SceneBattleType.GUIDE1
             ? new GuideSpecializedLifecycle() : new DefaultSpecializedLifecycle();
-        playerIntentLookup = new BattlePlayerIntentLookupImpl();
-        notifyHandle = new BattleNotifyGatewayHandle();
-        messageHandle = new BattleMessageGatewayHandle();
-        lookupGateway = new BattleLookupGatewayImpl(unitRegistry, playerRuntimeService, runtimeState,
-            runtimeContext, robotSkillMemory, seed.getBattleId());
-        capabilityProvider = new UnitCapabilityProvider();
-        combatService = new BattleUnitCombatService(capabilityProvider);
-        movementService = new BattleUnitMovementService(capabilityProvider);
-        behaviorService = new BattleUnitBehaviorService();
-        unitCapabilityGateway = new BattleUnitCapabilityGatewayImpl(combatService, movementService,
-            behaviorService);
         this.configLookup = configLookup;
         this.skillConfig = configLookup.getSkillConfig();
         this.unitConfig = configLookup.getUnitConfig();
@@ -246,10 +283,6 @@ public class BattleAssembler {
         effectFactory.bindCapabilityProvider(capabilityProvider);
         skillFactory = new BattleSkillFactory(effectFactory);
         aiFactory = new BattleAiFactory();
-        bundle = new BattleCapabilityBundle(unitCapabilityGateway, unitCapabilityGateway,
-            unitCapabilityGateway, lookupGateway, unitSpaceLookup, messageHandle, playerIntentLookup,
-            lookupGateway, configLookup, lookupGateway, effectChainAccess, lifecycleAccess,
-            notifyHandle, notifyHandle, guideAccess, commandAccess);
         guideAccess.bindCapabilityBundle(bundle);
         capabilityProvider.bindBundle(bundle);
         bundle.bindCapabilityProvider(capabilityProvider);

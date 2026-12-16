@@ -68,16 +68,16 @@ class SightSystemConstructorNarrowingTest {
         assertFalse(source.contains(
             "new SightSystem(unitCapabilitySource, lookupGateway, lookupGateway, configLookup,"),
             "B1 对称断言：换源后 SHALL NOT 再用万能转发类注入 outbound");
-        assertTrue(source.contains("effectChainAccess = new BattleEffectChainAccessImpl();"),
-            "B1：5 个 GAP 承载者 SHALL 在 service 创建前早构造");
+        assertTrue(source.contains("BattleEffectChainAccessImpl effectChainAccess,"),
+            "批 3：GAP 承载者 SHALL 由图构造后经装配器构造参数注入");
         assertFalse(source.contains("new SightSystem(session, lookupGateway, lookupGateway, configLookup, session,"),
             "对称断言：4.0c 的 session 形态 SHALL 消除");
         assertFalse(source.contains("new SightSystem(session, session, session, configLookup, session,"),
             "对称断言：4.0b 的 4 个 session 旧形态 SHALL 消除");
         assertFalse(source.contains("BattleResidualCapabilityFacade"),
             "v3：万能门面 SHALL 被删除");
-        assertTrue(source.contains("bundle = new BattleCapabilityBundle("),
-            "v3：能力发布承载者 SHALL 由装配器在 service 创建前构造");
+        assertTrue(source.contains("BattleCapabilityBundle bundle)"),
+            "批 3：能力发布承载者 SHALL 由图构造后经装配器构造参数注入");
         assertTrue(source.contains("playerRuntimeService.getPlayerRegistry(), unitRegistry);"),
             "playerLookup / unitRegistry 参数 SHALL 保持不变");
     }

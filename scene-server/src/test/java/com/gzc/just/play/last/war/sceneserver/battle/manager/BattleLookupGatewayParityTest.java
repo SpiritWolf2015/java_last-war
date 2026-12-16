@@ -234,8 +234,8 @@ class BattleLookupGatewayParityTest {
             "isPlayerObserver 条件 SHALL 随方法体迁到承载者");
 
         assertTrue(assembler.contains("public BattleLookupGatewayImpl lookupGateway;"));
-        assertTrue(assembler.contains("lookupGateway = new BattleLookupGatewayImpl("));
-        assertTrue(assembler.contains("seed.getBattleId());"));
+        assertTrue(assembler.contains("BattleLookupGatewayImpl lookupGateway,"));
+        assertTrue(assembler.contains("this.lookupGateway = lookupGateway;"));
     }
 
     /** B3：反射注入能力域集合字段。 */

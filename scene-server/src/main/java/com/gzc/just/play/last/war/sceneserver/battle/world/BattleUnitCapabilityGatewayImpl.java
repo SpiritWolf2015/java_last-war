@@ -2,11 +2,13 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.List;
 import java.util.Set;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
@@ -27,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
  * {@code BattleAssembler} 装配，承载者与根对象持有同一份 service，避免状态分裂。
  * 承载者由装配器创建、不入编译期图（与 design D8 / D11 一致）。
  */
+@BattleScope
 public class BattleUnitCapabilityGatewayImpl implements BattleCombatAccess, BattleMovementAccess,
     BattleUnitBehaviorAccess, InBattleController {
 
@@ -43,6 +46,7 @@ public class BattleUnitCapabilityGatewayImpl implements BattleCombatAccess, Batt
      * @param movementService 单位移动逻辑服务
      * @param behaviorService 单位行为逻辑服务
      */
+    @Inject
     public BattleUnitCapabilityGatewayImpl(BattleUnitCombatService combatService,
         BattleUnitMovementService movementService, BattleUnitBehaviorService behaviorService) {
         this.combatService = combatService;

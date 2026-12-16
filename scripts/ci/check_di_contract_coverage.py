@@ -230,7 +230,9 @@ def collect_points(root: Path) -> dict[str, dict]:
 
 
 def contract_families(path: Path) -> set[str]:
-    match = IMPLEMENTS_RE.search(read(path))
+    # 与 collect_points 同口径先剥注释：Javadoc 里的 "implements" 字样会让
+    # IMPLEMENTS_RE 误匹配到注释文本，把真正声明的契约漏掉。
+    match = IMPLEMENTS_RE.search(strip_comments(read(path)))
     if not match:
         return set()
     return {SCOPE_OF_FAMILY[m.group(1)] for m in CONTRACT_RE.finditer(match.group(1))}

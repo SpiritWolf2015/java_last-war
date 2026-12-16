@@ -1,8 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.List;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
@@ -21,7 +23,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  *
  * <p>早构造、不依赖战斗根对象；装配末尾由 BattleAssembler 一次性 bind 实际承载者，供单位对象图按能力域注入。
  */
+@BattleScope
 public class BattleEffectChainAccessImpl implements BattleEffectChainAccess, InBattleService {
+    @Inject
+    public BattleEffectChainAccessImpl() {
+    }
 
     /** 效果链 facade。 */
     private BattleEffectChainFacade effectChainFacade;

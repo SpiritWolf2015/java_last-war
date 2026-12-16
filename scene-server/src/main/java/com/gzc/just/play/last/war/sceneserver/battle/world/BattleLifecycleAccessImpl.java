@@ -1,10 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.List;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishSink;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
@@ -20,7 +22,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  *
  * <p>早构造、不依赖战斗根对象；装配末尾由 BattleAssembler 一次性 bind 实际承载者，供单位对象图按能力域注入。
  */
+@BattleScope
 public class BattleLifecycleAccessImpl implements BattleLifecycleAccess, InBattleService {
+    @Inject
+    public BattleLifecycleAccessImpl() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleLifecycleAccessImpl.class);
 

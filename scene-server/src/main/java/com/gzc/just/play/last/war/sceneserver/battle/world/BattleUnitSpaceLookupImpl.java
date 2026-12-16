@@ -1,7 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.Collection;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
@@ -16,7 +18,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  *
  * <p>早构造、不依赖战斗根对象；装配末尾由 BattleAssembler 一次性 bind 实际承载者，供单位对象图按能力域注入。
  */
+@BattleScope
 public class BattleUnitSpaceLookupImpl implements BattleUnitSpaceLookup, InBattleService {
+    @Inject
+    public BattleUnitSpaceLookupImpl() {
+    }
 
     /** 默认导航网格，与根对象原有默认值同源。 */
     private static final GridNavMap DEFAULT_NAV_MAP = new GridNavMapFactory().createDefaultBattleMap();
