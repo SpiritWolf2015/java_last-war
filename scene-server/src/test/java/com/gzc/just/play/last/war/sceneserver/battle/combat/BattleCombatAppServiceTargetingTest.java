@@ -29,6 +29,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroSkillChaseService;
+import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
+import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -369,7 +373,8 @@ class BattleCombatAppServiceTargetingTest {
         lenient().when(battleService.getUserBattle(playerGuid)).thenReturn(battleInfo);
         battleCombatAppService = new BattleCombatAppService(battleService, session.getCapabilityBundle(),
             new GameUnitQueryService(), new GameUnitWriteDao(), new HeroAiStateService(),
-            new BattleInfoService(), new CampRelationService());
+            new BattleInfoService(), new CampRelationService(), new HeroAutoAttackService(),
+            new HeroSkillChaseService(), new TargetSelectionService(new DefaultHatePolicy()));
         return session;
     }
 

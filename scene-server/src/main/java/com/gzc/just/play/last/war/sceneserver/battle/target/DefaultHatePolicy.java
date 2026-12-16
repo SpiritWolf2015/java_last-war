@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.target;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -9,7 +12,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 /**
  * 默认仇恨策略：对齐 C++ `CSSGameUnit::GetHateLevel` 的主干类型优先级。
  */
+@BattleScope
 public class DefaultHatePolicy implements InBattleService, HatePolicy {
+    @Inject
+    public DefaultHatePolicy() {
+    }
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 

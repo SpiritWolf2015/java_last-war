@@ -1,10 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.battle.target;
 
 import java.util.Objects;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -22,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * <p>机器人 AI 的索敌（对齐 C++ {@code SSBTreeCon_HasTarget}）走 {@link #findNearestEnemyByHate}，
  * 与普攻解析分离，避免把 AI 索敌语义混进普攻链路。
  */
+@BattleScope
 public class TargetSelectionService implements InBattleService {
 
     private final CampRelationService campRelationService = new CampRelationService();
@@ -30,6 +33,7 @@ public class TargetSelectionService implements InBattleService {
 
     private final HatePolicy hatePolicy;
 
+    @Inject
     public TargetSelectionService(HatePolicy hatePolicy) {
         this.hatePolicy = Objects.requireNonNull(hatePolicy, "hatePolicy");
     }

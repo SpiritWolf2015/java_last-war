@@ -18,6 +18,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventServ
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
+import com.gzc.just.play.last.war.sceneserver.battle.target.HatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
@@ -206,6 +208,18 @@ public final class BattleSessionModule {
     @BattleScope
     NavigationService provideNavigationService(BattleCapabilityBundle capabilityBundle) {
         return new NavigationService(new BattlePathCacheService(), capabilityBundle);
+    }
+
+    /**
+     * 绑定本场默认仇恨策略到能力域接口，供目标选择服务经编译期图注入。
+     *
+     * @param impl 由图构造的默认仇恨策略
+     * @return 本场仇恨策略接口
+     */
+    @Provides
+    @BattleScope
+    HatePolicy provideHatePolicy(DefaultHatePolicy impl) {
+        return impl;
     }
 
     /**

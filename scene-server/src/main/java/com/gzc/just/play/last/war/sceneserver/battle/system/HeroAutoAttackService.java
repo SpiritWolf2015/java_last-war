@@ -1,6 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
@@ -21,7 +24,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * - `Pursue`：超距时以 500ms 节流刷新追击目标点；
  * - `UseSkill`：进入普攻距离后停移，并在普攻技能可起手时交给 `SkillManager.startCastSkill(...)`。
  */
+@BattleScope
 public class HeroAutoAttackService implements InBattleService {
+    @Inject
+    public HeroAutoAttackService() {
+    }
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 

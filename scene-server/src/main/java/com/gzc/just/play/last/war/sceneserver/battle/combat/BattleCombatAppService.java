@@ -18,7 +18,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroSkillChaseService;
-import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -48,9 +47,9 @@ public class BattleCombatAppService implements InBattleService {
 
     private final CampRelationService campRelationService;
 
-    private final HeroAutoAttackService heroAutoAttackService = new HeroAutoAttackService();
+    private final HeroAutoAttackService heroAutoAttackService;
 
-    private final HeroSkillChaseService heroSkillChaseService = new HeroSkillChaseService();
+    private final HeroSkillChaseService heroSkillChaseService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleCombatAppService.class);
 
@@ -59,14 +58,15 @@ public class BattleCombatAppService implements InBattleService {
     /** 单位能力发布承载者：由 provideCapabilityBundle 桥接注入。 */
     private final BattleCapabilityBundle capabilityBundle;
 
-    private final TargetSelectionService targetSelectionService = new TargetSelectionService(new DefaultHatePolicy());
+    private final TargetSelectionService targetSelectionService;
 
     /** 由每场战斗对象图构造注入进程级服务、本场能力承载者与子域 service / dao。 */
     @Inject
     public BattleCombatAppService(BattleService battleService, BattleCapabilityBundle capabilityBundle,
         GameUnitQueryService gameUnitQueryService, GameUnitWriteDao gameUnitWriteDao,
         HeroAiStateService heroAiStateService, BattleInfoService battleInfoService,
-        CampRelationService campRelationService) {
+        CampRelationService campRelationService, HeroAutoAttackService heroAutoAttackService,
+        HeroSkillChaseService heroSkillChaseService, TargetSelectionService targetSelectionService) {
         this.battleService = battleService;
         this.capabilityBundle = capabilityBundle;
         this.gameUnitQueryService = gameUnitQueryService;
@@ -74,6 +74,9 @@ public class BattleCombatAppService implements InBattleService {
         this.heroAiStateService = heroAiStateService;
         this.battleInfoService = battleInfoService;
         this.campRelationService = campRelationService;
+        this.heroAutoAttackService = heroAutoAttackService;
+        this.heroSkillChaseService = heroSkillChaseService;
+        this.targetSelectionService = targetSelectionService;
     }
 
     public void attack(long userId, int skillId) {

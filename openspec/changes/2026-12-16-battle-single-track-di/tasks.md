@@ -29,6 +29,7 @@
 
 ## 4. 批 2 · 按包族分批入图（756 条边主体）
 
+- [x] 4.0 批 2 首切片：A2 路径验证——`BattleCombatAppService` 剩余 3 个字段改注入；`HeroAutoAttackService` / `HeroSkillChaseService` / `DefaultHatePolicy` 加 `@BattleScope` + `@Inject`；`TargetSelectionService` 由 `@Inject` 构造器入图、`BattleSessionModule` 以 `provideHatePolicy` 绑定接口（SHALL NOT 在 `@Provides` 里 `new` 三层契约类）；测试构造点同步。门禁报告 578 → 576，`check_all.py` 13 步全绿。
 - [ ] 4.1 `battle/system` 包族（187 条）收敛。
 - [ ] 4.2 `ai/robot` + `ai` + `ai/factory` 包族（207 条）收敛。
 - [ ] 4.3 `battle/di` + `battle/manager` 包族（98 条）收敛。

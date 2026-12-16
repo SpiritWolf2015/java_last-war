@@ -31,6 +31,18 @@
 
 样板选 `battle/combat/BattleCombatAppService`（已 `@BattleScope` + `@Inject` 在图内，构造器改参数不影响任何源码调用点，由 Dagger 自动解析）。把 5 个字段由 `new` 改为构造器注入，并给 `GameUnitQueryService` / `HeroAiStateService` / `BattleInfoService` / `CampRelationService` / `GameUnitWriteDao` 加 `@BattleScope` + `@Inject` **显式无参构造器**：既让类型可入图，又保留 `new Xxx()` 的编译兼容性，使 190+ 处存量调用点可逐包销项而不连锁破坏。实测 `mvn -pl scene-server -am clean compile` 零环通过，`BattleCombatAppServiceTargetingTest` 补 5 个构造参数后通过，门禁报告 583 → 578。这验证了 A1（自动入图）与「图内 service 注入其它 service / dao」路径；后续包族按同一模式推进，有参构造器的类型改走 A2 `@Provides @BattleScope`。
 
+## D8.1 · A2 路径订正与后续包族配方（2026-12-16 批 2 首切片）
+
+`@Provides @BattleScope` 里直接 `new TargetSelectionService(hatePolicy)` 同样会被门禁判违规（判据只看被构造类型的契约族，不看所在文件是 Module 还是业务类）。故 A2 的正确形态订正为：**由 `@Inject` 构造器让 Dagger 构造三层契约类，Module 只做接口→实现绑定而不 new 契约类**：`TargetSelectionService` 构造器加 `@Inject`、`@BattleScope` 类上注解，`BattleSessionModule.provideHatePolicy(DefaultHatePolicy impl)` 返回已由图构造的 `HatePolicy` 接口。这样既不产生违规边，也不破坏 `SceneRuntimeConfiguration` / `RobotAcquireTargetAction` 里 `new TargetSelectionService(hatePolicy)` 的既有签名（`HatePolicy` 参数类型不变）。
+
+后续包族按已验证的两条配方推进，每包族一个 commit：
+1. **A1 配方**（无参、无状态、被构造次数多的类型）：被构造类型加 `@BattleScope` + `@Inject` **显式无参构造器**（保留 `new Xxx()` 编译兼容，使 190+ 处存量调用点可逐包销项不连锁破坏）；调用点若已在图内则把字段改构造器注入，否则先只给调用点加注解、下一包再销字段。
+2. **A2 配方**（有参构造器 / 接口绑定 / 条件分支）：`@Inject` 构造器 + Module 里 `@Provides` 做接口绑定或返回图内已构造实例，SHALL NOT 在 `@Provides` 里 `new` 三层契约类。
+3. 每包族收尾：`mvn -pl scene-server -am clean compile`（Dagger 零环）→ 该包族定向 `-Dtest=XxxTest` → `python scripts/ci/check_all.py` 13 步 → `python scripts/ci/check_di_contract_coverage.py --root . --no-new-report` 核对违规对数下降 → 本地 commit。
+4. 最后一包销完后，把 `check_all.py` 第 4 步的命令加上 `--enforce-no-new`，判据由报告态转为纯全量硬门禁；`di_contract_allowlist.txt` 等基线条目仍为 0，不追加。
+
+进度记录：583（判据落地）→ 578（批 1 A1 样板，销 5 对）→ 576（批 2 首切片 A2 样板，销 3 对：其中 `TargetSelectionService` 的 Module new 边同步消除）。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
