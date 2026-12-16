@@ -78,6 +78,11 @@ EXTENDS_RE = re.compile(r"\bextends\s+([\w.]+)")
 # 补任一 InBattle* 契约都会破坏既有分层约束，SHALL 显式豁免。
 BATTLE_FACADE_EXEMPT = {"BattleSession"}
 
+# 单轨目标态：这三层契约实例 SHALL 由 @BattleScope 图构造，SHALL NOT 由 new 产生。
+# 判据按「被构造类型」的契约族（含 extends 继承链）判定，与 new 所在文件、源类层次无关；
+# 值对象 / POJO / JDK / 第三方类型不声明四层契约，天然落在判定面之外。
+NO_NEW_LAYER_CONTRACTS = {"InBattleController", "InBattleService", "InBattleDao"}
+
 # 需要登记 allowlist 的构造点理由前缀，写入清单便于追溯。
 ALLOWLIST_HEADER = (
     "# DI 构造对象契约覆盖率存量豁免清单。\n"
@@ -227,6 +232,47 @@ def contract_families(path: Path) -> set[str]:
     if not match:
         return set()
     return {SCOPE_OF_FAMILY[m.group(1)] for m in CONTRACT_RE.finditer(match.group(1))}
+
+
+def declared_layer_families(name: str, by_type: dict[str, Path],
+                            seen: set | None = None) -> set[str]:
+    """解析类型的直接声明契约族，缺失时沿 extends 链继承（与 resolve_contracts 同构）。"""
+    seen = seen or set()
+    if name in seen or name not in by_type:
+        return set()
+    seen.add(name)
+    path = by_type[name]
+    source = read(path)
+    match = IMPLEMENTS_RE.search(source)
+    if match:
+        families = {m.group(0) for m in CONTRACT_RE.finditer(match.group(1))}
+        if families:
+            return families
+    extends = EXTENDS_RE.search(source)
+    if extends:
+        return declared_layer_families(simple_name(extends.group(1)), by_type, seen)
+    return set()
+
+
+def no_new_layer_violations(root: Path) -> list[tuple[str, str]]:
+    """全量检出 new 了 InBattleController / InBattleService / InBattleDao 实例的构造边。
+
+    纯全量硬门禁形态：无基线读取、无豁免清单、无销项分支；返回 (源文件, 被构造类型) 去重列表。
+    """
+    files = java_main_files(root)
+    by_type: dict[str, Path] = {}
+    for path in files:
+        by_type.setdefault(path.stem, path)
+    hits: set[tuple[str, str]] = set()
+    for path in files:
+        code = strip_comments(read(path))
+        for match in NEW_EXPR_RE.finditer(code):
+            type_name = match.group(1)
+            if type_name not in by_type:
+                continue
+            if declared_layer_families(type_name, by_type) & NO_NEW_LAYER_CONTRACTS:
+                hits.add((to_posix(root, path), type_name))
+    return sorted(hits)
 
 
 def is_interface(path: Path) -> bool:
@@ -397,6 +443,14 @@ def build_fixture(root: Path) -> None:
         "    @Inject public InjectedService(ProcessDao dao) { }\n}\n", encoding="utf-8")
     (base / "BattleSession.java").write_text(
         "package com.example.battle;\npublic class BattleSession { }\n", encoding="utf-8")
+    (base / "LayeredService.java").write_text(
+        "package com.example.battle;\npublic class LayeredService implements InBattleService { }\n",
+        encoding="utf-8")
+    (base / "InheritingService.java").write_text(
+        "package com.example.battle;\npublic class InheritingService extends LayeredService { }\n",
+        encoding="utf-8")
+    (base / "PlainValueObject.java").write_text(
+        "package com.example.battle;\npublic class PlainValueObject { }\n", encoding="utf-8")
     (base / "DupType.java").write_text(
         "package com.example.battle;\npublic class DupType implements ProcessPojo { }\n",
         encoding="utf-8")
@@ -409,7 +463,8 @@ def build_fixture(root: Path) -> None:
     assembly.mkdir(parents=True, exist_ok=True)
     (assembly / "CentralBootstrap.java").write_text(
         "package com.example.di;\npublic class CentralBootstrap {\n"
-        "    void wire() { new BizService(); new BizHandler(); new ChildService(); }\n"
+        "    void wire() { new BizService(); new BizHandler(); new ChildService(); "
+        "new LayeredService(); new InheritingService(); new PlainValueObject(); }\n"
         "    @Provides BattleSession provideSession() { return null; }\n"
         "    @Provides DupType provideDup() { return null; }\n}\n",
         encoding="utf-8")
@@ -538,6 +593,19 @@ def run_self_test() -> int:
             any(line.startswith("STALE bogus/Missing.java") for line in stale3),
             "不存在的 allowlist 条目 SHALL 报 STALE"))
 
+        no_new = no_new_layer_violations(root)
+        no_new_types = {t for _, t in no_new}
+        results.append(("NEW_OF_INBATTLE_SERVICE_TRUE_RED",
+            "LayeredService" in no_new_types,
+            "new 声明 InBattleService 的类型 SHALL 报违规"))
+        results.append(("NEW_OF_POJO_GREEN",
+            "PlainValueObject" not in no_new_types and "BizHandler" not in no_new_types
+            and "ChildService" not in no_new_types,
+            "值对象 / 无契约类 / Process 契约子类 SHALL NOT 报违规"))
+        results.append(("INHERITED_CONTRACT_TRUE_RED",
+            "InheritingService" in no_new_types,
+            "继承契约基类的子类被 new SHALL 同样报违规"))
+
     failed = 0
     for name, ok, hint in results:
         print("SELFTEST %-22s %s" % (name, "OK" if ok else "FAIL"))
@@ -557,6 +625,10 @@ def main(argv: list[str] | None = None) -> int:
         help="Write the current violating set into the allowlist file.")
     parser.add_argument("--self-test", action="store_true",
         help="Run the mini-repository fixture regression cases.")
+    parser.add_argument("--no-new-report", action="store_true",
+        help="Report no-new-of-in-battle-layer findings without blocking (transition batches).")
+    parser.add_argument("--enforce-no-new", action="store_true",
+        help="Block when three-layer contract instances are constructed with new (final shape).")
     args = parser.parse_args(argv)
 
     if args.self_test:
@@ -582,6 +654,13 @@ def main(argv: list[str] | None = None) -> int:
             print("  VIOLATING %-40s %s" % (item["type"], item["file"]))
         return 0
 
+    if args.no_new_report:
+        hits = no_new_layer_violations(root)
+        print("no-new-of-in-battle-layer REPORT: violations=%d" % len(hits))
+        for rel, type_name in hits:
+            print("  VIOLATING %-40s %s" % (type_name, rel))
+        return 0
+
     # 真实运行先跑自测，保证门禁自身没被放松（与 check_docs.py 一致）。
     if run_self_test() != 0:
         return 1
@@ -595,7 +674,15 @@ def main(argv: list[str] | None = None) -> int:
         "changed=%d violations=%d stale=%d" % (
             len(points), len(buckets["compliant"]), len(buckets["exempt"]),
             len(allowlist), len(changed), len(violations), len(stale)))
-    return 1 if (violations or stale) else 0
+    # 过渡期报告、末批转纯全量硬门禁：无基线 / 无豁免清单 / 无销项分支。
+    no_new_hits = no_new_layer_violations(root)
+    if no_new_hits:
+        print("no-new-of-in-battle-layer: report-only violations=%d" % len(no_new_hits))
+    if args.enforce_no_new:
+        for rel, type_name in no_new_hits:
+            print("VIOLATION NO_NEW_LAYER %s (%s): three-layer contract instance SHALL be "
+                  "constructed by the @BattleScope graph" % (rel, type_name), file=sys.stderr)
+    return 1 if (violations or stale or (args.enforce_no_new and no_new_hits)) else 0
 
 
 if __name__ == "__main__":

@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
@@ -12,7 +15,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
  * 状态字段 {@code battleStatus} 由 Lombok 生成 {@code getBattleStatus/setBattleStatus}，
  * 历史别名 {@code getStatus/setStatus} 及派生结果由本服务承接。
  */
+@BattleScope
 public class BattleInfoService implements InBattleService {
+    @Inject
+    public BattleInfoService() {
+    }
+
     /**
      * 获取战斗状态，等价于历史 {@code getStatus()}。
      *

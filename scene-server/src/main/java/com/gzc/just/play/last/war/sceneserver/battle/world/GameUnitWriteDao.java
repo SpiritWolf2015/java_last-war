@@ -1,9 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
@@ -21,7 +24,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 /**
  * 单位状态写入（由 GameUnitUtils 按职责拆分，规则 4.1 四层架构）。
  */
+@BattleScope
 public class GameUnitWriteDao implements InBattleDao {
+    @Inject
+    public GameUnitWriteDao() {
+    }
 
     private UnitMovementState movementOf(GameUnit unit) {
         UnitMovementState movement = unit.getMovement();

@@ -23,6 +23,14 @@
 
 规范同步按「规则先行、代码分批对齐」在批 0 完成，文本一律写目标态 SHALL 而非「现状已单轨」。
 
+## D7.1 · 门禁落地节奏订正（2026-12-16 批 1）
+
+判据落地的 bootstrap 问题：纯全量硬门禁一旦在批 1 接入 `check_all.py` 第 4 步，当前 583 个 (文件, 类型) 对会让该步立即失败，后续批次无法「逐批独立回归」。按项目 J9 的成熟节奏（批 1 落判据、批 4 转纯全量硬门禁）订正为**过渡期报告、末批转硬**：`check_di_contract_coverage.py` 主流程默认计算并打印 `report-only violations=N`，`--enforce-no-new` 才逐条报 `VIOLATION NO_NEW_LAYER` 并以非零码阻断；`check_all.py` 第 4 步在批 2 最后一包销完后加该参数。期间**不建基线文件、不加豁免清单、不加销项分支**（满足 D7），过渡开关只是阻断时机而非放行手段；`--no-new-report` 提供独立清单输出。批 1 自测由 16 组扩为 19 组（新增 `NEW_OF_INBATTLE_SERVICE_TRUE_RED` / `NEW_OF_POJO_GREEN` / `INHERITED_CONTRACT_TRUE_RED`），实库报告 583 → 578（样板销 5 对）。
+
+## D8 · 批 1 样板：图内 service 注入子域 service / dao
+
+样板选 `battle/combat/BattleCombatAppService`（已 `@BattleScope` + `@Inject` 在图内，构造器改参数不影响任何源码调用点，由 Dagger 自动解析）。把 5 个字段由 `new` 改为构造器注入，并给 `GameUnitQueryService` / `HeroAiStateService` / `BattleInfoService` / `CampRelationService` / `GameUnitWriteDao` 加 `@BattleScope` + `@Inject` **显式无参构造器**：既让类型可入图，又保留 `new Xxx()` 的编译兼容性，使 190+ 处存量调用点可逐包销项而不连锁破坏。实测 `mvn -pl scene-server -am clean compile` 零环通过，`BattleCombatAppServiceTargetingTest` 补 5 个构造参数后通过，门禁报告 583 → 578。这验证了 A1（自动入图）与「图内 service 注入其它 service / dao」路径；后续包族按同一模式推进，有参构造器的类型改走 A2 `@Provides @BattleScope`。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

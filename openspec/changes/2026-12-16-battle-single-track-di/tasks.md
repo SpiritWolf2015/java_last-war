@@ -22,10 +22,10 @@
 
 ## 3. 批 1 · 新增门禁判据 + battle/world 样板
 
-- [ ] 3.1 在 `check_di_contract_coverage.py` 落 `no-new-of-in-battle-layer` 判据：沿 `extends` 链解析契约族，`new` 三层契约类即 VIOLATION；纯全量硬门禁、无基线、无豁免清单。
-- [ ] 3.2 `--self-test` 增三组具名真红/绿灯：`NEW_OF_INBATTLE_SERVICE_TRUE_RED` / `NEW_OF_POJO_GREEN` / `INHERITED_CONTRACT_TRUE_RED`。
-- [ ] 3.3 `battle/world` 包族按 A1/A2/A3 收敛为第一批样板，验证「自动入图」与 `@Provides @BattleScope` 两条路径可跑通。
-- [ ] 3.4 验证：`clean compile` + `battle/world` 定向测试 + `check_all.py` 13 步；单独本地 commit。
+- [x] 3.1 在 `check_di_contract_coverage.py` 落 `no-new-of-in-battle-layer` 判据（`declared_layer_families` 沿 extends 链 + `no_new_layer_violations` 全量扫 `NEW_EXPR_RE`）；无基线、无豁免清单、无销项分支。
+- [x] 3.2 `--self-test` 增三组具名真红/绿灯：`NEW_OF_INBATTLE_SERVICE_TRUE_RED` / `NEW_OF_POJO_GREEN` / `INHERITED_CONTRACT_TRUE_RED`（19 组 0 失败）；`--no-new-report` 独立清单、`--enforce-no-new` 末批转硬。
+- [x] 3.3 样板改为 `battle/combat/BattleCombatAppService`（已在图内）：5 个字段由 `new` 改构造器注入，5 个被注入类型加 `@BattleScope` + `@Inject` 无参构造器；验证 A1 自动入图与图内 service 注入子域 service / dao 路径可跑通。
+- [x] 3.4 验证：`clean compile` 零环、`BattleCombatAppServiceTargetingTest` 与 `BattleContextGraphAcyclicTest` 定向测试、`check_all.py` 13 步全绿；门禁报告 583 → 578；单独本地 commit。
 
 ## 4. 批 2 · 按包族分批入图（756 条边主体）
 

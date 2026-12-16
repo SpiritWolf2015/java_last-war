@@ -1,10 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorConsts;
 import com.gzc.just.play.last.war.sceneserver.ai.AttackState;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -16,7 +19,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * （含 {@code Math.max} 归一化、目标合法性兜底与 <clinit> 无关的时间戳写入）。
  * 本类不声明四层契约，按项目既有 {@code *Utils} 形态承载 POJO 逻辑。
  */
+@BattleScope
 public class HeroAiStateService implements InBattleService {
+    @Inject
+    public HeroAiStateService() {
+    }
 
     /** 对齐 C++ battle actor 100ms 心跳：机器人行为树总驱动不应比基线更粗。 */
     // ---- 自动普攻 ----

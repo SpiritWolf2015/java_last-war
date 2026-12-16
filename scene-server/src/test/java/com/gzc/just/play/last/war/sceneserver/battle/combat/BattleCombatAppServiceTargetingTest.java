@@ -25,8 +25,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
@@ -364,7 +367,9 @@ class BattleCombatAppServiceTargetingTest {
         battleInfo.setBattleId(battleId);
         new BattleInfoService().setStatus(battleInfo, BattleState.IN_PROGRESS);
         lenient().when(battleService.getUserBattle(playerGuid)).thenReturn(battleInfo);
-        battleCombatAppService = new BattleCombatAppService(battleService, session.getCapabilityBundle());
+        battleCombatAppService = new BattleCombatAppService(battleService, session.getCapabilityBundle(),
+            new GameUnitQueryService(), new GameUnitWriteDao(), new HeroAiStateService(),
+            new BattleInfoService(), new CampRelationService());
         return session;
     }
 

@@ -1,8 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleModelConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
@@ -34,7 +37,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 /**
  * 单位状态查询与能力域获取（由 GameUnitUtils 按职责拆分，规则 4.1 四层架构）。
  */
+@BattleScope
 public class GameUnitQueryService implements InBattleService {
+    @Inject
+    public GameUnitQueryService() {
+    }
 
     private UnitMovementState movementOf(GameUnit unit) {
         UnitMovementState movement = unit.getMovement();

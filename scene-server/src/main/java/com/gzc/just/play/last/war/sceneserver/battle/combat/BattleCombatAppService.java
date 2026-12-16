@@ -38,15 +38,15 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 @BattleScope
 public class BattleCombatAppService implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+    private final GameUnitWriteDao gameUnitWriteDao;
 
-    private final HeroAiStateService heroAiStateService = new HeroAiStateService();
+    private final HeroAiStateService heroAiStateService;
 
-    private final BattleInfoService battleInfoService = new BattleInfoService();
+    private final BattleInfoService battleInfoService;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
 
     private final HeroAutoAttackService heroAutoAttackService = new HeroAutoAttackService();
 
@@ -61,11 +61,19 @@ public class BattleCombatAppService implements InBattleService {
 
     private final TargetSelectionService targetSelectionService = new TargetSelectionService(new DefaultHatePolicy());
 
-    /** 由每场战斗对象图构造注入进程级服务与本场能力承载者。 */
+    /** 由每场战斗对象图构造注入进程级服务、本场能力承载者与子域 service / dao。 */
     @Inject
-    public BattleCombatAppService(BattleService battleService, BattleCapabilityBundle capabilityBundle) {
+    public BattleCombatAppService(BattleService battleService, BattleCapabilityBundle capabilityBundle,
+        GameUnitQueryService gameUnitQueryService, GameUnitWriteDao gameUnitWriteDao,
+        HeroAiStateService heroAiStateService, BattleInfoService battleInfoService,
+        CampRelationService campRelationService) {
         this.battleService = battleService;
         this.capabilityBundle = capabilityBundle;
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.gameUnitWriteDao = gameUnitWriteDao;
+        this.heroAiStateService = heroAiStateService;
+        this.battleInfoService = battleInfoService;
+        this.campRelationService = campRelationService;
     }
 
     public void attack(long userId, int skillId) {

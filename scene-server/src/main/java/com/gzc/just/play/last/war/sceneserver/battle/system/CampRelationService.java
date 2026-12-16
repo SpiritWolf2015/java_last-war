@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -11,7 +14,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * change verify-align-cpp-camp-semantics 对齐 C++ CFunction::IfEnemy 的奇偶分组规则。
  * 判定均为静态纯函数，不依赖战斗上下文，调用方无需持有本场 service 实例。
  */
+@BattleScope
 public class CampRelationService implements InBattleService {
+    @Inject
+    public CampRelationService() {
+    }
 
     /**
      * 判断两个阵营是否为敌对关系。
