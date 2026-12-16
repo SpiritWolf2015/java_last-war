@@ -1,7 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.Collection;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -15,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * <p>查询只给只读视图、变更只给以主键定位的具名更新入口；业务侧 SHALL NOT 直接写实体，
  * 更新即时生效且 SHALL NOT 要求额外写回。
  */
+@BattleScope
 public class BattleDataSource implements InBattleDao {
 
     /** 单位表：本门面当前路由的唯一实体表，后续表类按能力域逐个接入。 */
@@ -27,6 +30,7 @@ public class BattleDataSource implements InBattleDao {
      * @param unitTable 由图提供的本场单位表
      * @param playerBindingTable 由图提供的本场玩家绑定表
      */
+    @Inject
     public BattleDataSource(UnitTable unitTable, PlayerBindingTable playerBindingTable) {
         this.unitTable = unitTable;
         this.playerBindingTable = playerBindingTable;

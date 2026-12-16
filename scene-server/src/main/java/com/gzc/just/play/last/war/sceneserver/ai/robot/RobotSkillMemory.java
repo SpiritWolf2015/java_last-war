@@ -1,7 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import java.util.concurrent.ConcurrentHashMap;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
 /**
@@ -10,7 +12,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
  * <p>按战斗对象图持有（BattleSession 构造时创建），节点经所属战斗的窄接口访问，
  * 不同战斗的状态互不共享；SHALL NOT 使用进程级静态表。
  */
+@BattleScope
 public final class RobotSkillMemory implements InBattleService {
+    @Inject
+    public RobotSkillMemory() {
+    }
 
     private final ConcurrentHashMap<Long, Memory> mem = new ConcurrentHashMap<>();
 

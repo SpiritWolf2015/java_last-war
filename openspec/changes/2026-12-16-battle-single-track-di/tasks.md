@@ -31,6 +31,7 @@
 
 - [x] 4.0 批 2 首切片：A2 路径验证——`BattleCombatAppService` 剩余 3 个字段改注入；`HeroAutoAttackService` / `HeroSkillChaseService` / `DefaultHatePolicy` 加 `@BattleScope` + `@Inject`；`TargetSelectionService` 由 `@Inject` 构造器入图、`BattleSessionModule` 以 `provideHatePolicy` 绑定接口（SHALL NOT 在 `@Provides` 里 `new` 三层契约类）；测试构造点同步。门禁报告 578 → 576，`check_all.py` 13 步全绿。
 - [x] 4.0b 批 2 第二切片（图内类配方批量应用）：6 个高频无状态类型（`AbsorbFpChangeService` / `HeroService` / `GameUnitTableDao` / `GameObjectService` / `BattleUserInfoService` / `MoveDirCalcService`）加 `@BattleScope` + `@Inject` 无参构造器；5 个已在图内的 service（共 14 个字段）改构造器注入；同步 1 个 `BattleAssembler` 与 6 个测试构造点。门禁报告 576 → 566，`check_all.py` 13 步全绿。
+- [x] 4.0c 批 2 第三切片（`BattleContextModule` 纯化）：`UnitTable` / `PlayerBindingTable` / `RobotSkillMemory` / `BattleDataSource` 改 `@BattleScope` + `@Inject` 构造器入图，删 4 个 `@Provides`；`BattleContextGraphAcyclicTest` 静态锁同步改为断言 `@Inject` 形态；`check_di_contract_coverage.py` 订正 `@Inject` 锚点作用域按契约族（`scope_for_constructed_type`）。门禁报告 566 → 562，13 步全绿。
 - [ ] 4.1 `battle/system` 包族（187 条）收敛。
 - [ ] 4.2 `ai/robot` + `ai` + `ai/factory` 包族（207 条）收敛。
 - [ ] 4.3 `battle/di` + `battle/manager` 包族（98 条）收敛。

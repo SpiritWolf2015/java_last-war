@@ -5,7 +5,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 
 /**
@@ -15,7 +17,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
  * 并发容器；不按容量或空闲时间淘汰绑定，生命周期随战斗创建与整表清空。对外只给只读视图与
  * 以主键定位的具名更新方法，SHALL NOT 交出可写容器视图。
  */
+@BattleScope
 public class PlayerBindingTable implements InBattleDao {
+    @Inject
+    public PlayerBindingTable() {
+    }
 
     /** playerGuid -> 英雄 objguid；0 表示 OB / 无可控英雄。 */
     private final Map<Long, Long> bindings = new HashMap<>();

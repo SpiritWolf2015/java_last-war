@@ -7,11 +7,13 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -25,7 +27,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  *
  * <p>对外只给只读视图与以主键定位的具名更新方法，SHALL NOT 交出可写容器视图。
  */
+@BattleScope
 public class UnitTable implements InBattleDao {
+    @Inject
+    public UnitTable() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitTable.class);
 

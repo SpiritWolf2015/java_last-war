@@ -65,7 +65,8 @@ class BattleContextGraphAcyclicTest {
         assertNoReverseDependency(providerSignature(source, "BattleRuntimeState provideRuntimeState("));
         assertNoReverseDependency(providerSignature(source, "BattleRuntimeContext provideRuntimeContext("));
         assertNoReverseDependency(providerSignature(source, "BattleIdentityAccess provideIdentityAccess("));
-        assertNoReverseDependency(providerSignature(source, "RobotSkillMemory provideRobotSkillMemory("));
+        assertTrue(readSource("RobotSkillMemory").contains("@Inject"),
+            "RobotSkillMemory SHALL 由 @Inject 构造器入图，不再由 provider new");
         assertNoReverseDependency(
             providerSignature(source, "BattleRobotSkillMemoryAccess provideRobotSkillMemoryAccess("));
         assertNotNull(session.getCapabilityBundle().getSkillConfig(), "根对象 SHALL 经 BattleConfigLookup 拿到进程级配置");
@@ -154,6 +155,19 @@ class BattleContextGraphAcyclicTest {
         int end = source.indexOf(") {", start);
         assertTrue(end > start, startMarker + " 签名必须可读");
         return source.substring(start, end + 1);
+    }
+
+    /** 读取指定战斗内类的源码，用于 @Inject 构造器形态断言。 */
+    private static String readSource(String className) throws IOException {
+        String rel = "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/";
+        String[] dirs = {"ai/robot", "battle/world", "battle/model"};
+        for (String dir : dirs) {
+            Path candidate = repoRoot().resolve(rel + dir + "/" + className + ".java");
+            if (Files.isRegularFile(candidate)) {
+                return Files.readString(candidate, StandardCharsets.UTF_8);
+            }
+        }
+        throw new IllegalStateException("Cannot locate " + className);
     }
 
     /** 读取 L0 装配模块源码。 */

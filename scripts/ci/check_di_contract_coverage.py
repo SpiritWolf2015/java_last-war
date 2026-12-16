@@ -205,7 +205,9 @@ def collect_points(root: Path) -> dict[str, dict]:
         for match in INJECT_CTOR_RE.finditer(code):
             ctor = match.group(1)
             if ctor == name:
-                add(ctor, "inject@" + rel, scope)
+                # @Inject 锚点文件即被构造类型自身；契约族是 DI 作用域的权威，
+                # 按包路径（scope_of）会把 ai/robot/ 等 InBattle* 契约类误判 process。
+                add(ctor, "inject@" + rel, scope_for_constructed_type(root, path))
         # 2.1：显式装配类里的手写 new 也是 DI 构造点，按可枚举判据纳入；
         # 作用域由被构造类型的业务包反推（装配类自身多在 bootstrap/，不反映作用域）。
         # 战斗内运行时对象（如 sceneserver/ai/AiBehaviorService）由工厂在运行时 new，

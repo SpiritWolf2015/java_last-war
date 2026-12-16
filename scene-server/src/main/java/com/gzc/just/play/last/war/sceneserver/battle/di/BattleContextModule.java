@@ -9,7 +9,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContex
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
@@ -145,13 +144,6 @@ public final class BattleContextModule {
         return new BattleIdentityAccessImpl(runtimeContext, runtimeState);
     }
 
-    /** 机器人行为树状态容器由图提供，根对象与 L0 承载者 SHALL 持有同一实例。 */
-    @Provides
-    @BattleScope
-    RobotSkillMemory provideRobotSkillMemory() {
-        return new RobotSkillMemory();
-    }
-
     /** 机器人技能态窄接口绑定到只依赖 L0 状态容器的承载者。 */
     @Provides
     @BattleScope
@@ -159,25 +151,4 @@ public final class BattleContextModule {
         return new BattleRobotSkillMemoryAccessImpl(robotSkillMemory);
     }
 
-    /** 单位表由图提供，是本场战斗唯一持有单位实体引用的 dao 层内存表。 */
-    @Provides
-    @BattleScope
-    UnitTable provideUnitTable() {
-        return new UnitTable();
-    }
-
-    /** 统一数据源门面由图提供，只做路由与单行委托，跨战斗不共享。 */
-    @Provides
-    @BattleScope
-    BattleDataSource provideBattleDataSource(UnitTable unitTable,
-        PlayerBindingTable playerBindingTable) {
-        return new BattleDataSource(unitTable, playerBindingTable);
-    }
-
-    /** 玩家绑定表由图提供，per-battle 作用域内复用，跨场隔离。 */
-    @Provides
-    @BattleScope
-    PlayerBindingTable providePlayerBindingTable() {
-        return new PlayerBindingTable();
-    }
 }

@@ -47,6 +47,14 @@
 
 把 5 个已在图内的 service 改为构造器注入后，`BattleAssembler.java:339` 的 `new BattleRecoveryAppService(notifyService, bundle)` 编译失败，补 4 个无参实例参数后恢复。这实证了 D2 的判断：**装配器也是调用点，双轨未拆之前改构造器签名必然波及装配器与测试**。后续包族按「先给被构造类型加无参 `@Inject` 构造器保编译兼容 → 再改调用点字段为注入 → 同步装配器/测试构造点」三步推进；装配器里新增的过渡 `new` 边会随批 4 删除装配器一并消失，SHALL NOT 视作新增违规放行（门禁只报告、不阻断，逐批核对总数下降即可）。
 
+## D8.3 · @Inject 锚点作用域订正（批 2 第三切片）
+
+把 `RobotSkillMemory`（`ai/robot/` 包，声明 `InBattleService`）从 `@Provides` 改为 `@Inject` 构造器后，`check_di_contract_coverage.py` 报 `scope-mismatch: declared ['battle'], expected process`。根因：`collect_points()` 对 `inject@` 锚点用 `scope_of(rel)`（按锚点文件包路径），而 `scope_of` 只把 `/sceneserver/battle/` 判 battle，`ai/robot/` 判 process；契约族才是 DI 作用域的权威（规则 4.2 三套契约族互斥）。订正为 `scope_for_constructed_type(root, path)`（契约族优先、包路径兜底），与 `new@` 锚点口径一致。此前 `RobotSkillMemory` 只有 `provides@BattleContextModule`（battle）一个锚点故未暴露该缺口；单轨化把大量类型改为 `@Inject` 后必然命中。自测 19 组仍全绿，实库 `points=201 compliant=173 exempt=28 violations=0`。
+
+同批把 `BattleContextModule` 的 4 个 `new` 契约类 provider 删掉、对应类型改 `@Inject` 入图，验证 A2 配方在 L0 叶子层同样成立；`BattleContextGraphAcyclicTest` 的静态锁由「provider 签名不含反向依赖」改为「`RobotSkillMemory` 源码含 `@Inject`」，其余 8 个 provider 断言不变。
+
+进度：566 → 562（销 4 对）。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
