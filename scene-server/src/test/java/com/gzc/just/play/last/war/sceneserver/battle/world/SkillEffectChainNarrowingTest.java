@@ -51,7 +51,7 @@ class SkillEffectChainNarrowingTest {
 
     private static final String SKILL_EFFECT_FACTORY = MAIN + "skill/SkillEffectFactory.java";
 
-    private static final String ASSEMBLER = MAIN + "battle/di/BattleAssembler.java";
+    private static final String ASSEMBLER = MAIN + "battle/di/BattleGraphInitializer.java";
 
     private static final String CONTEXT_MODULE = MAIN + "battle/di/BattleContextModule.java";
 

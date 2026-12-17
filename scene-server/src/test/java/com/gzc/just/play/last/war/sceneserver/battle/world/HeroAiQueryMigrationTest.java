@@ -63,7 +63,7 @@ class HeroAiQueryMigrationTest {
     @DisplayName("heroAiQueryMigrated：装配器创建唯一承载者实例")
     void heroAiQueryMigrated_singleCarrierInstance() throws IOException {
         String assembler = read(
-            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleAssembler.java");
+            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleGraphInitializer.java");
         assertEquals(1, count(assembler, "public BattleHeroAiQueryService heroAiQueryService;"));
         assertEquals(1, count(assembler, "new BattleHeroAiQueryService("));
     }

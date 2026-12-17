@@ -73,10 +73,10 @@ ASSEMBLY_FILE_MARKERS = (
     "Bootstrap", "Configuration", "GraphEntry", "Factory", "Module", "Assembler", "Wiring")
 # 继承契约基类的子类：契约已由基类承载，SHALL NOT 重复声明（恰好一个契约）。
 EXTENDS_RE = re.compile(r"\bextends\s+([\w.]+)")
-# 战斗状态中心 facade：按 BattleSession拆分开发规则.md 职责白名单，
+# 战斗状态中心 facade 与图初始化阶段承载者：按 BattleSession拆分开发规则.md 职责白名单，
 # BattleSession 只做线程边界 / 系统装配 / 对外 facade，不属于四层任一层，
 # 补任一 InBattle* 契约都会破坏既有分层约束，SHALL 显式豁免。
-BATTLE_FACADE_EXEMPT = {"BattleSession"}
+BATTLE_FACADE_EXEMPT = {"BattleSession", "BattleGraphInitializer"}
 
 # 单轨目标态：这三层契约实例 SHALL 由 @BattleScope 图构造，SHALL NOT 由 new 产生。
 # 判据按「被构造类型」的契约族（含 extends 继承链）判定，与 new 所在文件、源类层次无关；

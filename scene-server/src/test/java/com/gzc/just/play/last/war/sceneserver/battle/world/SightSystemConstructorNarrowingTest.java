@@ -26,7 +26,7 @@ class SightSystemConstructorNarrowingTest {
 
     private static final String SIGHT_SYSTEM = MAIN + "battle/system/SightSystem.java";
 
-    private static final String ASSEMBLER = MAIN + "battle/di/BattleAssembler.java";
+    private static final String ASSEMBLER = MAIN + "battle/di/BattleGraphInitializer.java";
 
     @Test
     @DisplayName("runtimeObjectNarrowed：SightSystem 不再声明 BattleCapabilityBundle")

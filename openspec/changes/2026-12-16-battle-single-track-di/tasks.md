@@ -51,7 +51,8 @@
 
 ## 6. 批 4 · 删装配器、重构根对象、收敛工厂
 
-- [ ] 6.1 删 `BattleAssembler.java` 与 `BattleSession.attachServices(...)`，`BattleSessionModule.provideBattleSession` 不再 `new BattleAssembler`。
+- [x] 6.1 删 `BattleAssembler.java`：把装配器的 45 个图参数构造能力、`forStandalone` 与后置 bind 全部迁入 `BattleGraphInitializer`（`@Inject` 构造器由图注入 45 个对象）；`BattleSession.attachServices` 参数改为 `BattleGraphInitializer`；`provideBattleSession` 简化为「注入初始化器 + `initialize(session)`」；11 个源码锁的路径断言同步。`clean compile` 零环、全量 1367 测试通过、13 步全绿。
+- [ ] 6.1b 删 `BattleSession.attachServices`：55 个字段改为由图构造注入；`BattleGraphInitializer.forStandalone` 随测试夹具收敛到 `BattleSessions.create` 一并删除。
 - [ ] 6.2 `BattleSession` 取消 `BATTLE_FACADE_EXEMPT` 与 `J2_EXEMPT_NAMES`、按四层拆分、取消 21 个 service getter，图外调用者改注入对应子域。
 - [ ] 6.3 `BattleSeed` 扩运行期参数（仍为 Lombok `@Getter` 纯 POJO），删 `BattleSessionRuntimeFactory` 的 setter 兜底。
 - [ ] 6.4 验证：`clean compile` + 全量 `mvn test` + `check_all.py` 13 步；单独本地 commit。

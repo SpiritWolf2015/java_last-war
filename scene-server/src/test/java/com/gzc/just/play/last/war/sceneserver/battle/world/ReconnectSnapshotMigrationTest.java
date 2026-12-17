@@ -84,7 +84,7 @@ class ReconnectSnapshotMigrationTest {
     @DisplayName("reconnectSnapshotMigrated：装配器创建承载者且会话内单实例")
     void reconnectSnapshotMigrated_assemblerCreatesCarrier() throws IOException {
         String assembler = read(
-            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleAssembler.java");
+            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleGraphInitializer.java");
         assertEquals(1, count(assembler, "public BattleReconnectSnapshotService reconnectSnapshotService;"),
             "装配器 SHALL 声明唯一承载者字段");
         assertEquals(1, count(assembler, "new BattleReconnectSnapshotService("),

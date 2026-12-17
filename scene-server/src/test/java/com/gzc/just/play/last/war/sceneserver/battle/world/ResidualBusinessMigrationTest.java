@@ -30,7 +30,7 @@ class ResidualBusinessMigrationTest {
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleCommandAccessImpl.java";
 
     private static final String ASSEMBLER_REL =
-        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleAssembler.java";
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleGraphInitializer.java";
 
     /** 助攻业务实现体的关键 token：根对象 SHALL NOT 保留，承载者 SHALL 持有。 */
     private static final String[] ASSIST_BODY_TOKENS = {

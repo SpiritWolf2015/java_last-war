@@ -39,7 +39,7 @@ class ConsumerSiteNarrowingTest {
 
     private static final String GAME_UNIT_UTILS = MAIN + "battle/system/GameUnitQueryService.java";
 
-    private static final String ASSEMBLER = MAIN + "battle/di/BattleAssembler.java";
+    private static final String ASSEMBLER = MAIN + "battle/di/BattleGraphInitializer.java";
 
     private static final String ROBOT_BT_UTIL = MAIN + "ai/robot/RobotBtUtil.java";
 

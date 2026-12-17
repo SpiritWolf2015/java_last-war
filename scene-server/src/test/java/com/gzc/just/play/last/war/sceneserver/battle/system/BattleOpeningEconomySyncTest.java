@@ -123,7 +123,7 @@ class BattleOpeningEconomySyncTest {
         assertTrue(dispatcher.contains("rushTimingService.tickBattleRushTiming(nowMillis)"),
             "dispatcher SHALL 承载 rush timing tick");
         String assembler = read(
-            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleAssembler.java");
+            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleGraphInitializer.java");
         assertTrue(assembler.contains("passiveTickSystem, spawnSystem, sightTickSystem, reconnectSnapshotService)"),
             "装配器 SHALL 把承载者显式传给 dispatcher");
         assertTrue(dispatcher.contains("dispatchRushTimingTick(nowMillis);"),

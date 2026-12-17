@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
-import com.gzc.just.play.last.war.sceneserver.battle.di.BattleAssembler;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleGraphInitializer;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
@@ -297,10 +297,10 @@ public class BattleSession {
         this.battleName = battleName;
         BattleSeed seed = new BattleSeed(battleId, battleName, miniBattleObjNum,
             SceneBattleType.MATCH, null, null);
-        attachServices(BattleAssembler.forStandalone(this, seed));
+        attachServices(BattleGraphInitializer.forStandalone(this, seed));
     }
     /** 由 BattleComponent 的装配器一次性注入全部战斗级对象与进程级配置。 */
-    public void attachServices(BattleAssembler assembler) {
+    public void attachServices(BattleGraphInitializer assembler) {
         this.configLookup = (BattleConfigLookupImpl) assembler.configLookup;
         this.playerRuntimeService = assembler.playerRuntimeService;
         this.runtimeState = assembler.runtimeState;

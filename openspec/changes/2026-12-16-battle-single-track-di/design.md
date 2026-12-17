@@ -114,6 +114,20 @@
 
 验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=240 compliant=202 violations=0`。门禁报告 559（+1 过渡边）。**批 3 全部完成**；design 的 D4 批次表里批 3 完成判据（真红仍有效 + tick / 广播 / 心跳 / command 入队行为等价）由既有 1367 个用例覆盖。
 
+## D12 · 批 4：删除 BattleAssembler（2026-12-17）
+
+1. 把 `BattleAssembler` 的构造能力整体迁入 `BattleGraphInitializer`：45 个图构造对象由 `@Inject` 构造器注入（编译期图提供），运行期仍需构造的承载者与 11 组 `bindXxx` 集中在 `initialize(BattleSession)`，末尾 `session.attachServices(this)` 把 55 个字段一次性注入根对象。`BattleGraphInitializer` SHALL NOT 注入 `BattleSession`（`provideBattleSession` 会调用它，注入根对象即成环），session 仅作 `initialize` 方法参数。
+2. `BattleSessionModule.provideBattleSession` 从 46 参数 + `new BattleAssembler(...)` 简化为 `(BattleSeed, BattleGraphInitializer)` 两个参数；GUIDE1 的 `enableGuideBattleEventRule()` 分支改从 `graphInitializer.guideAccess` 判定。
+3. `BattleSession.attachServices` 参数类型由 `BattleAssembler` 改为 `BattleGraphInitializer`（字段名不变）；构造器改调 `BattleGraphInitializer.forStandalone(this, seed)`；**删除 `BattleAssembler.java`**。
+4. `BattleGraphInitializer` 不声明 `InBattle*` 契约：它持有多个 `InBattleController` 字段与 `UnitRegistry` 状态容器，声明任一层次都会触发 `BattleLayerContractTest` 的 service/controller 判据。按「图装配阶段承载者」与 `BattleSession` 同属 facade/框架层，登记进 `check_di_contract_coverage.py` 的 `BATTLE_FACADE_EXEMPT` 固定集合（非基线、非可扩豁免清单）。
+5. 11 个历史源码锁的 `BattleAssembler.java` 路径断言同步为 `BattleGraphInitializer.java`（文件内容一致，断言无需改写）。
+
+**过渡形态**：`BattleGraphInitializer.forStandalone` 仍手工 new 一套默认对象供直接 `new BattleSession` 的 ~20 个测试子类使用，属测试路径，SHALL 随批 5 测试夹具收敛到 `BattleSessions.create` 一并删除；图路径已完全单轨（initializer 由图构造，45 个对象由图注入）。门禁报告 558（`BattleAssembler` 的边原样转移到 initializer，无新增/减少）。
+
+验证：`mvn -pl scene-server -am clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=228 compliant=189 exempt=39 violations=0`。
+
+**批 4 剩余**：删 `attachServices` 并把 55 个字段改为由图构造注入；`BattleSeed` 扩运行期参数、删 `BattleSessionRuntimeFactory` 的 setter 兜底；`BattleSession` 取消 `BATTLE_FACADE_EXEMPT`、按四层拆分与取消 21 个 service getter（图外调用者改注入）。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

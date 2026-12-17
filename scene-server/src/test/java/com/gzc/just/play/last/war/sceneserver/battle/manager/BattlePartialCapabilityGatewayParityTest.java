@@ -55,7 +55,7 @@ class BattlePartialCapabilityGatewayParityTest {
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleLifecycleAccessImpl.java";
 
     private static final String ASSEMBLER_REL =
-        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleAssembler.java";
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleGraphInitializer.java";
 
     private static final String GATEWAY_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/"
