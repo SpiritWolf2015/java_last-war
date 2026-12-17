@@ -232,6 +232,23 @@
 
 **7.2 的前置判断**：`configLookup()` 的 45 处测试注入要用 `BattleComponent.configLookupImpl()` 出口，但 ~20 个 `RecordingSession extends BattleSession` 测试子类走 `forStandalone`（无图），拿不到 component；因此 7.2 必须按「先让测试子类走图 / 或删 `forStandalone`」→「再逐类替换 `createComponent`」的顺序推进，SHALL NOT 直接对 16 个文件做机械替换。
 
+## D22 · 7.2 第一批：测试子类逐类替换配方（2026-12-17）
+
+选 `RobotSelfNoTargetSkillChainTest`（1 方法）与 `RobotConfigDrivenBehaviorTreeTest`（3 方法 + 1 辅助方法）验证配方，两者都是 `RecordingSession extends BattleSession implements BattleMessageGateway` + `TestBundles.from(new TestCapabilitySource(session))` 形态。
+
+**五步配方**：
+1. `RecordingSession` → 独立的 `RecordingGateway implements BattleMessageGateway`（不再继承根对象）；录制字段（`msgIds` / `lastXxxPayload`）保留在 gateway 内，外部测试类可直接访问内部类的 private 成员。
+2. `new RecordingSession(battleId, name)` → `BattleComponent component = BattleSessions.createComponent(battleId, name, SceneBattleType.MATCH); BattleSession session = component.battleSession();`；原构造器里 `handle.bindMessageGateway(this)` 的接线改为测试内 `((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway()).bindMessageGateway(gateway)`。
+3. `TestBundles.from(new TestCapabilitySource(session))`（构造 `Hero` 的第 9 参）→ `session.getCapabilityBundle()`，让单位与本场能力域共享同一 bundle，消除 `TestCapabilitySource` 的 16 窄接口万能转发。
+4. `session.configLookup().setRobotAiConfig(cfg)` → `component.configLookupImpl().setRobotAiConfig(cfg)`；为此新增 `BattleComponent.configLookupImpl()` 出口（返回 `BattleConfigLookupImpl` 具体类，现有 `configLookup()` 只返回只读接口无 Lombok setter）。
+5. `session.msgIds` / `session.getLastXxxPayload()` → `gateway.msgIds` / `gateway.getLastXxxPayload()`；`BattleSession` 的 facade 方法（如 `getLockedTarget`）保持不变。
+
+**实测数据**：`TestCapabilitySource` 使用文件 84 → 82、`extends BattleSession` 子类文件 20 → 18、`configLookup()` 调用 45 → 43；`TestBundles.from` 全库仍有 543 处，随后续批次逐类销项。
+
+**风险核对**：图构造的 `BattleConfigLookupImpl` 是 `@BattleScope`，但其 10 个配置管理器字段来自 `ProcessSingletonSeed` 的进程级单例，跨 component 共享；改走 `component.configLookupImpl().setXxx` 后测试注入会写入共享实例。第一批全量 1367 测试通过，未出现跨测试污染（standalone session 各有独立配置管理器，图构造 session 每测试自注入所需配置）。后续批次继续用全量测试兜底。
+
+验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

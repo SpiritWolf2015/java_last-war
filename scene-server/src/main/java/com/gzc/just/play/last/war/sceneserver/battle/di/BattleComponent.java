@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
@@ -44,6 +45,9 @@ public interface BattleComponent {
 
     /** 本场生命周期特化钩子（@BattleScope），按战斗类型选择具名实现。 */
     BattleSpecializedLifecycle specializedLifecycle();
+
+    /** 本场配置承载者（@BattleScope），供测试装配后注入配置。 */
+    BattleConfigLookupImpl configLookupImpl();
 
     /** L0 只读单位查询能力：与 battleSession 共享同一 UnitRegistry。 */
     BattleUnitLookup unitLookup();

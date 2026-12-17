@@ -19,13 +19,14 @@ import com.gzc.just.play.last.war.common.config.cs.SRobotAIPathCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -44,17 +45,10 @@ class RobotConfigDrivenBehaviorTreeTest {
 
     private final RobotAiConfigManager robotAiCfg = newRobotAiCfg();
 
-    private static final class RecordingSession extends BattleSession implements BattleMessageGateway {
+    private static final class RecordingGateway implements BattleMessageGateway {
         private final List<Integer> msgIds = new ArrayList<>();
 
         private byte[] lastMovePosPayload;
-
-        private RecordingSession(long battleId, String battleName) {
-            super(battleId, battleName);
-            BattleMessageGatewayHandle handle =
-                (BattleMessageGatewayHandle) getCapabilityBundle().getMessageGateway();
-            handle.bindMessageGateway(this);
-        }
 
         @Override
         public boolean submitMessage(long playerId, int messageId, byte[] messageBytes) {
@@ -93,19 +87,24 @@ class RobotConfigDrivenBehaviorTreeTest {
 
         robotAiCfg.loadRobotAICfgList(msg);
 
-        RecordingSession session = new RecordingSession(992L, "robot-cfg");
-        session.configLookup().setRobotAiConfig(robotAiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(992L, "robot-cfg", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway();
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(robotAiCfg);
 
         long playerGuid = 101L;
         long heroGuid = 1101L;
         long enemyGuid = 2201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(10, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -137,8 +136,8 @@ class RobotConfigDrivenBehaviorTreeTest {
         BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
-        assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");
-        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE),
+        assertTrue(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");
+        assertFalse(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE),
             "配置树不应额外发送 AskStopMove（用于区分硬编码树）");
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
@@ -162,15 +161,20 @@ class RobotConfigDrivenBehaviorTreeTest {
             .build();
         robotAiCfg.loadRobotAIPathCfgList(pathCfg);
 
-        RecordingSession session = new RecordingSession(993L, "robot-path");
-        session.configLookup().setRobotAiConfig(robotAiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(993L, "robot-path", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway();
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(robotAiCfg);
         session.setMapId(1);
 
         long playerGuid = 111L;
         long heroGuid = 1111L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -184,9 +188,9 @@ class RobotConfigDrivenBehaviorTreeTest {
 
         tree.tick(System.currentTimeMillis());
 
-        assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE), "应发送 AskMovePos");
+        assertTrue(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE), "应发送 AskMovePos");
 
-        byte[] payload = session.getLastMovePosPayload();
+        byte[] payload = gateway.getLastMovePosPayload();
         assertTrue(payload != null && payload.length > 0, "AskMovePos payload 应存在");
 
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(payload);
@@ -215,19 +219,24 @@ class RobotConfigDrivenBehaviorTreeTest {
 
     /** 起一棵配置树并 tick 一次，返回该 AI 玩家最终的锁定目标（0 表示未锁定）。 */
     private long lockedTargetAfterFirstTickAtEnemyDistance(float enemyDistance) {
-        RecordingSession session = new RecordingSession(994L, "robot-scan-radius");
-        session.configLookup().setRobotAiConfig(robotAiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(994L, "robot-scan-radius", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway();
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(robotAiCfg);
 
         long playerGuid = 121L;
         long heroGuid = 1221L;
         long enemyGuid = 2201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(enemyDistance, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);

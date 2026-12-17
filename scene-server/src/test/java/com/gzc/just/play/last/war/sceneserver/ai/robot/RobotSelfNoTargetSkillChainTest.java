@@ -12,13 +12,14 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -26,17 +27,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 @DisplayName("RobotAi：self/no-target 技能链路")
 class RobotSelfNoTargetSkillChainTest {
 
-    private static final class RecordingSession extends BattleSession implements BattleMessageGateway {
+    private static final class RecordingGateway implements BattleMessageGateway {
         private final List<Integer> msgIds = new ArrayList<>();
 
         private byte[] lastUseGoodsPayload;
-
-        private RecordingSession(long battleId, String battleName) {
-            super(battleId, battleName);
-            BattleMessageGatewayHandle handle =
-                (BattleMessageGatewayHandle) getCapabilityBundle().getMessageGateway();
-            handle.bindMessageGateway(this);
-        }
 
         @Override
         public boolean submitMessage(long playerId, int messageId, byte[] messageBytes) {
@@ -60,7 +54,12 @@ class RobotSelfNoTargetSkillChainTest {
     @Test
     @DisplayName("无锁定目标时：PrepareSkill+SkillInDist+UseSkill(参数4) 可释放 no-target 物品技能")
     void shouldUseNoTargetGoodsSkillWithoutLockedTarget() throws Exception {
-        RecordingSession session = new RecordingSession(21001L, "self-no-target");
+        BattleComponent component =
+            BattleSessions.createComponent(21001L, "self-no-target", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway();
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
         var cfgMgr = session.getCapabilityBundle().getSkillConfig();
 
         int noTargetSkillId = 932401;
@@ -79,7 +78,7 @@ class RobotSelfNoTargetSkillChainTest {
         long heroGuid = 9101L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -105,7 +104,7 @@ class RobotSelfNoTargetSkillChainTest {
         RobotUseSkillAction use = new RobotUseSkillAction("UseSkill", 4);
         assertEquals(Result.RUNNING, use.tick(hero, 0), "UseSkill 应发起输入消息");
 
-        byte[] payload = session.getLastUseGoodsPayload();
+        byte[] payload = gateway.getLastUseGoodsPayload();
         assertNotNull(payload, "AskUseGoods payload 应存在");
         GCToSS.UseGoods ug = GCToSS.UseGoods.parseFrom(payload);
         assertEquals(goodsPos, ug.getGoodspos(), "goodspos 应等于物品槽位");
