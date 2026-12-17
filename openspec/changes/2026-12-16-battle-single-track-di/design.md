@@ -219,6 +219,19 @@
 2. **批 4 成果**：删 `BattleAssembler.java` 与 `attachServices`、54 字段构造注入、`BattleSeed` 扩 6 参并删 10 处 setter 兜底、取消 `J2_EXEMPT_NAMES`、`BATTLE_FACADE_EXEMPT` 实证订正（D15）、4 个 getter 收敛（`getGoodsRuleService` / `hurtRuleService` / `notifyService` / `specializedLifecycle`）、修复 14 个 `graphXxx` 参数未被引用的缺陷（D18）、补充条件构造配方（D19）。
 3. **6.4 收尾验证**：`clean compile` 零环、全量 1367 测试通过、`check_all.py` 13 步全绿、`openspec validate --changes` 通过；`di-contract points=238 compliant=195 exempt=43 violations=0`、门禁报告 556。
 
+## D21 · 7.1 实证：窄接口差额已收敛（2026-12-17）
+
+核对 `BattleCapabilityBundle` 的 16 个 `@Inject` 构造参数与 `TestCapabilitySource` 的 implements 列表：
+
+`BattleCombatAccess` / `BattleMovementAccess` / `BattleUnitBehaviorAccess` / `BattleUnitLookup` / `BattleUnitSpaceLookup` / `BattleMessageGateway` / `BattlePlayerIntentLookup` / `BattleIdentityAccess` / `BattleConfigLookup` / `BattleRobotSkillMemoryAccess` / `BattleEffectChainAccess` / `BattleLifecycleAccess` / `BattleNotifyGateway` / `BattleOutboundGateway` / `BattleGuideAccess` / `BattleCommandAccess` = **16 个，两侧完全一致**。tasks 7.1 原始记载的「18 窄接口差额」是 B3 之前的治理状态，已随能力域迁移收敛，SHALL NOT 再按旧数字补绑定。
+
+16 个接口均有 `@Provides @BattleScope` 绑定型 provider（参数实现类、返回窄接口，符合 D8.4）：
+- `BattleCapabilityModule`：`provideCombatAccess` / `provideMovementAccess` / `provideBehaviorAccess`（`BattleUnitCapabilityGatewayImpl`）、`provideUnitSpaceLookup` / `provideMessageGateway` / `provideEffectChainAccess` / `provideLifecycleAccess` / `provideOutboundGateway` / `provideGuideAccess`。
+- `BattleContextModule`：`provideUnitLookup(UnitRegistry)` / `provideIdentityAccess(BattleIdentityAccessImpl)` / `provideConfigLookup(BattleConfigLookupImpl)` / `provideRobotSkillMemoryAccess`。
+- `BattleSessionModule`：`providePlayerIntentLookup` / `provideNotifyGateway` / `provideCommandAccess`。
+
+**7.2 的前置判断**：`configLookup()` 的 45 处测试注入要用 `BattleComponent.configLookupImpl()` 出口，但 ~20 个 `RecordingSession extends BattleSession` 测试子类走 `forStandalone`（无图），拿不到 component；因此 7.2 必须按「先让测试子类走图 / 或删 `forStandalone`」→「再逐类替换 `createComponent`」的顺序推进，SHALL NOT 直接对 16 个文件做机械替换。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

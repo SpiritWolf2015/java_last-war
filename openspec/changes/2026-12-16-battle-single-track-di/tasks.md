@@ -65,7 +65,7 @@
 
 ## 7. 批 5 · 测试夹具、现行 spec 同步与归档
 
-- [ ] 7.1 核对图内 bundle 16 参 vs `TestCapabilitySource` 18 窄接口差额并补 `@Provides @BattleScope` 绑定。
+- [x] 7.1 实证核对：图内 bundle 的 16 个构造参数与 `TestCapabilitySource` 的 implements 列表**完全一致**（历史记载的「18 窄接口」已随 B3 收敛为 16），且 16 个接口均有 `@Provides @BattleScope` 绑定型 provider（`BattleCapabilityModule` 9 个 / `BattleContextModule` 4 个 / `BattleSessionModule` 3 个），**无差额需补**。详见 design D21。
 - [ ] 7.2 测试统一收敛到 `BattleSessions.createComponent(new BattleSeed(...))`，逐类替换约 82 个测试，最后删 `TestBundles` / `TestCapabilitySource`。**含 6.2c 并入的 `configLookup()` 45 处 / 16 文件**：全是 `session.configLookup().setXxx(...)` 测试注入（23 `setRobotAiConfig` / 12 `setUnitConfig` / 4 `setMapBaseConfig` / 4 `setAltarBornNpcConfig` / 2 `setMapObjConfig`），SHALL 在夹具收敛时改走 `BattleComponent` 的 `BattleConfigLookupImpl configLookupImpl()` 出口（现有 `configLookup()` 出口只返回只读接口 `BattleConfigLookup`，无 Lombok setter），并删 `BattleSession` 的 `configLookup()` / `getConfigLookup()` / 字段 / 构造赋值、同步 `QueryGetterMigrationTest` 的 accessor 源码锁。
 - [ ] 7.3 统一改 `openspec/specs/di-contract-coverage/spec.md:51-59`/`:70-73`、6 处主 spec 的 attachServices 描述、`.codebuddy/rules/禁止手写进程级单例.md` 措辞。
 - [ ] 7.4 收尾验证：全量 `mvn test`、`python scripts/ci/check_all.py`、`openspec validate --changes`；同步主 spec 并归档唯一 change；本地 commit（不 push）。
