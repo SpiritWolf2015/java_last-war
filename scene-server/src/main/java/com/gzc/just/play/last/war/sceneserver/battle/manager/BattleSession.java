@@ -33,7 +33,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRout
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAiQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAssistService;
@@ -212,8 +211,6 @@ public class BattleSession {
     private BattleSpaceService spaceService;
 
     /** battle 内 goods 规则服务：统一承接 buy/sell/move 的规则执行与 runtime 变化。 */
-    private BattleGoodsRuleService goodsRuleService;
-
     /** 战斗世界生命周期服务。 */
     private BattleWorldLifecycleService worldLifecycleService;
 
@@ -340,7 +337,6 @@ public class BattleSession {
         this.movementSyncSystem = assembler.movementSyncSystem;
         this.spawnSystem = assembler.spawnSystem;
         this.spaceService = assembler.spaceService;
-        this.goodsRuleService = assembler.goodsRuleService;
         this.worldLifecycleService = assembler.worldLifecycleService;
         this.unitTickSystem = assembler.unitTickSystem;
         this.effectTickSystem = assembler.effectTickSystem;
@@ -748,10 +744,6 @@ public class BattleSession {
 
     public PassiveSkillManager getPassiveSkillManager() {
         return passiveSkillManager;
-    }
-
-    public BattleGoodsRuleService getGoodsRuleService() {
-        return goodsRuleService;
     }
 
     /** 效果运行时工厂（由 BattleUnitContext 契约暴露）。 */

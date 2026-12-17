@@ -1,6 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
@@ -20,10 +23,12 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * <p>本类属战斗内 dao 层，只在 battle owner 线程访问；业务侧 SHALL 只持有主键，
  * 读取经本表的具名查询入口，SHALL NOT 直接写实体。
  */
+@BattleScope
 public class GoodsSlotTable implements InBattleDao {
 
     private final UnitTable unitTable;
 
+    @Inject
     public GoodsSlotTable(UnitTable unitTable) {
         this.unitTable = unitTable;
     }

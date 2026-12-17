@@ -2,7 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.HashSet;
 import java.util.Set;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.GoodsDecreaseReason;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.GoodsMutationResult;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.GoodsUseResult;
@@ -23,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
  * <p>入口只收单位主键与道具参数；状态读写经 {@link GoodsSlotTable} 以主键定位的
  * 具名入口，SHALL NOT 直接持有或写入实体。
  */
+@BattleScope
 public class BattleGoodsRuleService implements InBattleService {
 
     private final BattleConfigLookup configLookup;
@@ -33,6 +36,7 @@ public class BattleGoodsRuleService implements InBattleService {
 
     private final GoodsSlotTable goodsSlots;
 
+    @Inject
     public BattleGoodsRuleService(BattleConfigLookup configLookup,
         BattleEffectChainAccess effectChain, BattleUnitSpaceLookup unitSpace, GoodsSlotTable goodsSlots) {
         this.configLookup = configLookup;

@@ -164,6 +164,18 @@
 
 验证：`clean compile` 零环、全量 1367 测试通过、`check_all.py` 13 步全绿。
 
+## D16 · 首个 service getter 收敛样板：getGoodsRuleService（2026-12-17）
+
+按调用点规模先做最轻量的一个，验证 6.2c 的收敛配方：
+
+1. `getGoodsRuleService()` 全库仅 2 个调用点：`BattleSessionModule.provideGoodsRuleService(BattleSession)` 从根对象转发（图内注入源），以及 `GoodsAbsorbTest` 的 Mockito mock 断言。
+2. 给 `BattleGoodsRuleService`（`InBattleService`）与其构造参数 `GoodsSlotTable`（`InBattleDao`）加 `@BattleScope` + `@Inject` 构造器，两者由图构造；`BattleConfigLookup` / `BattleEffectChainAccess` / `BattleUnitSpaceLookup` / `UnitTable` 均已在图内。
+3. 删 `provideGoodsRuleService`、`BattleSession` 的 getter / 字段 / 构造赋值；`BattleGraphInitializer` 的 `goodsRuleService` 字段改从 `@Inject` 参数 `graphGoodsRuleService` 接收（同一实例）；`GoodsAbsorbTest` 原本就自己构造 `BattleGoodsRuleService` 传给 `BattleGoodsService`，只需删掉 mock 行。
+
+**配方（后续 getter 复用）**：`删根对象 getter/字段 → 删 Module 里从 session 转发的 provider → 给被转发类型加 @Inject 构造能力 → initializer 从图参数接收 → 同步测试 mock`。每完成一个 getter，门禁报告应下降对应 `new` 边数；本次 558 → 556（销 `new BattleGoodsRuleService` 与 `new GoodsSlotTable` 两条边）。
+
+验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=234 compliant=192 violations=0`。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

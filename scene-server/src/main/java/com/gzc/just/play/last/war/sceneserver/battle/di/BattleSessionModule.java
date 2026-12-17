@@ -14,7 +14,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
@@ -88,18 +87,6 @@ public final class BattleSessionModule {
     BattleFinishRulesService provideFinishRules(MapBaseConfigManager mapBaseConfig,
         BattleFinishProtectConfig protectConfig) {
         return new BattleFinishRulesService(mapBaseConfig, protectConfig);
-    }
-
-    /**
-     * 暴露根对象装配的道具规则服务，供战斗级 service 经编译期图注入。
-     *
-     * @param session 本场战斗根对象
-     * @return 与根对象同一实例的道具规则服务
-     */
-    @Provides
-    @BattleScope
-    BattleGoodsRuleService provideGoodsRuleService(BattleSession session) {
-        return session.getGoodsRuleService();
     }
 
     /**

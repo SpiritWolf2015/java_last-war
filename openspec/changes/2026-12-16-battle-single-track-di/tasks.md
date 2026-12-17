@@ -55,7 +55,8 @@
 - [x] 6.1b 删 `BattleSession.attachServices`：54 个字段赋值内联进新 4 参构造器 `(battleId, battleName, miniBattleObjNum, BattleGraphInitializer)`，参数由图构造的初始化阶段承载；`initialize(session)` 不再做字段注入，只保留 11 组 bind；`(long, String, long)` 构造器与 `GuideBattleSession` 同步走 4 参构造器；`forStandalone(BattleSeed)` 只构造初始化阶段。`clean compile` 零环、全量 1367 测试通过、13 步全绿。
 - [x] 6.2a 取消 `check_layer_hygiene.py` 的 `J2_EXEMPT_NAMES = {"BattleSession"}`（改为空集合），全库 `check_layer_hygiene.py --all` 仍 `violations=0`、46 组自测全绿。
 - [x] 6.2b 实证核查 `BATTLE_FACADE_EXEMPT` 取消的可行性：给 `BattleSession` 声明 `InBattleController` 后 `di-contract` 归零，但 8 个既有测试失败（v3 终态「根对象 SHALL NOT implements 任何能力接口」+ `upperLayersDoNotBypassServiceBoundary` 的 `unitRegistry` 字段），与既有归档结论互斥。按项目惯例作实证订正：保留 `BATTLE_FACADE_EXEMPT`（含 `BattleSession` 与 `BattleGraphInitializer`），自测锁改回并注明 v3 终态；design 记 D15。
-- [ ] 6.2c 取消 21 个 service getter、把图外调用者改为注入对应子域（需逐 getter 收敛调用点，单独子批次）。
+- [x] 6.2c-1 收敛 `getGoodsRuleService`：删 `BattleSession` 的 getter / 字段 / 构造赋值与 `BattleSessionModule.provideGoodsRuleService` 转发；`BattleGoodsRuleService` 与 `GoodsSlotTable` 加 `@BattleScope` + `@Inject` 构造器入图；`BattleGraphInitializer` 从图参数接收；`GoodsAbsorbTest` 删 mock 断言。门禁报告 558 → 556，全量 1367 测试通过、13 步全绿。
+- [ ] 6.2c 取消其余 service getter、把图外调用者改为注入对应子域（按调用点数量分级逐 getter 收敛）。
 - [x] 6.3 `BattleSeed` 扩 6 个运行期参数（`mapId` / `battleInfo` / `randomSeed` / `navMap` / `playerBattleStatsProvider` / `heartbeatTickDelegate`，保留 6 参构造器供测试夹具）；`BattleSessionRuntimeFactory` 全参绑定 seed 并删除 `configureSession` 的 10 处 setter 兜底（只剩 3 处业务初始化）；`BattleGraphInitializer.applyRuntimeParameters` 由图入参统一注入；`BattleFinishRulesService` 由 `BattleSessionModule` 绑定型 provider 提供。实测 `BattleGraphInitializer` 注入 `BattleMessageRouter` 会形成 Dagger 环，故该接线仍留在 factory 从组件出口取。`clean compile` 零环、全量 1367 测试通过、13 步全绿。
 - [ ] 6.4 验证：`clean compile` + 全量 `mvn test` + `check_all.py` 13 步；单独本地 commit。
 

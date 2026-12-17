@@ -124,7 +124,6 @@ class GoodsAbsorbTest {
                 TestBundles.from(new TestCapabilitySource(battleSession)),
                 TestBundles.from(new TestCapabilitySource(battleSession)),
                 new GoodsSlotTable(unitTable));
-        lenient().when(battleSession.getGoodsRuleService()).thenReturn(goodsRuleService);
         BattleGoodsService battleGoodsService = new BattleGoodsService(
             goodsRuleService, battleSession.getCapabilityBundle(), notifyService);
         goodsHandler = new BattleGoodsMessageService(battleGoodsService, battleCombatAppService);

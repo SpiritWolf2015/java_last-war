@@ -72,7 +72,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityG
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.GoodsSlotTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
@@ -221,7 +220,7 @@ public class BattleGraphInitializer {
         BattleSightTickSystem graphSightTickSystem,
         BattleRobotAiTickSystem graphRobotAiTickSystem,
         BattleReconnectSnapshotService graphReconnectSnapshotService,
-        BattleFinishRulesService finishRules) {
+        BattleFinishRulesService finishRules, BattleGoodsRuleService graphGoodsRuleService) {
         this.finishRules = finishRules;
         this.seed = seed;
         this.effectChainAccess = effectChainAccess;
@@ -295,8 +294,7 @@ public class BattleGraphInitializer {
             effectChainAccess, notifyHandle,
             guideAccess, playerRuntimeService.getPlayerRegistry(), unitRegistry, functionSwitch);
         spaceService = new BattleSpaceService(unitSpaceLookup, unitRegistry);
-        goodsRuleService = new BattleGoodsRuleService(configLookup, effectChainAccess, unitSpaceLookup,
-            new GoodsSlotTable(unitTable));
+        goodsRuleService = graphGoodsRuleService;
         this.worldLifecycleService = worldLifecycleService != null ? worldLifecycleService
             : new BattleWorldLifecycleService(configLookup, notifyHandle,
             effectChainAccess, lookupGateway,
@@ -470,7 +468,7 @@ public class BattleGraphInitializer {
             standaloneBehavior, standaloneCapabilityGateway, standaloneBundle,
             new BattleThreadContext(seed.getBattleId(), seed.getBattleName()), null, null,
             null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-            null);
+            null, null);
         return standalone;
     }
 }
