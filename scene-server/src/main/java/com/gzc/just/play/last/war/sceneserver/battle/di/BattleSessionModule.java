@@ -125,7 +125,8 @@ public final class BattleSessionModule {
         BattleEffectTickSystem graphEffectTickSystem,
         BattleSightTickSystem graphSightTickSystem,
         BattleRobotAiTickSystem graphRobotAiTickSystem,
-        BattleReconnectSnapshotService graphReconnectSnapshotService) {
+        BattleReconnectSnapshotService graphReconnectSnapshotService,
+        BattleGraphInitializer graphInitializer) {
         BattleSession session;
         if (seed.getBattleType() == SceneBattleType.GUIDE1) {
             session = new GuideBattleSession(seed.getBattleId(), seed.getBattleName(), seed.getMiniBattleObjNum());
@@ -143,6 +144,7 @@ public final class BattleSessionModule {
             graphActionStateSyncSystem, graphPassiveTickSystem, graphSkillStateSyncSystem, graphMovementSyncSystem,
             graphSpawnSystem, graphWorldLifecycleService, graphUnitTickSystem, graphEffectTickSystem,
             graphSightTickSystem, graphRobotAiTickSystem, graphReconnectSnapshotService);
+        graphInitializer.initialize(assembler, session);
         session.attachServices(assembler);
         if (assembler.guideAccess.supportsGuideBattleSpecialization()) {
             session.getCapabilityBundle().enableGuideBattleEventRule();

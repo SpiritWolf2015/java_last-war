@@ -222,7 +222,7 @@ public class BattleAssembler {
             standaloneLookup, standaloneConfig, standaloneLookup, standaloneEffectChain,
             standaloneLifecycle, standaloneNotifyHandle, standaloneNotifyHandle, standaloneGuide,
             standaloneCommand);
-        return new BattleAssembler(session, seed, standaloneConfig, null,
+        BattleAssembler standalone = new BattleAssembler(session, seed, standaloneConfig, null,
             SceneFunctionSwitchManager.allEnabled(), standaloneUnitRegistry,
             standalonePlayerService, standaloneState, standaloneContext,
             standaloneSkillMemory, standaloneUnitTable, standaloneDatasource,
@@ -232,6 +232,11 @@ public class BattleAssembler {
             standaloneBehavior, standaloneCapabilityGateway, standaloneBundle,
             new BattleThreadContext(seed.getBattleId(), seed.getBattleName()), null, null,
             null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        // standalone 测试路径无图，仍须执行与图初始化阶段相同的后置 bind，
+        // 否则能力域句柄的延迟注入字段为 null（批 4 删装配器后由初始化阶段单点承接）。
+        new BattleGraphInitializer(standalone.bundle, standalone.tickDispatcher)
+            .initialize(standalone, session);
+        return standalone;
     }
 
     public BattleAssembler(BattleSession session, BattleSeed seed,
@@ -387,36 +392,18 @@ public class BattleAssembler {
             : new BattleActorRuntime(threadContext, this.tickDispatcher);
         messageGateway = new BattleMessageGatewayImpl(this.actorRuntime, playerMembershipService,
             seed.getBattleId());
-        messageHandle.bindMessageGateway(messageGateway);
         notifyGateway = new BattleNotifyGatewayImpl(sightSystem, notifyService, actionStateSyncSystem,
             skillStateSyncSystem, unitEventBridgeService,
             seed.getBattleOutbound(), seed.getBattleUnicastOutbound());
-        notifyHandle.bindNotifyGateway(notifyGateway);
         effectChainFacade = new BattleEffectChainFacade(threadContext, effectChainService);
         lifecycleCoordinator = new BattleLifecycleCoordinator(this.actorRuntime,
             playerMembershipService, unitRegistry, datasource, lifecycleState);
-        this.tickDispatcher.bindActorTickDelegate(new ActorTickDelegate(lifecycleCoordinator));
-        this.tickDispatcher.bindHeartbeatDelegate(new SessionHeartbeatDelegate(session));
         partialGateway = new BattlePartialCapabilityGatewayImpl(spaceService, hurtRuleService,
             effectChainFacade, runtimeContext, playerRuntimeService, sightSystem, unitFactory,
             aiFactory, effectFactory, combatService);
-        guideAccess.bindPartialGateway(partialGateway);
-        commandAccess.bindDependencies(bundle, heroAiQueryService, notifyService,
-            playerRuntimeService, worldLifecycleService, spawnSystem, sightSystem,
-            reconnectSnapshotService, unitRegistry, sightRegistrationService, robotSkillMemory,
-            playerMembershipService, effectManager);
-        effectChainAccess.bindDependencies(effectChainFacade, bundle, passiveSkillManager,
-            sightSystem, unitFactory, aiFactory, effectFactory);
-        unitSpaceLookup.bindDependencies(partialGateway, lookupGateway, commandAccess, mapNpcManager);
-        playerIntentLookup.bindDependencies(commandAccess, lookupGateway, playerRuntimeService,
-            heroAiQueryService);
         battleRecoveryAppService = new BattleRecoveryAppService(notifyService, bundle,
             new GameUnitQueryService(), new GameUnitTableDao(), new HeroService(),
             new GameObjectService());
-        lifecycleAccess.bindDependencies(battleRecoveryAppService, commandAccess, partialGateway,
-            heroAssistService, reconnectSnapshotService, seed.getBattleId());
-        lifecycleCoordinator.bindDependencies(this.tickDispatcher, specializedLifecycle,
-            runtimeState, lookupGateway, threadContext);
         session.attachServices(this);
 
     }

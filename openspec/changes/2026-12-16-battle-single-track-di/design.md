@@ -105,6 +105,15 @@
 
 **批 3 仅剩**：`BattleGraphInitializer` 承接 `bindXxx` 双向延迟解析（当前 15+ 个 bind 仍由 `BattleAssembler` 末尾执行，行为等价性已由全量测试验证）；tick 分发 / 广播 / 心跳 / command 入队的行为等价性测试已由既有 1367 个用例覆盖。
 
+## D11 · BattleGraphInitializer 收口双向延迟解析（批 3 完成）
+
+1. 新建 `battle/di/BattleGraphInitializer.java`（`@BattleScope` + `@Inject` 构造器注入 `BattleCapabilityBundle` / `BattleTickDispatcher`，声明 `InBattleService`），`initialize(BattleAssembler, BattleSession)` 集中承接装配器末尾 **11 组** `bindXxx`：`bindMessageGateway` / `bindNotifyGateway` / `bindActorTickDelegate` / `bindHeartbeatDelegate` / `bindPartialGateway` / 5 组 `bindDependencies`（commandAccess、effectChainAccess、unitSpaceLookup、playerIntentLookup、lifecycleAccess）/ `lifecycleCoordinator.bindDependencies` / `guideAccess.bindPartialGateway`。装配器删对应调用，`provideBattleSession` 注入初始化器并在 `session.attachServices(assembler)` 前调用。
+2. **中段 5 处 bundle 构造期 bind 保持原位**（`effectFactory.bindCapabilityProvider` / `guideAccess.bindCapabilityBundle` / `capabilityProvider.bindBundle` / `bundle.bindCapabilityProvider` / `bundle.bindUnitTable`）：它们出现在第一次 `attachServices` 之前且 `BattleUnitFactory(bundle)` 紧随其后，移到末尾会改变构造期时序；这批属于构造依赖而非「双向延迟解析」，不纳入收口。
+3. `BattleGraphInitializer` SHALL NOT 注入 `BattleSession`：`provideBattleSession` 会调用它，注入根对象即形成 `BattleSession → initializer → BattleSession` 编译期环。session 只作为 `initialize` 的方法参数，供 `SessionHeartbeatDelegate` 使用；其余 bind 参数从 `BattleAssembler` 的公开字段取，保证与图内节点 / 根对象同一实例。
+4. **standalone 路径必须执行同一套 bind**：`BattleSession` 构造器（`BattleSession.java:300`）对每个直接 new 的 session 都走 `forStandalone`，测试夹具 `RecordingSession` 等不经 `BattleComponent`。漏掉时 109 个用例因 `commandAccess.worldLifecycleService` 为 null 失败。故 `forStandalone` 在返回装配器前 `new BattleGraphInitializer(standalone.bundle, standalone.tickDispatcher).initialize(standalone, session)`。这是装配器仍在的过渡形态，新增 1 条报告态违规边，随批 4 删装配器消失。
+
+验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=240 compliant=202 violations=0`。门禁报告 559（+1 过渡边）。**批 3 全部完成**；design 的 D4 批次表里批 3 完成判据（真红仍有效 + tick / 广播 / 心跳 / command 入队行为等价）由既有 1367 个用例覆盖。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
