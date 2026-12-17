@@ -66,13 +66,16 @@ class BattleSessionGuideSpecializationTest {
     @Test
     @DisplayName("Guide lifecycle hook 不应改变 BattleState 契约")
     void guideLifecycleHooksShouldKeepBattleStateContract() {
-        GuideBattleSession session = BattleSessions.createGuide(9603L, "guide-lifecycle");
+        BattleComponent component =
+            BattleSessions.createComponent(9603L, "guide-lifecycle", SceneBattleType.GUIDE1);
+        GuideBattleSession session = (GuideBattleSession) component.battleSession();
         BattleInfo battleInfo = new BattleInfo();
         battleInfo.setBattleId(9603L);
         battleInfo.setBattleType(SceneBattleType.GUIDE1);
         session.setBattleInfo(battleInfo);
 
-        GuideSpecializedLifecycle hooks = (GuideSpecializedLifecycle) session.specializedLifecycle();
+        GuideSpecializedLifecycle hooks =
+            (GuideSpecializedLifecycle) component.specializedLifecycle();
         hooks.onSpecializedHeartbeat(1_000L, 16L);
         hooks.onSpecializedTimeout(1_000L);
         hooks.onBattleFinished();
@@ -86,11 +89,13 @@ class BattleSessionGuideSpecializationTest {
     @Test
     @DisplayName("生命周期特化钩子应按战斗类型选择具名实现")
     void specializedLifecycleShouldBeSelectedByBattleType() {
-        BattleSession normal = BattleSessions.create(9604L, "normal-hooks");
-        GuideBattleSession guide = BattleSessions.createGuide(9605L, "guide-hooks");
+        BattleComponent normalComponent =
+            BattleSessions.createComponent(9604L, "normal-hooks", SceneBattleType.MATCH);
+        BattleComponent guideComponent =
+            BattleSessions.createComponent(9605L, "guide-hooks", SceneBattleType.GUIDE1);
 
-        assertTrue(normal.specializedLifecycle() instanceof DefaultSpecializedLifecycle);
-        assertTrue(guide.specializedLifecycle() instanceof GuideSpecializedLifecycle);
+        assertTrue(normalComponent.specializedLifecycle() instanceof DefaultSpecializedLifecycle);
+        assertTrue(guideComponent.specializedLifecycle() instanceof GuideSpecializedLifecycle);
     }
 
     private static GCToSS.AskSSGuideStepComp guideStep(GCToSS.AskSSGuideStepComp.edotype type, int stepId) {

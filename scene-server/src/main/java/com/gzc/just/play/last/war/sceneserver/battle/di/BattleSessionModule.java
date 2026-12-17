@@ -7,8 +7,11 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSpecializedLifecycle;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.DefaultSpecializedLifecycle;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideSpecializedLifecycle;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
@@ -78,6 +81,14 @@ public final class BattleSessionModule {
             session.getCapabilityBundle().enableGuideBattleEventRule();
         }
         return session;
+    }
+
+    /** 按战斗类型选择生命周期特化钩子，供初始化阶段与图外调用方注入。 */
+    @Provides
+    @BattleScope
+    BattleSpecializedLifecycle provideSpecializedLifecycle(BattleSeed seed,
+        GuideSpecializedLifecycle guide, DefaultSpecializedLifecycle normal) {
+        return seed.getBattleType() == SceneBattleType.GUIDE1 ? guide : normal;
     }
 
     /** 构造本场战斗结束规则服务，供初始化阶段注入根对象。 */

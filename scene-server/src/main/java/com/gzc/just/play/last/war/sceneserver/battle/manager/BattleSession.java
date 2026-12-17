@@ -156,8 +156,6 @@ public class BattleSession {
     private BattleLifecycleAccessImpl lifecycleAccess;
 
     /** 生命周期特化钩子：由 BattleAssembler 按战斗类型注入。 */
-    private BattleSpecializedLifecycle specializedLifecycle;
-
     /** 战斗内系统：被动技能管理器（对齐 C++ CSSPassiveSkillMgr）。 */
     private PassiveSkillManager passiveSkillManager;
 
@@ -354,7 +352,6 @@ public class BattleSession {
         this.capabilityBundle = assembler.bundle;
         this.unitSpaceLookup = assembler.unitSpaceLookup;
         this.lifecycleAccess = assembler.lifecycleAccess;
-        this.specializedLifecycle = assembler.specializedLifecycle;
         this.commandAccess = assembler.commandAccess;
         threadContext.bindCommandExecutor(new DirectCommandExecutor(this));
 
@@ -901,12 +898,6 @@ public class BattleSession {
     /** 暴露可替换的配置承载者（测试注入与装配期覆盖用）。 */
     public BattleConfigLookupImpl configLookup() {
         return configLookup;
-    }
-
-    /** 暴露notify承载者（B2 通知壳迁移后由调用方直接使用）。 */
-    /** 暴露本场生命周期特化钩子（只读）。 */
-    public BattleSpecializedLifecycle specializedLifecycle() {
-        return specializedLifecycle;
     }
 
     /** B4 暴露 playerMembershipService 供调用方直接使用（委托壳已迁出）。 */

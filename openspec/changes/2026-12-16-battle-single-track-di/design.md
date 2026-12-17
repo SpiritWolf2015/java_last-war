@@ -200,6 +200,18 @@
 
 验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=235 compliant=193 violations=0`；报告 556。
 
+## D19 · specializedLifecycle() 收敛：条件构造的配方补充（2026-12-17）
+
+按 D16/D17/D18 配方处理第 4 个 getter，并补充「按战斗类型条件选择实现」的图内形态：
+
+1. `GuideSpecializedLifecycle` / `DefaultSpecializedLifecycle`（均 `InBattleService`）加 `@BattleScope` + `@Inject` 无参构造器；`BattleSessionModule.provideSpecializedLifecycle(BattleSeed seed, GuideSpecializedLifecycle guide, DefaultSpecializedLifecycle normal)` 按 `seed.getBattleType() == GUIDE1` 条件返回 —— **条件分支放在 provider 里，不放进 `@Inject` 构造器**，与 D8.4 的「参数实现类、返回窄接口」一致，且 SHALL NOT 在 provider 内 new 契约类。
+2. `BattleComponent` 加 `specializedLifecycle()` 出口；`BattleGraphInitializer` 从 `graphSpecializedLifecycle` 参数接收，standalone 路径保留条件 new 兜底。
+3. 删 `BattleSession` 的 `specializedLifecycle` 字段 / getter / 构造赋值（该字段只被 getter 用，根对象内部无 `specializedLifecycle.` 使用），并清理两个孤立 Javadoc；3 处测试调用（`BattleSessionGuideSpecializationTest` 的转型取钩子与 `instanceof` 判定）改走 `BattleSessions.createComponent(...).specializedLifecycle()`。
+
+**配方补充**：当被转发类型有多个实现、由 `BattleSeed` 判定分支时，SHALL 用「实现类各自 `@Inject` + 条件 `@Provides` 返回接口」，SHALL NOT 把 if/条件表达式写进 `@Inject` 构造器或初始化阶段。
+
+验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

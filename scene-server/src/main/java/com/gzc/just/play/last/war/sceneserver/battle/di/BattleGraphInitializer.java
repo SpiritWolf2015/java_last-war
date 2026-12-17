@@ -221,7 +221,8 @@ public class BattleGraphInitializer {
         BattleRobotAiTickSystem graphRobotAiTickSystem,
         BattleReconnectSnapshotService graphReconnectSnapshotService,
         BattleFinishRulesService finishRules, BattleGoodsRuleService graphGoodsRuleService,
-        BattleHurtRuleService graphHurtRuleService, BattleNotifyService graphNotifyService) {
+        BattleHurtRuleService graphHurtRuleService, BattleNotifyService graphNotifyService,
+        BattleSpecializedLifecycle graphSpecializedLifecycle) {
         this.finishRules = finishRules;
         this.seed = seed;
         this.effectChainAccess = effectChainAccess;
@@ -240,8 +241,9 @@ public class BattleGraphInitializer {
         this.unitCapabilityGateway = unitCapabilityGateway;
         this.bundle = bundle;
         this.threadContext = threadContext;
-        specializedLifecycle = seed.getBattleType() == SceneBattleType.GUIDE1
-            ? new GuideSpecializedLifecycle() : new DefaultSpecializedLifecycle();
+        specializedLifecycle = graphSpecializedLifecycle != null ? graphSpecializedLifecycle
+            : (seed.getBattleType() == SceneBattleType.GUIDE1
+                ? new GuideSpecializedLifecycle() : new DefaultSpecializedLifecycle());
         this.configLookup = configLookup;
         this.skillConfig = configLookup.getSkillConfig();
         this.unitConfig = configLookup.getUnitConfig();
@@ -471,7 +473,7 @@ public class BattleGraphInitializer {
             standaloneBehavior, standaloneCapabilityGateway, standaloneBundle,
             new BattleThreadContext(seed.getBattleId(), seed.getBattleName()), null, null,
             null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-            null, null, null, null);
+            null, null, null, null, null);
         return standalone;
     }
 }

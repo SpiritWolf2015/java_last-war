@@ -5,6 +5,7 @@ import dagger.Subcomponent;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSpecializedLifecycle;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
@@ -40,6 +41,9 @@ public interface BattleComponent {
 
     /** 本场受击规则服务（@BattleScope），供根对象外的调用方注入。 */
     BattleHurtRuleService hurtRuleService();
+
+    /** 本场生命周期特化钩子（@BattleScope），按战斗类型选择具名实现。 */
+    BattleSpecializedLifecycle specializedLifecycle();
 
     /** L0 只读单位查询能力：与 battleSession 共享同一 UnitRegistry。 */
     BattleUnitLookup unitLookup();

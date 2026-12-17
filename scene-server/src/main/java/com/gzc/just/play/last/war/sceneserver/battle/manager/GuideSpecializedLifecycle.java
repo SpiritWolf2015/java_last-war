@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
 /**
@@ -8,7 +11,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
  * <p>对齐 C++ CSSGuideBattle : CSSBattle 子类语义，仅由 SceneBattleType.GUIDE1
  * 建战路径经 BattleAssembler 构造；钩子本身不引入 guide-only 状态机。
  */
+@BattleScope
 public class GuideSpecializedLifecycle implements BattleSpecializedLifecycle, InBattleService {
+    @Inject
+    public GuideSpecializedLifecycle() {
+    }
 
     private long lastGuideHeartbeatMillis;
 
