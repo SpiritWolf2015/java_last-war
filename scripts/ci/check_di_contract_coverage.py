@@ -530,7 +530,7 @@ def run_self_test() -> int:
         results.append(("BATTLE_FACADE_EXEMPT",
             any(i["type"] == "BattleSession" and i["reason"] == "battle-state-facade"
                 for i in buckets["exempt"]),
-            "战斗状态中心 facade SHALL 豁免四层契约"))
+            "战斗状态中心 facade SHALL 豁免四层契约（v3 终态不声明契约）"))
         results.append(("MISSING_REPORTED",
             any("MISSING" in line and "BizService" in line for line in violations),
             "未声明契约 SHALL 报 MISSING"))

@@ -78,7 +78,7 @@ J2_EXEMPT_SUFFIXES = (
     "Listener", "Adapter", "Event", "Result", "Enum", "Exception", "Generator",
     "Comparator", "Utils", "Helper", "View", "Access", "Gateway", "Parser", "Encoder",
     "Decoder", "Codec", "Server", "Client", "Connector", "Test")
-J2_EXEMPT_NAMES = {"BattleSession"}
+J2_EXEMPT_NAMES = set()
 
 # 实体身份角色接口（非四层契约）：声明它的类才纳入 J6 实体类型集合与 J7 setter 名推导。
 ENTITY_CONTRACT = "InBattleEntity"

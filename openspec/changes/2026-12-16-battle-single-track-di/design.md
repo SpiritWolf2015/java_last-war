@@ -147,6 +147,23 @@
 
 验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=233 compliant=191 exempt=42 violations=0`；报告 558。
 
+## D15 · 6.2 实证订正：facade 豁免与 v3 终态互斥（2026-12-17）
+
+按 plan 6.2 尝试取消 `BATTLE_FACADE_EXEMPT` 与 `J2_EXEMPT_NAMES`：
+
+1. **`J2_EXEMPT_NAMES` 取消成立**：`check_layer_hygiene.py` 的空集合下全库 `--all` 仍 `violations=0`、46 组自测全绿，`BattleSession` 不带 `Controller`/`Service`/`Dao` 等 J2 后缀，本来就不触发 J2。已落为空集合。
+2. **`BATTLE_FACADE_EXEMPT` 取消不成立**：给 `BattleSession` 声明 `InBattleController` 后 `di-contract` 从 `violations=1` 归零，但全量测试报 **8 个失败**：
+   - `BattleFacadeBehaviorParityTest` / `BattleContextViewContractTest` / `ContractTerminalStateTest` / `RuntimeObjectContextNarrowingTest` 共 6 条断言锁定 **v3 终态「根对象 SHALL NOT implements 任何能力接口」**（既有 change `consolidate-battle-context-implementations` 系列的归档结论）；
+   - `BattleLayerContractTest.upperLayersDoNotBypassServiceBoundary` 因 `BattleSession` 持有 `UnitRegistry` 状态容器报违规；
+   - 同一测试的 `BattleSessionRegistry.registerBattle` 参数出现 `InBattleController` 触发「参数不得依赖 controller」。
+   
+   且 `no-new-of-in-battle-layer` 报告由 558 升到 560：`provideBattleSession` 里 `new BattleSession` / `new GuideBattleSession` 因契约化变成违规边，Dagger 的条件构造（GUIDE1 分支）无法用 `@Inject` 构造器表达。
+3. **订正**：保留 `BATTLE_FACADE_EXEMPT = {"BattleSession", "BattleGraphInitializer"}`（前者是「根对象不参与四层契约体系」的配套豁免，后者是图装配阶段承载者），`--self-test` 的 `BATTLE_FACADE_EXEMPT` 语义锁恢复并注明 v3 终态。取消 facade 豁免需先推翻既有 v3 终态与 `BattleLayerContractTest` 的形态判据，属更大范围的架构决策，SHALL NOT 在本 change 内静默放宽。
+
+**6.2 剩余**：取消 21 个 service getter 并把图外调用者改为注入对应子域（需逐 getter 收敛调用点，单独子批次）；该动作与批 5 的测试夹具收敛、`forStandalone` 删除耦合。
+
+验证：`clean compile` 零环、全量 1367 测试通过、`check_all.py` 13 步全绿。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
