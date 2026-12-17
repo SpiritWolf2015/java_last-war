@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleGraphInitializer;
+
 /**
  * 引导战斗 runtime。
  * <p>
@@ -17,6 +19,11 @@ public class GuideBattleSession extends BattleSession {
 
     public GuideBattleSession(long battleId, String battleName, long miniBattleObjNum) {
         super(battleId, battleName, miniBattleObjNum);
+        getCapabilityBundle().enableGuideBattleEventRule();
+    }
+    public GuideBattleSession(long battleId, String battleName, long miniBattleObjNum,
+        BattleGraphInitializer initializer) {
+        super(battleId, battleName, miniBattleObjNum, initializer);
         getCapabilityBundle().enableGuideBattleEventRule();
     }
 }

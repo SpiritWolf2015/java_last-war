@@ -128,6 +128,16 @@
 
 **批 4 剩余**：删 `attachServices` 并把 55 个字段改为由图构造注入；`BattleSeed` 扩运行期参数、删 `BattleSessionRuntimeFactory` 的 setter 兜底；`BattleSession` 取消 `BATTLE_FACADE_EXEMPT`、按四层拆分与取消 21 个 service getter（图外调用者改注入）。
 
+## D13 · 删除 attachServices 并把 54 个字段改为构造注入（批 4 续）
+
+1. `BattleSession` 新增 4 参构造器 `(long battleId, String battleName, long miniBattleObjNum, BattleGraphInitializer assembler)`：原 `attachServices` 的 **54 个字段赋值**内联进构造器体，参数来自由图构造的初始化阶段；末尾 `threadContext.bindCommandExecutor(new DirectCommandExecutor(this))` 与 `assembler.initialize(this)` 保留在同一构造序列中。`attachServices` 方法删除，`initialize(BattleSession)` 只执行 11 组 `bindXxx`，不再注入字段。
+2. `(long, String, long)` 构造器改为 `this(..., BattleGraphInitializer.forStandalone(seed))`；`GuideBattleSession` 新增对等的 4 参构造器；`forStandalone(BattleSeed)` 不再接收 session、不再自行调用 `initialize`，两条路径统一由 4 参构造器触发初始化阶段。
+3. `provideBattleSession` 用 4 参构造器构造普通/引导战 session，删掉显式 `initialize(session)` 调用（构造器内已做）；GUIDE1 的 `enableGuideBattleEventRule()` 判定分支保留。
+
+**过渡形态不变**：`forStandalone` 仍手工 new 一套默认对象供直接 `new BattleSession` 的测试子类使用，SHALL 随批 5 测试夹具收敛一并删除。图路径已完全由图构造注入，无 `attachServices` / 无 `new BattleAssembler`。
+
+验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=228 compliant=189 violations=0`；报告 558。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

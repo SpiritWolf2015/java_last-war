@@ -383,10 +383,9 @@ public class BattleGraphInitializer {
         lifecycleCoordinator.bindDependencies(tickDispatcher,
             specializedLifecycle, runtimeState, lookupGateway,
             threadContext);
-        session.attachServices(this);
     }
 
-    public static BattleGraphInitializer forStandalone(BattleSession session, BattleSeed seed) {
+    public static BattleGraphInitializer forStandalone(BattleSeed seed) {
         BattleConfigLookup standaloneConfig = new BattleConfigLookupImpl(new UnitConfigManager(),
             new SkillConfigManager(), new RobotAiConfigManager(), new PassiveSkillConfigManager(),
             new MapObjConfigManager(), new AltarBornNpcConfigManager(),
@@ -435,7 +434,6 @@ public class BattleGraphInitializer {
             standaloneBehavior, standaloneCapabilityGateway, standaloneBundle,
             new BattleThreadContext(seed.getBattleId(), seed.getBattleName()), null, null,
             null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
-        standalone.initialize(session);
         return standalone;
     }
 }

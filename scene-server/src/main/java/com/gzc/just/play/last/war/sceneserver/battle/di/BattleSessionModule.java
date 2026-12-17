@@ -67,11 +67,12 @@ public final class BattleSessionModule {
         BattleGraphInitializer graphInitializer) {
         BattleSession session;
         if (seed.getBattleType() == SceneBattleType.GUIDE1) {
-            session = new GuideBattleSession(seed.getBattleId(), seed.getBattleName(), seed.getMiniBattleObjNum());
+            session = new GuideBattleSession(seed.getBattleId(), seed.getBattleName(),
+                seed.getMiniBattleObjNum(), graphInitializer);
         } else {
-            session = new BattleSession(seed.getBattleId(), seed.getBattleName(), seed.getMiniBattleObjNum());
+            session = new BattleSession(seed.getBattleId(), seed.getBattleName(),
+                seed.getMiniBattleObjNum(), graphInitializer);
         }
-        graphInitializer.initialize(session);
         if (graphInitializer.guideAccess.supportsGuideBattleSpecialization()) {
             session.getCapabilityBundle().enableGuideBattleEventRule();
         }

@@ -293,14 +293,23 @@ public class BattleSession {
     }
 
     public BattleSession(long battleId, String battleName, long miniBattleObjNum) {
-        this.battleId = battleId;
-        this.battleName = battleName;
-        BattleSeed seed = new BattleSeed(battleId, battleName, miniBattleObjNum,
-            SceneBattleType.MATCH, null, null);
-        attachServices(BattleGraphInitializer.forStandalone(this, seed));
+        this(battleId, battleName, miniBattleObjNum,
+            BattleGraphInitializer.forStandalone(new BattleSeed(battleId, battleName, miniBattleObjNum,
+                SceneBattleType.MATCH, null, null)));
     }
     /** 由 BattleComponent 的装配器一次性注入全部战斗级对象与进程级配置。 */
-    public void attachServices(BattleGraphInitializer assembler) {
+    /**
+     * 由本场图初始化阶段注入全部战斗级对象；{@code attachServices} 已删除。
+     *
+     * @param battleId 战斗 ID
+     * @param battleName 战斗名称
+     * @param miniBattleObjNum 动态单位 objguid 起点
+     * @param assembler 由图构造的初始化阶段（承载全部注入对象）
+     */
+    public BattleSession(long battleId, String battleName, long miniBattleObjNum,
+        BattleGraphInitializer assembler) {
+        this.battleId = battleId;
+        this.battleName = battleName;
         this.configLookup = (BattleConfigLookupImpl) assembler.configLookup;
         this.playerRuntimeService = assembler.playerRuntimeService;
         this.runtimeState = assembler.runtimeState;
@@ -357,6 +366,8 @@ public class BattleSession {
         this.specializedLifecycle = assembler.specializedLifecycle;
         this.commandAccess = assembler.commandAccess;
         threadContext.bindCommandExecutor(new DirectCommandExecutor(this));
+
+        assembler.initialize(this);
     }
 
     /**
