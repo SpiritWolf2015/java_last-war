@@ -20,13 +20,14 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -48,7 +49,7 @@ class RobotSkillSelectionTest {
 
     private final RobotAiConfigManager aiCfg = newRobotAiCfg();
 
-    private static final class RecordingSession extends BattleSession implements BattleMessageGateway {
+    private static final class RecordingGateway implements BattleMessageGateway {
         private final List<Integer> msgIds = new ArrayList<>();
 
         private final List<Integer> useSkillIds = new ArrayList<>();
@@ -56,13 +57,6 @@ class RobotSkillSelectionTest {
         private byte[] lastMessageBytes;
 
         private int lastMessageId;
-
-        private RecordingSession(long battleId, String battleName) {
-            super(battleId, battleName);
-            BattleMessageGatewayHandle handle =
-                (BattleMessageGatewayHandle) getCapabilityBundle().getMessageGateway();
-            handle.bindMessageGateway(this);
-        }
 
         @Override
         public boolean submitMessage(long playerId, int messageId, byte[] messageBytes) {
@@ -90,19 +84,24 @@ class RobotSkillSelectionTest {
     @DisplayName("PrepareSkill->NotCD->InDist->UseSkill：满足条件时会发 AskUseSkill")
     void shouldSendAskUseSkillWhenHasEnemyAndSkillAvailable() {
         aiCfg.clear();
-        RecordingSession session = new RecordingSession(991L, "robot-skill");
-        session.configLookup().setRobotAiConfig(aiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(991L, "robot-skill", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway();
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(aiCfg);
 
         long playerGuid = 101L;
         long heroGuid = 1101L;
         long enemyGuid = 2201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(10, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -134,9 +133,9 @@ class RobotSkillSelectionTest {
         BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
-        boolean sent = session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE);
+        boolean sent = gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE);
         assertTrue(sent, "应发送 AskUseSkill 输入消息");
-        assertTrue(session.useSkillIds.stream().anyMatch(id -> id == injectedSkillId), "UseSkill.skillid 应等于注入的技能 ID");
+        assertTrue(gateway.useSkillIds.stream().anyMatch(id -> id == injectedSkillId), "UseSkill.skillid 应等于注入的技能 ID");
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
         session.getCapabilityBundle().unregisterUnit(enemyGuid, "end");
@@ -146,14 +145,19 @@ class RobotSkillSelectionTest {
     @DisplayName("fallback 树：低血且无敌时应优先走 TransHome")
     void fallbackTreeShouldTransHomeBeforeOtherCombatBranchesWhenLowHpAndNoEnemy() throws Exception {
         aiCfg.clear();
-        RecordingSession session = new RecordingSession(994L, "robot-fallback-trans-home");
-        session.configLookup().setRobotAiConfig(aiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(994L, "robot-fallback-trans-home", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway();
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(aiCfg);
 
         long playerGuid = 201L;
         long heroGuid = 2101L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990001, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -162,11 +166,11 @@ class RobotSkillSelectionTest {
 
         BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         assertEquals(Result.SUCCESS, tree.tick(System.currentTimeMillis()));
-        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, session.lastMessageId, "低血且无敌时应优先回城");
+        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, gateway.lastMessageId, "低血且无敌时应优先回城");
         assertEquals(RobotAiConstants.TRANS_HOME_SKILL_ID,
-            GCToSS.UseSkill.parseFrom(session.lastMessageBytes).getSkillid(),
+            GCToSS.UseSkill.parseFrom(gateway.lastMessageBytes).getSkillid(),
             "回城分支应固定使用脚本回城技能");
-        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE),
+        assertFalse(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE),
             "命中 TransHome 时不应改走路径撤退");
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
@@ -176,8 +180,13 @@ class RobotSkillSelectionTest {
     @DisplayName("fallback 树：低血但周围有敌时应优先走 MoveByPath 撤退而不是继续放技能")
     void fallbackTreeShouldRetreatByPathBeforeCastingWhenLowHpAndEnemyStillNearby() throws Exception {
         loadRetreatPathCfg();
-        RecordingSession session = new RecordingSession(995L, "robot-fallback-retreat-path");
-        session.configLookup().setRobotAiConfig(aiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(995L, "robot-fallback-retreat-path", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway();
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(aiCfg);
         session.setMapId(1);
 
         long playerGuid = 202L;
@@ -186,11 +195,11 @@ class RobotSkillSelectionTest {
         int skillId = 75101;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990002, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(hero, new Position(20, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 302L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(25, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -204,11 +213,11 @@ class RobotSkillSelectionTest {
 
         BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         assertEquals(Result.RUNNING, tree.tick(System.currentTimeMillis()));
-        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, session.lastMessageId, "低血且附近有敌时应优先路径撤退");
-        GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
+        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, gateway.lastMessageId, "低血且附近有敌时应优先路径撤退");
+        GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(gateway.lastMessageBytes);
         assertEquals(10f, move.getPos().getX(), 1e-3, "mode=2 应沿回撤路径退向上一节点");
         assertTrue(session.heroAiQueryService().isMovingByPath(playerGuid), "应建立持续 MoveByPath 运行态");
-        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "撤退优先级应高于继续施法");
+        assertFalse(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "撤退优先级应高于继续施法");
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
         session.getCapabilityBundle().unregisterUnit(enemyGuid, "end");
@@ -218,8 +227,13 @@ class RobotSkillSelectionTest {
     @DisplayName("fallback 树：技能已准备但超距时应先追击锁定目标")
     void fallbackTreeShouldChaseLockedTargetWhenPreparedSkillIsOutOfRange() throws Exception {
         aiCfg.clear();
-        RecordingSession session = new RecordingSession(996L, "robot-fallback-skill-chase");
-        session.configLookup().setRobotAiConfig(aiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(996L, "robot-fallback-skill-chase", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway();
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(aiCfg);
 
         long playerGuid = 203L;
         long heroGuid = 2103L;
@@ -227,11 +241,11 @@ class RobotSkillSelectionTest {
         int skillId = 75102;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990003, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 303L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(30, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -243,13 +257,13 @@ class RobotSkillSelectionTest {
 
         BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         assertEquals(Result.RUNNING, tree.tick(System.currentTimeMillis()));
-        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, session.lastMessageId, "技能超距时应进入追击分支而不是直接放技能");
-        GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
+        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, gateway.lastMessageId, "技能超距时应进入追击分支而不是直接放技能");
+        GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(gateway.lastMessageBytes);
         assertEquals(30f, move.getPos().getX(), 1e-3);
         assertEquals(skillId,
             session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid).getSelectedSkillId(),
                 "PrepareSkill 链应保留本轮选中的技能");
-        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE),
+        assertFalse(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE),
             "超距追击阶段不应提前提交 AskUseSkill");
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
@@ -261,19 +275,24 @@ class RobotSkillSelectionTest {
     @DisplayName("fallback 树：处于自动普攻运行态时应优先续打而不是转入追击移动")
     void fallbackTreeShouldContinueAutoAttackBeforeChasingLockedTarget() {
         aiCfg.clear();
-        RecordingSession session = new RecordingSession(997L, "robot-fallback-auto-attack");
-        session.configLookup().setRobotAiConfig(aiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(997L, "robot-fallback-auto-attack", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway();
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(aiCfg);
 
         long playerGuid = 204L;
         long heroGuid = 2104L;
         long enemyGuid = 2204L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990004, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 304L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(30, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -284,8 +303,8 @@ class RobotSkillSelectionTest {
 
         BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         assertEquals(Result.RUNNING, tree.tick(System.currentTimeMillis()));
-        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, session.lastMessageId, "自动普攻运行态应优先续打，不应改走追击移动");
-        assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE),
+        assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, gateway.lastMessageId, "自动普攻运行态应优先续打，不应改走追击移动");
+        assertFalse(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE),
             "续打分支命中后不应再落到 MoveToLockedTarget");
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");

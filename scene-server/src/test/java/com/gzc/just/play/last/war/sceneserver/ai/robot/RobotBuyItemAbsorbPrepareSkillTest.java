@@ -22,15 +22,16 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -57,7 +58,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
     private final RobotAiConfigManager aiCfg = newRobotAiCfg();
 
-    private static final class RecordingSession extends BattleSession implements BattleMessageGateway {
+    private static final class RecordingGateway implements BattleMessageGateway {
+        private final BattleSession session;
+
         private final List<Integer> msgIds = new ArrayList<>();
 
         private byte[] lastBuyGoodsPayload;
@@ -76,11 +79,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         private Long lockedTargetAtUseGoods;
 
-        private RecordingSession(long battleId, String battleName) {
-            super(battleId, battleName);
-            BattleMessageGatewayHandle handle =
-                (BattleMessageGatewayHandle) getCapabilityBundle().getMessageGateway();
-            handle.bindMessageGateway(this);
+        private RecordingGateway(BattleSession session) {
+            this.session = session;
         }
 
         @Override
@@ -99,11 +99,11 @@ class RobotBuyItemAbsorbPrepareSkillTest {
             }
             if (messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE) {
                 lastUseSkillPayload = messageBytes;
-                lockedTargetAtUseSkill = getLockedTarget(playerId);
+                lockedTargetAtUseSkill = session.getLockedTarget(playerId);
             }
             if (messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE) {
                 lastUseGoodsPayload = messageBytes;
-                lockedTargetAtUseGoods = getLockedTarget(playerId);
+                lockedTargetAtUseGoods = session.getLockedTarget(playerId);
             }
             return true;
         }
@@ -154,15 +154,20 @@ class RobotBuyItemAbsorbPrepareSkillTest {
             .build();
         aiCfg.loadRobotAICfgList(cfg);
 
-        RecordingSession session = new RecordingSession(20001L, "buy-item");
-        session.configLookup().setRobotAiConfig(aiCfg);
-        session.configLookup().setUnitConfig(unitCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(20001L, "buy-item", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway(session);
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(aiCfg);
+        component.configLookupImpl().setUnitConfig(unitCfg);
 
         long playerGuid = 101L;
         long heroGuid = 1101L;
 
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -172,9 +177,9 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
-        assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE), "应发送 AskBuyGoods");
+        assertTrue(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE), "应发送 AskBuyGoods");
 
-        byte[] payload = session.getLastBuyGoodsPayload();
+        byte[] payload = gateway.getLastBuyGoodsPayload();
         assertNotNull(payload, "AskBuyGoods payload 应存在");
         GCToSS.BuyGoods buy = GCToSS.BuyGoods.parseFrom(payload);
         assertEquals(itemId1, buy.getTypeid(), "typeid 应来自 HeroCfg 购买序列");
@@ -192,21 +197,26 @@ class RobotBuyItemAbsorbPrepareSkillTest {
             .build();
         aiCfg.loadRobotAICfgList(cfg);
 
-        RecordingSession session = new RecordingSession(20002L, "absorb");
-        session.configLookup().setRobotAiConfig(aiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(20002L, "absorb", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway(session);
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(aiCfg);
 
         long playerGuid = 201L;
         long heroGuid = 2101L;
         long monsterGuid = 2201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(hero, new Position(0, 0, 0));
         // 让 slot1(索引=1) 非空，按 C++ 语义应选择 removeid=1
         new HeroService().setAbsorbSlot(hero, 1, 30001, 40001);
 
         NPC monster = new NPC(monsterGuid, 30001, "M", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 0, 1,
-            TestBundles.from(new TestCapabilitySource(session))) {
+            session.getCapabilityBundle()) {
             // 匿名内部类
         };
         new GameObjectService().setPosition(monster, new Position(5, 0, 0));
@@ -220,10 +230,10 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
-        assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE),
+        assertTrue(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE),
             "应发送 AskAbsorbMonster");
 
-        byte[] payload = session.getLastAbsorbPayload();
+        byte[] payload = gateway.getLastAbsorbPayload();
         assertNotNull(payload, "AskAbsorbMonster payload 应存在");
         GCToSS.Absorb absorb = GCToSS.Absorb.parseFrom(payload);
         assertEquals(1, absorb.getRemoveid(), "removeid 应选择最后一个非空槽位（对齐 C++）");
@@ -240,12 +250,17 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         unitCfg.loadHeroCfgList(
             mockHeroCfgList(heroTypeId, new int[]{0, 0, 0, 0}, new int[]{555, 666, 0}));
 
-        RecordingSession session = new RecordingSession(20003L, "has-item-to-buy");
-        session.configLookup().setUnitConfig(unitCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(20003L, "has-item-to-buy", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway(session);
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setUnitConfig(unitCfg);
 
         long heroGuid = 91031L;
         Hero hero = new Hero(heroGuid, 901L, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         session.getCapabilityBundle().registerUnit(hero);
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 
@@ -267,10 +282,15 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("HasEmptyAbsorbSlot(80032)：应按 3/7 级槽位规则判断是否还有空槽")
     void hasEmptyAbsorbSlotShouldRespectLevelGate() {
-        RecordingSession session = new RecordingSession(20001L, "buy-item");
+        BattleComponent component =
+            BattleSessions.createComponent(20001L, "buy-item", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway(session);
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
         long heroGuid = 92031L;
         Hero hero = new Hero(heroGuid, 902L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
 
         RobotHasEmptyAbsorbSlotCondition cond = new RobotHasEmptyAbsorbSlotCondition("HasEmptyAbsorbSlot");
 
@@ -295,19 +315,24 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @DisplayName("UseSkill(90003)：parameters[0]=1 时临时锁定自己，释放后恢复旧锁定目标")
     void useSkillShouldTemporarilyLockSelfWhenParam0Is1() throws Exception {
 
-        RecordingSession session = new RecordingSession(20004L, "use-skill-self");
-        session.configLookup().setRobotAiConfig(aiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(20004L, "use-skill-self", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway(session);
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(aiCfg);
 
         long playerGuid = 401L;
         long heroGuid = 4101L;
         long enemyGuid = 4201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 402L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(10, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -336,8 +361,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         RobotUseSkillAction act = new RobotUseSkillAction("UseSkill", 1);
         assertEquals(Result.RUNNING, act.tick(hero, 0), "释放后应进入 RUNNING（对齐现有 Java 行为）");
 
-        assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");
-        assertEquals(heroGuid, session.getLockedTargetAtUseSkill(), "释放瞬间锁定目标应为自己（对齐 C++）");
+        assertTrue(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");
+        assertEquals(heroGuid, gateway.getLockedTargetAtUseSkill(), "释放瞬间锁定目标应为自己（对齐 C++）");
         assertEquals(enemyGuid, session.getLockedTarget(playerGuid), "释放后应恢复旧锁定目标（对齐 C++）");
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
@@ -347,19 +372,24 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("UseSkill(90003)：物品技能应走 AskUseGoods(16390)")
     void useSkillShouldSendAskUseGoodsWhenSkillIsFromGoodsSlot() throws Exception {
-        RecordingSession session = new RecordingSession(20005L, "use-goods");
-        session.configLookup().setRobotAiConfig(aiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(20005L, "use-goods", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway(session);
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(aiCfg);
 
         long playerGuid = 501L;
         long heroGuid = 5101L;
         long enemyGuid = 5201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 502L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(10, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -387,12 +417,12 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         RobotUseSkillAction act = new RobotUseSkillAction("UseSkill", 2);
         assertEquals(Result.RUNNING, act.tick(hero, 0));
 
-        assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE), "应发送 AskUseGoods");
-        byte[] payload = session.getLastUseGoodsPayload();
+        assertTrue(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE), "应发送 AskUseGoods");
+        byte[] payload = gateway.getLastUseGoodsPayload();
         assertNotNull(payload, "AskUseGoods payload 应存在");
         GCToSS.UseGoods ug = GCToSS.UseGoods.parseFrom(payload);
         assertEquals(goodsPos, ug.getGoodspos(), "goodspos 应等于技能所在的物品槽位");
-        assertEquals(enemyGuid, session.getLockedTargetAtUseGoods(), "物品技能对敌释放时应保留敌方锁定目标");
+        assertEquals(enemyGuid, gateway.getLockedTargetAtUseGoods(), "物品技能对敌释放时应保留敌方锁定目标");
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
         session.getCapabilityBundle().unregisterUnit(enemyGuid, "end");
@@ -401,8 +431,13 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("PrepareSkill(80034)：按 Fury 槽位过滤英雄技能")
     void prepareSkillShouldRespectFurySlotsFromHeroCfg() {
-        RecordingSession session = new RecordingSession(20003L, "prepare-skill");
-        session.configLookup().setRobotAiConfig(aiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(20003L, "prepare-skill", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway(session);
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(aiCfg);
         var cfgMgr = session.getCapabilityBundle().getSkillConfig();
 
         int skillA = cfgMgr.getAllSkillConfigs().values().stream()
@@ -433,7 +468,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long playerGuid = 301L;
         long heroGuid = 3101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
         session.getCapabilityBundle().registerUnit(hero);
@@ -463,8 +498,13 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("PrepareSkill(80034)：SkillManager 非空时仍应合并 HeroCfg/物品/吸附候选并按 skillId 去重")
     void prepareSkillShouldMergeRuntimeHeroGoodsAndAbsorbCandidates() {
-        RecordingSession session = new RecordingSession(20007L, "prepare-skill-merged");
-        session.configLookup().setRobotAiConfig(aiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(20007L, "prepare-skill-merged", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway(session);
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(aiCfg);
         var cfgMgr = session.getCapabilityBundle().getSkillConfig();
 
         int runtimeSkillId = 934101;
@@ -486,7 +526,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long playerGuid = 701L;
         long heroGuid = 7101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new HeroGoodsSlotService().setGoodsSlot(hero, 0, goodsTypeId, goodsSkillId, 1);
         new HeroService().setAbsorbSlot(hero, 0, 30001, absorbSkillId);
 
@@ -520,8 +560,13 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("PrepareSkill(80034)：脚本化回城技能(100001)不应进入通用候选")
     void prepareSkillShouldExcludeTransHomeScriptSkill() {
-        RecordingSession session = new RecordingSession(20004L, "prepare-skill-transhome");
-        session.configLookup().setRobotAiConfig(aiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(20004L, "prepare-skill-transhome", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway(session);
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(aiCfg);
         var cfgMgr = session.getCapabilityBundle().getSkillConfig();
 
         int transHomeSkillId = 100001;
@@ -552,7 +597,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long playerGuid = 401L;
         long heroGuid = 4101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
         session.getCapabilityBundle().registerUnit(hero);
@@ -574,8 +619,13 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("SkillNotCD(80015)+SkillHasCost(80016)：应先按冷却过滤，再按消耗过滤")
     void skillHasCostShouldFilterCandidatesAfterCooldownCheck() {
-        RecordingSession session = new RecordingSession(20006L, "skill-has-cost");
-        session.configLookup().setRobotAiConfig(aiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(20006L, "skill-has-cost", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway(session);
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(aiCfg);
         var cfgMgr = session.getCapabilityBundle().getSkillConfig();
 
         int expensiveSkillId = 931601;
@@ -610,7 +660,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long playerGuid = 601L;
         long heroGuid = 6101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
         session.getCapabilityBundle().registerUnit(hero);
@@ -643,8 +693,13 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @Test
     @DisplayName("SkillHasCost(80016)：currentHealth 等于 healthCost 时仍应保留技能候选")
     void skillHasCostShouldAllowHealthCostEqualCurrentHealth() {
-        RecordingSession session = new RecordingSession(20007L, "skill-has-cost-health-equal");
-        session.configLookup().setRobotAiConfig(aiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(20007L, "skill-has-cost-health-equal", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway(session);
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(aiCfg);
         var cfgMgr = session.getCapabilityBundle().getSkillConfig();
 
         int healthCostSkillId = 931603;
@@ -667,7 +722,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long playerGuid = 701L;
         long heroGuid = 7101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
         session.getCapabilityBundle().registerUnit(hero);
@@ -698,14 +753,19 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     @DisplayName("UseSkill(90003)：parameters[0]=1 且无旧锁定时，释放后不应残留 self-lock")
 
     void useSkillShouldClearTemporarySelfLockWhenNoPreviousTarget() {
-        RecordingSession session = new RecordingSession(20008L, "use-skill-self-no-old-lock");
-        session.configLookup().setRobotAiConfig(aiCfg);
+        BattleComponent component =
+            BattleSessions.createComponent(20008L, "use-skill-self-no-old-lock", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        RecordingGateway gateway = new RecordingGateway(session);
+        ((BattleMessageGatewayHandle) session.getCapabilityBundle().getMessageGateway())
+            .bindMessageGateway(gateway);
+        component.configLookupImpl().setRobotAiConfig(aiCfg);
 
         long playerGuid = 801L;
         long heroGuid = 8101L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(hero, new Position(0, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -732,8 +792,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         RobotUseSkillAction act = new RobotUseSkillAction("UseSkill", 1);
         assertEquals(Result.RUNNING, act.tick(hero, 0), "释放后应进入 RUNNING（对齐现有 Java 行为）");
 
-        assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");
-        assertEquals(heroGuid, session.getLockedTargetAtUseSkill(), "释放瞬间应临时锁定自己");
+        assertTrue(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");
+        assertEquals(heroGuid, gateway.getLockedTargetAtUseSkill(), "释放瞬间应临时锁定自己");
         assertNull(session.getLockedTarget(playerGuid), "无旧锁定时，释放后不应残留 self-lock");
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");

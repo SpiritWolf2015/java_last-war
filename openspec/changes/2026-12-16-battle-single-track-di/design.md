@@ -249,6 +249,18 @@
 
 验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
 
+## D23 · 7.2 机器人包第二批与 gateway 回查配方（2026-12-17）
+
+按 D22 配方处理 `RobotSkillSelectionTest`（5 方法）与 `RobotBuyItemAbsorbPrepareSkillTest`（12 构造点 / 784 行），并补一处配方：
+
+**配方补充**：`RecordingSession.submitMessage` 若调用根对象 facade（如 `getLockedTarget(playerId)`）来录制运行态，改成独立 `RecordingGateway` 后 SHALL 让 gateway 持有 `BattleSession session` 引用（构造器注入），用 `session.getLockedTarget(playerId)` 回查；SHALL NOT 为此保留继承，SHALL NOT 把 facade 逻辑复制进 gateway。gateway 仍只承担「录制消息」职责，持有 session 仅为读取。
+
+其余按 D22 五步：`component.configLookupImpl()` 承接 `setRobotAiConfig` / `setUnitConfig` 等任意配置 setter（本批消 17 处 `configLookup()` 调用）、`session.getCapabilityBundle()` 替代 `TestBundles.from(...)`、录制 getter 与 `msgIds` 改走 `gateway`。`new NPC(...) { }` 这类测试内匿名内部类保持原样（`src/test` 不受热更形态门禁约束）。
+
+**实测数据**：`TestCapabilitySource` 使用文件 82 → 80、`extends BattleSession` 文件 18 → 16、`TestBundles.from` 543 → 519、`configLookup()` 调用 43 → 26；robot 包只剩 `RobotHighFreqNodesSemanticTest`（1391 行 / 68 处 `TestBundles.from` / 39 构造点），适合作为下一批单独推进。
+
+验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
