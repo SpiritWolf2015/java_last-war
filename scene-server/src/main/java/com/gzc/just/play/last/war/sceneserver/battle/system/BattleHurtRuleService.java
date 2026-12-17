@@ -1,10 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.function.BiPredicate;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -12,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 /**
  * battle 受击规则服务：统一承接 `CheckObjCanBeHurt` 与 GuideBattle 事件规则运行态。
  */
+@BattleScope
 public class BattleHurtRuleService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleHurtRuleService.class);
@@ -28,6 +31,7 @@ public class BattleHurtRuleService implements InBattleService {
     /** 引导战斗事件规则（对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt` 的脚本化阶段开关）。 */
     private GuideBattleEventRule guideBattleEventRule;
 
+    @Inject
     public BattleHurtRuleService(BattleIdentityAccess session) {
         this.session = session;
     }

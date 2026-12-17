@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
+import java.util.function.BiPredicate;
+
 import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
@@ -142,6 +144,11 @@ public class BattlePartialCapabilityGatewayImpl implements InBattleController,
 
     public void onGuideHeroDead(long heroObjGuid) {
         hurtRuleService.onGuideHeroDead(heroObjGuid);
+    }
+
+    /** 设置受击合法性检查器，委托到受击规则服务。 */
+    public void setObjCanBeHurtChecker(BiPredicate<GameUnit, GameUnit> checker) {
+        hurtRuleService.setObjCanBeHurtChecker(checker);
     }
 
     public GuideBattleEventRule enableGuideBattleEventRule() {

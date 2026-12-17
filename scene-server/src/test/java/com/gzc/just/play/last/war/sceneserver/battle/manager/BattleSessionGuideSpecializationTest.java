@@ -12,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
@@ -25,7 +26,9 @@ class BattleSessionGuideSpecializationTest {
     @Test
     @DisplayName("普通 BattleSession 应拒绝 guide step 且不初始化 guide rule")
     void normalSessionShouldRejectGuideStepAndKeepGuideRuleDisabled() {
-        BattleSession session = BattleSessions.create(9601L, "normal");
+        BattleComponent component =
+            BattleSessions.createComponent(9601L, "normal", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
         BattleInfo battleInfo = new BattleInfo();
         battleInfo.setBattleId(9601L);
         battleInfo.setBattleType(SceneBattleType.MATCH);
@@ -34,7 +37,7 @@ class BattleSessionGuideSpecializationTest {
         session.handleGuideStepComp(1L, guideStep(GCToSS.AskSSGuideStepComp.edotype.ebornhero, 1001));
 
         assertFalse(session.getCapabilityBundle().supportsGuideBattleSpecialization());
-        assertNull(session.hurtRuleService().getGuideBattleEventRuleIfPresent(),
+        assertNull(component.hurtRuleService().getGuideBattleEventRuleIfPresent(),
             "普通 runtime 不应因 guide step 隐式启用 guide rule");
         assertEquals(BattleState.SELECTING_HERO, session.getBattleState());
     }
@@ -42,7 +45,9 @@ class BattleSessionGuideSpecializationTest {
     @Test
     @DisplayName("GUIDE1 GuideBattleSession 应接受 guide step 并驱动 guide rule")
     void guideSessionShouldAcceptGuideStepAndApplyGuideRule() {
-        GuideBattleSession session = BattleSessions.createGuide(9602L, "guide");
+        BattleComponent component =
+            BattleSessions.createComponent(9602L, "guide", SceneBattleType.GUIDE1);
+        GuideBattleSession session = (GuideBattleSession) component.battleSession();
         BattleInfo battleInfo = new BattleInfo();
         battleInfo.setBattleId(9602L);
         battleInfo.setBattleType(SceneBattleType.GUIDE1);
@@ -51,7 +56,7 @@ class BattleSessionGuideSpecializationTest {
 
         session.handleGuideStepComp(1L, guideStep(GCToSS.AskSSGuideStepComp.edotype.ebornhero, 1001));
 
-        GuideBattleEventRule rule = session.hurtRuleService().getGuideBattleEventRuleIfPresent();
+        GuideBattleEventRule rule = component.hurtRuleService().getGuideBattleEventRuleIfPresent();
         assertTrue(session.getCapabilityBundle().supportsGuideBattleSpecialization());
         assertNotNull(rule);
         assertFalse(rule.test(hero(1001L), mock(GameUnit.class)), "ebornhero 后应将玩家英雄置为不可受击");

@@ -36,7 +36,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSyst
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAiQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAssistService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
@@ -250,8 +249,6 @@ public class BattleSession {
     private BattlePartialCapabilityGatewayImpl partialGateway;
 
     /** battle 受击规则服务：统一承接 `CheckObjCanBeHurt` 与 guide 规则运行态。 */
-    private BattleHurtRuleService hurtRuleService;
-
     /** 单位事件桥：承接 unit listener 与死亡回写。 */
     private BattleUnitEventBridgeService unitEventBridgeService;
 
@@ -347,7 +344,6 @@ public class BattleSession {
         this.heroAiQueryService = assembler.heroAiQueryService;
         this.sightRegistrationService = assembler.sightRegistrationService;
         this.heroAssistService = assembler.heroAssistService;
-        this.hurtRuleService = assembler.hurtRuleService;
         this.unitEventBridgeService = assembler.unitEventBridgeService;
         this.guideEventService = assembler.guideEventService;
         this.effectChainService = assembler.effectChainService;
@@ -927,11 +923,6 @@ public class BattleSession {
         return spaceService;
     }
 
-    /** B4 暴露 hurtRuleService 供调用方直接使用（委托壳已迁出）。 */
-    public BattleHurtRuleService hurtRuleService() {
-        return hurtRuleService;
-    }
-
     /** B4 暴露 runtimeContext 供调用方直接使用（委托壳已迁出）。 */
     public BattleRuntimeContext runtimeContext() {
         return runtimeContext;
@@ -976,11 +967,6 @@ public class BattleSession {
     /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
     public BattleHeroAssistService getHeroAssistService() {
         return heroAssistService;
-    }
-
-    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
-    public BattleHurtRuleService getHurtRuleService() {
-        return hurtRuleService;
     }
 
     /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
@@ -1143,9 +1129,6 @@ public class BattleSession {
         boolean checkDynamic) {
         return spaceService.getLastFreePosByPath(start, end, ignoreObjGuid, checkStatic, checkDynamic);
     }
-    public void allowGuideBuildingBeHurt(long buildingObjGuid) {
-        hurtRuleService.allowGuideBuildingBeHurt(buildingObjGuid);
-    }
     /**
      * SPECIAL sightKey 分组的 Range 路由入口（非 CAMP/OB）。
      */
@@ -1190,7 +1173,7 @@ public class BattleSession {
      * 用于对齐 C++ `CSSBattle::CheckObjCanBeHurt` 的可定制规则（例如新手引导限制建筑可受击阶段）。
      */
     public void setObjCanBeHurtChecker(BiPredicate<GameUnit, GameUnit> checker) {
-        hurtRuleService.setObjCanBeHurtChecker(checker);
+        partialGateway.setObjCanBeHurtChecker(checker);
     }
 
     public boolean submitMessage(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {

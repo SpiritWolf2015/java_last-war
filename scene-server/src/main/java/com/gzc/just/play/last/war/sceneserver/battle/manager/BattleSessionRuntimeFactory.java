@@ -104,7 +104,7 @@ public class BattleSessionRuntimeFactory {
         // 消息路由器由组件出口提供（注入初始化器会形成编译期环），在此接线。
         battleSession.setBattleMessageRouter(battleComponent.battleMessageRouter());
         configureSession(battleSession, mapId);
-        return new BattleRuntime(battleInfo, battleSession);
+        return new BattleRuntime(battleInfo, battleSession, battleComponent.hurtRuleService());
     }
 
     private BattleInfo createBattleInfo(long battleId,

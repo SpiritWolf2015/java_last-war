@@ -220,7 +220,8 @@ public class BattleGraphInitializer {
         BattleSightTickSystem graphSightTickSystem,
         BattleRobotAiTickSystem graphRobotAiTickSystem,
         BattleReconnectSnapshotService graphReconnectSnapshotService,
-        BattleFinishRulesService finishRules, BattleGoodsRuleService graphGoodsRuleService) {
+        BattleFinishRulesService finishRules, BattleGoodsRuleService graphGoodsRuleService,
+        BattleHurtRuleService graphHurtRuleService) {
         this.finishRules = finishRules;
         this.seed = seed;
         this.effectChainAccess = effectChainAccess;
@@ -320,7 +321,8 @@ public class BattleGraphInitializer {
             playerRuntimeService, lookupGateway);
         sightRegistrationService = new BattleSightRegistrationService(
             playerRuntimeService, lookupGateway, sightSystem);
-        hurtRuleService = new BattleHurtRuleService(lookupGateway);
+        hurtRuleService = graphHurtRuleService != null ? graphHurtRuleService
+            : new BattleHurtRuleService(lookupGateway);
         unitEventBridgeService = new BattleUnitEventBridgeService(unitSpaceLookup, guideAccess,
             notifyHandle,
             lifecycleAccess, playerIntentLookup, lookupGateway, notifyService, spawnSystem);
@@ -468,7 +470,7 @@ public class BattleGraphInitializer {
             standaloneBehavior, standaloneCapabilityGateway, standaloneBundle,
             new BattleThreadContext(seed.getBattleId(), seed.getBattleName()), null, null,
             null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-            null, null);
+            null, null, null);
         return standalone;
     }
 }

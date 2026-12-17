@@ -204,7 +204,7 @@ class BattlePartialCapabilityGatewayParityTest {
         BattleSession first = BattleSessions.create(9903L, "Battle-9903");
         BattleSession second = BattleSessions.create(9904L, "Battle-9904");
 
-        for (String name : new String[]{"spaceService", "hurtRuleService", "effectChainFacade",
+        for (String name : new String[]{"spaceService", "effectChainFacade",
             "runtimeContext", "playerRuntimeService", "sightSystem", "unitFactory", "aiFactory",
             "effectFactory", "combatService"}) {
             Object rootValue = rootField(first, name);
@@ -245,8 +245,8 @@ class BattlePartialCapabilityGatewayParityTest {
         String assembler = Files.readString(root.resolve(ASSEMBLER_REL), StandardCharsets.UTF_8);
         String gatewaySource = Files.readString(root.resolve(GATEWAY_REL), StandardCharsets.UTF_8);
 
-        assertEquals(0, count(session, "partialGateway."),
-            "B3：根对象 SHALL NOT 再持契约委托方法");
+        assertEquals(1, count(session, "partialGateway."),
+            "批 4：根对象 SHALL 只保留 setObjCanBeHurtChecker 一处受击检查器委托");
         assertTrue(session.contains("private BattlePartialCapabilityGatewayImpl partialGateway;"));
         assertTrue(session.contains("this.partialGateway = assembler.partialGateway;"));
         assertEquals(0, count(session, "combatService."),

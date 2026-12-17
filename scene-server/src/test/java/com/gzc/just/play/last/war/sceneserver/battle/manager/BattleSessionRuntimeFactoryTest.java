@@ -105,7 +105,8 @@ class BattleSessionRuntimeFactoryTest {
             try {
                 assertFalse(session.getCapabilityBundle().supportsGuideBattleSpecialization(),
                     type + " 不应启用 guide runtime");
-                assertNull(session.hurtRuleService().getGuideBattleEventRuleIfPresent(), type + " 不应隐式创建 guide rule");
+                assertNull(runtime.getHurtRuleService().getGuideBattleEventRuleIfPresent(),
+                    type + " 不应隐式创建 guide rule");
                 assertEquals(type, runtime.getBattleInfo().getBattleType());
                 assertEquals(BattleState.SELECTING_HERO, session.getBattleState());
             } finally {
@@ -132,7 +133,7 @@ class BattleSessionRuntimeFactoryTest {
         try {
             assertInstanceOf(GuideBattleSession.class, session);
             assertTrue(session.getCapabilityBundle().supportsGuideBattleSpecialization());
-            assertNotNull(session.hurtRuleService().getGuideBattleEventRuleIfPresent());
+            assertNotNull(runtime.getHurtRuleService().getGuideBattleEventRuleIfPresent());
             assertEquals(SceneBattleType.GUIDE1, runtime.getBattleInfo().getBattleType());
             assertEquals(BattleState.SELECTING_HERO, session.getBattleState());
         } finally {

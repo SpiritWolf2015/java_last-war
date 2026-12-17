@@ -176,6 +176,19 @@
 
 验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=234 compliant=192 violations=0`。
 
+## D17 · hurtRuleService getter 收敛（2026-12-17）
+
+按 D16 配方处理第二个 getter，并补充「图外调用者改注入」的落点形态：
+
+1. `BattleHurtRuleService`（`InBattleService`，构造参数 `BattleIdentityAccess` 已在图内）加 `@BattleScope` + `@Inject` 构造器；`BattleGraphInitializer` 从 `@Inject` 参数接收，standalone 路径保留 `new BattleHurtRuleService(lookupGateway)` 兜底（供 `BattlePartialCapabilityGatewayImpl` 构造，随批 5 消失）。
+2. `BattleComponent` 新增 `hurtRuleService()` 出口；`BattleRuntime` 增加 `hurtRuleService` 字段与 `getHurtRuleService()`（保留 2 参构造器供旧测试），由 `BattleSessionRuntimeFactory` 从组件出口传入。
+3. 4 处 `session.hurtRuleService().getGuideBattleEventRuleIfPresent()` 测试调用改为 `component.hurtRuleService()` / `runtime.getHurtRuleService()`；`getHurtRuleService()`（0 调用）、`hurtRuleService()`、`BattleSession.hurtRuleService` 字段与构造赋值、无调用的 `allowGuideBuildingBeHurt` 一并删除；`setObjCanBeHurtChecker` 改委托 `partialGateway.setObjCanBeHurtChecker`（`BattlePartialCapabilityGatewayImpl` 新增单行转发）。
+4. 4 个历史源码锁同步：`BattleFacadeBehaviorParityTest` 委托数 11→12、`BattlePartialCapabilityGatewayParityTest` 的 `partialGateway.` 计数 0→1 与反射字段清单、`QueryGetterMigrationTest` 的 accessor 清单并新增「根对象不再暴露 hurtRuleService accessor」的对称断言。
+
+**落点形态**：当 getter 的调用者在图外（测试 / `BattleRuntime`）时，SHALL 通过 `BattleComponent` 出口或由工厂把出口对象传给调用侧承载者，SHALL NOT 再从根对象取。
+
+验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=235 compliant=193 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

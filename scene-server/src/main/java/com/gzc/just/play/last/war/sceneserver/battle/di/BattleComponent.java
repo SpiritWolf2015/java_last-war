@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContex
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
@@ -36,6 +37,9 @@ public interface BattleComponent {
 
     /** 本场战斗的消息路由器（@BattleScope，跨战斗不共享）。 */
     BattleMessageRouter battleMessageRouter();
+
+    /** 本场受击规则服务（@BattleScope），供根对象外的调用方注入。 */
+    BattleHurtRuleService hurtRuleService();
 
     /** L0 只读单位查询能力：与 battleSession 共享同一 UnitRegistry。 */
     BattleUnitLookup unitLookup();
