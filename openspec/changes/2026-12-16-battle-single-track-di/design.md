@@ -212,6 +212,13 @@
 
 验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
 
+## D20 · 批 4 收尾与 6.2c 剩余范围裁定（2026-12-17）
+
+1. **范围裁定**：6.2c 剩余 service getter 与批 5 测试夹具收敛（`BattleSessions.createComponent`）耦合，SHALL 统一在批 5 处理，SHALL NOT 在批 4 单独改 16+ 个测试后批 5 再改一次。已把 `configLookup()` 45 处 / 16 文件明确并入 tasks 7.2，并写明落点：`BattleComponent` 需加 `BattleConfigLookupImpl configLookupImpl()` 出口（现有 `configLookup()` 只返回只读接口 `BattleConfigLookup`，无 Lombok `@Setter` 生成的 `setXxx`），测试改走该出口后删根对象两个 getter / 字段 / 构造赋值并同步 `QueryGetterMigrationTest` 源码锁。
+   - 其余同批 5 处理：`getEffectManager` 121 / `getSightSystem` 198 / `getUnitRegistry` 175 / `getCapabilityBundle` 1771 处。`getCapabilityBundle` 的规模决定它必须与 `TestBundles` / `TestCapabilitySource` 删除（7.2）一并规划。
+2. **批 4 成果**：删 `BattleAssembler.java` 与 `attachServices`、54 字段构造注入、`BattleSeed` 扩 6 参并删 10 处 setter 兜底、取消 `J2_EXEMPT_NAMES`、`BATTLE_FACADE_EXEMPT` 实证订正（D15）、4 个 getter 收敛（`getGoodsRuleService` / `hurtRuleService` / `notifyService` / `specializedLifecycle`）、修复 14 个 `graphXxx` 参数未被引用的缺陷（D18）、补充条件构造配方（D19）。
+3. **6.4 收尾验证**：`clean compile` 零环、全量 1367 测试通过、`check_all.py` 13 步全绿、`openspec validate --changes` 通过；`di-contract points=238 compliant=195 exempt=43 violations=0`、门禁报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
