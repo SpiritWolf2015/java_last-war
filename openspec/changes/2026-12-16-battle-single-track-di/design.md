@@ -261,6 +261,22 @@
 
 验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
 
+## D24 · 7.2 机器人包收尾：空壳 TestSession 与大类改造（2026-12-17）
+
+处理 `RobotHighFreqNodesSemanticTest`（1391 行 / 39 构造点 / 68 处 `TestBundles.from`），robot 包 `extends BattleSession` 归零。
+
+**配方补充**：
+1. 空壳 `private static class TestSession extends BattleSession`（只有 `super(...)`、无任何业务）SHALL 直接删除，34 个 `new TestSession(...)` 构造点改走 `createComponent` + `component.battleSession()` 两行，不需要 gateway。
+2. `RecordingSession extends TestSession implements BattleMessageGateway` 改独立 `RecordingGateway`；若 `submitMessage` 只录制传入的 `playerId/messageId/messageBytes`（本类如此），gateway **不需要**持有 `BattleSession` 引用（对比 D23 需回查 `getLockedTarget` 的情形），按实际依赖决定是否注入 session。
+3. `TestBundles.from(new TestCapabilitySource(session))` 也会出现在非 `Hero` 构造上下文（如 `RobotBtUtil.nowMillis(bundle, hero)`），统一替换为 `session.getCapabilityBundle()` 语义等价。
+4. 行级脚本删除内部类时 SHALL 按实际行数跳过构造器（本轮实测漏跳 1 行残留 `}` 导致 google-java-format 解析失败），改完先跑单类编译再全量。
+
+**实测数据**：`TestCapabilitySource` 使用文件 80 → 79、`extends BattleSession` 文件 16 → 15、`TestBundles.from` 519 → 451、`configLookup()` 调用 26 → 21；39 个 `createComponent` 共享进程级配置管理器，全量 1367 测试未出现跨测试污染（与 D22 风险核对结论一致）。
+
+**剩余 15 个 `extends BattleSession` 文件**分布在 effect / skill / battle / passive / gameobject 包，按调用点规模分批继续；`TestBundles.from` 仍有 451 处。
+
+验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
