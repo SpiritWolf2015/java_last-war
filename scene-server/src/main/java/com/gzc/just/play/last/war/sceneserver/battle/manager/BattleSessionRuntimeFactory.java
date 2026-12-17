@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import java.util.Objects;
+import java.util.function.LongConsumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,14 +9,13 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
-import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeartbeatTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
-import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 /**
  * 每场战斗 runtime 的创建入口：持有编译期 DI 的图工厂，退化成薄壳。
@@ -84,18 +84,26 @@ public class BattleSessionRuntimeFactory {
             "battle component factory is not initialized");
         BattleInfo battleInfo = createBattleInfo(battleId, battleType, mapId, maxPlayers);
         String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
-        BattleSeed battleSeed = new BattleSeed(battleId, battleName, config.getMiniBattleObjNum(), battleType,
-            battleOutbound, battleUnicastOutbound);
+        long randomSeed = System.currentTimeMillis() / 1000L;
+        if (randomSeed <= 0L) {
+            randomSeed = 1L;
+        }
+        GridNavMap navMap = currentSeed.getNavMapManager() == null ? null
+            : currentSeed.getNavMapManager().getNavMap(mapId);
+        LongConsumer heartbeatTickDelegate = null;
+        if (currentSeed.getBattleService() != null) {
+            heartbeatTickDelegate = new BattlePhaseHeartbeatDelegate(
+                new BattleHeartbeatTickSystem(currentSeed.getBattleService(), battleInfo));
+        }
+        // 全部运行期入参一次性绑定进图，由图初始化阶段读取，SHALL NOT 再经 setter 兜底透传。
+        BattleSeed battleSeed = new BattleSeed(battleId, battleName, config.getMiniBattleObjNum(),
+            battleType, battleOutbound, battleUnicastOutbound, mapId, battleInfo, randomSeed,
+            navMap, new BattleInfoStatsProvider(battleInfo), heartbeatTickDelegate);
         BattleComponent battleComponent = factory.create(battleSeed);
         BattleSession battleSession = battleComponent.battleSession();
-        // 每场战斗持有自己的消息路由器（@BattleScope），不再有进程级 processor 广播。
+        // 消息路由器由组件出口提供（注入初始化器会形成编译期环），在此接线。
         battleSession.setBattleMessageRouter(battleComponent.battleMessageRouter());
-        battleSession.setBattleInfo(battleInfo); // 对齐 C++ CSSBattle 持有 BattleInfo 元数据
-        // 进程级配置已由 BattleConfigLookupImpl 承载并经 BattleAssembler 注入，不再逐个 setter 透传
-        // per-battle 业务 service：随战斗创建，状态不跨战斗共享（对齐 C++ 里 CSSBattle 的成员语义）
-        battleSession.setFinishRules(new BattleFinishRulesService(currentSeed.getMapBaseConfig(),
-            currentSeed.getProtectConfig()));
-        configureSession(battleInfo, battleSession, mapId, battleOutbound, battleUnicastOutbound);
+        configureSession(battleSession, mapId);
         return new BattleRuntime(battleInfo, battleSession);
     }
 
@@ -122,23 +130,7 @@ public class BattleSessionRuntimeFactory {
         battle.setHeartBeatTime(now);
     }
 
-    private void configureSession(BattleInfo battleInfo,
-        BattleSession battleSession,
-        Integer mapId,
-        BattleOutbound battleOutbound,
-        BattleUnicastOutbound battleUnicastOutbound) {
-        battleSession.setMapId(mapId);
-        long randomSeed = System.currentTimeMillis() / 1000L;
-        if (randomSeed <= 0L) {
-            randomSeed = 1L;
-        }
-        battleSession.setRandomSeed(randomSeed);
-
-        NavMapManager navMapManager = seed.getNavMapManager();
-        if (navMapManager != null) {
-            battleSession.setNavMap(navMapManager.getNavMap(mapId));
-        }
-
+    private void configureSession(BattleSession battleSession, Integer mapId) {
         // 对齐 C++ LoadMapData() + LoadMapConfigNpc() + InitBattleParamCfg()
         int effectiveMapId = mapId == null ? 0 : mapId;
         if (effectiveMapId > 0) {
@@ -149,27 +141,13 @@ public class BattleSessionRuntimeFactory {
             seed.getCommonWildMonsterConfig().applyToSession(effectiveMapId,
                 battleSession.getCapabilityBundle());
             // 对齐 C++ InitBattleParamCfg()：设置兵线小兵首次出兵 CD（BatmanDelay）。
-            // 兵线出兵只是战斗的一项可选能力，任何异常都不能中断战斗装配（否则英雄/建筑都建不出来）。
+            // 兵线出兵只是战斗的一项可选能力，任何异常都不能中断战斗装配。
             try {
                 battleSession.initSolderBorn(effectiveMapId);
             } catch (Exception e) {
                 LOGGER.warn("initSolderBorn failed, solder wave disabled: battleId={} mapId={}",
                     battleSession.getCapabilityBundle().getBattleId(), effectiveMapId, e);
             }
-        }
-
-        if (battleOutbound != null) {
-            battleSession.setBattleOutbound(battleOutbound);
-        }
-        if (battleUnicastOutbound != null) {
-            battleSession.setBattleUnicastOutbound(battleUnicastOutbound);
-        }
-        battleSession.setPlayerBattleStatsProvider(new BattleInfoStatsProvider(battleInfo));
-        // 心跳阶段推进系统：进程级 BattleService + 本场 BattleInfo，由 owner 线程 100ms 节拍驱动。
-        var battleService = seed.getBattleService();
-        if (battleService != null) {
-            battleSession.setHeartbeatTickDelegate(
-                new BattlePhaseHeartbeatDelegate(new BattleHeartbeatTickSystem(battleService, battleInfo)));
         }
     }
 

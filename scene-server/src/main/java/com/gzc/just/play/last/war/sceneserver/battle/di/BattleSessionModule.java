@@ -4,6 +4,7 @@ import dagger.Module;
 import dagger.Provides;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
+import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -29,6 +30,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLoo
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 
 /**
  * 战斗根对象的装配模块：由每场入参创建战斗根对象并完成集中装配。
@@ -77,6 +80,14 @@ public final class BattleSessionModule {
             session.getCapabilityBundle().enableGuideBattleEventRule();
         }
         return session;
+    }
+
+    /** 构造本场战斗结束规则服务，供初始化阶段注入根对象。 */
+    @Provides
+    @BattleScope
+    BattleFinishRulesService provideFinishRules(MapBaseConfigManager mapBaseConfig,
+        BattleFinishProtectConfig protectConfig) {
+        return new BattleFinishRulesService(mapBaseConfig, protectConfig);
     }
 
     /**

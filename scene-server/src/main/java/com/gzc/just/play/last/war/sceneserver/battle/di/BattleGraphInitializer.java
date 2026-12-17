@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatServ
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
+import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleCoordinator;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleState;
@@ -185,6 +186,8 @@ public class BattleGraphInitializer {
     public BattleActorRuntime actorRuntime;
     public BattleEffectChainFacade effectChainFacade;
     public BattleLifecycleCoordinator lifecycleCoordinator;
+    public BattleFinishRulesService finishRules;
+    public BattleSeed seed;
 
     @Inject
     public BattleGraphInitializer(BattleSeed seed,
@@ -217,7 +220,10 @@ public class BattleGraphInitializer {
         BattleEffectTickSystem graphEffectTickSystem,
         BattleSightTickSystem graphSightTickSystem,
         BattleRobotAiTickSystem graphRobotAiTickSystem,
-        BattleReconnectSnapshotService graphReconnectSnapshotService) {
+        BattleReconnectSnapshotService graphReconnectSnapshotService,
+        BattleFinishRulesService finishRules) {
+        this.finishRules = finishRules;
+        this.seed = seed;
         this.effectChainAccess = effectChainAccess;
         this.unitSpaceLookup = unitSpaceLookup;
         this.guideAccess = guideAccess;
@@ -383,6 +389,36 @@ public class BattleGraphInitializer {
         lifecycleCoordinator.bindDependencies(tickDispatcher,
             specializedLifecycle, runtimeState, lookupGateway,
             threadContext);
+        applyRuntimeParameters(session);
+    }
+
+    /** 由图入参一次性注入运行期参数，取代 BattleSessionRuntimeFactory 的 setter 兜底。 */
+    private void applyRuntimeParameters(BattleSession session) {
+        session.setFinishRules(finishRules);
+        if (seed.getBattleInfo() != null) {
+            runtimeState.setBattleInfo(seed.getBattleInfo());
+        }
+        if (seed.getMapId() != null) {
+            session.setMapId(seed.getMapId());
+        }
+        if (seed.getRandomSeed() > 0L) {
+            session.setRandomSeed(seed.getRandomSeed());
+        }
+        if (seed.getNavMap() != null) {
+            session.setNavMap(seed.getNavMap());
+        }
+        if (seed.getBattleOutbound() != null) {
+            session.setBattleOutbound(seed.getBattleOutbound());
+        }
+        if (seed.getBattleUnicastOutbound() != null) {
+            session.setBattleUnicastOutbound(seed.getBattleUnicastOutbound());
+        }
+        if (seed.getPlayerBattleStatsProvider() != null) {
+            session.setPlayerBattleStatsProvider(seed.getPlayerBattleStatsProvider());
+        }
+        if (seed.getHeartbeatTickDelegate() != null) {
+            session.setHeartbeatTickDelegate(seed.getHeartbeatTickDelegate());
+        }
     }
 
     public static BattleGraphInitializer forStandalone(BattleSeed seed) {
@@ -433,7 +469,8 @@ public class BattleGraphInitializer {
             standaloneLookup, standaloneProvider, standaloneCombat, standaloneMovement,
             standaloneBehavior, standaloneCapabilityGateway, standaloneBundle,
             new BattleThreadContext(seed.getBattleId(), seed.getBattleName()), null, null,
-            null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+            null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+            null);
         return standalone;
     }
 }

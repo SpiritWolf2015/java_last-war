@@ -138,6 +138,15 @@
 
 验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=228 compliant=189 violations=0`；报告 558。
 
+## D14 · BattleSeed 扩运行期参数、删 setter 兜底（批 4 续 2）
+
+1. `BattleSeed` 扩 6 个字段（Lombok `@Getter` 纯 POJO，只加字段与构造器）：`mapId` / `battleInfo` / `randomSeed` / `navMap` / `playerBattleStatsProvider` / `heartbeatTickDelegate`；新增 12 参构造器，原 6 参构造器委托它并给运行期字段默认值（测试夹具零改动）。
+2. `BattleSessionRuntimeFactory.createRuntime` 先算好 `battleInfo` / `randomSeed` / `navMap` / `BattleInfoStatsProvider` / `BattlePhaseHeartbeatDelegate`，一次性构造全参 seed；`BattleSession` 不再接收 10 处 setter 兜底，`configureSession` 只保留 `ensureNavMapLoaded` / `applyToSession` / `initSolderBorn` 三处业务初始化。
+3. `BattleGraphInitializer.applyRuntimeParameters(session)` 从注入的 `seed` 取值执行运行期 setter（含 `setBattleOutbound` / `setPlayerBattleStatsProvider` 等带转发副作用的方法），与 11 组 `bindXxx` 同属图初始化阶段；`BattleFinishRulesService` 由 `BattleSessionModule.provideFinishRules(MapBaseConfigManager, BattleFinishProtectConfig)` 提供并注入初始化器。
+4. **实测环**：`BattleGraphInitializer` 注入 `BattleMessageRouter` 会形成 `router → handlers → service → session → initializer` 的 `[Dagger/DependencyCycle]`；消息路由器仍由 factory 从 `battleComponent.battleMessageRouter()` 组件出口接线，SHALL NOT 塞进初始化器构造器。
+
+验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=233 compliant=191 exempt=42 violations=0`；报告 558。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
