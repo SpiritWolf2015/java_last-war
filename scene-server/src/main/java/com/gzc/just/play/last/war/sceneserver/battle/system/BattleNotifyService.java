@@ -3,10 +3,12 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import javax.inject.Inject;
 
 import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
@@ -26,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 聚合 BattleSession 中的 notify* 下行协议构包与 AOI/广播路由，
  * BattleSession 仅保留 battle 线程边界和对外 facade。
  */
+@BattleScope
 public class BattleNotifyService implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -48,6 +51,7 @@ public class BattleNotifyService implements InBattleService {
 
     private final BattlePlayerLookup playerLookup;
 
+    @Inject
     public BattleNotifyService(BattleOutboundGateway outbound,
         SightSystem sightSystem,
         UnitRegistry unitRegistry,

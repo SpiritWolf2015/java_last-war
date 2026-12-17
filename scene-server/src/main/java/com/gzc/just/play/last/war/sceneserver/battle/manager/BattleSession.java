@@ -339,7 +339,6 @@ public class BattleSession {
         this.effectTickSystem = assembler.effectTickSystem;
         this.sightTickSystem = assembler.sightTickSystem;
         this.robotAiTickSystem = assembler.robotAiTickSystem;
-        this.notifyService = assembler.notifyService;
         this.reconnectSnapshotService = assembler.reconnectSnapshotService;
         this.heroAiQueryService = assembler.heroAiQueryService;
         this.sightRegistrationService = assembler.sightRegistrationService;
@@ -910,9 +909,6 @@ public class BattleSession {
         return specializedLifecycle;
     }
 
-    public BattleNotifyService notifyService() {
-        return notifyService;
-    }
     /** B4 暴露 playerMembershipService 供调用方直接使用（委托壳已迁出）。 */
     public BattlePlayerMembershipService playerMembershipService() {
         return playerMembershipService;
@@ -1024,10 +1020,6 @@ public class BattleSession {
         return heroAiQueryService;
     }
 
-    public BattleNotifyService getNotifyService() {
-        return notifyService;
-    }
-
     public BattleWorldLifecycleService getWorldLifecycleService() {
         return worldLifecycleService;
     }
@@ -1111,7 +1103,8 @@ public class BattleSession {
         long targetGuid,
         Position targetPos,
         boolean ifAbsorbSkill) {
-        notifyService.notifySkillModelEmit(guid, effectId, uniqueId, dir, targetGuid, targetPos, ifAbsorbSkill);
+        getCapabilityBundle().getNotifyService().notifySkillModelEmit(guid, effectId, uniqueId, dir, targetGuid,
+            targetPos, ifAbsorbSkill);
     }
     /**
      * 暂停战斗
@@ -1138,7 +1131,8 @@ public class BattleSession {
         int uniqueId,
         Vector3 dir,
         Position pos) {
-        return notifyService.notifySkillModelRangeInSpecialSight(specialGroup, guid, effectId, uniqueId, dir, pos);
+        return getCapabilityBundle().getNotifyService()
+            .notifySkillModelRangeInSpecialSight(specialGroup, guid, effectId, uniqueId, dir, pos);
     }
     /**
      * 按指定锚点对象路由 Leading 广播。
@@ -1152,7 +1146,8 @@ public class BattleSession {
         int uniqueId,
         long targetGuid,
         int state) {
-        notifyService.notifySkillModelLeadingByAnchor(anchorGuid, guid, effectId, uniqueId, targetGuid, state);
+        getCapabilityBundle().getNotifyService().notifySkillModelLeadingByAnchor(anchorGuid, guid, effectId, uniqueId,
+            targetGuid, state);
     }
     public boolean isRunning() {
         return actorRuntime.isRunning();

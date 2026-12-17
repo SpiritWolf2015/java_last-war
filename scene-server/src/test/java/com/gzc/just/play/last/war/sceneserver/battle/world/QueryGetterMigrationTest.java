@@ -60,13 +60,15 @@ class QueryGetterMigrationTest {
     void queryGetterMigrated_accessorsExposed() throws IOException {
         String source = read(SESSION_REL);
         for (String acc : new String[] {"spaceService()", "runtimeState()",
-            "playerMembershipService()", "notifyService()", "configLookup()"}) {
+            "playerMembershipService()", "configLookup()"}) {
             assertTrue(source.contains("public "), "源码非空");
             assertTrue(source.contains(acc + " {") || source.contains(acc + "{"),
                 acc + " accessor SHALL 暴露供调用方使用");
         }
         assertFalse(source.contains("public BattleHurtRuleService hurtRuleService()"),
             "批 4：受击规则服务 SHALL 由图出口注入，根对象不再暴露 accessor");
+        assertFalse(source.contains("public BattleNotifyService notifyService()"),
+            "批 4：通知服务 SHALL 由图出口注入，根对象不再暴露 accessor");
     }
 
     @Test

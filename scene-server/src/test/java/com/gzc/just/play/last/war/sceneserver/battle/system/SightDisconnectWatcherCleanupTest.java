@@ -223,7 +223,8 @@ class SightDisconnectWatcherCleanupTest {
         assertTrue(leadingReceivers.contains(p1), "重连重建后，SPECIAL watcher 应重新可见 scoped level object");
 
         sightSystem.unregisterSpecialLevelObjectModel(specialGroup, 99011);
-        session.notifyService().notifySkillModelRangeEndInSpecialSight(specialGroup, h2, 88011);
+        session.getCapabilityBundle().getNotifyService().notifySkillModelRangeEndInSpecialSight(specialGroup, h2,
+            88011);
         session.getCapabilityBundle().unregisterUnit(h1, "end");
         session.getCapabilityBundle().unregisterUnit(h2, "end");
     }

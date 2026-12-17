@@ -23,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
  * 阶段 C shrink-battle-session-facade B2 验收：9 个 notifyService 单行委托壳已迁出根对象。
  *
  * <p>锁定三件事：① 根对象不再声明这 9 个方法；② 承载者 BattleNotifyService 仍提供同签名；
- * ③ 调用点改走 {@code session.notifyService().xxx(...)} 且 Mockito 场景不再 verify 根对象。
+ * ③ 调用点改走 {@code session.getCapabilityBundle().getNotifyService().xxx(...)} 且 Mockito 场景不再 verify 根对象。
  */
 @DisplayName("B2 通知发送壳迁移验收")
 class NotifyShellMigrationTest {
@@ -59,8 +59,8 @@ class NotifyShellMigrationTest {
     @DisplayName("notifyShellMigrated：notifyService() accessor 暴露承载者")
     void notifyShellMigrated_accessorExposed() throws IOException {
         String source = Files.readString(repoRoot().resolve(SESSION_REL), StandardCharsets.UTF_8);
-        assertTrue(source.contains("public BattleNotifyService notifyService() {"),
-            "SHALL 暴露 notifyService() 供调用方直接调用承载者");
+        assertFalse(source.contains("public BattleNotifyService notifyService() {"),
+            "批 4：通知服务 SHALL 由图出口注入，根对象不再暴露 accessor");
         String carrier = Files.readString(repoRoot().resolve(COMMAND_ACCESS_REL), StandardCharsets.UTF_8);
         assertTrue(carrier.contains("notifyService.notifyHeroRebornTimes("),
             "B4：通知发送实现 SHALL 由战斗命令入口承载者持有");

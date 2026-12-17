@@ -58,7 +58,6 @@ class RebornTest {
 
     @BeforeEach
     void setUp() {
-        lenient().when(battleSession.notifyService()).thenReturn(notifyService);
 
         BattleRecoveryAppService battleRecoveryAppService =
             new BattleRecoveryAppService(notifyService, battleSession.getCapabilityBundle(),

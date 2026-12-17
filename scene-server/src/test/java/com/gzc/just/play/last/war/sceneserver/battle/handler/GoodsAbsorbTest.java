@@ -94,7 +94,6 @@ class GoodsAbsorbTest {
 
     @BeforeEach
     void setUp() {
-        lenient().when(battleSession.notifyService()).thenReturn(notifyService);
         lenient().when(playerLookup.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
 
         BattleSpecialActionAppService battleSpecialActionAppService =

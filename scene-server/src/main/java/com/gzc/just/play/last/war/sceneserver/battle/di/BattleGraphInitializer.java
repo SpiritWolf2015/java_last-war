@@ -221,7 +221,7 @@ public class BattleGraphInitializer {
         BattleRobotAiTickSystem graphRobotAiTickSystem,
         BattleReconnectSnapshotService graphReconnectSnapshotService,
         BattleFinishRulesService finishRules, BattleGoodsRuleService graphGoodsRuleService,
-        BattleHurtRuleService graphHurtRuleService) {
+        BattleHurtRuleService graphHurtRuleService, BattleNotifyService graphNotifyService) {
         this.finishRules = finishRules;
         this.seed = seed;
         this.effectChainAccess = effectChainAccess;
@@ -270,50 +270,51 @@ public class BattleGraphInitializer {
         this.unitRegistry = unitRegistry;
         lifecycleState = new BattleLifecycleState();
 
-        this.effectManager = effectManager != null ? effectManager : new BattleEffectManager(lookupGateway);
-        this.passiveSkillManager = passiveSkillManager != null ? passiveSkillManager
+        this.effectManager = graphEffectManager != null ? graphEffectManager : new BattleEffectManager(lookupGateway);
+        this.passiveSkillManager = graphPassiveSkillManager != null ? graphPassiveSkillManager
             : new PassiveSkillManager(lookupGateway, configLookup, effectChainAccess,
             notifyHandle);
-        this.robotAiSystem = robotAiSystem != null ? robotAiSystem
+        this.robotAiSystem = graphRobotAiSystem != null ? graphRobotAiSystem
             : new RobotAiSystem(playerRuntimeService.getPlayerRegistry(), unitRegistry);
-        this.sightSystem = sightSystem != null ? sightSystem
+        this.sightSystem = graphSightSystem != null ? graphSightSystem
             : new SightSystem(notifyHandle, lookupGateway, lookupGateway, configLookup,
             effectChainAccess,
             playerRuntimeService.getPlayerRegistry(), unitRegistry);
         playerMembershipService = new BattlePlayerMembershipService(playerRuntimeService, sightSystem, robotAiSystem);
-        this.actionStateSyncSystem = actionStateSyncSystem != null ? actionStateSyncSystem
+        this.actionStateSyncSystem = graphActionStateSyncSystem != null ? graphActionStateSyncSystem
             : new ActionStateSyncSystem(notifyHandle, sightSystem);
-        this.passiveTickSystem = passiveTickSystem != null ? passiveTickSystem
+        this.passiveTickSystem = graphPassiveTickSystem != null ? graphPassiveTickSystem
             : new BattlePassiveTickSystem(lookupGateway, passiveSkillManager, unitRegistry,
             actionStateSyncSystem);
-        this.skillStateSyncSystem = skillStateSyncSystem != null ? skillStateSyncSystem
+        this.skillStateSyncSystem = graphSkillStateSyncSystem != null ? graphSkillStateSyncSystem
             : new SkillStateSyncSystem(notifyHandle, lookupGateway, sightSystem);
-        this.movementSyncSystem = movementSyncSystem != null ? movementSyncSystem
+        this.movementSyncSystem = graphMovementSyncSystem != null ? graphMovementSyncSystem
             : new MovementSyncSystem(notifyHandle, unitSpaceLookup, sightSystem);
-        this.spawnSystem = spawnSystem != null ? spawnSystem
+        this.spawnSystem = graphSpawnSystem != null ? graphSpawnSystem
             : new BattleSpawnSystem(lookupGateway, configLookup, unitSpaceLookup,
             effectChainAccess, notifyHandle,
             guideAccess, playerRuntimeService.getPlayerRegistry(), unitRegistry, functionSwitch);
         spaceService = new BattleSpaceService(unitSpaceLookup, unitRegistry);
         goodsRuleService = graphGoodsRuleService;
-        this.worldLifecycleService = worldLifecycleService != null ? worldLifecycleService
+        this.worldLifecycleService = graphWorldLifecycleService != null ? graphWorldLifecycleService
             : new BattleWorldLifecycleService(configLookup, notifyHandle,
             effectChainAccess, lookupGateway,
             unitRegistry, playerRuntimeService.getPlayerRegistry(), passiveSkillManager, robotAiSystem, sightSystem,
             movementSyncSystem, actionStateSyncSystem, skillStateSyncSystem);
-        this.unitTickSystem = unitTickSystem != null ? unitTickSystem
+        this.unitTickSystem = graphUnitTickSystem != null ? graphUnitTickSystem
             : new BattleUnitTickSystem(lookupGateway, unitSpaceLookup, effectChainAccess,
             configLookup,
             messageHandle, notifyHandle, unitRegistry, worldLifecycleService, skillStateSyncSystem,
             actionStateSyncSystem, movementSyncSystem);
-        this.effectTickSystem = effectTickSystem != null ? effectTickSystem
+        this.effectTickSystem = graphEffectTickSystem != null ? graphEffectTickSystem
             : new BattleEffectTickSystem(lookupGateway, effectManager);
-        this.sightTickSystem = sightTickSystem != null ? sightTickSystem
+        this.sightTickSystem = graphSightTickSystem != null ? graphSightTickSystem
             : new BattleSightTickSystem(lookupGateway, sightSystem, playerRuntimeService, unitRegistry);
-        this.robotAiTickSystem = robotAiTickSystem != null ? robotAiTickSystem
+        this.robotAiTickSystem = graphRobotAiTickSystem != null ? graphRobotAiTickSystem
             : new BattleRobotAiTickSystem(lookupGateway, robotAiSystem);
-        notifyService = new BattleNotifyService(notifyHandle, sightSystem, unitRegistry, unitConfig,
-            playerRuntimeService.getPlayerRegistry());
+        notifyService = graphNotifyService != null ? graphNotifyService
+            : new BattleNotifyService(notifyHandle, sightSystem, unitRegistry, unitConfig,
+                playerRuntimeService.getPlayerRegistry());
         this.reconnectSnapshotService = graphReconnectSnapshotService != null ? graphReconnectSnapshotService
             : new BattleReconnectSnapshotService(seed.getBattleId(),
             notifyHandle, playerRuntimeService, lookupGateway, new NullPlayerBattleStatsProvider());
@@ -470,7 +471,7 @@ public class BattleGraphInitializer {
             standaloneBehavior, standaloneCapabilityGateway, standaloneBundle,
             new BattleThreadContext(seed.getBattleId(), seed.getBattleName()), null, null,
             null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-            null, null, null);
+            null, null, null, null);
         return standalone;
     }
 }

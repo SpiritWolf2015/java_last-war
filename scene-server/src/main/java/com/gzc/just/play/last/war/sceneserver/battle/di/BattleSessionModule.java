@@ -16,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncSer
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.HatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
@@ -87,18 +86,6 @@ public final class BattleSessionModule {
     BattleFinishRulesService provideFinishRules(MapBaseConfigManager mapBaseConfig,
         BattleFinishProtectConfig protectConfig) {
         return new BattleFinishRulesService(mapBaseConfig, protectConfig);
-    }
-
-    /**
-     * 暴露根对象装配的通知服务，供战斗级 service 经编译期图注入。
-     *
-     * @param session 本场战斗根对象
-     * @return 与根对象同一实例的通知服务
-     */
-    @Provides
-    @BattleScope
-    BattleNotifyService provideNotifyService(BattleSession session) {
-        return session.notifyService();
     }
 
     /**

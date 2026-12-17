@@ -189,6 +189,17 @@
 
 验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=235 compliant=193 violations=0`；报告 556。
 
+## D18 · notifyService getter 收敛与 graph 参数缺陷修复（2026-12-17）
+
+1. `BattleNotifyService` 加 `@BattleScope` + `@Inject` 构造器（`BattleOutboundGateway` / `SightSystem` / `UnitRegistry` / `UnitConfigManager` / `BattlePlayerLookup` 均已在图内）；`BattleGraphInitializer` 从 `graphNotifyService` 参数接收，standalone 路径保留 new 兜底。
+2. 删 `BattleSessionModule.provideNotifyService(BattleSession)` 转发，删 `BattleSession` 的 `notifyService()` / `getNotifyService()` / 字段 / 构造赋值；3 处 facade 转发（`notifySkillModelEmit` / `notifySkillModelRangeInSpecialSight` / `notifySkillModelLeadingByAnchor`）改走 `getCapabilityBundle().getNotifyService()`（bundle 已持该委托）。
+3. 4 处调用点收敛：`GoodsAbsorbTest` / `RebornTest` 删 mock getter 行（本就自持 `notifyService`）；`SightDisconnectWatcherCleanupTest` / `SightSpecialRangeRoutingTest` 改走 bundle 委托；`NotifyShellMigrationTest` / `QueryGetterMigrationTest` 的 accessor 源码锁改为「SHALL NOT 再暴露」的对称断言。
+4. **实测暴露并修复上一轮遗留缺陷**：`BattleGraphInitializer` 里 14 个 `this.x = x != null ? x : new ...` 中的 `x` 是**同名字段**而非 `graphXxx` 构造参数（初始为 null），因此图构造的 14 个实例从未被使用，initializer 自己 new 了另一套。把 `BattleNotifyService` 入图后，它注入的是图构造的 `SightSystem`，而 `BattleNotifyGatewayImpl` 仍用 initializer 自己 new 的 `SightSystem`，两套视野状态导致 **8 个 Sight/Range/Link 行为测试失败**。改为 `graphXxx != null ? graphXxx : new ...` 后恢复；`graphNotifyService` / `graphHurtRuleService` / `graphReconnectSnapshotService` 三处本轮已用参数，无需再改。
+
+**教训**：参数名加 `graph` 前缀只解决了字段遮蔽导致的 NPE，未解决「参数未被引用」；批量改写后 SHALL 核对三元表达式读取的是参数而非字段，用行为等价性测试（不只编译 / 门禁）兜底。
+
+验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=235 compliant=193 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
