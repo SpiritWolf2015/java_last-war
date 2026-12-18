@@ -17,11 +17,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -30,36 +31,34 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 @DisplayName("LeadingEffect最小闭环测试")
 class LeadingEffectTest {
 
-    private static final class RecordingSession extends BattleSession {
-        private final List<List<Integer>> triggeredEffectIds = new CopyOnWriteArrayList<>();
+    private static final class Recording {
+        final BattleSession session;
 
-        private RecordingSession(long battleId, String battleName) {
-            super(battleId, battleName);
-            // 效果链句柄已改为后置 bind，录制入口 SHALL 经 spy 注入实际承载者。
-            BattleEffectChainFacade facadeSpy = spy(getEffectChainFacade());
+        final List<List<Integer>> triggeredEffectIds = new CopyOnWriteArrayList<>();
+
+        private Recording(long battleId, String battleName) {
+            BattleComponent component =
+                BattleSessions.createComponent(battleId, battleName, SceneBattleType.MATCH);
+            session = component.battleSession();
+            BattleEffectChainFacade facadeSpy = spy(session.getEffectChainFacade());
             doAnswer(invocation -> {
                 triggeredEffectIds.add(invocation.getArgument(0));
                 return null;
             }).when(facadeSpy).addEffectsFromCfg(any(), any(), any(), anyLong(),
                 any(), any(), any(), any());
-            ((BattleEffectChainAccessImpl) super.getCapabilityBundle().getEffectChain())
+            ((BattleEffectChainAccessImpl) session.getCapabilityBundle().getEffectChain())
                 .bindEffectChainFacade(facadeSpy);
-        }
-
-        @Override
-        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets,
-            long nowMillis) {
-            triggeredEffectIds.add(effectIds);
         }
     }
 
     @Test
     @DisplayName("引导成功结束：触发endNextEffectIds")
     void successTriggersEndNextEffects() {
-        RecordingSession session = new RecordingSession(4L, "leading-test");
+        Recording rec = new Recording(4L, "leading-test");
+        BattleSession session = rec.session;
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(caster.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(caster.getObjectId()).thenReturn(40001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -69,7 +68,7 @@ class LeadingEffectTest {
         when(caster.isSilenced()).thenReturn(false);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(target.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(target.getObjectId()).thenReturn(40002L);
         when(target.isDead()).thenReturn(false);
 
@@ -92,11 +91,11 @@ class LeadingEffectTest {
 
         // 未到期：不触发
         session.getEffectManager().tick(1500, 500);
-        assertEquals(List.of(), session.triggeredEffectIds);
+        assertEquals(List.of(), rec.triggeredEffectIds);
 
         // 到期：结束并触发 endNext
         session.getEffectManager().tick(2000, 500);
-        assertEquals(List.of(List.of(90001)), session.triggeredEffectIds);
+        assertEquals(List.of(List.of(90001)), rec.triggeredEffectIds);
 
         session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
         session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
@@ -105,10 +104,11 @@ class LeadingEffectTest {
     @Test
     @DisplayName("引导中断：forceStop不触发endNextEffectIds")
     void interruptedDoesNotTriggerEndNextEffects() {
-        RecordingSession session = new RecordingSession(5L, "leading-test-interrupt");
+        Recording rec = new Recording(5L, "leading-test-interrupt");
+        BattleSession session = rec.session;
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(caster.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(caster.getObjectId()).thenReturn(50001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -119,7 +119,7 @@ class LeadingEffectTest {
         when(caster.isReliving()).thenReturn(false);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(target.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(target.getObjectId()).thenReturn(50002L);
         when(target.isDead()).thenReturn(false);
 
@@ -142,7 +142,7 @@ class LeadingEffectTest {
 
         // 第一帧就被中断：不触发 endNext
         session.getEffectManager().tick(1100, 100);
-        assertEquals(List.of(), session.triggeredEffectIds);
+        assertEquals(List.of(), rec.triggeredEffectIds);
 
         session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
         session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
@@ -151,10 +151,11 @@ class LeadingEffectTest {
     @Test
     @DisplayName("引导中断：Reliving 状态应失败并且不触发endNextEffectIds")
     void relivingShouldInterruptLeadingWithoutEndNext() {
-        RecordingSession session = new RecordingSession(8L, "leading-test-reliving");
+        Recording rec = new Recording(8L, "leading-test-reliving");
+        BattleSession session = rec.session;
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(caster.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(caster.getObjectId()).thenReturn(80001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -165,7 +166,7 @@ class LeadingEffectTest {
         when(caster.isReliving()).thenReturn(true);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(target.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(target.getObjectId()).thenReturn(80002L);
         when(target.isDead()).thenReturn(false);
 
@@ -187,7 +188,7 @@ class LeadingEffectTest {
         session.addEffect(leading, 1000);
 
         session.getEffectManager().tick(1100, 100);
-        assertEquals(List.of(), session.triggeredEffectIds);
+        assertEquals(List.of(), rec.triggeredEffectIds);
 
         session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
         session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
@@ -196,10 +197,11 @@ class LeadingEffectTest {
     @Test
     @DisplayName("isUsingSkillEffect 生命周期：begin=true → update=true → end=false（对齐 C++ m_isUsingSkill）")
     void isUsingSkillEffectLifecycle() {
-        RecordingSession session = new RecordingSession(9L, "leading-test-using-lifecycle");
+        Recording rec = new Recording(9L, "leading-test-using-lifecycle");
+        BattleSession session = rec.session;
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(caster.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(caster.getObjectId()).thenReturn(90001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -210,7 +212,7 @@ class LeadingEffectTest {
         when(caster.isReliving()).thenReturn(false);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(target.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(target.getObjectId()).thenReturn(90002L);
         when(target.isDead()).thenReturn(false);
 
@@ -253,10 +255,11 @@ class LeadingEffectTest {
     @Test
     @DisplayName("isUsingSkillEffect 中断生命周期：forceStop 后应返回 false（对齐 C++ End 设 FALSE）")
     void isUsingSkillEffectFalseAfterInterrupt() {
-        RecordingSession session = new RecordingSession(10L, "leading-test-using-interrupt");
+        Recording rec = new Recording(10L, "leading-test-using-interrupt");
+        BattleSession session = rec.session;
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(caster.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(caster.getObjectId()).thenReturn(100001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -267,7 +270,7 @@ class LeadingEffectTest {
         when(caster.isReliving()).thenReturn(false);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(target.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(target.getObjectId()).thenReturn(100002L);
         when(target.isDead()).thenReturn(false);
 
@@ -306,10 +309,11 @@ class LeadingEffectTest {
     @Test
     @DisplayName("P0回归：引导被眩晕中断 → 依赖效果应被正常停止（非泄漏）")
     void interruptShouldStopDependentEffects() {
-        RecordingSession session = new RecordingSession(11L, "leading-dep-stop");
+        Recording rec = new Recording(11L, "leading-dep-stop");
+        BattleSession session = rec.session;
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(caster.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(caster.getObjectId()).thenReturn(110001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -320,7 +324,7 @@ class LeadingEffectTest {
         when(caster.isReliving()).thenReturn(false);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(target.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(target.getObjectId()).thenReturn(110002L);
         when(target.isDead()).thenReturn(false);
 
@@ -373,7 +377,7 @@ class LeadingEffectTest {
         assertTrue(depEffect.isForceStop(), "依赖效果应被 forceStop 标记");
 
         // 中断时不应触发 endNext
-        assertEquals(List.of(), session.triggeredEffectIds, "中断不应触发 endNextEffectIds");
+        assertEquals(List.of(), rec.triggeredEffectIds, "中断不应触发 endNextEffectIds");
 
         session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
         session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
@@ -384,10 +388,11 @@ class LeadingEffectTest {
     @Test
     @DisplayName("P1回归：checkTargetState 时目标为 null → 直接中断（不重选）")
     void nullTargetShouldInterruptDirectly_noReselection() {
-        RecordingSession session = new RecordingSession(12L, "leading-no-reselect");
+        Recording rec = new Recording(12L, "leading-no-reselect");
+        BattleSession session = rec.session;
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(caster.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(caster.getObjectId()).thenReturn(120001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -417,7 +422,7 @@ class LeadingEffectTest {
 
         assertFalse(leading.isActive(), "目标为 null + checkTargetState → 应立即中断");
         assertFalse(leading.isUsingSkillEffect(), "中断后 isUsingSkillEffect 应为 false");
-        assertEquals(List.of(), session.triggeredEffectIds, "失败中断不触发 endNext");
+        assertEquals(List.of(), rec.triggeredEffectIds, "失败中断不触发 endNext");
 
         session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
     }
@@ -425,10 +430,11 @@ class LeadingEffectTest {
     @Test
     @DisplayName("活跃沉默：isSilenced=true 应中断引导")
     void silencedShouldInterruptLeading() {
-        RecordingSession session = new RecordingSession(13L, "leading-silenced");
+        Recording rec = new Recording(13L, "leading-silenced");
+        BattleSession session = rec.session;
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(caster.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(caster.getObjectId()).thenReturn(130001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -439,7 +445,7 @@ class LeadingEffectTest {
         when(caster.isReliving()).thenReturn(false);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(target.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(target.getObjectId()).thenReturn(130002L);
         when(target.isDead()).thenReturn(false);
 
@@ -462,7 +468,7 @@ class LeadingEffectTest {
         session.getEffectManager().tick(1100, 100);
         assertFalse(leading.isActive(), "活跃沉默应触发引导中断");
         assertFalse(leading.isUsingSkillEffect(), "活跃沉默应结束引导生命周期");
-        assertEquals(List.of(), session.triggeredEffectIds, "活跃沉默中断不应触发额外后继链");
+        assertEquals(List.of(), rec.triggeredEffectIds, "活跃沉默中断不应触发额外后继链");
 
         session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
         session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");

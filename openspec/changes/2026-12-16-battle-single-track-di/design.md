@@ -299,6 +299,19 @@
 
 验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
 
+## D27 · D25 配方扩展：Recording 承载者与 notify spy（2026-12-17）
+
+`LeadingEffectTest`（8 构造点）按 D25 逐字复用；`RangeEffectTest`（10 构造点 / 22 处 `TestBundles.from`）形态更重，给出两点扩展：
+
+1. **静态 `Recording` 承载者模式**（适合 8+ 构造点）：不再把 `createComponent` + spy + bind 内联进每个测试方法，而是定义一个不继承根对象的 `private static final class Recording`，持有 `final BattleSession session` 与全部录制容器，在构造器里一次完成装配；构造点改为 `Recording rec = new Recording(id, name); BattleSession session = rec.session;`，录制字段访问改 `rec.xxx`。避免 10 处 × 40 行的重复，SHALL NOT 为此回退到继承。
+2. **notify spy 补充**：`RangeEffectTest` 除 `BattleEffectChainFacade` 的 `addEffectsFromCfg` / `addEffectsFromNextCfgs` 两个 `doAnswer` 外，还需 `BattleNotifyGatewayImpl notifySpy = spy(session.getNotifyGateway())` 并 `doAnswer` 录制 `notifySkillModelRange` / `notifySkillModelRangeEnd`，再 `((BattleNotifyGatewayHandle) session.getCapabilityBundle().getNotifyGateway()).bindNotifyGateway(notifySpy)`。即「图内句柄后置 bind」的录制入口与 D25 的 facade 同构。
+
+**脚本陷阱**：`re.subn` 的替换串若写成普通字符串 `'...(\\1, "\\2")'`，Python 会把 `\1` 解析成控制字符 `\x01` 写进 Java 源码，google-java-format 报「非法字符 '\u0001'」；SHALL 用 lambda 回调或 `r''` 原始字符串构造捕获组引用。
+
+**实测**：`TestCapabilitySource` 使用文件 76 → 74、`extends BattleSession` 文件 12 → 10、`TestBundles.from` 434 → 397；effect 包只剩 `FlyEffectTest`（741 行 / 13 构造点，用反射拷贝 `BattleSession` 字段 + `TestCapabilitySource` 4 参构造），需单独设计配方。
+
+验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
