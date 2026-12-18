@@ -291,6 +291,14 @@
 
 验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
 
+## D26 · D25 配方复用验证：LinkEffectTest（2026-12-17）
+
+`LinkEffectTest`（5 构造点 / 10 处 `TestBundles.from`）按 D25 逐字复用成功，确认该配方对「覆写 `addEffectsFromCfg` + spy facade」形态稳定：5 个 `RecordingSession` 构造点各替换为 `createComponent` + 局部 `List<List<Integer>> triggeredEffectIds` + `spy(session.getEffectChainFacade())` + `bindEffectChainFacade`，`session.triggeredEffectIds` 改局部变量，`when(unit.getBattleSession()).thenReturn(TestBundles.from(...))` 改 `session.getCapabilityBundle()`。无需为该类新增配方。
+
+**实测**：`TestCapabilitySource` 使用文件 77 → 76、`extends BattleSession` 文件 13 → 12、`TestBundles.from` 444 → 434；effect 包剩 3 个（`FlyEffectTest` / `LeadingEffectTest` / `RangeEffectTest`），其中 `FlyEffectTest` 的反射拷贝字段 + `TestCapabilitySource` 4 参构造仍需单独设计。
+
+验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

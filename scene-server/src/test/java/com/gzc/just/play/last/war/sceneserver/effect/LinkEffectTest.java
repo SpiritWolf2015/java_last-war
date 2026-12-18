@@ -17,12 +17,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -30,36 +31,24 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 @DisplayName("LinkEffect最小闭环测试")
 class LinkEffectTest {
 
-    private static final class RecordingSession extends BattleSession {
-        private final List<List<Integer>> triggeredEffectIds = new CopyOnWriteArrayList<>();
-
-        private RecordingSession(long battleId, String battleName) {
-            super(battleId, battleName);
-            // 效果链句柄已改为后置 bind，录制入口 SHALL 经 spy 注入实际承载者。
-            BattleEffectChainFacade facadeSpy = spy(getEffectChainFacade());
-            doAnswer(invocation -> {
-                triggeredEffectIds.add(invocation.getArgument(0));
-                return null;
-            }).when(facadeSpy).addEffectsFromCfg(any(), any(), any(), anyLong(),
-                any(), any(), any(), any());
-            ((BattleEffectChainAccessImpl) super.getCapabilityBundle().getEffectChain())
-                .bindEffectChainFacade(facadeSpy);
-        }
-
-        @Override
-        public void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets,
-            long nowMillis) {
-            triggeredEffectIds.add(effectIds);
-        }
-    }
-
     @Test
     @DisplayName("距离断开：触发linkBreakNextEffectIds")
     void breakTriggersBreakList() {
-        RecordingSession session = new RecordingSession(6L, "link-test-break");
+        BattleComponent component =
+            BattleSessions.createComponent(6L, "link-test-break", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        List<List<Integer>> triggeredEffectIds = new CopyOnWriteArrayList<>();
+        BattleEffectChainFacade facadeSpy = spy(session.getEffectChainFacade());
+        doAnswer(invocation -> {
+            triggeredEffectIds.add(invocation.getArgument(0));
+            return null;
+        }).when(facadeSpy).addEffectsFromCfg(any(), any(), any(), anyLong(),
+            any(), any(), any(), any());
+        ((BattleEffectChainAccessImpl) session.getCapabilityBundle().getEffectChain())
+            .bindEffectChainFacade(facadeSpy);
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(caster.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(caster.getObjectId()).thenReturn(60001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -73,7 +62,7 @@ class LinkEffectTest {
         when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(target.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(target.getObjectId()).thenReturn(60002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosX()).thenReturn((double) (10));
@@ -102,7 +91,7 @@ class LinkEffectTest {
 
         // 第一帧即因距离断开
         session.getEffectManager().tick(1100, 100);
-        assertEquals(List.of(List.of(90011)), session.triggeredEffectIds);
+        assertEquals(List.of(List.of(90011)), triggeredEffectIds);
 
         session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
         session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
@@ -111,10 +100,21 @@ class LinkEffectTest {
     @Test
     @DisplayName("自然结束：触发linkFinishNextEffectIds")
     void finishTriggersFinishList() {
-        RecordingSession session = new RecordingSession(7L, "link-test-finish");
+        BattleComponent component =
+            BattleSessions.createComponent(7L, "link-test-finish", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        List<List<Integer>> triggeredEffectIds = new CopyOnWriteArrayList<>();
+        BattleEffectChainFacade facadeSpy = spy(session.getEffectChainFacade());
+        doAnswer(invocation -> {
+            triggeredEffectIds.add(invocation.getArgument(0));
+            return null;
+        }).when(facadeSpy).addEffectsFromCfg(any(), any(), any(), anyLong(),
+            any(), any(), any(), any());
+        ((BattleEffectChainAccessImpl) session.getCapabilityBundle().getEffectChain())
+            .bindEffectChainFacade(facadeSpy);
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(caster.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(caster.getObjectId()).thenReturn(70001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -129,7 +129,7 @@ class LinkEffectTest {
         when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(target.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(target.getObjectId()).thenReturn(70002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosX()).thenReturn((double) (1));
@@ -158,11 +158,11 @@ class LinkEffectTest {
 
         // 未到期
         session.getEffectManager().tick(1500, 500);
-        assertEquals(List.of(), session.triggeredEffectIds);
+        assertEquals(List.of(), triggeredEffectIds);
 
         // 到期自然结束
         session.getEffectManager().tick(2000, 500);
-        assertEquals(List.of(List.of(90022)), session.triggeredEffectIds);
+        assertEquals(List.of(List.of(90022)), triggeredEffectIds);
 
         session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
         session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
@@ -171,13 +171,24 @@ class LinkEffectTest {
     @Test
     @DisplayName("可打断链路：UnderControl 状态应触发linkBreakNextEffectIds")
     void underControlShouldBreakLinkWhenCanBeBreak() {
-        RecordingSession session = new RecordingSession(9L, "link-test-under-control");
+        BattleComponent component =
+            BattleSessions.createComponent(9L, "link-test-under-control", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        List<List<Integer>> triggeredEffectIds = new CopyOnWriteArrayList<>();
+        BattleEffectChainFacade facadeSpy = spy(session.getEffectChainFacade());
+        doAnswer(invocation -> {
+            triggeredEffectIds.add(invocation.getArgument(0));
+            return null;
+        }).when(facadeSpy).addEffectsFromCfg(any(), any(), any(), anyLong(),
+            any(), any(), any(), any());
+        ((BattleEffectChainAccessImpl) session.getCapabilityBundle().getEffectChain())
+            .bindEffectChainFacade(facadeSpy);
 
         GameUnit caster = mock(GameUnit.class);
         UnitMovementState movement = new UnitMovementState();
         movement.underControl = true;
         when(caster.getMovement()).thenReturn(movement);
-        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(caster.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(caster.getObjectId()).thenReturn(90001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -192,7 +203,7 @@ class LinkEffectTest {
         when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(target.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(target.getObjectId()).thenReturn(90002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosX()).thenReturn((double) (1));
@@ -220,7 +231,7 @@ class LinkEffectTest {
         session.addEffect(link, 1000);
 
         session.getEffectManager().tick(1100, 100);
-        assertEquals(List.of(List.of(90011)), session.triggeredEffectIds);
+        assertEquals(List.of(List.of(90011)), triggeredEffectIds);
 
         session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
         session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
@@ -229,10 +240,21 @@ class LinkEffectTest {
     @Test
     @DisplayName("不可打断链路：UnderControl + linkCanBeBreak=false 时不应提前断开")
     void underControlShouldNotBreakLinkWhenCannotBeBreak() {
-        RecordingSession session = new RecordingSession(10L, "link-test-not-breakable");
+        BattleComponent component =
+            BattleSessions.createComponent(10L, "link-test-not-breakable", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        List<List<Integer>> triggeredEffectIds = new CopyOnWriteArrayList<>();
+        BattleEffectChainFacade facadeSpy = spy(session.getEffectChainFacade());
+        doAnswer(invocation -> {
+            triggeredEffectIds.add(invocation.getArgument(0));
+            return null;
+        }).when(facadeSpy).addEffectsFromCfg(any(), any(), any(), anyLong(),
+            any(), any(), any(), any());
+        ((BattleEffectChainAccessImpl) session.getCapabilityBundle().getEffectChain())
+            .bindEffectChainFacade(facadeSpy);
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(caster.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(caster.getObjectId()).thenReturn(100001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -247,7 +269,7 @@ class LinkEffectTest {
         when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(target.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(target.getObjectId()).thenReturn(100002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosX()).thenReturn((double) (1));
@@ -276,10 +298,10 @@ class LinkEffectTest {
 
         session.getEffectManager().tick(1100, 100);
         assertTrue(link.isActive(), "linkCanBeBreak=false 时，被控不应提前断开 link");
-        assertEquals(List.of(), session.triggeredEffectIds, "不可打断链路不应误触发 break 后继链");
+        assertEquals(List.of(), triggeredEffectIds, "不可打断链路不应误触发 break 后继链");
 
         session.getEffectManager().tick(2000, 900);
-        assertEquals(List.of(List.of(90022)), session.triggeredEffectIds, "链路应在持续时间结束后按 finish 路径收尾");
+        assertEquals(List.of(List.of(90022)), triggeredEffectIds, "链路应在持续时间结束后按 finish 路径收尾");
 
         session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
         session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
@@ -288,10 +310,21 @@ class LinkEffectTest {
     @Test
     @DisplayName("活跃沉默：isSilenced=true 应打断 link")
     void silencedShouldBreakLink() {
-        RecordingSession session = new RecordingSession(11L, "link-test-silenced");
+        BattleComponent component =
+            BattleSessions.createComponent(11L, "link-test-silenced", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        List<List<Integer>> triggeredEffectIds = new CopyOnWriteArrayList<>();
+        BattleEffectChainFacade facadeSpy = spy(session.getEffectChainFacade());
+        doAnswer(invocation -> {
+            triggeredEffectIds.add(invocation.getArgument(0));
+            return null;
+        }).when(facadeSpy).addEffectsFromCfg(any(), any(), any(), anyLong(),
+            any(), any(), any(), any());
+        ((BattleEffectChainAccessImpl) session.getCapabilityBundle().getEffectChain())
+            .bindEffectChainFacade(facadeSpy);
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(caster.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(caster.getObjectId()).thenReturn(110001L);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
@@ -306,7 +339,7 @@ class LinkEffectTest {
         when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(target.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(target.getObjectId()).thenReturn(110002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosX()).thenReturn((double) (1));
@@ -335,7 +368,7 @@ class LinkEffectTest {
 
         session.getEffectManager().tick(1100, 100);
         assertFalse(link.isActive(), "活跃沉默应触发 link break");
-        assertEquals(List.of(List.of(90011)), session.triggeredEffectIds, "活跃沉默应走 break 后继链");
+        assertEquals(List.of(List.of(90011)), triggeredEffectIds, "活跃沉默应走 break 后继链");
 
         session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "end");
         session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "end");
