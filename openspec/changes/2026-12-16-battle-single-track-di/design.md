@@ -277,6 +277,20 @@
 
 验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
 
+## D25 · effect 包第一批：效果链录制的新配方（2026-12-17）
+
+`effect` 包的 `RecordingSession extends BattleSession` 与 robot 包形态不同：它们**覆写 `addEffectsFromCfg(...)` 重载**并在构造器中 `spy(getEffectChainFacade())` + `doAnswer` 录制 `triggeredEffectIds` / `triggeredTargets`，再 `bindEffectChainFacade(facadeSpy)`；D22/D23/D24 的「独立 `RecordingGateway` + `bindMessageGateway`」不覆盖这条链。
+
+**D25 配方**（`SwitchEffectTest`、`DamageEffectPassiveTriggerTest` 实证）：
+1. 删 `RecordingSession` 内部类，改 `BattleSessions.createComponent(...).battleSession()`；录制容器提为测试方法内的 `CopyOnWriteArrayList` 局部变量。
+2. `BattleEffectChainFacade facadeSpy = spy(session.getEffectChainFacade())`，`doAnswer(...).when(facadeSpy).addEffectsFromCfg(any(), any(), any(), anyLong(), any(), any(), any(), any())` 录制参数，再 `((BattleEffectChainAccessImpl) session.getCapabilityBundle().getEffectChain()).bindEffectChainFacade(facadeSpy)`。
+3. **依据**：`BattleSession.addEffectsFromCfg` 的 4/5/6/8 参重载全部委托到 `BattleEffectChainAccessImpl`，最终汇入 `BattleEffectChainFacade.addEffectsFromCfg(8 参)`；spy 一处即覆盖所有路径，SHALL NOT 再靠覆写根对象方法录制（图构造的 session 不可覆写）。
+4. `TestBundles.from(new TestCapabilitySource(session))` → `session.getCapabilityBundle()`（含 `when(mockUnit.getBattleSession()).thenReturn(...)` 这类 Mockito stub）。
+
+**实测数据**：`TestCapabilitySource` 使用文件 79 → 77、`extends BattleSession` 文件 15 → 13、`TestBundles.from` 451 → 444；effect 包剩余 4 个（`FlyEffectTest` / `LeadingEffectTest` / `LinkEffectTest` / `RangeEffectTest`），其中 `FlyEffectTest` 还用反射拷贝 `BattleSession` 字段 + `TestCapabilitySource` 4 参构造，形态最复杂，SHALL 单独评估后再套配方。
+
+验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
