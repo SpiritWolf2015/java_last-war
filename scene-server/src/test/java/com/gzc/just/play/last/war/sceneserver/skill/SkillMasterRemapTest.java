@@ -18,12 +18,13 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccessImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -38,13 +39,17 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 @DisplayName("Skill 主链父英雄重映射回归测试")
 class SkillMasterRemapTest {
 
-    private static final class RecordingSession extends BattleSession {
+    private static final class Recording {
+        private final BattleSession session;
+
         private final List<SkillEffect> recordedEffects = new ArrayList<>();
 
-        private RecordingSession(long battleId, String battleName) {
-            super(battleId, battleName);
+        private Recording(long battleId, String battleName) {
+            BattleComponent component =
+                BattleSessions.createComponent(battleId, battleName, SceneBattleType.MATCH);
+            session = component.battleSession();
             // 命令入口已改为后置 bind，效果录制 SHALL 经 spy 注入实际承载者。
-            BattleEffectManager spy = spy(getEffectManager());
+            BattleEffectManager spy = spy(session.getEffectManager());
             doAnswer(invocation -> {
                 SkillEffect effect = invocation.getArgument(0);
                 if (effect != null) {
@@ -52,7 +57,7 @@ class SkillMasterRemapTest {
                 }
                 return null;
             }).when(spy).addEffect(any(), anyLong(), anyInt());
-            ((BattleCommandAccessImpl) getCapabilityBundle().getCommandAccess())
+            ((BattleCommandAccessImpl) session.getCapabilityBundle().getCommandAccess())
                 .bindEffectManager(spy);
         }
     }
@@ -62,7 +67,8 @@ class SkillMasterRemapTest {
     @Test
     @DisplayName("startCast：召唤物释放技能时，主效果与 USE_SKILL 被动都应重映射到父英雄")
     void startCastShouldRemapSummonCasterToHeroForMainEffectsAndUseSkillPassive() {
-        RecordingSession session = new RecordingSession(98100L, "skill-master-remap-main");
+        Recording rec = new Recording(98100L, "skill-master-remap-main");
+        BattleSession session = rec.session;
 
         GameUnit hero = mockUnit(98101L, true, 0L, session);
         when(hero.getPosX()).thenReturn((double) (101));
@@ -104,8 +110,8 @@ class SkillMasterRemapTest {
         try {
             assertTrue(skill.startCast(1000L, null, 0, 0, 0));
 
-            SkillEffect passiveTriggered = findEffectById(session.recordedEffects, passiveEffectId);
-            SkillEffect mainEffect = findEffectById(session.recordedEffects, mainEffectId);
+            SkillEffect passiveTriggered = findEffectById(rec.recordedEffects, passiveEffectId);
+            SkillEffect mainEffect = findEffectById(rec.recordedEffects, mainEffectId);
 
             assertNotNull(passiveTriggered, "父英雄上的 USE_SKILL 被动应被召唤物施法触发");
             assertNotNull(mainEffect, "主技能效果应被创建并交给 battle effect manager");
@@ -121,7 +127,8 @@ class SkillMasterRemapTest {
     @Test
     @DisplayName("heartBeat：引导/间隔效果也应沿父英雄重映射展开")
     void heartBeatShouldRemapSummonCasterToHeroForIntervalEffects() {
-        RecordingSession session = new RecordingSession(98200L, "skill-master-remap-interval");
+        Recording rec = new Recording(98200L, "skill-master-remap-interval");
+        BattleSession session = rec.session;
 
         GameUnit hero = mockUnit(98201L, true, 0L, session);
         when(hero.getPosX()).thenReturn((double) (0));
@@ -164,11 +171,11 @@ class SkillMasterRemapTest {
         try {
             assertTrue(skill.startCast(2000L, null, 0, 0, 0));
 
-            session.recordedEffects.clear();
+            rec.recordedEffects.clear();
             skill.heartBeat(2000L, 0);
             skill.heartBeat(2050L, 50);
 
-            SkillEffect intervalEffect = findEffectById(session.recordedEffects, intervalEffectId);
+            SkillEffect intervalEffect = findEffectById(rec.recordedEffects, intervalEffectId);
             assertNotNull(intervalEffect, "引导/间隔效果应在 USING tick 被创建");
             assertSame(hero, intervalEffect.getCaster(), "间隔效果施法者也应重映射到父英雄");
             assertSame(skill, intervalEffect.getSourceSkill(), "间隔效果应保留源技能上下文");
@@ -181,7 +188,8 @@ class SkillMasterRemapTest {
     @Test
     @DisplayName("活跃沉默：isSilenced=true 应阻止非普攻 startCast")
     void silencedShouldBlockNonNormalSkillStartCast() {
-        RecordingSession session = new RecordingSession(98300L, "skill-silenced");
+        Recording rec = new Recording(98300L, "skill-silenced");
+        BattleSession session = rec.session;
 
         GameUnit caster = mockUnit(98301L, true, 0L, session);
         when(caster.getPosX()).thenReturn((double) (9));
@@ -200,7 +208,7 @@ class SkillMasterRemapTest {
 
         try {
             assertFalse(skill.startCast(3000L, null, 0, 0, 0), "活跃沉默应阻止非普攻技能起手");
-            assertTrue(session.recordedEffects.isEmpty(), "活跃沉默场景下不应创建主效果");
+            assertTrue(rec.recordedEffects.isEmpty(), "活跃沉默场景下不应创建主效果");
         } finally {
             session.getCapabilityBundle().unregisterUnit(caster.getObjectId(), "test-end");
         }
@@ -249,7 +257,7 @@ class SkillMasterRemapTest {
 
     private static GameUnit mockUnit(long objGuid, boolean hero, long masterGuid, BattleSession session) {
         GameUnit unit = mock(GameUnit.class);
-        when(unit.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(unit.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(unit.getObjectId()).thenReturn(objGuid);
         when(unit.getMasterGuid()).thenReturn(masterGuid);
         when(unit.getObjectType()).thenReturn(hero ? GameObjectType.HERO : GameObjectType.NPC);

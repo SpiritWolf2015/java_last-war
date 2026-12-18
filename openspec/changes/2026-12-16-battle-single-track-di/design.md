@@ -360,6 +360,18 @@
 
 验证：定向 `SkillEffectCooldownTimingTest` 2 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
 
+## D31 · skill 包归零：两类 spy 承载者与 configLookup 出口（2026-12-18）
+
+按规模推进 skill 包剩余两个文件，`extends BattleSession` 在该包归零：
+
+- `SkillMasterRemapTest`（3 构造点）是第三种 spy 形态：构造器内 `spy(getEffectManager())`（返回 `BattleEffectManager`）录 `addEffect(SkillEffect, long, int)` 到 `recordedEffects`，再 `((BattleCommandAccessImpl) getCapabilityBundle().getCommandAccess()).bindEffectManager(spy)`。按 D27 静态 `Recording` 承载者照搬，spy 目标改 `session.getEffectManager()`、`bindEffectManager` 改从 `session.getCapabilityBundle()` 取，**无需新配方**——D25/D27/D30 的差别只在 spy 目标承载者与 bind 入口，承载者骨架一致。
+- `SkillManagerTest`（1357 行 / 17 个 `BattleSessions.create`）是 D30 notify spy 形态的双 `doAnswer` 版（`notifyCurCp` 与 `notifySkillInfoChanged` 各录一个容器），同样建静态 `Recording`；1 个 `RecordingSession` 构造点、3 处录制字段、15 处 `TestBundles.from` 按 D22 收敛。
+- **`configLookup()` 出口配方**（6.2c 并入 7.2 后首个实例）：`SkillManagerTest` 仅 2 处 `session.configLookup().setUnitConfig(unitCfg)`（两个 gas-skill 方法）。这 2 个方法把 `BattleSessions.create(id, name)` 改为 `BattleComponent component = BattleSessions.createComponent(id, name, SceneBattleType.MATCH); BattleSession session = component.battleSession();`，setter 改走 `component.configLookupImpl()`；**其余 15 个 `BattleSessions.create` 保持不变**——`create` 内部已委托 `createComponent(...).battleSession()`，只有需要组件出口的方法才需要升级，SHALL NOT 全文件机械替换。
+
+**实测**：`TestCapabilitySource` 使用文件 72 → 70、`extends BattleSession` 文件 8 → 6、`TestBundles.from` 395 → 379、`configLookup()` 调用 21 → 19；**skill 包 `extends BattleSession` 归零**。剩余 6 个 `extends BattleSession` 文件分布在 battle（4）/ gameobject（1）/ passive（1）。
+
+验证：定向 `SkillMasterRemapTest` 3 用例、`SkillManagerTest` 39 用例通过，**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

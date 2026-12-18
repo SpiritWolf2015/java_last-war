@@ -29,16 +29,16 @@ import org.mockito.quality.Strictness;
 
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUsingSkillCondition;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
@@ -119,7 +119,7 @@ class SkillManagerTest {
     private static Hero createBattleHero(long heroGuid, long playerGuid, BattleSession session) {
         Hero hero =
             new Hero(heroGuid, playerGuid, 13001, "SkillStateHero", "P1", GameObjectCamp.CAMP_1, 1000, 100,
-                TestBundles.from(new TestCapabilitySource(session)));
+                session.getCapabilityBundle());
         new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
@@ -127,15 +127,19 @@ class SkillManagerTest {
         return hero;
     }
 
-    private static final class RecordingSession extends BattleSession {
+    private static final class Recording {
+        private final BattleSession session;
+
         private final java.util.List<String> curCpNotifications = new java.util.ArrayList<>();
 
         private final java.util.List<Long> notifySkillInfoHeroGuids = new java.util.ArrayList<>();
 
-        private RecordingSession(long battleId, String battleName) {
-            super(battleId, battleName);
+        private Recording(long battleId, String battleName) {
+            BattleComponent component =
+                BattleSessions.createComponent(battleId, battleName, SceneBattleType.MATCH);
+            session = component.battleSession();
             // 通知句柄已改为后置 bind，录制入口 SHALL 经 spy 注入实际承载者。
-            BattleNotifyGatewayImpl spy = spy(getNotifyGateway());
+            BattleNotifyGatewayImpl spy = spy(session.getNotifyGateway());
             doAnswer(invocation -> {
                 curCpNotifications.add(invocation.getArgument(0) + ":"
                     + invocation.getArgument(1) + ":" + invocation.getArgument(2));
@@ -145,7 +149,7 @@ class SkillManagerTest {
                 notifySkillInfoHeroGuids.add(invocation.getArgument(0));
                 return null;
             }).when(spy).notifySkillInfoChanged(anyLong());
-            ((BattleNotifyGatewayHandle) getCapabilityBundle().getNotifyGateway())
+            ((BattleNotifyGatewayHandle) session.getCapabilityBundle().getNotifyGateway())
                 .bindNotifyGateway(spy);
         }
     }
@@ -291,7 +295,7 @@ class SkillManagerTest {
 
         // 魔力不足时释放失败
         GameUnit lowManaOwner = mock(GameUnit.class);
-        when(lowManaOwner.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(lowManaOwner.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(lowManaOwner.getCurrentMana()).thenReturn(10);
         when(lowManaOwner.getCurrentHealth()).thenReturn(1000);
         SkillManager lowManaSkillManager = new SkillManager(lowManaOwner);
@@ -612,7 +616,7 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
         GameUnit enemy = mock(GameUnit.class);
-        when(enemy.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(enemy.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(mockOwner.getObjectId()).thenReturn(92004L);
         when(enemy.getObjectId()).thenReturn(92005L);
         when(mockOwner.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
@@ -690,7 +694,7 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
         GameUnit enemy = mock(GameUnit.class);
-        when(enemy.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(enemy.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(mockOwner.getObjectId()).thenReturn(92006L);
         when(enemy.getObjectId()).thenReturn(92007L);
         when(mockOwner.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
@@ -719,7 +723,7 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
         GameUnit heroTarget = mock(GameUnit.class);
-        when(heroTarget.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(heroTarget.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(heroTarget.getObjectType()).thenReturn(GameObjectType.HERO);
 
         assertFalse(s.startCast(1000, heroTarget, 0, 0, 0));
@@ -744,7 +748,7 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
         GameUnit monsterTarget = mock(GameUnit.class);
-        when(monsterTarget.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(monsterTarget.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(monsterTarget.getObjectType()).thenReturn(GameObjectType.MONSTER);
 
         assertFalse(s.startCast(1000, monsterTarget, 0, 0, 0));
@@ -769,7 +773,7 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
         GameUnit buildingTarget = mock(GameUnit.class);
-        when(buildingTarget.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(buildingTarget.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(buildingTarget.getObjectType()).thenReturn(GameObjectType.BUILDING);
 
         assertFalse(s.startCast(1000, buildingTarget, 0, 0, 0));
@@ -778,16 +782,18 @@ class SkillManagerTest {
     @Test
     @DisplayName("特殊技能分支：怒气槽位技能在非 fury state 下应拒绝起手")
     void testGasSkillRejectsWhenHeroNotInFuryRunState() {
-        BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
+        BattleComponent component =
+            BattleSessions.createComponent(98201L, "gas-skill-not-fury", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
         UnitConfigManager unitCfg = new UnitConfigManager();
-        session.configLookup().setUnitConfig(unitCfg);
+        component.configLookupImpl().setUnitConfig(unitCfg);
 
         UnitConfig heroCfg = new UnitConfig();
         heroCfg.heroSkillList = new int[]{301, 302, 216, 217, 0, 0, 0};
         unitCfg.registerHeroConfig(9301, heroCfg);
 
         Hero heroCaster = mock(Hero.class);
-        when(heroCaster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(heroCaster.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(heroCaster.getObjectId()).thenReturn(93011L);
         when(heroCaster.getHeroTypeId()).thenReturn(9301);
         when(heroCaster.getFuryState()).thenReturn(HeroConsts.FURY_STATE_NULL);
@@ -814,16 +820,18 @@ class SkillManagerTest {
     @Test
     @DisplayName("特殊技能分支：怒气槽位技能在 fury state 下允许起手")
     void testGasSkillAllowsWhenHeroInFuryRunState() {
-        BattleSession session = BattleSessions.create(98202L, "gas-skill-in-fury");
+        BattleComponent component =
+            BattleSessions.createComponent(98202L, "gas-skill-in-fury", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
         UnitConfigManager unitCfg = new UnitConfigManager();
-        session.configLookup().setUnitConfig(unitCfg);
+        component.configLookupImpl().setUnitConfig(unitCfg);
 
         UnitConfig heroCfg = new UnitConfig();
         heroCfg.heroSkillList = new int[]{301, 302, 216, 217, 0, 0, 0};
         unitCfg.registerHeroConfig(9302, heroCfg);
 
         Hero heroCaster = mock(Hero.class);
-        when(heroCaster.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(heroCaster.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(heroCaster.getObjectId()).thenReturn(93021L);
         when(heroCaster.getHeroTypeId()).thenReturn(9302);
         when(heroCaster.getFuryState()).thenReturn(HeroConsts.FURY_STATE_RUN);
@@ -871,7 +879,7 @@ class SkillManagerTest {
         Skill s = new Skill(cfg, mockOwner);
 
         GameUnit target = mock(GameUnit.class);
-        when(target.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(target.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(mockOwner.getObjectId()).thenReturn(91001L);
         when(target.getObjectId()).thenReturn(91002L);
         when(mockOwner.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
@@ -973,13 +981,13 @@ class SkillManagerTest {
         BattleSession session = BattleSessions.create(98101L, "leading-target-death");
         long playerGuid = 18101L;
         Hero hero = new Hero(98102L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
         Hero target = new Hero(98103L, 28103L, 13002, "Target", "P2", GameObjectCamp.CAMP_2, 1000, 100,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameUnitQueryService().getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
@@ -1038,20 +1046,20 @@ class SkillManagerTest {
         BattleSession session = BattleSessions.create(98104L, "leading-locked-target-change");
         long playerGuid = 18104L;
         Hero hero = new Hero(98105L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
         Hero target = new Hero(98106L, 28106L, 13002, "Target", "P2", GameObjectCamp.CAMP_2, 1000, 100,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameUnitQueryService().getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
         Hero otherTarget =
             new Hero(98107L, 28107L, 13003, "OtherTarget", "P3", GameObjectCamp.CAMP_2, 1000, 100,
-                TestBundles.from(new TestCapabilitySource(session)));
+                session.getCapabilityBundle());
         new GameUnitQueryService().getCombatAccess(otherTarget).initialize(otherTarget);
         otherTarget.setVisible(true);
         otherTarget.setActive(true);
@@ -1179,7 +1187,8 @@ class SkillManagerTest {
     @Test
     @DisplayName("startCastSkill：主动技能 CP 应在 release 完成时统一扣除并通知")
     void testStartCastSkillConsumesCpWhenReleaseCompletes() {
-        RecordingSession session = new RecordingSession(98221L, "skill-cp-consume");
+        Recording rec = new Recording(98221L, "skill-cp-consume");
+        BattleSession session = rec.session;
         Hero hero = createBattleHero(98222L, 18222L, session);
         new GameUnitWriteDao().setPersonalCp(hero, 25);
         new GameUnitWriteDao().setTeamCp(hero, 8);
@@ -1207,15 +1216,15 @@ class SkillManagerTest {
         try {
             assertTrue(manager.startCastSkill(98223, null, 0, 0, 0, 1000L));
             assertEquals(25, hero.getPersonalCp(), "release 完成前不应提前扣除个人 CP");
-            assertTrue(session.curCpNotifications.isEmpty(), "release 完成前不应提前发送 NotifyCurCp");
+            assertTrue(rec.curCpNotifications.isEmpty(), "release 完成前不应提前发送 NotifyCurCp");
 
             manager.heartBeat(1199L, 199);
             assertEquals(25, hero.getPersonalCp());
-            assertTrue(session.curCpNotifications.isEmpty());
+            assertTrue(rec.curCpNotifications.isEmpty());
 
             manager.heartBeat(1200L, 1);
             assertEquals(5, hero.getPersonalCp(), "release 完成时应统一扣除个人 CP");
-            assertEquals(List.of(hero.getObjectId() + ":5:8"), session.curCpNotifications,
+            assertEquals(List.of(hero.getObjectId() + ":5:8"), rec.curCpNotifications,
                 "release 完成后应补发一次 NotifyCurCp");
             assertEquals(SkillState.END, skill.getState());
         } finally {
