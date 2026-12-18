@@ -14,10 +14,9 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAbsorbingCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasCpForAbsorbCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMonsterTypeCondition;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -51,22 +50,22 @@ class AbsorbTargetEnemyCheckTest {
         return unit;
     }
 
-    private static TestSession newSession() {
-        return new TestSession(20030L, "absorb-target-two-layer");
+    private static BattleSession newSession() {
+        return BattleSessions.create(20030L, "absorb-target-two-layer");
     }
 
-    private static Hero newHero(TestSession session) {
+    private static Hero newHero(BattleSession session) {
         return new Hero(HERO_GUID, PLAYER_GUID, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
     }
 
-    private static NPC newNpc(TestSession session, long guid, int typeId, GameObjectCamp camp) {
-        return new NPC(guid, typeId, "M", camp, 500, 0, 10, 0, 1, TestBundles.from(new TestCapabilitySource(session))) {
+    private static NPC newNpc(BattleSession session, long guid, int typeId, GameObjectCamp camp) {
+        return new NPC(guid, typeId, "M", camp, 500, 0, 10, 0, 1, session.getCapabilityBundle()) {
             // 匿名内部类
         };
     }
 
-    private static void lock(TestSession session, Hero hero, NPC target) {
+    private static void lock(BattleSession session, Hero hero, NPC target) {
         session.getCapabilityBundle().bindPlayerHeroObjGuid(PLAYER_GUID, HERO_GUID);
         session.getCapabilityBundle().registerUnit(hero);
         session.getCapabilityBundle().registerUnit(target);
@@ -121,7 +120,7 @@ class AbsorbTargetEnemyCheckTest {
     @Test
     @DisplayName("Absorbing(80033)：敌对但非野怪标记的 NPC 仍被野怪标记层拒绝")
     void absorbingShouldRejectEnemyNpcWithoutWildMonsterMark() {
-        TestSession session = newSession();
+        BattleSession session = newSession();
         Hero hero = newHero(session);
         NPC wild = newNpc(session, 2950L, 30010, GameObjectCamp.ALL_ENEMY);
         lock(session, hero, wild);
@@ -145,7 +144,7 @@ class AbsorbTargetEnemyCheckTest {
     @Test
     @DisplayName("HasCpForAbsorb(80044)：CP 充足但非野怪标记的敌对 NPC 仍被拒绝")
     void hasCpForAbsorbShouldRejectEnemyNpcWithoutWildMonsterMark() {
-        TestSession session = newSession();
+        BattleSession session = newSession();
         Hero hero = newHero(session);
         new GameUnitWriteDao().setPersonalCp(hero, 100);
 
@@ -171,7 +170,7 @@ class AbsorbTargetEnemyCheckTest {
     @Test
     @DisplayName("MonsterType(80042)：体型匹配但非野怪标记的敌对 NPC 仍被拒绝")
     void monsterTypeShouldRejectEnemyNpcWithoutWildMonsterMark() {
-        TestSession session = newSession();
+        BattleSession session = newSession();
         Hero hero = newHero(session);
 
         int typeId = 30030;
@@ -192,11 +191,5 @@ class AbsorbTargetEnemyCheckTest {
         assertTrue(new CampRelationService().isEnemy(enemyNpc, hero), "CAMP_2 目标应与 CAMP_1 英雄敌对");
         assertEquals(Result.FAILURE, cond.tick(hero, 16),
             "体型匹配但非野怪标记，仍应被野怪标记层拒绝");
-    }
-
-    private static final class TestSession extends BattleSession {
-        private TestSession(long battleId, String battleName) {
-            super(battleId, battleName);
-        }
     }
 }

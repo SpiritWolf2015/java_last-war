@@ -382,6 +382,20 @@
 
 验证：定向 `BattleEffectChainServiceTest` 2 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
 
+## D33 · battle/space 首例：空壳 TestSession + 能力视图参数（2026-12-18）
+
+`AbsorbTargetEnemyCheckTest`（202 行）是 D24 所述「空壳 `TestSession extends BattleSession`」的最轻形态：无录制字段、无 spy、无 `configLookup()` 注入，只需 D24 第 1 步 + D22 第 3 步：
+
+1. 删 `private static final class TestSession extends BattleSession`（只有 `super(...)`），唯一构造点 `newSession()` 改走 `BattleSessions.create(20030L, "absorb-target-two-layer")`。按 D31 判定：`create` 内部已委托 `createComponent(...).battleSession()`，本类不需要组件出口，**不升级为 `createComponent`**，SHALL NOT 全文件机械替换。
+2. `newHero` / `newNpc` 的能力视图参数 `TestBundles.from(new TestCapabilitySource(session))` → `session.getCapabilityBundle()`（2 处 / 3 处 `TestCapabilitySource`），第 9 参类型同为 `BattleCapabilityBundle`，语义等价。
+3. `new NPC(...) { }` 匿名内部类按 D23 保持原样（`src/test` 不受热更形态门禁约束）；`getUnitConfig().registerNpcConfig(...)` 与 `GameUnitWriteDao` 具名写入不变，图构造 session 的 bundle 与配置管理器同属编译期图，跨测试污染由全量测试兜底（与 D22 风险核对一致）。
+
+**配方库判定**：本例无新增配方，进一步确认「按形态匹配而非逐文件重新设计」——空壳子类看 D24、能力视图参数看 D22、匿名内部类看 D23、是否需要组件出口看 D31；spy / 录制形态（D25/D27/D28/D30/D31/D32）一律不涉及。
+
+**实测**：`extends BattleSession` 文件 5 → 4、`TestCapabilitySource` 使用文件 70 → 69、`TestBundles.from` 379 → 377；**battle/space 包夹具归零**。剩余 4 个 `extends BattleSession` 文件在 battle（2：`BattleCombatAppServiceTargetingTest` / `TargetSelectionServiceTest`）、gameobject（1）、passive（1）。
+
+验证：定向 `AbsorbTargetEnemyCheckTest` 7 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
