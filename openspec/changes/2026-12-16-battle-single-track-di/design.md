@@ -396,6 +396,18 @@
 
 验证：定向 `AbsorbTargetEnemyCheckTest` 7 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
 
+## D34 · battle/combat 首例：反射取字段改 facade 出口（2026-12-18）
+
+`BattleCombatAppServiceTargetingTest`（415 行 / 9 用例）是空壳 `ImmediateBattleSession extends BattleSession` 形态，按 D24 第 1 步删子类、`prepareSession` 改 `BattleSessions.create(battleId, battleName)`；按 D31 判定无组件出口需求，不升级 `createComponent`。本类无 `TestBundles.from` / `TestCapabilitySource` / spy / 录制字段，属于 D33 判定的最轻档。
+
+**配方补充（反射取字段 → facade / 组件出口）**：`prepareSession` 原用 `ReflectionTestUtils.getField(session, "runtimeState", BattleRuntimeState.class)` 掏 `BattleSession` 的 private 字段再 `setCurrentBattleTimeMillis(1_000L)`。收敛到图构造 session 后 SHALL 改走 `session.runtimeState()` facade（B4 暴露运行态供调用方直接使用，与字段同一对象），删 `ReflectionTestUtils` 与 `BattleRuntimeState` imports；`BattleComponent` 亦有 `runtimeState()` 出口，需要组件出口时用出口，SHALL NOT 保留反射掏字段的 workaround（与 D28 第 1 条「反射 workaround 整段删除」同向）。
+
+**显式构造被测对象保持不变**：`new BattleCombatAppService(battleService, session.getCapabilityBundle(), new GameUnitQueryService(), ...)` 是测试直接构造被测 app service 并注入手工 service，不属于 `TestBundles` / `TestCapabilitySource` 夹具范围；`BattleComponent` 无该 service 出口，为本类加出口会牵动 main 代码与源码锁，SHALL NOT 扩范围。9 个 `attack` / `lockTarget` 用例实证手工 service 与图内真 bundle 组合语义等价。
+
+**实测**：`extends BattleSession` 文件 4 → 3；`TestCapabilitySource` 使用文件 69、`TestBundles.from` 377 不变；**battle/combat 包子类归零**。剩余 3 个 `extends BattleSession` 文件：`TargetSelectionServiceTest`（battle/target）、`GameUnitTest`（gameobject/unit）、`PassiveSkillSystemTest`（passive）。
+
+验证：定向 `BattleCombatAppServiceTargetingTest` 9 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

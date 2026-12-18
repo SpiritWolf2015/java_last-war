@@ -15,13 +15,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.AttackState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
@@ -69,7 +68,7 @@ class BattleCombatAppServiceTargetingTest {
         long enemyPlayerGuid = 702L;
         long enemyGuid = 2701L;
 
-        ImmediateBattleSession session = prepareSession(40001L, "enemy-chase", playerGuid);
+        BattleSession session = prepareSession(40001L, "enemy-chase", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 1, GameObjectCamp.CAMP_1, 0, 0);
         Hero enemy = createHero(enemyGuid, enemyPlayerGuid, 2, GameObjectCamp.CAMP_2, 40, 0);
 
@@ -109,7 +108,7 @@ class BattleCombatAppServiceTargetingTest {
         long playerGuid = 711L;
         long heroGuid = 1711L;
 
-        ImmediateBattleSession session = prepareSession(40002L, "self-skill", playerGuid);
+        BattleSession session = prepareSession(40002L, "self-skill", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 3, GameObjectCamp.CAMP_1, 18, 0);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().registerUnit(hero);
@@ -144,7 +143,7 @@ class BattleCombatAppServiceTargetingTest {
         long allyPlayerGuid = 722L;
         long allyGuid = 2721L;
 
-        ImmediateBattleSession session = prepareSession(40003L, "ally-skill", playerGuid);
+        BattleSession session = prepareSession(40003L, "ally-skill", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 4, GameObjectCamp.CAMP_1, 10, 0);
         Hero ally = createHero(allyGuid, allyPlayerGuid, 5, GameObjectCamp.CAMP_1, 35, 0);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -180,7 +179,7 @@ class BattleCombatAppServiceTargetingTest {
         long playerGuid = 731L;
         long heroGuid = 1731L;
 
-        ImmediateBattleSession session = prepareSession(40004L, "trans-home", playerGuid);
+        BattleSession session = prepareSession(40004L, "trans-home", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 6, GameObjectCamp.CAMP_1, 66, 0);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().registerUnit(hero);
@@ -214,7 +213,7 @@ class BattleCombatAppServiceTargetingTest {
         long heroGuid = 1741L;
         long enemyGuid = 2741L;
 
-        ImmediateBattleSession session = prepareSession(40005L, "normal-attack-pursue", playerGuid);
+        BattleSession session = prepareSession(40005L, "normal-attack-pursue", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 7, GameObjectCamp.CAMP_1, 0, 0);
         Hero enemy = createHero(enemyGuid, 742L, 8, GameObjectCamp.CAMP_2, 220, 0);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -239,7 +238,7 @@ class BattleCombatAppServiceTargetingTest {
         long enemyOneGuid = 2751L;
         long enemyTwoGuid = 2752L;
 
-        ImmediateBattleSession session = prepareSession(40006L, "retarget-auto-attack", playerGuid);
+        BattleSession session = prepareSession(40006L, "retarget-auto-attack", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 9, GameObjectCamp.CAMP_1, 0, 0);
         Hero enemyOne = createHero(enemyOneGuid, 752L, 10, GameObjectCamp.CAMP_2, 60, 0);
         Hero enemyTwo = createHero(enemyTwoGuid, 753L, 11, GameObjectCamp.CAMP_2, 90, 0);
@@ -264,7 +263,7 @@ class BattleCombatAppServiceTargetingTest {
         long playerGuid = 761L;
         long heroGuid = 1761L;
 
-        ImmediateBattleSession session = prepareSession(40007L, "auto-skill-no-target", playerGuid);
+        BattleSession session = prepareSession(40007L, "auto-skill-no-target", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 12, GameObjectCamp.CAMP_1, 0, 0);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().registerUnit(hero);
@@ -298,7 +297,7 @@ class BattleCombatAppServiceTargetingTest {
         long heroGuid = 1771L;
         long enemyGuid = 2771L;
 
-        ImmediateBattleSession session = prepareSession(40008L, "auto-skill-locked-enemy", playerGuid);
+        BattleSession session = prepareSession(40008L, "auto-skill-locked-enemy", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 13, GameObjectCamp.CAMP_1, 0, 0);
         Hero enemy = createHero(enemyGuid, 772L, 14, GameObjectCamp.CAMP_2, 30, 0);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -333,7 +332,7 @@ class BattleCombatAppServiceTargetingTest {
         long playerGuid = 781L;
         long heroGuid = 1781L;
 
-        ImmediateBattleSession session = prepareSession(40009L, "need-target-no-target", playerGuid);
+        BattleSession session = prepareSession(40009L, "need-target-no-target", playerGuid);
         Hero hero = createHero(heroGuid, playerGuid, 15, GameObjectCamp.CAMP_1, 0, 0);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().registerUnit(hero);
@@ -359,12 +358,10 @@ class BattleCombatAppServiceTargetingTest {
         assertFalse(session.heroAiQueryService().isChasingSkill(playerGuid), "判失败后不应残留追击施法运行态");
     }
 
-    private ImmediateBattleSession prepareSession(long battleId, String battleName, long playerGuid) {
-        ImmediateBattleSession session = new ImmediateBattleSession(battleId, battleName);
+    private BattleSession prepareSession(long battleId, String battleName, long playerGuid) {
+        BattleSession session = BattleSessions.create(battleId, battleName);
         session.addPlayer(playerGuid, "P" + playerGuid);
-        BattleRuntimeState runtimeState =
-            ReflectionTestUtils.getField(session, "runtimeState", BattleRuntimeState.class);
-        runtimeState.setCurrentBattleTimeMillis(1_000L);
+        session.runtimeState().setCurrentBattleTimeMillis(1_000L);
 
         BattleInfo battleInfo = new BattleInfo();
 
@@ -404,12 +401,5 @@ class BattleCombatAppServiceTargetingTest {
         Skill skill = skillManager.getSkill(skillId);
         assertNotNull(skill, "skill 应已被 battle 入口加载");
         return skill;
-    }
-
-    private static final class ImmediateBattleSession extends BattleSession {
-        private ImmediateBattleSession(long battleId, String battleName) {
-            super(battleId, battleName);
-        }
-
     }
 }
