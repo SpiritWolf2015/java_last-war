@@ -12,12 +12,13 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -30,18 +31,22 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 @DisplayName("Skill effect级冷却时机回归")
 class SkillEffectCooldownTimingTest {
 
-    private static final class RecordingSession extends BattleSession {
+    private static final class Recording {
+        private final BattleSession session;
+
         private final List<Long> notifySkillInfoHeroGuids = new ArrayList<>();
 
-        private RecordingSession(long battleId, String battleName) {
-            super(battleId, battleName);
+        private Recording(long battleId, String battleName) {
+            BattleComponent component =
+                BattleSessions.createComponent(battleId, battleName, SceneBattleType.MATCH);
+            session = component.battleSession();
             // 通知句柄已改为后置 bind，录制入口 SHALL 经 spy 注入实际承载者。
-            BattleNotifyGatewayImpl spy = spy(getNotifyGateway());
+            BattleNotifyGatewayImpl spy = spy(session.getNotifyGateway());
             doAnswer(invocation -> {
                 notifySkillInfoHeroGuids.add(invocation.getArgument(0));
                 return null;
             }).when(spy).notifySkillInfoChanged(anyLong());
-            ((BattleNotifyGatewayHandle) getCapabilityBundle().getNotifyGateway())
+            ((BattleNotifyGatewayHandle) session.getCapabilityBundle().getNotifyGateway())
                 .bindNotifyGateway(spy);
         }
     }
@@ -51,7 +56,8 @@ class SkillEffectCooldownTimingTest {
     @Test
     @DisplayName("delay effect：应在effect begin时才进入冷却并触发NotifySkillInfo")
     void delayedEffectShouldApplyCooldownAndNotifySkillInfoWhenEffectBegins() {
-        RecordingSession session = new RecordingSession(97101L, "effect-cooldown-delay");
+        Recording rec = new Recording(97101L, "effect-cooldown-delay");
+        BattleSession session = rec.session;
         Hero hero = createHero(97102L, 101L, session);
         session.getCapabilityBundle().registerUnit(hero);
 
@@ -59,15 +65,15 @@ class SkillEffectCooldownTimingTest {
         try {
             assertTrue(skill.startCast(1000L, null, 0, 0, 0));
             assertEquals(0L, skill.getRemainingCooldown(1000L), "delay effect 未 begin 前不应提前进 CD");
-            assertTrue(session.notifySkillInfoHeroGuids.isEmpty(), "delay effect 未 begin 前不应提前触发 NotifySkillInfo");
+            assertTrue(rec.notifySkillInfoHeroGuids.isEmpty(), "delay effect 未 begin 前不应提前触发 NotifySkillInfo");
 
             session.getEffectManager().tick(1499L, 499);
             assertEquals(0L, skill.getRemainingCooldown(1499L));
-            assertTrue(session.notifySkillInfoHeroGuids.isEmpty());
+            assertTrue(rec.notifySkillInfoHeroGuids.isEmpty());
 
             session.getEffectManager().tick(1500L, 1);
             assertEquals(1000L, skill.getRemainingCooldown(1500L), "effect begin 时应按当前时刻开始技能冷却");
-            assertEquals(List.of(hero.getObjectId()), session.notifySkillInfoHeroGuids,
+            assertEquals(List.of(hero.getObjectId()), rec.notifySkillInfoHeroGuids,
                 "effect begin 时应补发一次实时 NotifySkillInfo");
         } finally {
             session.getCapabilityBundle().unregisterUnit(hero.getObjectId(), "test-end");
@@ -77,7 +83,8 @@ class SkillEffectCooldownTimingTest {
     @Test
     @DisplayName("Switch effect：即使配置了bIsCoolDown，也不应进入冷却")
     void switchEffectShouldDisableCooldownForCurrentCast() {
-        RecordingSession session = new RecordingSession(97201L, "effect-cooldown-switch");
+        Recording rec = new Recording(97201L, "effect-cooldown-switch");
+        BattleSession session = rec.session;
         Hero hero = createHero(97202L, 102L, session);
         session.getCapabilityBundle().registerUnit(hero);
 
@@ -97,7 +104,7 @@ class SkillEffectCooldownTimingTest {
             assertTrue(skill.startCast(2000L, null, 0, 0, 0));
             assertEquals(0L, skill.getRemainingCooldown(2000L),
                 "Switch Begin 会先关闭 bIfCanCooldown，不应因为 bIsCoolDown=true 而进入 CD");
-            assertTrue(session.notifySkillInfoHeroGuids.isEmpty(),
+            assertTrue(rec.notifySkillInfoHeroGuids.isEmpty(),
                 "Switch effect 不应触发冷却型 NotifySkillInfo");
         } finally {
             session.getCapabilityBundle().unregisterUnit(hero.getObjectId(), "test-end");
@@ -137,7 +144,7 @@ class SkillEffectCooldownTimingTest {
     private static Hero createHero(long heroGuid, long playerGuid, BattleSession session) {
         Hero hero =
             new Hero(heroGuid, playerGuid, 13001, "HeroCooldown", "P1", GameObjectCamp.CAMP_1, 1000, 100,
-                TestBundles.from(new TestCapabilitySource(session)));
+                session.getCapabilityBundle());
         new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);

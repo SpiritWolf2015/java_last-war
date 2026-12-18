@@ -348,6 +348,18 @@
 
 验证：定向 `FlyEffectTest` 13 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
 
+## D30 · skill 包首例：notify spy 形态按 D27 收敛（2026-12-18）
+
+`SkillEffectCooldownTimingTest`（147 行 / 2 构造点）是 skill 包首个 `extends BattleSession` 文件，形态与 D27 的 `RangeEffectTest` notify 分支同源，但录制的是 `BattleNotifyGatewayImpl.notifySkillInfoChanged(long)`：
+
+- `RecordingSession` 构造器内 `spy(getNotifyGateway())`（根对象 getter 返回 `BattleNotifyGatewayImpl` 具体类）+ `doAnswer` 录 `getArgument(0)` 到 `notifySkillInfoHeroGuids`，再 `((BattleNotifyGatewayHandle) getCapabilityBundle().getNotifyGateway()).bindNotifyGateway(spy)`。收敛后按 D27 建静态 `Recording` 承载者（`session` + `notifySkillInfoHeroGuids`），构造器内 `createComponent(...)` + `spy(session.getNotifyGateway())` + `bindNotifyGateway(spy)`，2 个构造点改 `Recording rec = ...; BattleSession session = rec.session;`，6 处 `session.notifySkillInfoHeroGuids` → `rec.notifySkillInfoHeroGuids`。
+- `createHero` 唯一 1 处 `TestBundles.from(new TestCapabilitySource(session))` → `session.getCapabilityBundle()`；`session.getEffectManager().tick(...)` 等 facade 调用不变（图构造 session 自带这些承载者）。
+- **配方判定补充**：录制入口是通知承载者时，SHALL 直接复用 D27 的「静态 `Recording` + `BattleNotifyGatewayImpl` spy + `bindNotifyGateway`」，SHALL NOT 套 D25 的 facade spy；spy 的目标对象从根对象 `getNotifyGateway()` 取（返回具体类，可 `spy` 并 `bindNotifyGateway`），无需经组件出口补注入。
+
+**实测**：`TestCapabilitySource` 使用文件 73 → 72、`extends BattleSession` 文件 9 → 8、`TestBundles.from` 396 → 395；skill 包剩 `SkillManagerTest` / `SkillMasterRemapTest` 两个。
+
+验证：定向 `SkillEffectCooldownTimingTest` 2 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
