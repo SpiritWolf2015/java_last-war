@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,9 +20,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
@@ -81,7 +80,7 @@ class GameUnitTest {
             int maxHealth, int maxMana, double attack, double defense, double speed,
             BattleSession session) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed,
-                TestBundles.from(new TestCapabilitySource(session)));
+                session.getCapabilityBundle());
         }
 
     }
@@ -89,11 +88,8 @@ class GameUnitTest {
     static class RecordingPassiveSkillManager extends PassiveSkillManager {
         private final List<PassiveSkillTriggerType> triggerOrder = new ArrayList<>();
 
-        RecordingPassiveSkillManager(BattleSession session) {
-            super(TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)));
+        RecordingPassiveSkillManager(BattleCapabilityBundle bundle) {
+            super(bundle, bundle, bundle, bundle);
         }
 
         @Override
@@ -108,28 +104,26 @@ class GameUnitTest {
         }
     }
 
-    static class RecordingBattleSession extends BattleSession {
+    /** 图构造 session + 录制型被动管理器的承载者，替代覆写根对象 getter 的录制子类。 */
+    private static final class Recording {
+        private final BattleSession session;
+
         private final RecordingPassiveSkillManager recordingPassiveSkillManager;
 
-        RecordingBattleSession(long battleId, String battleName) {
-            super(battleId, battleName);
-            this.recordingPassiveSkillManager = new RecordingPassiveSkillManager(this);
-        }
-
-        @Override
-        public PassiveSkillManager getPassiveSkillManager() {
-            return recordingPassiveSkillManager;
+        private Recording(long battleId, String battleName) {
+            session = BattleSessions.create(battleId, battleName);
+            BattleCapabilityBundle bundle = session.getCapabilityBundle();
+            recordingPassiveSkillManager = new RecordingPassiveSkillManager(bundle);
+            // 被动触发链经 effectChain 句柄取 PassiveSkillManager，覆写根对象 getter 已不可用，改后置 bind 注入录制器。
+            ((BattleEffectChainAccessImpl) bundle.getEffectChain()).bindDependencies(
+                session.getEffectChainFacade(), bundle, recordingPassiveSkillManager,
+                bundle.getSightSystem(), bundle.getUnitFactory(), bundle.getAiFactory(),
+                bundle.getEffectFactory());
         }
     }
 
     private static void setBattleTime(BattleSession session, long nowMillis) {
-        try {
-            Method method = BattleSession.class.getDeclaredMethod("setCurrentBattleTimeMillis", long.class);
-            method.setAccessible(true);
-            method.invoke(session, nowMillis);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        session.runtimeState().setCurrentBattleTimeMillis(nowMillis);
     }
 
     @BeforeEach
@@ -423,7 +417,8 @@ class GameUnitTest {
     @Test
     @DisplayName("致死被动链顺序：Die/TargetDie 应先于 Hurted/NormalAttackHurt")
     void testLethalPassiveTriggerOrderShouldMatchCxx() {
-        RecordingBattleSession session = new RecordingBattleSession(1001L, "unit-passive-order");
+        Recording rec = new Recording(1001L, "unit-passive-order");
+        BattleSession session = rec.session;
         gameUnit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
         enemy = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, 800, 400, 80, 40, 80, session);
         new GameUnitQueryService().getCombatAccess(gameUnit).initialize(gameUnit);
@@ -438,7 +433,7 @@ class GameUnitTest {
             PassiveSkillTriggerType.DIE,
             PassiveSkillTriggerType.TARGET_DIE,
             PassiveSkillTriggerType.HURTED,
-            PassiveSkillTriggerType.NORMAL_ATTACK_HURT), session.recordingPassiveSkillManager.triggerOrder);
+            PassiveSkillTriggerType.NORMAL_ATTACK_HURT), rec.recordingPassiveSkillManager.triggerOrder);
     }
 
     @Test

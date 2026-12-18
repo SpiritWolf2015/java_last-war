@@ -422,6 +422,31 @@
 
 验证：定向 `TargetSelectionServiceTest` 7 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
 
+## D36 · gameobject/unit 首例：覆写 getter 的录制子类与全参重绑（2026-12-18）
+
+`GameUnitTest`（829 行 / 41 用例）是剩余最大的 `extends BattleSession` 文件，形态为三类叠加：非空壳录制子类 + 5 处夹具调用 + 反射取时间方法，按 D27 / D34 / D35 组合处理并补一类新配方。
+
+**新配方（第 7 类形态：覆写根对象 getter 的录制子类）**：`RecordingBattleSession extends BattleSession` 覆写 `getPassiveSkillManager()` 返回 `RecordingPassiveSkillManager`（覆写 `trigger` 录 `triggerOrder`），用于断言致死被动链顺序 DIE → TARGET_DIE → HURTED → NORMAL_ATTACK_HURT。收敛到图构造 session 后该覆写失效：`BattleUnitCombatService` 的触发链从 `gameUnitQueryService.getEffectChain(attacker)` 取 `BattleEffectChainAccess`，再 `session.getPassiveSkillManager()`（此处 `session` 是窄接口句柄，不是根对象），最终返回 `BattleEffectChainAccessImpl.passiveSkillManager` 字段。
+
+`BattleEffectChainAccessImpl` 有 public `bindDependencies(7 参)`（图初始化阶段调用）与单点 `bindEffectChainFacade`，但**没有** `bindPassiveSkillManager`。按「不为测试新增生产 API」原则，SHALL 复用既有装配 API 全参重绑、只换第 3 参：
+
+```java
+((BattleEffectChainAccessImpl) bundle.getEffectChain()).bindDependencies(
+    session.getEffectChainFacade(), bundle, recordingPassiveSkillManager,
+    bundle.getSightSystem(), bundle.getUnitFactory(), bundle.getAiFactory(), bundle.getEffectFactory());
+```
+
+其余 6 参全部取自 `BattleSession` / 真 bundle 的既有 getter，与图初始化阶段注入的图内对象同源（定向 41 用例与全量测试实证无行为偏差）。承载者按 D27 建静态 `Recording`（`session` + `recordingPassiveSkillManager`），构造点改 `Recording rec = new Recording(id, name); BattleSession session = rec.session;`，断言改 `rec.recordingPassiveSkillManager.triggerOrder`。SHALL NOT 为此新增 main 侧 bind 方法或回退到反射改字段。
+
+**其余三类按既有配方**：
+1. `RecordingPassiveSkillManager` 的 `super(TestBundles.from(...) × 4)` → `super(bundle, bundle, bundle, bundle)`；`PassiveSkillManager` 的 4 个构造参数 `BattleIdentityAccess` / `BattleConfigLookup` / `BattleEffectChainAccess` / `BattleNotifyGateway` 全在真 bundle 的 implements 列表内（D35 窄接口实参形态）。
+2. `TestGameUnit` 第 10 参构造器 → `session.getCapabilityBundle()`（D22 第 3 步）；`TestGameUnit extends GameUnit` 测试桩保留（D35）。
+3. `setBattleTime` 原反射调用包级私有 `BattleSession.setCurrentBattleTimeMillis(long)` → `session.runtimeState().setCurrentBattleTimeMillis(nowMillis)`（D34）；删 `java.lang.reflect.Method` 与 try/catch。`setUp` 与其余 4 处 `BattleSessions.create` 本就是图构造，保持不变。
+
+**实测**：`extends BattleSession` 文件 2 → 1、`TestCapabilitySource` 使用文件 68 → 67、`TestBundles.from` 366 → 361（-5 与本类调用数一致）；**gameobject/unit 包子类归零**。剩余唯一 1 个 `extends BattleSession` 文件：`PassiveSkillSystemTest`（passive，494 行）。
+
+验证：定向 `GameUnitTest` 41 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
