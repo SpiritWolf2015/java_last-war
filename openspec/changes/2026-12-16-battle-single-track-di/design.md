@@ -335,6 +335,19 @@
 - **递归链**：`bridgeToSession=true` 原让效果对象经 `TestCapabilitySource.addEffectsFromCfg` 递归回 `RecordingSession` 覆写以录制；收敛后效果对象拿真 bundle → `effectChainFacade.addEffectsFromCfg`，由 D25 的 facade spy 覆盖。若某用例出现 `triggeredTargets` 漏录，SHALL 在 `Recording` 里补 spy/bind，SHALL NOT 回退到继承或重新引入 `TestCapabilitySource`。
 - 完成后 SHALL 核对 `TestCapabilitySource` 使用文件、10 个 `extends BattleSession` 文件、397 处 `TestBundles.from` 的收敛数并记入 tasks。
 
+## D29 · D28 实施结果：FlyEffectTest 归零（2026-12-17）
+
+按 D28 执行，`FlyEffectTest` 的 4 个 workaround 全部消除，未出现预测的行为偏差：
+
+- 删 `RecordingSession`（含反射拷贝字段、`getCapabilityBundle()` 覆写、两个 `addEffect` 覆写、`addEffectsFromCfg` / `addEffectsFromNextCfgs` 覆写），按 D27 建 `Recording` 承载者（`session` + `triggeredTargets`，构造器 `createComponent` + `spy(session.getEffectChainFacade())` 两个 `doAnswer` 分别录 `addEffectsFromCfg` / `addEffectsFromNextCfgs` 的 `getArgument(2)` targets + `bindEffectChainFacade`）。
+- 13 个构造点改 `Recording rec = ...; BattleSession session = rec.session;`，20 处 `session.triggeredTargets` → `rec.triggeredTargets`，62 处 `session.getCapabilityBundle()` 不变，删 `TestBundles` / `TestCapabilitySource` / `BattleCapabilityBundle` imports。
+- **风险口径实证成立**：`useCarriers` 177 分支切换到真 bundle 后，13 个 FlyEffect 用例（direct-penetrate / bounce / boomerang / area / follow / emitPos / filter-building）定向全绿；`bridgeToSession` 递归链由 facade spy 覆盖，无漏录。
+- **源码锁同步**：`SkillEffectChainNarrowingTest.runtimeObjectNarrowed_bindingSitesUseFiveNarrowArguments` 原断言 `FlyEffectTest` 里 `effect.bindBattleContext(capability×3...)` 出现 2 次（两个 `addEffect` 覆写）；收敛后改为 `assertEquals(0, count(test, "effect.bindBattleContext("))`，语义锁调整为「能力视图绑定 SHALL 由根对象原生 `addEffect` 承担」，根对象侧 `BATTLE_SESSION` 的 5 窄接口绑定断言保持不变。
+
+**实测**：`TestCapabilitySource` 使用文件 74 → 73、`extends BattleSession` 文件 10 → 9、`TestBundles.from` 397 → 396；**effect 包 `extends BattleSession` 归零**。
+
+验证：定向 `FlyEffectTest` 13 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

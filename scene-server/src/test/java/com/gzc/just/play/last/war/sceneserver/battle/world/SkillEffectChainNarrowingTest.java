@@ -159,8 +159,8 @@ class SkillEffectChainNarrowingTest {
         assertFalse(session.contains("bindBattleSession"),
             "对称断言：聚合绑定入口 SHALL 消除");
         String test = read(FLY_EFFECT_TEST);
-        assertEquals(2, count(test, "effect.bindBattleContext(capability, capability, capability,"),
-            "RecordingSession 两个 addEffect 覆写 SHALL 同步演进为局部能力句柄");
+        assertEquals(0, count(test, "effect.bindBattleContext("),
+            "批 5：FlyEffectTest 收敛到图构造 session 后，能力视图绑定 SHALL 由根对象原生 addEffect 承担");
         assertFalse(test.contains("bindBattleSession"),
             "对称断言：测试子类 SHALL NOT 保留聚合绑定入口");
     }
