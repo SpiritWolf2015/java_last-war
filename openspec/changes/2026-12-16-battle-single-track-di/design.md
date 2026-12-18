@@ -467,6 +467,20 @@
 
 验证：定向 `PassiveSkillSystemTest` 9 用例 + `PassiveSkillRangeTypeFilterTest` 4 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
 
+## D38 · 剩余夹具首批试点：机械替换配方与排除项（2026-12-18）
+
+`extends BattleSession` 全库归零后，7.2 剩余 65 个 `TestCapabilitySource` 使用文件 / 375 处 `TestBundles.from`（出现次数）/ 17 处 `configLookup()`。本批按「小包族试点」选 9 个文件 / 14 处，验证机械替换配方，**无新增配方**。
+
+**统一配方**：这 9 个文件的 `session` 全部来自 `BattleSessions.create(...)`（图构造），`TestBundles.from(new TestCapabilitySource(session))` 一律改 `session.getCapabilityBundle()` 并删 `TestBundles` / `TestCapabilitySource` 两个 import。覆盖既有三类形态：单位构造的能力视图参数（D22 第 3 步，如 `NPC` / `Hero` / `BattleNpc` / `TestUnit`）、被测方法的窄接口实参（D35，如 `checkBaseDestroyed` / `SightContext` 4 参）、Mockito stub `when(caster.getBattleSession()).thenReturn(...)`（D25 第 4 点）。`SightContext` 的 4 个参数 `BattlePlayerLookup` / `BattleConfigLookup` / `BattleIdentityAccess` / `BattleEffectChainAccess` 全在真 bundle 的 implements 列表内。批量替换 SHALL 保持原行尾（实测 9 文件均 CRLF），替换后逐文件断言无残留。
+
+**排除项（mock session 形态）**：`BattleFinishRulesServiceTest`、`BattleServiceHeroAppearNotifyTest`、`BattleServiceHeroVarietyBootstrapTest` 的 `session = mock(BattleSession.class, RETURNS_DEEP_STUBS)`，`session.getCapabilityBundle()` 返回 Mockito deep stub 而非真 bundle，与 `TestCapabilitySource(session)` 的转发语义不同（后者在 mock 上按 16 窄接口自行实现）。SHALL 单独评估（可能需 `BattleComponent` 出口或保留 mock stub），**不套机械替换、不静默扩本批范围**。
+
+**口径与噪声**：按 D37 计数口径，本批出现次数 375 → 361（-14 与替换数一致），行数 350 → 337（-13，因 `CssSightSourceAdapterTest` 有一行 2 处）。全库 65 个「使用文件」中有 5 个只是**引用类名字符串**（源码锁断言或夹具自身）：`BattleContextViewContractTest` / `ContractTerminalStateTest` / `RuntimeObjectContextNarrowingTest` / `TestBundles.java` / `TestCapabilitySource.java`（`tb=0 ns=0`），它们不是夹具使用点，SHALL 在最后删夹具阶段统一处理，不计入逐批收敛目标。
+
+**剩余**：56 个使用文件（其中 5 个类名引用噪声，实际 51 个夹具文件）、337 行 / 361 处 `TestBundles.from`、17 处 `configLookup()`。按包族：`battle/system` 23 文件 / 207 处、`sight` 9 / 80、`battle/manager` 7 / 35，其余分散；`configLookup()` 改走 `BattleComponent.configLookupImpl()` 出口（D31），与夹具收敛同批处理。
+
+验证：定向 9 类共 31 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

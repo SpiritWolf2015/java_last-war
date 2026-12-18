@@ -9,8 +9,6 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -26,7 +24,7 @@ class BattleRandomInjectionTest {
         BattleSession session = BattleSessions.create(777L, "rng-test");
 
         Hero caster = new Hero(770001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         session.getCapabilityBundle().registerUnit(caster);
 
         EffectConfig cfg = new EffectConfig();

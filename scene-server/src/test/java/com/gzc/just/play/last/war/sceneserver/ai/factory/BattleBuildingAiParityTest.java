@@ -25,8 +25,6 @@ import com.gzc.just.play.last.war.sceneserver.ai.NpcStrategyType;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -264,7 +262,7 @@ class BattleBuildingAiParityTest {
 
     private NPC newNpc(long objGuid, int typeId, GameObjectType objectType) {
         NPC npc = new BattleNpc(objGuid, typeId, "npc-" + typeId, GameObjectCamp.CAMP_1,
-            2000, 0, 30, 10, 0, TestBundles.from(new TestCapabilitySource(session)));
+            2000, 0, 30, 10, 0, session.getCapabilityBundle());
         npc.setObjectType(objectType);
         return npc;
     }

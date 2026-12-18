@@ -17,8 +17,6 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -140,7 +138,7 @@ class BattleBuildingAiRangeTest {
 
     private NPC newNpc(long objGuid, int typeId) {
         NPC npc = new BattleNpc(objGuid, typeId, "npc-" + typeId, GameObjectCamp.CAMP_1,
-            2000, 0, 30, 10, 0, TestBundles.from(new TestCapabilitySource(session)));
+            2000, 0, 30, 10, 0, session.getCapabilityBundle());
         npc.setObjectType(typeId == BUILDING_TYPE_ID ? GameObjectType.BUILDING : GameObjectType.SOLDIER);
         return npc;
     }

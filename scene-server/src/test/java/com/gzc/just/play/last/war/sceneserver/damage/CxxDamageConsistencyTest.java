@@ -11,8 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.DamageService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -36,7 +34,7 @@ public class CxxDamageConsistencyTest {
         }
 
         public TestUnit(long objectId, GameObjectType objectType, GameObjectCamp camp, BattleSession session) {
-            super(objectId, objectType, camp, 1000, 1000, 0, 0, 0, TestBundles.from(new TestCapabilitySource(session)));
+            super(objectId, objectType, camp, 1000, 1000, 0, 0, 0, session.getCapabilityBundle());
         }
 
     }
