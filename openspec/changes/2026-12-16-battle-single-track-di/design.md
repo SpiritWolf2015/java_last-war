@@ -312,6 +312,29 @@
 
 验证：`clean compile` 零环、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
 
+## D28 · FlyEffectTest 专用改造配方（设计，待实施）
+
+`FlyEffectTest`（741 行 / 13 构造点）的 `RecordingSession` 有 4 个其它 effect 测试没有的 workaround，SHALL 单独按本配方处理，不得直接套 D25/D27。
+
+### 4 个 workaround 与消除方式
+
+1. **反射拷贝 `BattleSession` 字段**：构造器 `BattleSessions.create(battleId, name)` 后遍历 `BattleSession.class.getDeclaredFields()`（跳过 static/final）把图 session 的字段 `field.set(this, ...)`，目的是让 standalone 子类持有图内对象同时保留覆写。收敛到 `createComponent` 后图构造的 session 自带全部字段，**整段删除**。
+2. **覆写 `getCapabilityBundle()` 返回特殊 bundle**：`bundle = TestBundles.from(new TestCapabilitySource(this, backend, true, true))`，其中 `backend = BattleSessions.create(1L, "recording-backend").getCapabilityBundle()`（另一场图战斗）。改用图构造的**真 `BattleCapabilityBundle`**；4 参构造的 `bridgeToSession` / `useCarriers` 两个开关是「让能力方法转发回 session / session 承载者」的适配，真 bundle 的 16 窄接口已是权威实现（如 `activate` 委托 `behaviorAccess`、`addEffect` 委托 `effectChainFacade`）。
+3. **覆写两个 `addEffect` 重载**：给 `SkillEffect` 调 `effect.bindBattleContext(new TestCapabilitySource(this) × 5)` 后 `super.addEffect(...)`。**整段删除**：`BattleSession.addEffect` 原生已 `effect.bindBattleContext(getCapabilityBundle(), ...×5)`（`BattleSession.java:760`），只是能力视图由 `TestCapabilitySource` 换成真 bundle。
+4. **覆写 `addEffectsFromCfg` / `addEffectsFromNextCfgs` 录制 `triggeredTargets`**：按 D25/D27 用 `spy(session.getEffectChainFacade())` 的两个 `doAnswer` 录制 —— `addEffectsFromCfg(any×8)` 录 `getArgument(2)` 的 targets、`addEffectsFromNextCfgs(any×8)` 同样录 arg2；再 `bindEffectChainFacade(facadeSpy)`。
+
+### 实施步骤
+
+1. 删 `RecordingSession` 内部类，按 D27 建静态 `Recording` 承载者：`final BattleSession session` + `final List<Long> triggeredTargets`，构造器完成 `createComponent` + facade spy（2 个 `doAnswer`）+ `bindEffectChainFacade`。
+2. 13 个 `RecordingSession session = new RecordingSession(id, name)` → `Recording rec = new Recording(id, name); BattleSession session = rec.session;`；20 处 `session.triggeredTargets` → `rec.triggeredTargets`。
+3. 删 `TestBundles` / `TestCapabilitySource` imports（唯一 `TestBundles.from(...)` 用法随内部类删除消失）；`session.getCapabilityBundle()` 的 62 处调用保持不变（其中 31 `registerUnit` + 31 `unregisterUnit`）。
+
+### 风险与验证口径
+
+- **能力视图切换**：`useCarriers=true` 影响 `TestCapabilitySource` 的 177 处分支（能力方法转发到 `session.getUnitCapabilityGateway()` 等承载者），真 bundle 则委托到 `commandAccess` / `behaviorAccess` 等图内句柄；两者最终操作同一批 `UnitRegistry` / `BattleWorldLifecycleService` 等图内共享对象，语义预期等价，但 SHALL 以 `mvn -pl scene-server -Dtest=FlyEffectTest test`（13 个用例覆盖 direct-penetrate / bounce / boomerang / area / follow / emitPos / filter-building）+ 全量 1367 测试实证。
+- **递归链**：`bridgeToSession=true` 原让效果对象经 `TestCapabilitySource.addEffectsFromCfg` 递归回 `RecordingSession` 覆写以录制；收敛后效果对象拿真 bundle → `effectChainFacade.addEffectsFromCfg`，由 D25 的 facade spy 覆盖。若某用例出现 `triggeredTargets` 漏录，SHALL 在 `Recording` 里补 spy/bind，SHALL NOT 回退到继承或重新引入 `TestCapabilitySource`。
+- 完成后 SHALL 核对 `TestCapabilitySource` 使用文件、10 个 `extends BattleSession` 文件、397 处 `TestBundles.from` 的收敛数并记入 tasks。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
