@@ -408,6 +408,20 @@
 
 验证：定向 `BattleCombatAppServiceTargetingTest` 9 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
 
+## D35 · battle/target 首例：窄接口实参与测试单位桩（2026-12-18）
+
+`TargetSelectionServiceTest`（220 行 / 7 用例）是「空壳 `TestSession extends BattleSession`（D24）+ 11 处 `TestBundles.from(new TestCapabilitySource(session))`（D22 第 3 步）」的组合形态，按既有配方逐字复跑，无新增配方。
+
+**D22 第 3 步的形态补充**：此前 `TestBundles.from(...)` 主要出现在 `Hero` / `NPC` 构造的能力视图参数（第 9 参），本类则作为**被测 service 方法的窄接口实参**——`resolveAttackTargetObjGuid(BattlePlayerIntentLookup, BattleUnitSpaceLookup, BattleIdentityAccess, ...)` 的前 3 参与 `findNearestEnemyByHate(BattleUnitSpaceLookup, ...)` 的第 1 参。真 `BattleCapabilityBundle` 的 implements 列表已含这 16 个窄接口（含上述三个），故可直接传 `session.getCapabilityBundle()`；且 `setLockedTarget` / `registerUnit` 等运行态写入本就走真 bundle，读写同源，比经 `TestCapabilitySource` 转发更一致。7 个用例实证语义等价。
+
+**测试单位桩保持**：`private static final class TestUnit extends GameUnit`（覆写 `isHero` / `isSoldier` / `isNPC`）不是 `BattleSession` 子类，属测试单位桩，按 D23「`src/test` 不受热更形态门禁约束」保持原样；SHALL NOT 与 `extends BattleSession` 的夹具子类混为一谈一并删除。
+
+**脚本/排版细节**：1 处跨行形态 `TestBundles\n.from(new TestCapabilitySource(session))` 单行替换规则命中不到，SHALL 单独收拢为 `findNearestEnemyByHate(\n    session.getCapabilityBundle(), attacker, SCAN_RANGE)`；替换后 `resolveAttackTargetObjGuid` 的续行缩进由 16 空格回到 12 空格（续行 +4），由 Spotless 门禁兜底。
+
+**实测**：`extends BattleSession` 文件 3 → 2、`TestCapabilitySource` 使用文件 69 → 68、`TestBundles.from` 377 → 366（-11 与本类调用数一致）；**battle/target 包夹具归零**。剩余 2 个 `extends BattleSession` 文件：`GameUnitTest`（gameobject/unit，829 行）、`PassiveSkillSystemTest`（passive，494 行）。
+
+验证：定向 `TargetSelectionServiceTest` 7 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
