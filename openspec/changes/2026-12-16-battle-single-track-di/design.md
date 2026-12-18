@@ -372,6 +372,16 @@
 
 验证：定向 `SkillMasterRemapTest` 3 用例、`SkillManagerTest` 39 用例通过，**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
 
+## D32 · battle/effect 首例：D31 配方复跑验证（2026-12-18）
+
+`BattleEffectChainServiceTest`（187 行 / 2 构造点 / 0 `TestBundles.from`）与 `SkillMasterRemapTest` 同属 D31 的 `BattleEffectManager` spy 形态，只是录两个容器（`recordedEffects` + `recordedDelayOverrides`，`doAnswer` 里录 `getArgument(0)` 与 `getArgument(2)`）。按 D27 静态 `Recording` 承载者逐字复跑，2 个构造点、5 处录制字段、imports 同步；`session.addEffectsFromCfg` / `session.addEffectsFromNextCfgs` 是根对象 facade，保持不变（图构造 session 自带承载者）。
+
+**配方库稳定性**：D22/D23/D24/D25/D27/D28/D30/D31 已覆盖「消息网关录制 / facade spy / notify spy / effectManager spy / 反射 workaround / configLookup 出口」六类形态，本例无新增配方，SHALL 继续按形态匹配而非逐文件重新设计。
+
+**实测**：`extends BattleSession` 文件 6 → 5（`TestCapabilitySource` 使用文件 70、`TestBundles.from` 379 不变，本例无这两类调用）。剩余 5 个在 battle（3：`BattleCombatAppServiceTargetingTest` / `AbsorbTargetEnemyCheckTest` / `TargetSelectionServiceTest`）、gameobject（1）、passive（1）。
+
+验证：定向 `BattleEffectChainServiceTest` 2 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
