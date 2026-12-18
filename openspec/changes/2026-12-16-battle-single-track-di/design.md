@@ -447,6 +447,26 @@
 
 验证：定向 `GameUnitTest` 41 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
 
+## D37 · passive 收尾：四类 workaround 复合形态与跨文件子类依赖（2026-12-18）
+
+`PassiveSkillSystemTest`（494 行 / 9 用例）是最后一个 `extends BattleSession` 文件，也是形态最重的一个：D28 的 4 个 workaround 与 D36 的「覆写 getter / 全参重绑」叠加。按既有配方组合处理，并补一条跨文件依赖约束。
+
+**四类 workaround 与消除方式**（`RecordingSession extends BattleSession` → 静态 `Recording` 承载者，D27）：
+1. **反射拷贝 `BattleSession` 字段**：构造器遍历 `getDeclaredFields()` 从 `BattleSessions.create(battleId, name)` 拷贝非 static/final 字段 → 图构造 session 自带全部字段，整段删除（D28 第 1 条）。
+2. **覆写 `getCapabilityBundle()`**：`bundle = TestBundles.from(new TestCapabilitySource(this, backend, true, true))` + 另一场图战斗 `backend = BattleSessions.create(1L, "recording-backend").getCapabilityBundle()` → 改用图构造 session 的真 `BattleCapabilityBundle`（D28 第 2 条，16 窄接口是权威实现）。
+3. **覆写 3 个录制方法**：`addEffectsFromCfg`（4 参）→ `spy(session.getEffectChainFacade())` + `doAnswer` 录 `getArgument(0)` 到 `triggeredEffectIds`（D25）；`notifyPassitiveSkillRelease` / `notifyCurCp` → `spy(session.getNotifyGateway())` 双 `doAnswer` 录 arg1/arg2 与 arg1，再 `((BattleNotifyGatewayHandle) bundle.getNotifyGateway()).bindNotifyGateway(notifySpy)`（D27/D30）。
+4. **`ReflectionTestUtils.setField(session, "passiveSkillManager", pm)`**：`setUp` 原手工 `new PassiveSkillManager(TestBundles.from(source) × 4)` 后反射写根对象字段。按 D36 改用既有 `bindDependencies` 全参重绑，只换第 3 参；**同时第 1 参传 `facadeSpy`**，一次 bind 完成「效果链 facade 录制 + `PassiveSkillManager` 替换」两处注入，SHALL NOT 分两次 bind 互相覆盖。`pm = new PassiveSkillManager(bundle × 4)`，其 `cfgMgr` 与 `setUp` 的 `cfgMgr = bundle.getPassiveSkillConfig()` 同源。
+
+**跨文件子类依赖（新约束）**：`PassiveSkillRangeTypeFilterTest`（同包）以 `PassiveSkillSystemTest.RecordingSession` 作为 `BattleSession` 类型使用（4 处类型引用 / 9 处 `TestBundles.from`），删子类会导致 `testCompile` 失败。删测试子类前 SHALL 全库 grep **子类名**（`grep -rn "RecordingSession" scene-server/src/test/java`），不能只查 import 或 `extends`——同包短名引用不需要 import，正是规则 31 同名类四维核查的同类盲区。本批联动改造：`newSession()` 返回 `BattleSessions.create(7L, "range-type")`、类型改 `BattleSession`、夹具调用改 `session.getCapabilityBundle()`，4 个用例实证语义等价。
+
+**配方库收口**：D22/D23/D24/D25/D27/D28/D30/D31/D32/D33/D34/D35/D36/D37 共覆盖「消息网关录制 / facade spy / notify spy / effectManager spy / 反射 workaround / configLookup 出口 / 空壳子类 / 窄接口实参 / 反射取字段 / 覆写 getter / 全参重绑 / 跨文件子类依赖」十二类形态；本例无新增配方，只补一条开工前核查约束。
+
+**计数口径**：`TestBundles.from` 历史记录按 `grep -rn | wc -l`（**行数**），本批 361 → 350（-11）；按出现次数 `grep -ro | wc -l` 为 391 → 375（**-16**），差额来自 `setUp` / `manager` 单行 2 处调用。两文件旧版本共 7 + 9 = 16 处，与出现次数口径吻合；后续批次 SHALL NOT 混用两种口径。
+
+**实测**：`extends BattleSession` 文件 1 → 0（**全库归零**）、`TestCapabilitySource` 使用文件 67 → 65、`TestBundles.from` 行数 350；**passive 包夹具归零**、`RecordingSession` 全库零引用。7.2 剩余 65 个 `TestCapabilitySource` 文件与 350 处 `TestBundles.from`（行数口径）。
+
+验证：定向 `PassiveSkillSystemTest` 9 用例 + `PassiveSkillRangeTypeFilterTest` 4 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

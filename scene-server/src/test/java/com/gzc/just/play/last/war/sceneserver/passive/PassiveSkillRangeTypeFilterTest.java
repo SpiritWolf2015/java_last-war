@@ -21,11 +21,11 @@ import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.SPassiveSkillCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -91,16 +91,16 @@ class PassiveSkillRangeTypeFilterTest {
     @Test
     @DisplayName("S3 兜底放行")
     void scenarioS3_missingConfigDoesNotBlock() {
-        PassiveSkillSystemTest.RecordingSession session = newSession();
+        BattleSession session = newSession();
         GameUnit owner = newOwner(session);
         PassiveSkillConfigManager cfgMgr = cfgManager(PassiveSkillRangeType.NEAR.getValue());
 
         BattleConfigLookup noUnitLookup = mock(BattleConfigLookup.class);
         when(noUnitLookup.getPassiveSkillConfig()).thenReturn(cfgMgr);
         when(noUnitLookup.getUnitConfig()).thenReturn(null);
-        PassiveSkillManager noUnitMgr = new PassiveSkillManager(TestBundles.from(new TestCapabilitySource(session)),
+        PassiveSkillManager noUnitMgr = new PassiveSkillManager(session.getCapabilityBundle(),
             noUnitLookup,
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle(), session.getCapabilityBundle());
         assertTrue(noUnitMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null getUnitConfig() must not block mounting");
 
@@ -109,9 +109,9 @@ class PassiveSkillRangeTypeFilterTest {
         BattleConfigLookup noCfgLookup = mock(BattleConfigLookup.class);
         when(noCfgLookup.getPassiveSkillConfig()).thenReturn(cfgMgr);
         when(noCfgLookup.getUnitConfig()).thenReturn(emptyUnitCfg);
-        PassiveSkillManager noCfgMgr = new PassiveSkillManager(TestBundles.from(new TestCapabilitySource(session)),
+        PassiveSkillManager noCfgMgr = new PassiveSkillManager(session.getCapabilityBundle(),
             noCfgLookup,
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle(), session.getCapabilityBundle());
         assertTrue(noCfgMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null UnitConfig must not block mounting and must not throw");
     }
@@ -132,7 +132,7 @@ class PassiveSkillRangeTypeFilterTest {
 
     /** 构造一次挂载并断言返回 uid 与实例注册状态。 */
     private static void assertMounted(boolean expected, int rangeType, int attackWay) {
-        PassiveSkillSystemTest.RecordingSession session = newSession();
+        BattleSession session = newSession();
         GameUnit owner = newOwner(session);
         PassiveSkillManager pm = manager(session, cfgManager(rangeType), unitCfgManager(attackWay));
 
@@ -148,11 +148,11 @@ class PassiveSkillRangeTypeFilterTest {
         }
     }
 
-    private static PassiveSkillSystemTest.RecordingSession newSession() {
-        return new PassiveSkillSystemTest.RecordingSession(7L, "range-type");
+    private static BattleSession newSession() {
+        return BattleSessions.create(7L, "range-type");
     }
 
-    private static GameUnit newOwner(PassiveSkillSystemTest.RecordingSession session) {
+    private static GameUnit newOwner(BattleSession session) {
         GameUnit owner = new PassiveSkillSystemTest.TestGameUnit(
             1001L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 100, 50, 100, session);
         new GameUnitQueryService().getCombatAccess(owner).initialize(owner);
@@ -178,13 +178,13 @@ class PassiveSkillRangeTypeFilterTest {
         return mgr;
     }
 
-    private static PassiveSkillManager manager(PassiveSkillSystemTest.RecordingSession session,
+    private static PassiveSkillManager manager(BattleSession session,
         PassiveSkillConfigManager cfgMgr, UnitConfigManager unitCfgMgr) {
         BattleConfigLookup lookup = mock(BattleConfigLookup.class);
         when(lookup.getPassiveSkillConfig()).thenReturn(cfgMgr);
         when(lookup.getUnitConfig()).thenReturn(unitCfgMgr);
-        return new PassiveSkillManager(TestBundles.from(new TestCapabilitySource(session)), lookup,
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)));
+        return new PassiveSkillManager(session.getCapabilityBundle(), lookup,
+            session.getCapabilityBundle(), session.getCapabilityBundle());
     }
 
     /** 读取仓库内文本文件。 */

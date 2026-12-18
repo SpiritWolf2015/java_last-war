@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.spy;
@@ -20,9 +21,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigS
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -41,7 +42,7 @@ class PassiveSkillSystemTest {
 
         TestNpc(long objectId, BattleSession session) {
             super(objectId, 21001, "test-npc", GameObjectCamp.CAMP_1, 1000, 200, 100, 50, 100,
-                TestBundles.from(new TestCapabilitySource(session)));
+                session.getCapabilityBundle());
         }
     }
 
@@ -55,7 +56,7 @@ class PassiveSkillSystemTest {
             int maxHealth, int maxMana, double attack, double defense, double speed,
             BattleSession session) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed,
-                TestBundles.from(new TestCapabilitySource(session)));
+                session.getCapabilityBundle());
         }
 
         public boolean isHero() {
@@ -72,7 +73,10 @@ class PassiveSkillSystemTest {
         }
     }
 
-    static class RecordingSession extends BattleSession {
+    /** 图构造 session + 三处 spy 录制的承载者，替代原先覆写根对象的录制子类。 */
+    private static final class Recording {
+        private final BattleSession session;
+
         private final java.util.List<Integer> triggeredEffectIds = new java.util.ArrayList<>();
 
         private final java.util.List<Integer> releasedPassiveSkillIds = new java.util.ArrayList<>();
@@ -81,63 +85,39 @@ class PassiveSkillSystemTest {
 
         private final java.util.List<Integer> cpSnapshots = new java.util.ArrayList<>();
 
-        private final BattleCapabilityBundle bundle;
+        private final PassiveSkillManager pm;
 
-        public RecordingSession(long battleId, String battleName) {
-            super(battleId, battleName);
-            // 效果链句柄已改为后置 bind，录制入口 SHALL 经 spy 注入实际承载者。
-            BattleEffectChainFacade facadeSpy = spy(getEffectChainFacade());
+        private Recording(long battleId, String battleName) {
+            session = BattleSessions.create(battleId, battleName);
+            BattleCapabilityBundle bundle = session.getCapabilityBundle();
+            pm = new PassiveSkillManager(bundle, bundle, bundle, bundle);
+            // 效果链录制与 PassiveSkillManager 替换经同一处后置 bind 完成。
+            BattleEffectChainFacade facadeSpy = spy(session.getEffectChainFacade());
             doAnswer(invocation -> {
                 triggeredEffectIds.addAll(invocation.getArgument(0));
                 return null;
             }).when(facadeSpy).addEffectsFromCfg(any(), any(), any(), anyLong(),
                 any(), any(), any(), any());
-            ((BattleEffectChainAccessImpl) super.getCapabilityBundle().getEffectChain())
-                .bindEffectChainFacade(facadeSpy);
-            BattleSession assembled = BattleSessions.create(battleId, battleName);
-            try {
-                for (java.lang.reflect.Field field : BattleSession.class.getDeclaredFields()) {
-                    if (java.lang.reflect.Modifier.isStatic(field.getModifiers())
-                        || java.lang.reflect.Modifier.isFinal(field.getModifiers())) {
-                        continue;
-                    }
-                    field.setAccessible(true);
-                    field.set(this, field.get(assembled));
-                }
-            } catch (IllegalAccessException e) {
-                throw new IllegalStateException("failed to copy assembled fields", e);
-            }
-            BattleCapabilityBundle backend = BattleSessions.create(1L, "recording-backend")
-                .getCapabilityBundle();
-            bundle = TestBundles.from(new TestCapabilitySource(this, backend, true, true));
-        }
-
-        @Override
-        public BattleCapabilityBundle getCapabilityBundle() {
-            return bundle;
-        }
-
-        @Override
-        public void addEffectsFromCfg(java.util.List<Integer> effectIds, GameUnit caster,
-            java.util.List<GameUnit> targets, long nowMillis) {
-            if (effectIds != null) {
-                triggeredEffectIds.addAll(effectIds);
-            }
-        }
-
-        @Override
-        public void notifyPassitiveSkillRelease(long guid, int passiveSkillId, int timeLeftMillis) {
-            releasedPassiveSkillIds.add(passiveSkillId);
-            releasedPassiveTimeLeft.add(timeLeftMillis);
-        }
-
-        @Override
-        public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
-            cpSnapshots.add(personCp);
+            BattleNotifyGatewayImpl notifySpy = spy(session.getNotifyGateway());
+            doAnswer(invocation -> {
+                releasedPassiveSkillIds.add(invocation.getArgument(1));
+                releasedPassiveTimeLeft.add(invocation.getArgument(2));
+                return null;
+            }).when(notifySpy).notifyPassitiveSkillRelease(anyLong(), anyInt(), anyInt());
+            doAnswer(invocation -> {
+                cpSnapshots.add(invocation.getArgument(1));
+                return null;
+            }).when(notifySpy).notifyCurCp(anyLong(), anyInt(), anyInt());
+            ((BattleNotifyGatewayHandle) bundle.getNotifyGateway()).bindNotifyGateway(notifySpy);
+            ((BattleEffectChainAccessImpl) bundle.getEffectChain()).bindDependencies(
+                facadeSpy, bundle, pm, bundle.getSightSystem(), bundle.getUnitFactory(),
+                bundle.getAiFactory(), bundle.getEffectFactory());
         }
     }
 
-    private RecordingSession session;
+    private Recording rec;
+
+    private BattleSession session;
 
     private PassiveSkillManager pm;
 
@@ -149,11 +129,9 @@ class PassiveSkillSystemTest {
 
     @BeforeEach
     void setUp() {
-        session = new RecordingSession(1L, "test");
-        TestCapabilitySource source = new TestCapabilitySource(session);
-        pm = new PassiveSkillManager(TestBundles.from(source), TestBundles.from(source),
-            TestBundles.from(source), TestBundles.from(source));
-        com.gzc.just.play.last.war.common.compat.ReflectionTestUtils.setField(session, "passiveSkillManager", pm);
+        rec = new Recording(1L, "test");
+        session = rec.session;
+        pm = rec.pm;
         cfgMgr = session.getCapabilityBundle().getPassiveSkillConfig();
         cfgMgr.clearAll();
 
@@ -333,18 +311,18 @@ class PassiveSkillSystemTest {
         long now = 1000;
         assertTrue(new GameUnitQueryService().getBuffManager(owner).addBuff(buffCfg, owner, now));
 
-        session.triggeredEffectIds.clear();
+        rec.triggeredEffectIds.clear();
         pm.trigger(owner, PassiveSkillTriggerType.MOVE, owner, 0, 0, 0, now + 1);
-        assertEquals(1, session.triggeredEffectIds.size());
-        assertEquals(99001, session.triggeredEffectIds.get(0));
+        assertEquals(1, rec.triggeredEffectIds.size());
+        assertEquals(99001, rec.triggeredEffectIds.get(0));
 
         BuffInstance inst = new GameUnitQueryService().getBuffManager(owner).getAllBuffs().iterator().next();
         assertTrue(new GameUnitQueryService().getBuffManager(owner).removeBuff(inst.getBuffId(), now + 2));
         pm.tick(now + 3, 1);
 
-        session.triggeredEffectIds.clear();
+        rec.triggeredEffectIds.clear();
         pm.trigger(owner, PassiveSkillTriggerType.MOVE, owner, 0, 0, 0, now + 4);
-        assertEquals(0, session.triggeredEffectIds.size());
+        assertEquals(0, rec.triggeredEffectIds.size());
     }
 
     @Test
@@ -398,9 +376,9 @@ class PassiveSkillSystemTest {
         long now = 1000;
         pm.addPassiveSkill(owner, passiveId, now);
 
-        session.triggeredEffectIds.clear();
+        rec.triggeredEffectIds.clear();
         pm.trigger(owner, PassiveSkillTriggerType.MOVE, target, 0, 0, 0, now + 1);
-        assertEquals(0, session.triggeredEffectIds.size());
+        assertEquals(0, rec.triggeredEffectIds.size());
     }
 
     @Test
@@ -425,9 +403,9 @@ class PassiveSkillSystemTest {
         cfgMgr.register(soldierCfg);
 
         pm.addPassiveSkill(soldier, soldierPassiveId, now);
-        session.triggeredEffectIds.clear();
+        rec.triggeredEffectIds.clear();
         pm.trigger(soldier, PassiveSkillTriggerType.MOVE, soldier, 0, 0, 0, now + 1);
-        assertTrue(session.triggeredEffectIds.contains(99122));
+        assertTrue(rec.triggeredEffectIds.contains(99122));
 
         // Hero：HP==ConsumeHP 时允许触发（C++ 用 '<' 判定资源不足）
         int heroPassiveId = 9023;
@@ -444,10 +422,10 @@ class PassiveSkillSystemTest {
         owner.setCurrentHealth(100);
         owner.setCurrentMana(50);
         pm.addPassiveSkill(owner, heroPassiveId, now);
-        session.triggeredEffectIds.clear();
+        rec.triggeredEffectIds.clear();
         pm.trigger(owner, PassiveSkillTriggerType.MOVE, owner, 0, 0, 0, now + 2);
 
-        assertTrue(session.triggeredEffectIds.contains(99123));
+        assertTrue(rec.triggeredEffectIds.contains(99123));
         assertEquals(0, owner.getCurrentMana());
     }
 
@@ -471,24 +449,24 @@ class PassiveSkillSystemTest {
         long now = 1000;
         pm.addPassiveSkill(owner, passiveId, now);
 
-        session.triggeredEffectIds.clear();
-        session.releasedPassiveSkillIds.clear();
-        session.releasedPassiveTimeLeft.clear();
-        session.cpSnapshots.clear();
+        rec.triggeredEffectIds.clear();
+        rec.releasedPassiveSkillIds.clear();
+        rec.releasedPassiveTimeLeft.clear();
+        rec.cpSnapshots.clear();
 
         pm.trigger(owner, PassiveSkillTriggerType.MOVE, owner, 0, 0, 0, now + 1);
 
-        assertTrue(session.triggeredEffectIds.contains(99124));
+        assertTrue(rec.triggeredEffectIds.contains(99124));
         assertEquals(70, owner.getPersonalCp());
-        assertEquals(1, session.releasedPassiveSkillIds.size());
-        assertEquals(passiveId, session.releasedPassiveSkillIds.get(0));
-        assertEquals(500, session.releasedPassiveTimeLeft.get(0));
-        assertEquals(1, session.cpSnapshots.size());
-        assertEquals(70, session.cpSnapshots.get(0));
+        assertEquals(1, rec.releasedPassiveSkillIds.size());
+        assertEquals(passiveId, rec.releasedPassiveSkillIds.get(0));
+        assertEquals(500, rec.releasedPassiveTimeLeft.get(0));
+        assertEquals(1, rec.cpSnapshots.size());
+        assertEquals(70, rec.cpSnapshots.get(0));
 
         // 冷却内再次触发：不应重复触发、不应继续扣CP
         pm.trigger(owner, PassiveSkillTriggerType.MOVE, owner, 0, 0, 0, now + 2);
         assertEquals(70, owner.getPersonalCp());
-        assertEquals(1, session.releasedPassiveSkillIds.size());
+        assertEquals(1, rec.releasedPassiveSkillIds.size());
     }
 }
