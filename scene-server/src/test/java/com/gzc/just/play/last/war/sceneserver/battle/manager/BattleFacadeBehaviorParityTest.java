@@ -41,7 +41,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -123,11 +122,11 @@ class BattleFacadeBehaviorParityTest {
     void facadeBehaviorParity_contractInterfaceSetUnchanged() {
         assertEquals(0, BattleSession.class.getInterfaces().length,
             "v3 声明层断链：BattleSession SHALL NOT implements 任何能力接口");
-        assertEquals(16, TestCapabilitySource.class.getInterfaces().length,
-            "B4：测试能力源 SHALL 实现 16 个能力域窄接口");
-        assertTrue(BattleGuideAccess.class.isAssignableFrom(TestCapabilitySource.class),
-            "TestCapabilitySource SHALL 实现引导能力接口");
-        for (Class<?> iface : TestCapabilitySource.class.getInterfaces()) {
+        assertEquals(17, BattleCapabilityBundle.class.getInterfaces().length,
+            "B4：能力域集合 SHALL 组合 16 个能力域窄接口 + InBattleService");
+        assertTrue(BattleGuideAccess.class.isAssignableFrom(BattleCapabilityBundle.class),
+            "BattleCapabilityBundle SHALL 实现引导能力接口");
+        for (Class<?> iface : BattleCapabilityBundle.class.getInterfaces()) {
             assertTrue(iface.isAssignableFrom(BattleCapabilityBundle.class),
                 iface.getSimpleName() + " SHALL 由能力域集合实现");
         }
@@ -137,9 +136,9 @@ class BattleFacadeBehaviorParityTest {
     @DisplayName("facadeBehaviorParity：每个接口方法在 BattleSession 有同签名 public 实现")
     void facadeBehaviorParity_everyInterfaceMethodExposedWithSameSignature() throws Exception {
         int checked = 0;
-        for (Class<?> iface : TestCapabilitySource.class.getInterfaces()) {
+        for (Class<?> iface : BattleCapabilityBundle.class.getInterfaces()) {
             for (Method method : iface.getMethods()) {
-                Method impl = TestCapabilitySource.class
+                Method impl = BattleCapabilityBundle.class
                     .getMethod(method.getName(), method.getParameterTypes());
                 assertEquals(method.getReturnType(), impl.getReturnType(),
                     method.getName() + " 返回类型 SHALL 逐字保持");
@@ -147,10 +146,10 @@ class BattleFacadeBehaviorParityTest {
             }
         }
         assertTrue(checked > 100, "能力方法 SHALL 全部在承载者上有同签名实现");
-        assertTrue(TestCapabilitySource.class.getDeclaredMethods().length >= 213,
+        assertTrue(BattleCapabilityBundle.class.getDeclaredMethods().length >= 213,
             "能力发布承载者 SHALL 实现全部能力方法");
         for (Method method : BattleGuideAccess.class.getMethods()) {
-            Method impl = TestCapabilitySource.class
+            Method impl = BattleCapabilityBundle.class
                 .getMethod(method.getName(), method.getParameterTypes());
             assertEquals(method.getReturnType(), impl.getReturnType(),
                 method.getName() + " 返回类型 SHALL 逐字保持");

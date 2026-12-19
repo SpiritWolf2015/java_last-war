@@ -572,6 +572,28 @@ lenient().when(bundle.getUnitFactory()).thenReturn(new BattleUnitFactory(bundle)
 
 验证：2 子批定向类通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
 
+## D44 · 7.2 收尾 ①：删除两套夹具并同步源码锁断言（2026-12-19）
+
+D43 登记的 6 个类名引用噪声里，4 个源码锁的断言对象仍是已归零的 `TestCapabilitySource`。
+本批按「断言强度不降低、只把对象换成权威实现」收敛：
+
+- 删 `TestBundles.java` / `TestCapabilitySource.java`（2116 行 / 16 窄接口万能转发）。
+- 4 个源码锁共 11 处断言：`TestCapabilitySource.class` → `BattleCapabilityBundle.class`；
+  `assertEquals(16, ...getInterfaces().length)` → `assertEquals(17, ...)`，口径与
+  `RuntimeObjectContextNarrowingTest` 既有断言一致（16 个能力域窄接口 + `InBattleService`）；
+  `BattleGuideAccess` 可赋值性、12 / 13 个窄接口可达性、接口方法同签名实现、
+  `getDeclaredMethods() >= 213` 等判据逐字保留，仅换承载者与中文说明。
+- `BattleFacadeBehaviorParityTest` 删 `TestCapabilitySource` import；
+  `BattleContextViewContractTest` 的 `DisplayName` 同步改为 `BattleCapabilityBundle`。
+
+**里程碑**：`TestCapabilitySource` / `TestBundles` 在 `src` 全库 0 引用；`TestBundles.from` 仍为 0 处。
+7.2 收尾清单剩 ② `configLookup()` / `getConfigLookup()` 删除与 `QueryGetterMigrationTest` 源码锁同步、
+③ 7.3 主 spec 与规则措辞、④ 7.4 全量验证与归档；
+`openspec/specs/battle-command-access/spec.md:33` 的「`TestCapabilitySource` / `TestBundles`
+SHALL 同步覆盖新接口方法」属 7.3 措辞同步范围，本批不动（历史文字只增不改）。
+
+验证：定向 4 类 22 用例通过、**全量 `mvn test` 通过**、`check_all.py` 13 步全绿。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

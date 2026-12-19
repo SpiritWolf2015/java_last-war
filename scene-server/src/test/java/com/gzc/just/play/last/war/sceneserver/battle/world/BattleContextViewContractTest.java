@@ -41,11 +41,11 @@ class BattleContextViewContractTest {
         BattleCommandAccess.class);
 
     @Test
-    @DisplayName("v3：能力域窄接口 SHALL 由 TestCapabilitySource 实现，根对象零声明")
+    @DisplayName("v3：能力域窄接口 SHALL 由 BattleCapabilityBundle 实现，根对象零声明")
     void battleSessionShouldImplementAllCapabilityInterfaces() {
         for (Class<?> iface : CAPABILITY_INTERFACES) {
-            assertTrue(iface.isAssignableFrom(TestCapabilitySource.class),
-                iface.getSimpleName() + " 应由 TestCapabilitySource 实现");
+            assertTrue(iface.isAssignableFrom(BattleCapabilityBundle.class),
+                iface.getSimpleName() + " 应由 BattleCapabilityBundle 实现");
             assertFalse(iface.isAssignableFrom(BattleSession.class),
                 iface.getSimpleName() + " SHALL NOT 再由 BattleSession 实现");
         }

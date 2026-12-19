@@ -74,10 +74,10 @@ class RuntimeObjectContextNarrowingTest {
     @Test
     @DisplayName("runtimeObjectNarrowed：BattleCapabilityBundle 重组为 2 个父接口")
     void runtimeObjectNarrowed_contextViewReorganizedIntoTwoParents() {
-        assertEquals(16, TestCapabilitySource.class.getInterfaces().length,
-            "B4：测试能力源 SHALL 实现 16 个能力域窄接口");
-        assertTrue(BattleGuideAccess.class.isAssignableFrom(TestCapabilitySource.class),
-            "v3：引导能力 SHALL 由 TestCapabilitySource 实现");
+        assertEquals(17, BattleCapabilityBundle.class.getInterfaces().length,
+            "B4：能力域集合 SHALL 组合 16 个能力域窄接口 + InBattleService");
+        assertTrue(BattleGuideAccess.class.isAssignableFrom(BattleCapabilityBundle.class),
+            "v3：引导能力 SHALL 由 BattleCapabilityBundle 实现");
         assertEquals(0, BattleSession.class.getInterfaces().length,
             "v3：根对象 SHALL NOT 声明任何能力接口");
     }
@@ -85,8 +85,8 @@ class RuntimeObjectContextNarrowingTest {
     @Test
     @DisplayName("runtimeObjectNarrowed：BattleCapabilityBundle IS-A 全部窄接口，向上转型合法")
     void runtimeObjectNarrowed_unitContextCoversEveryCapability() {
-        assertEquals(16, TestCapabilitySource.class.getInterfaces().length,
-            "B4：测试能力源 SHALL 实现 16 个能力域窄接口");
+        assertEquals(17, BattleCapabilityBundle.class.getInterfaces().length,
+            "B4：能力域集合 SHALL 组合 16 个能力域窄接口 + InBattleService");
         assertTrue(BattleMovementAccess.class.isAssignableFrom(BattleCapabilityBundle.class),
             "3 个 getXxxAccess fallback SHALL 仍能取到对应能力");
     }
