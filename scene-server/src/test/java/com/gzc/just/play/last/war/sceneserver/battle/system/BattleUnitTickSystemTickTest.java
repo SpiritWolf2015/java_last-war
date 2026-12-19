@@ -21,8 +21,6 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
@@ -107,19 +105,17 @@ class BattleUnitTickSystemTickTest {
     void tickShouldNotifyFuryStateAndSkillInfoWhenFuryRunTimesOut() throws Exception {
         BattleSession session = BattleSessions.create(8806L, "unit-tick-fury-timeout");
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
-            TestBundles.from(new TestCapabilitySource(session)), session.getCapabilityBundle().getSightSystem());
-        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(TestBundles
-            .from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem());
+        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem());
-        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(TestBundles
-            .from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), session.getCapabilityBundle().getSightSystem());
+        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
-            TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
             session.getUnitRegistry(),
             session.getPlayerRegistry(),
             session.getPassiveSkillManager(),
@@ -129,11 +125,11 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
             skillStateSyncSystem);
         BattleUnitTickSystem system = new BattleUnitTickSystem(
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                        TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                        session.getCapabilityBundle(),
             session.getUnitRegistry(),
             lifecycleService,
             skillStateSyncSystem,
@@ -226,19 +222,17 @@ class BattleUnitTickSystemTickTest {
     void tickShouldDriveAutoAttackFromPursueToUseSkill() {
         BattleSession session = BattleSessions.create(8807L, "unit-tick-auto-attack");
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
-            TestBundles.from(new TestCapabilitySource(session)), session.getCapabilityBundle().getSightSystem());
-        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(TestBundles
-            .from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem());
+        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem());
-        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(TestBundles
-            .from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), session.getCapabilityBundle().getSightSystem());
+        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
-            TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
             session.getUnitRegistry(),
             session.getPlayerRegistry(),
             session.getPassiveSkillManager(),
@@ -248,11 +242,11 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
             skillStateSyncSystem);
         BattleUnitTickSystem system = new BattleUnitTickSystem(
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                        TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                        session.getCapabilityBundle(),
             session.getUnitRegistry(),
             lifecycleService,
             skillStateSyncSystem,
@@ -412,19 +406,17 @@ class BattleUnitTickSystemTickTest {
 
         BattleSession session = BattleSessions.create(8805L, "unit-tick-lifecycle");
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
-            TestBundles.from(new TestCapabilitySource(session)), session.getCapabilityBundle().getSightSystem());
-        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(TestBundles
-            .from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem());
+        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem());
-        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(TestBundles
-            .from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), session.getCapabilityBundle().getSightSystem());
+        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
-            TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
             session.getUnitRegistry(),
             session.getPlayerRegistry(),
             session.getPassiveSkillManager(),
@@ -434,11 +426,11 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
             skillStateSyncSystem);
         BattleUnitTickSystem system = new BattleUnitTickSystem(
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                        TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                        session.getCapabilityBundle(),
             session.getUnitRegistry(),
             lifecycleService,
             skillStateSyncSystem,
@@ -463,19 +455,17 @@ class BattleUnitTickSystemTickTest {
 
     private static BattleUnitTickSystem createUnitTickSystem(BattleSession session) {
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
-            TestBundles.from(new TestCapabilitySource(session)), session.getCapabilityBundle().getSightSystem());
-        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(TestBundles
-            .from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem());
+        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem());
-        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(TestBundles
-            .from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), session.getCapabilityBundle().getSightSystem());
+        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
-            TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
             session.getUnitRegistry(),
             session.getPlayerRegistry(),
             session.getPassiveSkillManager(),
@@ -485,11 +475,11 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
             skillStateSyncSystem);
         return new BattleUnitTickSystem(
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                        TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                        session.getCapabilityBundle(),
             session.getUnitRegistry(),
             lifecycleService,
             skillStateSyncSystem,
@@ -535,12 +525,12 @@ class BattleUnitTickSystemTickTest {
 
         private RecordingBattleUnitTickSystem(BattleSession session, long autoRemoveObjGuid,
             boolean failFirstUnitSkill) {
-            super(TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                        TestBundles.from(new TestCapabilitySource(session)),
+            super(session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                        session.getCapabilityBundle(),
                 session.getUnitRegistry(), null, null, null, null);
             this.autoRemoveObjGuid = autoRemoveObjGuid;
             this.failFirstUnitSkill = failFirstUnitSkill;
