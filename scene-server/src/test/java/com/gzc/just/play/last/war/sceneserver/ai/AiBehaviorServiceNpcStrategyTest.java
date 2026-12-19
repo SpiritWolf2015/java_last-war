@@ -18,8 +18,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -47,7 +45,7 @@ class AiBehaviorServiceNpcStrategyTest {
         private StateAwareNpc(long objectId, int npcTypeId, String name, GameObjectCamp camp,
             BattleSession session) {
             super(objectId, npcTypeId, name, camp, 1000, 0, 30, 10, 4,
-                TestBundles.from(new TestCapabilitySource(session)));
+                session.getCapabilityBundle());
         }
 
         public boolean isCasting() {
@@ -157,7 +155,7 @@ class AiBehaviorServiceNpcStrategyTest {
         new NpcService().setWmBornPos(wild, new Position(0, 0, 0));
 
         Hero enemy = new Hero(53002L, 2L, 901, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
 
         new GameObjectService().setPosition(enemy, new Position(20, 0, 0));
 
@@ -237,7 +235,7 @@ class AiBehaviorServiceNpcStrategyTest {
         new GameObjectService().setPosition(building, new Position(0, 0, 0));
 
         Hero enemy = new Hero(55002L, 3L, 902, "enemy2", "enemy2", GameObjectCamp.CAMP_2, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(80, 0, 0));
 
         AIConfigService cfg = new AIConfigService().createDefault();
@@ -301,7 +299,7 @@ class AiBehaviorServiceNpcStrategyTest {
         BattleSession session = BattleSessions.create(21007L, "summoned-building-can-target-wild");
 
         Hero ownerHero = new Hero(57000L, 10L, 903, "owner", "owner", GameObjectCamp.CAMP_1, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(ownerHero, new Position(0, 0, -5));
 
         NPC summonedBuilding = newNpc(57001L, 97011, GameObjectCamp.CAMP_1, session);
@@ -339,7 +337,7 @@ class AiBehaviorServiceNpcStrategyTest {
         new GameObjectService().setPosition(owner, new Position(0, 0, 0));
 
         Hero enemy = new Hero(58002L, 20L, 904, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(6, 0, 0));
 
         AIConfigService cfg = new AIConfigService().createDefault();
@@ -380,7 +378,7 @@ class AiBehaviorServiceNpcStrategyTest {
         new GameObjectService().setPosition(owner, new Position(0, 0, 0));
 
         Hero enemy = new Hero(59002L, 21L, 905, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(5, 0, 0));
 
         AIConfigService cfg = new AIConfigService().createDefault();
@@ -420,7 +418,7 @@ class AiBehaviorServiceNpcStrategyTest {
         new GameObjectService().setPosition(owner, new Position(0, 0, 0));
 
         Hero enemy = new Hero(60002L, 22L, 906, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(5, 0, 0));
 
         AIConfigService cfg = new AIConfigService().createDefault();
@@ -493,7 +491,7 @@ class AiBehaviorServiceNpcStrategyTest {
     private static NPC newNpc(long objectId, int npcTypeId, GameObjectCamp camp, BattleSession session) {
 
         return new NPC(objectId, npcTypeId, "npc-" + npcTypeId, camp, 1000, 0, 30, 10, 4,
-            TestBundles.from(new TestCapabilitySource(session))) {
+            session.getCapabilityBundle()) {
             // 匿名内部类
         };
     }

@@ -68,7 +68,7 @@ class BattleWorldLifecycleServiceTest {
     void registerUnitShouldPreserveSessionBindingAndNpcAiController() {
         BattleSession session = BattleSessions.create(7901L, "lifecycle-register");
         NPC npc = new NPC(7901001L, 21023, "npc", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4,
-            TestBundles.from(new TestCapabilitySource(session))) {
+            session.getCapabilityBundle()) {
             // 匿名内部类
         };
 
@@ -90,9 +90,9 @@ class BattleWorldLifecycleServiceTest {
         long playerGuid = 501L;
 
         Hero hero = new Hero(7902001L, playerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         Hero target = new Hero(7902002L, 502L, 13002, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 200,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
         session.getCapabilityBundle().registerUnit(hero);

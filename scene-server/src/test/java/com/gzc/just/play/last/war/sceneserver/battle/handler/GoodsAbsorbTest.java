@@ -36,8 +36,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GoodsSlotTable;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsComposeUpConfig;
@@ -119,9 +117,9 @@ class GoodsAbsorbTest {
         lenient().when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
         BattleGoodsRuleService goodsRuleService =
-            new BattleGoodsRuleService(TestBundles.from(new TestCapabilitySource(battleSession)),
-                TestBundles.from(new TestCapabilitySource(battleSession)),
-                TestBundles.from(new TestCapabilitySource(battleSession)),
+            new BattleGoodsRuleService(battleSession.getCapabilityBundle(),
+                battleSession.getCapabilityBundle(),
+                battleSession.getCapabilityBundle(),
                 new GoodsSlotTable(unitTable));
         BattleGoodsService battleGoodsService = new BattleGoodsService(
             goodsRuleService, battleSession.getCapabilityBundle(), notifyService);
@@ -191,7 +189,7 @@ class GoodsAbsorbTest {
         unitCfg.registerGoodsBuyConfig(5588, goodsCfg);
 
         PassiveSkillManager realPassiveManager = realSession.getPassiveSkillManager();
-        when(battleSession.getPassiveSkillManager()).thenReturn(realPassiveManager);
+        when(battleSession.getCapabilityBundle().getPassiveSkillManager()).thenReturn(realPassiveManager);
         lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
@@ -279,7 +277,7 @@ class GoodsAbsorbTest {
         unitCfg.registerGoodsBuyConfig(88212, secondGoodsCfg);
 
         PassiveSkillManager realPassiveManager = realSession.getPassiveSkillManager();
-        when(battleSession.getPassiveSkillManager()).thenReturn(realPassiveManager);
+        when(battleSession.getCapabilityBundle().getPassiveSkillManager()).thenReturn(realPassiveManager);
         lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
         unitTable.register(hero);
