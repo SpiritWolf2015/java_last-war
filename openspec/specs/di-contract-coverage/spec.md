@@ -48,9 +48,9 @@
 - **WHEN** 向 allowlist 注入不存在的条目，或改动已登记的存量未合规文件
 - **THEN** 分别 SHALL 报 `STALE` / `CHANGED` 且 exit 1；恢复后 SHALL exit 0
 
-### Requirement: 手写 new DI 构造点 SHALL 按可枚举判据纳入且作用域 SHALL 按模块与包路径判定
+### Requirement: 手写 new 构造点 SHALL 按可枚举判据纳入且三层契约实例 SHALL 由 BattleScope 图构造
 
-`check_di_contract_coverage.py` SHALL 从显式装配类里的 `new Xxx(` 提取构造点，仅纳入项目内有源文件、以 `Service` / `Dao` / `Registry` / `Manager` / `Facade` / `Repository` / `Coordinator` / `Table` 结尾的业务对象，SHALL 排除 handler / task / POJO / 第三方 / JDK / 集合 / 生成类 / 纯接口 / 装配类自身；作用域 SHALL NOT 用裸 `/battle/` 子串，SHALL 按模块与包路径反推。
+`check_di_contract_coverage.py` SHALL 从显式装配类里的 `new Xxx(` 提取覆盖率构造点，仅纳入项目内有源文件、以 `Service` / `Dao` / `Registry` / `Manager` / `Facade` / `Repository` / `Coordinator` / `Table` 结尾的业务对象，SHALL 排除 handler / task / POJO / 第三方 / JDK / 集合 / 生成类 / 纯接口 / 装配类自身；作用域 SHALL NOT 用裸 `/battle/` 子串，SHALL 按模块与包路径反推；单轨目标态下门禁 SHALL 另按被构造类型的契约族（含 `extends` 继承链）检出 `new` 三层契约实例并报 `VIOLATION no-new-of-in-battle-layer`，`InBattleController` / `InBattleService` / `InBattleDao` 三类实例 SHALL 由 `@BattleScope` 编译期 Dagger 图经 `@Inject` 构造器或 `@Provides @BattleScope` 构造并构造器注入，SHALL NOT 由 `new` 产生，值对象 / POJO / JDK 类型的运行期创建 SHALL NOT 被误判。
 
 #### Scenario: S8 手写 new 构造点 SHALL 被捕获且作用域不误判
 
@@ -69,5 +69,5 @@
 
 #### Scenario: S11 表类构造点 SHALL 被捕获且作用域与契约匹配
 
-- **WHEN** 战斗装配类 `new` 出一个 `*Table` 对象且该表未声明任何作用域契约
-- **THEN** 门禁 SHALL 把它计为 DI 构造点并报 `MISSING`；补齐战斗内 dao 层契约后 SHALL 通过且作用域 SHALL 判为战斗内
+- **WHEN** 战斗级 `*Table` 构造点未声明任何作用域契约（迷你仓库以装配类 `new` 复现）
+- **THEN** 门禁 SHALL 把它计为覆盖率构造点并报 `MISSING`；补齐战斗内 dao 层契约后 SHALL 通过且作用域 SHALL 判为战斗内；单轨目标态下该表 SHALL 由 `@BattleScope` 图构造，SHALL NOT 由 `new` 产生

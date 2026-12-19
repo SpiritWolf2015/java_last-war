@@ -616,6 +616,31 @@ D42 登记的「最后 1 处 `configLookup()` 字面量」是 `QueryGetterMigrat
 
 验证：定向 5 类 26 用例通过、**全量 `mvn test` 通过**、`check_all.py` 13 步全绿。
 
+## D46 · 7.3 主规范与规则措辞同步（2026-12-19）
+
+单轨目标态落地后，`openspec/specs/` 里若干历史 change 固化文字仍以 `BattleAssembler` /
+`attachServices` / 装配 getter 延迟解引用为主语，与现行代码矛盾。本批只改措辞、不动 Requirement /
+Scenario 结构与门禁脚本，逐处换成现行等价物（`@BattleScope` 编译期 Dagger 图、`@Inject` 构造器 /
+`@Provides @BattleScope`、`BattleGraphInitializer.initialize` 的 bind、4 参构造器注入）。
+
+- `specs/di-contract-coverage/spec.md:51` Requirement 与 `:70-73` S11：手写 new 仍作为覆盖率
+  构造点判据保留，补 `no-new-of-in-battle-layer` 按被构造类型契约族（含 `extends` 继承链）判定、
+  三层契约实例 SHALL 由 `@BattleScope` 图构造且不误判值对象 / POJO / JDK 的单轨目标态口径。
+- 5 个主 spec 共 11 处：`battle-command-access`（承载者形态 / 图构造 / 夹具退场）、
+  `battle-context-residual-closure`（对象图主语）、`battle-session-capability-chain-decoupling`
+  （图构造 / WHEN / 解环 bind）、`battle-session-real-slimming`（`attachServices` 退场 / 承载者
+  不持有根对象 / 图构造顺序 / initialize bind）、`guide-specialization-carrier`
+  （按 `BattleSeed.getBattleType()` 写标志 / 图注入同一实例）。
+- `.codebuddy/rules/禁止手写进程级单例.md` 第 6 节补「单轨目标态」段：三类实例由图构造、
+  手写装配器与 `attachServices` 已退场、`no-new-of-in-battle-layer` 纯全量硬门禁；
+  覆盖率锚点的 ratchet / allowlist / STALE 机制保留并注明清单已清空（脚本真实形态）。
+
+**判定口径**：D44 登记的 `battle-command-access/spec.md:33`「`TestCapabilitySource` / `TestBundles`
+SHALL 同步覆盖新接口方法」在本批改为 `BattleCapabilityBundle`；4 处含 `attachServices` /
+`BattleAssembler` 的残留均为「SHALL 退场 / 已退场」否定式说明，不算旧口径。
+
+验证：全量 `mvn test` 通过、`check_all.py` 13 步全绿、`openspec validate --changes` 通过。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

@@ -20,17 +20,17 @@ TBD - created by archiving change migrate-guide-specialization-to-carrier. Updat
   `session.supportsGuideBattleSpecialization()` 形态
 - **AND THEN** 源码锁测试 SHALL 以真红验证「回添根对象覆写入口即失败」
 
-### Requirement: 装配期 SHALL 按实例类型写入标志
+### Requirement: 装配期 SHALL 按战斗类型写入标志
 
-`BattleAssembler` SHALL 在早构造 `BattleGuideAccessImpl` 时按
-`session instanceof GuideBattleSession` 写入标志，且在 `BattleCapabilityBundle` 构造前完成；
-不同战斗的标志 SHALL 按战斗隔离，SHALL NOT 使用静态或进程级状态。
+`@BattleScope` 图 SHALL 经 `@Inject` 构造器构造 `BattleGuideAccessImpl` 时按
+`BattleSeed.getBattleType() == SceneBattleType.GUIDE1` 写入标志，且在 `BattleCapabilityBundle`
+构造前完成；不同战斗的标志 SHALL 按战斗隔离，SHALL NOT 使用静态或进程级状态。
 
 #### Scenario: 每场战斗独立判定
 
 - **WHEN** `BattleSessionModule` 分别以 `SceneBattleType.GUIDE1` 与普通入参建战
 - **THEN** GUIDE1 的 `BattleGuideAccess` SHALL 返回 true，普通战斗 SHALL 返回 false
-- **AND THEN** `BattleAssembler` SHALL 用同一承载者实例注入 `BattleCapabilityBundle` 与
+- **AND THEN** `@BattleScope` 图 SHALL 用同一承载者实例注入 `BattleCapabilityBundle` 与
   按 `BattleGuideAccess` 注入的 service
 - **AND THEN** 标志写入 SHALL 不引入锁 / volatile / Atomic* / 并发容器
 

@@ -10,14 +10,14 @@
 
 ### Requirement: 战斗级装配 SHALL 以独立能力发布承载者为能力源
 
-`BattleAssembler` 构造战斗级 service/system 时，其窄接口实参 SHALL 是按能力域拆分的具名承载者
-实例（早构造、只实现单一窄接口），SHALL NOT 是委派回战斗根对象的万能转发类或 `BattleSession`
-本身。A 引入的 `BattleUnitCapabilitySource`（213 方法委托回根对象）SHALL 被删除，其职责 SHALL
+`@BattleScope` 编译期图构造战斗级 service/system 时（`@Inject` 构造器 / `@Provides @BattleScope`），
+其窄接口实参 SHALL 是按能力域拆分的具名承载者实例（早构造、只实现单一窄接口），
+SHALL NOT 是委派回战斗根对象的万能转发类或 `BattleSession` 本身。A 引入的 `BattleUnitCapabilitySource`（213 方法委托回根对象）SHALL 被删除，其职责 SHALL
 由 5 个 GAP 承载者 + `BattleNotifyGatewayHandle` + `BattleMessageGatewayHandle` 分担。
 
 #### Scenario: 万能门面不再是能力源
 
-- **WHEN** 装配器构造以 `BattleNotifyGateway` / `BattleConfigLookup` / `BattleMessageGateway` /
+- **WHEN** `@BattleScope` 图构造以 `BattleNotifyGateway` / `BattleConfigLookup` / `BattleMessageGateway` /
   `BattleEffectChainAccess` 等窄接口为参数的 service
 - **THEN** 传入的实参 SHALL 是对应具名承载者实例，SHALL NOT 是 `BattleResidualCapabilityFacade`、
   `BattleUnitCapabilitySource` 或 `BattleSession` 实例
@@ -26,8 +26,8 @@
 #### Scenario: 能力发布者早构造解环
 
 - **WHEN** 存在 `X → SightSystem → BattleNotifyGatewayImpl → X` 形式的构造顺序环
-- **THEN** SHALL 引入早构造、只依赖根对象、按能力域单一职责的承载者，运行期经
-  `BattleSession` 装配 getter 延迟解引用晚构造承载者
+- **THEN** SHALL 引入早构造、按能力域单一职责的承载者，运行期经
+  `BattleGraphInitializer.initialize` 的 bind 延迟解引用晚构造承载者
 - **AND THEN** 高层通知承载者可继续依赖 `SightSystem` / `BattleNotifyService`，图恢复为 DAG
 
 ### Requirement: 聚合战斗上下文契约 SHALL 退场

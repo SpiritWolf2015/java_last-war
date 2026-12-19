@@ -47,7 +47,7 @@ commit（不 push）。`BattleSession` 的方法数 SHALL NOT 因本 change 减�
 
 #### Scenario: 大文件逐段替换
 
-- **WHEN** `BattleAssembler` 含 24 处 facade 注入点与 18 处 session 能力源注入点
+- **WHEN** 由 `@BattleScope` 编译期图构造的战斗级对象图含 24 处 facade 注入点与 18 处 session 能力源注入点
 - **THEN** 它 SHALL 按批次逐段换源并逐批跑定向测试
 - **AND** SHALL NOT 一次性全量改写后统一验证
 

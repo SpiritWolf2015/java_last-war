@@ -8,8 +8,9 @@ TBD - created by archiving change retire-battle-thread-gate. Update Purpose afte
 
 ### Requirement: 战斗命令入口 SHALL 由能力域承载者承接
 
-`BattleCommandAccess` SHALL 声明 28 个战斗命令入口，`BattleCommandAccessImpl` SHALL 是唯一实现、
-唯一字段为 `final BattleSession session`，经装配 getter 延迟解引用真实 service。
+`BattleCommandAccess` SHALL 声明 28 个战斗命令入口，`BattleCommandAccessImpl` SHALL 是唯一实现，
+由 `@BattleScope` 编译期图经 `@Inject` 构造器构造、运行期经 `bindDependencies` 注入真实 service，
+SHALL NOT 持有 `BattleSession` 根对象。
 `BattleSession` SHALL NOT 再声明这 28 个 facade 方法或 `gateHelper` 字段；仅 3 参
 `addEffect` 作为测试子类覆写桥接保留（无门禁、无业务算法），承载者单行委托回它。
 
@@ -23,14 +24,14 @@ TBD - created by archiving change retire-battle-thread-gate. Update Purpose afte
 ### Requirement: 能力域集合 SHALL 扩展到战斗命令域
 
 `BattleCapabilityBundle` SHALL 增 `BattleCommandAccess` 字段并 implements 该接口，
-补 28 个单行委托；`BattleAssembler` SHALL 早构造承载者并在 `BattleCapabilityBundle` 构造前注入。
+补 28 个单行委托；`@BattleScope` 编译期图 SHALL 早构造承载者并在 `BattleCapabilityBundle` 构造前注入。
 跨线程 SHALL 只经并发队列投递命令，SHALL NOT 恢复门禁投递。
 
 #### Scenario: 装配期注入
 
-- **WHEN** `BattleAssembler` 构造 `BattleCapabilityBundle`
+- **WHEN** `@BattleScope` 图构造 `BattleCapabilityBundle`
 - **THEN** 第 16 个实参 SHALL 是早构造的 `BattleCommandAccessImpl` 实例
-- **AND THEN** `TestCapabilitySource` / `TestBundles` SHALL 同步覆盖新接口方法
+- **AND THEN** `BattleCapabilityBundle` SHALL 同步覆盖新接口方法（测试夹具 `TestCapabilitySource` / `TestBundles` 已退场）
 - **AND THEN** 承载者 SHALL 属 in-battle 作用域、owner 为 `BattleActorRuntime` 单虚拟线程，
   SHALL NOT 引入锁 / volatile / Atomic* / 并发容器
 
