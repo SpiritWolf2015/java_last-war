@@ -8,10 +8,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 
 /**
@@ -24,13 +23,14 @@ class BattleSpawnSystemDependencyTest {
     @DisplayName("构造 SHALL NOT 调用战斗上下文的 registry getter")
     void constructionShouldNotFetchRegistryHandlesFromContext() {
         BattleSession session = mock(BattleSession.class);
+        BattleCapabilityBundle bundle = mock(BattleCapabilityBundle.class);
         BattlePlayerLookup playerLookup = mock(BattlePlayerLookup.class);
         BattleUnitLookup unitLookup = mock(BattleUnitLookup.class);
-        new BattleSpawnSystem(TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
+        new BattleSpawnSystem(bundle,
+            bundle,
+            bundle, bundle,
+                bundle,
+                    bundle,
             playerLookup, unitLookup, SceneFunctionSwitchManager.allEnabled());
         verify(session, never()).getPlayerRegistry();
         verify(session, never()).getUnitRegistry();

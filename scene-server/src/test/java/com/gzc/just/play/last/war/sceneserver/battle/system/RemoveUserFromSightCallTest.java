@@ -11,8 +11,6 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -36,10 +34,10 @@ class RemoveUserFromSightCallTest {
         BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
             .HashMap<>());
-        SightSystem sightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
+        SightSystem sightSystem = new SightSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
             session.getPlayerRegistry(), session.getUnitRegistry());
 
         long playerGuid = 1001L;
@@ -75,10 +73,10 @@ class RemoveUserFromSightCallTest {
         BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
             .HashMap<>());
-        SightSystem sightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
+        SightSystem sightSystem = new SightSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
             session.getPlayerRegistry(), session.getUnitRegistry());
 
         long playerGuid = 1001L;
@@ -113,10 +111,10 @@ class RemoveUserFromSightCallTest {
         BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
             .HashMap<>());
-        SightSystem sightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
+        SightSystem sightSystem = new SightSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
             session.getPlayerRegistry(), session.getUnitRegistry());
 
         // 添加多个玩家到视野
@@ -138,10 +136,10 @@ class RemoveUserFromSightCallTest {
         BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
             .HashMap<>());
-        SightSystem sightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
+        SightSystem sightSystem = new SightSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
             session.getPlayerRegistry(), session.getUnitRegistry());
 
         long playerGuid = 1001L;
@@ -160,10 +158,10 @@ class RemoveUserFromSightCallTest {
         BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
             .HashMap<>());
-        SightSystem sightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
+        SightSystem sightSystem = new SightSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
             session.getPlayerRegistry(), session.getUnitRegistry());
 
         // playerGuid <= 0（无效玩家）

@@ -481,6 +481,25 @@
 
 验证：定向 9 类共 31 用例通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
 
+## D39 · battle/system 包族归零：五种形态与 mock session 订正（2026-12-18）
+
+本轮按用户指定范围迁移 `battle/system` 包族，分 5 个子批各自「定向测试 + 全量 1367 + `check_all.py` 13 步 + 单独本地 commit」：A（15 文件 / 41 处）、B（4 文件 / 56 处 + 9 处 `configLookup()`）、C1（`BattleUnitTickSystemTickTest` / 66 处）、C2（3 文件 / 53 处）。共 **23 文件 / 216 处**（与包族 `new TestCapabilitySource(` 实测 216 处吻合），全部沿用既有配方，无新增判据，但补三种形态与一条订正。
+
+**形态 1 · 内联 create 实参**（4 个 `*TickSystemTickTest`）：`TestBundles.from(new TestCapabilitySource(BattleSessions.create(8810L, "effect-tick-test")))` 改 `BattleSessions.create(8810L, "effect-tick-test").getCapabilityBundle()`，用正则 `TestBundles\.from\(new TestCapabilitySource\((BattleSessions\.create\([^)]*\))\)\)` 精确收拢；SHALL NOT 保留 `TestCapabilitySource` 作中间层。
+
+**形态 2 · 跨行 `.from(...)`**（9 处，`BattleUnitTickSystemTickTest` 8 + `BattleNotifyServiceTest` 1）：`new XxxSystem(TestBundles\n    .from(new TestCapabilitySource(session)),` 用正则 `TestBundles\n\s*\.from\(new TestCapabilitySource\(session\)\)` 先收拢为 `new XxxSystem(session.getCapabilityBundle(),`，再跑单行替换；顺序颠倒会留下孤儿 `.from(...)` 行（D35 已记录单行替换命中不到跨行，本批给出正则口径）。
+
+**形态 3 · `configLookup()` 出口收敛**（4 文件 / 9 处）：按 D31，只有含 `session.configLookup().setXxx(...)` 的辅助/测试方法升级为 `BattleComponent component = BattleSessions.createComponent(id, name, SceneBattleType.MATCH); BattleSession session = component.battleSession();`，setter 改 `component.configLookupImpl()`；其余 `BattleSessions.create` 一律不升级。`SolderWaveSpawnTest` 的引导战路径原 `BattleSessions.createGuide(9104L, ...)` 改为 `createComponent(9104L, "guide-solder-wave", SceneBattleType.GUIDE1)` + 强转 `GuideBattleSession`（`provideBattleSession` 按 battleType 条件返回引导战子类，定向用例实证强转成立）。
+
+**D38 排除项订正（mock session 不是一律不可机械替换）**：
+- `mock(BattleSession.class, RETURNS_DEEP_STUBS)`（`RemoveUserFromSightCallTest`，5 处 / 25 调用）：`session.getCapabilityBundle()` 由 deep stubs 自动返回 `BattleCapabilityBundle` 的 mock，与 `TestCapabilitySource` 转发的 mock 语义等价，机械替换**通过**；该测试是 `assertTrue(true)` 型调用链守卫，不依赖真实能力实现。
+- `mock(BattleSession.class)` 非 deep stubs（`BattleSpawnSystemDependencyTest`，6 处）：`getCapabilityBundle()` 返回 null，SHALL 改为局部 `BattleCapabilityBundle bundle = mock(BattleCapabilityBundle.class);` 承接 6 个窄接口实参；`verify(session, never()).getPlayerRegistry()` / `getUnitRegistry()` 仍针对原 mock session 成立，语义不变。
+- 结论：D38 的「排除」只是把它们移出试点范围，不代表必须保留夹具或新增生产 API；后续 `battle/service` 3 文件与 `BattleFinishRulesServiceTest` 按 deep-stubs 与否分别套用上述两种写法。
+
+**实测**：`battle/system` 包族夹具文件 23 → 0；全库 `TestCapabilitySource` 使用文件 56 → 33、`TestBundles.from` 行数 337 → 150、`configLookup()` 调用 17 → 10（本包族 9 处归零）。剩余按包族：`sight` 9 文件 / 80 处、`battle/manager` 7 / 35、`gameobject/unit` 4 / 14 及其余分散包族，另有 10 处 `configLookup()` 在其它包。
+
+验证：5 个子批各跑定向类、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
