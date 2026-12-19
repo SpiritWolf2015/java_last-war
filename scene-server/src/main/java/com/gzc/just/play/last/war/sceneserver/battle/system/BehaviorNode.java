@@ -4,7 +4,6 @@ import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.NodeType;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.ai.TraversalResult;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -15,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * - 动作节点在遍历阶段只“产出动作”，不立即执行
  * - 复合节点负责从子树中选出最终动作
  */
-public abstract class BehaviorNodeService implements InBattleService {
+public abstract class BehaviorNode {
 
     protected String name;
 
@@ -23,7 +22,7 @@ public abstract class BehaviorNodeService implements InBattleService {
 
     protected Result lastResult = Result.FAILURE;
 
-    public BehaviorNodeService(String name, NodeType nodeType) {
+    public BehaviorNode(String name, NodeType nodeType) {
         this.name = name;
         this.nodeType = nodeType;
     }

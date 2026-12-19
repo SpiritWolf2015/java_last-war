@@ -7,7 +7,6 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -26,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * @version 1.0.0
  * @since 2025-01-07
  */
-public class BuffEffect extends SkillEffect implements InBattleService {
+public class BuffEffect extends SkillEffect {
 
     private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
 

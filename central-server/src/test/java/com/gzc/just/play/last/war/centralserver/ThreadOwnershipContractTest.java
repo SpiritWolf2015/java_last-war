@@ -125,8 +125,10 @@ class ThreadOwnershipContractTest {
         String allow = readRepo("scripts/ci/thread_ownership_contract_scope_allowlist.txt");
         assertFalse(allow.contains("config/UnitConfigManager.java"),
             "S6 UnitConfigManager 契约作用域错位 SHALL 已销项（真红：恢复条目 SHALL FAIL）");
-        assertTrue(allow.contains("config/SkillConfigManager.java"),
+        assertTrue(allow.contains("declared=battle measured=process"),
             "S6 交叉校验基线 SHALL 仍登记其余存量错位");
+        assertFalse(allow.contains("config/SkillConfigManager.java"),
+            "S6 SkillConfigManager 错位 SHALL 随 4.x 契约订正销项");
         String rule = readRepo(".codebuddy/rules/线程归属与零额外加锁规则.md");
         assertTrue(rule.contains("规则 7（契约作用域交叉校验）"),
             "S6 规则文档 SHALL 写明规则 7");

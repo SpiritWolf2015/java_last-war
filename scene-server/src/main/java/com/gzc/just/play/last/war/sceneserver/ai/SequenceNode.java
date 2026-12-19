@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.ai;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.system.BehaviorNodeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BehaviorNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -14,15 +14,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * - 必须至少包含一个非 Action 节点充当前置条件/复合判断
  * - 最终必须产出一个动作节点，且本层 direct action 优先级高于子树动作
  */
-public class SequenceNode extends BehaviorNodeService {
+public class SequenceNode extends BehaviorNode {
 
-    private final List<BehaviorNodeService> children = new ArrayList<>();
+    private final List<BehaviorNode> children = new ArrayList<>();
 
     public SequenceNode(String name) {
         super(name, NodeType.SEQUENCE);
     }
 
-    public void addChild(BehaviorNodeService child) {
+    public void addChild(BehaviorNode child) {
         if (child == null) {
             return;
         }
@@ -34,7 +34,7 @@ public class SequenceNode extends BehaviorNodeService {
         }
 
         for (int i = 0; i < children.size(); i++) {
-            BehaviorNodeService existing = children.get(i);
+            BehaviorNode existing = children.get(i);
             if (existing == null) {
                 continue;
             }
@@ -56,11 +56,11 @@ public class SequenceNode extends BehaviorNodeService {
         children.add(child);
     }
 
-    public void removeChild(BehaviorNodeService child) {
+    public void removeChild(BehaviorNode child) {
         children.remove(child);
     }
 
-    public List<BehaviorNodeService> getChildren() {
+    public List<BehaviorNode> getChildren() {
         return new ArrayList<>(children);
     }
 
@@ -79,7 +79,7 @@ public class SequenceNode extends BehaviorNodeService {
         ActionNode nestedAction = null;
         int nonActionCount = 0;
 
-        for (BehaviorNodeService child : children) {
+        for (BehaviorNode child : children) {
             if (child == null) {
                 continue;
             }
@@ -111,7 +111,7 @@ public class SequenceNode extends BehaviorNodeService {
     @Override
     public void initialize(GameUnit unit) {
         super.initialize(unit);
-        for (BehaviorNodeService child : children) {
+        for (BehaviorNode child : children) {
             child.initialize(unit);
         }
     }
@@ -119,7 +119,7 @@ public class SequenceNode extends BehaviorNodeService {
     @Override
     public void terminate(GameUnit unit) {
         super.terminate(unit);
-        for (BehaviorNodeService child : children) {
+        for (BehaviorNode child : children) {
             child.terminate(unit);
         }
     }

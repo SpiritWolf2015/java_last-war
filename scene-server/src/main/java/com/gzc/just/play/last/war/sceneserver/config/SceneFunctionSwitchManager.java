@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 
 /**
  * SS 进程级功能开关（对齐 C++ {@code SSFuncSwitch}）。
@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
  * {@code ProcessSingletonModule} 的 {@code @Provides @Singleton}），
  * SHALL NOT 用 {@code @Component} / {@code getInstance()} / 容器反查。</p>
  */
-public class SceneFunctionSwitchManager implements InBattleDao {
+public class SceneFunctionSwitchManager implements ProcessDao {
 
     private boolean logSwitch;
 

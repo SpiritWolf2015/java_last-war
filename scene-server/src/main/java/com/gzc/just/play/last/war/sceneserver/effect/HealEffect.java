@@ -5,7 +5,6 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -27,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * @version 1.0.0
  * @since 2025-01-07
  */
-public class HealEffect extends SkillEffect implements InBattleService {
+public class HealEffect extends SkillEffect {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 

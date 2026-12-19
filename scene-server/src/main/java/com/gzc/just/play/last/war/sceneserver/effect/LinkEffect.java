@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 import java.util.Collections;
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -27,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  *   - Break：触发 cfg.linkBreakNextEffectIds
  *   - Finish：触发 cfg.linkFinishNextEffectIds
  */
-public class LinkEffect extends SkillEffect implements InBattleService {
+public class LinkEffect extends SkillEffect {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 

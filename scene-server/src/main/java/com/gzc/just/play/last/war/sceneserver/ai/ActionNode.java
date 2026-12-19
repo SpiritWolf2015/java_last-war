@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
-import com.gzc.just.play.last.war.sceneserver.battle.system.BehaviorNodeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BehaviorNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -9,7 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 对齐 C++：动作节点在遍历阶段只作为“候选动作”返回，
  * 真正执行发生在复合节点 / 行为树挑中它之后。
  */
-public abstract class ActionNode extends BehaviorNodeService {
+public abstract class ActionNode extends BehaviorNode {
 
     public ActionNode(String name) {
         super(name, NodeType.ACTION);

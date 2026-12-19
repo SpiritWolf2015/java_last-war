@@ -14,14 +14,13 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
-
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 /**
  * Guide 建筑可受击配置（对齐 C++ `SS_BuildBeHurt.xml`）。
  *
  * 结构：mapId -> stepId -> cfgList。
  */
-public class GuideHurtBuildConfigManager implements InBattleDao {
+public class GuideHurtBuildConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideHurtBuildConfigManager.class);
 

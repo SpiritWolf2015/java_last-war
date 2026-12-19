@@ -690,6 +690,30 @@ provider 仍以 `BattleSession` 为参数，`enableGuideBattleEventRule()` 仍�
 **实测**：556 → 504（-52），`BattleGraphInitializer.java` 73 → 21。
 验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿。
 
+## D49 · 4.x 批 2+3：动态构造基类去契约与 config/astar 契约订正（2026-12-19）
+
+承接 D48 的 504 处：按「改非后缀基类并去契约声明（判据形态不变、不加豁免）」与
+「契约订正销项交叉校验基线」两条裁定推进。
+
+- `BehaviorNodeService`（`battle/system`，`implements InBattleService`）改名 `BehaviorNode`
+  并去契约：59 种行为树节点沿 extends 链不再命中 no-new，J2 的后缀判据也不再要求声明契约；
+  8 个引用文件与 1 个测试同步改名。`SkillEffect` 及 9 个 `effect/*Effect` 去掉
+  `InBattleService`（保留 `MoveHolder`），效果子类仍按配置在运行期构造。
+- 13 个 `config/*ConfigManager`（`InBattleDao`）与 `move/astar` 的 `AStarPathFinder` /
+  `GridNavMap` / `GridNavMapFactory` / `MapFileNavMapLoader` / `NavMapManager` 改
+  `ProcessDao` / `ProcessService`，与 `UnitConfigManager` 既有先例一致；
+  `thread_ownership_contract_scope_allowlist.txt` 对应 13 条 `declared=battle measured=process`
+  销项（38 → 25）。
+- 覆盖率门禁的 `classify` 补精确化兜底：装配类锚点包路径（如 `battle/di/ProcessSingletonModule`）
+  不反映被构造类型真实作用域，契约族与类型文件业务包一致时按文件反推，消除 2 处误报
+  `scope-mismatch`；`--self-test` 19 组（含 `SCOPE_MISMATCH` / `MIXED_SCOPE_BY_FILE`）保持全绿。
+- `ThreadOwnershipContractTest` 的 S6 断言从「`SkillConfigManager` 仍在基线」改为
+  「基线仍登记其余错位 + `SkillConfigManager` 已销项」。
+
+**实测**：504 → 401（-103），交叉校验基线 38 → 25。
+验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
+`openspec validate --changes` 通过。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

@@ -6,7 +6,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NavMapSnapshotService;
 
 /**
@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.NavMapSnapshotServic
  * <p>运行期只读，SHALL NOT 按需写入缓存：地图数据与具体战斗无关，
  * 以 {@link NavMapSnapshot} 的不可变映射在启动期一次性发布后共享给各战斗线程。
  */
-public class NavMapManager implements InBattleService {
+public class NavMapManager implements ProcessService {
 
     private final NavMapSnapshotService navMapSnapshotService = new NavMapSnapshotService();
 

@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
@@ -31,7 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * @version 1.0.0
  * @since 2025-01-07
  */
-public abstract class SkillEffect implements InBattleService, MoveHolder {
+public abstract class SkillEffect implements MoveHolder {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 

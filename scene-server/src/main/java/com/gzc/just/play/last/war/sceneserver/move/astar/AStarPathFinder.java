@@ -4,8 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 /**
  * 轻量 A*（对齐 C++ SSAStar 的核心语义）：
  * - 8 邻接，直走代价 10，斜走代价 14
@@ -18,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
  * - 当前实现不做全图数组，使用按需 NodeMap（避免 4000x4000 级别网格的巨大数组开销）。
  * - 静态三角阻挡/半格规则后续可通过 hook 扩展。
  */
-public final class AStarPathFinder implements InBattleService {
+public final class AStarPathFinder implements ProcessService {
 
     private static final int[] NDX = {1, 0, -1, 0, 1, 1, -1, -1};
 

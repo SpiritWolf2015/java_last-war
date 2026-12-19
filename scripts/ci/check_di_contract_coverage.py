@@ -343,6 +343,10 @@ def classify(root: Path, points: dict[str, dict],
         if len(entry.get("candidates", [])) > 1 or len(entry.get("scopes", set())) > 1:
             expected_scope = scope_of(to_posix(root, path))
         families = contract_families(path)
+        # 装配类锚点包路径（如 battle/di/ProcessSingletonModule）不反映被构造类型的
+        # 真实作用域；契约族与类型文件业务包一致时按文件反推，避免误报 scope-mismatch。
+        if families and families != {expected_scope} and families == {scope_of(to_posix(root, path))}:
+            expected_scope = scope_of(to_posix(root, path))
         if families:
             if families == {expected_scope}:
                 buckets["compliant"].append(item)

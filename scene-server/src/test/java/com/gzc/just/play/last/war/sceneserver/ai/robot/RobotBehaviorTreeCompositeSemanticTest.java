@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BehaviorNodeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BehaviorNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -85,7 +85,7 @@ class RobotBehaviorTreeCompositeSemanticTest {
         root.addChild(sequence);
 
         List<String> names = root.getChildren().stream()
-            .map(BehaviorNodeService::getName)
+            .map(BehaviorNode::getName)
             .collect(Collectors.toList());
         assertIterableEquals(List.of("Condition", "Sequence", "Action"), names);
     }
@@ -162,7 +162,7 @@ class RobotBehaviorTreeCompositeSemanticTest {
         assertEquals(0, onlyAction.getTickCount(), "纯动作序列下动作不应被执行");
     }
 
-    private static BehaviorTree newTree(BehaviorNodeService root) {
+    private static BehaviorTree newTree(BehaviorNode root) {
         Hero hero = new Hero(90001L, 80001L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         BehaviorTree tree = new BehaviorTree("robot-composite-test", hero, root);
         tree.initialize();
