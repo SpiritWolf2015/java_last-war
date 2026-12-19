@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.AbsorbFpChangeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.AbsorbFpEntry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -54,11 +55,13 @@ class AbsorbFpChangeTest {
         e2.percent = 0;
         entries.add(e2);
 
-        new AbsorbFpChangeService().applyAbsorbFpChanges(hero, entries, true);
+                new AbsorbFpChangeService(new GameUnitWriteDao(), new GameUnitQueryService(),
+            new GameUnitTableDao()).applyAbsorbFpChanges(hero, entries, true);
         assertEquals(115, hero.getPhysicalAttack(), "吸附后物攻应 +15");
         assertEquals(60, hero.getPhysicalDefense(), "吸附后物防应 +10");
 
-        new AbsorbFpChangeService().applyAbsorbFpChanges(hero, entries, false);
+                new AbsorbFpChangeService(new GameUnitWriteDao(), new GameUnitQueryService(),
+            new GameUnitTableDao()).applyAbsorbFpChanges(hero, entries, false);
         assertEquals(100, hero.getPhysicalAttack(), "解吸后物攻应恢复");
         assertEquals(50, hero.getPhysicalDefense(), "解吸后物防应恢复");
     }
@@ -73,24 +76,28 @@ class AbsorbFpChangeTest {
         e.percent = 50;  // +50‰
         entries.add(e);
 
-        new AbsorbFpChangeService().applyAbsorbFpChanges(hero, entries, true);
+                new AbsorbFpChangeService(new GameUnitWriteDao(), new GameUnitQueryService(),
+            new GameUnitTableDao()).applyAbsorbFpChanges(hero, entries, true);
         assertEquals(250, new GameUnitQueryService().getLifeStealPermilleInt(hero), "吸附后吸血应 +50‰");
 
-        new AbsorbFpChangeService().applyAbsorbFpChanges(hero, entries, false);
+                new AbsorbFpChangeService(new GameUnitWriteDao(), new GameUnitQueryService(),
+            new GameUnitTableDao()).applyAbsorbFpChanges(hero, entries, false);
         assertEquals(200, new GameUnitQueryService().getLifeStealPermilleInt(hero), "解吸后吸血应恢复");
     }
 
     @Test
     @DisplayName("空条目列表不应修改任何属性")
     void emptyEntriesShouldNotChangeAttributes() {
-        new AbsorbFpChangeService().applyAbsorbFpChanges(hero, new ArrayList<>(), true);
+                new AbsorbFpChangeService(new GameUnitWriteDao(), new GameUnitQueryService(),
+            new GameUnitTableDao()).applyAbsorbFpChanges(hero, new ArrayList<>(), true);
         assertEquals(100, hero.getPhysicalAttack());
     }
 
     @Test
     @DisplayName("null 条目列表不应修改任何属性")
     void nullEntriesShouldNotChangeAttributes() {
-        new AbsorbFpChangeService().applyAbsorbFpChanges(hero, null, true);
+                new AbsorbFpChangeService(new GameUnitWriteDao(), new GameUnitQueryService(),
+            new GameUnitTableDao()).applyAbsorbFpChanges(hero, null, true);
         assertEquals(100, hero.getPhysicalAttack());
     }
 
@@ -112,12 +119,15 @@ class AbsorbFpChangeTest {
         newEntries.add(e2);
 
         // 模拟吸附旧怪
-        new AbsorbFpChangeService().applyAbsorbFpChanges(hero, oldEntries, true);
+                new AbsorbFpChangeService(new GameUnitWriteDao(), new GameUnitQueryService(),
+            new GameUnitTableDao()).applyAbsorbFpChanges(hero, oldEntries, true);
         assertEquals(120, hero.getPhysicalAttack());
 
         // 模拟覆盖：先回退旧属性，再加新属性
-        new AbsorbFpChangeService().applyAbsorbFpChanges(hero, oldEntries, false);
-        new AbsorbFpChangeService().applyAbsorbFpChanges(hero, newEntries, true);
+                new AbsorbFpChangeService(new GameUnitWriteDao(), new GameUnitQueryService(),
+            new GameUnitTableDao()).applyAbsorbFpChanges(hero, oldEntries, false);
+                new AbsorbFpChangeService(new GameUnitWriteDao(), new GameUnitQueryService(),
+            new GameUnitTableDao()).applyAbsorbFpChanges(hero, newEntries, true);
         assertEquals(100, hero.getPhysicalAttack(), "旧物攻加成应被回退");
         assertEquals(110, hero.getMagicAttack(), "新法攻加成应生效");
     }

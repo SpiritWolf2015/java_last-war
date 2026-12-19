@@ -20,9 +20,9 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 @BattleScope
 public class BattleSpaceService implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
+    private final BattleUnitImpactService battleUnitImpactService;
 
     private final BattleUnitSpaceLookup session;
 
@@ -30,7 +30,10 @@ public class BattleSpaceService implements InBattleService {
 
     @Inject
 
-    public BattleSpaceService(BattleUnitSpaceLookup session, UnitRegistry unitRegistry) {
+        public BattleSpaceService(BattleUnitSpaceLookup session, UnitRegistry unitRegistry,
+        GameUnitQueryService gameUnitQueryService, BattleUnitImpactService battleUnitImpactService) {
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.battleUnitImpactService = battleUnitImpactService;
         this.session = session;
         this.unitRegistry = unitRegistry;
     }

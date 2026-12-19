@@ -32,12 +32,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
@@ -102,7 +104,8 @@ class BattleMapNpcManagerTest {
                 mockSession.getCapabilityBundle(),
                 mockSession.getCapabilityBundle(),
                     mockSession.getCapabilityBundle(),
-            mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem, null);
+                        mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem, null,
+                new GameUnitWriteDao(), new GameObjectService(), new NpcService(), new GameObjectCampService());
     }
 
     // ------------------------------------------------------------------------
@@ -604,7 +607,8 @@ class BattleMapNpcManagerTest {
             mockSession.getCapabilityBundle(),
                 mockSession.getCapabilityBundle(),
                 mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem,
-                    navMapManager);
+                                        navMapManager, new GameUnitWriteDao(), new GameObjectService(),
+                        new NpcService(), new GameObjectCampService());
 
         assertTrue(injected.loadMapData(1001));
 

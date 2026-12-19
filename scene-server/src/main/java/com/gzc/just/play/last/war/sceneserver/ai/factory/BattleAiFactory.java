@@ -26,9 +26,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 @BattleScope
 public class BattleAiFactory implements InBattleService {
     @Inject
-    public BattleAiFactory() {
+    public BattleAiFactory(GameUnitQueryService gameUnitQueryService) {
+        this.gameUnitQueryService = gameUnitQueryService;
     }
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
     private final AIConfigService aIConfigService = new AIConfigService();
 

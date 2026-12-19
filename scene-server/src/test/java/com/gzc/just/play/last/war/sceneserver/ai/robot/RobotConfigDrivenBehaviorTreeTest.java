@@ -24,6 +24,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
@@ -133,7 +135,8 @@ class RobotConfigDrivenBehaviorTreeTest {
         // 测试环境不消费 LockTar 输入消息，因此直接设置锁定目标
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
-        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
+                BehaviorTree tree = new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
+            new HeroService()).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         assertTrue(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");
@@ -184,7 +187,8 @@ class RobotConfigDrivenBehaviorTreeTest {
 
         session.getCapabilityBundle().initHeroRuntime(heroGuid, GameObjectCamp.CAMP_1.getCode(), 1, 0, 0, 0);
 
-        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
+                BehaviorTree tree = new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
+            new HeroService()).createForHero(hero);
 
         tree.tick(System.currentTimeMillis());
 
@@ -244,7 +248,8 @@ class RobotConfigDrivenBehaviorTreeTest {
         session.getCapabilityBundle().registerUnit(hero);
         session.getCapabilityBundle().registerUnit(enemy);
 
-        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
+                BehaviorTree tree = new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
+            new HeroService()).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         Long locked = session.getLockedTarget(playerGuid);

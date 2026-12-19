@@ -25,6 +25,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
@@ -122,7 +124,7 @@ class RobotSkillSelectionTest {
             .filter(c -> c.getCastRange() <= 0f || c.getCastRange() >= 10f)
             .mapToInt(SkillConfig::getSkillId)
             .findFirst()
-            .orElseThrow(() -> new IllegalStateException("No skill config available for test (requires enemy-castable, castRange>=10 or unlimited)"));
+                        .orElseThrow(() -> new IllegalStateException("No skill config available for test (requires enemy-castable, castRange>=10 or unlimited)"));
 
         var sm = session.getCapabilityBundle().getSkillManager(heroGuid);
         assertTrue(sm != null, "SkillManager 应存在");
@@ -130,7 +132,8 @@ class RobotSkillSelectionTest {
 
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
-        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
+                BehaviorTree tree = new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
+            new HeroService()).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         boolean sent = gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE);
@@ -164,7 +167,8 @@ class RobotSkillSelectionTest {
         session.getCapabilityBundle().registerUnit(hero);
         hero.setCurrentHealth(200);
 
-        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
+                BehaviorTree tree = new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
+            new HeroService()).createForHero(hero);
         assertEquals(Result.SUCCESS, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, gateway.lastMessageId, "低血且无敌时应优先回城");
         assertEquals(RobotAiConstants.TRANS_HOME_SKILL_ID,
@@ -211,7 +215,8 @@ class RobotSkillSelectionTest {
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
-        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
+                BehaviorTree tree = new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
+            new HeroService()).createForHero(hero);
         assertEquals(Result.RUNNING, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, gateway.lastMessageId, "低血且附近有敌时应优先路径撤退");
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(gateway.lastMessageBytes);
@@ -255,7 +260,8 @@ class RobotSkillSelectionTest {
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 
-        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
+                BehaviorTree tree = new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
+            new HeroService()).createForHero(hero);
         assertEquals(Result.RUNNING, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, gateway.lastMessageId, "技能超距时应进入追击分支而不是直接放技能");
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(gateway.lastMessageBytes);
@@ -301,7 +307,8 @@ class RobotSkillSelectionTest {
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
         session.getCapabilityBundle().setAutoAttack(playerGuid, enemyGuid, System.currentTimeMillis());
 
-        BehaviorTree tree = new RobotHeroBehaviorTreeService().createForHero(hero);
+                BehaviorTree tree = new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
+            new HeroService()).createForHero(hero);
         assertEquals(Result.RUNNING, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, gateway.lastMessageId, "自动普攻运行态应优先续打，不应改走追击移动");
         assertFalse(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE),

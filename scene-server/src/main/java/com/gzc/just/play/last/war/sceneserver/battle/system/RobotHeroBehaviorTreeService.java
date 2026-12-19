@@ -40,11 +40,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 @BattleScope
 public class RobotHeroBehaviorTreeService implements InBattleService {
     @Inject
-    public RobotHeroBehaviorTreeService() {
+    public RobotHeroBehaviorTreeService(GameUnitQueryService gameUnitQueryService, HeroService heroService) {
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.heroService = heroService;
     }
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final HeroService heroService = new HeroService();
+    private final HeroService heroService;
 
     private final BattleTypeService battleTypeService = new BattleTypeService();
 

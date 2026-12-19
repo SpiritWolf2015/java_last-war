@@ -63,13 +63,13 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 @BattleScope
 public class BattleMapNpcManager implements InBattleService {
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+    private final GameUnitWriteDao gameUnitWriteDao;
 
-    private final GameObjectService gameObjectService = new GameObjectService();
+    private final GameObjectService gameObjectService;
 
-    private final NpcService npcService = new NpcService();
+    private final NpcService npcService;
 
-    private final GameObjectCampService gameObjectCampService = new GameObjectCampService();
+    private final GameObjectCampService gameObjectCampService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMapNpcManager.class);
 
@@ -119,7 +119,13 @@ public class BattleMapNpcManager implements InBattleService {
         BattleNotifyGateway notifyGateway,
         BattleLifecycleAccess lifecycle,
         BattleWorldLifecycleService worldLifecycleService,
-        BattleSpawnSystem spawnSystem, NavMapManager navMapManager) {
+                BattleSpawnSystem spawnSystem, NavMapManager navMapManager, GameUnitWriteDao gameUnitWriteDao,
+            GameObjectService gameObjectService, NpcService npcService,
+            GameObjectCampService gameObjectCampService) {
+        this.gameUnitWriteDao = gameUnitWriteDao;
+        this.gameObjectService = gameObjectService;
+        this.npcService = npcService;
+        this.gameObjectCampService = gameObjectCampService;
         this.identity = identity;
         this.space = space;
         this.effectChain = effectChain;

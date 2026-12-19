@@ -17,14 +17,18 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 @BattleScope
 public class AbsorbFpChangeService implements InBattleService {
     @Inject
-    public AbsorbFpChangeService() {
+        public AbsorbFpChangeService(GameUnitWriteDao gameUnitWriteDao,
+        GameUnitQueryService gameUnitQueryService, GameUnitTableDao gameUnitTableDao) {
+        this.gameUnitWriteDao = gameUnitWriteDao;
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.gameUnitTableDao = gameUnitTableDao;
     }
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+    private final GameUnitWriteDao gameUnitWriteDao;
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
+    private final GameUnitTableDao gameUnitTableDao;
 
     /**
      * 对齐 C++ CSSHero::ChangeFPInAbsorb(pNPCCfg, bAdd)：

@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.NpcStrategyType;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -64,7 +65,7 @@ class BattleBuildingAiParityTest {
         session = BattleSessions.create(9100L, "building-ai-parity");
         unitConfigManager = session.getCapabilityBundle().getUnitConfig();
         skillConfigManager = session.getCapabilityBundle().getSkillConfig();
-        factory = new BattleAiFactory();
+        factory = new BattleAiFactory(new GameUnitQueryService());
     }
 
     @Test

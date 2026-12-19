@@ -30,11 +30,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 @BattleScope
 public class BattleEffectChainService implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameObjectService gameObjectService = new GameObjectService();
+    private final GameObjectService gameObjectService;
 
-    private final BattleMathService battleMathService = new BattleMathService();
+    private final BattleMathService battleMathService;
 
     private final BattleConfigLookup configLookup;
 
@@ -45,7 +45,12 @@ public class BattleEffectChainService implements InBattleService {
     @Inject
 
     public BattleEffectChainService(BattleConfigLookup configLookup,
-        BattleEffectChainAccess effectChain, BattleUnitSpaceLookup unitSpace) {
+                BattleEffectChainAccess effectChain, BattleUnitSpaceLookup unitSpace,
+            GameUnitQueryService gameUnitQueryService, GameObjectService gameObjectService,
+            BattleMathService battleMathService) {
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.gameObjectService = gameObjectService;
+        this.battleMathService = battleMathService;
         this.configLookup = configLookup;
         this.effectChain = effectChain;
         this.unitSpace = unitSpace;

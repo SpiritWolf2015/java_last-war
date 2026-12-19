@@ -34,6 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GoodsSlotTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
@@ -99,7 +100,9 @@ class GoodsAbsorbTest {
                 battleSession.getCapabilityBundle(), playerLookup,
                 battleSession.getCapabilityBundle(), battleSession.getCapabilityBundle(),
                 battleSession.getCapabilityBundle(), battleSession.getCapabilityBundle(),
-                new GameUnitWriteDao(), new GameUnitQueryService(), new AbsorbFpChangeService(),
+                                new GameUnitWriteDao(), new GameUnitQueryService(),
+                    new AbsorbFpChangeService(new GameUnitWriteDao(), new GameUnitQueryService(),
+                    new GameUnitTableDao()),
                 new HeroService(), new CampRelationService());
         specialActionHandler = new BattleSpecialActionMessageService(battleSpecialActionAppService);
 

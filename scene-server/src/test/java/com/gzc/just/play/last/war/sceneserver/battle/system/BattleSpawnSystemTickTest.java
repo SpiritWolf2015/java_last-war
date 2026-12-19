@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 
 @DisplayName("BattleSpawnSystem tick 编排拆分回归")
@@ -51,7 +53,9 @@ class BattleSpawnSystemTickTest {
                         session.getCapabilityBundle(),
                                 session.getPlayerRegistry(), session.getUnitRegistry(),
                     SceneFunctionSwitchManager.allEnabled(), new GameUnitQueryService(), new HeroService(),
-                    new GameObjectService(), new AbsorbFpChangeService(), new CampRelationService(),
+                                        new GameObjectService(),
+                        new AbsorbFpChangeService(new GameUnitWriteDao(), new GameUnitQueryService(),
+                        new GameUnitTableDao()), new CampRelationService(),
                     new NpcService(), new GameObjectCampService());
             this.failGuideStage = failGuideStage;
         }

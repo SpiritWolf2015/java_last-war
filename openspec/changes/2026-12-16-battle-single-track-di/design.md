@@ -794,6 +794,22 @@ SHALL NOT 用静态化或批量脚本绕过；`--enforce-no-new` 硬门禁须等
 验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
 `openspec validate --changes` 通过。
 
+## D53 · 4.x 批 7：A 类余量构造注入（2026-12-19）
+
+承接 D51 的 A 类配方，处理剩余 6 个图内纯调用点共 16 个字段初始化：
+`BattleMapNpcManager`(+4) / `BattleEffectChainService`(+3) / `AbsorbFpChangeService`(+3) /
+`BattleSpaceService`(+2) / `RobotHeroBehaviorTreeService`(+2) / `BattleAiFactory`(+1)。
+38 处 `new Xxx(...)` / `super(...)` 调用点同步补实参、补 import，`BattleHeroAssistService`
+因双构造器（D52 的 @Inject 委托构造）暂不纳入本批，回退保持原状。
+
+**脚本纪律补充**：调用点追加多参数时无参调用 SHALL 用 `, `.join 形态（首个参数不带逗号），
+否则产生 `new Xxx()new Yyy()`；折行 SHALL 跳过含字符串字面量的行（本批修正一处
+`RobotSkillSelectionTest` 的 `.orElseThrow(...)` 长字符串被折断）。
+
+**实测**：331 → 316（-15）。
+验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
+`openspec validate --changes` 通过。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
