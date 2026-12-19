@@ -539,6 +539,21 @@ lenient().when(bundle.getUnitFactory()).thenReturn(new BattleUnitFactory(bundle)
 
 验证：2 子批定向类通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
 
+## D42 · gameobject/unit 归零与 7.2 剩余全景（2026-12-18）
+
+`gameobject/unit` 包族 4 文件 / 14 处 / 2 处 `configLookup()`，是配方库稳定后的常规一轮：**无新形态、无失败**。所有 `session` 来自 `BattleSessions.create`，`new TestCapabilitySource` 实参单一为 `session`，无跨行 `.from`、内联 create、mock session 或出站 stub，故 14 处全部按 D22 第 3 步机械替换。
+
+`NpcBaseBuildingTest` 的 2 个方法按 D31 升级：create 行与 `session.configLookup().setUnitConfig(cfgMgr)` 之间隔着 `UnitConfigManager` / `UnitConfig` 构造与注册等行，SHALL 只替换 create 行（两行 `BattleComponent` + `session`）与 setter 行（`component.configLookupImpl()`），中间行一律不动——这是 D31「只升级需要组件出口的方法、不做全文件机械替换」在「出口调用与 create 不相邻」形态下的适用确认。
+
+**实测**：本包族夹具归零；全库 `TestCapabilitySource` 使用文件 18 → 14、`TestBundles.from` 行数 39 → 25、`configLookup()` 调用 3 → 1。
+
+**7.2 剩余全景（14 个使用文件）**：
+- 8 个真夹具文件 / 25 处 `TestBundles.from`：`ai/AiBehaviorServiceNpcStrategyTest`(8)、`effect/ObjCanBeHurtHookTest`(5)、`battle/finish/BattleFinishRulesServiceTest`(3)、`battle/handler/GoodsAbsorbTest`(3)、`battle/world/BattleWorldLifecycleServiceTest`(3)、`battle/handler/MoveGateTest`(1)、`battle/service/BattleServiceHeroAppearNotifyTest`(1)、`battle/service/BattleServiceHeroVarietyBootstrapTest`(1)。其中 `battle/finish` 与 `battle/service` 的 3 个文件是 D38 登记的 mock-session 形态，按 D39 的 deep-stubs / 普通 mock 分类处理。
+- 6 个类名引用噪声（tb=0）：4 个源码锁（`BattleFacadeBehaviorParityTest` / `BattleContextViewContractTest` / `ContractTerminalStateTest` / `RuntimeObjectContextNarrowingTest`）+ 夹具自身 `TestBundles.java` / `TestCapabilitySource.java`，留最后删夹具阶段统一处理。
+- 最后 1 处 `configLookup()` 是 `battle/world/QueryGetterMigrationTest.java:63` 的 accessor 源码锁字面量（列出 getter 名），**不是调用点**；SHALL 随删 `BattleSession.configLookup()` 同批同步该源码锁（7.2 总项已写明），不单独改。
+
+验证：定向 4 类通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

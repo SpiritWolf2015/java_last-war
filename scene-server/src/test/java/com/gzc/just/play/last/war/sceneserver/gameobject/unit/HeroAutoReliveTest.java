@@ -11,8 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 
 /**
@@ -87,13 +85,13 @@ class HeroAutoReliveTest {
 
         private TestNpc(long objectId, int npcTypeId, GameObjectCamp camp, BattleSession session) {
             super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10,
-                TestBundles.from(new TestCapabilitySource(session)));
+                session.getCapabilityBundle());
         }
     }
 
     private static Hero createHero(BattleSession session, long objGuid, long playerGuid) {
         Hero hero = new Hero(objGuid, playerGuid, 13001, "ReliveHero", "P1", GameObjectCamp.CAMP_1,
-            1000, 100, TestBundles.from(new TestCapabilitySource(session)));
+            1000, 100, session.getCapabilityBundle());
         new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);

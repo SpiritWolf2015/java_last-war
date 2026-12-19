@@ -6,11 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -51,7 +51,9 @@ class NpcBaseBuildingTest {
     @Test
     @DisplayName("非建筑（野怪）即使 child=11 也不是基地")
     void nonBuilding_shouldNotBeBaseBuilding() {
-        BattleSession session = BattleSessions.create(BATTLE_ID, "npc-base-test");
+        BattleComponent component =
+            BattleSessions.createComponent(BATTLE_ID, "npc-base-test", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
         UnitConfigManager cfgMgr = new UnitConfigManager();
         NPC monster = newNpc(20001, GameObjectCamp.CAMP_3, session);
         UnitConfig cfg = new UnitConfig();
@@ -59,7 +61,7 @@ class NpcBaseBuildingTest {
         cfg.npcCate = 1;
         cfg.npcCateChild = UnitCfgConsts.NPC_CATE_CHILD_BASE;
         cfgMgr.registerNpcConfig(20001, cfg);
-        session.configLookup().setUnitConfig(cfgMgr);
+        component.configLookupImpl().setUnitConfig(cfgMgr);
 
         // 野怪的 objectType 不是 BUILDING，注册与否都不应被判成基地
 
@@ -69,18 +71,20 @@ class NpcBaseBuildingTest {
     /** NPC 是抽象类（与 BattleMapNpcManager#createStaticNpc 一致，用匿名实现）。 */
     private static NPC newNpc(int npcTypeId, GameObjectCamp camp, BattleSession session) {
         return new NPC(npcTypeId, npcTypeId, "npc-" + npcTypeId, camp, 100, 0, 30, 10, 4,
-            TestBundles.from(new TestCapabilitySource(session))) {
+            session.getCapabilityBundle()) {
         };
     }
 
     private static NPC registerNpc(int npcTypeId, int npcCate, int npcCateChild) {
-        BattleSession session = BattleSessions.create(BATTLE_ID, "npc-base-test");
+        BattleComponent component =
+            BattleSessions.createComponent(BATTLE_ID, "npc-base-test", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
         UnitConfigManager cfgMgr = new UnitConfigManager();
         UnitConfig cfg = new UnitConfig();
         cfg.npcCate = npcCate;
         cfg.npcCateChild = npcCateChild;
         cfgMgr.registerNpcConfig(npcTypeId, cfg);
-        session.configLookup().setUnitConfig(cfgMgr);
+        component.configLookupImpl().setUnitConfig(cfgMgr);
 
         NPC npc = newNpc(npcTypeId, GameObjectCamp.CAMP_1, session);
         // 注册后 NPC 才会被装配配置（isBaseBuilding 依赖 UnitConfig 取配置）
