@@ -14,11 +14,11 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -57,8 +57,10 @@ class AltarBornSoldierSpawnTest {
     @Test
     @DisplayName("16397 上报后应消费英雄吸附槽、登记祭坛运行态并广播 icon")
     void reportShouldConsumeAbsorbAndRegisterAltarState() {
-        BattleSession session = BattleSessions.create(7801L, "altar-report");
-        session.configLookup().setUnitConfig(NPC_CFG);
+        BattleComponent component =
+            BattleSessions.createComponent(7801L, "altar-report", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        component.configLookupImpl().setUnitConfig(NPC_CFG);
         session.setMapId(1000);
 
         List<GSToGC.NotifyAltarBSIco> altarIcons = new ArrayList<>();
@@ -72,14 +74,14 @@ class AltarBornSoldierSpawnTest {
         });
 
         Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         hero.setPosX(0);
         hero.setPosZ(0);
         new HeroService().setAbsorbSlot(hero, 0, ALTAR_SOLDIER_TYPE, 91001);
 
         // 静态建筑按 objIdx 生成 objguid（对齐 C++ AddNPC）；上报侧传的是裸 objIdx（ALTAR_GUID）
         NPC altar = new NPC(session.getCapabilityBundle().nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",
-            GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, TestBundles.from(new TestCapabilitySource(session))) {
+            GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, session.getCapabilityBundle()) {
             // 匿名内部类
         };
         altar.setPosX(10);
@@ -112,8 +114,10 @@ class AltarBornSoldierSpawnTest {
     @Test
     @DisplayName("祭坛到时应正式出兵、广播 BornSoler，并在死亡时回写存活数")
     void processShouldSpawnBornSolerAndDecreaseAliveCountOnDeath() {
-        BattleSession session = BattleSessions.create(7802L, "altar-born");
-        session.configLookup().setUnitConfig(NPC_CFG);
+        BattleComponent component =
+            BattleSessions.createComponent(7802L, "altar-born", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        component.configLookupImpl().setUnitConfig(NPC_CFG);
         session.setMapId(1000);
 
         List<GSToGC.BornSoler> bornMsgs = new ArrayList<>();
@@ -124,14 +128,14 @@ class AltarBornSoldierSpawnTest {
         });
 
         Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         hero.setPosX(0);
         hero.setPosZ(0);
         new HeroService().setAbsorbSlot(hero, 0, ALTAR_SOLDIER_TYPE, 91001);
 
         // 静态建筑按 objIdx 生成 objguid（对齐 C++ AddNPC）；上报侧传的是裸 objIdx（ALTAR_GUID）
         NPC altar = new NPC(session.getCapabilityBundle().nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",
-            GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, TestBundles.from(new TestCapabilitySource(session))) {
+            GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, session.getCapabilityBundle()) {
             // 匿名内部类
         };
         altar.setPosX(10);

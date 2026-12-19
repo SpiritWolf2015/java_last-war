@@ -33,8 +33,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
@@ -72,8 +70,9 @@ class BattleMapNpcManagerTest {
     @BeforeEach
     void setUp() {
         mockSession = mock(BattleSession.class, RETURNS_DEEP_STUBS);
-        lenient().when(mockSession.getCapabilityBundle().getUnitFactory())
-            .thenReturn(new BattleUnitFactory(TestBundles.from(new TestCapabilitySource(mockSession))));
+        BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
+        lenient().when(bundle.getUnitFactory())
+            .thenReturn(new BattleUnitFactory(bundle));
         mockWorldLifecycleService = mock(BattleWorldLifecycleService.class);
         mockSpawnSystem = mock(BattleSpawnSystem.class);
         mockNotifyService = mock(BattleNotifyService.class);
@@ -93,12 +92,12 @@ class BattleMapNpcManagerTest {
             .getAltarBornNpcConfig()).thenReturn(new AltarBornNpcConfigManager());
         lenient().when(mockSession.getCapabilityBundle()
             .getCommonWildMonsterConfig()).thenReturn(new CommonWildMonsterConfigManager());
-        manager = new BattleMapNpcManager(TestBundles.from(new TestCapabilitySource(mockSession)),
-            TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                    TestBundles.from(new TestCapabilitySource(mockSession)),
-            TestBundles.from(new TestCapabilitySource(mockSession)), mockWorldLifecycleService, mockSpawnSystem, null);
+        manager = new BattleMapNpcManager(mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                    mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem, null);
     }
 
     // ------------------------------------------------------------------------
@@ -507,8 +506,7 @@ class BattleMapNpcManagerTest {
     void broadcastGameTips_superNpcBorn_sendsCorrectProto() {
         // 直接测试 BattleNotifyService.broadcastGameTips()
         // 需要创建真实的 BattleNotifyService（或 mock session.sendMsgToAllWatcher）
-        BattleNotifyService notifyService = new BattleNotifyService(TestBundles
-            .from(new TestCapabilitySource(mockSession)), null,
+        BattleNotifyService notifyService = new BattleNotifyService(mockSession.getCapabilityBundle(), null,
                 mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
                     mockSession.getPlayerRegistry());
 
@@ -537,8 +535,7 @@ class BattleMapNpcManagerTest {
     @Test
     @DisplayName("broadcastGameTips: 发送 TIPS_NPC_BORN 应构造正确 proto 消息")
     void broadcastGameTips_npcBorn_sendsCorrectProto() {
-        BattleNotifyService notifyService = new BattleNotifyService(TestBundles
-            .from(new TestCapabilitySource(mockSession)), null,
+        BattleNotifyService notifyService = new BattleNotifyService(mockSession.getCapabilityBundle(), null,
                 mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
                     mockSession.getPlayerRegistry());
 
@@ -594,12 +591,12 @@ class BattleMapNpcManagerTest {
         GridNavMap expected = new GridNavMapFactory().createDefaultBattleMap();
         NavMapManager navMapManager = mock(NavMapManager.class);
         when(navMapManager.getNavMap(1001)).thenReturn(expected);
-        BattleMapNpcManager injected = new BattleMapNpcManager(TestBundles.from(new TestCapabilitySource(mockSession)),
-            TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-            TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)), mockWorldLifecycleService, mockSpawnSystem,
+        BattleMapNpcManager injected = new BattleMapNpcManager(mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem,
                     navMapManager);
 
         assertTrue(injected.loadMapData(1001));

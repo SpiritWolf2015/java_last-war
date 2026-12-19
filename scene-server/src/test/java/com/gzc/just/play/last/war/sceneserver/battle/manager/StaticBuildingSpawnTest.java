@@ -10,10 +10,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -37,16 +37,18 @@ class StaticBuildingSpawnTest {
     @Test
     @DisplayName("loadMapConfigNpc：应创建静态建筑，且只有基地被登记进基地集合")
     void loadMapConfigNpc_shouldCreateBuildingsAndRegisterBasesOnly() {
-        BattleSession session = BattleSessions.create(BATTLE_ID, "static-building");
+        BattleComponent component =
+            BattleSessions.createComponent(BATTLE_ID, "static-building", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
         session.setMapId(MAP_ID);
-        session.configLookup().setUnitConfig(npcConfigWithBuildingCates());
-        session.configLookup().setMapObjConfig(new MapObjConfigManager());
+        component.configLookupImpl().setUnitConfig(npcConfigWithBuildingCates());
+        component.configLookupImpl().setMapObjConfig(new MapObjConfigManager());
 
-        BattleMapNpcManager manager = new BattleMapNpcManager(TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), mock(BattleWorldLifecycleService.class),
+        BattleMapNpcManager manager = new BattleMapNpcManager(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+            session.getCapabilityBundle(), mock(BattleWorldLifecycleService.class),
                 mock(BattleSpawnSystem.class), null);
 
         int created = manager.loadMapConfigNpc();
@@ -67,16 +69,18 @@ class StaticBuildingSpawnTest {
     @Test
     @DisplayName("findLoserBaseObjGuid：按阵营奇偶取败方基地（对齐 C++ PostMsgToGC_BattleResult）")
     void findLoserBaseObjGuid_shouldPickOppositeCampBase() {
-        BattleSession session = BattleSessions.create(BATTLE_ID, "static-building-loser");
+        BattleComponent component =
+            BattleSessions.createComponent(BATTLE_ID, "static-building-loser", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
         session.setMapId(MAP_ID);
-        session.configLookup().setUnitConfig(npcConfigWithBuildingCates());
-        session.configLookup().setMapObjConfig(new MapObjConfigManager());
+        component.configLookupImpl().setUnitConfig(npcConfigWithBuildingCates());
+        component.configLookupImpl().setMapObjConfig(new MapObjConfigManager());
 
-        BattleMapNpcManager manager = new BattleMapNpcManager(TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), mock(BattleWorldLifecycleService.class),
+        BattleMapNpcManager manager = new BattleMapNpcManager(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+            session.getCapabilityBundle(), mock(BattleWorldLifecycleService.class),
                 mock(BattleSpawnSystem.class), null);
         manager.loadMapConfigNpc();
 
