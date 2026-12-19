@@ -517,6 +517,28 @@
 
 验证：2 子批定向类通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
 
+## D41 · battle/manager 包族：Mockito UnfinishedStubbing 与源码锁噪声（2026-12-18）
+
+`battle/manager` 包族 7 个「`TestCapabilitySource` 使用文件」中，6 个是真夹具文件（37 处，含 2 处跨行 `.from`），1 个 `BattleFacadeBehaviorParityTest` 是 D38 已登记的**源码锁类名引用噪声**（断言 `TestCapabilitySource.class.getInterfaces()` 数量等），不是夹具使用点，SHALL 留到删夹具阶段统一处理，不计入逐批收敛。分 2 子批：A（6 文件 / 37 处 + 6 处 `configLookup()`）、B（非夹具的 `BattleLookupGatewayParityTest` 1 处 `configLookup()`）。
+
+**新形态：`UnfinishedStubbing`（31 个用例 error）**。`BattleMapNpcManagerTest.setUp` 原为
+`lenient().when(mockSession.getCapabilityBundle().getUnitFactory()).thenReturn(new BattleUnitFactory(TestBundles.from(new TestCapabilitySource(mockSession))))`；机械替换后 `thenReturn(new BattleUnitFactory(mockSession.getCapabilityBundle()))` 在 `when(...)` 尚未闭合时再次调用同一 mock 的 getter，Mockito 判定为「在 `thenReturn` 完成前 stub 另一个 mock 方法」并抛 `UnfinishedStubbing`。
+
+修复口径：SHALL 提取局部变量
+```java
+BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
+lenient().when(bundle.getUnitFactory()).thenReturn(new BattleUnitFactory(bundle));
+```
+不回退夹具、不改 mock 形态。这是继 D40「出站 stub 目标重定向」之后，能力视图替换引发的第二类 Mockito 时序问题：D40 是「stub 目标还在旧对象上」，本例是「stub 参数里嵌套同一 mock 的调用」；两者判据不同，SHALL 分别按局部变量收口 / 重定向处理。
+
+**deep stubs stub 已在 bundle 上**：`BattleMapNpcManagerTest` 的其余 20+ 处 stub 本就写在 `mockSession.getCapabilityBundle()` 上（如 `getNotifyService()` / `nextStaticNpcObjGuid()` / `registerUnit()`），与 D40 的迁移方向天然一致，无需重定向；15 处 `mockSession` 实参直接机械替换即可。
+
+**`configLookup()` 7 处归零**：夹具文件内 6 处（`AltarBornSoldierSpawnTest` 2 / `StaticBuildingSpawnTest` 4）+ 非夹具的 `BattleLookupGatewayParityTest` 1 处；按 D31 只升级含 setter 的方法为 `BattleComponent component = BattleSessions.createComponent(id, name, SceneBattleType.MATCH); BattleSession session = component.battleSession();`，setter 改 `component.configLookupImpl()`，其余 `BattleSessions.create` 不动。`BattleLookupGatewayParityTest` 的源码锁断言 `assertSame(injected, session.getCapabilityBundle().getUnitConfig())` 保持不变，实证出口注入与 bundle 委托同源。
+
+**实测**：本包族夹具文件（除噪声）6 → 0；全库 `TestCapabilitySource` 使用文件 24 → 18、`TestBundles.from` 行数 72 → 39、`configLookup()` 调用 10 → 3。剩余按包族：`gameobject/unit` 4 文件 / 14 处、`ai` 2 / 10、`effect` 2 / 6、`battle/handler` 2 / 4、`battle/world` 6 / 3 等分散，以及 3 处 `configLookup()`。
+
+验证：2 子批定向类通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

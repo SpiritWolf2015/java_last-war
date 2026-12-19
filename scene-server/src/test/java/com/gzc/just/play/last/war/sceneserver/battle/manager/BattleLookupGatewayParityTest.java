@@ -24,8 +24,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookupImpl;
@@ -201,9 +203,11 @@ class BattleLookupGatewayParityTest {
         assertFalse(source.contains("return unitConfig;"),
             "B1 后根对象 SHALL NOT 再持有配置字段，全部委托给 BattleConfigLookupImpl");
 
-        BattleSession session = BattleSessions.create(9805L, "Battle-9805");
+        BattleComponent component =
+            BattleSessions.createComponent(9805L, "Battle-9805", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
         UnitConfigManager injected = mock(UnitConfigManager.class);
-        session.configLookup().setUnitConfig(injected);
+        component.configLookupImpl().setUnitConfig(injected);
         assertSame(injected, session.getCapabilityBundle().getUnitConfig(),
             "config getter SHALL 返回 setter 注入实例，避免 8 个 config setter 陷阱");
     }
