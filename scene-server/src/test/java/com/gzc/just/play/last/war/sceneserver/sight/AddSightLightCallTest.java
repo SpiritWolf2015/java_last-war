@@ -18,8 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -39,14 +38,17 @@ public class AddSightLightCallTest {
 
     private BattleSession mockSession;
 
+    private BattleCapabilityBundle mockBundle;
+
     @BeforeEach
     void setUp() {
         mockSession = mock(BattleSession.class);
-        sightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
-            TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                    TestBundles.from(new TestCapabilitySource(mockSession)),
+        mockBundle = mock(BattleCapabilityBundle.class);
+        sightSystem = new SightSystem(mockBundle,
+            mockBundle,
+                mockBundle,
+                mockBundle,
+                    mockBundle,
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
         // 通过反射获取 cssSightMgr 实例（用于验证）
         // 注意：这里简化，实际测试中可能需要调整访问权限
@@ -161,11 +163,11 @@ public class AddSightLightCallTest {
         when(mockSession.getUnitRegistry()).thenReturn(mockRegistry);
 
         // 重新创建 SightSystem（使 sightContext 持有更新后的 session）
-        sightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
-            TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                    TestBundles.from(new TestCapabilitySource(mockSession)),
+        sightSystem = new SightSystem(mockBundle,
+            mockBundle,
+                mockBundle,
+                mockBundle,
+                    mockBundle,
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
 
         // 调用 onUnitRegistered
@@ -196,11 +198,11 @@ public class AddSightLightCallTest {
         when(mockSession.getUnitRegistry()).thenReturn(mockRegistry);
 
         // 重新创建 SightSystem（使 sightContext 持有更新后的 session）
-        sightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
-            TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                    TestBundles.from(new TestCapabilitySource(mockSession)),
+        sightSystem = new SightSystem(mockBundle,
+            mockBundle,
+                mockBundle,
+                mockBundle,
+                    mockBundle,
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
 
         // 先注册单位

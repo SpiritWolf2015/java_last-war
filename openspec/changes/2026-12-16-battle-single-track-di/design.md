@@ -500,6 +500,23 @@
 
 验证：5 个子批各跑定向类、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
 
+## D40 · sight 包族归零：出站 stub 重定向（2026-12-18）
+
+`sight` 包族 9 文件 / 80 处（无 `configLookup()`、无跨行 `.from`、无内联 create），分 2 子批：A（7 文件 / 60 处，deep-stubs mock 或真图构造 session）、B（2 文件 / 20 处，普通 mock）。沿用 D39 的 mock 分类，但补一类**新的失败形态与修复配方**。
+
+**新形态：出站 stub 目标必须跟着能力视图一起迁移**。A 批机械替换后 9 个用例失败（`Wanted but not invoked: mockUnicastOutbound.sendToUser(...)`）：`TestCapabilitySource.getBattleUnicastOutboundInternal()` / `getBattleOutboundInternal()` 转发到 `session.getXxx()`，而测试的 stub 写在 `when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockUnicastOutbound)`；换成真/deep-stub `BattleCapabilityBundle` 后，该 getter 走 bundle 自身字段（deep stub 返回另一个自动 mock），消息发给了非测试 mock，`verify` 落空。
+
+修复口径（4 文件 / 9 处 stub）：把 stub 目标从 `mockSession` 改为 `mockSession.getCapabilityBundle()`，即
+`when(mockSession.getCapabilityBundle().getBattleUnicastOutboundInternal()).thenReturn(mockUnicastOutbound)`（同理 `getBattleOutboundInternal()` 与 `thenReturn(null)` 分支）。deep stubs 会缓存 `getCapabilityBundle()` 返回的同一个 mock，stub 生效；定向 7 类 64 用例恢复全绿。SHALL NOT 为此回退到 `TestCapabilitySource` 或把 `RETURNS_DEEP_STUBS` 改成普通 mock。
+
+**普通 mock 按 D39 处理**：`AddSightObjectCallTest`（局部 `mock(BattleSession.class)`）与 `AddSightLightCallTest`（字段）新增 `mock(BattleCapabilityBundle.class)` 变量承接 5 个窄接口实参；两者是 `assertDoesNotThrow` / `getSightByCamp` 型守卫，不依赖 bundle 的能力方法返回值，语义等价。
+
+**脚本/排版细节**：新增 import 时 SHALL 按 `com.gzc` 组 ASCII 顺序插入（`battle.system.SightSystem` < `battle.world.BattleCapabilityBundle`），本轮曾把 `BattleCapabilityBundle` 插到 `SightSystem` 之前被 Spotless `validate` 拦下，调整顺序后通过；SHALL NOT 用 `spotless:apply` 全文件重排掩盖。
+
+**实测**：`sight` 包族夹具文件 9 → 0；全库 `TestCapabilitySource` 使用文件 33 → 24、`TestBundles.from` 行数 150 → 72。剩余按包族：`battle/manager` 7 文件 / 35 处、`gameobject/unit` 4 / 14、`ai` 2 / 10 及其余分散包族；另有 10 处 `configLookup()` 在其它包。
+
+验证：2 子批定向类通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
