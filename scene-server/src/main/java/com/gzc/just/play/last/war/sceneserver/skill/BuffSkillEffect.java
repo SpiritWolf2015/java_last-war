@@ -49,7 +49,7 @@ public class BuffSkillEffect extends SkillEffect {
         if (config == null || caster == null || targets == null) {
             return;
         }
-        BattleEffectChainAccess effectChain = gameUnitQueryService.getEffectChain(caster);
+        BattleEffectChainAccess effectChain = caster.getBattleSession();
         if (effectChain == null) {
             return;
         }

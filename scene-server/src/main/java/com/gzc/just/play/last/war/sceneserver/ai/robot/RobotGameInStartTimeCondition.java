@@ -20,7 +20,7 @@ public class RobotGameInStartTimeCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleIdentityAccess session = gameUnitQueryService.getIdentity(unit);
+        BattleIdentityAccess session = unit.getBattleSession();
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

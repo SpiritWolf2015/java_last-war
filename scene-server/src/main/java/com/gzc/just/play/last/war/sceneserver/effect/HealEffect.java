@@ -99,7 +99,7 @@ public class HealEffect extends SkillEffect {
             return;
         }
         BattleUnitSpaceLookup session =
-            caster != null ? gameUnitQueryService.getUnitSpace(caster) : null;
+            caster != null ? caster.getBattleSession() : null;
         for (GameUnit target : targets) {
             if (target == null || target.isDead()) {
                 continue;

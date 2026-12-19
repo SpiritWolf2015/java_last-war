@@ -30,12 +30,12 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitSpaceLookup session = gameUnitQueryService.getUnitSpace(unit);
+        BattleUnitSpaceLookup session = unit.getBattleSession();
         if (session == null || unit == null || unit.isDead() || !gameUnitQueryService.isHero(unit)) {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(gameUnitQueryService.getIdentity(unit), unit);
+        long now = RobotBtUtil.nowMillis(unit.getBattleSession(), unit);
         double watchRadius = radiusFactor * 100.0;
         double watchR2 = watchRadius * watchRadius;
         double scanRadius = watchRadius + 1000.0;

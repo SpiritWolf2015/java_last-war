@@ -87,9 +87,9 @@ public class LeadingEffect extends SkillEffect {
         this.endAtMillis = startTime + durationMs;
 
         if (caster != null) {
-            this.notifyGateway = gameUnitQueryService.getNotifyGateway(caster);
-            this.playerLookup = gameUnitQueryService.getPlayerIntent(caster);
-            this.intent = gameUnitQueryService.getPlayerIntent(caster);
+            this.notifyGateway = caster.getBattleSession();
+            this.playerLookup = caster.getBattleSession();
+            this.intent = caster.getBattleSession();
             this.outbound = capabilityProvider.getOutbound(caster);
         }
         this.leadingTarget = selectTarget();
@@ -111,9 +111,9 @@ public class LeadingEffect extends SkillEffect {
         }
 
         if (notifyGateway == null) {
-            notifyGateway = gameUnitQueryService.getNotifyGateway(caster);
-            playerLookup = gameUnitQueryService.getPlayerIntent(caster);
-            intent = gameUnitQueryService.getPlayerIntent(caster);
+            notifyGateway = caster.getBattleSession();
+            playerLookup = caster.getBattleSession();
+            intent = caster.getBattleSession();
             outbound = capabilityProvider.getOutbound(caster);
         }
 

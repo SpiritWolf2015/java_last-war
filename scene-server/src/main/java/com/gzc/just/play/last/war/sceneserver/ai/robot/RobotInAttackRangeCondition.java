@@ -20,7 +20,7 @@ public class RobotInAttackRangeCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitLookup session = gameUnitQueryService.getUnitLookup(unit);
+        BattleUnitLookup session = unit.getBattleSession();
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

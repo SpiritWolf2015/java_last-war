@@ -75,7 +75,7 @@ class BattleWorldLifecycleServiceTest {
         session.getCapabilityBundle().registerUnit(npc);
 
         assertEquals(session.getCapabilityBundle().getBattleId(),
-            new GameUnitQueryService().getIdentity(npc).getBattleId(),
+            npc.getBattleSession().getBattleId(),
             "单位能力句柄 SHALL 委托回所属战斗根对象");
         assertNotNull(session.getCapabilityBundle().getUnit(npc.getObjectId()));
         assertNotNull(new GameUnitQueryService().getAiController(npc));
@@ -101,7 +101,7 @@ class BattleWorldLifecycleServiceTest {
 
         assertEquals(target.getObjectId(), session.getLockedTarget(playerGuid));
         assertEquals(session.getCapabilityBundle().getBattleId(),
-            new GameUnitQueryService().getIdentity(target).getBattleId(),
+            target.getBattleSession().getBattleId(),
             "单位能力句柄 SHALL 委托回所属战斗根对象");
 
         session.getCapabilityBundle().unregisterUnit(target.getObjectId(), "test-remove");

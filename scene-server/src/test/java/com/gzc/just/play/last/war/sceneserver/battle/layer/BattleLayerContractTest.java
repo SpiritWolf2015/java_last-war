@@ -1282,7 +1282,7 @@ class BattleLayerContractTest {
         }
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：别名 / 字段判断 / 裸访问器收口
-        new GameUnitQueryService().getUnitLookup(unit);
+        unit.getBattleSession();
         verify(unit).getBattleSession();
         assertFalse(new GameUnitQueryService().isHero(unit));
         assertFalse(new GameUnitQueryService().isNPC(unit));

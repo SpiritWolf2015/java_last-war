@@ -292,9 +292,9 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
         // 对齐 C++：暴击时额外广播 NotifyBlastHurt（用于客户端表现）。
         if (critical && actualDamage > 0) {
-            BattleNotifyGateway s = gameUnitQueryService.getNotifyGateway(unit);
+            BattleNotifyGateway s = unit.getBattleSession();
             if (s == null && attacker != null) {
-                s = gameUnitQueryService.getNotifyGateway(attacker);
+                s = attacker.getBattleSession();
             }
             if (s != null) {
                 s.notifyBlastHurt(unit.getObjectId(), actualDamage);
@@ -311,9 +311,9 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
         // 对齐 C++ 被动触发链（ApplyHurt 的末尾触发）。
         BattleEffectChainAccess session = attacker != null
-            ? gameUnitQueryService.getEffectChain(attacker) : gameUnitQueryService.getEffectChain(unit);
+            ? attacker.getBattleSession() : unit.getBattleSession();
         if (session == null) {
-            session = gameUnitQueryService.getEffectChain(unit);
+            session = unit.getBattleSession();
         }
         PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
 
@@ -468,7 +468,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
     /** 复活后修正落点，对齐 C++ ResetPos（session 为空的 standalone 单位跳过）。 */
     private void resetPositionAfterRevive(GameUnit unit) {
-        BattleUnitSpaceLookup session = gameUnitQueryService.getUnitSpace(unit);
+        BattleUnitSpaceLookup session = unit.getBattleSession();
         if (session == null) {
             return;
         }
@@ -806,8 +806,8 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (oldAttackSpeed == newAttackSpeed) {
             return;
         }
-        BattleUnitLookup lookup = gameUnitQueryService.getUnitLookup(unit);
-        BattleIdentityAccess identity = gameUnitQueryService.getIdentity(unit);
+        BattleUnitLookup lookup = unit.getBattleSession();
+        BattleIdentityAccess identity = unit.getBattleSession();
         if (lookup == null || identity == null) {
             return;
         }

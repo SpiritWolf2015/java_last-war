@@ -23,8 +23,8 @@ public class RobotAutoAttackAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattlePlayerIntentLookup intentSession = gameUnitQueryService.getPlayerIntent(unit);
-        BattleMessageGateway messageSession = gameUnitQueryService.getMessageGateway(unit);
+        BattlePlayerIntentLookup intentSession = unit.getBattleSession();
+        BattleMessageGateway messageSession = unit.getBattleSession();
         if (intentSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
@@ -37,7 +37,7 @@ public class RobotAutoAttackAction extends ActionNode {
         long lockedTarget = unit.getLockedTargetObjGuid();
         if (lockedTarget > 0) {
             intentSession.setAutoAttack(playerGuid, lockedTarget,
-                RobotBtUtil.nowMillis(gameUnitQueryService.getIdentity(unit), unit));
+                RobotBtUtil.nowMillis(unit.getBattleSession(), unit));
         }
 
         // 普攻入口：对齐 C++ `AskStartAutoAttack()` 的“启动自动普攻流程”意图。

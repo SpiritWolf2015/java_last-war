@@ -49,8 +49,8 @@ public class RobotUseSkillAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitLookup lookup = gameUnitQueryService.getUnitLookup(unit);
-        BattleMessageGateway gateway = gameUnitQueryService.getMessageGateway(unit);
+        BattleUnitLookup lookup = unit.getBattleSession();
+        BattleMessageGateway gateway = unit.getBattleSession();
         if (lookup == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

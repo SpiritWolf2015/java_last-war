@@ -33,7 +33,7 @@ public class RobotHasCpForAbsorbCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitLookup session = gameUnitQueryService.getUnitLookup(unit);
+        BattleUnitLookup session = unit.getBattleSession();
         if (session == null || !(unit instanceof Hero hero) || hero.isDead()) {
             return Result.FAILURE;
         }

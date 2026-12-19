@@ -45,6 +45,7 @@
 - [x] 4.0m（D55，4.x 批 9）：新增 `BattleAiNodeDeps` 战斗级依赖承载者，47 个行为树节点改 `deps` 构造注入，`RobotAiConfigManager` / `RobotHeroBehaviorTreeService` / `RobotBtUtil` 级联，80 处测试构造点同步（新增 `RobotNodeDeps` 测试辅助）。no-new 310 → 233。全量 `mvn test` 通过、13 步全绿。
 - [x] 4.0n（D56，4.x 批 10）：扩展 `BattleAiNodeDeps` 到 9 个依赖，`AiBehaviorService` 4 字段 + 58 处内联 new 改 deps 注入、`BattleAiFactory` 级联，6 个测试文件构造点同步；`resolveNpcStrategyType` 改实例方法保留 null 兜底。no-new 233 → 227。全量 `mvn test` 通过、13 步全绿。
 - [x] 4.0o（D57，4.x 批 11）：20 个非 DI 构造点、无三套后缀的运行期对象去 `InBattleService`/`InBattleDao` 声明（视野对象 / 效果实例 / Skill / 进程级装配辅助），沿用 D49 裁定路径。no-new 227 → 203。全量 `mvn test` 通过、13 步全绿。
+- [x] 4.0p（批 A 子批 1）：按用户澄清修订 D58（不留门面，`A->C、B->C`）；全库 165 处 typed getter 调用（`new GameUnitQueryService().getUnitSpace(unit)` 等 9 方法）改为逐字等价的 `unit.getBattleSession()`，70 个文件零门面残留。全量 `mvn test` 通过、13 步全绿。
 - [ ] 4.1 `battle/system` 包族（187 条）收敛。
 - [ ] 4.2 `ai/robot` + `ai` + `ai/factory` 包族（207 条）收敛。
 - [ ] 4.3 `battle/di` + `battle/manager` 包族（98 条）收敛。

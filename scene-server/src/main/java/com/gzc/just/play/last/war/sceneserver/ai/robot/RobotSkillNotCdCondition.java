@@ -27,7 +27,7 @@ public class RobotSkillNotCdCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitSpaceLookup session = gameUnitQueryService.getUnitSpace(unit);
+        BattleUnitSpaceLookup session = unit.getBattleSession();
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
@@ -49,7 +49,7 @@ public class RobotSkillNotCdCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(gameUnitQueryService.getIdentity(unit), unit);
+        long now = RobotBtUtil.nowMillis(unit.getBattleSession(), unit);
 
         ArrayList<Integer> ok = new ArrayList<>();
         for (Integer idObj : candidates) {

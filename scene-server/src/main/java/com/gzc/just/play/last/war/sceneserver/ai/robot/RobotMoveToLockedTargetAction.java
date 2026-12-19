@@ -23,8 +23,8 @@ public class RobotMoveToLockedTargetAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitSpaceLookup spaceSession = gameUnitQueryService.getUnitSpace(unit);
-        BattleMessageGateway messageSession = gameUnitQueryService.getMessageGateway(unit);
+        BattleUnitSpaceLookup spaceSession = unit.getBattleSession();
+        BattleMessageGateway messageSession = unit.getBattleSession();
         if (spaceSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

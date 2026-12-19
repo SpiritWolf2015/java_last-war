@@ -44,8 +44,8 @@ public class RobotAcquireTargetAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitSpaceLookup spaceSession = gameUnitQueryService.getUnitSpace(unit);
-        BattleMessageGateway messageSession = gameUnitQueryService.getMessageGateway(unit);
+        BattleUnitSpaceLookup spaceSession = unit.getBattleSession();
+        BattleMessageGateway messageSession = unit.getBattleSession();
         if (spaceSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
@@ -63,7 +63,7 @@ public class RobotAcquireTargetAction extends ActionNode {
         }
 
         long bestTargetObjGuid = targetSelectionService.findNearestEnemyByHate(
-            gameUnitQueryService.getUnitSpace(unit), unit, RobotAiConsts.ACQUIRE_SCAN_RANGE);
+            unit.getBattleSession(), unit, RobotAiConsts.ACQUIRE_SCAN_RANGE);
         GameUnit best = bestTargetObjGuid > 0 ? spaceSession.getUnit(bestTargetObjGuid) : null;
         if (best == null) {
             if (locked > 0) {

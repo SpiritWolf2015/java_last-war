@@ -155,7 +155,7 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
         if (npc == null) {
             return null;
         }
-        BattleConfigLookup session = gameUnitQueryService.getConfigLookup(npc);
+        BattleConfigLookup session = npc.getBattleSession();
         if (session == null || session.getUnitConfig() == null) {
             return null;
         }

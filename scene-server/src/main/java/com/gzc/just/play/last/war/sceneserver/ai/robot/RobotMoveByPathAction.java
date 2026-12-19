@@ -32,10 +32,10 @@ public class RobotMoveByPathAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattlePlayerIntentLookup intent = gameUnitQueryService.getPlayerIntent(unit);
-        BattleIdentityAccess identity = gameUnitQueryService.getIdentity(unit);
-        BattleMessageGateway gateway = gameUnitQueryService.getMessageGateway(unit);
-        BattleConfigLookup config = gameUnitQueryService.getConfigLookup(unit);
+        BattlePlayerIntentLookup intent = unit.getBattleSession();
+        BattleIdentityAccess identity = unit.getBattleSession();
+        BattleMessageGateway gateway = unit.getBattleSession();
+        BattleConfigLookup config = unit.getBattleSession();
         if (intent == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

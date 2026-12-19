@@ -45,10 +45,10 @@ public class BattleUnitFactoryHeroContextTest {
 
         assertSame(bundle, hero.getBattleSession(), "Hero 必须携带本场战斗上下文");
         assertSame(bundle, npc.getBattleSession(), "NPC 绑定行为保持不变");
-        assertSame(bundle, new GameUnitQueryService().getIdentity(hero));
-        assertSame(bundle, new GameUnitQueryService().getConfigLookup(hero));
-        assertSame(bundle, new GameUnitQueryService().getMessageGateway(hero));
-        assertSame(bundle, new GameUnitQueryService().getPlayerIntent(hero));
+        assertSame(bundle, hero.getBattleSession());
+        assertSame(bundle, hero.getBattleSession());
+        assertSame(bundle, hero.getBattleSession());
+        assertSame(bundle, hero.getBattleSession());
     }
 
     @Test

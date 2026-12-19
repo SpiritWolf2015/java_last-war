@@ -117,7 +117,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         // 对齐 C++：FORCE 位移结束（包含遇阻/被打断）时，最终落点需要做 ResetPos。
         if (prevMode == MoveMode.FORCE) {
-            BattleUnitSpaceLookup session = gameUnitQueryService.getUnitSpace(unit);
+            BattleUnitSpaceLookup session = unit.getBattleSession();
             if (session != null) {
                 Position desired = new Position(unit.getPosX(), unit.getPosY(), unit.getPosZ());
                 boolean checkDynamic = prevForceImpact;
@@ -138,7 +138,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         // 对齐 C++ NotifyStopMoveToGC：StopForceMove 只在“正常结束”时下发。
         if (wasMoving && prevMode == MoveMode.FORCE && effectId > 0 && finished) {
-            BattleNotifyGateway session = gameUnitQueryService.getNotifyGateway(unit);
+            BattleNotifyGateway session = unit.getBattleSession();
             if (session != null) {
                 session.notifySkillModelStartForceMoveStop(unit.getObjectId(), effectId,
                     new Position(unit.getPosX(), unit.getPosY(), unit.getPosZ()));
@@ -169,7 +169,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         }
         // 对齐 C++：Teleport/安放落点统一走 ResetPos，避免落在阻挡格/与站立单位重叠导致穿模。
         Position finalPos = dst;
-        BattleUnitSpaceLookup session = gameUnitQueryService.getUnitSpace(unit);
+        BattleUnitSpaceLookup session = unit.getBattleSession();
         if (session != null) {
             finalPos = session.resetPos(dst, unit.getObjectId(), true, true, 8);
         }
@@ -219,8 +219,8 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             state.moveSpeed);
 
         // 对齐 C++ AskStartMoveDir：起步时立刻做一次 now+100ms 预检（避免刚起步就卡住）。
-        BattleUnitLookup lookup = gameUnitQueryService.getUnitLookup(unit);
-        BattleEffectChainAccess effectChain = gameUnitQueryService.getEffectChain(unit);
+        BattleUnitLookup lookup = unit.getBattleSession();
+        BattleEffectChainAccess effectChain = unit.getBattleSession();
         boolean checkStatic = state.navMap != null;
         boolean checkDynamic = lookup != null;
 
@@ -275,8 +275,8 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             state.moveSpeed);
 
         // 对齐 C++ AskStartMoveToTar：起步时立刻做一次 now+100ms 预检。
-        BattleUnitLookup lookup = gameUnitQueryService.getUnitLookup(unit);
-        BattleEffectChainAccess effectChain = gameUnitQueryService.getEffectChain(unit);
+        BattleUnitLookup lookup = unit.getBattleSession();
+        BattleEffectChainAccess effectChain = unit.getBattleSession();
         boolean checkStatic = state.navMap != null;
         boolean checkDynamic = lookup != null;
 
@@ -339,8 +339,8 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         }
 
         // 起步时做一次 now+100ms 预检：若路径第一段就会撞到墙/单位，则尝试重寻路。
-        BattleUnitLookup lookup = gameUnitQueryService.getUnitLookup(unit);
-        BattleEffectChainAccess effectChain = gameUnitQueryService.getEffectChain(unit);
+        BattleUnitLookup lookup = unit.getBattleSession();
+        BattleEffectChainAccess effectChain = unit.getBattleSession();
         boolean checkStatic = state.navMap != null;
         boolean checkDynamic = lookup != null;
 
@@ -427,7 +427,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         // 立即做一次 100ms 预测预检（对齐 C++ AskStartMoveForced 前的可移动性判定）。
         if (ifImpact && state.navMap != null) {
-            BattleUnitLookup session = gameUnitQueryService.getUnitLookup(unit);
+            BattleUnitLookup session = unit.getBattleSession();
             if (predictStepBlocked(unit, dir, state.forceMoveSpeed, session, true, true)) {
 
                 // 起步即遇阻：视为未启动成功（不发送 Start，也不发送 Stop）。
@@ -541,7 +541,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         }
 
         // 100ms 预测步进预检：避免网络抖动/大步长导致穿墙/穿模（对齐 C++ SSMoveMgr 的 TestNextStepMove 思路）。
-        BattleUnitSpaceLookup session = gameUnitQueryService.getUnitSpace(unit);
+        BattleUnitSpaceLookup session = unit.getBattleSession();
         boolean allowImpact = (state.moveMode != MoveMode.FORCE) || state.forceMoveImpact;
 
         boolean checkStatic = allowImpact && state.navMap != null;

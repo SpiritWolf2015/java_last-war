@@ -28,7 +28,7 @@ public class RobotBuyItemAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleMessageGateway session = gameUnitQueryService.getMessageGateway(unit);
+        BattleMessageGateway session = unit.getBattleSession();
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
@@ -69,7 +69,7 @@ public class RobotBuyItemAction extends ActionNode {
 
         // 对齐 C++：推进 index 不依赖购买是否成功
         mem.advanceBuyItemIndex();
-        mem.setLastBuyAtMillis(RobotBtUtil.nowMillis(gameUnitQueryService.getIdentity(unit), unit));
+        mem.setLastBuyAtMillis(RobotBtUtil.nowMillis(unit.getBattleSession(), unit));
 
         GCToSS.BuyGoods msg = GCToSS.BuyGoods.newBuilder()
             .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods)

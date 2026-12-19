@@ -58,7 +58,7 @@ public class SkillEffectFactory {
             if (chance <= 0f) {
                 return null;
             }
-            BattleIdentityAccess identity = gameUnitQueryService.getIdentity(caster);
+            BattleIdentityAccess identity = caster.getBattleSession();
             java.util.Random rng =
                 (identity != null) ? identity.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
             if (chance < 1.0f && rng.nextFloat() > chance) {

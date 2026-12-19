@@ -32,7 +32,7 @@ public class RobotPutAltarMonsterAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleMessageGateway session = gameUnitQueryService.getMessageGateway(unit);
+        BattleMessageGateway session = unit.getBattleSession();
         if (session == null || !(unit instanceof Hero hero) || hero.isDead()) {
             return Result.FAILURE;
         }

@@ -163,7 +163,7 @@ public class DamageService implements InBattleService {
             result.setDamageReason("普通攻击");
             return result;
         }
-        BattleIdentityAccess identity = gameUnitQueryService.getIdentity(attacker);
+        BattleIdentityAccess identity = attacker.getBattleSession();
         java.util.Random rng = (identity != null) ? identity.getRandom() : ThreadLocalRandom.current();
 
         // 普通攻击伤害 = 物攻 * (0.8 - 1.2)
@@ -242,8 +242,8 @@ public class DamageService implements InBattleService {
 
         // 对齐 C++ `CSSBattle::CheckObjCanBeHurt`：某些 battle（如引导）会禁止对特定目标造成 HP/MP 变化。
         // Java 侧用 battle session 的可插拔 checker 复刻该语义。
-        BattleUnitSpaceLookup space = gameUnitQueryService.getUnitSpace(attacker);
-        BattleIdentityAccess identity = gameUnitQueryService.getIdentity(attacker);
+        BattleUnitSpaceLookup space = attacker.getBattleSession();
+        BattleIdentityAccess identity = attacker.getBattleSession();
         if (space != null && !space.checkObjCanBeHurt(defender, attacker)) {
             return new DamageResult(attackerId, defenderId,
                 0, 0, 0, 0,

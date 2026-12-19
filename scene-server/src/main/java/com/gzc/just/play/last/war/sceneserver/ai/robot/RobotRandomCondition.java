@@ -30,7 +30,7 @@ public class RobotRandomCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        BattleIdentityAccess session = gameUnitQueryService.getIdentity(unit);
+        BattleIdentityAccess session = unit.getBattleSession();
         int roll = session != null ? session.nextRandomInt(101) : ThreadLocalRandom.current().nextInt(101);
         return threshold <= roll ? Result.SUCCESS : Result.FAILURE;
     }

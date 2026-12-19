@@ -66,8 +66,8 @@ public class RobotHeroBehaviorTreeService implements InBattleService {
         }
 
         // 配置驱动仅对 AI 玩家生效，避免单测或普通玩家被外部 RobotAICfg 污染。
-        BattleIdentityAccess identity = gameUnitQueryService.getIdentity(heroUnit);
-        BattleConfigLookup config = gameUnitQueryService.getConfigLookup(heroUnit);
+        BattleIdentityAccess identity = heroUnit.getBattleSession();
+        BattleConfigLookup config = heroUnit.getBattleSession();
         if (identity != null && config != null) {
             if (heroUnit instanceof Hero hero && heroService.isAiControlled(hero)) {
                 // 对齐 C++ SSHero::ResetAI()：根据战斗类型选择 AI 类型

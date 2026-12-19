@@ -75,7 +75,7 @@ public class TeleportSkillEffect extends SkillEffect {
                         d = new Vector3(1, 0, 0);
                     }
                     vector3Service.normalize(d);
-                    BattleNotifyGateway s = gameUnitQueryService.getNotifyGateway(caster);
+                    BattleNotifyGateway s = caster.getBattleSession();
                     boolean started =
                         gameUnitQueryService.getMovementAccess(caster).tryStartForceMove(caster,
                             config.getEffectId(), d, speed,
@@ -103,7 +103,7 @@ public class TeleportSkillEffect extends SkillEffect {
                             d = new Vector3(1, 0, 0);
                         }
                         vector3Service.normalize(d);
-                        BattleNotifyGateway s = gameUnitQueryService.getNotifyGateway(target);
+                        BattleNotifyGateway s = target.getBattleSession();
                         boolean started =
                             gameUnitQueryService.getMovementAccess(target).tryStartForceMove(target,
                                 config.getEffectId(), d, speed,
@@ -158,7 +158,7 @@ public class TeleportSkillEffect extends SkillEffect {
         Position finalPos = adjustTeleportDestination(unit, dst);
 
         // 下行 Teleport 表现协议（对齐 C++ NotifyTeleportToGC）。
-        BattleNotifyGateway s = gameUnitQueryService.getNotifyGateway(unit);
+        BattleNotifyGateway s = unit.getBattleSession();
         if (s != null && config.getEffectId() > 0) {
             Position begin = gameObjectService.getPosition(unit);
             Position beginCopy =
@@ -174,7 +174,7 @@ public class TeleportSkillEffect extends SkillEffect {
 
     private Position adjustTeleportDestination(GameUnit unit, Position desired) {
         // 优先使用 battle/session 的统一入口做落点修正（对齐 C++ GetAroundFreePos/ResetPos）。
-        BattleUnitSpaceLookup s = gameUnitQueryService.getUnitSpace(unit);
+        BattleUnitSpaceLookup s = unit.getBattleSession();
         if (s != null) {
             // TELEPORT 不做动态阻挡修正（避免“瞬移到敌人身边”被推开），仅修正静态阻挡。
             return s.resetPos(desired, unit.getObjectId(), true, false, 8);

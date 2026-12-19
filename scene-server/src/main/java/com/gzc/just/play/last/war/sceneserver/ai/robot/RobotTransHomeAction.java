@@ -22,8 +22,8 @@ public class RobotTransHomeAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattlePlayerIntentLookup intentSession = gameUnitQueryService.getPlayerIntent(unit);
-        BattleMessageGateway messageSession = gameUnitQueryService.getMessageGateway(unit);
+        BattlePlayerIntentLookup intentSession = unit.getBattleSession();
+        BattleMessageGateway messageSession = unit.getBattleSession();
         if (intentSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

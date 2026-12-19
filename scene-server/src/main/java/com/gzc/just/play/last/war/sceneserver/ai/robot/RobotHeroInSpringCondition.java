@@ -21,7 +21,7 @@ public class RobotHeroInSpringCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattlePlayerIntentLookup session = gameUnitQueryService.getPlayerIntent(unit);
+        BattlePlayerIntentLookup session = unit.getBattleSession();
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

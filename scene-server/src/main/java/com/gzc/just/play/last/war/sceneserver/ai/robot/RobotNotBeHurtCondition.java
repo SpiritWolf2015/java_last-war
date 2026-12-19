@@ -34,7 +34,7 @@ public class RobotNotBeHurtCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(gameUnitQueryService.getIdentity(unit), unit);
+        long now = RobotBtUtil.nowMillis(unit.getBattleSession(), unit);
         long windowMs = Math.max(0L, (long) windowSeconds * 1000L);
         int sum = gameUnitQueryService.getBehaviorAccess(unit)
             .sumDamageTakenForRobotAi(unit, windowMs, sourceFilter, now);

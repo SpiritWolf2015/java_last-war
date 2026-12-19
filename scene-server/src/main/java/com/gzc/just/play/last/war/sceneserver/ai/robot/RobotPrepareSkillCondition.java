@@ -41,12 +41,12 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitSpaceLookup session = gameUnitQueryService.getUnitSpace(unit);
+        BattleUnitSpaceLookup session = unit.getBattleSession();
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(gameUnitQueryService.getIdentity(unit), unit);
+        long now = RobotBtUtil.nowMillis(unit.getBattleSession(), unit);
 
         Memory mem = RobotBtUtil.memoryOf(unit);
         if (mem == null) {

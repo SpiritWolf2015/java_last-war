@@ -75,7 +75,7 @@ public class BattleAiFactory implements InBattleService {
      * 不用 AIConfigService 默认的 300/150（箭塔 n32GuardDist=n32AttackDist=1450）。
      */
     private void applyBuildingRanges(AIConfigService config, NPC npc) {
-        BattleConfigLookup lookup = gameUnitQueryService.getConfigLookup(npc);
+        BattleConfigLookup lookup = npc.getBattleSession();
         if (lookup == null || lookup.getUnitConfig() == null) {
             return;
         }

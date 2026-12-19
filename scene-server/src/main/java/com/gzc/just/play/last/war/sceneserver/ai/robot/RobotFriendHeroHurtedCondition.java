@@ -33,7 +33,7 @@ public class RobotFriendHeroHurtedCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitSpaceLookup session = gameUnitQueryService.getUnitSpace(unit);
+        BattleUnitSpaceLookup session = unit.getBattleSession();
         if (session == null || unit == null || unit.isDead() || !gameUnitQueryService.isHero(unit)) {
             return Result.FAILURE;
         }
@@ -43,7 +43,7 @@ public class RobotFriendHeroHurtedCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(gameUnitQueryService.getIdentity(unit), unit);
+        long now = RobotBtUtil.nowMillis(unit.getBattleSession(), unit);
         double radius = radiusFactor * 100.0;
         double r2 = radius * radius;
 

@@ -24,7 +24,7 @@ public final class RobotHasLockedTargetCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitLookup session = gameUnitQueryService.getUnitLookup(unit);
+        BattleUnitLookup session = unit.getBattleSession();
         if (session == null || unit == null || unit.isDead()) {
             lastResult = Result.FAILURE;
             return lastResult;

@@ -892,7 +892,10 @@ SHALL NOT 用静态化或批量脚本绕过；`--enforce-no-new` 硬门禁须等
 ## D58 · 4.x 终局设计：拆新类化解 service 循环 new 网（2026-12-19，待实施）
 
 用户裁定：**不采用**「纯工具层 + 图内 facade / 延迟解析窄接口」，改为把循环依赖的
-战斗内 controller / service / dao 的循环部分拆成新的分层类，形态 `A<->B` → `A->B->C`。
+战斗内 controller / service / dao 的循环部分拆成新的分层类，形态 `A<->B` → `A->C、B->C`
+（或按情况 `A->C、B->D`）。**SHALL NOT 保留转发门面**：被拆走的职责从原类删除，
+调用点直接改到新类或等价的 `unit.getBattleSession()` / POJO 方法；
+SHALL NOT 出现 `A->B->C` 里 B 还保留 A 依赖的门面函数。
 本 D58 只定设计与批次，SHALL NOT 与代码改动同批落地。
 
 ### 1. 实证结论（203 处余量）
@@ -920,7 +923,9 @@ SHALL NOT 用静态化或批量脚本绕过；`--enforce-no-new` 硬门禁须等
 
 ### 2. 拆分总原则
 
-1. **单向化**：每条环边 SHALL 通过抽出新类改为 `A->B->C`，新类 SHALL NOT 反向依赖 A/B；
+1. **单向化**：每条环边 SHALL 通过抽出新类改为 `A->C、B->C`（或 `A->C、B->D`），
+   A/B SHALL NOT 互相依赖，新类 SHALL NOT 反向依赖 A/B；
+   **拆走的职责从原类删除，SHALL NOT 保留委托到新类的门面方法**；
    Dagger `[Dagger/DependencyCycle]` 是硬验收。
 2. **四层落点**：新类 SHALL 落在 `battle/processor`（controller）/ `battle/system` 或
    `battle/world/*Service`（service）/ `battle/world/*Dao`（dao），声明恰好一个 `InBattle*`
@@ -932,7 +937,7 @@ SHALL NOT 用静态化或批量脚本绕过；`--enforce-no-new` 硬门禁须等
 5. **沿用既有纪律**：构造参数追加用位置切片、调用点追加做括号配平并跳过字符串 /
    Javadoc 里的 `new` 文本、超 120 字符行按 `, ` 折行（续行 +4）、折行跳过含字符串字面量的行。
 
-### 3. 新类清单（依赖方向 `A->D->B->C`）
+### 3. 新类清单（依赖方向 `A->C、B->C`，不留门面）
 
 | 新类 | 层次 / 契约 | 职责（从环里拆出的部分） | 注入依赖 |
 |---|---|---|---|
@@ -942,11 +947,17 @@ SHALL NOT 用静态化或批量脚本绕过；`--enforce-no-new` 硬门禁须等
 | `AiConfigFactory`（F） | service / `InBattleService` | `AIConfigService` 的 8 个 `createXxx()` 配置构建方法 | 无（无状态） |
 
 配套形态调整（不新增全局结构）：
-- `GameUnitQueryService`（A）保留 9 个 typed getter，注入 C 与 D，纯值方法委托 C、
-  access getter 的兜底委托 D；SHALL NOT 再出现 `new <三层契约类>`。
+- `GameUnitQueryService`（A）**删除 37 个纯值 / 值换算方法**（职责已并入 C），
+  SHALL NOT 保留委托到 C 的门面；9 个 typed getter 的调用点直接改 `unit.getBattleSession()`
+  （typed getter 逐字就是它），3 个 access getter 的兜底由 D 承接后 A 亦退场。
+  A 与 C 之间 SHALL NOT 有依赖边，A 不再承担任何 `new <三层契约类>`。
+- **710 处 `new GameUnitQueryService()` 调用点按方法族消 new**（生产 68 / 测试 642）：
+  typed getter 族 165 处 → `unit.getBattleSession()`（逐字等价）；
+  access getter 族 → D 或 `unit.getBattleSession()`（bundle 已实现对应窄接口）；
+  纯值 / POJO 委托族 → `unit.getXxx()` 等 POJO 方法或注入 C，SHALL NOT 经 A 的门面转发。
 - B 类（`BattleUnitCombatService` / `BattleUnitMovementService` / `BattleUnitBehaviorService` /
   `BuffManager` / `GameUnitWriteDao` / `AttributeService` / `BattleUnitImpactService`）：
-  `gameUnitQueryService` 字段改为注入 C（`GameUnitQueryDao`），调用点按方法归属改 `C.xxx()`；
+  `gameUnitQueryService` 字段 SHALL NOT 再依赖 A，改为注入 C 或直接按上条改调用点；
   自身 SHALL NOT 再 `new GameUnitQueryService()`。
 - `UnitCapabilityProvider` 注入 E 与 `BattleEffectFactory`，删 `new BattleEffectFactory()` /
   `new BuffManager(...)`；`BattleEffectFactory` 的 `capabilityProvider` 字段改构造注入
@@ -960,8 +971,10 @@ SHALL NOT 用静态化或批量脚本绕过；`--enforce-no-new` 硬门禁须等
 
 ### 4. 批次划分（每批「定向 + 全量 mvn test + 13 步 + 单独 commit」）
 
-- **批 A**：C（`GameUnitQueryDao`）+ A 的纯值方法迁移与 6 个 B 类改注入 C；
-  验收：SCC 中 `B -> A` 的边全部消失，`getX`/`isHero`/`sanitizeOffset` 等 47 个调用点行为不变。
+- **批 A**：C（`GameUnitQueryDao`）+ 调用点按方法族消 new（typed getter 165 处先行）
+  + 6 个 B 类改注入 C；A 删除 37 个门面方法；
+  验收：SCC 中 `B -> A` 的边全部消失，A 无转发门面，`getX`/`isHero`/`sanitizeOffset`
+  等调用点行为不变。按方法族拆子批，每子批独立验证与 commit。
 - **批 B**：D（`BattleUnitAccessFallbackService`）+ A 的 3 个兜底迁移；
   E（`BuffManagerFactory`）+ `BuffManager` 改名去契约 + `UnitCapabilityProvider` /
   `BattleEffectFactory` 断反向边；验收：10 节点 SCC 退化为 DAG，自环尚存。
