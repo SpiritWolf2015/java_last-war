@@ -44,14 +44,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  */
 @Module
 public final class BattleContextModule {
-
-    /** 无状态效果工厂：per-battle 作用域内复用，不持有任何战斗运行态。 */
-    @Provides
-    @BattleScope
-    BattleEffectFactory provideEffectFactory() {
-        return new BattleEffectFactory();
-    }
-
     /** 技能工厂只依赖效果工厂，同属 L0 叶子层。 */
     @Provides
     @BattleScope

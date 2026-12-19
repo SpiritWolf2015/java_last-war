@@ -2,10 +2,12 @@ package com.gzc.just.play.last.war.sceneserver.battle.move;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.inject.Inject;
 
 import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
@@ -20,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  * <p>per-battle 实例：节流时间戳随战斗生命周期，由战斗对象图每场 new 并注入本场能力发布承载者，
  * 只被本战斗的 owner 线程读写，因此容器用普通 HashMap。
  */
+@BattleScope
 public class MoveRejectStateSyncService implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -32,6 +35,8 @@ public class MoveRejectStateSyncService implements InBattleService {
 
     /** 本场能力发布承载者：读视野系统、战斗 ID 与广播出口。 */
     private final BattleCapabilityBundle capabilityBundle;
+
+    @Inject
 
     public MoveRejectStateSyncService(EnhancedBattleSessionManager enhancedBattleSessionManager,
         BattleCapabilityBundle capabilityBundle) {

@@ -146,8 +146,7 @@ class BattleContextGraphAcyclicTest {
         String source = Files.readString(repoRoot().resolve(SESSION_MODULE_REL), StandardCharsets.UTF_8);
         for (String provider : new String[] {"BattleCommandAccess provideCommandAccess(",
             "BattleNotifyGateway provideNotifyGateway(",
-            "BattlePlayerIntentLookup providePlayerIntentLookup(",
-            "BattleMovementAppService provideMovementAppService("}) {
+            "BattlePlayerIntentLookup providePlayerIntentLookup("}) {
             String signature = providerSignature(source, provider);
             assertFalse(signature.contains("BattleSession"),
                 provider + " SHALL NOT 以根对象为参数，2.6 终态 SHALL 由图内依赖构造");

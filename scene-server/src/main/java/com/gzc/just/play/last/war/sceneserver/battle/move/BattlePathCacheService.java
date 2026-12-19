@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
@@ -18,7 +19,9 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
  */
 @BattleScope
 public class BattlePathCacheService implements InBattleService {
-
+    @Inject
+    public BattlePathCacheService() {
+    }
     /** 按地图网格共享的路径缓存；同一场战斗内 owner 线程独占读写。 */
     private final Map<GridNavMap, LruPathCache> pathCaches = new HashMap<>();
 

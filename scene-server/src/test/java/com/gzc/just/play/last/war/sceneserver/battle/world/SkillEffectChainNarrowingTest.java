@@ -140,8 +140,8 @@ class SkillEffectChainNarrowingTest {
             "FlyEffect SHALL 保持 4 参构造，13 处测试构造点零改动");
         assertTrue(read(ASSEMBLER).contains("this.effectFactory = graphBattleEffectFactory;"),
             "初始化阶段 SHALL 持有图构造的效果工厂");
-        assertTrue(read(CONTEXT_MODULE).contains("return new BattleEffectFactory();"),
-            "BattleContextModule 的 @BattleScope provider SHALL 保持无参，避免撞编译期图");
+        assertTrue(read(EFFECT_FACTORY).contains("@Inject"),
+            "效果工厂 SHALL 由 @BattleScope @Inject 构造入图，不再经 provider 手工创建");
         assertFalse(read(EFFECT_FACTORY).contains("bindBattleContext"),
             "工厂 SHALL NOT 承担窄接口注入职责");
         assertFalse(read(SKILL_EFFECT_FACTORY).contains("bindBattleContext"),

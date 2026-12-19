@@ -41,6 +41,7 @@
 - [x] 4.0i（D51，4.x 批 5）：15 个图内纯调用点的 49 个字段初始化改 `@Inject` 构造注入，76 处 `new Xxx(...)` 与 4 处 `super(...)` 调用点同步补实参、23 个测试补 import、构造签名锁同步。no-new 401 → 352。全量 `mvn test` 通过、13 步全绿。
 - [x] 4.0j（D52，4.x 批 6）：18 个装配期类型补 `@BattleScope`/`@Inject`，`BattleGraphInitializer` 17 处 `new` 改构造注入；删 `provideGuideEventService` 消 `[Dagger/DependencyCycle]`；4 个源码锁同步；`BattleUnitFactory` 契约对齐 `ProcessService` 并销基线 1 条。no-new 352 → 331。全量 `mvn test` 通过、13 步全绿。
 - [x] 4.0k（D53，4.x 批 7）：6 个图内纯调用点的 16 个字段改构造注入，38 处 `new`/`super` 调用点同步；`BattleHeroAssistService` 双构造器冲突回退留后续。no-new 331 → 316。全量 `mvn test` 通过、13 步全绿。
+- [x] 4.0l（D54，4.x 批 8）：5 个类型补 `@BattleScope`/`@Inject`，删 `BattleSessionModule` / `BattleContextModule` 的 5 个 `@Provides`（provider 内 new 清零），2 个源码锁同步。no-new 316 → 310。全量 `mvn test` 通过、13 步全绿。
 - [ ] 4.1 `battle/system` 包族（187 条）收敛。
 - [ ] 4.2 `ai/robot` + `ai` + `ai/factory` 包族（207 条）收敛。
 - [ ] 4.3 `battle/di` + `battle/manager` 包族（98 条）收敛。

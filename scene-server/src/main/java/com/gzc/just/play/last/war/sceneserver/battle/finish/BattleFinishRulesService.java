@@ -1,8 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.finish;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -29,6 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  *
  * <p>本类只做判定，不执行结束动作（广播 / 上报 / 收尾由 BattleService 负责）。
  */
+@BattleScope
 public class BattleFinishRulesService implements InBattleService {
 
     private final BattleUserInfoService battleUserInfoService = new BattleUserInfoService();
@@ -51,6 +55,8 @@ public class BattleFinishRulesService implements InBattleService {
 
     /** 上次做全员离线检查的时刻（对齐 C++ m_tLastCheckPlayTimeout）；0 表示尚未检查过。 */
     private long lastOfflineCheckMillis;
+
+    @Inject
 
     public BattleFinishRulesService(MapBaseConfigManager mapBaseConfig,
         BattleFinishProtectConfig protectConfig) {

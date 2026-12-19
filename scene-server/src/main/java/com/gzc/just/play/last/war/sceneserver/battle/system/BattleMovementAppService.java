@@ -1,10 +1,14 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.function.LongFunction;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.NullPlayerBattleStatsProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
@@ -25,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * {@link NavigationService} 与 {@link MoveRejectStateSyncService} 各自持有本场能力发布承载者，
  * 同线程直接调用业务方法。
  */
+@BattleScope
 public class BattleMovementAppService implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -44,7 +49,14 @@ public class BattleMovementAppService implements InBattleService {
     private final NavigationService navigationService;
 
     private LongFunction<BattleUserInfo> playerBattleStatsProvider;
-
+    @Inject
+        public BattleMovementAppService(BattleUnitLookup unitLookup,
+        BattlePlayerRuntimeService playerRuntimeService, MoveRejectStateSyncService rejectSync,
+        NavigationService navigationService, BattleSeed seed) {
+                this(unitLookup, playerRuntimeService, rejectSync, navigationService,
+            seed.getPlayerBattleStatsProvider() != null ? seed.getPlayerBattleStatsProvider()
+                : new NullPlayerBattleStatsProvider());
+    }
     public BattleMovementAppService(BattleUnitLookup unitLookup,
         BattlePlayerRuntimeService playerRuntimeService,
         MoveRejectStateSyncService rejectSync,

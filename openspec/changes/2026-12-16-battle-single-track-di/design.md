@@ -810,6 +810,26 @@ SHALL NOT 用静态化或批量脚本绕过；`--enforce-no-new` 硬门禁须等
 验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
 `openspec validate --changes` 通过。
 
+## D54 · 4.x 批 8：di 模块 provider 收口（2026-12-19）
+
+处理 `BattleSessionModule` / `BattleContextModule` 里最后 6 处 provider 内 `new`：
+
+- 4 个类型补 `@BattleScope` + `@Inject`（`BattleFinishRulesService` /
+  `MoveRejectStateSyncService` / `BattlePathCacheService` / `NavigationService` 直接用现有构造，
+  `BattleMovementAppService` 用 `@Inject` 委托构造从 `BattleSeed` 取 stats provider），
+  `BattleEffectFactory` 已在 D52 具备入图能力。
+- 删 5 个 `@Provides`（`provideFinishRules` / `provideMoveRejectStateSyncService` /
+  `provideNavigationService` / `provideMovementAppService` / `provideEffectFactory`），
+  具体类由图 `@Inject` 构造提供；`BattleContextGraphAcyclicTest` 的 provider 清单同步，
+  `SkillEffectChainNarrowingTest` 改断言效果工厂 `@Inject`。
+- **脚本纪律**：删 provider SHALL 先按方法名定位、再向前找紧邻 Javadoc 起点（位置法），
+  SHALL NOT 用 `^    /\*\*[\s\S]*?` 这类可跨多个方法的正则（本批两次误删整个模块
+  provider，已 `git restore` 后用位置法重做）。
+
+**实测**：316 → 310（-6）。
+验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
+`openspec validate --changes` 通过。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

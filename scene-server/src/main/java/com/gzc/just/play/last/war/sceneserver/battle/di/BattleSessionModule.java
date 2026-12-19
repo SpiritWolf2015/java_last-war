@@ -4,24 +4,16 @@ import dagger.Module;
 import dagger.Provides;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
-import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSpecializedLifecycle;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.DefaultSpecializedLifecycle;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideSpecializedLifecycle;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.NullPlayerBattleStatsProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
-import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
-import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.HatePolicy;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
@@ -31,8 +23,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLoo
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
-import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
-import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 
 /**
  * 战斗根对象的装配模块：由每场入参创建战斗根对象并完成集中装配。
@@ -87,15 +77,6 @@ public final class BattleSessionModule {
         GuideSpecializedLifecycle guide, DefaultSpecializedLifecycle normal) {
         return seed.getBattleType() == SceneBattleType.GUIDE1 ? guide : normal;
     }
-
-    /** 构造本场战斗结束规则服务，供初始化阶段注入根对象。 */
-    @Provides
-    @BattleScope
-    BattleFinishRulesService provideFinishRules(MapBaseConfigManager mapBaseConfig,
-        BattleFinishProtectConfig protectConfig) {
-        return new BattleFinishRulesService(mapBaseConfig, protectConfig);
-    }
-
     /**
      * 暴露战斗命令入口窄接口，供战斗级 service 经编译期图注入。
      *
@@ -131,34 +112,6 @@ public final class BattleSessionModule {
     BattlePlayerIntentLookup providePlayerIntentLookup(BattlePlayerIntentLookupImpl impl) {
         return impl;
     }
-
-    /**
-     * 构造本场移动拒绝状态回显服务，供移动编排与回生桥接注入。
-     *
-     * @param enhancedBattleSessionManager 进程级广播出口
-     * @param capabilityBundle 本场能力发布承载者
-     * @return 本场移动拒绝状态回显服务
-     */
-    @Provides
-    @BattleScope
-    MoveRejectStateSyncService provideMoveRejectStateSyncService(
-        EnhancedBattleSessionManager enhancedBattleSessionManager,
-        BattleCapabilityBundle capabilityBundle) {
-        return new MoveRejectStateSyncService(enhancedBattleSessionManager, capabilityBundle);
-    }
-
-    /**
-     * 构造本场导航服务，注入能力发布承载者以取代根对象参数透传。
-     *
-     * @param capabilityBundle 本场能力发布承载者
-     * @return 本场导航服务
-     */
-    @Provides
-    @BattleScope
-    NavigationService provideNavigationService(BattleCapabilityBundle capabilityBundle) {
-        return new NavigationService(new BattlePathCacheService(), capabilityBundle);
-    }
-
     /**
      * 绑定本场默认仇恨策略到能力域接口，供目标选择服务经编译期图注入。
      *
@@ -171,25 +124,4 @@ public final class BattleSessionModule {
         return impl;
     }
 
-    /**
-     * 构造本场移动编排服务，由图入参与战斗级依赖注入，登记到根对象由初始化阶段完成。
-     *
-     * @param seed 本场战斗入参
-     * @param playerRuntimeService 由图提供的玩家运行态服务
-     * @param rejectSync 本场移动拒绝状态回显服务
-     * @param navigationService 本场导航服务
-     * @param capabilityBundle 本场能力发布承载者
-     * @return 本场移动编排服务
-     */
-    @Provides
-    @BattleScope
-    BattleMovementAppService provideMovementAppService(BattleSeed seed,
-        BattlePlayerRuntimeService playerRuntimeService,
-        MoveRejectStateSyncService rejectSync, NavigationService navigationService,
-        BattleCapabilityBundle capabilityBundle) {
-        return new BattleMovementAppService(capabilityBundle,
-            playerRuntimeService, rejectSync, navigationService,
-            seed.getPlayerBattleStatsProvider() != null ? seed.getPlayerBattleStatsProvider()
-                : new NullPlayerBattleStatsProvider());
-    }
 }

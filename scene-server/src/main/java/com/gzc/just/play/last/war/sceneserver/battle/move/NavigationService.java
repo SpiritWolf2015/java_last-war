@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.move;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,6 +45,8 @@ public class NavigationService implements InBattleService {
 
     /** 本场能力发布承载者：读导航网格、全量单位与战斗 ID。 */
     private final BattleCapabilityBundle capabilityBundle;
+
+    @Inject
 
     public NavigationService(BattlePathCacheService battlePathCacheService,
         BattleCapabilityBundle capabilityBundle) {
