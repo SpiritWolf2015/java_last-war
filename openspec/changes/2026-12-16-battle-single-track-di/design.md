@@ -941,8 +941,8 @@ SHALL NOT 出现 `A->B->C` 里 B 还保留 A 依赖的门面函数。
 
 | 新类 | 层次 / 契约 | 职责（从环里拆出的部分） | 注入依赖 |
 |---|---|---|---|
-| `GameUnitQueryDao`（C） | dao / `InBattleDao` | A 的 30 个纯值 / POJO 委托方法 + 7 个值换算方法（`getEmitPosition` / `isInSkillSyncState` / `getLifeStealPermilleInt` …）；`GameObjectService` / `SkillStateService` / `BattleMathService` 改构造注入，SHALL NOT 再 new | `GameObjectService`、`SkillStateService`、`BattleMathService` |
-| `BattleUnitAccessFallbackService`（D） | service / `InBattleService` | A 的 3 个 access getter 的无 session 兜底：`getCombatAccess` / `getBehaviorAccess` / `getMovementAccess` | `BattleUnitCombatService`、`BattleUnitBehaviorService`、`BattleUnitMovementService` |
+| `GameUnitQueryDao`（C） | dao / `InBattleDao` | A 的 26 个纯值 / POJO 委托方法；dao 层 SHALL NOT 持有 service 实现类型或返回 service 类型（由 `BattleLayerContractTest.daoDoesNotDependOnUpperLayers` 强制），无参 `@Inject` 构造 | 无 |
+| `BattleUnitAccessFallbackService`（D） | service / `InBattleService` | A 的 3 个 access getter 的无 session 兜底 + 7 个值换算方法（`getEmitPosition` / `isInSkillSyncState` / `getLifeStealPermilleInt` …）+ `capabilityOf` / `getBuffManager` / `getAiController` / `hasBuffType` / `isInvisibleForSight` 能力查询；值换算所需的 3 个 service 由构造注入 | 3 个能力域 service + `GameObjectService` / `SkillStateService` / `BattleMathService` + C |
 | `BuffManagerFactory`（E） | service / `InBattleService` | `UnitCapabilityProvider.getBuffManager` 的懒创建分支（`new BattleEffectFactory()` / `new BuffManager(unit, factory)`） | `BattleEffectFactory`、`GameUnitQueryDao` |
 | `AiConfigFactory`（F） | service / `InBattleService` | `AIConfigService` 的 8 个 `createXxx()` 配置构建方法 | 无（无状态） |
 
