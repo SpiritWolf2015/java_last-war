@@ -10,8 +10,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 
 @DisplayName("BattleEffectTickSystem tick 编排拆分回归")
 class BattleEffectTickSystemTickTest {
@@ -41,7 +39,7 @@ class BattleEffectTickSystemTickTest {
         private final boolean failEffectStage;
 
         private RecordingBattleEffectTickSystem(boolean failEffectStage) {
-            super(TestBundles.from(new TestCapabilitySource(BattleSessions.create(8810L, "effect-tick-test"))), null);
+            super(BattleSessions.create(8810L, "effect-tick-test").getCapabilityBundle(), null);
             this.failEffectStage = failEffectStage;
         }
 

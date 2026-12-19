@@ -13,8 +13,6 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.effect.LinkEffect;
@@ -35,7 +33,7 @@ class LinkSightCouplingTest {
             int maxHealth, int maxMana, double attack, double defense, double speed,
             BattleSession session) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed,
-                TestBundles.from(new TestCapabilitySource(session)));
+                session.getCapabilityBundle());
         }
 
     }

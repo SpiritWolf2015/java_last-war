@@ -15,8 +15,6 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -90,7 +88,7 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
         session.getCapabilityBundle().registerUnit(ownerHero);
         session.getCapabilityBundle().registerUnit(visibleHero);
 
-        BattleNotifyService notifyService = new BattleNotifyService(TestBundles.from(new TestCapabilitySource(session)),
+        BattleNotifyService notifyService = new BattleNotifyService(session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem(),
                 session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(), session.getPlayerRegistry());
 
@@ -125,7 +123,7 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
     @DisplayName("边界情况：无效的英雄GUID应被静默忽略")
     void invalidHeroGuidShouldBeSilentlyIgnored() throws Exception {
         BattleSession session = BattleSessions.create(32L, "integration-invalid-guid");
-        BattleNotifyService notifyService = new BattleNotifyService(TestBundles.from(new TestCapabilitySource(session)),
+        BattleNotifyService notifyService = new BattleNotifyService(session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem(),
                 session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(), session.getPlayerRegistry());
 
@@ -151,7 +149,7 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
     @DisplayName("边界情况：非Hero单位的GUID应被静默忽略")
     void nonHeroUnitGuidShouldBeSilentlyIgnored() throws Exception {
         BattleSession session = BattleSessions.create(33L, "integration-non-hero");
-        BattleNotifyService notifyService = new BattleNotifyService(TestBundles.from(new TestCapabilitySource(session)),
+        BattleNotifyService notifyService = new BattleNotifyService(session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem(),
                 session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(), session.getPlayerRegistry());
 

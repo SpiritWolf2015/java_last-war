@@ -18,8 +18,6 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 
 /** 开局英雄信息广播与击杀/死亡战绩同步的门禁。 */
 @DisplayName("开局英雄信息广播与战绩同步验收")
@@ -45,7 +43,7 @@ class BattleHeroInfoBroadcastTest {
                 curDeadTimesMessages.add(curDeadTimes);
             }
         });
-        notifyService = new BattleNotifyService(TestBundles.from(new TestCapabilitySource(session)),
+        notifyService = new BattleNotifyService(session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem(),
             session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
             session.getPlayerRegistry());

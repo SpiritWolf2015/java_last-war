@@ -14,8 +14,6 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -60,9 +58,9 @@ class BattlePassiveTickSystemTickTest {
         });
 
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
-            TestBundles.from(new TestCapabilitySource(session)), session.getCapabilityBundle().getSightSystem());
+            session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem());
         BattlePassiveTickSystem system = new BattlePassiveTickSystem(
-            TestBundles.from(new TestCapabilitySource(session)),
+            session.getCapabilityBundle(),
             session.getPassiveSkillManager(),
             session.getUnitRegistry(),
             actionStateSyncSystem);
@@ -127,7 +125,7 @@ class BattlePassiveTickSystemTickTest {
         private final boolean failPassiveStage;
 
         private RecordingBattlePassiveTickSystem(boolean failPassiveStage) {
-            super(TestBundles.from(new TestCapabilitySource(BattleSessions.create(8802L, "passive-tick-test"))), null,
+            super(BattleSessions.create(8802L, "passive-tick-test").getCapabilityBundle(), null,
                 null, null);
             this.failPassiveStage = failPassiveStage;
         }
@@ -155,7 +153,7 @@ class BattlePassiveTickSystemTickTest {
 
         private TestNpc(long objectId, BattleSession session) {
             super(objectId, 21001, "test-npc", GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10,
-                TestBundles.from(new TestCapabilitySource(session)));
+                session.getCapabilityBundle());
         }
     }
 

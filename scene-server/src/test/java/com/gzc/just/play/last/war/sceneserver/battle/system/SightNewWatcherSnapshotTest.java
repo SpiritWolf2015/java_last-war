@@ -18,8 +18,6 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -41,7 +39,7 @@ class SightNewWatcherSnapshotTest {
             int maxHealth, int maxMana, double attack, double defense, double speed,
             BattleSession session) {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed,
-                TestBundles.from(new TestCapabilitySource(session)));
+                session.getCapabilityBundle());
         }
 
     }
@@ -53,7 +51,7 @@ class SightNewWatcherSnapshotTest {
 
         public TestNpc(long objectId, int npcTypeId, GameObjectCamp camp, BattleSession session) {
             super(objectId, npcTypeId, "test-npc", camp, 1000, 0, 10, 10, 10,
-                TestBundles.from(new TestCapabilitySource(session)));
+                session.getCapabilityBundle());
         }
     }
 
@@ -177,7 +175,7 @@ class SightNewWatcherSnapshotTest {
         });
 
         Hero hero1 = new Hero(h1, p1, 11001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameUnitQueryService().getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
@@ -190,7 +188,7 @@ class SightNewWatcherSnapshotTest {
         new HeroService().setAbsorbSlot(hero1, 1, 502, 0);
 
         Hero hero2 = new Hero(h2, p2, 11002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameUnitQueryService().getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
@@ -278,7 +276,7 @@ class SightNewWatcherSnapshotTest {
         });
 
         Hero hero1 = new Hero(h1, p1, 12001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameUnitQueryService().getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
@@ -286,7 +284,7 @@ class SightNewWatcherSnapshotTest {
         hero1.setPosZ(0);
 
         Hero hero2 = new Hero(h2, p2, 12002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameUnitQueryService().getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
@@ -391,7 +389,7 @@ class SightNewWatcherSnapshotTest {
         });
 
         Hero hero1 = new Hero(h1, p1, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameUnitQueryService().getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
@@ -399,7 +397,7 @@ class SightNewWatcherSnapshotTest {
         hero1.setPosZ(0);
 
         Hero hero2 = new Hero(h2, p2, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         new GameUnitQueryService().getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);

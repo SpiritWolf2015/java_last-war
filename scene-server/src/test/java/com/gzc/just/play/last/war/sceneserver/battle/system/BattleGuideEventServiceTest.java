@@ -13,8 +13,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 
 @ExtendWith(MockitoExtension.class)
@@ -28,9 +26,9 @@ class BattleGuideEventServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new BattleGuideEventService(TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)));
+        service = new BattleGuideEventService(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle());
         when(session.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(session.getCapabilityBundle().getMapId()).thenReturn(1000);
     }

@@ -11,8 +11,6 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 
 @DisplayName("BattleSpawnSystem tick 编排拆分回归")
@@ -45,12 +43,12 @@ class BattleSpawnSystemTickTest {
         private final boolean failGuideStage;
 
         private RecordingBattleSpawnSystem(BattleSession session, boolean failGuideStage) {
-            super(TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                        TestBundles.from(new TestCapabilitySource(session)),
+            super(session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                        session.getCapabilityBundle(),
                 session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
             this.failGuideStage = failGuideStage;
         }
