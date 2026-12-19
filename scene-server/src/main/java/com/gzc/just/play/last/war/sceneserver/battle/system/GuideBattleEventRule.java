@@ -4,7 +4,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.function.BiPredicate;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -21,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * - 可按事件阶段控制“指定玩家英雄无敌（不可被改血）”；
  * - 支持按 `npcTypeId + objType + atkType` 做建筑可受击的细粒度约束。
  */
-public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUnit, GameUnit> {
+public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 

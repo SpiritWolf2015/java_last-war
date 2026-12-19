@@ -1,13 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.passive.effect;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
  * 反弹（对齐 C++ `SSPassitiveEffect_Rebound`）。
  */
-public class PassiveEffectRebound implements InBattleService, PassiveEffect {
+public class PassiveEffectRebound implements PassiveEffect {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 

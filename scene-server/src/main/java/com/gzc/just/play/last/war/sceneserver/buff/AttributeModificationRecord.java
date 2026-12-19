@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.buff;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -13,7 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 属性修改记录
  * 用于记录和恢复单位属性的修改
  */
-public class AttributeModificationRecord implements InBattleService {
+public class AttributeModificationRecord {
 
     private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 

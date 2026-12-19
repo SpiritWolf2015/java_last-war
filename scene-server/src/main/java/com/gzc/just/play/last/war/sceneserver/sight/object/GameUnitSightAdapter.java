@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.sight.object;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -14,7 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
  * 第三阶段最小接线：让 `GameUnit` 通过 adapter 进入 `ISSightObject/ISSightLight` 契约，
  * 并把单位通知细节继续下沉到 `SightNotifyService`。
  */
-public final class GameUnitSightAdapter implements InBattleService, ISSightObject, ISSightLight {
+public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 

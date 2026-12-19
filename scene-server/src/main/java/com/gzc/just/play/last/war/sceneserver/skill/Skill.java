@@ -6,7 +6,6 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
@@ -37,7 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * @version 2.0.0
  * @since 2025-01-07
  */
-public class Skill implements InBattleService {
+public class Skill {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 

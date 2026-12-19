@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.passive.effect;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -10,7 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * <p>
  * Trigger 记录开始时间，并进入回生状态；OnHeartBeat 等待一段时间后回补 HP/MP 并结束回生。
  */
-public class PassiveEffectRelive implements InBattleService, PassiveEffect {
+public class PassiveEffectRelive implements PassiveEffect {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 

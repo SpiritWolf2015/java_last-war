@@ -11,7 +11,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryConsts;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.AiHeroSelectState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
@@ -27,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
  * HeroInfo（最终选定）。状态随 BattleInfo 走，SHALL NOT 持有跨战斗全局表；复用 BattleService
  * 既有的 deadline 与 selectHero 全选推进，SHALL NOT 另起一套阶段时钟。
  */
-public class AiHeroSelectTickSystem implements InBattleService {
+public class AiHeroSelectTickSystem {
 
     private final BattleInfoService battleInfoService = new BattleInfoService();
 

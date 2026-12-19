@@ -875,6 +875,20 @@ SHALL NOT 用静态化或批量脚本绕过；`--enforce-no-new` 硬门禁须等
 验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
 `openspec validate --changes` 通过。
 
+## D57 · 4.x 批 11：运行期对象契约订正（2026-12-19）
+
+沿用 D49 已裁定的「改非后缀基类并去契约声明」路径，处理 20 个既非 DI 构造点、
+又无 `Controller/Service/Dao/Pojo/Facade/Registry/Manager/Repository` 后缀的运行期对象：
+`Skill` / `SkillEffectFactory` / `BuffInstance` / `AttributeModificationRecord` /
+`GuideBattleEventRule` / 8 个 `*SightObject` / `CssSight` / `GameUnitSightAdapter` /
+3 个 `PassiveEffect*` / `PassiveSkillInstance` / 3 个进程级装配辅助（tick/assigner/assembler）。
+它们按单位或按配置在运行期动态构造，本不应被「三层契约实例由图构造」判据覆盖；
+去掉 `InBattleService`/`InBattleDao` 声明后 J2/J3 后缀判据与覆盖率门禁均不触发。
+
+**实测**：227 → 203（-24）。
+验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
+`openspec validate --changes` 通过。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

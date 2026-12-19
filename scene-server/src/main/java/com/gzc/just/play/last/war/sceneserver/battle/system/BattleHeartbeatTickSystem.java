@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.Objects;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 
@@ -13,7 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
  * 阶段推进逻辑逐句保留在 {@link BattleService#advanceBattlePhase}，本类只做单行委托，
  * SHALL NOT 直接读写战斗状态，SHALL NOT 由进程级调度线程遍历所有战斗。
  */
-public class BattleHeartbeatTickSystem implements InBattleService {
+public class BattleHeartbeatTickSystem {
 
     private final BattleService battleService;
 
