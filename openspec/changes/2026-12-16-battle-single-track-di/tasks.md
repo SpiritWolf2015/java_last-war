@@ -18,7 +18,8 @@
 - [x] 2.3 `scripts/ci/check_di_contract_coverage.py` 的 `build_fixture()` 补 `@Inject` 构造器 fixture、`run_self_test()` 补 `INJECT_CTOR_CAPTURED` 具名真红（16 组 0 失败）。`Assembler` 豁免与 `BATTLE_FACADE_EXEMPT` 的删除按实证订正移至批 4（与 `BattleSession` 重构同批，否则门禁提前报红）。
 - [x] 2.4 同步现行执行点：`openspec/config.yaml` context / design rules、`openspec/architecture-principles.md` A2 与检查项 9、`.codebuddy/rules/BattleSession拆分开发规则.md` 4.1、`.codebuddy/workflows/change-review.js` 与 4 个 agent 检查表。
 - [x] 2.5 验证：`clean compile` 零环、`BattleContextGraphAcyclicTest`、`check_all.py` 13 步全绿；单独本地 commit。
-- [ ] 2.6 其余 6 个 `@Provides(BattleSession)`（`provideCapabilityBundle` / `provideGoodsRuleService` / `provideNotifyService` / `provideSpawnSystem` / `provideGuideEventService` / `provideMovementAppService`）随批 2 / 批 3 的 service 入图逐步削除，`enableGuideBattleEventRule()` 移入初始化阶段。
+- [x] 2.6a（D47）：实证 6 个里前 4 个已随批 2 / 批 3 削除，本批削最后 2 个 `@Provides(BattleSession)` 参数（`provideGuideEventService` 改转发初始化阶段、`provideMovementAppService` 改由 seed 与图内依赖构造），`enableGuideBattleEventRule()` 与 `movementAppService` 登记移入 `BattleGraphInitializer.initialize`；补 `BattleContextGraphAcyclicTest` 终态源码锁。`clean compile` 零环、定向 9 类 48 用例通过、全量 `mvn test` 通过、13 步全绿。
+- [x] 2.6 其余 6 个 `@Provides(BattleSession)`（`provideCapabilityBundle` / `provideGoodsRuleService` / `provideNotifyService` / `provideSpawnSystem` / `provideGuideEventService` / `provideMovementAppService`）随批 2 / 批 3 的 service 入图逐步削除，`enableGuideBattleEventRule()` 移入初始化阶段。
 
 ## 3. 批 1 · 新增门禁判据 + battle/world 样板
 

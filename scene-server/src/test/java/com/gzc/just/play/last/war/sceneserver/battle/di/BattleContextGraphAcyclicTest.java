@@ -140,6 +140,21 @@ class BattleContextGraphAcyclicTest {
         }
     }
 
+    @Test
+    @DisplayName("2.6：BattleSessionModule 的参数型 provider SHALL NOT 反向依赖根对象")
+    void sessionModuleProvidersNeverDependOnRoot() throws IOException {
+        String source = Files.readString(repoRoot().resolve(SESSION_MODULE_REL), StandardCharsets.UTF_8);
+        for (String provider : new String[] {"BattleCommandAccess provideCommandAccess(",
+            "BattleNotifyGateway provideNotifyGateway(",
+            "BattlePlayerIntentLookup providePlayerIntentLookup(",
+            "BattleGuideEventService provideGuideEventService(",
+            "BattleMovementAppService provideMovementAppService("}) {
+            String signature = providerSignature(source, provider);
+            assertFalse(signature.contains("BattleSession"),
+                provider + " SHALL NOT 以根对象为参数，2.6 终态 SHALL 由图内依赖构造");
+        }
+    }
+
     /** 断言承载者由 @Inject 构造器入图且不反向依赖根对象。 */
     private static void assertInjectOnly(String classSource) {
         int at = classSource.indexOf("@Inject");

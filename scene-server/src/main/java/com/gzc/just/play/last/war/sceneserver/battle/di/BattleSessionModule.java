@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.DefaultSpecializedL
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideSpecializedLifecycle;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.NullPlayerBattleStatsProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
@@ -37,7 +38,7 @@ import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 /**
  * 战斗根对象的装配模块：由每场入参创建战斗根对象并完成集中装配。
  *
- * <p>对齐 4.5：战斗级 service 与进程级配置的装配全部由 {@link BattleAssembler} 承担，
+ * <p>对齐 4.5：战斗级 service 与进程级配置的装配全部由 {@link BattleGraphInitializer} 承担，
  * 装配逻辑位于本组件（BattleComponent）内，由 Dagger 编译期校验注入参数；
  * {@link BattleSession} 只接收结果，不再自行 new 战斗级对象。
  *
@@ -76,9 +77,6 @@ public final class BattleSessionModule {
         } else {
             session = new BattleSession(seed.getBattleId(), seed.getBattleName(),
                 seed.getMiniBattleObjNum(), graphInitializer);
-        }
-        if (graphInitializer.guideAccess.supportsGuideBattleSpecialization()) {
-            session.getCapabilityBundle().enableGuideBattleEventRule();
         }
         return session;
     }
@@ -136,15 +134,15 @@ public final class BattleSessionModule {
     }
 
     /**
-     * 暴露根对象装配的引导事件服务，供战斗级 service 经编译期图注入。
+     * 暴露初始化阶段构造的引导事件服务，供战斗级 service 经编译期图注入。
      *
-     * @param session 本场战斗根对象
+     * @param graphInitializer 本场战斗的初始化阶段
      * @return 与根对象同一实例的引导事件服务
      */
     @Provides
     @BattleScope
-    BattleGuideEventService provideGuideEventService(BattleSession session) {
-        return session.getGuideEventService();
+    BattleGuideEventService provideGuideEventService(BattleGraphInitializer graphInitializer) {
+        return graphInitializer.guideEventService;
     }
 
     /**
@@ -187,9 +185,10 @@ public final class BattleSessionModule {
     }
 
     /**
-     * 构造本场移动编排服务并登记到根对象，装配期完成以消除运行时 setter 时序陷阱。
+     * 构造本场移动编排服务，由图入参与战斗级依赖注入，登记到根对象由初始化阶段完成。
      *
-     * @param session 本场战斗根对象
+     * @param seed 本场战斗入参
+     * @param playerRuntimeService 由图提供的玩家运行态服务
      * @param rejectSync 本场移动拒绝状态回显服务
      * @param navigationService 本场导航服务
      * @param capabilityBundle 本场能力发布承载者
@@ -197,13 +196,13 @@ public final class BattleSessionModule {
      */
     @Provides
     @BattleScope
-    BattleMovementAppService provideMovementAppService(BattleSession session,
+    BattleMovementAppService provideMovementAppService(BattleSeed seed,
+        BattlePlayerRuntimeService playerRuntimeService,
         MoveRejectStateSyncService rejectSync, NavigationService navigationService,
         BattleCapabilityBundle capabilityBundle) {
-        BattleMovementAppService movementAppService = new BattleMovementAppService(capabilityBundle,
-            session.getPlayerRuntimeService(), rejectSync, navigationService,
-            session.getPlayerBattleStatsProvider());
-        session.setMovementAppService(movementAppService);
-        return movementAppService;
+        return new BattleMovementAppService(capabilityBundle,
+            playerRuntimeService, rejectSync, navigationService,
+            seed.getPlayerBattleStatsProvider() != null ? seed.getPlayerBattleStatsProvider()
+                : new NullPlayerBattleStatsProvider());
     }
 }

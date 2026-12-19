@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventServ
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAiQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAssistService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleReconnectSnapshotService;
@@ -178,6 +179,7 @@ public class BattleGraphInitializer {
     public BattleHurtRuleService hurtRuleService;
     public BattleUnitEventBridgeService unitEventBridgeService;
     public BattleGuideEventService guideEventService;
+    public BattleMovementAppService movementAppService;
     public BattleEffectChainService effectChainService;
     public BattleMapNpcManager mapNpcManager;
 
@@ -222,9 +224,11 @@ public class BattleGraphInitializer {
         BattleReconnectSnapshotService graphReconnectSnapshotService,
         BattleFinishRulesService finishRules, BattleGoodsRuleService graphGoodsRuleService,
         BattleHurtRuleService graphHurtRuleService, BattleNotifyService graphNotifyService,
-        BattleSpecializedLifecycle graphSpecializedLifecycle) {
+        BattleSpecializedLifecycle graphSpecializedLifecycle,
+        BattleMovementAppService graphMovementAppService) {
         this.finishRules = finishRules;
         this.seed = seed;
+        this.movementAppService = graphMovementAppService;
         this.effectChainAccess = effectChainAccess;
         this.unitSpaceLookup = unitSpaceLookup;
         this.guideAccess = guideAccess;
@@ -392,6 +396,12 @@ public class BattleGraphInitializer {
         lifecycleCoordinator.bindDependencies(tickDispatcher,
             specializedLifecycle, runtimeState, lookupGateway,
             threadContext);
+        if (movementAppService != null) {
+            session.setMovementAppService(movementAppService);
+        }
+        if (guideAccess.supportsGuideBattleSpecialization()) {
+            session.getCapabilityBundle().enableGuideBattleEventRule();
+        }
         applyRuntimeParameters(session);
     }
 
@@ -473,7 +483,7 @@ public class BattleGraphInitializer {
             standaloneBehavior, standaloneCapabilityGateway, standaloneBundle,
             new BattleThreadContext(seed.getBattleId(), seed.getBattleName()), null, null,
             null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-            null, null, null, null, null);
+            null, null, null, null, null, null);
         return standalone;
     }
 }

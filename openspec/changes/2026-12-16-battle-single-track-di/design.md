@@ -641,6 +641,34 @@ SHALL 同步覆盖新接口方法」在本批改为 `BattleCapabilityBundle`；4
 
 验证：全量 `mvn test` 通过、`check_all.py` 13 步全绿、`openspec validate --changes` 通过。
 
+## D47 · 2.6 收尾：削最后 2 个 @Provides(BattleSession) 参数（2026-12-19）
+
+7.4 归档前实证发现 2.6 / 4.x / 6.2c 等历史总项未勾选，用户裁定先补未完成项并定本轮为 2.6 子批。
+实测 `BattleSessionModule` 只剩 `provideGuideEventService` / `provideMovementAppService` 两个
+provider 仍以 `BattleSession` 为参数，`enableGuideBattleEventRule()` 仍在 `provideBattleSession` 里；
+4.x 的 556 处 no-new 与 6.2c 的 4 个 getter 属不同范围，本轮不动。
+
+- `provideGuideEventService` 参数改 `BattleGraphInitializer`，返回初始化阶段已构造的
+  `guideEventService`（同一实例），provider 不反向依赖根对象、不成环。
+- `provideMovementAppService` 参数改 `BattleSeed` / `BattlePlayerRuntimeService` /
+  `MoveRejectStateSyncService` / `NavigationService` / `BattleCapabilityBundle`；
+  `playerBattleStatsProvider` 由 seed 取、null 兜底 `NullPlayerBattleStatsProvider`
+  （与原 `session.getPlayerBattleStatsProvider()` 的 seed + 默认兜底等价）；
+  删 `session.setMovementAppService(...)`。
+- `BattleGraphInitializer` 的 `@Inject` 构造器注入 `BattleMovementAppService`（图内 provider 提供，
+  参数不含 initializer，DAG 零环）；`initialize` 在 `applyRuntimeParameters` 之前登记
+  `movementAppService` 到根对象（保证 `setPlayerBattleStatsProvider` 的转发生效），
+  并承接 `enableGuideBattleEventRule()` 的引导战判定（幂等，GuideBattleSession 构造器仍各调一次）；
+  `forStandalone` 补 1 个 null，standalone 下该字段保持 null，与原无图路径语义一致。
+- `BattleSessionModule` 类注释的 `BattleAssembler` 陈旧引用同步改为 `BattleGraphInitializer`。
+- `BattleContextGraphAcyclicTest` 补 `sessionModuleProvidersNeverDependOnRoot`，锁住 5 个参数型
+  provider 的签名 SHALL NOT 含 `BattleSession`（不用 `assertNoReverseDependency`，因方法名
+  `provideMovementAppService` 自带 `AppService` 字样会被其判据误报）。
+
+验证：`mvn -pl scene-server -am clean compile` 零环、定向 9 类 48 用例通过、全量 `mvn test`
+通过、`check_all.py` 13 步全绿、`check_di_contract_coverage.py` violations=0、
+`openspec validate --changes` 通过。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
