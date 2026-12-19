@@ -6,8 +6,10 @@ import lombok.Getter;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
@@ -25,6 +27,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 public class BattleAiNodeDeps implements InBattleService {
     private final GameUnitQueryService gameUnitQueryService;
 
+    private final AIConfigService aiConfigService;
+
+    private final HeroAutoAttackService heroAutoAttackService;
+
     private final CampRelationService campRelationService;
 
     private final HeroService heroService;
@@ -38,11 +44,14 @@ public class BattleAiNodeDeps implements InBattleService {
     private final RobotPathRuntimeService robotPathRuntimeService;
 
     @Inject
-    public BattleAiNodeDeps(GameUnitQueryService gameUnitQueryService,
+    public BattleAiNodeDeps(GameUnitQueryService gameUnitQueryService, AIConfigService aiConfigService,
+        HeroAutoAttackService heroAutoAttackService,
         CampRelationService campRelationService, HeroService heroService,
         GameUnitWriteDao gameUnitWriteDao, NpcService npcService,
         NpcAiKindService npcAiKindService, RobotPathRuntimeService robotPathRuntimeService) {
         this.gameUnitQueryService = gameUnitQueryService;
+        this.aiConfigService = aiConfigService;
+        this.heroAutoAttackService = heroAutoAttackService;
         this.campRelationService = campRelationService;
         this.heroService = heroService;
         this.gameUnitWriteDao = gameUnitWriteDao;

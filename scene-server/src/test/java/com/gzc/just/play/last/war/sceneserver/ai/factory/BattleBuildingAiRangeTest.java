@@ -14,10 +14,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -44,7 +44,7 @@ class BattleBuildingAiRangeTest {
     void setUp() {
         session = BattleSessions.create(9001L, "building-ai-range");
         unitConfigManager = session.getCapabilityBundle().getUnitConfig();
-        factory = new BattleAiFactory(new GameUnitQueryService());
+        factory = new BattleAiFactory(RobotNodeDeps.create());
     }
 
     @Test

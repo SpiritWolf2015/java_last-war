@@ -1,6 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.sceneserver.ai.AIType;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
 /**
@@ -8,8 +11,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
  *
  * 定义AI的行为参数
  */
+@BattleScope
 public class AIConfigService implements InBattleService {
-
+    @Inject
+    public AIConfigService() {
+    }
     // 检测和攻击范围
     private float detectionRange = 300.0f;      // 检测范围
 

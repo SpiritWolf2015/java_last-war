@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
@@ -41,7 +42,7 @@ class AiBehaviorServiceChaseBoundaryTest {
         cfg.setAttackRange(5f);
         cfg.setChaseRange(10f);
 
-        AiBehaviorService ai = new AiBehaviorService(owner, cfg);
+        AiBehaviorService ai = new AiBehaviorService(owner, cfg, RobotNodeDeps.create());
         new GameUnitWriteDao().setAiController(owner, ai);
 
         session.getCapabilityBundle().registerUnit(owner);

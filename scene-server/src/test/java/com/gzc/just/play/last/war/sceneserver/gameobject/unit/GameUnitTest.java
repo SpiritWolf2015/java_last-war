@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -668,7 +669,7 @@ class GameUnitTest {
         cfg.setCanUseSkills(false);
         cfg.setSkillUseProbability(0);
 
-        AiBehaviorService controller = new AiBehaviorService(ai, cfg);
+        AiBehaviorService controller = new AiBehaviorService(ai, cfg, RobotNodeDeps.create());
         new GameUnitWriteDao().setAiController(ai, controller);
 
         SkillManager sm = session.getCapabilityBundle().getSkillManager(ai.getObjectId());

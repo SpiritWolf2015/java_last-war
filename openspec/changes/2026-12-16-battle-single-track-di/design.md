@@ -857,6 +857,24 @@ SHALL NOT 用静态化或批量脚本绕过；`--enforce-no-new` 硬门禁须等
 验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
 `openspec validate --changes` 通过。
 
+## D56 · 4.x 批 10：AiBehaviorService 链复用 deps（2026-12-19）
+
+复用 D55 的 `BattleAiNodeDeps`，扩展 2 个字段（`AIConfigService` 补 `@BattleScope`/`@Inject`，
+`HeroAutoAttackService` 已入图），处理每单位 AI 控制器链：
+
+- `AiBehaviorService` 4 个字段初始化与 58 处内联 `new GameUnitQueryService()` 改为
+  `deps` 注入的 `gameUnitQueryService` 字段；构造器追加 `BattleAiNodeDeps deps`。
+  `resolveNpcStrategyType` 由静态方法改为实例方法以保留 `getBehaviorAccess` 的
+  `new BattleUnitBehaviorService()` null 兜底语义（改为 `npc.getBattleSession()` 直取曾触发 4 个用例 NPE）。
+- `BattleAiFactory` 构造参数改 `BattleAiNodeDeps deps`，持有 `nodeDeps` 并把 deps 传入
+  `new AiBehaviorService(...)`；`aIConfigService` 改由 deps 取。
+- 测试侧 `RobotNodeDeps.create()` 同步 9 参，6 个测试文件的 `new AiBehaviorService(...)` /
+  `new BattleAiFactory(...)` 构造点补 `RobotNodeDeps.create()`。
+
+**实测**：233 → 227（-6）。
+验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
+`openspec validate --changes` 通过。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

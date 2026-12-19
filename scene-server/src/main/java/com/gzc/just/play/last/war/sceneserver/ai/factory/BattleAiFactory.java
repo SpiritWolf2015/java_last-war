@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.factory;
 import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.BattleAiNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
@@ -26,12 +27,16 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 @BattleScope
 public class BattleAiFactory implements InBattleService {
     @Inject
-    public BattleAiFactory(GameUnitQueryService gameUnitQueryService) {
-        this.gameUnitQueryService = gameUnitQueryService;
+    public BattleAiFactory(BattleAiNodeDeps deps) {
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
+        this.aIConfigService = deps.getAiConfigService();
+        this.nodeDeps = deps;
     }
     private final GameUnitQueryService gameUnitQueryService;
 
-    private final AIConfigService aIConfigService = new AIConfigService();
+    private final AIConfigService aIConfigService;
+
+    private final BattleAiNodeDeps nodeDeps;
 
     /**
      * 按单位类型创建 NPC AI 控制器。
@@ -41,9 +46,9 @@ public class BattleAiFactory implements InBattleService {
      */
     public AiBehaviorService createForUnit(GameUnit owner) {
         if (owner instanceof NPC npc) {
-            return new AiBehaviorService(owner, buildNpcConfig(npc));
+            return new AiBehaviorService(owner, buildNpcConfig(npc), nodeDeps);
         }
-        return new AiBehaviorService(owner, aIConfigService.createDefault());
+        return new AiBehaviorService(owner, aIConfigService.createDefault(), nodeDeps);
     }
 
     private AIConfigService buildNpcConfig(NPC npc) {
