@@ -12,11 +12,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -55,8 +55,9 @@ class GuideBattleEventRuleTest {
     }
 
     private static BattleSession newConfiguredSession(long battleId, String name) {
-        BattleSession session = BattleSessions.create(battleId, name);
-        session.configLookup().setUnitConfig(NPC_CFG);
+        BattleComponent component = BattleSessions.createComponent(battleId, name, SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
+        component.configLookupImpl().setUnitConfig(NPC_CFG);
         return session;
     }
 
@@ -82,13 +83,13 @@ class GuideBattleEventRuleTest {
         GuideBattleEventRule rule = new GuideBattleEventRule();
 
         GameUnit building = mock(GameUnit.class);
-        when(building.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(building.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(building.getObjectId()).thenReturn(90001L);
         when(building.isDead()).thenReturn(false);
         when(building.getObjectType()).thenReturn(GameObjectType.BUILDING);
 
         GameUnit attacker = mock(GameUnit.class);
-        when(attacker.getBattleSession()).thenReturn(TestBundles.from(new TestCapabilitySource(session)));
+        when(attacker.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(attacker.getObjectType()).thenReturn(GameObjectType.HERO);
 
         assertFalse(rule.test(building, attacker), "默认不应允许建筑受击");
@@ -112,7 +113,7 @@ class GuideBattleEventRuleTest {
         new GameUnitWriteDao().setImpactGroupId(building, ImpactGroup.ALL);
 
         Hero attacker = new Hero(91001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
 
         assertFalse(rule.test(building, attacker), "默认不应允许该建筑类型受击");
 
@@ -142,7 +143,7 @@ class GuideBattleEventRuleTest {
         new GameUnitWriteDao().setImpactGroupId(soldier, ImpactGroup.SOLDIER);
 
         Hero hero = new Hero(91002L, 2L, 1, "H", "H", GameObjectCamp.CAMP_1, 1000, 100,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
 
         rule.allowBuildingTypeBeHurt(TEST_ARROW_BUILDING_TYPE, 1, 2);
 
@@ -157,9 +158,9 @@ class GuideBattleEventRuleTest {
         GuideBattleEventRule rule = session.getCapabilityBundle().enableGuideBattleEventRule();
 
         Hero attacker = new Hero(420001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         Hero defender = new Hero(420002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         session.getCapabilityBundle().registerUnit(attacker);
         session.getCapabilityBundle().registerUnit(defender);
 
@@ -188,9 +189,9 @@ class GuideBattleEventRuleTest {
         GuideBattleEventRule rule = session.getCapabilityBundle().enableGuideBattleEventRule();
 
         Hero attacker = new Hero(410001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         Hero defender = new Hero(410002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100,
-            TestBundles.from(new TestCapabilitySource(session)));
+            session.getCapabilityBundle());
         session.getCapabilityBundle().registerUnit(attacker);
         session.getCapabilityBundle().registerUnit(defender);
 

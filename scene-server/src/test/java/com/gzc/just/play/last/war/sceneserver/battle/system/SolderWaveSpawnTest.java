@@ -12,11 +12,11 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
@@ -30,10 +30,12 @@ class SolderWaveSpawnTest {
     private static final int MAP_ID = 1001;
 
     private static BattleSession newSession(long battleId) {
-        BattleSession session = BattleSessions.create(battleId, "solder-wave-test");
+        BattleComponent component =
+            BattleSessions.createComponent(battleId, "solder-wave-test", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
         session.setMapId(MAP_ID);
-        session.configLookup().setMapBaseConfig(new MapBaseConfigManager());
-        session.configLookup().setAltarBornNpcConfig(new AltarBornNpcConfigManager());
+        component.configLookupImpl().setMapBaseConfig(new MapBaseConfigManager());
+        component.configLookupImpl().setAltarBornNpcConfig(new AltarBornNpcConfigManager());
         return session;
     }
 
@@ -62,11 +64,11 @@ class SolderWaveSpawnTest {
     @DisplayName("首兵延迟前不出兵，到点后四条兵线各出一只并按 BatmanID[0] 取兵种")
     void firstWaveShouldSpawnAfterBatmanDelay() {
         BattleSession session = newSession(9101L);
-        BattleSpawnSystem system = new BattleSpawnSystem(TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
+        BattleSpawnSystem system = new BattleSpawnSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
             session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
 
         assertEquals(0L, system.getSolderNextBornCdMillis(), "未 init 前 CD 为 0，恒不出兵");
@@ -111,11 +113,11 @@ class SolderWaveSpawnTest {
     @DisplayName("出满 BatmanTotal 后 pos 归零、times 递增、CD 切 BatchBatmanInterval")
     void posShouldResetAfterFullBatchAndCdSwitchToBatchInterval() {
         BattleSession session = newSession(9102L);
-        BattleSpawnSystem system = new BattleSpawnSystem(TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
+        BattleSpawnSystem system = new BattleSpawnSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
             session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
         system.initSolderBorn(MAP_ID);
 
@@ -152,11 +154,11 @@ class SolderWaveSpawnTest {
     @DisplayName("轮次满足 SiegeVehicles 倍数时出工程车，并把轮次归零")
     void chariotShouldSpawnWhenTimesHitsSiegeVehiclesMultiple() {
         BattleSession session = newSession(9103L);
-        BattleSpawnSystem system = new BattleSpawnSystem(TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
+        BattleSpawnSystem system = new BattleSpawnSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
             session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
         system.initSolderBorn(MAP_ID);
 
@@ -188,11 +190,11 @@ class SolderWaveSpawnTest {
     @DisplayName("建战阶段已耗尽首兵 CD 时，进入 Playing 后应重新起算 BatmanDelay（C++ m_bIsCanRushNpc）")
     void rushGateShouldRebaseCdWhenPreparePhaseConsumedFirstDelay() {
         BattleSession session = newSession(9105L);
-        BattleSpawnSystem system = new BattleSpawnSystem(TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
+        BattleSpawnSystem system = new BattleSpawnSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
             session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
         system.initSolderBorn(MAP_ID);
         long cd = system.getSolderNextBornCdMillis();
@@ -210,15 +212,17 @@ class SolderWaveSpawnTest {
     @Test
     @DisplayName("引导战斗走 CSSGuideBattle::OnBornNPCFunc 覆盖版本，不自动出兵线小兵")
     void guideBattleShouldNotSpawnLaneSolders() {
-        GuideBattleSession session = BattleSessions.createGuide(9104L, "guide-solder-wave");
+        BattleComponent component =
+            BattleSessions.createComponent(9104L, "guide-solder-wave", SceneBattleType.GUIDE1);
+        GuideBattleSession session = (GuideBattleSession) component.battleSession();
         session.setMapId(MAP_ID);
-        session.configLookup().setMapBaseConfig(new MapBaseConfigManager());
-        session.configLookup().setAltarBornNpcConfig(new AltarBornNpcConfigManager());
-        BattleSpawnSystem system = new BattleSpawnSystem(TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
+        component.configLookupImpl().setMapBaseConfig(new MapBaseConfigManager());
+        component.configLookupImpl().setAltarBornNpcConfig(new AltarBornNpcConfigManager());
+        BattleSpawnSystem system = new BattleSpawnSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
             session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
 
         system.initSolderBorn(MAP_ID);
@@ -239,11 +243,11 @@ class SolderWaveSpawnTest {
             "（每 2^31 ms 翻转一次，约 24.86 天）");
 
         BattleSession session = newSession(boundaryBattleId);
-        BattleSpawnSystem system = new BattleSpawnSystem(TestBundles.from(new TestCapabilitySource(session)),
-            TestBundles.from(new TestCapabilitySource(session)), TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
+        BattleSpawnSystem system = new BattleSpawnSystem(session.getCapabilityBundle(),
+            session.getCapabilityBundle(), session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
             session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
         system.initSolderBorn(MAP_ID);
 

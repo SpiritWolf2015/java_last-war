@@ -11,10 +11,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
@@ -117,10 +117,12 @@ class SceneFunctionSwitchGateTest {
     }
 
     private static BattleSession newSession(long battleId) {
-        BattleSession session = BattleSessions.create(battleId, "func-switch-gate-test");
+        BattleComponent component =
+            BattleSessions.createComponent(battleId, "func-switch-gate-test", SceneBattleType.MATCH);
+        BattleSession session = component.battleSession();
         session.setMapId(MAP_ID);
-        session.configLookup().setMapBaseConfig(new MapBaseConfigManager());
-        session.configLookup().setAltarBornNpcConfig(new AltarBornNpcConfigManager());
+        component.configLookupImpl().setMapBaseConfig(new MapBaseConfigManager());
+        component.configLookupImpl().setAltarBornNpcConfig(new AltarBornNpcConfigManager());
         return session;
     }
 
@@ -142,12 +144,12 @@ class SceneFunctionSwitchGateTest {
         private final List<String> calls = new ArrayList<>();
 
         private RecordingSpawnSystem(BattleSession session, SceneFunctionSwitchManager manager) {
-            super(TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                    TestBundles.from(new TestCapabilitySource(session)),
-                        TestBundles.from(new TestCapabilitySource(session)),
+            super(session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                    session.getCapabilityBundle(),
+                        session.getCapabilityBundle(),
                 session.getPlayerRegistry(), session.getUnitRegistry(), manager);
         }
 
