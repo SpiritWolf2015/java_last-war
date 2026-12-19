@@ -28,8 +28,11 @@ public class GoodsSlotTable implements InBattleDao {
 
     private final UnitTable unitTable;
 
+    private final GameUnitWriteDao gameUnitWriteDao;
+
     @Inject
-    public GoodsSlotTable(UnitTable unitTable) {
+    public GoodsSlotTable(UnitTable unitTable, GameUnitWriteDao gameUnitWriteDao) {
+        this.gameUnitWriteDao = gameUnitWriteDao;
         this.unitTable = unitTable;
     }
 
@@ -175,37 +178,37 @@ public class GoodsSlotTable implements InBattleDao {
             new GameUnitQueryService().getCombatAccess(hero).modifyAttribute(hero,
                 AttributeType.MANA_RECOVER_RATE, delta);
         } else if (attrType == 20) {
-            new GameUnitWriteDao().setLifeSteal(hero, new GameUnitQueryService().getLifeStealPermilleInt(hero) + delta);
+            gameUnitWriteDao.setLifeSteal(hero, (int) hero.getLifeSteal() + delta);
         } else if (attrType == 23) {
-            new GameUnitWriteDao().setCritRate(hero, hero.getCritRate() + delta);
+            gameUnitWriteDao.setCritRate(hero, hero.getCritRate() + delta);
         } else if (attrType == 24) {
-            new GameUnitWriteDao().setCritDamage(hero, hero.getCritDamage() + delta);
+            gameUnitWriteDao.setCritDamage(hero, hero.getCritDamage() + delta);
         } else if (attrType == 30) {
-            new GameUnitWriteDao().setArmorPenetration(hero, hero.getArmorPenetration() + delta);
+            gameUnitWriteDao.setArmorPenetration(hero, hero.getArmorPenetration() + delta);
         } else if (attrType == 31) {
-            new GameUnitWriteDao().setArmorPenetrationPercentPermille(hero,
+            gameUnitWriteDao.setArmorPenetrationPercentPermille(hero,
                 hero.getArmorPenetrationPercentPermille() + delta);
         } else if (attrType == 32) {
-            new GameUnitWriteDao().setMagicPenetration(hero, hero.getMagicPenetration() + delta);
+            gameUnitWriteDao.setMagicPenetration(hero, hero.getMagicPenetration() + delta);
         } else if (attrType == 33) {
-            new GameUnitWriteDao().setMagicPenetrationPercentPermille(hero,
+            gameUnitWriteDao.setMagicPenetrationPercentPermille(hero,
                 hero.getMagicPenetrationPercentPermille() + delta);
         } else if (attrType == 34) {
-            new GameUnitWriteDao().setCooldownReducePermille(hero, hero.getCooldownReducePermille() + delta);
+            gameUnitWriteDao.setCooldownReducePermille(hero, hero.getCooldownReducePermille() + delta);
         } else if (attrType == 35) {
-            new GameUnitWriteDao().setPhysicalDamageReduceRate(hero, hero.getPhysicalDamageReduceRate() + delta);
+            gameUnitWriteDao.setPhysicalDamageReduceRate(hero, hero.getPhysicalDamageReduceRate() + delta);
         } else if (attrType == 36) {
-            new GameUnitWriteDao().setMagicDamageReduceRate(hero, hero.getMagicDamageReduceRate() + delta);
+            gameUnitWriteDao.setMagicDamageReduceRate(hero, hero.getMagicDamageReduceRate() + delta);
         } else if (attrType == 37) {
-            new GameUnitWriteDao().setTrueDamageReduceRate(hero, hero.getTrueDamageReduceRate() + delta);
+            gameUnitWriteDao.setTrueDamageReduceRate(hero, hero.getTrueDamageReduceRate() + delta);
         } else if (attrType == 38) {
-            new GameUnitWriteDao().setPhysicalDamageReduceNum(hero, hero.getPhysicalDamageReduceNum() + delta);
+            gameUnitWriteDao.setPhysicalDamageReduceNum(hero, hero.getPhysicalDamageReduceNum() + delta);
         } else if (attrType == 39) {
-            new GameUnitWriteDao().setMagicDamageReduceNum(hero, hero.getMagicDamageReduceNum() + delta);
+            gameUnitWriteDao.setMagicDamageReduceNum(hero, hero.getMagicDamageReduceNum() + delta);
         } else if (attrType == 40) {
-            new GameUnitWriteDao().setTrueDamageReduceNum(hero, hero.getTrueDamageReduceNum() + delta);
+            gameUnitWriteDao.setTrueDamageReduceNum(hero, hero.getTrueDamageReduceNum() + delta);
         } else if (attrType == 41) {
-            new GameUnitWriteDao().setSpellVamp(hero, new GameUnitQueryService().getSpellVampPermilleInt(hero) + delta);
+            gameUnitWriteDao.setSpellVamp(hero, (int) hero.getSpellVamp() + delta);
         }
     }
 
