@@ -35,9 +35,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 @BattleScope
 public class PassiveSkillManager implements ProcessService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final PassiveSkillConfigService passiveSkillConfigService = new PassiveSkillConfigService();
+    private final PassiveSkillConfigService passiveSkillConfigService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillManager.class);
 
@@ -70,7 +70,10 @@ public class PassiveSkillManager implements ProcessService {
 
     @Inject
     public PassiveSkillManager(BattleIdentityAccess identity, BattleConfigLookup configLookup,
-        BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway) {
+                BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway,
+            GameUnitQueryService gameUnitQueryService, PassiveSkillConfigService passiveSkillConfigService) {
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.passiveSkillConfigService = passiveSkillConfigService;
         this.identity = identity;
         this.configLookup = configLookup;
         this.effectChain = effectChain;

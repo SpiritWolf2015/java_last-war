@@ -24,13 +24,13 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 @BattleScope
 public class SkillStateSyncSystem implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameObjectService gameObjectService = new GameObjectService();
+    private final GameObjectService gameObjectService;
 
-    private final BattleMathService battleMathService = new BattleMathService();
+    private final BattleMathService battleMathService;
 
-    private final SkillStateService skillStateService = new SkillStateService();
+    private final SkillStateService skillStateService;
 
     private final BattleNotifyGateway notifyGateway;
 
@@ -43,7 +43,13 @@ public class SkillStateSyncSystem implements InBattleService {
 
     @Inject
     public SkillStateSyncSystem(BattleNotifyGateway notifyGateway,
-        BattleIdentityAccess identity, SightSystem sightSystem) {
+                BattleIdentityAccess identity, SightSystem sightSystem,
+            GameUnitQueryService gameUnitQueryService, GameObjectService gameObjectService,
+            BattleMathService battleMathService, SkillStateService skillStateService) {
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.gameObjectService = gameObjectService;
+        this.battleMathService = battleMathService;
+        this.skillStateService = skillStateService;
         this.notifyGateway = notifyGateway;
         this.identity = identity;
         this.sightSystem = sightSystem;

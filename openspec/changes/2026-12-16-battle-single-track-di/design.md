@@ -745,6 +745,29 @@ SHALL NOT 用静态化或批量脚本绕过；`--enforce-no-new` 硬门禁须等
 验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿
 （`di-contract points=253 compliant=210`）。
 
+## D51 · 4.x 批 5：图内纯调用点构造注入（2026-12-19）
+
+承接 D50 的分类，先处理 A 类「图内纯调用点」（类名不在被构造类型集合、自身有 `@Inject` 构造器）：
+15 个文件共 49 个 `private final Xxx f = new Xxx();` 改为 `@Inject` 构造参数注入，
+参数类型全部是 D48/D50 已具备 `@BattleScope` + `@Inject` 无参构造的具体类，Dagger 零环、
+`[Dagger/MissingBinding]` 零命中。
+
+- 落地范围：`BattleUnitTickSystem`(+8) / `BattleSpawnSystem`(+7) / `BattleNotifyService`(+5) /
+  `SightSystem`(+4) / `SkillStateSyncSystem`(+4) / `RobotAiSystem`(+4) /
+  `ActionStateSyncSystem`(+3) / `MovementSyncSystem`(+3) / `BattleCommandAccessImpl`(+2) /
+  `BattleWorldLifecycleService`(+2) / `UnitRegistry`(+2) / `PassiveSkillManager`(+2) /
+  `BattleMessageOutbound`(+1) / `AskEnterBattleMessageHandler`(+1) / `AskMoveDirMessageHandler`(+1)。
+- 调用点同步：76 处 `new Xxx(...)` 与 4 处子类 `super(...)` 按括号配平追加 `new Xxx()` 实参，
+  23 个测试文件补 import；`SightSystemConstructorNarrowingTest` 的构造签名锁从
+  `UnitRegistry unitRegistry) {` 改为 `UnitRegistry unitRegistry,`（参数已非末位）。
+- 脚本纪律：构造器参数追加 SHALL 用位置切片而非全局字符串替换（后者会在空参数串下
+  全文件插入）；调用点追加 SHALL 做括号配平并跳过字符串字面量与 Javadoc 里的
+  `{@code new Xxx(...)}` 文本；超 120 字符行按 `, ` 折行（续行 +4）。本批踩过并修正这三类形态。
+
+**实测**：401 → 352（-49）。
+验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
+`openspec validate --changes` 通过。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

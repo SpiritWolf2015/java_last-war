@@ -45,19 +45,19 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 @BattleScope
 public class BattleSpawnSystem implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final HeroService heroService = new HeroService();
+    private final HeroService heroService;
 
-    private final GameObjectService gameObjectService = new GameObjectService();
+    private final GameObjectService gameObjectService;
 
-    private final AbsorbFpChangeService absorbFpChangeService = new AbsorbFpChangeService();
+    private final AbsorbFpChangeService absorbFpChangeService;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
 
-    private final NpcService npcService = new NpcService();
+    private final NpcService npcService;
 
-    private final GameObjectCampService gameObjectCampService = new GameObjectCampService();
+    private final GameObjectCampService gameObjectCampService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSpawnSystem.class);
 
@@ -129,7 +129,17 @@ public class BattleSpawnSystem implements InBattleService {
         BattleUnitSpaceLookup space, BattleEffectChainAccess effectChain,
         BattleOutboundGateway outbound, BattleGuideAccess guide,
         BattlePlayerLookup playerLookup, BattleUnitLookup unitLookup,
-        SceneFunctionSwitchManager functionSwitch) {
+                SceneFunctionSwitchManager functionSwitch, GameUnitQueryService gameUnitQueryService,
+            HeroService heroService, GameObjectService gameObjectService,
+            AbsorbFpChangeService absorbFpChangeService, CampRelationService campRelationService,
+            NpcService npcService, GameObjectCampService gameObjectCampService) {
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.heroService = heroService;
+        this.gameObjectService = gameObjectService;
+        this.absorbFpChangeService = absorbFpChangeService;
+        this.campRelationService = campRelationService;
+        this.npcService = npcService;
+        this.gameObjectCampService = gameObjectCampService;
         this.identity = identity;
         this.config = config;
         this.space = space;

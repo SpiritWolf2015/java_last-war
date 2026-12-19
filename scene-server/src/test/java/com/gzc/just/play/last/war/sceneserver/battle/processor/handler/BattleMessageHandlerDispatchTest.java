@@ -26,6 +26,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHand
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.EnterBattleResultService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirResultService;
 
 /**
  * 22 个战斗内消息的 handler 分发语义回归：逐个验证 protobuf 解析后委托到正确的 service 方法。
@@ -80,9 +82,11 @@ class BattleMessageHandlerDispatchTest {
         byte[] moveTar = GCToSS.MoveTar.newBuilder()
             .setPos(GCToSS.Pos.newBuilder().setX(1F).setZ(2F)).build().toByteArray();
         return Stream.of(
-            c("AskEnterBattle", (m, o) -> new AskEnterBattleMessageHandler(m.entry(), o), EMPTY,
+                        c("AskEnterBattle", (m, o) -> new AskEnterBattleMessageHandler(m.entry(), o,
+                new EnterBattleResultService()),
+                EMPTY,
                 (m, o) -> verify(m.entry()).handleAskEnterBattle(any(), any(), any(), any(), any())),
-            c("AskMoveDir", (m, o) -> new AskMoveDirMessageHandler(m.movement()), moveDir,
+            c("AskMoveDir", (m, o) -> new AskMoveDirMessageHandler(m.movement(), new MoveDirResultService()), moveDir,
                 (m, o) -> verify(m.movement()).handlePlayerMove(any(), any(), any())),
             c("AskStopMove", (m, o) -> new AskStopMoveMessageHandler(m.movement()), EMPTY,
                 (m, o) -> verify(m.movement()).handleStopMove(any())),

@@ -21,7 +21,8 @@ class RobotAiSystemTest {
     void tickShouldThrottleByHundredMillis() throws Exception {
         BattleSession session = BattleSessions.create(8821L, "robot-ai-system");
         RobotAiSystem system =
-            new RobotAiSystem(session.getPlayerRegistry(), session.getUnitRegistry());
+            new RobotAiSystem(session.getPlayerRegistry(), session.getUnitRegistry(), new GameUnitQueryService(),
+                new HeroService(), new HeroAiStateService(), new RobotHeroBehaviorTreeService());
 
         Hero hero = new Hero(18001L, 901L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         session.getCapabilityBundle().registerUnit(hero);

@@ -13,11 +13,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 
 /**
  * 测试 addSightObject / removeSightObject 调用链（对齐 C++ CSSightMgr::AddSightObject / RemoveSightObject）。
@@ -37,7 +41,9 @@ public class AddSightObjectCallTest {
                 mockBundle,
                 mockBundle,
                     mockBundle,
-            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
+                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+                new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                new CssSightMgr());
         testSight = new CssSight();
     }
 

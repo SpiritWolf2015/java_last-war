@@ -31,15 +31,15 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 @BattleScope
 public class BattleNotifyService implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final HeroService heroService = new HeroService();
+    private final HeroService heroService;
 
-    private final GameObjectService gameObjectService = new GameObjectService();
+    private final GameObjectService gameObjectService;
 
-    private final NpcService npcService = new NpcService();
+    private final NpcService npcService;
 
-    private final BattleMathService battleMathService = new BattleMathService();
+    private final BattleMathService battleMathService;
 
     private final BattleOutboundGateway outbound;
 
@@ -56,7 +56,14 @@ public class BattleNotifyService implements InBattleService {
         SightSystem sightSystem,
         UnitRegistry unitRegistry,
         UnitConfigManager unitConfig,
-        BattlePlayerLookup playerLookup) {
+                BattlePlayerLookup playerLookup, GameUnitQueryService gameUnitQueryService,
+            HeroService heroService, GameObjectService gameObjectService, NpcService npcService,
+            BattleMathService battleMathService) {
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.heroService = heroService;
+        this.gameObjectService = gameObjectService;
+        this.npcService = npcService;
+        this.battleMathService = battleMathService;
         this.outbound = outbound;
         this.sightSystem = sightSystem;
         this.unitRegistry = unitRegistry;

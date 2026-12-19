@@ -11,7 +11,6 @@ import java.nio.file.Paths;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
 /**
  * 阶段 C 4.0 第二子批源码锁：SightSystem 构造参数从聚合契约拆为窄接口。
  *
@@ -44,7 +43,7 @@ class SightSystemConstructorNarrowingTest {
             + "BattleIdentityAccess identity,"));
         assertTrue(source.contains("BattlePlayerLookup playerView, BattleConfigLookup configLookup,"));
         assertTrue(source.contains("BattleEffectChainAccess effectChain, BattlePlayerLookup playerLookup,"));
-        assertTrue(source.contains("UnitRegistry unitRegistry) {"));
+        assertTrue(source.contains("UnitRegistry unitRegistry,"));
     }
 
     @Test

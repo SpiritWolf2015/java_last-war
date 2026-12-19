@@ -34,9 +34,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 @BattleScope
 public class UnitRegistry implements BattleUnitLookup, InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+    private final GameUnitWriteDao gameUnitWriteDao;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitRegistry.class);
 
@@ -58,7 +58,10 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
      */
     @Inject
     public UnitRegistry(SkillConfigManager skillConfig, LongSupplier battleIdSupplier,
-        BattleSkillFactory skillFactory, UnitTable unitTable) {
+                BattleSkillFactory skillFactory, UnitTable unitTable,
+            GameUnitQueryService gameUnitQueryService, GameUnitWriteDao gameUnitWriteDao) {
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.gameUnitWriteDao = gameUnitWriteDao;
         this.skillConfig = skillConfig;
         this.battleIdSupplier = battleIdSupplier;
         this.skillFactory = skillFactory;

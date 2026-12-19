@@ -17,11 +17,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 @BattleScope
 public class MovementSyncSystem implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameObjectService gameObjectService = new GameObjectService();
+    private final GameObjectService gameObjectService;
 
-    private final BattleMathService battleMathService = new BattleMathService();
+    private final BattleMathService battleMathService;
 
     private final BattleNotifyGateway notifyGateway;
 
@@ -31,7 +31,12 @@ public class MovementSyncSystem implements InBattleService {
 
     @Inject
     public MovementSyncSystem(BattleNotifyGateway notifyGateway,
-        BattleUnitSpaceLookup unitSpace, SightSystem sightSystem) {
+                BattleUnitSpaceLookup unitSpace, SightSystem sightSystem,
+            GameUnitQueryService gameUnitQueryService, GameObjectService gameObjectService,
+            BattleMathService battleMathService) {
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.gameObjectService = gameObjectService;
+        this.battleMathService = battleMathService;
         this.notifyGateway = notifyGateway;
         this.unitSpace = unitSpace;
     }

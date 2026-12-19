@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.EnterBattleResultSer
 /** AskEnterBattle：进战结果回包 + 委托。 */
 public final class AskEnterBattleMessageHandler implements BattleMessageHandler, InBattleController {
 
-    private final EnterBattleResultService enterBattleResultService = new EnterBattleResultService();
+    private final EnterBattleResultService enterBattleResultService;
 
     private final BattleEntryMessageService service;
 
@@ -22,7 +22,8 @@ public final class AskEnterBattleMessageHandler implements BattleMessageHandler,
 
     @Inject
     public AskEnterBattleMessageHandler(BattleEntryMessageService service,
-        BattleMessageOutbound outbound) {
+        BattleMessageOutbound outbound, EnterBattleResultService enterBattleResultService) {
+        this.enterBattleResultService = enterBattleResultService;
         this.service = service;
         this.outbound = outbound;
     }

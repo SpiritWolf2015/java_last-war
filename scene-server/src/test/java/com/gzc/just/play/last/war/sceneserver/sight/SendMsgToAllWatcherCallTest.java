@@ -25,6 +25,9 @@ import org.mockito.MockitoAnnotations;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbound;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 
@@ -71,7 +74,9 @@ class SendMsgToAllWatcherCallTest {
                 mockSession.getCapabilityBundle(),
                 mockSession.getCapabilityBundle(),
                     mockSession.getCapabilityBundle(),
-            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry()));
+                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+                new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                new CssSightMgr()));
         // 通过反射注入其他 mock 字段（session 已通过构造函数设置）
         setField(sightSystem, "cssSightMgr", mockCssSightMgr);
     }

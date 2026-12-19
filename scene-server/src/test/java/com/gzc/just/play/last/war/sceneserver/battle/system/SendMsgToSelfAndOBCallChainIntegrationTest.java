@@ -90,7 +90,9 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
 
         BattleNotifyService notifyService = new BattleNotifyService(session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem(),
-                session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(), session.getPlayerRegistry());
+                                session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
+                    session.getPlayerRegistry(), new GameUnitQueryService(), new HeroService(),
+                    new GameObjectService(), new NpcService(), new BattleMathService());
 
         // 模拟完整的私有状态消息发送流程
         notifyService.notifyExpChanged(ownerHeroGuid);
@@ -125,7 +127,9 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
         BattleSession session = BattleSessions.create(32L, "integration-invalid-guid");
         BattleNotifyService notifyService = new BattleNotifyService(session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem(),
-                session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(), session.getPlayerRegistry());
+                                session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
+                    session.getPlayerRegistry(), new GameUnitQueryService(), new HeroService(),
+                    new GameObjectService(), new NpcService(), new BattleMathService());
 
         // 收集消息
         List<Integer> messageCount = new ArrayList<>();
@@ -151,7 +155,9 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
         BattleSession session = BattleSessions.create(33L, "integration-non-hero");
         BattleNotifyService notifyService = new BattleNotifyService(session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem(),
-                session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(), session.getPlayerRegistry());
+                                session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
+                    session.getPlayerRegistry(), new GameUnitQueryService(), new HeroService(),
+                    new GameObjectService(), new NpcService(), new BattleMathService());
 
         // 创建一个NPC（非Hero单位）
         long npcGuid = 7001L;

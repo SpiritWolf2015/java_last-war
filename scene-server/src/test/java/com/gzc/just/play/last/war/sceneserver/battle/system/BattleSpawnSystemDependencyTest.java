@@ -31,7 +31,10 @@ class BattleSpawnSystemDependencyTest {
             bundle, bundle,
                 bundle,
                     bundle,
-            playerLookup, unitLookup, SceneFunctionSwitchManager.allEnabled());
+                        playerLookup, unitLookup, SceneFunctionSwitchManager.allEnabled(),
+                new GameUnitQueryService(), new HeroService(), new GameObjectService(),
+                new AbsorbFpChangeService(), new CampRelationService(), new NpcService(),
+                new GameObjectCampService());
         verify(session, never()).getPlayerRegistry();
         verify(session, never()).getUnitRegistry();
     }

@@ -23,13 +23,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 @BattleScope
 public class RobotAiSystem implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final HeroService heroService = new HeroService();
+    private final HeroService heroService;
 
-    private final HeroAiStateService heroAiStateService = new HeroAiStateService();
+    private final HeroAiStateService heroAiStateService;
 
-    private final RobotHeroBehaviorTreeService robotHeroBehaviorTreeService = new RobotHeroBehaviorTreeService();
+    private final RobotHeroBehaviorTreeService robotHeroBehaviorTreeService;
 
     private final PlayerRegistry playerRegistry;
 
@@ -40,7 +40,14 @@ public class RobotAiSystem implements InBattleService {
      * @param unitRegistry 单位注册表
      */
     @Inject
-    public RobotAiSystem(PlayerRegistry playerRegistry, UnitRegistry unitRegistry) {
+        public RobotAiSystem(PlayerRegistry playerRegistry, UnitRegistry unitRegistry,
+        GameUnitQueryService gameUnitQueryService,
+                HeroService heroService, HeroAiStateService heroAiStateService,
+            RobotHeroBehaviorTreeService robotHeroBehaviorTreeService) {
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.heroService = heroService;
+        this.heroAiStateService = heroAiStateService;
+        this.robotHeroBehaviorTreeService = robotHeroBehaviorTreeService;
         this.playerRegistry = playerRegistry;
         this.unitRegistry = unitRegistry;
     }

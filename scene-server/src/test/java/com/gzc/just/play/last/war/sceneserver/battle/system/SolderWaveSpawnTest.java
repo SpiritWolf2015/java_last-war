@@ -69,7 +69,10 @@ class SolderWaveSpawnTest {
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-            session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
+                        session.getPlayerRegistry(), session.getUnitRegistry(),
+                SceneFunctionSwitchManager.allEnabled(), new GameUnitQueryService(), new HeroService(),
+                new GameObjectService(), new AbsorbFpChangeService(), new CampRelationService(),
+                new NpcService(), new GameObjectCampService());
 
         assertEquals(0L, system.getSolderNextBornCdMillis(), "未 init 前 CD 为 0，恒不出兵");
         system.processSolderBorn(System.currentTimeMillis() + 60_000);
@@ -118,7 +121,10 @@ class SolderWaveSpawnTest {
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-            session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
+                        session.getPlayerRegistry(), session.getUnitRegistry(),
+                SceneFunctionSwitchManager.allEnabled(), new GameUnitQueryService(), new HeroService(),
+                new GameObjectService(), new AbsorbFpChangeService(), new CampRelationService(),
+                new NpcService(), new GameObjectCampService());
         system.initSolderBorn(MAP_ID);
 
         // 进入 Playing 的首次 tick（早于首兵 CD，首兵延迟仍以建战时刻起算）
@@ -159,7 +165,10 @@ class SolderWaveSpawnTest {
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-            session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
+                        session.getPlayerRegistry(), session.getUnitRegistry(),
+                SceneFunctionSwitchManager.allEnabled(), new GameUnitQueryService(), new HeroService(),
+                new GameObjectService(), new AbsorbFpChangeService(), new CampRelationService(),
+                new NpcService(), new GameObjectCampService());
         system.initSolderBorn(MAP_ID);
 
         // 进入 Playing 的首次 tick
@@ -195,7 +204,10 @@ class SolderWaveSpawnTest {
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-            session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
+                        session.getPlayerRegistry(), session.getUnitRegistry(),
+                SceneFunctionSwitchManager.allEnabled(), new GameUnitQueryService(), new HeroService(),
+                new GameObjectService(), new AbsorbFpChangeService(), new CampRelationService(),
+                new NpcService(), new GameObjectCampService());
         system.initSolderBorn(MAP_ID);
         long cd = system.getSolderNextBornCdMillis();
 
@@ -223,7 +235,10 @@ class SolderWaveSpawnTest {
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-            session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
+                        session.getPlayerRegistry(), session.getUnitRegistry(),
+                SceneFunctionSwitchManager.allEnabled(), new GameUnitQueryService(), new HeroService(),
+                new GameObjectService(), new AbsorbFpChangeService(), new CampRelationService(),
+                new NpcService(), new GameObjectCampService());
 
         system.initSolderBorn(MAP_ID);
         system.processSolderBorn(system.getSolderNextBornCdMillis() + 60_000);
@@ -248,7 +263,10 @@ class SolderWaveSpawnTest {
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-            session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
+                        session.getPlayerRegistry(), session.getUnitRegistry(),
+                SceneFunctionSwitchManager.allEnabled(), new GameUnitQueryService(), new HeroService(),
+                new GameObjectService(), new AbsorbFpChangeService(), new CampRelationService(),
+                new NpcService(), new GameObjectCampService());
         system.initSolderBorn(MAP_ID);
 
         long cd = system.getSolderNextBornCdMillis();

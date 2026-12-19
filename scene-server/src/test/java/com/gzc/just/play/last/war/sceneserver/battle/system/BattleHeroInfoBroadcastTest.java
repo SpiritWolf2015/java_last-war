@@ -46,7 +46,8 @@ class BattleHeroInfoBroadcastTest {
         notifyService = new BattleNotifyService(session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem(),
             session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
-            session.getPlayerRegistry());
+                        session.getPlayerRegistry(), new GameUnitQueryService(), new HeroService(),
+                new GameObjectService(), new NpcService(), new BattleMathService());
     }
 
     @Test

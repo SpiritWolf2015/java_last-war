@@ -87,7 +87,10 @@ class SolderBornHpAndMoveTest {
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-            session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
+                        session.getPlayerRegistry(), session.getUnitRegistry(),
+                SceneFunctionSwitchManager.allEnabled(), new GameUnitQueryService(), new HeroService(),
+                new GameObjectService(), new AbsorbFpChangeService(), new CampRelationService(),
+                new NpcService(), new GameObjectCampService());
         system.initSolderBorn(MAP_ID);
         // 首次 tick 只重挂首兵 CD（对齐 C++ m_bIsCanRushNpc），不出兵；第二次到点才出兵
         system.processSolderBorn(system.getSolderNextBornCdMillis() - 1);

@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -89,7 +90,7 @@ class GameUnitTest {
         private final List<PassiveSkillTriggerType> triggerOrder = new ArrayList<>();
 
         RecordingPassiveSkillManager(BattleCapabilityBundle bundle) {
-            super(bundle, bundle, bundle, bundle);
+            super(bundle, bundle, bundle, bundle, new GameUnitQueryService(), new PassiveSkillConfigService());
         }
 
         @Override

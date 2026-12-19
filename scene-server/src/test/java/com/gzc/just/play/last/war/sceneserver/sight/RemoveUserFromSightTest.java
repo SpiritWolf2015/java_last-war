@@ -12,11 +12,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 
 /**
  * 测试 removeUserFromSight 方法（对齐 C++ RemoveISSUserToSight）：
@@ -78,7 +82,8 @@ class RemoveUserFromSightTest {
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-            session.getPlayerRegistry(), session.getUnitRegistry());
+                        session.getPlayerRegistry(), session.getUnitRegistry(), new GameUnitQueryService(),
+                new CampRelationService(), new GameObjectCampService(), new CssSightMgr());
 
         // 模拟 session 的行为
         org.mockito.Mockito.lenient().when(session.getPlayerRegistry()).thenReturn(playerRegistry);

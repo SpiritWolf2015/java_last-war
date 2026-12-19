@@ -31,12 +31,14 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 @BattleScope
 public class BattleCommandAccessImpl implements BattleCommandAccess, InBattleService {
     @Inject
-    public BattleCommandAccessImpl() {
+    public BattleCommandAccessImpl(GameUnitWriteDao gameUnitWriteDao, HeroAiStateService heroAiStateService) {
+        this.gameUnitWriteDao = gameUnitWriteDao;
+        this.heroAiStateService = heroAiStateService;
     }
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+    private final GameUnitWriteDao gameUnitWriteDao;
 
-    private final HeroAiStateService heroAiStateService = new HeroAiStateService();
+    private final HeroAiStateService heroAiStateService;
 
     /** 单位能力发布承载者。 */
     private BattleCapabilityBundle capabilityBundle;

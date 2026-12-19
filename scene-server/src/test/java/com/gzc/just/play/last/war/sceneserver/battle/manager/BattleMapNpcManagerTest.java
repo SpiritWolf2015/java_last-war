@@ -28,9 +28,14 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
@@ -508,7 +513,8 @@ class BattleMapNpcManagerTest {
         // 需要创建真实的 BattleNotifyService（或 mock session.sendMsgToAllWatcher）
         BattleNotifyService notifyService = new BattleNotifyService(mockSession.getCapabilityBundle(), null,
                 mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
-                    mockSession.getPlayerRegistry());
+                                        mockSession.getPlayerRegistry(), new GameUnitQueryService(),
+                        new HeroService(), new GameObjectService(), new NpcService(), new BattleMathService());
 
         // mock sendMsgToAllWatcher 以捕获发送的消息
         BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
@@ -537,7 +543,8 @@ class BattleMapNpcManagerTest {
     void broadcastGameTips_npcBorn_sendsCorrectProto() {
         BattleNotifyService notifyService = new BattleNotifyService(mockSession.getCapabilityBundle(), null,
                 mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
-                    mockSession.getPlayerRegistry());
+                                        mockSession.getPlayerRegistry(), new GameUnitQueryService(),
+                        new HeroService(), new GameObjectService(), new NpcService(), new BattleMathService());
 
         BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
         doAnswer(inv -> {

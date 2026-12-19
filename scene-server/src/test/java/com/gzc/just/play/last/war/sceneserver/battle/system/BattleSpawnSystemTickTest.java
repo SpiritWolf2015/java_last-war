@@ -49,7 +49,10 @@ class BattleSpawnSystemTickTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getCapabilityBundle(),
-                session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
+                                session.getPlayerRegistry(), session.getUnitRegistry(),
+                    SceneFunctionSwitchManager.allEnabled(), new GameUnitQueryService(), new HeroService(),
+                    new GameObjectService(), new AbsorbFpChangeService(), new CampRelationService(),
+                    new NpcService(), new GameObjectCampService());
             this.failGuideStage = failGuideStage;
         }
 

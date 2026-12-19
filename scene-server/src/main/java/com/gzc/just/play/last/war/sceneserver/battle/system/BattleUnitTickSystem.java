@@ -40,21 +40,21 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 @BattleScope
 public class BattleUnitTickSystem implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+    private final GameUnitWriteDao gameUnitWriteDao;
 
-    private final HeroService heroService = new HeroService();
+    private final HeroService heroService;
 
-    private final HeroAiStateService heroAiStateService = new HeroAiStateService();
+    private final HeroAiStateService heroAiStateService;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
 
-    private final HeroAutoAttackService heroAutoAttackService = new HeroAutoAttackService();
+    private final HeroAutoAttackService heroAutoAttackService;
 
-    private final RobotPathRuntimeService robotPathRuntimeService = new RobotPathRuntimeService();
+    private final RobotPathRuntimeService robotPathRuntimeService;
 
-    private final HeroSkillChaseService heroSkillChaseService = new HeroSkillChaseService();
+    private final HeroSkillChaseService heroSkillChaseService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitTickSystem.class);
 
@@ -94,7 +94,18 @@ public class BattleUnitTickSystem implements InBattleService {
         BattleWorldLifecycleService worldLifecycleService,
         SkillStateSyncSystem skillStateSyncSystem,
         ActionStateSyncSystem actionStateSyncSystem,
-        MovementSyncSystem movementSyncSystem) {
+                MovementSyncSystem movementSyncSystem, GameUnitQueryService gameUnitQueryService,
+            GameUnitWriteDao gameUnitWriteDao, HeroService heroService, HeroAiStateService heroAiStateService,
+            CampRelationService campRelationService, HeroAutoAttackService heroAutoAttackService,
+            RobotPathRuntimeService robotPathRuntimeService, HeroSkillChaseService heroSkillChaseService) {
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.gameUnitWriteDao = gameUnitWriteDao;
+        this.heroService = heroService;
+        this.heroAiStateService = heroAiStateService;
+        this.campRelationService = campRelationService;
+        this.heroAutoAttackService = heroAutoAttackService;
+        this.robotPathRuntimeService = robotPathRuntimeService;
+        this.heroSkillChaseService = heroSkillChaseService;
         this.identity = identity;
         this.space = space;
         this.effectChain = effectChain;

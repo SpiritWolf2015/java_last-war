@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
  */
 public final class BattleMessageOutbound implements InBattleController {
 
-    private final UserNetInfoService userNetInfoService = new UserNetInfoService();
+    private final UserNetInfoService userNetInfoService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageOutbound.class);
 
@@ -32,7 +32,8 @@ public final class BattleMessageOutbound implements InBattleController {
 
     @Inject
     public BattleMessageOutbound(EnhancedBattleSessionManager enhancedBattleSessionManager,
-        GateServerManager gateServerManager) {
+        GateServerManager gateServerManager, UserNetInfoService userNetInfoService) {
+        this.userNetInfoService = userNetInfoService;
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
         this.gateServerManager = gateServerManager;
     }

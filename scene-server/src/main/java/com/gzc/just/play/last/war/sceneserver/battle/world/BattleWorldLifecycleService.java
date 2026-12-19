@@ -24,9 +24,9 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 @BattleScope
 public class BattleWorldLifecycleService implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+    private final GameUnitWriteDao gameUnitWriteDao;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleWorldLifecycleService.class);
 
@@ -65,7 +65,10 @@ public class BattleWorldLifecycleService implements InBattleService {
         SightSystem sightSystem,
         MovementSyncSystem movementSyncSystem,
         ActionStateSyncSystem actionStateSyncSystem,
-        SkillStateSyncSystem skillStateSyncSystem) {
+                SkillStateSyncSystem skillStateSyncSystem, GameUnitQueryService gameUnitQueryService,
+            GameUnitWriteDao gameUnitWriteDao) {
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.gameUnitWriteDao = gameUnitWriteDao;
         this.configLookup = configLookup;
         this.notifyGateway = notifyGateway;
         this.effectChain = effectChain;

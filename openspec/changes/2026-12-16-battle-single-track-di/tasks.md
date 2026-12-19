@@ -38,6 +38,7 @@
 - [x] 4.0f（D48，4.x 批 1）：删 `BattleGraphInitializer.forStandalone` 与 20 处 fallback、`BattleSession` / `GuideBattleSession` 的 2/3 参构造器（全库零调用点），3 个源码锁同步到图构造形态。no-new 报告 556 → 504，`BattleGraphInitializer.java` 73 → 21。全量 `mvn test` 通过、13 步全绿。
 - [x] 4.0g（D49，4.x 批 2+3）：`BehaviorNodeService` 改名 `BehaviorNode` 并去契约（59 种行为树节点不再误命中）、`SkillEffect` 与 9 个 effect 类去 `InBattleService`；13 个 config/astar 管理器改 `ProcessDao`/`ProcessService` 并销项交叉校验基线 13 条；`check_di_contract_coverage.py` 的 `classify` 补作用域精确化兜底，`ThreadOwnershipContractTest` S6 同步。no-new 504 → 401。全量 `mvn test` 通过、13 步全绿。
 - [x] 4.0h（D50，4.x 批 4）：给 16 个无 `@Inject` 构造的无状态 service 补 `@BattleScope` + `@Inject` 显式无参构造（D8.1 A1 前置）；实证否决「方法静态化」（架构门禁禁静态全局反查）与「脚本化批量构造注入」（Dagger MissingBinding / 无参构造兼容冲突），两条捷径均回退。no-new 仍 401。全量 `mvn test` 通过、13 步全绿。
+- [x] 4.0i（D51，4.x 批 5）：15 个图内纯调用点的 49 个字段初始化改 `@Inject` 构造注入，76 处 `new Xxx(...)` 与 4 处 `super(...)` 调用点同步补实参、23 个测试补 import、构造签名锁同步。no-new 401 → 352。全量 `mvn test` 通过、13 步全绿。
 - [ ] 4.1 `battle/system` 包族（187 条）收敛。
 - [ ] 4.2 `ai/robot` + `ai` + `ai/factory` 包族（207 条）收敛。
 - [ ] 4.3 `battle/di` + `battle/manager` 包族（98 条）收敛。

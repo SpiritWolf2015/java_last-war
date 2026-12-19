@@ -57,11 +57,11 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
 @BattleScope
 public class SightSystem implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
 
-    private final GameObjectCampService gameObjectCampService = new GameObjectCampService();
+    private final GameObjectCampService gameObjectCampService;
 
     private final BattleOutboundGateway outbound;
 
@@ -77,7 +77,7 @@ public class SightSystem implements InBattleService {
     final Map<Long, Set<Long>> playerVisibleObjGuids = new HashMap<>();
 
     /** 对齐 C++ CSSightMgr 的视野系统（多Sight/child/敏感对象更新骨架）。 */
-    private final CssSightMgr cssSightMgr = new CssSightMgr();
+    private final CssSightMgr cssSightMgr;
 
     /**
      * Range/场域"可见对象"注册表：对齐 C++ `CSSSkillEffect_Range` 作为 SightObject 的语义。
@@ -189,7 +189,13 @@ public class SightSystem implements InBattleService {
     public SightSystem(BattleOutboundGateway outbound, BattleIdentityAccess identity,
         BattlePlayerLookup playerView, BattleConfigLookup configLookup,
         BattleEffectChainAccess effectChain, BattlePlayerLookup playerLookup,
-        UnitRegistry unitRegistry) {
+                UnitRegistry unitRegistry, GameUnitQueryService gameUnitQueryService,
+            CampRelationService campRelationService, GameObjectCampService gameObjectCampService,
+            CssSightMgr cssSightMgr) {
+        this.gameUnitQueryService = gameUnitQueryService;
+        this.campRelationService = campRelationService;
+        this.gameObjectCampService = gameObjectCampService;
+        this.cssSightMgr = cssSightMgr;
 
         this.outbound = outbound;
         this.identity = identity;

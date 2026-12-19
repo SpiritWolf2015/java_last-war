@@ -150,7 +150,10 @@ class SceneFunctionSwitchGateTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getCapabilityBundle(),
-                session.getPlayerRegistry(), session.getUnitRegistry(), manager);
+                                session.getPlayerRegistry(), session.getUnitRegistry(), manager,
+                    new GameUnitQueryService(), new HeroService(), new GameObjectService(),
+                    new AbsorbFpChangeService(), new CampRelationService(), new NpcService(),
+                    new GameObjectCampService());
         }
 
         @Override

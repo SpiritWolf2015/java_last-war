@@ -15,14 +15,15 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirResultService
 /** AskMoveDir：方向解析 + 移动委托，失败告警。 */
 public final class AskMoveDirMessageHandler implements BattleMessageHandler, InBattleController {
 
-    private final MoveDirResultService moveDirResultService = new MoveDirResultService();
+    private final MoveDirResultService moveDirResultService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AskMoveDirMessageHandler.class);
 
     private final BattleMovementMessageService service;
 
     @Inject
-    public AskMoveDirMessageHandler(BattleMovementMessageService service) {
+    public AskMoveDirMessageHandler(BattleMovementMessageService service, MoveDirResultService moveDirResultService) {
+        this.moveDirResultService = moveDirResultService;
         this.service = service;
     }
 

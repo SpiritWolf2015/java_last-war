@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
@@ -17,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
@@ -38,7 +40,8 @@ class RemoveUserFromSightCallTest {
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-            session.getPlayerRegistry(), session.getUnitRegistry());
+                        session.getPlayerRegistry(), session.getUnitRegistry(), new GameUnitQueryService(),
+                new CampRelationService(), new GameObjectCampService(), new CssSightMgr());
 
         long playerGuid = 1001L;
         GameObjectCamp camp = GameObjectCamp.CAMP_1;
@@ -48,7 +51,8 @@ class RemoveUserFromSightCallTest {
         Hero hero = new Hero(2001L, playerGuid, 10001, "hero", "test", camp, 1000, 100);
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(),
             () -> session.getCapabilityBundle().getBattleId(),
-            new BattleSkillFactory(new BattleEffectFactory()), new UnitTable());
+                        new BattleSkillFactory(new BattleEffectFactory()), new UnitTable(),
+                new GameUnitQueryService(), new GameUnitWriteDao());
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
@@ -77,7 +81,8 @@ class RemoveUserFromSightCallTest {
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-            session.getPlayerRegistry(), session.getUnitRegistry());
+                        session.getPlayerRegistry(), session.getUnitRegistry(), new GameUnitQueryService(),
+                new CampRelationService(), new GameObjectCampService(), new CssSightMgr());
 
         long playerGuid = 1001L;
         GameObjectCamp camp = GameObjectCamp.CAMP_1;
@@ -85,7 +90,8 @@ class RemoveUserFromSightCallTest {
         Hero hero = new Hero(2001L, playerGuid, 10001, "hero", "test", camp, 1000, 100);
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(),
             () -> session.getCapabilityBundle().getBattleId(),
-            new BattleSkillFactory(new BattleEffectFactory()), new UnitTable());
+                        new BattleSkillFactory(new BattleEffectFactory()), new UnitTable(),
+                new GameUnitQueryService(), new GameUnitWriteDao());
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
@@ -115,7 +121,8 @@ class RemoveUserFromSightCallTest {
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-            session.getPlayerRegistry(), session.getUnitRegistry());
+                        session.getPlayerRegistry(), session.getUnitRegistry(), new GameUnitQueryService(),
+                new CampRelationService(), new GameObjectCampService(), new CssSightMgr());
 
         // 添加多个玩家到视野
         sightSystem.addUserToSight(1001L, GameObjectCamp.CAMP_1, false);
@@ -140,7 +147,8 @@ class RemoveUserFromSightCallTest {
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-            session.getPlayerRegistry(), session.getUnitRegistry());
+                        session.getPlayerRegistry(), session.getUnitRegistry(), new GameUnitQueryService(),
+                new CampRelationService(), new GameObjectCampService(), new CssSightMgr());
 
         long playerGuid = 1001L;
 
@@ -162,7 +170,8 @@ class RemoveUserFromSightCallTest {
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-            session.getPlayerRegistry(), session.getUnitRegistry());
+                        session.getPlayerRegistry(), session.getUnitRegistry(), new GameUnitQueryService(),
+                new CampRelationService(), new GameObjectCampService(), new CssSightMgr());
 
         // playerGuid <= 0（无效玩家）
         sightSystem.onPlayerDisconnected(0L);

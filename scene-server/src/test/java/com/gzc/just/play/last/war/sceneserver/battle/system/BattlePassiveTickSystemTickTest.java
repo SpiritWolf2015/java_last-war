@@ -58,7 +58,8 @@ class BattlePassiveTickSystemTickTest {
         });
 
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
-            session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem());
+                        session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
+                new GameUnitQueryService(), new GameObjectService(), new BattleMathService());
         BattlePassiveTickSystem system = new BattlePassiveTickSystem(
             session.getCapabilityBundle(),
             session.getPassiveSkillManager(),

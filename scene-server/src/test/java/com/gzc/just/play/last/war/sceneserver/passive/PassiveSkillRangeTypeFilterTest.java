@@ -100,7 +100,8 @@ class PassiveSkillRangeTypeFilterTest {
         when(noUnitLookup.getUnitConfig()).thenReturn(null);
         PassiveSkillManager noUnitMgr = new PassiveSkillManager(session.getCapabilityBundle(),
             noUnitLookup,
-            session.getCapabilityBundle(), session.getCapabilityBundle());
+                        session.getCapabilityBundle(), session.getCapabilityBundle(),
+                new GameUnitQueryService(), new PassiveSkillConfigService());
         assertTrue(noUnitMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null getUnitConfig() must not block mounting");
 
@@ -111,7 +112,8 @@ class PassiveSkillRangeTypeFilterTest {
         when(noCfgLookup.getUnitConfig()).thenReturn(emptyUnitCfg);
         PassiveSkillManager noCfgMgr = new PassiveSkillManager(session.getCapabilityBundle(),
             noCfgLookup,
-            session.getCapabilityBundle(), session.getCapabilityBundle());
+                        session.getCapabilityBundle(), session.getCapabilityBundle(),
+                new GameUnitQueryService(), new PassiveSkillConfigService());
         assertTrue(noCfgMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null UnitConfig must not block mounting and must not throw");
     }
@@ -184,7 +186,8 @@ class PassiveSkillRangeTypeFilterTest {
         when(lookup.getPassiveSkillConfig()).thenReturn(cfgMgr);
         when(lookup.getUnitConfig()).thenReturn(unitCfgMgr);
         return new PassiveSkillManager(session.getCapabilityBundle(), lookup,
-            session.getCapabilityBundle(), session.getCapabilityBundle());
+                        session.getCapabilityBundle(), session.getCapabilityBundle(),
+                new GameUnitQueryService(), new PassiveSkillConfigService());
     }
 
     /** 读取仓库内文本文件。 */

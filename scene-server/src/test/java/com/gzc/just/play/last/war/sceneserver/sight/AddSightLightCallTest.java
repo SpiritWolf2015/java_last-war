@@ -17,6 +17,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
@@ -25,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 
 /**
  * 测试 addSightLight / removeSightLight 调用链（对齐 C++ CSSBattle::AddSightLight / RemoveSightLight）。
@@ -49,7 +53,9 @@ public class AddSightLightCallTest {
                 mockBundle,
                 mockBundle,
                     mockBundle,
-            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
+                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+                new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                new CssSightMgr());
         // 通过反射获取 cssSightMgr 实例（用于验证）
         // 注意：这里简化，实际测试中可能需要调整访问权限
     }
@@ -168,7 +174,9 @@ public class AddSightLightCallTest {
                 mockBundle,
                 mockBundle,
                     mockBundle,
-            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
+                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+                new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                new CssSightMgr());
 
         // 调用 onUnitRegistered
         assertDoesNotThrow(() -> sightSystem.onUnitRegistered(mockUnit));
@@ -203,7 +211,9 @@ public class AddSightLightCallTest {
                 mockBundle,
                 mockBundle,
                     mockBundle,
-            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
+                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+                new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                new CssSightMgr());
 
         // 先注册单位
         sightSystem.onUnitRegistered(mockUnit);
