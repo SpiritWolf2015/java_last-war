@@ -14,12 +14,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotRandomCondition extends ConditionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
     private final int threshold;
 
-    public RobotRandomCondition(String name, int threshold) {
+    public RobotRandomCondition(String name, int threshold, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
         this.threshold = threshold;
     }
 

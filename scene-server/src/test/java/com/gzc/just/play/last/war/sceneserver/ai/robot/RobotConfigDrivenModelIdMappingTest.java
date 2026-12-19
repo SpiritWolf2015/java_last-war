@@ -105,7 +105,7 @@ public class RobotConfigDrivenModelIdMappingTest {
         long heroGuid = 2001L;
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500);
 
-        BehaviorTree tree = aiCfg.tryBuildBehaviorTreeForHero(hero);
+        BehaviorTree tree = aiCfg.tryBuildBehaviorTreeForHero(hero, RobotNodeDeps.create());
         assertNotNull(tree, "包含常见 modelId 的配置树应可构建（不应回退为 null）");
     }
 

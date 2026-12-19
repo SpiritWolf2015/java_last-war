@@ -13,9 +13,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotHeroInSpringCondition extends ConditionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-    public RobotHeroInSpringCondition(String name) {
+    private final GameUnitQueryService gameUnitQueryService;
+    public RobotHeroInSpringCondition(String name, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
     }
 
     @Override

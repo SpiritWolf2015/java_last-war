@@ -21,12 +21,14 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class RobotHasCpForAbsorbCondition extends ConditionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
 
-    public RobotHasCpForAbsorbCondition(String name) {
+    public RobotHasCpForAbsorbCondition(String name, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
+        this.campRelationService = deps.getCampRelationService();
     }
 
     @Override

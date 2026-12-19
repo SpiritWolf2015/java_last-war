@@ -13,15 +13,17 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotNoEnemyHeroCondition extends ConditionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
 
     /** C++ 语义：parameters[0] * 100。 */
     private final int radiusFactor;
 
-    public RobotNoEnemyHeroCondition(String name, int radiusFactor) {
+    public RobotNoEnemyHeroCondition(String name, int radiusFactor, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
+        this.campRelationService = deps.getCampRelationService();
         this.radiusFactor = radiusFactor;
     }
 

@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAbsorbingCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasCpForAbsorbCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMonsterTypeCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
@@ -126,7 +127,7 @@ class AbsorbTargetEnemyCheckTest {
         lock(session, hero, wild);
         new GameUnitWriteDao().setSkillSyncState(hero, SkillState.USING, 90009, wild.getObjectId());
 
-        RobotAbsorbingCondition cond = new RobotAbsorbingCondition("Absorbing");
+        RobotAbsorbingCondition cond = new RobotAbsorbingCondition("Absorbing", RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, cond.tick(hero, 16),
             "野怪标记 + 敌对关系两层齐备，技能运行态应放行");
 
@@ -155,7 +156,7 @@ class AbsorbTargetEnemyCheckTest {
 
         NPC wild = newNpc(session, 2970L, typeId, GameObjectCamp.ALL_ENEMY);
         lock(session, hero, wild);
-        RobotHasCpForAbsorbCondition cond = new RobotHasCpForAbsorbCondition("HasCpForAbsorb");
+        RobotHasCpForAbsorbCondition cond = new RobotHasCpForAbsorbCondition("HasCpForAbsorb", RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, cond.tick(hero, 16),
             "野怪两层齐备且 CP 充足应放行");
 
@@ -181,7 +182,7 @@ class AbsorbTargetEnemyCheckTest {
 
         NPC wild = newNpc(session, 2980L, typeId, GameObjectCamp.ALL_ENEMY);
         lock(session, hero, wild);
-        RobotMonsterTypeCondition cond = new RobotMonsterTypeCondition("MonsterType", 1);
+        RobotMonsterTypeCondition cond = new RobotMonsterTypeCondition("MonsterType", 1, RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, cond.tick(hero, 16),
             "small 野怪两层齐备应放行");
 

@@ -18,9 +18,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotAcquireTargetAction extends ActionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
 
     /**
      * 机器人索敌扫描半径（世界单位）。
@@ -31,12 +31,14 @@ public class RobotAcquireTargetAction extends ActionNode {
      */
     private final TargetSelectionService targetSelectionService;
 
-    public RobotAcquireTargetAction(String name) {
-        this(name, new TargetSelectionService(new DefaultHatePolicy()));
+    public RobotAcquireTargetAction(String name, BattleAiNodeDeps deps) {
+        this(name, new TargetSelectionService(new DefaultHatePolicy()), deps);
     }
 
-    RobotAcquireTargetAction(String name, TargetSelectionService targetSelectionService) {
+    RobotAcquireTargetAction(String name, TargetSelectionService targetSelectionService, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
+        this.campRelationService = deps.getCampRelationService();
         this.targetSelectionService = Objects.requireNonNull(targetSelectionService, "targetSelectionService");
     }
 

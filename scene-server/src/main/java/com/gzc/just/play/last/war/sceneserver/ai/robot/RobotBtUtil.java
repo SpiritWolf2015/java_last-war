@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
@@ -22,7 +21,7 @@ final class RobotBtUtil {
      * null 兜底处理，SHALL NOT 回退到进程级静态表。
      */
     static Memory memoryOf(GameUnit unit) {
-        BattleRobotSkillMemoryAccess access = new GameUnitQueryService().getRobotSkillMemory(unit);
+        BattleRobotSkillMemoryAccess access = unit == null ? null : unit.getBattleSession();
         return access == null ? null : access.robotSkillMemoryStore().of(unit.getObjectId());
     }
 
@@ -34,12 +33,12 @@ final class RobotBtUtil {
      * 取进程级单例（单位/英雄配置）。同 {@link #skillConfigOf(GameUnit)}。
      */
     static UnitConfigManager unitConfigOf(GameUnit unit) {
-        BattleConfigLookup session = new GameUnitQueryService().getConfigLookup(unit);
+        BattleConfigLookup session = unit == null ? null : unit.getBattleSession();
         return session != null ? session.getUnitConfig() : new UnitConfigManager();
     }
 
     static SkillConfigManager skillConfigOf(GameUnit unit) {
-        BattleConfigLookup session = new GameUnitQueryService().getConfigLookup(unit);
+        BattleConfigLookup session = unit == null ? null : unit.getBattleSession();
         return session != null ? session.getSkillConfig() : new SkillConfigManager();
     }
 
@@ -64,7 +63,7 @@ final class RobotBtUtil {
         if (objGuid <= 0) {
             return null;
         }
-        BattlePlayerIntentLookup session = new GameUnitQueryService().getPlayerIntent(unit);
+        BattlePlayerIntentLookup session = unit == null ? null : unit.getBattleSession();
         return session == null ? null : session.resolvePlayerGuidByHeroObjGuid(objGuid);
     }
 

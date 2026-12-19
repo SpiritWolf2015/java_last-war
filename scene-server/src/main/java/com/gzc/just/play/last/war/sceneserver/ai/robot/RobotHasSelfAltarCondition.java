@@ -21,20 +21,24 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class RobotHasSelfAltarCondition extends ConditionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+    private final GameUnitWriteDao gameUnitWriteDao;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
 
-    private final NpcService npcService = new NpcService();
+    private final NpcService npcService;
 
     private final int radiusFactor;
 
     private final int altarStateFilter;
 
-    public RobotHasSelfAltarCondition(String name, int radiusFactor, int altarStateFilter) {
+    public RobotHasSelfAltarCondition(String name, int radiusFactor, int altarStateFilter, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
+        this.gameUnitWriteDao = deps.getGameUnitWriteDao();
+        this.campRelationService = deps.getCampRelationService();
+        this.npcService = deps.getNpcService();
         this.radiusFactor = radiusFactor;
         this.altarStateFilter = altarStateFilter;
     }

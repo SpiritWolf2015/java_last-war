@@ -91,17 +91,17 @@ class RobotSelfNoTargetSkillChainTest {
 
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 
-        RobotPrepareSkillCondition prepare = new RobotPrepareSkillCondition("PrepareSkill");
+        RobotPrepareSkillCondition prepare = new RobotPrepareSkillCondition("PrepareSkill", RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, prepare.tick(hero, 0), "PrepareSkill 应构造候选");
 
-        RobotSkillInDistCondition inDist = new RobotSkillInDistCondition("SkillInDist");
+        RobotSkillInDistCondition inDist = new RobotSkillInDistCondition("SkillInDist", RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, inDist.tick(hero, 0), "无锁定目标时，no-target 技能应通过 SkillInDist");
 
         assertEquals(noTargetSkillId,
             session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid).getSelectedSkillId(),
                 "应选中 no-target 技能");
 
-        RobotUseSkillAction use = new RobotUseSkillAction("UseSkill", 4);
+        RobotUseSkillAction use = new RobotUseSkillAction("UseSkill", 4, RobotNodeDeps.create());
         assertEquals(Result.RUNNING, use.tick(hero, 0), "UseSkill 应发起输入消息");
 
         byte[] payload = gateway.getLastUseGoodsPayload();

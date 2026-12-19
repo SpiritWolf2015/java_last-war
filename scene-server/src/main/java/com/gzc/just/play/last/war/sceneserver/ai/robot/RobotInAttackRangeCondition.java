@@ -12,9 +12,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotInAttackRangeCondition extends ConditionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-    public RobotInAttackRangeCondition(String name) {
+    private final GameUnitQueryService gameUnitQueryService;
+    public RobotInAttackRangeCondition(String name, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
     }
 
     @Override

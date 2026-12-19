@@ -23,14 +23,17 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class RobotAbsorbAction extends ActionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final HeroService heroService = new HeroService();
+    private final HeroService heroService;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
 
-    public RobotAbsorbAction(String name) {
+    public RobotAbsorbAction(String name, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
+        this.heroService = deps.getHeroService();
+        this.campRelationService = deps.getCampRelationService();
     }
 
     @Override

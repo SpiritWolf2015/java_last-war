@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -23,7 +24,8 @@ class RobotAiSystemTest {
         RobotAiSystem system =
             new RobotAiSystem(session.getPlayerRegistry(), session.getUnitRegistry(), new GameUnitQueryService(),
                                 new HeroService(), new HeroAiStateService(),
-                    new RobotHeroBehaviorTreeService(new GameUnitQueryService(), new HeroService()));
+                                        new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
+                        new HeroService(), RobotNodeDeps.create()));
 
         Hero hero = new Hero(18001L, 901L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         session.getCapabilityBundle().registerUnit(hero);

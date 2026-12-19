@@ -18,10 +18,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  */
 public class RobotSkillNotCdCondition extends ConditionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    public RobotSkillNotCdCondition(String name) {
+    public RobotSkillNotCdCondition(String name, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
     }
 
     @Override

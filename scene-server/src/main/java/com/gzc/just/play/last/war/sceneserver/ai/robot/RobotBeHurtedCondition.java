@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotBeHurtedCondition extends ConditionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
     private final int windowSeconds;
 
@@ -23,8 +23,10 @@ public class RobotBeHurtedCondition extends ConditionNode {
 
     private final int hpPercentThreshold;
 
-    public RobotBeHurtedCondition(String name, int windowSeconds, int sourceFilter, int hpPercentThreshold) {
+        public RobotBeHurtedCondition(String name, int windowSeconds, int sourceFilter, int hpPercentThreshold,
+        BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
         this.windowSeconds = windowSeconds;
         this.sourceFilter = sourceFilter;
         this.hpPercentThreshold = hpPercentThreshold;

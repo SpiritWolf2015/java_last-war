@@ -28,6 +28,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUsingSkillCondition;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -1019,7 +1020,7 @@ class SkillManagerTest {
         cfg.setEffects(List.of(buildLeadingEffect(98121, 5000, true)));
 
         Skill skill = new Skill(cfg, hero);
-        RobotUsingSkillCondition usingSkill = new RobotUsingSkillCondition("UsingSkill");
+        RobotUsingSkillCondition usingSkill = new RobotUsingSkillCondition("UsingSkill", RobotNodeDeps.create());
 
         try {
             assertTrue(skill.startCast(2000L, target, 0, 0, 0));
@@ -1093,7 +1094,7 @@ class SkillManagerTest {
         cfg.setEffects(List.of(buildLeadingEffect(98122, 5000, true)));
 
         Skill skill = new Skill(cfg, hero);
-        RobotUsingSkillCondition usingSkill = new RobotUsingSkillCondition("UsingSkill");
+        RobotUsingSkillCondition usingSkill = new RobotUsingSkillCondition("UsingSkill", RobotNodeDeps.create());
 
         try {
             assertTrue(skill.startCast(2200L, target, 0, 0, 0));

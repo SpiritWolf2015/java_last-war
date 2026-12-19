@@ -17,12 +17,14 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class RobotAbsorbingCondition extends ConditionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
 
-    public RobotAbsorbingCondition(String name) {
+    public RobotAbsorbingCondition(String name, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
+        this.campRelationService = deps.getCampRelationService();
     }
 
     @Override

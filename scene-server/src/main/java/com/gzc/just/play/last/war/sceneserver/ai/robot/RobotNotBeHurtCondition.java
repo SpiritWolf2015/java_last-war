@@ -15,14 +15,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotNotBeHurtCondition extends ConditionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
     private final int windowSeconds;
 
     private final int sourceFilter;
 
-    public RobotNotBeHurtCondition(String name, int windowSeconds, int sourceFilter) {
+    public RobotNotBeHurtCondition(String name, int windowSeconds, int sourceFilter, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
         this.windowSeconds = windowSeconds;
         this.sourceFilter = sourceFilter;
     }

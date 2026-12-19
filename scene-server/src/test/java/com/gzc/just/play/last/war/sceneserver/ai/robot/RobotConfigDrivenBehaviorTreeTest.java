@@ -136,7 +136,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
-            new HeroService()).createForHero(hero);
+            new HeroService(), RobotNodeDeps.create()).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         assertTrue(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");
@@ -188,7 +188,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         session.getCapabilityBundle().initHeroRuntime(heroGuid, GameObjectCamp.CAMP_1.getCode(), 1, 0, 0, 0);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
-            new HeroService()).createForHero(hero);
+            new HeroService(), RobotNodeDeps.create()).createForHero(hero);
 
         tree.tick(System.currentTimeMillis());
 
@@ -249,7 +249,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         session.getCapabilityBundle().registerUnit(enemy);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
-            new HeroService()).createForHero(hero);
+            new HeroService(), RobotNodeDeps.create()).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         Long locked = session.getLockedTarget(playerGuid);

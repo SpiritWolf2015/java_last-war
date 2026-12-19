@@ -830,6 +830,33 @@ SHALL NOT 用静态化或批量脚本绕过；`--enforce-no-new` 硬门禁须等
 验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
 `openspec validate --changes` 通过。
 
+## D55 · 4.x 批 9：行为树节点依赖承载者与级联（2026-12-19）
+
+剩余 C 类的最大块：59 个行为树节点由**进程级** `RobotAiConfigManager` 按配置动态构造，
+不能持有 `@BattleScope` 战斗级单例。本批按 D8.1「级联到工厂入图」落地一条合规链：
+
+- 新增 `BattleAiNodeDeps`（`ai/robot`，`@BattleScope` + `@Inject` + `@Getter`，
+  `implements InBattleService`）：聚合节点原本手工 new 的 7 种无状态 service
+  （`GameUnitQueryService` / `CampRelationService` / `HeroService` / `GameUnitWriteDao` /
+  `NpcService` / `NpcAiKindService` / `RobotPathRuntimeService`），每场战斗一份由图构造，
+  SHALL NOT 由进程级配置管理器持有。
+- 47 个节点类的字段初始化删 `= new Xxx()`，构造器追加 `BattleAiNodeDeps deps`，
+  字段经 `deps.getXxx()` 赋值；双构造器的 `RobotUseSkillAction` /
+  `RobotAcquireTargetAction` 用委托构造传递 deps。
+- `RobotAiConfigManager` 的 `tryBuildBehaviorTreeForHero` / `createNodeFromCfg` /
+  `createCondition` / `createAction` 逐级加 deps 参数，56 处节点构造追加 `deps`；
+  全限定名形态 `new com.gzc...RobotSkillHasCostCondition(...)` 单独同步。
+- `RobotHeroBehaviorTreeService`（`@BattleScope @Inject`）构造注入 deps，
+  配置树调用与 45 处 fallback 硬编码树节点构造全部传 `aiNodeDeps`。
+- `RobotBtUtil` 的 4 处 `new GameUnitQueryService().getXxx(unit)` 改为
+  `unit == null ? null : unit.getBattleSession()`（typed getter 的逐字等价形态）。
+- 测试侧新增 `RobotNodeDeps.create()` 辅助（7 个无状态 service 只在测试里 new），
+  14 个文件 / 80 处节点与服务构造点同步；单参 `tryBuildBehaviorTreeForHero(hero)` 同步。
+
+**实测**：310 → 233（-77，单批最大降幅）。
+验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
+`openspec validate --changes` 通过。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

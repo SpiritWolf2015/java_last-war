@@ -16,15 +16,18 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotFriendHeroHurtedCondition extends ConditionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+    private final GameUnitWriteDao gameUnitWriteDao;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
     private final int radiusFactor;
 
-    public RobotFriendHeroHurtedCondition(String name, int radiusFactor) {
+    public RobotFriendHeroHurtedCondition(String name, int radiusFactor, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
+        this.gameUnitWriteDao = deps.getGameUnitWriteDao();
+        this.campRelationService = deps.getCampRelationService();
         this.radiusFactor = Math.max(0, radiusFactor);
     }
 

@@ -13,11 +13,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotAutoAttackAction extends ActionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    public RobotAutoAttackAction(String name) {
+    public RobotAutoAttackAction(String name, BattleAiNodeDeps deps) {
 
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
     }
 
     @Override

@@ -19,13 +19,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class RobotMonsterTypeCondition extends ConditionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
     private final int monsterType;
 
-    public RobotMonsterTypeCondition(String name, int monsterType) {
+    public RobotMonsterTypeCondition(String name, int monsterType, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
+        this.campRelationService = deps.getCampRelationService();
         this.monsterType = monsterType;
     }
 

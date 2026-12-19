@@ -12,10 +12,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class RobotHasAbsorbMonsterCondition extends ConditionNode {
 
-    private final HeroService heroService = new HeroService();
+    private final HeroService heroService;
 
-    public RobotHasAbsorbMonsterCondition(String name) {
+    public RobotHasAbsorbMonsterCondition(String name, BattleAiNodeDeps deps) {
         super(name);
+        this.heroService = deps.getHeroService();
     }
 
     @Override

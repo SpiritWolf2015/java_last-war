@@ -15,14 +15,16 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotEnemyHeroHPLowerCondition extends ConditionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
 
     private final int hpPercentThreshold;
 
-    public RobotEnemyHeroHPLowerCondition(String name, int hpPercentThreshold) {
+    public RobotEnemyHeroHPLowerCondition(String name, int hpPercentThreshold, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
+        this.campRelationService = deps.getCampRelationService();
         this.hpPercentThreshold = hpPercentThreshold;
     }
 

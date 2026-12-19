@@ -18,11 +18,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class RobotBuyItemAction extends ActionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    public RobotBuyItemAction(String name) {
+    public RobotBuyItemAction(String name, BattleAiNodeDeps deps) {
 
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
     }
 
     @Override

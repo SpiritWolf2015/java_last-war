@@ -17,14 +17,16 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotMoveByPathAction extends ActionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final RobotPathRuntimeService robotPathRuntimeService = new RobotPathRuntimeService();
+    private final RobotPathRuntimeService robotPathRuntimeService;
 
     private final int mode;
 
-    public RobotMoveByPathAction(String name, int mode) {
+    public RobotMoveByPathAction(String name, int mode, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
+        this.robotPathRuntimeService = deps.getRobotPathRuntimeService();
         this.mode = mode;
     }
 

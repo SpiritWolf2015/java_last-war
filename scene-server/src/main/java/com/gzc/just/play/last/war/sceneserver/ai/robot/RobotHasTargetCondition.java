@@ -21,13 +21,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotHasTargetCondition extends ConditionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+    private final GameUnitWriteDao gameUnitWriteDao;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
 
-    private final NpcAiKindService npcAiKindService = new NpcAiKindService();
+    private final NpcAiKindService npcAiKindService;
 
     /** 文档语义：parameters[0] * 100。若 <=0 则回退默认范围。 */
     private final int radiusFactor;
@@ -35,8 +35,12 @@ public class RobotHasTargetCondition extends ConditionNode {
     /** 1 敌建筑 / 2 敌英雄 / 3 敌兵 / 4 野怪。 */
     private final int targetType;
 
-    public RobotHasTargetCondition(String name, int radiusFactor, int targetType) {
+    public RobotHasTargetCondition(String name, int radiusFactor, int targetType, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
+        this.gameUnitWriteDao = deps.getGameUnitWriteDao();
+        this.campRelationService = deps.getCampRelationService();
+        this.npcAiKindService = deps.getNpcAiKindService();
         this.radiusFactor = radiusFactor;
         this.targetType = targetType;
     }

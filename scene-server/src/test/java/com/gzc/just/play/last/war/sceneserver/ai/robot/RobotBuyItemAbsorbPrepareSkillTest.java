@@ -176,7 +176,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.getCapabilityBundle().registerUnit(hero);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
-            new HeroService()).createForHero(hero);
+            new HeroService(), RobotNodeDeps.create()).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         assertTrue(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE), "应发送 AskBuyGoods");
@@ -230,7 +230,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.getCapabilityBundle().setLockedTarget(playerGuid, monsterGuid);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
-            new HeroService()).createForHero(hero);
+            new HeroService(), RobotNodeDeps.create()).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         assertTrue(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE),
@@ -295,7 +295,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         Hero hero = new Hero(heroGuid, 902L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             session.getCapabilityBundle());
 
-        RobotHasEmptyAbsorbSlotCondition cond = new RobotHasEmptyAbsorbSlotCondition("HasEmptyAbsorbSlot");
+        RobotHasEmptyAbsorbSlotCondition cond = new RobotHasEmptyAbsorbSlotCondition("HasEmptyAbsorbSlot",
+            RobotNodeDeps.create());
 
         hero.setLevel(2);
         assertEquals(Result.FAILURE, cond.tick(hero, 0), "3 级前不应开放吸附槽");
@@ -361,7 +362,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
         session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid).setSelectedSkillId(skillId);
 
-        RobotUseSkillAction act = new RobotUseSkillAction("UseSkill", 1);
+        RobotUseSkillAction act = new RobotUseSkillAction("UseSkill", 1, RobotNodeDeps.create());
         assertEquals(Result.RUNNING, act.tick(hero, 0), "释放后应进入 RUNNING（对齐现有 Java 行为）");
 
         assertTrue(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");
@@ -417,7 +418,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
         session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid).setSelectedSkillId(goodsSkillId);
 
-        RobotUseSkillAction act = new RobotUseSkillAction("UseSkill", 2);
+        RobotUseSkillAction act = new RobotUseSkillAction("UseSkill", 2, RobotNodeDeps.create());
         assertEquals(Result.RUNNING, act.tick(hero, 0));
 
         assertTrue(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE), "应发送 AskUseGoods");
@@ -476,7 +477,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
         session.getCapabilityBundle().registerUnit(hero);
 
-        RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
+        RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill", RobotNodeDeps.create());
 
         // 非 fury：取 slot0/1
         new HeroService().setFuryRunState(hero, false);
@@ -543,7 +544,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
             new com.gzc.just.play.last.war.sceneserver.skill.Skill(cfgMgr.getSkillConfig(runtimeSkillId), hero));
 
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
-        RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
+        RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill", RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, cond.tick(hero, 0));
 
         var mem = session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid);
@@ -608,7 +609,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         new HeroService().setFuryRunState(hero, false);
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 
-        RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
+        RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill", RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, cond.tick(hero, 0));
 
         var mem = session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid);
@@ -671,7 +672,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 
-        RobotPrepareSkillCondition prepare = new RobotPrepareSkillCondition("PrepareSkill");
+        RobotPrepareSkillCondition prepare = new RobotPrepareSkillCondition("PrepareSkill", RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, prepare.tick(hero, 0));
 
         var mem = session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid);
@@ -679,12 +680,13 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         assertTrue(mem.getCandidates().contains(expensiveSkillId), "PrepareSkill 后应保留高耗蓝技能候选");
         assertTrue(mem.getCandidates().contains(affordableSkillId), "PrepareSkill 后应保留低耗蓝技能候选");
 
-        RobotSkillNotCdCondition skillNotCd = new RobotSkillNotCdCondition("SkillNotCD");
+        RobotSkillNotCdCondition skillNotCd = new RobotSkillNotCdCondition("SkillNotCD", RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, skillNotCd.tick(hero, 0));
         assertTrue(mem.getCandidates().contains(expensiveSkillId), "SkillNotCD 只应过滤冷却，不应提前剔除高耗蓝技能");
         assertTrue(mem.getCandidates().contains(affordableSkillId), "SkillNotCD 后低耗蓝技能仍应保留");
 
-        RobotSkillHasCostCondition skillHasCost = new RobotSkillHasCostCondition("SkillHasCost");
+        RobotSkillHasCostCondition skillHasCost = new RobotSkillHasCostCondition("SkillHasCost",
+            RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, skillHasCost.tick(hero, 0));
         assertFalse(mem.getCandidates().contains(expensiveSkillId), "SkillHasCost 应剔除当前无法支付消耗的技能");
         assertTrue(mem.getCandidates().contains(affordableSkillId), "SkillHasCost 应保留可支付消耗的技能");
@@ -734,17 +736,18 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 
-        RobotPrepareSkillCondition prepare = new RobotPrepareSkillCondition("PrepareSkill");
+        RobotPrepareSkillCondition prepare = new RobotPrepareSkillCondition("PrepareSkill", RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, prepare.tick(hero, 0));
 
         var mem = session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid);
         assertNotNull(mem);
         assertTrue(mem.getCandidates().contains(healthCostSkillId), "PrepareSkill 后应保留耗血技能候选");
 
-        RobotSkillNotCdCondition skillNotCd = new RobotSkillNotCdCondition("SkillNotCD");
+        RobotSkillNotCdCondition skillNotCd = new RobotSkillNotCdCondition("SkillNotCD", RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, skillNotCd.tick(hero, 0));
 
-        RobotSkillHasCostCondition skillHasCost = new RobotSkillHasCostCondition("SkillHasCost");
+        RobotSkillHasCostCondition skillHasCost = new RobotSkillHasCostCondition("SkillHasCost",
+            RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, skillHasCost.tick(hero, 0));
         assertTrue(mem.getCandidates().contains(healthCostSkillId), "对齐 C++：currentHealth == healthCost 时技能仍应保留");
         assertEquals(healthCostSkillId, mem.getSelectedSkillId(), "应选中通过等血量边界校验的技能");
@@ -792,7 +795,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
         session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid).setSelectedSkillId(skillId);
 
-        RobotUseSkillAction act = new RobotUseSkillAction("UseSkill", 1);
+        RobotUseSkillAction act = new RobotUseSkillAction("UseSkill", 1, RobotNodeDeps.create());
         assertEquals(Result.RUNNING, act.tick(hero, 0), "释放后应进入 RUNNING（对齐现有 Java 行为）");
 
         assertTrue(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");

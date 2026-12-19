@@ -15,17 +15,20 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotHasEnemyHeroCondition extends ConditionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+    private final GameUnitWriteDao gameUnitWriteDao;
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    private final CampRelationService campRelationService;
 
     /** 文档语义：parameters[0] * 100。若 <=0 则回退默认范围。 */
     private final int radiusFactor;
 
-    public RobotHasEnemyHeroCondition(String name, int radiusFactor) {
+    public RobotHasEnemyHeroCondition(String name, int radiusFactor, BattleAiNodeDeps deps) {
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
+        this.gameUnitWriteDao = deps.getGameUnitWriteDao();
+        this.campRelationService = deps.getCampRelationService();
         this.radiusFactor = radiusFactor;
     }
 

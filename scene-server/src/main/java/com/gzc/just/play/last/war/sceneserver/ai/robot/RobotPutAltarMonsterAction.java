@@ -19,13 +19,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class RobotPutAltarMonsterAction extends ActionNode {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
-    private final HeroService heroService = new HeroService();
+    private final HeroService heroService;
 
-    public RobotPutAltarMonsterAction(String name) {
+    public RobotPutAltarMonsterAction(String name, BattleAiNodeDeps deps) {
 
         super(name);
+        this.gameUnitQueryService = deps.getGameUnitQueryService();
+        this.heroService = deps.getHeroService();
     }
 
     @Override
