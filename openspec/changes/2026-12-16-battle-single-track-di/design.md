@@ -554,6 +554,24 @@ lenient().when(bundle.getUnitFactory()).thenReturn(new BattleUnitFactory(bundle)
 
 验证：定向 4 类通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
 
+## D43 · 真夹具全库归零：配方复用与 7.2 收尾清单（2026-12-18）
+
+最后 8 个真夹具文件 / 25 处分 2 子批：A（5 文件 / 20 处）、B（3 文件 / 5 处）。本批无新判据，全部是 D22 / D39 / D40 / D41 配方的复用验证，并补一条脚本盲区。
+
+**脚本盲区：同包引用无 import**。`battle/world/BattleWorldLifecycleServiceTest.java` 与 `TestBundles` / `TestCapabilitySource` 同属 `battle.world` 包，源码里**没有**这两个 import；批量脚本若断言「两个 import 均存在并在删前检查」会在该文件中断（本轮实测中断，前 2 文件已写入、后 3 文件补跑）。SHALL 改为「存在则删除、不存在则跳过」，与规则 31「同包引用不需要 import」同源。
+
+**D40 stub 重定向跨包复用**：`GoodsAbsorbTest` 机械化后 2 个用例失败（`goods passive uniqueId 应写入 Hero 运行态` / 去重计数 1→0）。根因是 `TestCapabilitySource.getPassiveSkillManager()` 转发到 `session.getPassiveSkillManager()`，而 `BattleGoodsRuleService` 经 `effectChain.getPassiveSkillManager()` 挂载物品被动；测试 stub 写在 `when(battleSession.getPassiveSkillManager()).thenReturn(realPassiveManager)`。把 2 处重定向到 `when(battleSession.getCapabilityBundle().getPassiveSkillManager()).thenReturn(realPassiveManager)` 即恢复。与 D40 的 `getBattleUnicastOutboundInternal()` 重定向同构，确认「stub 目标跟着能力视图迁移」是跨包稳定配方。
+
+**D41 局部变量预防性复用**：`BattleServiceHeroAppearNotifyTest` / `BattleServiceHeroVarietyBootstrapTest` 的 `lenient().when(session.getCapabilityBundle().getUnitFactory()).thenReturn(new BattleUnitFactory(TestBundles.from(...)))` 直接按 D41 提取 `BattleCapabilityBundle bundle = session.getCapabilityBundle();` 并 `thenReturn(new BattleUnitFactory(bundle))`，未再触发 `UnfinishedStubbing`。`BattleFinishRulesServiceTest` 的 deep-stubs mock（stub 本就在 `getCapabilityBundle()` 上）按 D39 直接机械替换。
+
+**D38 排除项全部消化**：`battle/finish` 与 `battle/service` 的 3 个 mock-session 文件均按 D39 分类处理完毕（deep-stubs 可机械替换，必要时重定向 stub）；普通 mock 用 `mock(BattleCapabilityBundle.class)` 变量。配方库 D22~D43 覆盖的形态至此全部实证。
+
+**里程碑**：`TestBundles.from` 全库 **0 处**（行数与出现次数口径均为 0）；`TestCapabilitySource` 使用文件 14 → 6，且 6 个全是 D38/D42 登记的类名引用噪声（4 个源码锁：`BattleFacadeBehaviorParityTest` / `BattleContextViewContractTest` / `ContractTerminalStateTest` / `RuntimeObjectContextNarrowingTest`；夹具自身 `TestBundles.java` / `TestCapabilitySource.java`），**无真夹具文件残留**。
+
+**7.2 收尾清单**（后续批次）：① 删 `TestBundles` / `TestCapabilitySource` 并同步 4 个源码锁断言；② 删 `BattleSession` 的 `configLookup()` / `getConfigLookup()` / 字段 / 构造赋值，同步 `QueryGetterMigrationTest` 的 accessor 源码锁（最后 1 处 `configLookup()` 字面量）；③ 7.3 主 spec 与规则措辞同步；④ 7.4 全量验证、`openspec validate --changes`、同步主 spec 并归档唯一 change。
+
+验证：2 子批定向类通过、**全量 1367 测试通过**、`check_all.py` 13 步全绿、`di-contract points=238 compliant=195 exempt=43 violations=0`；报告 556。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

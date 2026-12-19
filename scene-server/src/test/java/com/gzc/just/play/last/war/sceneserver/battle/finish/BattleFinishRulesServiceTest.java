@@ -18,8 +18,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -63,7 +61,7 @@ class BattleFinishRulesServiceTest {
         Hero killer = mock(Hero.class);
         when(killer.getCamp()).thenReturn(GameObjectCamp.CAMP_2);
 
-        assertEquals(2, rules.checkBaseDestroyed(TestBundles.from(new TestCapabilitySource(session)), base, killer));
+        assertEquals(2, rules.checkBaseDestroyed(session.getCapabilityBundle(), base, killer));
     }
 
     @Test
@@ -73,7 +71,7 @@ class BattleFinishRulesServiceTest {
         Hero killer = mock(Hero.class);
         lenient().when(killer.getCamp()).thenReturn(GameObjectCamp.CAMP_2);
 
-        assertEquals(0, rules.checkBaseDestroyed(TestBundles.from(new TestCapabilitySource(session)), tower, killer));
+        assertEquals(0, rules.checkBaseDestroyed(session.getCapabilityBundle(), tower, killer));
     }
 
     @Test
@@ -86,7 +84,7 @@ class BattleFinishRulesServiceTest {
         lenient().when(killer.getCamp()).thenReturn(GameObjectCamp.CAMP_2);
 
         assertEquals(0,
-            rules.checkBaseDestroyed(TestBundles.from(new TestCapabilitySource(session)), unknownBase, killer));
+            rules.checkBaseDestroyed(session.getCapabilityBundle(), unknownBase, killer));
     }
 
     @Test
