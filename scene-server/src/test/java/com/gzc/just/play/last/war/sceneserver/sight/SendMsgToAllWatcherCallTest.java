@@ -26,8 +26,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 
 /**
@@ -63,16 +61,16 @@ class SendMsgToAllWatcherCallTest {
         MockitoAnnotations.openMocks(this);
 
         when(mockSession.getCapabilityBundle().getBattleId()).thenReturn(TEST_BATTLE_ID);
-        when(mockSession.getBattleOutboundInternal()).thenReturn(mockBattleOutbound);
-        when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockUnicastOutbound);
+        when(mockSession.getCapabilityBundle().getBattleOutboundInternal()).thenReturn(mockBattleOutbound);
+        when(mockSession.getCapabilityBundle().getBattleUnicastOutboundInternal()).thenReturn(mockUnicastOutbound);
 
         // 使用 spy 允许部分真实行为，同时 mock 内部依赖
         // SightSystem 只有一个带 BattleSession 参数的构造函数
-        sightSystem = spy(new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
-            TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                    TestBundles.from(new TestCapabilitySource(mockSession)),
+        sightSystem = spy(new SightSystem(mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                    mockSession.getCapabilityBundle(),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry()));
         // 通过反射注入其他 mock 字段（session 已通过构造函数设置）
         setField(sightSystem, "cssSightMgr", mockCssSightMgr);
@@ -144,7 +142,7 @@ class SendMsgToAllWatcherCallTest {
 
     @Test
     void testOverload2_outboundNull_doesNotThrow() {
-        when(mockSession.getBattleOutboundInternal()).thenReturn(null);
+        when(mockSession.getCapabilityBundle().getBattleOutboundInternal()).thenReturn(null);
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
 
         assertDoesNotThrow(() -> sightSystem.sendMsgToAllWatcher(mockMsg, 888));
@@ -209,7 +207,7 @@ class SendMsgToAllWatcherCallTest {
 
     @Test
     void testSendMsgToWatchers_unicastOutboundNull_doesNotThrow() {
-        when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(null);
+        when(mockSession.getCapabilityBundle().getBattleUnicastOutboundInternal()).thenReturn(null);
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
 
         Set<Long> watcherGuids = new HashSet<>();

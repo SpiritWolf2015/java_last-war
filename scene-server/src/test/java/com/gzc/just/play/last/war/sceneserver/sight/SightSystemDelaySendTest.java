@@ -23,8 +23,6 @@ import org.mockito.MockitoAnnotations;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
 
@@ -59,14 +57,14 @@ class SightSystemDelaySendTest {
         MockitoAnnotations.openMocks(this);
 
         when(mockSession.getCapabilityBundle().getBattleId()).thenReturn(TEST_BATTLE_ID);
-        when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockUnicastOutbound);
+        when(mockSession.getCapabilityBundle().getBattleUnicastOutboundInternal()).thenReturn(mockUnicastOutbound);
 
         // 使用 spy 允许部分真实行为，同时 mock 内部依赖
-        sightSystem = spy(new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
-            TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                    TestBundles.from(new TestCapabilitySource(mockSession)),
+        sightSystem = spy(new SightSystem(mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                    mockSession.getCapabilityBundle(),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry()));
         setField(sightSystem, "cssSightMgr", mockCssSightMgr);
     }

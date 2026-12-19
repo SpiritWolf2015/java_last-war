@@ -30,8 +30,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestBundles;
-import com.gzc.just.play.last.war.sceneserver.battle.world.TestCapabilitySource;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
@@ -48,11 +46,11 @@ public class SightSystemTest {
         BattleSession mockSession = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
             .HashMap<>());
-        sightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
-            TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                    TestBundles.from(new TestCapabilitySource(mockSession)),
+        sightSystem = new SightSystem(mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                    mockSession.getCapabilityBundle(),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
     }
 
@@ -276,11 +274,11 @@ public class SightSystemTest {
         // 创建 SightSystem  with mock session
         org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
             .HashMap<>());
-        SightSystem testSightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
-            TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                    TestBundles.from(new TestCapabilitySource(mockSession)),
+        SightSystem testSightSystem = new SightSystem(mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                    mockSession.getCapabilityBundle(),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
 
         // 调用 getObWatchers()
@@ -310,11 +308,11 @@ public class SightSystemTest {
 
         org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
             .HashMap<>());
-        SightSystem testSightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
-            TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                    TestBundles.from(new TestCapabilitySource(mockSession)),
+        SightSystem testSightSystem = new SightSystem(mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                    mockSession.getCapabilityBundle(),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
 
         Set<Long> obWatchers = testSightSystem.getObWatchers();
@@ -343,15 +341,15 @@ public class SightSystemTest {
         when(mockSession.getCapabilityBundle().isPlayerObserver(200L)).thenReturn(true);
         when(mockSession.getCapabilityBundle().isPlayerObserver(300L)).thenReturn(true);
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
-        when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
+        when(mockSession.getCapabilityBundle().getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
 
         org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
             .HashMap<>());
-        SightSystem testSightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
-            TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                    TestBundles.from(new TestCapabilitySource(mockSession)),
+        SightSystem testSightSystem = new SightSystem(mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                    mockSession.getCapabilityBundle(),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
 
         // 创建测试消息
@@ -386,15 +384,15 @@ public class SightSystemTest {
 
         when(mockSession.getCapabilityBundle().isPlayerObserver(100L)).thenReturn(false);
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
-        when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
+        when(mockSession.getCapabilityBundle().getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
 
         org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
             .HashMap<>());
-        SightSystem testSightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
-            TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                    TestBundles.from(new TestCapabilitySource(mockSession)),
+        SightSystem testSightSystem = new SightSystem(mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                    mockSession.getCapabilityBundle(),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
 
         com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
@@ -418,15 +416,15 @@ public class SightSystemTest {
         // 设置 PlayerRegistry 返回空地图（没有 OB 观众）
         when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(new HashMap<>());
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
-        when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
+        when(mockSession.getCapabilityBundle().getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
 
         org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
             .HashMap<>());
-        SightSystem testSightSystem = new SightSystem(TestBundles.from(new TestCapabilitySource(mockSession)),
-            TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                TestBundles.from(new TestCapabilitySource(mockSession)),
-                    TestBundles.from(new TestCapabilitySource(mockSession)),
+        SightSystem testSightSystem = new SightSystem(mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                mockSession.getCapabilityBundle(),
+                    mockSession.getCapabilityBundle(),
             mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
 
         com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
