@@ -185,11 +185,11 @@ class GameUnitTest {
 
         new GameUnitQueryService().getCombatAccess(gameUnit).takeFinalDamage(gameUnit, 80, enemy);
         assertEquals(beforeHp, gameUnit.getCurrentHealth());
-        assertEquals(20, new GameUnitQueryService().getShieldValueRaw(gameUnit));
+        assertEquals(20, gameUnit.getShieldValue());
 
         new GameUnitQueryService().getCombatAccess(gameUnit).takeFinalDamage(gameUnit, 50, enemy);
         assertEquals(beforeHp - 30, gameUnit.getCurrentHealth());
-        assertEquals(0, new GameUnitQueryService().getShieldValueRaw(gameUnit));
+        assertEquals(0, gameUnit.getShieldValue());
     }
 
     @Test
@@ -265,7 +265,7 @@ class GameUnitTest {
         int beforeHp = gameUnit.getCurrentHealth();
         new GameUnitQueryService().getCombatAccess(gameUnit).takeFinalDamage(gameUnit, 50, enemy);
         assertTrue(gameUnit.getCurrentHealth() < beforeHp);
-        assertEquals(0, new GameUnitQueryService().getShieldValueRaw(gameUnit));
+        assertEquals(0, gameUnit.getShieldValue());
     }
 
     @Test

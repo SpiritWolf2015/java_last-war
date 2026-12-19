@@ -152,11 +152,11 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         // 护盾吸收：先扣护盾，再扣血（对齐 C++ 吸收/护盾类语义的最小闭环）。
         gameUnitWriteDao.updateShieldState(unit, now);
         int absorbed = 0;
-        if (gameUnitQueryService.getShieldValueRaw(unit) > 0) {
-            absorbed = Math.min(gameUnitQueryService.getShieldValueRaw(unit), actualDamage);
-            gameUnitTableDao.updateShieldValue(unit, gameUnitQueryService.getShieldValueRaw(unit) - absorbed);
+        if (unit.getShieldValue() > 0) {
+            absorbed = Math.min(unit.getShieldValue(), actualDamage);
+            gameUnitTableDao.updateShieldValue(unit, unit.getShieldValue() - absorbed);
             actualDamage -= absorbed;
-            if (gameUnitQueryService.getShieldValueRaw(unit) <= 0) {
+            if (unit.getShieldValue() <= 0) {
                 gameUnitTableDao.updateShieldValue(unit, 0);
                 gameUnitTableDao.updateShieldExpireTimeMillis(unit, 0);
             }
@@ -165,7 +165,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (actualDamage <= 0) {
             // 伤害被护盾完全吸收：不扣血，但仍视为“受到攻击”，会触发恢复延迟。
             LOGGER.debug("Unit {} took damage {}, shield absorbed {}, current shield {}", unit.getObjectId(),
-                damage, absorbed, gameUnitQueryService.getShieldValueRaw(unit));
+                damage, absorbed, unit.getShieldValue());
             return;
         }
 
@@ -237,11 +237,11 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         // 护盾吸收：先扣护盾，再扣血（对齐 C++ 吸收/护盾类语义的最小闭环）。
         gameUnitWriteDao.updateShieldState(unit, now);
         int absorbed = 0;
-        if (gameUnitQueryService.getShieldValueRaw(unit) > 0) {
-            absorbed = Math.min(gameUnitQueryService.getShieldValueRaw(unit), remaining);
-            gameUnitTableDao.updateShieldValue(unit, gameUnitQueryService.getShieldValueRaw(unit) - absorbed);
+        if (unit.getShieldValue() > 0) {
+            absorbed = Math.min(unit.getShieldValue(), remaining);
+            gameUnitTableDao.updateShieldValue(unit, unit.getShieldValue() - absorbed);
             remaining -= absorbed;
-            if (gameUnitQueryService.getShieldValueRaw(unit) <= 0) {
+            if (unit.getShieldValue() <= 0) {
                 gameUnitTableDao.updateShieldValue(unit, 0);
                 gameUnitTableDao.updateShieldExpireTimeMillis(unit, 0);
             }
@@ -250,7 +250,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (remaining <= 0) {
             // 伤害被护盾完全吸收：不扣血，但仍视为“受到攻击”，会触发恢复延迟。
             LOGGER.debug("Unit {} took damage {}, shield absorbed {}, current shield {}", unit.getObjectId(),
-                damage, absorbed, gameUnitQueryService.getShieldValueRaw(unit));
+                damage, absorbed, unit.getShieldValue());
             return 0;
         }
 
@@ -540,16 +540,16 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         long now = currentTimeMillis > 0 ? currentTimeMillis : System.currentTimeMillis();
         long expireAt = (durationMillis > 0) ? (now + durationMillis) : Long.MAX_VALUE;
         gameUnitWriteDao.updateShieldState(unit, now);
-        if (gameUnitQueryService.getShieldValueRaw(unit) <= 0) {
+        if (unit.getShieldValue() <= 0) {
             gameUnitTableDao.updateShieldValue(unit, amount);
             gameUnitTableDao.updateShieldExpireTimeMillis(unit, expireAt);
             return;
         }
         if (stackable) {
-            gameUnitTableDao.updateShieldValue(unit, gameUnitQueryService.getShieldValueRaw(unit) + amount);
+            gameUnitTableDao.updateShieldValue(unit, unit.getShieldValue() + amount);
             gameUnitTableDao.updateShieldExpireTimeMillis(unit, Math.max(unit.getShieldExpireTimeMillis(), expireAt));
         } else {
-            gameUnitTableDao.updateShieldValue(unit, Math.max(gameUnitQueryService.getShieldValueRaw(unit), amount));
+            gameUnitTableDao.updateShieldValue(unit, Math.max(unit.getShieldValue(), amount));
             gameUnitTableDao.updateShieldExpireTimeMillis(unit, Math.max(unit.getShieldExpireTimeMillis(), expireAt));
         }
     }
@@ -1002,7 +1002,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         }
         recoverHealth(unit, currentTime, deltaTime);
         recoverMana(unit, currentTime, deltaTime);
-        if (gameUnitQueryService.getMovement(unit).moving) {
+        if (unit.getMovement().moving) {
             gameUnitQueryService.getMovementAccess(unit).updateMove(unit, currentTime, deltaTime);
         }
         checkDeadState(unit);

@@ -120,8 +120,8 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
         this.lastMoveTime = 0;
 
         // 设置巡逻中心点为当前位置（战斗平面：X/Z）
-        this.patrolCenterX = owner != null ? gameUnitQueryService.getX(owner) : 0f;
-        this.patrolCenterZ = owner != null ? gameUnitQueryService.getZ(owner) : 0f;
+        this.patrolCenterX = owner != null ? (float) owner.getPosX() : 0f;
+        this.patrolCenterZ = owner != null ? (float) owner.getPosZ() : 0f;
         this.patrolRadius = this.config.getPatrolRadius();
         this.isPatrolling = false;
         this.soldierPathIndex = 0;
@@ -491,7 +491,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
 
     private boolean isAtReturnAnchor() {
         if (npcStrategyType == NpcStrategyType.SOLDIER && soldierHasReturnTarget) {
-            return isNear(gameUnitQueryService.getX(owner), gameUnitQueryService.getZ(owner),
+            return isNear((float) owner.getPosX(), (float) owner.getPosZ(),
                 soldierReturnTargetX, soldierReturnTargetZ, 10.0f);
         }
         return isAtPatrolCenter();
@@ -507,7 +507,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
             Position currentPoint = path.get(soldierPathIndex);
             // 对齐 C++ CSSAI_Soldier::HeartBeat：用 c_n32PathPointWatchDist=250 判定「已看到当前路径点」
             // （stdafx.h:250 / SSAI_Soldier.cpp:75）。写死成很小的 2 会让被阻挡/略微偏离的小兵永远推不动游标。
-            if (!isNear(gameUnitQueryService.getX(owner), gameUnitQueryService.getZ(owner),
+            if (!isNear((float) owner.getPosX(), (float) owner.getPosZ(),
                 currentPoint.getX(), currentPoint.getZ(),
                 AiBehaviorConsts.SOLDIER_PATH_POINT_WATCH_DIST)) {
                 break;
@@ -530,8 +530,8 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
             soldierHasReturnTarget = false;
             return;
         }
-        PathReturnTarget target = findNearestPathReturnTarget(path, gameUnitQueryService.getX(owner),
-            gameUnitQueryService.getZ(owner));
+        PathReturnTarget target = findNearestPathReturnTarget(path, (float) owner.getPosX(),
+            (float) owner.getPosZ());
         if (target == null) {
             soldierHasReturnTarget = false;
             return;
@@ -593,8 +593,8 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
     }
 
     private float distanceTo(float x, float z) {
-        double dx = gameUnitQueryService.getX(owner) - x;
-        double dz = gameUnitQueryService.getZ(owner) - z;
+        double dx = (float) owner.getPosX() - x;
+        double dz = (float) owner.getPosZ() - z;
         return (float) Math.sqrt(dx * dx + dz * dz);
     }
 
@@ -635,8 +635,8 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
             isPatrolling = true;
         } else if (state == AIState.COMBAT) {
             if (npcStrategyType == NpcStrategyType.SOLDIER) {
-                combatAnchorX = gameUnitQueryService.getX(owner);
-                combatAnchorZ = gameUnitQueryService.getZ(owner);
+                combatAnchorX = (float) owner.getPosX();
+                combatAnchorZ = (float) owner.getPosZ();
             }
         } else if (state == AIState.RETURN) {
             if (npcStrategyType == NpcStrategyType.SOLDIER) {
@@ -804,14 +804,14 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
 
         if (currentTime - lastMoveTime >= config.getMoveInterval()) {
             // 计算逃跑方向（远离目标，战斗平面：X/Z）
-            float dx = gameUnitQueryService.getX(owner) - gameUnitQueryService.getX(currentTarget);
-            float dz = gameUnitQueryService.getZ(owner) - gameUnitQueryService.getZ(currentTarget);
+            float dx = (float) owner.getPosX() - (float) currentTarget.getPosX();
+            float dz = (float) owner.getPosZ() - (float) currentTarget.getPosZ();
             float distance = (float) Math.sqrt(dx * dx + dz * dz);
 
             if (distance > 0) {
                 float fleeDistance = 100.0f; // 逃跑距离
-                float targetX = gameUnitQueryService.getX(owner) + (dx / distance) * fleeDistance;
-                float targetZ = gameUnitQueryService.getZ(owner) + (dz / distance) * fleeDistance;
+                float targetX = (float) owner.getPosX() + (dx / distance) * fleeDistance;
+                float targetZ = (float) owner.getPosZ() + (dz / distance) * fleeDistance;
 
                 moveToPosition(targetX, targetZ);
                 lastMoveTime = currentTime;
@@ -953,19 +953,19 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
 
         if (currentTarget != null && !currentTarget.isDead() && cfg.isTargetAllowed(owner, currentTarget)) {
             return new SkillCastRequest(currentTarget,
-                gameUnitQueryService.getX(currentTarget), gameUnitQueryService.getY(currentTarget),
-                gameUnitQueryService.getZ(currentTarget));
+                (float) currentTarget.getPosX(), (float) currentTarget.getPosY(),
+                (float) currentTarget.getPosZ());
         }
 
         SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
         if (targetCate == SkillTargetCate.SELF || cfg.isCanTargetSelf()) {
-            return new SkillCastRequest(owner, gameUnitQueryService.getX(owner),
-                gameUnitQueryService.getY(owner), gameUnitQueryService.getZ(owner));
+            return new SkillCastRequest(owner, (float) owner.getPosX(),
+                (float) owner.getPosY(), (float) owner.getPosZ());
         }
 
         if (!cfg.isRequiresTarget() || cfg.getReleaseWay() == ReleaseWay.NO_TARGET) {
-            return new SkillCastRequest(null, gameUnitQueryService.getX(owner),
-                gameUnitQueryService.getY(owner), gameUnitQueryService.getZ(owner));
+            return new SkillCastRequest(null, (float) owner.getPosX(),
+                (float) owner.getPosY(), (float) owner.getPosZ());
         }
 
         return null;
@@ -1007,9 +1007,9 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
             ok = sm.startCastSkill(
                 normalAttackSkillId,
                 target,
-                gameUnitQueryService.getX(target),
-                gameUnitQueryService.getY(target),
-                gameUnitQueryService.getZ(target),
+                (float) target.getPosX(),
+                (float) target.getPosY(),
+                (float) target.getPosZ(),
                 currentTime > 0 ? currentTime : System.currentTimeMillis());
         } catch (Exception e) {
             ok = false;
@@ -1065,16 +1065,16 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
         }
 
         // 计算接近目标的位置（保持一定距离，战斗平面：X/Z）
-        float dx = gameUnitQueryService.getX(target) - gameUnitQueryService.getX(owner);
-        float dz = gameUnitQueryService.getZ(target) - gameUnitQueryService.getZ(owner);
+        float dx = (float) target.getPosX() - (float) owner.getPosX();
+        float dz = (float) target.getPosZ() - (float) owner.getPosZ();
         float distance = (float) Math.sqrt(dx * dx + dz * dz);
 
         if (distance > 0) {
             float targetDistance = config.getAttackRange() * 0.8f; // 保持80%攻击距离
             float ratio = targetDistance / distance;
 
-            float targetX = gameUnitQueryService.getX(owner) + dx * ratio;
-            float targetZ = gameUnitQueryService.getZ(owner) + dz * ratio;
+            float targetX = (float) owner.getPosX() + dx * ratio;
+            float targetZ = (float) owner.getPosZ() + dz * ratio;
 
             moveToPosition(targetX, targetZ);
         }
@@ -1118,8 +1118,8 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
             return Float.MAX_VALUE;
         }
 
-        double dx = gameUnitQueryService.getX(unit1) - gameUnitQueryService.getX(unit2);
-        double dz = gameUnitQueryService.getZ(unit1) - gameUnitQueryService.getZ(unit2);
+        double dx = (float) unit1.getPosX() - (float) unit2.getPosX();
+        double dz = (float) unit1.getPosZ() - (float) unit2.getPosZ();
         return (float) Math.sqrt(dx * dx + dz * dz);
 
     }
@@ -1129,8 +1129,8 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
      */
     private boolean isAtPatrolCenter() {
         float distance = (float) Math.sqrt(
-            Math.pow(gameUnitQueryService.getX(owner) - patrolCenterX, 2) +
-                Math.pow(gameUnitQueryService.getZ(owner) - patrolCenterZ, 2));
+            Math.pow((float) owner.getPosX() - patrolCenterX, 2) +
+                Math.pow((float) owner.getPosZ() - patrolCenterZ, 2));
         return distance <= 10.0f; // 10像素内认为到达
     }
 

@@ -141,8 +141,8 @@ class AiBehaviorServiceNpcStrategyTest {
         new GameUnitQueryService().getCombatAccess(soldier).onHeartBeat(soldier, 2000L, 1000L);
 
         assertEquals(NpcStrategyType.SOLDIER, controller.getNpcStrategyType());
-        assertTrue(new GameUnitQueryService().getX(soldier) > 0.5f, "Soldier 应在两次心跳内沿路径向前推进");
-        assertEquals(0.0, new GameUnitQueryService().getZ(soldier), 0.01, "路径在 X 轴上时不应发生随机 Z 偏移");
+        assertTrue((float) soldier.getPosX() > 0.5f, "Soldier 应在两次心跳内沿路径向前推进");
+        assertEquals(0.0, (float) soldier.getPosZ(), 0.01, "路径在 X 轴上时不应发生随机 Z 偏移");
     }
 
     @Test
@@ -189,7 +189,7 @@ class AiBehaviorServiceNpcStrategyTest {
         }
 
         assertEquals(0L, wild.getCurrentEnemyObjGuid(), "回到出生点后应清空 CurEnemyGUID");
-        assertTrue(Math.abs(new GameUnitQueryService().getX(wild)) <= 10.0, "Wild 应返回出生点附近");
+        assertTrue(Math.abs((float) wild.getPosX()) <= 10.0, "Wild 应返回出生点附近");
     }
 
     @Test
@@ -260,8 +260,8 @@ class AiBehaviorServiceNpcStrategyTest {
         }
 
         assertEquals(NpcStrategyType.BUILDING, controller.getNpcStrategyType());
-        assertEquals(0.0, new GameUnitQueryService().getX(building), 0.01, "Building 不应发生 X 位移");
-        assertEquals(0.0, new GameUnitQueryService().getZ(building), 0.01, "Building 不应发生 Z 位移");
+        assertEquals(0.0, (float) building.getPosX(), 0.01, "Building 不应发生 X 位移");
+        assertEquals(0.0, (float) building.getPosZ(), 0.01, "Building 不应发生 Z 位移");
     }
 
     @Test

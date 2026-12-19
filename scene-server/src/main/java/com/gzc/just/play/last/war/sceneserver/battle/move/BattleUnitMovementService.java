@@ -186,7 +186,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
     }
 
     public void startMove(GameUnit unit, Vector3 direction, double speed) {
-        UnitMovementState state = gameUnitQueryService.getMovement(unit);
+        UnitMovementState state = unit.getMovement();
         if (!unit.isAlive() || unit.isDead()) {
             return;
         }
@@ -246,7 +246,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
     }
 
     public void moveToPosition(GameUnit unit, double targetX, double targetZ, double speed) {
-        UnitMovementState state = gameUnitQueryService.getMovement(unit);
+        UnitMovementState state = unit.getMovement();
         if (!unit.isAlive() || unit.isDead()) {
             return;
         }
@@ -308,7 +308,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         double targetX,
         double targetZ,
         double speed) {
-        UnitMovementState state = gameUnitQueryService.getMovement(unit);
+        UnitMovementState state = unit.getMovement();
         if (!unit.isAlive() || unit.isDead()) {
             return;
         }
@@ -390,7 +390,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         long durationMillis,
         boolean ifImpact,
         MoveHolder holder) {
-        UnitMovementState state = gameUnitQueryService.getMovement(unit);
+        UnitMovementState state = unit.getMovement();
         if (!unit.isAlive() || unit.isDead()) {
             return false;
         }
@@ -446,7 +446,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
     @Override
     public void updateMove(GameUnit unit, long currentTime, long deltaTime) {
-        UnitMovementState state = gameUnitQueryService.getMovement(unit);
+        UnitMovementState state = unit.getMovement();
         if (!state.moving) {
             return;
         }
@@ -674,7 +674,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         BattleUnitLookup session,
         boolean checkStatic,
         boolean checkDynamic) {
-        UnitMovementState state = gameUnitQueryService.getMovement(unit);
+        UnitMovementState state = unit.getMovement();
         if (dir == null) {
             return false;
         }
@@ -724,7 +724,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
     private double[] adjustMoveByStaticCollision(GameUnit unit, double startX, double startZ, double endX,
         double endZ) {
-        UnitMovementState state = gameUnitQueryService.getMovement(unit);
+        UnitMovementState state = unit.getMovement();
         if (state.navMap == null) {
             return new double[]{endX, endZ};
         }
@@ -841,7 +841,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
     }
 
     private boolean repathToMoveTarget(GameUnit unit, BattleUnitLookup session, long nowMillis) {
-        UnitMovementState state = gameUnitQueryService.getMovement(unit);
+        UnitMovementState state = unit.getMovement();
         if (session == null || !state.hasMoveTarget) {
             return false;
         }
@@ -969,7 +969,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
     }
 
     private boolean isStaticBlockedAt(GameUnit unit, double worldX, double worldZ) {
-        UnitMovementState state = gameUnitQueryService.getMovement(unit);
+        UnitMovementState state = unit.getMovement();
         if (state.navMap == null) {
             return false;
         }
@@ -977,22 +977,22 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
     }
 
     private double mapMinX(GameUnit unit) {
-        UnitMovementState state = gameUnitQueryService.getMovement(unit);
+        UnitMovementState state = unit.getMovement();
         return state.navMap != null ? state.navMap.getOriginX() : AStarConsts.FALLBACK_ORIGIN_X;
     }
 
     private double mapMaxX(GameUnit unit) {
-        UnitMovementState state = gameUnitQueryService.getMovement(unit);
+        UnitMovementState state = unit.getMovement();
         return state.navMap != null ? state.navMap.getMaxWorldX() : AStarConsts.FALLBACK_WORLD_MAX_X;
     }
 
     private double mapMinZ(GameUnit unit) {
-        UnitMovementState state = gameUnitQueryService.getMovement(unit);
+        UnitMovementState state = unit.getMovement();
         return state.navMap != null ? state.navMap.getOriginZ() : AStarConsts.FALLBACK_ORIGIN_Z;
     }
 
     private double mapMaxZ(GameUnit unit) {
-        UnitMovementState state = gameUnitQueryService.getMovement(unit);
+        UnitMovementState state = unit.getMovement();
         return state.navMap != null ? state.navMap.getMaxWorldZ() : AStarConsts.FALLBACK_WORLD_MAX_Z;
     }
 }

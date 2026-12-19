@@ -1234,11 +1234,11 @@ class BattleLayerContractTest {
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：service 读 GameObject 的 posX/posY/posZ 裸 getter
         when(unit.getPosX()).thenReturn(1.5);
-        assertEquals(1.5, new GameUnitQueryService().getX(unit), 0.0001);
+        assertEquals(1.5, (float) unit.getPosX(), 0.0001);
         when(unit.getPosY()).thenReturn(2.5);
-        assertEquals(2.5, new GameUnitQueryService().getY(unit), 0.0001);
+        assertEquals(2.5, (float) unit.getPosY(), 0.0001);
         when(unit.getPosZ()).thenReturn(3.5);
-        assertEquals(3.5, new GameUnitQueryService().getZ(unit), 0.0001);
+        assertEquals(3.5, (float) unit.getPosZ(), 0.0001);
     }
 
     @Test
@@ -1288,9 +1288,9 @@ class BattleLayerContractTest {
         assertFalse(new GameUnitQueryService().isNPC(unit));
         assertFalse(new GameUnitQueryService().isSoldier(unit));
         assertFalse(new GameUnitQueryService().isCasting(unit));
-        new GameUnitQueryService().getMovement(unit);
+        unit.getMovement();
         verify(unit).getMovement();
-        new GameUnitQueryService().getShieldValueRaw(unit);
+        unit.getShieldValue();
         verify(unit).getShieldValue();
         new GameUnitQueryService().hasBuffType(unit, null);
         new GameUnitQueryService().canRevealInvisibleForSight(unit);
