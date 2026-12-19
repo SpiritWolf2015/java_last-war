@@ -81,14 +81,17 @@ class ReconnectSnapshotMigrationTest {
     }
 
     @Test
-    @DisplayName("reconnectSnapshotMigrated：装配器创建承载者且会话内单实例")
+    @DisplayName("reconnectSnapshotMigrated：图构造承载者且会话内单实例")
     void reconnectSnapshotMigrated_assemblerCreatesCarrier() throws IOException {
         String assembler = read(
             "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleGraphInitializer.java");
         assertEquals(1, count(assembler, "public BattleReconnectSnapshotService reconnectSnapshotService;"),
-            "装配器 SHALL 声明唯一承载者字段");
-        assertEquals(1, count(assembler, "new BattleReconnectSnapshotService("),
-            "装配器 SHALL 创建唯一承载者实例");
+            "初始化阶段 SHALL 声明唯一承载者字段");
+        assertEquals(1, count(assembler, "this.reconnectSnapshotService = graphReconnectSnapshotService;"),
+            "初始化阶段 SHALL 持有图构造的唯一承载者实例");
+        String carrier = read(
+            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleReconnectSnapshotService.java");
+        assertTrue(carrier.contains("@Inject"), "承载者 SHALL 由 @Inject 构造器入图");
     }
 
     private static int count(String source, String token) {

@@ -16,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleGraphInitializer;
-import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
@@ -266,25 +265,11 @@ public class BattleSession {
 
     /**
      * 动态单位 objguid 起点的默认值，与配置项
-     * {@code lastwar.battle.mini-battle-obj-num} 的默认值保持一致；仅测试走两参构造时使用。
+     * {@code lastwar.battle.mini-battle-obj-num} 的默认值保持一致；由建战入口写入 {@code BattleSeed}。
      * 取值必须大于所有地图配置里的静态 objIdx 最大值（当前为 111）。
      */
     public static final long DEFAULT_MINI_BATTLE_OBJ_NUM = 112L;
 
-    /**
-     * 构造函数
-     * @param battleId 战斗ID
-     * @param battleName 战斗名称
-     */
-    public BattleSession(long battleId, String battleName) {
-        this(battleId, battleName, DEFAULT_MINI_BATTLE_OBJ_NUM);
-    }
-
-    public BattleSession(long battleId, String battleName, long miniBattleObjNum) {
-        this(battleId, battleName, miniBattleObjNum,
-            BattleGraphInitializer.forStandalone(new BattleSeed(battleId, battleName, miniBattleObjNum,
-                SceneBattleType.MATCH, null, null)));
-    }
     /** 由 BattleComponent 的装配器一次性注入全部战斗级对象与进程级配置。 */
     /**
      * 由本场图初始化阶段注入全部战斗级对象；{@code attachServices} 已删除。

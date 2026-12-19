@@ -122,10 +122,15 @@ class BattleOpeningEconomySyncTest {
             "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleTickDispatcher.java");
         assertTrue(dispatcher.contains("rushTimingService.tickBattleRushTiming(nowMillis)"),
             "dispatcher SHALL 承载 rush timing tick");
+        assertTrue(dispatcher.contains("BattlePassiveTickSystem passiveTickSystem,")
+            && dispatcher.contains("BattleSpawnSystem spawnSystem,")
+            && dispatcher.contains("BattleSightTickSystem sightTickSystem,")
+            && dispatcher.contains("BattleReconnectSnapshotService rushTimingService"),
+            "dispatcher SHALL 经 @Inject 构造器由图显式接收各 tick 承载者");
         String assembler = read(
             "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleGraphInitializer.java");
-        assertTrue(assembler.contains("passiveTickSystem, spawnSystem, sightTickSystem, reconnectSnapshotService)"),
-            "装配器 SHALL 把承载者显式传给 dispatcher");
+        assertTrue(assembler.contains("this.tickDispatcher = tickDispatcher;"),
+            "初始化阶段 SHALL 持有图构造的 dispatcher");
         assertTrue(dispatcher.contains("dispatchRushTimingTick(nowMillis);"),
             "dispatcher SHALL 在 dispatchAllPhaseTicks 中承载 rush timing tick");
         String coordinator = read(

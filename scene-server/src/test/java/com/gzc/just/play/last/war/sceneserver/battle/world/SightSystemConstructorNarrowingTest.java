@@ -58,28 +58,23 @@ class SightSystemConstructorNarrowingTest {
     }
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：BattleAssembler 用独立承载者注入可替换的能力域")
+    @DisplayName("runtimeObjectNarrowed：初始化阶段持有图构造的 SightSystem")
     void runtimeObjectNarrowed_assemblerInjectsSevenParameters() throws IOException {
         String source = read(ASSEMBLER);
-        assertTrue(source.contains(
-            "new SightSystem(notifyHandle, lookupGateway, lookupGateway, configLookup,"),
-            "B1：outbound 由 BattleNotifyGatewayHandle 注入、effectChain 由 BattleEffectChainAccessImpl 注入，"
-                + "identity / playerView 由 lookupGateway 注入，configLookup 由独立承载者注入");
-        assertFalse(source.contains(
-            "new SightSystem(unitCapabilitySource, lookupGateway, lookupGateway, configLookup,"),
-            "B1 对称断言：换源后 SHALL NOT 再用万能转发类注入 outbound");
+        assertTrue(source.contains("SightSystem graphSightSystem,"),
+            "批 3：视野系统 SHALL 由图构造后经初始化阶段构造参数注入");
+        assertTrue(source.contains("this.sightSystem = graphSightSystem;"),
+            "初始化阶段 SHALL 持有图构造的唯一视野系统实例");
+        assertFalse(source.contains("new SightSystem("),
+            "B1 对称断言：初始化阶段 SHALL NOT 再手工构造视野系统");
         assertTrue(source.contains("BattleEffectChainAccessImpl effectChainAccess,"),
             "批 3：GAP 承载者 SHALL 由图构造后经装配器构造参数注入");
-        assertFalse(source.contains("new SightSystem(session, lookupGateway, lookupGateway, configLookup, session,"),
-            "对称断言：4.0c 的 session 形态 SHALL 消除");
-        assertFalse(source.contains("new SightSystem(session, session, session, configLookup, session,"),
-            "对称断言：4.0b 的 4 个 session 旧形态 SHALL 消除");
         assertFalse(source.contains("BattleResidualCapabilityFacade"),
             "v3：万能门面 SHALL 被删除");
         assertTrue(source.contains("BattleCapabilityBundle bundle,"),
             "批 3：能力发布承载者 SHALL 由图构造后经装配器构造参数注入");
-        assertTrue(source.contains("playerRuntimeService.getPlayerRegistry(), unitRegistry);"),
-            "playerLookup / unitRegistry 参数 SHALL 保持不变");
+        assertTrue(read(SIGHT_SYSTEM).contains("@Inject"),
+            "视野系统 SHALL 由 @Inject 构造器入图");
     }
 
     @Test

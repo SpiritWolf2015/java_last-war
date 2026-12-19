@@ -19,11 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSpecializedLifecycle;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleTickDispatcher;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.DefaultSpecializedLifecycle;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideSpecializedLifecycle;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.NullPlayerBattleStatsProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
-import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
@@ -55,7 +51,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccessImpl;
@@ -73,7 +68,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityG
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
@@ -102,8 +96,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  * 本类 SHALL NOT 注入 {@link BattleSession}：{@code provideBattleSession}
  * 会调用初始化阶段，注入根对象即形成编译期环。
  *
- * <p>{@link #forStandalone} 仅供直接 new 根对象的历史测试路径使用，
- * 属过渡形态，SHALL 随批 5 测试夹具收敛到 {@code BattleSessions.create} 一并删除。
  */
 @BattleScope
 public class BattleGraphInitializer {
@@ -245,9 +237,7 @@ public class BattleGraphInitializer {
         this.unitCapabilityGateway = unitCapabilityGateway;
         this.bundle = bundle;
         this.threadContext = threadContext;
-        specializedLifecycle = graphSpecializedLifecycle != null ? graphSpecializedLifecycle
-            : (seed.getBattleType() == SceneBattleType.GUIDE1
-                ? new GuideSpecializedLifecycle() : new DefaultSpecializedLifecycle());
+        specializedLifecycle = graphSpecializedLifecycle;
         this.configLookup = configLookup;
         this.skillConfig = configLookup.getSkillConfig();
         this.unitConfig = configLookup.getUnitConfig();
@@ -276,60 +266,30 @@ public class BattleGraphInitializer {
         this.unitRegistry = unitRegistry;
         lifecycleState = new BattleLifecycleState();
 
-        this.effectManager = graphEffectManager != null ? graphEffectManager : new BattleEffectManager(lookupGateway);
-        this.passiveSkillManager = graphPassiveSkillManager != null ? graphPassiveSkillManager
-            : new PassiveSkillManager(lookupGateway, configLookup, effectChainAccess,
-            notifyHandle);
-        this.robotAiSystem = graphRobotAiSystem != null ? graphRobotAiSystem
-            : new RobotAiSystem(playerRuntimeService.getPlayerRegistry(), unitRegistry);
-        this.sightSystem = graphSightSystem != null ? graphSightSystem
-            : new SightSystem(notifyHandle, lookupGateway, lookupGateway, configLookup,
-            effectChainAccess,
-            playerRuntimeService.getPlayerRegistry(), unitRegistry);
+        this.effectManager = graphEffectManager;
+        this.passiveSkillManager = graphPassiveSkillManager;
+        this.robotAiSystem = graphRobotAiSystem;
+        this.sightSystem = graphSightSystem;
         playerMembershipService = new BattlePlayerMembershipService(playerRuntimeService, sightSystem, robotAiSystem);
-        this.actionStateSyncSystem = graphActionStateSyncSystem != null ? graphActionStateSyncSystem
-            : new ActionStateSyncSystem(notifyHandle, sightSystem);
-        this.passiveTickSystem = graphPassiveTickSystem != null ? graphPassiveTickSystem
-            : new BattlePassiveTickSystem(lookupGateway, passiveSkillManager, unitRegistry,
-            actionStateSyncSystem);
-        this.skillStateSyncSystem = graphSkillStateSyncSystem != null ? graphSkillStateSyncSystem
-            : new SkillStateSyncSystem(notifyHandle, lookupGateway, sightSystem);
-        this.movementSyncSystem = graphMovementSyncSystem != null ? graphMovementSyncSystem
-            : new MovementSyncSystem(notifyHandle, unitSpaceLookup, sightSystem);
-        this.spawnSystem = graphSpawnSystem != null ? graphSpawnSystem
-            : new BattleSpawnSystem(lookupGateway, configLookup, unitSpaceLookup,
-            effectChainAccess, notifyHandle,
-            guideAccess, playerRuntimeService.getPlayerRegistry(), unitRegistry, functionSwitch);
+        this.actionStateSyncSystem = graphActionStateSyncSystem;
+        this.passiveTickSystem = graphPassiveTickSystem;
+        this.skillStateSyncSystem = graphSkillStateSyncSystem;
+        this.movementSyncSystem = graphMovementSyncSystem;
+        this.spawnSystem = graphSpawnSystem;
         spaceService = new BattleSpaceService(unitSpaceLookup, unitRegistry);
         goodsRuleService = graphGoodsRuleService;
-        this.worldLifecycleService = graphWorldLifecycleService != null ? graphWorldLifecycleService
-            : new BattleWorldLifecycleService(configLookup, notifyHandle,
-            effectChainAccess, lookupGateway,
-            unitRegistry, playerRuntimeService.getPlayerRegistry(), passiveSkillManager, robotAiSystem, sightSystem,
-            movementSyncSystem, actionStateSyncSystem, skillStateSyncSystem);
-        this.unitTickSystem = graphUnitTickSystem != null ? graphUnitTickSystem
-            : new BattleUnitTickSystem(lookupGateway, unitSpaceLookup, effectChainAccess,
-            configLookup,
-            messageHandle, notifyHandle, unitRegistry, worldLifecycleService, skillStateSyncSystem,
-            actionStateSyncSystem, movementSyncSystem);
-        this.effectTickSystem = graphEffectTickSystem != null ? graphEffectTickSystem
-            : new BattleEffectTickSystem(lookupGateway, effectManager);
-        this.sightTickSystem = graphSightTickSystem != null ? graphSightTickSystem
-            : new BattleSightTickSystem(lookupGateway, sightSystem, playerRuntimeService, unitRegistry);
-        this.robotAiTickSystem = graphRobotAiTickSystem != null ? graphRobotAiTickSystem
-            : new BattleRobotAiTickSystem(lookupGateway, robotAiSystem);
-        notifyService = graphNotifyService != null ? graphNotifyService
-            : new BattleNotifyService(notifyHandle, sightSystem, unitRegistry, unitConfig,
-                playerRuntimeService.getPlayerRegistry());
-        this.reconnectSnapshotService = graphReconnectSnapshotService != null ? graphReconnectSnapshotService
-            : new BattleReconnectSnapshotService(seed.getBattleId(),
-            notifyHandle, playerRuntimeService, lookupGateway, new NullPlayerBattleStatsProvider());
+        this.worldLifecycleService = graphWorldLifecycleService;
+        this.unitTickSystem = graphUnitTickSystem;
+        this.effectTickSystem = graphEffectTickSystem;
+        this.sightTickSystem = graphSightTickSystem;
+        this.robotAiTickSystem = graphRobotAiTickSystem;
+        notifyService = graphNotifyService;
+        this.reconnectSnapshotService = graphReconnectSnapshotService;
         heroAiQueryService = new BattleHeroAiQueryService(
             playerRuntimeService, lookupGateway);
         sightRegistrationService = new BattleSightRegistrationService(
             playerRuntimeService, lookupGateway, sightSystem);
-        hurtRuleService = graphHurtRuleService != null ? graphHurtRuleService
-            : new BattleHurtRuleService(lookupGateway);
+        hurtRuleService = graphHurtRuleService;
         unitEventBridgeService = new BattleUnitEventBridgeService(unitSpaceLookup, guideAccess,
             notifyHandle,
             lifecycleAccess, playerIntentLookup, lookupGateway, notifyService, spawnSystem);
@@ -343,13 +303,8 @@ public class BattleGraphInitializer {
             configLookup,
             notifyHandle, lifecycleAccess, worldLifecycleService, spawnSystem, navMapManager);
 
-        // 图路径由图构造并注入 tick 分发器 / actor；standalone 测试路径无图，
-        // 沿用装配器内已构造的 7 个 tick 阶段补齐，随批 4 删装配器一并移除。
-        this.tickDispatcher = tickDispatcher != null ? tickDispatcher
-            : new BattleTickDispatcher(robotAiTickSystem, unitTickSystem, effectTickSystem,
-                passiveTickSystem, spawnSystem, sightTickSystem, reconnectSnapshotService);
-        this.actorRuntime = actorRuntime != null ? actorRuntime
-            : new BattleActorRuntime(threadContext, this.tickDispatcher);
+        this.tickDispatcher = tickDispatcher;
+        this.actorRuntime = actorRuntime;
         messageGateway = new BattleMessageGatewayImpl(this.actorRuntime, playerMembershipService,
             seed.getBattleId());
         notifyGateway = new BattleNotifyGatewayImpl(sightSystem, notifyService, actionStateSyncSystem,
@@ -432,58 +387,5 @@ public class BattleGraphInitializer {
         if (seed.getHeartbeatTickDelegate() != null) {
             session.setHeartbeatTickDelegate(seed.getHeartbeatTickDelegate());
         }
-    }
-
-    public static BattleGraphInitializer forStandalone(BattleSeed seed) {
-        BattleConfigLookup standaloneConfig = new BattleConfigLookupImpl(new UnitConfigManager(),
-            new SkillConfigManager(), new RobotAiConfigManager(), new PassiveSkillConfigManager(),
-            new MapObjConfigManager(), new AltarBornNpcConfigManager(),
-            new CommonWildMonsterConfigManager(), new GuideHurtBuildConfigManager(),
-            new GuideBornNpcConfigManager(), new MapBaseConfigManager());
-        UnitTable standaloneUnitTable = new UnitTable();
-        PlayerBindingTable standaloneBindingTable = new PlayerBindingTable();
-        BattleDataSource standaloneDatasource = new BattleDataSource(standaloneUnitTable, standaloneBindingTable);
-        UnitRegistry standaloneUnitRegistry = new UnitRegistry(standaloneConfig.getSkillConfig(),
-            new BattleIdSupplier(seed), new BattleSkillFactory(new BattleEffectFactory()), standaloneUnitTable);
-        BattlePlayerRuntimeService standalonePlayerService =
-            new BattlePlayerRuntimeService(standaloneBindingTable);
-        BattleRuntimeState standaloneState = new BattleRuntimeState();
-        BattleRuntimeContext standaloneContext =
-            new BattleRuntimeContext(seed.getBattleId(), seed.getMiniBattleObjNum());
-        RobotSkillMemory standaloneSkillMemory = new RobotSkillMemory();
-        UnitCapabilityProvider standaloneProvider = new UnitCapabilityProvider();
-        BattleEffectChainAccessImpl standaloneEffectChain = new BattleEffectChainAccessImpl();
-        BattleUnitSpaceLookupImpl standaloneSpace = new BattleUnitSpaceLookupImpl();
-        BattleGuideAccessImpl standaloneGuide = new BattleGuideAccessImpl(seed);
-        BattleCommandAccessImpl standaloneCommand = new BattleCommandAccessImpl();
-        BattleLifecycleAccessImpl standaloneLifecycle = new BattleLifecycleAccessImpl();
-        BattlePlayerIntentLookupImpl standaloneIntent = new BattlePlayerIntentLookupImpl();
-        BattleNotifyGatewayHandle standaloneNotifyHandle = new BattleNotifyGatewayHandle();
-        BattleMessageGatewayHandle standaloneMessageHandle = new BattleMessageGatewayHandle();
-        BattleLookupGatewayImpl standaloneLookup = new BattleLookupGatewayImpl(standaloneUnitRegistry,
-            standalonePlayerService, standaloneState, standaloneContext, standaloneSkillMemory, seed);
-        BattleUnitCombatService standaloneCombat = new BattleUnitCombatService(standaloneProvider);
-        BattleUnitMovementService standaloneMovement = new BattleUnitMovementService(standaloneProvider);
-        BattleUnitBehaviorService standaloneBehavior = new BattleUnitBehaviorService();
-        BattleUnitCapabilityGatewayImpl standaloneCapabilityGateway =
-            new BattleUnitCapabilityGatewayImpl(standaloneCombat, standaloneMovement, standaloneBehavior);
-        BattleCapabilityBundle standaloneBundle = new BattleCapabilityBundle(
-            standaloneCapabilityGateway, standaloneCapabilityGateway, standaloneCapabilityGateway,
-            standaloneLookup, standaloneSpace, standaloneMessageHandle, standaloneIntent,
-            standaloneLookup, standaloneConfig, standaloneLookup, standaloneEffectChain,
-            standaloneLifecycle, standaloneNotifyHandle, standaloneNotifyHandle, standaloneGuide,
-            standaloneCommand);
-        BattleGraphInitializer standalone = new BattleGraphInitializer(seed, standaloneConfig, null,
-            SceneFunctionSwitchManager.allEnabled(), standaloneUnitRegistry,
-            standalonePlayerService, standaloneState, standaloneContext,
-            standaloneSkillMemory, standaloneUnitTable, standaloneDatasource,
-            standaloneEffectChain, standaloneSpace, standaloneGuide, standaloneCommand,
-            standaloneLifecycle, standaloneIntent, standaloneNotifyHandle, standaloneMessageHandle,
-            standaloneLookup, standaloneProvider, standaloneCombat, standaloneMovement,
-            standaloneBehavior, standaloneCapabilityGateway, standaloneBundle,
-            new BattleThreadContext(seed.getBattleId(), seed.getBattleName()), null, null,
-            null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-            null, null, null, null, null, null);
-        return standalone;
     }
 }

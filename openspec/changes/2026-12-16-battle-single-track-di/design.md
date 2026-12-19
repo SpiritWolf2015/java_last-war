@@ -669,6 +669,27 @@ provider 仍以 `BattleSession` 为参数，`enableGuideBattleEventRule()` 仍�
 通过、`check_all.py` 13 步全绿、`check_di_contract_coverage.py` violations=0、
 `openspec validate --changes` 通过。
 
+## D48 · 4.x 批 1：standalone 死代码与 fallback 退场（2026-12-19）
+
+用户裁定 4.1~4.6 完整收敛并切硬门禁。实测 `no-new-of-in-battle-layer` 556 处 / 223 类型 /
+163 文件，其中 `BattleGraphInitializer.java` 独占 73 处，主体是 D13 预告「随批 5 测试夹具收敛一并删除」
+的 `forStandalone` 过渡形态与 20 处 `graphXxx != null ? graphXxx : new Xxx(...)` fallback。
+7.2 后 `BattleSessions.create` 是唯一建战入口，3 参 / 2 参构造器与 `forStandalone` 全库零调用点，
+故本批直接删除：
+
+- `BattleGraphInitializer` 删 `forStandalone` 与 20 处 fallback，改为由图注入的 `graphXxx` 直接赋值；
+  `specializedLifecycle` / `tickDispatcher` / `actorRuntime` 的条件构造一并退场（D19 已由图 provider 承担）。
+- `BattleSession` / `GuideBattleSession` 删 2 参 / 3 参构造器与 `BattleSeed` import；
+  `DEFAULT_MINI_BATTLE_OBJ_NUM` 保留（`BattleSessions.createComponent` 用它写 `BattleSeed`），
+  注释同步改为「由建战入口写入 BattleSeed」。
+- 3 个源码锁同步到图构造形态：`BattleOpeningEconomySyncTest` 改断言 `BattleTickDispatcher` 的
+  `@Inject` 构造参数与初始化阶段持有 dispatcher；`ReconnectSnapshotMigrationTest` 改断言
+  `graphReconnectSnapshotService` 与承载者 `@Inject`；`SightSystemConstructorNarrowingTest` 改断言
+  `graphSightSystem` 且 `assertFalse(...new SightSystem()`。
+
+**实测**：556 → 504（-52），`BattleGraphInitializer.java` 73 → 21。
+验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

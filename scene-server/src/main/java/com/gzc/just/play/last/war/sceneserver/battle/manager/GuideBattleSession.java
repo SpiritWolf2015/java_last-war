@@ -13,14 +13,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleGraphInitializer;
  */
 public class GuideBattleSession extends BattleSession {
 
-    public GuideBattleSession(long battleId, String battleName) {
-        this(battleId, battleName, DEFAULT_MINI_BATTLE_OBJ_NUM);
-    }
-
-    public GuideBattleSession(long battleId, String battleName, long miniBattleObjNum) {
-        super(battleId, battleName, miniBattleObjNum);
-        getCapabilityBundle().enableGuideBattleEventRule();
-    }
     public GuideBattleSession(long battleId, String battleName, long miniBattleObjNum,
         BattleGraphInitializer initializer) {
         super(battleId, battleName, miniBattleObjNum, initializer);
