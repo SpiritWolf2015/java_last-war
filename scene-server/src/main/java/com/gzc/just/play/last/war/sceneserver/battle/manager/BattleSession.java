@@ -53,7 +53,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccessImpl;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayImpl;
@@ -84,9 +83,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 public class BattleSession {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSession.class);
-
-    /** 配置查询能力：由装配器注入，替代原先散落的 10 个配置字段。 */
-    private BattleConfigLookupImpl configLookup;
 
     /** 单位能力发布承载者：由装配器早构造，作为效果 bindBattleContext 的能力视图。 */
     private BattleCapabilityBundle capabilityBundle;
@@ -302,7 +298,6 @@ public class BattleSession {
         BattleGraphInitializer assembler) {
         this.battleId = battleId;
         this.battleName = battleName;
-        this.configLookup = (BattleConfigLookupImpl) assembler.configLookup;
         this.playerRuntimeService = assembler.playerRuntimeService;
         this.runtimeState = assembler.runtimeState;
         this.robotSkillMemory = assembler.robotSkillMemory;
@@ -893,13 +888,6 @@ public class BattleSession {
         return playerMembershipService.removePlayer(battleId, playerId);
     }
 
-    // ===== 配置查询 getter（委托给 BattleConfigLookup，对齐聚合契约 BattleConfigLookup） =====
-
-    /** 暴露可替换的配置承载者（测试注入与装配期覆盖用）。 */
-    public BattleConfigLookupImpl configLookup() {
-        return configLookup;
-    }
-
     /** B4 暴露 playerMembershipService 供调用方直接使用（委托壳已迁出）。 */
     public BattlePlayerMembershipService playerMembershipService() {
         return playerMembershipService;
@@ -939,11 +927,6 @@ public class BattleSession {
     /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
     public BattleActorRuntime getActorRuntime() {
         return actorRuntime;
-    }
-
-    /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */
-    public BattleConfigLookupImpl getConfigLookup() {
-        return configLookup;
     }
 
     /** 装配 getter：供能力域承载者延迟解引用（A1 白名单装配职责）。 */

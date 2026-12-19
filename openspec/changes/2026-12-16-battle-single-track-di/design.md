@@ -594,6 +594,28 @@ SHALL 同步覆盖新接口方法」属 7.3 措辞同步范围，本批不动（
 
 验证：定向 4 类 22 用例通过、**全量 `mvn test` 通过**、`check_all.py` 13 步全绿。
 
+## D45 · 7.2 收尾 ②：删根对象 configLookup accessor 与源码锁同步（2026-12-19）
+
+D42 登记的「最后 1 处 `configLookup()` 字面量」是 `QueryGetterMigrationTest:63` 的 accessor
+源码锁数组项，不是调用点；45 处 `session.configLookup().setXxx(...)` 已在 7.2 各子批改走
+`BattleComponent.configLookupImpl()` 出口（D31），根对象侧随之归零。
+
+- `BattleSession.java` 删 `BattleConfigLookupImpl configLookup` 字段及 Javadoc、
+  构造赋值 `(BattleConfigLookupImpl) assembler.configLookup`、`configLookup()`、
+  `getConfigLookup()` 两个 accessor、分节标题注释与唯一用途 import。
+  实测全库零调用点（生产与测试；`SightContext.getConfigLookup()` 是另一类的窄接口 getter，不动）。
+- `QueryGetterMigrationTest.queryGetterMigrated_accessorsExposed` 从「SHALL 暴露」数组移除
+  `"configLookup()"`，改为 `assertFalse(source.contains("public BattleConfigLookupImpl configLookup"))`
+  锁住终态，判据强度不降；断言文本不含 `configLookup()` 字面量以免重新引入噪声。
+- `BattleComponent.configLookup()`（L0 只读配置查询出口）与 `configLookupImpl()`
+  （测试注入出口）均保留，二者由图提供、不经根对象。
+
+**里程碑**：`BattleSession` 源码零 `configLookup` 字样；全库 `configLookup()` 只剩
+`BattleComponent.java:59` 的出口声明。7.2 总项全部完成，剩 ③ 7.3 主 spec 与规则措辞、
+④ 7.4 全量验证与归档。
+
+验证：定向 5 类 26 用例通过、**全量 `mvn test` 通过**、`check_all.py` 13 步全绿。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
