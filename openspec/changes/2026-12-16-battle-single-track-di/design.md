@@ -889,6 +889,97 @@ SHALL NOT 用静态化或批量脚本绕过；`--enforce-no-new` 硬门禁须等
 验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
 `openspec validate --changes` 通过。
 
+## D58 · 4.x 终局设计：拆新类化解 service 循环 new 网（2026-12-19，待实施）
+
+用户裁定：**不采用**「纯工具层 + 图内 facade / 延迟解析窄接口」，改为把循环依赖的
+战斗内 controller / service / dao 的循环部分拆成新的分层类，形态 `A<->B` → `A->B->C`。
+本 D58 只定设计与批次，SHALL NOT 与代码改动同批落地。
+
+### 1. 实证结论（203 处余量）
+
+`no_new_layer_violations` 的 `(文件, 被构造类型)` 去重边 203 条 / 调用方 84 个；
+对 `new` 边做 SCC 分解，环集中在 **1 个 10 节点强连通分量 + 1 个自环**：
+
+- 10 节点 SCC：`GameUnitQueryService`、`GameUnitWriteDao`、`BattleUnitCombatService`、
+  `BattleUnitMovementService`、`BattleUnitBehaviorService`、`BattleUnitImpactService`、
+  `AttributeService`、`UnitCapabilityProvider`、`BattleEffectFactory`、`BuffManager`。
+- 自环：`AIConfigService`（8 处 `new AIConfigService()` 构造不同 AI 配置值对象）。
+
+核心 A↔B 环：`GameUnitQueryService.getCombatAccess/getBehaviorAccess/getMovementAccess`
+在无 session 时 `new BattleUnitCombatService(new UnitCapabilityProvider())` 等兜底；
+而 B 类以 `private final GameUnitQueryService ... = new GameUnitQueryService()` 或内联
+`new GameUnitQueryService().xxx()` 反查 A。另有 7 个方法 `new GameObjectService()` /
+`new SkillStateService()` / `new BattleMathService()` 做值换算。
+
+`GameUnitQueryService` 49 个方法实测分三类：
+- 纯值 / POJO 委托 30 个（`isHero` / `getX` / `getZ` / `isMoving` / `sanitizeOffset` /
+  `normalizePermille` / `getMovement` …）；
+- typed getter 9 个（`getUnitLookup` / `getUnitSpace` / `getEffectChain` / `getIdentity` …，
+  逐字为 `unit.getBattleSession()`）；
+- 含 `new` 兜底 10 个（3 个 access getter + 7 个值换算方法）。
+
+### 2. 拆分总原则
+
+1. **单向化**：每条环边 SHALL 通过抽出新类改为 `A->B->C`，新类 SHALL NOT 反向依赖 A/B；
+   Dagger `[Dagger/DependencyCycle]` 是硬验收。
+2. **四层落点**：新类 SHALL 落在 `battle/processor`（controller）/ `battle/system` 或
+   `battle/world/*Service`（service）/ `battle/world/*Dao`（dao），声明恰好一个 `InBattle*`
+   契约；`@BattleScope` + `@Inject` 构造，SHALL NOT 由 `new` 产生、SHALL NOT 手写装配器。
+3. **不改判据、不加豁免**：`NO_NEW_LAYER_CONTRACTS` / `declared_layer_families` 形态保持，
+   `check_all.py` 第 4 步维持 report-only 直到 violations=0 才切 `--enforce-no-new`。
+4. **语义等价**：typed getter 的 `session != null ? session : <兜底>` 分支、null 兜底行为、
+   POJO 委托方法逐字保持；SHALL NOT 用「注入实例非 null」直接替换掉判空分支。
+5. **沿用既有纪律**：构造参数追加用位置切片、调用点追加做括号配平并跳过字符串 /
+   Javadoc 里的 `new` 文本、超 120 字符行按 `, ` 折行（续行 +4）、折行跳过含字符串字面量的行。
+
+### 3. 新类清单（依赖方向 `A->D->B->C`）
+
+| 新类 | 层次 / 契约 | 职责（从环里拆出的部分） | 注入依赖 |
+|---|---|---|---|
+| `GameUnitQueryDao`（C） | dao / `InBattleDao` | A 的 30 个纯值 / POJO 委托方法 + 7 个值换算方法（`getEmitPosition` / `isInSkillSyncState` / `getLifeStealPermilleInt` …）；`GameObjectService` / `SkillStateService` / `BattleMathService` 改构造注入，SHALL NOT 再 new | `GameObjectService`、`SkillStateService`、`BattleMathService` |
+| `BattleUnitAccessFallbackService`（D） | service / `InBattleService` | A 的 3 个 access getter 的无 session 兜底：`getCombatAccess` / `getBehaviorAccess` / `getMovementAccess` | `BattleUnitCombatService`、`BattleUnitBehaviorService`、`BattleUnitMovementService` |
+| `BuffManagerFactory`（E） | service / `InBattleService` | `UnitCapabilityProvider.getBuffManager` 的懒创建分支（`new BattleEffectFactory()` / `new BuffManager(unit, factory)`） | `BattleEffectFactory`、`GameUnitQueryDao` |
+| `AiConfigFactory`（F） | service / `InBattleService` | `AIConfigService` 的 8 个 `createXxx()` 配置构建方法 | 无（无状态） |
+
+配套形态调整（不新增全局结构）：
+- `GameUnitQueryService`（A）保留 9 个 typed getter，注入 C 与 D，纯值方法委托 C、
+  access getter 的兜底委托 D；SHALL NOT 再出现 `new <三层契约类>`。
+- B 类（`BattleUnitCombatService` / `BattleUnitMovementService` / `BattleUnitBehaviorService` /
+  `BuffManager` / `GameUnitWriteDao` / `AttributeService` / `BattleUnitImpactService`）：
+  `gameUnitQueryService` 字段改为注入 C（`GameUnitQueryDao`），调用点按方法归属改 `C.xxx()`；
+  自身 SHALL NOT 再 `new GameUnitQueryService()`。
+- `UnitCapabilityProvider` 注入 E 与 `BattleEffectFactory`，删 `new BattleEffectFactory()` /
+  `new BuffManager(...)`；`BattleEffectFactory` 的 `capabilityProvider` 字段改构造注入
+  （断 `BattleEffectFactory -> UnitCapabilityProvider` 反向边）。
+- `BuffManager` 是运行期按单位构造的状态载体（带 `Manager` 后缀、`implements InBattleService`）：
+  SHALL 按 D49/D57 已裁定路径改名为无 J2 后缀名并去层契约（POJO 严格判据不适用，
+  因含业务方法）；E 内 `new <新名>(unit, factory)` 不再命中判据。
+- `AIConfigService` 改名 `AIConfig`、去 `@BattleScope`/`@Inject`/层契约（配置值对象）；
+  F 由图构造并 `new AIConfig()`；`BattleAiNodeDeps` 的 `aiConfigService` 注入项与
+  `RobotNodeDeps.create()` / `BattleAiFactory` / `AiBehaviorService` 调用点同步改 F。
+
+### 4. 批次划分（每批「定向 + 全量 mvn test + 13 步 + 单独 commit」）
+
+- **批 A**：C（`GameUnitQueryDao`）+ A 的纯值方法迁移与 6 个 B 类改注入 C；
+  验收：SCC 中 `B -> A` 的边全部消失，`getX`/`isHero`/`sanitizeOffset` 等 47 个调用点行为不变。
+- **批 B**：D（`BattleUnitAccessFallbackService`）+ A 的 3 个兜底迁移；
+  E（`BuffManagerFactory`）+ `BuffManager` 改名去契约 + `UnitCapabilityProvider` /
+  `BattleEffectFactory` 断反向边；验收：10 节点 SCC 退化为 DAG，自环尚存。
+- **批 C**：F（`AiConfigFactory`）+ `AIConfig` 改名去契约 + deps/测试构造点同步；
+  验收：`violations=0`（`--no-new-report` 零行）。
+- **批 D（4.6 收尾）**：`check_all.py` 第 4 步切 `--enforce-no-new`、同步
+  `DiContractCoverageContractTest` 源码锁与 delta spec 的 S2 描述（若有）、勾 4.1~4.6；
+  随后走 7.4 全量验证与归档。
+
+### 5. 约束与验收
+
+- SHALL NOT 回添手写单例 / 静态全局反查入口（A10、D50 否决路径 1）/ 手写装配器 / `attachServices`。
+- 新类 SHALL 遵守 J1~J9、热更形态（一文件一主体、无 lambda / 匿名类 / switch）、
+  注释中文与日志英文、行尾与 120 行宽。
+- 每批 SHALL 单独本地 commit（不 push），change 保持活动直到 violations=0 并切硬门禁后才同步主 spec 归档。
+- 若某批出现 Dagger 环，SHALL 按本设计的单向依赖排查，SHALL NOT 用 `@Nullable` /
+  延迟解析窄接口或放宽判据绕过（用户明确否决）。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
