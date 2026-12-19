@@ -77,7 +77,8 @@ class ConsumerSiteNarrowingTest {
             "1 处局部变量 + 4 处私有方法参数 SHALL 全部声明为 BattleUnitLookup");
         assertEquals(3, count(source, "BattleUnitLookup lookup = gameUnitQueryService.getUnitLookup(unit);"),
             "3 处跨能力域声明 SHALL 拆出 BattleUnitLookup 变量");
-        assertEquals(3, count(source, "BattleEffectChainAccess effectChain = gameUnitQueryService.getEffectChain(unit);"),
+                assertEquals(3, count(source,
+            "BattleEffectChainAccess effectChain = gameUnitQueryService.getEffectChain(unit);"),
             "3 处跨能力域声明 SHALL 拆出 BattleEffectChainAccess 变量");
         assertEquals(3, count(source, "boolean checkDynamic = lookup != null;"),
             "预检开关 SHALL 由 lookup 判空，语义与原 session 判空等价");
@@ -140,15 +141,18 @@ class ConsumerSiteNarrowingTest {
         String source = read(GAME_UNIT_UTILS);
         assertEquals(1,
             count(source, "BattleMovementAccess session = unit == null ? null : unit.getBattleSession();"));
-        assertEquals(1, count(source, "BattleUnitBehaviorAccess session = unit == null ? null : unit.getBattleSession();"));
+                assertEquals(1, count(source,
+            "BattleUnitBehaviorAccess session = unit == null ? null : unit.getBattleSession();"));
         assertEquals(1, count(source, "BattleCombatAccess session = unit == null ? null : unit.getBattleSession();"));
         assertFalse(source.contains("BattleCapabilityBundle session = unit.getBattleSession();"),
             "3 个 fallback SHALL NOT 再声明聚合契约局部变量");
         assertEquals(0, count(source, "session = unit.getBattleSession();"),
             "Scenario L3 3 个 getXxxAccess SHALL 直接取聚合句柄");
-        assertEquals(1, count(source, "return session != null ? session : new BattleUnitMovementService(new UnitCapabilityProvider());"));
+                assertEquals(1, count(source,
+            "return session != null ? session : new BattleUnitMovementService(new UnitCapabilityProvider());"));
         assertEquals(1, count(source, "return session != null ? session : new BattleUnitBehaviorService();"));
-        assertEquals(1, count(source, "return session != null ? session : new BattleUnitCombatService(new UnitCapabilityProvider());"),
+                assertEquals(1, count(source,
+            "return session != null ? session : new BattleUnitCombatService(new UnitCapabilityProvider());"),
             "D4：null 兜底与实例来源 SHALL 逐字保持");
     }
 
@@ -171,8 +175,8 @@ class ConsumerSiteNarrowingTest {
             "v3：GameUnit 单字段句柄 SHALL 保持 BattleCapabilityBundle 类型");
         assertFalse(read(GAME_UNIT).contains("BattleContextView"),
             "GameUnit SHALL 零冗余聚合契约声明");
-        assertTrue(read(ASSEMBLER).contains("unitFactory = new BattleUnitFactory(bundle);"),
-            "v3：BattleAssembler SHALL 注入具名能力发布承载者");
+        assertTrue(read(ASSEMBLER).contains("this.unitFactory = graphBattleUnitFactory;"),
+            "v3：初始化阶段 SHALL 持有图构造的单位工厂");
     }
 
     @Test

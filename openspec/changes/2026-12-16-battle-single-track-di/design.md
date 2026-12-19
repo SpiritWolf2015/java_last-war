@@ -768,6 +768,32 @@ SHALL NOT 用静态化或批量脚本绕过；`--enforce-no-new` 硬门禁须等
 验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
 `openspec validate --changes` 通过。
 
+## D52 · 4.x 批 6：装配期 new 全部改图构造（2026-12-19）
+
+处理 `BattleGraphInitializer.java` 独占的 21 处装配期构造，闭合 4.3 主体：
+
+- 18 个此前无入图能力的类型补 `@BattleScope` + `@Inject` 构造（A2 配方：直接给现有
+  有参构造加 `@Inject`，参数由图内窄接口 / 具体类提供）；`BattleMessageGatewayImpl` 的
+  `long battleId` 与 `BattleHeroAssistService` 的 `BattleUnicastOutbound` 用 `@Inject` 委托
+  构造器从 `BattleSeed` 取，保留原构造兼容既有测试构造点。
+- `BattleGraphInitializer` 的 17 处 `xxx = new Xxx(...)` 改为 `this.xxx = graphXxx;`，
+  @Inject 构造参数追加 17 个 `graphXxx`；`BattleRecoveryAppService` 构造里的 4 个
+  `new Xxx()` 实参随之消失（图构造）。
+- **环消解**：`BattleSessionModule.provideGuideEventService(graphInitializer)` 与
+  initializer 注入 `BattleGuideEventService` 形成 `provider → initializer → service` 环；
+  删除该 provider（具体类已由 `@Inject` 构造提供），同步
+  `BattleContextGraphAcyclicTest.sessionModuleProvidersNeverDependOnRoot` 的 provider 清单。
+- 4 个源码锁同步到图构造形态（断言 `this.xxx = graphXxx;` 而非 `new Xxx(`）：
+  `HeroAiQueryMigrationTest` / `ResidualBusinessMigrationTest` /
+  `SkillEffectChainNarrowingTest` / `ConsumerSiteNarrowingTest`。
+- `BattleUnitFactory` 被本批改动触发 `CONTRACT_SCOPE_CHANGED`，按门禁要求把
+  `InBattleService` 对齐为 `ProcessService` 并销项交叉校验基线 1 条（29 → 28）；
+  对齐后它也不再命中 no-new 判据。
+
+**实测**：352 → 331（-21），`di-contract points=267 compliant=224 violations=0`。
+验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
+`openspec validate --changes` 通过。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

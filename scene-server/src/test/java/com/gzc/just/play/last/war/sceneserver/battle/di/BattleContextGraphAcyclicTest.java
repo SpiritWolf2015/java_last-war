@@ -147,7 +147,6 @@ class BattleContextGraphAcyclicTest {
         for (String provider : new String[] {"BattleCommandAccess provideCommandAccess(",
             "BattleNotifyGateway provideNotifyGateway(",
             "BattlePlayerIntentLookup providePlayerIntentLookup(",
-            "BattleGuideEventService provideGuideEventService(",
             "BattleMovementAppService provideMovementAppService("}) {
             String signature = providerSignature(source, provider);
             assertFalse(signature.contains("BattleSession"),

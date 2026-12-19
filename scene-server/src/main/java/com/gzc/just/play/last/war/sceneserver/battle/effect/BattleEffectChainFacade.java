@@ -2,7 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.effect;
 
 import java.util.List;
 import java.util.Objects;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
@@ -17,11 +19,14 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
  * <p>线程判定与命令投递统一经 {@link BattleThreadContext}，本类 SHALL NOT 持有战斗根对象引用；
  * 子类覆写 4 参 addEffectsFromCfg 的兼容判定由 {@code BattleSession} 在对外入口完成。
  */
+@BattleScope
 public class BattleEffectChainFacade implements InBattleService {
 
     private final BattleThreadContext threadContext;
 
     private final BattleEffectChainService effectChainService;
+
+    @Inject
 
     public BattleEffectChainFacade(BattleThreadContext threadContext,
         BattleEffectChainService effectChainService) {

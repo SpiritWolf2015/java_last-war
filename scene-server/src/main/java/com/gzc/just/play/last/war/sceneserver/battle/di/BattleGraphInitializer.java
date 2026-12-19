@@ -41,9 +41,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
@@ -67,7 +64,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
@@ -217,7 +213,21 @@ public class BattleGraphInitializer {
         BattleFinishRulesService finishRules, BattleGoodsRuleService graphGoodsRuleService,
         BattleHurtRuleService graphHurtRuleService, BattleNotifyService graphNotifyService,
         BattleSpecializedLifecycle graphSpecializedLifecycle,
-        BattleMovementAppService graphMovementAppService) {
+                BattleMovementAppService graphMovementAppService, BattleAiFactory graphBattleAiFactory,
+            BattleEffectChainFacade graphBattleEffectChainFacade,
+            BattleEffectChainService graphBattleEffectChainService,
+            BattleEffectFactory graphBattleEffectFactory, BattleGuideEventService graphBattleGuideEventService,
+            BattleHeroAiQueryService graphBattleHeroAiQueryService,
+            BattleHeroAssistService graphBattleHeroAssistService,
+            BattleLifecycleCoordinator graphBattleLifecycleCoordinator,
+            BattleLifecycleState graphBattleLifecycleState, BattleMapNpcManager graphBattleMapNpcManager,
+            BattleMessageGatewayImpl graphBattleMessageGatewayImpl,
+            BattlePlayerMembershipService graphBattlePlayerMembershipService,
+            BattleRecoveryAppService graphBattleRecoveryAppService,
+            BattleSightRegistrationService graphBattleSightRegistrationService,
+            BattleSpaceService graphBattleSpaceService,
+            BattleUnitEventBridgeService graphBattleUnitEventBridgeService,
+            BattleUnitFactory graphBattleUnitFactory) {
         this.finishRules = finishRules;
         this.seed = seed;
         this.movementAppService = graphMovementAppService;
@@ -254,29 +264,29 @@ public class BattleGraphInitializer {
         this.runtimeState = runtimeState;
         this.runtimeContext = runtimeContext;
         this.robotSkillMemory = robotSkillMemory;
-        effectFactory = new BattleEffectFactory();
+        this.effectFactory = graphBattleEffectFactory;
         effectFactory.bindCapabilityProvider(capabilityProvider);
         skillFactory = new BattleSkillFactory(effectFactory);
-        aiFactory = new BattleAiFactory();
+        this.aiFactory = graphBattleAiFactory;
         guideAccess.bindCapabilityBundle(bundle);
         capabilityProvider.bindBundle(bundle);
         bundle.bindCapabilityProvider(capabilityProvider);
         bundle.bindUnitTable(unitTable);
-        unitFactory = new BattleUnitFactory(bundle);
+        this.unitFactory = graphBattleUnitFactory;
         this.unitRegistry = unitRegistry;
-        lifecycleState = new BattleLifecycleState();
+        this.lifecycleState = graphBattleLifecycleState;
 
         this.effectManager = graphEffectManager;
         this.passiveSkillManager = graphPassiveSkillManager;
         this.robotAiSystem = graphRobotAiSystem;
         this.sightSystem = graphSightSystem;
-        playerMembershipService = new BattlePlayerMembershipService(playerRuntimeService, sightSystem, robotAiSystem);
+        this.playerMembershipService = graphBattlePlayerMembershipService;
         this.actionStateSyncSystem = graphActionStateSyncSystem;
         this.passiveTickSystem = graphPassiveTickSystem;
         this.skillStateSyncSystem = graphSkillStateSyncSystem;
         this.movementSyncSystem = graphMovementSyncSystem;
         this.spawnSystem = graphSpawnSystem;
-        spaceService = new BattleSpaceService(unitSpaceLookup, unitRegistry);
+        this.spaceService = graphBattleSpaceService;
         goodsRuleService = graphGoodsRuleService;
         this.worldLifecycleService = graphWorldLifecycleService;
         this.unitTickSystem = graphUnitTickSystem;
@@ -285,40 +295,27 @@ public class BattleGraphInitializer {
         this.robotAiTickSystem = graphRobotAiTickSystem;
         notifyService = graphNotifyService;
         this.reconnectSnapshotService = graphReconnectSnapshotService;
-        heroAiQueryService = new BattleHeroAiQueryService(
-            playerRuntimeService, lookupGateway);
-        sightRegistrationService = new BattleSightRegistrationService(
-            playerRuntimeService, lookupGateway, sightSystem);
+        this.heroAiQueryService = graphBattleHeroAiQueryService;
+        this.sightRegistrationService = graphBattleSightRegistrationService;
         hurtRuleService = graphHurtRuleService;
-        unitEventBridgeService = new BattleUnitEventBridgeService(unitSpaceLookup, guideAccess,
-            notifyHandle,
-            lifecycleAccess, playerIntentLookup, lookupGateway, notifyService, spawnSystem);
-        heroAssistService = new BattleHeroAssistService(lookupGateway, lookupGateway,
-            unitEventBridgeService, seed.getBattleUnicastOutbound());
-        guideEventService = new BattleGuideEventService(guideAccess, lookupGateway, playerIntentLookup,
-            configLookup);
-        effectChainService = new BattleEffectChainService(configLookup, effectChainAccess,
-            unitSpaceLookup);
-        mapNpcManager = new BattleMapNpcManager(lookupGateway, unitSpaceLookup, effectChainAccess,
-            configLookup,
-            notifyHandle, lifecycleAccess, worldLifecycleService, spawnSystem, navMapManager);
+        this.unitEventBridgeService = graphBattleUnitEventBridgeService;
+        this.heroAssistService = graphBattleHeroAssistService;
+        this.guideEventService = graphBattleGuideEventService;
+        this.effectChainService = graphBattleEffectChainService;
+        this.mapNpcManager = graphBattleMapNpcManager;
 
         this.tickDispatcher = tickDispatcher;
         this.actorRuntime = actorRuntime;
-        messageGateway = new BattleMessageGatewayImpl(this.actorRuntime, playerMembershipService,
-            seed.getBattleId());
+        this.messageGateway = graphBattleMessageGatewayImpl;
         notifyGateway = new BattleNotifyGatewayImpl(sightSystem, notifyService, actionStateSyncSystem,
             skillStateSyncSystem, unitEventBridgeService,
             seed.getBattleOutbound(), seed.getBattleUnicastOutbound());
-        effectChainFacade = new BattleEffectChainFacade(threadContext, effectChainService);
-        lifecycleCoordinator = new BattleLifecycleCoordinator(this.actorRuntime,
-            playerMembershipService, unitRegistry, datasource, lifecycleState);
+        this.effectChainFacade = graphBattleEffectChainFacade;
+        this.lifecycleCoordinator = graphBattleLifecycleCoordinator;
         partialGateway = new BattlePartialCapabilityGatewayImpl(spaceService, hurtRuleService,
             effectChainFacade, runtimeContext, playerRuntimeService, sightSystem, unitFactory,
             aiFactory, effectFactory, combatService);
-        battleRecoveryAppService = new BattleRecoveryAppService(notifyService, bundle,
-            new GameUnitQueryService(), new GameUnitTableDao(), new HeroService(),
-            new GameObjectService());
+        this.battleRecoveryAppService = graphBattleRecoveryAppService;
 
     }
 

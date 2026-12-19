@@ -72,8 +72,8 @@ class ResidualBusinessMigrationTest {
     @DisplayName("装配器各创建唯一承载者实例")
     void carriers_singleInstanceEach() throws IOException {
         String assembler = read(ASSEMBLER_REL);
-        assertEquals(1, count(assembler, "new BattleHeroAssistService("));
-        assertEquals(1, count(assembler, "new BattleSightRegistrationService("));
+        assertEquals(1, count(assembler, "this.heroAssistService = graphBattleHeroAssistService;"));
+        assertEquals(1, count(assembler, "this.sightRegistrationService = graphBattleSightRegistrationService;"));
     }
 
     private static int count(String source, String token) {

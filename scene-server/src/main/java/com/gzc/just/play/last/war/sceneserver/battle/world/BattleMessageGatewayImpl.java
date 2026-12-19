@@ -1,9 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
+import javax.inject.Inject;
+
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.NetMessage;
@@ -19,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRout
  * {@code setBattleMessageRouter(...)} 运行时注入。行为逐字保持：诊断日志、同步 / 异步
  * 分支、router 空值丢弃与异常兜底。
  */
+@BattleScope
 public class BattleMessageGatewayImpl implements BattleMessageGateway, InBattleController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageGatewayImpl.class);
@@ -38,6 +43,12 @@ public class BattleMessageGatewayImpl implements BattleMessageGateway, InBattleC
      * @param playerMembershipService 玩家成员表（仅诊断日志）
      * @param battleId 战斗 ID（仅日志）
      */
+    @Inject
+        public BattleMessageGatewayImpl(BattleActorRuntime actorRuntime,
+        BattlePlayerMembershipService playerMembershipService, BattleSeed seed) {
+        this(actorRuntime, playerMembershipService, seed.getBattleId());
+    }
+
     public BattleMessageGatewayImpl(BattleActorRuntime actorRuntime,
         BattlePlayerMembershipService playerMembershipService, long battleId) {
         this.actorRuntime = actorRuntime;

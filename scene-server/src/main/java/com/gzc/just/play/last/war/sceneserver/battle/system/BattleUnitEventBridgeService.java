@@ -1,7 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.function.LongFunction;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.NullPlayerBattleStatsProvider;
@@ -23,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
  * - 死亡后的引导规则回写
  * - 祭坛兵 / 祭坛建筑 / 野怪死亡后的 spawn 运行态回写
  */
+@BattleScope
 public class BattleUnitEventBridgeService implements InBattleService {
 
     private static final LongFunction<BattleUserInfo> EMPTY_PLAYER_BATTLE_STATS_PROVIDER =
@@ -47,6 +50,8 @@ public class BattleUnitEventBridgeService implements InBattleService {
     final BattleMapNpcManager mapNpcManager;
 
     LongFunction<BattleUserInfo> playerBattleStatsProvider = EMPTY_PLAYER_BATTLE_STATS_PROVIDER;
+
+    @Inject
 
     public BattleUnitEventBridgeService(BattleUnitSpaceLookup unitSpace,
         BattleGuideAccess guideAccess, BattleNotifyGateway notifyGateway,

@@ -1,6 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.ai.factory;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
@@ -20,8 +23,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
  *
  * <p>per-battle 实例：每场战斗一份，由 BattleSession 持有，后续阶段迁入 BattleComponent 图。
  */
+@BattleScope
 public class BattleAiFactory implements InBattleService {
-
+    @Inject
+    public BattleAiFactory() {
+    }
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final AIConfigService aIConfigService = new AIConfigService();

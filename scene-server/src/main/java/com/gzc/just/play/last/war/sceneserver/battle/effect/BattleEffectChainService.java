@@ -2,7 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.effect;
 
 import java.util.Collections;
 import java.util.List;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
@@ -25,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * 聚合 BattleSession 中与 AddEffectsFromCfg / AddEffectsFromNextCfgs 相关的实现细节，
  * BattleSession 仅保留 battle 线程边界、对外 facade 与兼容测试覆写的入口。
  */
+@BattleScope
 public class BattleEffectChainService implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -38,6 +41,8 @@ public class BattleEffectChainService implements InBattleService {
     private final BattleEffectChainAccess effectChain;
 
     private final BattleUnitSpaceLookup unitSpace;
+
+    @Inject
 
     public BattleEffectChainService(BattleConfigLookup configLookup,
         BattleEffectChainAccess effectChain, BattleUnitSpaceLookup unitSpace) {

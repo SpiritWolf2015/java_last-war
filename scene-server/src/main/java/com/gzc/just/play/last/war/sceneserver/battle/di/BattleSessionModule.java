@@ -18,7 +18,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.HatePolicy;
@@ -131,18 +130,6 @@ public final class BattleSessionModule {
     @BattleScope
     BattlePlayerIntentLookup providePlayerIntentLookup(BattlePlayerIntentLookupImpl impl) {
         return impl;
-    }
-
-    /**
-     * 暴露初始化阶段构造的引导事件服务，供战斗级 service 经编译期图注入。
-     *
-     * @param graphInitializer 本场战斗的初始化阶段
-     * @return 与根对象同一实例的引导事件服务
-     */
-    @Provides
-    @BattleScope
-    BattleGuideEventService provideGuideEventService(BattleGraphInitializer graphInitializer) {
-        return graphInitializer.guideEventService;
     }
 
     /**

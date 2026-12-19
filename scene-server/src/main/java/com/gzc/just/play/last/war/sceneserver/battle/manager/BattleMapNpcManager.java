@@ -4,10 +4,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
@@ -58,6 +60,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
  *   <li>`InitBattleParamCfg()` → {@link #initBattleParamCfg()}</li>
  * </ul>
  */
+@BattleScope
 public class BattleMapNpcManager implements InBattleService {
 
     private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
@@ -106,6 +109,8 @@ public class BattleMapNpcManager implements InBattleService {
      * 全程没有 erase——基地被打掉后指针仍留在集合里。Java 同样只登记不移除。
      */
     private final Map<Long, Integer> baseBuildingCampByGuid = new HashMap<>();
+
+    @Inject
 
     public BattleMapNpcManager(BattleIdentityAccess identity,
         BattleUnitSpaceLookup space,

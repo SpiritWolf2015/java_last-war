@@ -65,7 +65,7 @@ class HeroAiQueryMigrationTest {
         String assembler = read(
             "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleGraphInitializer.java");
         assertEquals(1, count(assembler, "public BattleHeroAiQueryService heroAiQueryService;"));
-        assertEquals(1, count(assembler, "new BattleHeroAiQueryService("));
+        assertEquals(1, count(assembler, "this.heroAiQueryService = graphBattleHeroAiQueryService;"));
     }
 
     private static int count(String source, String token) {

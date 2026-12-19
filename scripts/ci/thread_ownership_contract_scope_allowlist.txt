@@ -14,7 +14,6 @@ scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/GameObjectCa
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/GameObjectType.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/Position.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/Vector3.java # declared=battle measured=process | adapter: 3.2 调用方适配期，后续批次销项
-scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/factory/BattleUnitFactory.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnitType.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/unit/Hero.java # declared=battle measured=process

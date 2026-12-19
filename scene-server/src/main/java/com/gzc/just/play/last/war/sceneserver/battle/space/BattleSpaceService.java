@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.space;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
@@ -14,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 /**
  * battle 级空间服务：统一承载静态阻挡、动态碰撞、ResetPos 与附近可落点搜索。
  */
+@BattleScope
 public class BattleSpaceService implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -23,6 +27,8 @@ public class BattleSpaceService implements InBattleService {
     private final BattleUnitSpaceLookup session;
 
     private final UnitRegistry unitRegistry;
+
+    @Inject
 
     public BattleSpaceService(BattleUnitSpaceLookup session, UnitRegistry unitRegistry) {
         this.session = session;

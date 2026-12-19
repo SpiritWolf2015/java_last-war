@@ -1,7 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
@@ -15,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * isChasingSkill / isMovingByPath / isStandAttacking}，依赖玩家运行态服务与单位只读查询，
  * 均为无副作用的只读访问。本类不反向依赖根对象。
  */
+@BattleScope
 public class BattleHeroAiQueryService implements InBattleService {
 
     private final BattlePlayerRuntimeService playerRuntimeService;
@@ -27,6 +31,7 @@ public class BattleHeroAiQueryService implements InBattleService {
      * @param playerRuntimeService 玩家运行态服务（取玩家英雄 objGuid）
      * @param unitLookup 单位只读查询
      */
+    @Inject
     public BattleHeroAiQueryService(BattlePlayerRuntimeService playerRuntimeService,
         BattleUnitLookup unitLookup) {
         this.playerRuntimeService = playerRuntimeService;

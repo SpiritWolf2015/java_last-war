@@ -1,8 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.function.LongFunction;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -17,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * <p>对齐 C++ 助攻统计与 {@code GSToGC.HeroAssist} 单播：计算助攻数、写战绩、
  * 构造协议并下发给英雄主人。依赖均走窄接口，不反向依赖战斗根对象。
  */
+@BattleScope
 public class BattleHeroAssistService implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
@@ -39,6 +43,12 @@ public class BattleHeroAssistService implements InBattleService {
      * @param unitEventBridgeService 单位事件桥接（记录助攻）
      * @param unicastOutbound 单播出口
      */
+    @Inject
+        public BattleHeroAssistService(BattlePlayerLookup playerLookup, BattleUnitLookup unitLookup,
+        BattleUnitEventBridgeService unitEventBridgeService, BattleSeed seed) {
+        this(playerLookup, unitLookup, unitEventBridgeService, seed.getBattleUnicastOutbound());
+    }
+
     public BattleHeroAssistService(BattlePlayerLookup playerLookup, BattleUnitLookup unitLookup,
         BattleUnitEventBridgeService unitEventBridgeService, BattleUnicastOutbound unicastOutbound) {
         this.playerLookup = playerLookup;

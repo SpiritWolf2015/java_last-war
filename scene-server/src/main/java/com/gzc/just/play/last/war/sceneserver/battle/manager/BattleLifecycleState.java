@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
 /**
@@ -8,8 +11,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
  * <p>把生命周期运行态从 {@link BattleLifecycleCoordinator} 中抽出，
  * 使编排器只保留流程决策，状态由本对象统一持有；同一场战斗只有一份实例。
  */
+@BattleScope
 public class BattleLifecycleState implements InBattleService {
-
+    @Inject
+    public BattleLifecycleState() {
+    }
     private SessionLifecycleState battleState = SessionLifecycleState.PREPARING;
 
     private long tickCount = 0L;

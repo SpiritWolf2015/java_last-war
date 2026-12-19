@@ -138,8 +138,8 @@ class SkillEffectChainNarrowingTest {
             "SkillEffectFactory SHALL 保持无参内部创建");
         assertTrue(read(SKILL_EFFECT_FACTORY).contains("FlyEffect(config, caster, targets,"),
             "FlyEffect SHALL 保持 4 参构造，13 处测试构造点零改动");
-        assertTrue(read(ASSEMBLER).contains("effectFactory = new BattleEffectFactory();"),
-            "BattleAssembler SHALL 保持无参创建");
+        assertTrue(read(ASSEMBLER).contains("this.effectFactory = graphBattleEffectFactory;"),
+            "初始化阶段 SHALL 持有图构造的效果工厂");
         assertTrue(read(CONTEXT_MODULE).contains("return new BattleEffectFactory();"),
             "BattleContextModule 的 @BattleScope provider SHALL 保持无参，避免撞编译期图");
         assertFalse(read(EFFECT_FACTORY).contains("bindBattleContext"),

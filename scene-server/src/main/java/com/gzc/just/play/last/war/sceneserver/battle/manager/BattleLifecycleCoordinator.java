@@ -1,10 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import java.util.Objects;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
@@ -19,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
  * phase 系统调用经 {@link BattleTickDispatcher} 的 dispatchAllPhaseTicks 一次驱动；
  * 特化钩子与身份 / 时间依赖由装配期注入，不持有战斗根对象。
  */
+@BattleScope
 public class BattleLifecycleCoordinator implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleLifecycleCoordinator.class);
@@ -47,6 +50,8 @@ public class BattleLifecycleCoordinator implements InBattleService {
     private final BattleDataSource datasource;
 
     private final BattleLifecycleState state;
+
+    @Inject
 
     public BattleLifecycleCoordinator(BattleActorRuntime actorRuntime,
         BattlePlayerMembershipService playerMembershipService,

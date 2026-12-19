@@ -1,7 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.Map;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
@@ -15,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 取玩家英雄阵营后注册到视野系统。依赖玩家运行态、单位只读查询与视野系统，
  * 不反向依赖战斗根对象。
  */
+@BattleScope
 public class BattleSightRegistrationService implements InBattleService {
 
     private final BattlePlayerRuntimeService playerRuntimeService;
@@ -30,6 +33,7 @@ public class BattleSightRegistrationService implements InBattleService {
      * @param unitLookup 单位只读查询
      * @param sightSystem 视野系统
      */
+    @Inject
     public BattleSightRegistrationService(BattlePlayerRuntimeService playerRuntimeService,
         BattleUnitLookup unitLookup, SightSystem sightSystem) {
         this.playerRuntimeService = playerRuntimeService;
