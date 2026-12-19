@@ -1,9 +1,17 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
+@BattleScope
 public class BattleMathService implements InBattleService {
+    @Inject
+    public BattleMathService() {
+    }
+
     /**
      * 对齐 C++ {@code CSSBattle::SetDir}：
      * <pre>{@code

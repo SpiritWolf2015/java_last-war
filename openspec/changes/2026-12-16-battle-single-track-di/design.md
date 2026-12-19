@@ -714,6 +714,37 @@ provider 仍以 `BattleSession` 为参数，`enableGuideBattleEventRule()` 仍�
 验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
 `openspec validate --changes` 通过。
 
+## D50 · 4.x 批 4：入图能力补充与两条否决路径（2026-12-19）
+
+401 处余量的主体是无状态查询 service（`GameUnitQueryService` 111 / `CampRelationService` 28 /
+`GameObjectService` 24 / `GameUnitWriteDao` 23 / `HeroService` 19 …）。本轮先试两条捷径，均被
+项目门禁否决，故只落地 D8.1 A1 配方的前置一步。
+
+- **否决路径 1 · 方法静态化**：把 `GameUnitQueryService` 的 49 个方法与辅助方法改为 `static`、
+  全库把 `new X().method()` 机械替换为 `X.method()`（401 → 291），但
+  `BattleLayerContractTest.fourLayerClassesExposeNoGlobalLookup` 明确禁止四层实现类暴露
+  **静态全局反查入口**（`getUnitLookup` 命中 `GLOBAL_LOOKUP_NAMES`），
+  `ConsumerSiteNarrowingTest` 的 typed getter 签名锁也同步失败。静态化等于把按单位取能力
+  变成全局静态反查，违反 A10 与「禁止自造全局结构」，已整批回退。
+- **否决路径 2 · 脚本化构造注入**：对 22 个图内对象把 77 个 `private final Xxx f = new Xxx();`
+  改为 `@Inject` 构造参数，触发两类硬冲突：① 16 个被构造类型无 `@Inject` 构造 →
+  `[Dagger/MissingBinding]`；② 6 个「既是调用点又是被构造类型」的类加参数后，
+  存量 `new Xxx()` 无参调用全部编译失败（A1 配方要求保留无参构造兼容）。
+  脚本生成的赋值行还出现重复赋值 / 漏赋值，已整批回退。
+- **落地**：给 16 个无 `@Inject` 构造的无状态 service（`AttributeService` / `BattleMathService` /
+  `BattleUnitImpactService` / `CssSightMgr` / `EnterBattleResultService` / `GameObjectCampService` /
+  `GameUnitNotifyService` / `MoveDirResultService` / `NpcAiKindService` / `NpcService` /
+  `PassiveSkillConfigService` / `RobotHeroBehaviorTreeService` / `RobotPathRuntimeService` /
+  `SkillStateService` / `UserNetInfoService` / `Vector3Service`）补 `@BattleScope` +
+  `@Inject` 显式无参构造器，由图提供、保留 `new Xxx()` 编译兼容，供后续逐包族把调用点改
+  构造器注入时不再连锁破坏（D8.1 A1 配方原意）。
+
+**结论**：401 处只能按 D8.1「调用点在图内 → 构造注入；否则级联到工厂入图」逐包族精细推进，
+SHALL NOT 用静态化或批量脚本绕过；`--enforce-no-new` 硬门禁须等 violations=0 后才可切。
+
+验证：`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿
+（`di-contract points=253 compliant=210`）。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

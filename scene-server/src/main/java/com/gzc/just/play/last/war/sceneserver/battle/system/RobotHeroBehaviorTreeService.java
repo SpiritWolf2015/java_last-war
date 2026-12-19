@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
@@ -23,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillNotCdCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillOutDistCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotTransHomeAction;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUseSkillAction;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
@@ -34,8 +37,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 /**
  * Hero 机器人行为树工厂：优先复用配置树，缺失时退回 Java 侧兜底战斗决策树。
  */
+@BattleScope
 public class RobotHeroBehaviorTreeService implements InBattleService {
-
+    @Inject
+    public RobotHeroBehaviorTreeService() {
+    }
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final HeroService heroService = new HeroService();

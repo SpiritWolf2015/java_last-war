@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
@@ -7,7 +10,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 /**
  * 单位事件通知（由 GameUnitUtils 按职责拆分，规则 4.1 四层架构）。
  */
+@BattleScope
 public class GameUnitNotifyService implements InBattleService {
+    @Inject
+    public GameUnitNotifyService() {
+    }
+
 /** 派发受击事件，由 battle/combat 的 service 调用。 */
     public void notifyDamageTaken(GameUnit unit, int damage) {
         for (GameUnitListener listener : unit.getListeners()) {

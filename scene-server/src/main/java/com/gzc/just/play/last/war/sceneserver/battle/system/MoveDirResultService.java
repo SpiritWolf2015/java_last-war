@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMoveConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
@@ -9,7 +12,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
  *
  * <p>{@link MoveDirResult} 是纯数据载体，其成功判定按贫血化判据落在服务层。
  */
+@BattleScope
 public class MoveDirResultService implements InBattleService {
+    @Inject
+    public MoveDirResultService() {
+    }
+
     /**
      * 判断移动方向归一化是否成功（错误码为 0）。
      *

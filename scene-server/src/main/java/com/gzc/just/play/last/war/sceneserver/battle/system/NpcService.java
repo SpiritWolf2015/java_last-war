@@ -3,7 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
@@ -19,7 +21,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * NPC 实例，通过 Lombok 生成的裸访问器读写字段，逻辑与迁出前逐字一致。
  * {@link NPC} 仅保留字段、构造器与 Lombok 注解。
  */
+@BattleScope
 public class NpcService implements InBattleService {
+    @Inject
+    public NpcService() {
+    }
+
     /** 取野怪出生点（防御性拷贝）。 */
     public Position getWmBornPos(NPC npc) {
         Position p = npc.getWmBornPos();

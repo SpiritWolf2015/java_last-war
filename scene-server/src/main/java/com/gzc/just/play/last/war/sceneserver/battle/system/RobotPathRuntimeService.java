@@ -2,10 +2,12 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.List;
 import java.util.Random;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.NearestNode;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.PathSelection;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConsts;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -18,7 +20,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 /**
  * `MoveByPath(90005)` 的共享路径辅助逻辑。
  */
+@BattleScope
 public class RobotPathRuntimeService implements InBattleService {
+    @Inject
+    public RobotPathRuntimeService() {
+    }
+
     public PathSelection selectInitialPathTarget(BattleIdentityAccess identity, BattleConfigLookup config,
         BattlePlayerIntentLookup intent, GameUnit unit, int mode) {
         if (identity == null || unit == null || unit.isDead()) {

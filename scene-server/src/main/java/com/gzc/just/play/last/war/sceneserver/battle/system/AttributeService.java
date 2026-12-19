@@ -2,12 +2,14 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.List;
 import java.util.Random;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
 import com.gzc.just.play.last.war.sceneserver.attribute.CriticalResult;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -22,8 +24,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * @version 1.0.0
  * @since 2025-01-07
  */
+@BattleScope
 public class AttributeService implements InBattleService {
-
+    @Inject
+    public AttributeService() {
+    }
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final BattleMathService battleMathService = new BattleMathService();

@@ -9,7 +9,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
@@ -29,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry
  * - 默认 sight 的距离判定 diff
  * - 反向索引：objGuid -> watchers（用于后续 AOI 定向发送）
  */
+@BattleScope
 public final class CssSightMgr implements InBattleService {
 
     /** 对齐 C++ m_SightVec：所有 CssSight 实例（对齐 C++ CSSight* 指针） */
@@ -62,6 +65,8 @@ public final class CssSightMgr implements InBattleService {
 
     /** childObjGuid -> parentObjGuid（便于解绑/清理）。 */
     private final Map<Long, Long> childToParent = new HashMap<>();
+
+    @Inject
 
     public CssSightMgr() {
     }

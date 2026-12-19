@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -13,8 +16,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
  * <p>承接自 BattleUnitBehaviorService.resolveAiKind 与 NPC.isSoldier，逻辑逐句迁移；
  * 判定均为静态纯函数，调用方无需持有本场 service 实例。
  */
+@BattleScope
 public class NpcAiKindService implements InBattleService {
-
+    @Inject
+    public NpcAiKindService() {
+    }
     private final NpcService npcService = new NpcService();
 
     /**

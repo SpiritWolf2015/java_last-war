@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 
@@ -8,7 +11,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
  *
  * <p>{@link GameObjectCamp} 是纯数据枚举，其查找逻辑按贫血化判据落在服务层。
  */
+@BattleScope
 public class GameObjectCampService implements InBattleService {
+    @Inject
+    public GameObjectCampService() {
+    }
+
     /**
      * 根据阵营编码获取阵营，对齐 C++ {@code eGOCamp_AllPeace = 0} 的默认值。
      *

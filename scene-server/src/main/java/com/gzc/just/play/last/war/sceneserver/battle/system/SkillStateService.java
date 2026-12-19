@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
@@ -10,7 +13,12 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  * 注意 {@code Skill} / {@code BattleActorRuntime} 也有同名 {@code isRunning()}，
  * 那些是不同的状态判定，本服务只针对 {@link SkillState}。
  */
+@BattleScope
 public class SkillStateService implements InBattleService {
+    @Inject
+    public SkillStateService() {
+    }
+
     /**
      * 判断技能状态是否处于运行态。
      *

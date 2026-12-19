@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
@@ -9,7 +12,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  * <p>{@link Vector3} 是纯数据载体，其向量运算与格式化展示按贫血化判据落在服务层。
  * 返回新对象的运算 SHALL NOT 修改入参；{@code normalize} 为唯一的原地修改入口。
  */
+@BattleScope
 public class Vector3Service implements InBattleService {
+    @Inject
+    public Vector3Service() {
+    }
+
     /**
      * 向量加法，返回新对象；other 为 null 时返回自身副本。
      *

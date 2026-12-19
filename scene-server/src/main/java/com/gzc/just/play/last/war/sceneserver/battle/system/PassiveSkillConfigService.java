@@ -3,7 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveConsts;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
@@ -17,7 +19,12 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig
  * <p>{@link PassiveSkillConfig} 是纯数据载体，其数值下限、触发率截断、null 兜底、
  * 只读视图与列表增删约束按贫血化判据落在服务层。
  */
+@BattleScope
 public class PassiveSkillConfigService implements InBattleService {
+    @Inject
+    public PassiveSkillConfigService() {
+    }
+
     /**
      * 触发条件列表的只读视图。
      *
