@@ -1040,6 +1040,37 @@ D 的兜底是刻意设计：`GameUnitTableDao` 具名更新入口在 standalone
 由 `BattleGraphInitializer` 在装配期注入；`UnitCapabilityProvider` 在 D 的参数链上
 （`D -> B -> UnitCapabilityProvider`），SHALL NOT 用它承载 D。
 
+## D61 · 增益效果调用链排查与 BuffEffect 死代码清理（2026-12-20）
+
+排查结论：`effect/BuffEffect.java`（422 行，`extends SkillEffect`）**不在增益效果调用链上**，
+是被取代后残留的死代码。真实生产链为 `SkillEffectFactory.createEffectInternal`
+（`EffectType.BUFF/DEBUFF/CONTROL`）→ `BuffSkillEffect.onBegin` →
+`BattleUnitAccessFallbackService.getBuffManager`（`capabilityOf` → `getEffectChain`
+= `unit.getBattleSession().capabilityProvider()`）→ `UnitCapabilityProvider.getBuffManager`
+→ `BuffManager.addBuff` → `BattleEffectFactory.createBuffInstance` → `BuffInstance.apply`
+→ `applyBuffEffect`（属性修正 / 被动挂载 / 周期触发）→ `SightNotifyService.buildBuffMsg`
+下发 `GSToGC.BuffEffect`。
+
+四维核查：`new BuffEffect(` 全库 0 处，无全限定名字符串 / 反射 / 同包与跨模块引用 / 测试引用，
+仅 `docs/cppToJava/battle/C++战斗逻辑移植到Java详细计划.md` 的移植清单按「只增不改留档」保留文字。
+git 历史：`b0d6f2ba`（早期移植）在 `SkillEffectFactory` 的 `case BUFF:` 里构造它；
+`ddeef1c0`（修复 Buff 心跳致命 bug）删掉该分支并改为「统一走 BuffManager」的匿名 `SkillEffect`；
+`464fce46` 再把匿名类拆成顶层 `BuffSkillEffect`。知识库
+`docs/cppToJava/servers/scene/05-C++技能与效果系统.md:440` 与
+`08-Java迁移代码对照表.md:493` 明确 C++ `CSSSkillEffect_Buf` 的 Java 承接者是
+`BuffManager + BuffInstance + BuffSightObject + SightSystem + PassiveSkillManager`，不含本类。
+`GSToGC.BuffEffect`（proto 消息）、`EffectConfig.isBuffEffect()`、`BuffInstance.applyBuffEffect()`
+三者是同名混淆，与本类无关。
+
+清理：`git rm effect/BuffEffect.java` 消 3 条判据边（`GameUnitQueryService` /
+`GameUnitTableDao` / `GameUnitWriteDao`），`no-new` 168 → 165。复核：165 处 / 72 文件 /
+56 类型，`BuffEffect` 残留 0；`clean compile` 零环、全量 `mvn test` 通过、
+`check_all.py` 13 步全绿（`layer-hygiene` / `java-size` 扫描数 1291 → 1290）。
+本批为纯 Java 死代码清理，无 C++ 语义变更，按移植文档沉淀规则第 4 节不同步服务器知识库。
+
+排查顺带发现（留后续）：`BuffSkillEffect.onBegin` 直接调 `owner.accessFallback().getBuffManager(t)`
+且无 null 兜底，standalone 夹具未 `bindAccessFallback` 时会 NPE，当前测试未覆盖该路径。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。
