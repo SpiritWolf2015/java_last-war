@@ -8,7 +8,6 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
@@ -28,9 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * @since 2025-01-07
  */
 public class SkillEffectFactory {
-
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
     private final AttributeService attributeService = new AttributeService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SkillEffectFactory.class);

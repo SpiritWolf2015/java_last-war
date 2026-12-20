@@ -51,6 +51,7 @@
 - [x] 4.0s（批 A 子批 4，接入首文件）：`GoodsSlotTable` 注入 `GameUnitWriteDao` 消 1 条判据边，2 个测试构造点同步；实证两条层次约束：dao 层不得注入 service 层 D（`daoDoesNotDependOnUpperLayers`），access getter 族直接改 `unit.getBattleSession()` 丢无 session 兜底（2 测试类 NPE），故该文件 access getter 调用暂留原样。no-new 203 → 202。全量 `mvn test` 通过、13 步全绿。
 - [x] 4.0t（批 A 子批 5，服务层接入）：`MoveRejectStateSyncService` 注入 C/D（`getMoveSpeed`→C，`getDirectionAngle`/`isInSkillSyncState`→D），3 个测试构造点同步（新增 `QuerySupport` 测试辅助）；实证 D 注入的 3 个 B 类不能再注入 D（Dagger 环），双构造器文件需委托构造传递。no-new 202 → 201。全量 `mvn test` 通过、13 步全绿。
 - [x] 4.0u（批 A 子批 6，单构造器服务类）：`AttributeService` / `BattleUnitImpactService` / `HeroSkillChaseService` 的 `gameUnitQueryService` 字段只被 1 个纯值方法用，改为逐字等价的 POJO 表达式（`unit.getMovement().moveSpeed`、`getCollisionRadiusOverride` NaN 兜底、`underControl`），删字段不改构造签名、零连锁。no-new 201 → 198。全量 `mvn test` 通过、13 步全绿。
+- [x] 4.0v（批 A 子批 7）：7 个文件声明 `gameUnitQueryService` 字段但零调用（`SkillEffectFactory` / `RangeEffect` / `SwitchEffect` / `SkillEffect` / `SummonSkillEffect` / `BuffManager` / `SkillManager`），删字段与 import。no-new 198 → 191。全量 `mvn test` 通过、13 步全绿。
 - [ ] 4.1 `battle/system` 包族（187 条）收敛。
 - [ ] 4.2 `ai/robot` + `ai` + `ai/factory` 包族（207 条）收敛。
 - [ ] 4.3 `battle/di` + `battle/manager` 包族（98 条）收敛。

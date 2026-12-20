@@ -7,7 +7,6 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -24,9 +23,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /** SummonSkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class SummonSkillEffect extends SkillEffect {
-
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
     private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
     private final GameObjectService gameObjectService = new GameObjectService();

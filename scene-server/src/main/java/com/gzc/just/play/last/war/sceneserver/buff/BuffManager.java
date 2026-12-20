@@ -11,7 +11,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
@@ -33,9 +32,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * @since 2025-01-07
  */
 public class BuffManager implements InBattleService, BuffManagerAccess {
-
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
     private static final Logger LOGGER = LoggerFactory.getLogger(BuffManager.class);
 
     // 所属单位

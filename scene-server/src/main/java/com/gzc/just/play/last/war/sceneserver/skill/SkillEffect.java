@@ -5,7 +5,6 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -31,9 +30,6 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * @since 2025-01-07
  */
 public abstract class SkillEffect implements MoveHolder {
-
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
     private final GameObjectService gameObjectService = new GameObjectService();
 
     private final CampRelationService campRelationService = new CampRelationService();

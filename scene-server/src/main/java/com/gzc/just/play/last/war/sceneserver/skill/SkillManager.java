@@ -12,7 +12,6 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
@@ -39,9 +38,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  * @since 2025-11-22
  */
 public class SkillManager implements InBattleService {
-
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
     private final GameObjectService gameObjectService = new GameObjectService();
 
     private final BattleMathService battleMathService = new BattleMathService();
