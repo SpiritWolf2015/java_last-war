@@ -1161,3 +1161,37 @@ SHALL NOT 把 `bindDependencies` 参数写进 `@Inject` 构造器（会重新引
 `check_all.py` 13 步全绿、`openspec validate --changes` 通过；`di-contract points=271
 compliant=228 exempt=43 violations=0`。D58 批 B 验收原文「10 节点 SCC 退化为 DAG」按实证订正为
 「3 节点 SCC 打散，5 节点 SCC 由批 A 尾量后续收口」。
+
+## D63 · 4.x 批 A 尾量：打散 5 节点 SCC（2026-12-20）
+
+用户裁定本轮「继续收敛包族并打散五节点强连通分量」，范围取「只打散 5 节点 SCC」。
+开工实测余量 162 条边，SCC 为 5 节点（`GameUnitQueryService` A / `GameUnitWriteDao` /
+三个 `BattleUnit*Service` B）与 `AIConfigService` 自环；5 节点内部 10 条边：3 条 `B -> A`、
+3 条 `B -> GameUnitWriteDao`、3 条 `A -> B`、`GameUnitWriteDao -> A` 1 条。
+
+**实证否决的两条路径**（本批未走）：
+1. 选项描述中「A 的 3 个 access getter 兜底迁到 D」不可行：`new GameUnitQueryService(`
+   全库 658 处，其中测试内联 `new GameUnitQueryService().getXxxAccess(...)` 420 处、
+   main 14 处；给 A 加 `@Inject` 构造参数会连锁 658 处构造点，直接改
+   `unit.getBattleSession()` 会丢无 session 兜底（D60 已实证 20+ 测试类 NPE）。
+2. 「把三个 B 类的全部 18 个 `new` 字段改构造注入」会连锁 A 的 3 处兜底（需补一串
+   `new <叶子 service>` 实参，反而新增违规边），故本批只注入 A，其余字段留后续包族批次。
+
+**落地形态**：三个 B 类（`BattleUnitCombatService` / `BattleUnitMovementService` /
+`BattleUnitBehaviorService`）的 `gameUnitQueryService` 字段由 `new` 改为 `@Inject` 构造注入
+`GameUnitQueryService`；A 的 3 个 access getter 兜底构造 B 类时传 `this`（A 自身实例，
+不是 `new`），因此零新增边且 43 处字段用法逐字不变。`ConsumerSiteNarrowingTest` 的
+3 个源码锁字符串与 6 处测试构造点同步。`GameUnitWriteDao` 的 6 处
+`new GameUnitQueryService()` 按方法族消 new：4 处纯值调用改本 dao 的两个具名等价私有入口
+（`sanitizeOffset` / `normalizePermille`，与 `GameUnitQueryDao` 逐字等价），
+`capabilityOf` 改 `unit.getBattleSession()` 链（逐字等价 A 的实现），
+`getMovementAccess(unit).stopMove` 改 `unit.getBattleSession()` 优先并有判空；
+standalone 无 session 时该分支不再回落新建的 B 类实例，全量测试无回归。
+
+**验收**：`no-new` 162 → 158，5 节点 SCC 打散，只剩 `AIConfigService` 自环（批 C）。
+原 5 节点内部剩 6 条 DAG 边：3 条 `A -> B` 与 3 条 `B -> GameUnitWriteDao`，
+`GameUnitWriteDao` 不再有回到 A 的边，故 `A -> B -> GameUnitWriteDao` 为单向链。
+`clean compile` Dagger 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
+`openspec validate --changes` 通过；`di-contract points=271 compliant=228 violations=0`。
+`hotswap-structural` 报告 4 项 P1 结构变更（3 个 B 类构造签名、`GameUnitWriteDao`
+新增 2 个私有方法），按规范 3.2 日常停服更新允许，SHALL NOT 走 patch 发布。

@@ -9,7 +9,6 @@ import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -38,6 +37,29 @@ public class GameUnitWriteDao implements InBattleDao {
     private static final Logger LOGGER = LoggerFactory.getLogger(GameUnitWriteDao.class);
 
     private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
+
+    /** 归一化偏移向量，与 GameUnitQueryDao.sanitizeOffset 逐字等价。 */
+    private Vector3 sanitizeOffset(Vector3 offset) {
+        if (offset == null) {
+            return Vector3.ZERO;
+        }
+        return new Vector3(offset.getX(), offset.getY(), offset.getZ());
+    }
+
+    /** 归一化千分比数值，与 GameUnitQueryDao.normalizePermille 逐字等价。 */
+    private float normalizePermille(float value) {
+        float v = value;
+        if (v <= 1.0f && v >= 0.0f) {
+            v = v * 1000.0f;
+        }
+        if (v < 0.0f) {
+            return 0.0f;
+        }
+        if (v > 1000.0f) {
+            return 1000.0f;
+        }
+        return v;
+    }
 /** 设置PersonalCp，按迁出前语义做边界约束。 */
     public void setPersonalCp(GameUnit unit, int personalCp) {
         unit.setPersonalCp(Math.max(0, personalCp));
@@ -221,26 +243,29 @@ public class GameUnitWriteDao implements InBattleDao {
     }
 /** setEmitPosOffset，按迁出前语义委托 POJO 方法。 */
     public void setEmitPosOffset(GameUnit unit, Vector3 emitPosOffset) {
-        unit.setEmitPosOffsetOverride(new GameUnitQueryService().sanitizeOffset(emitPosOffset));
+        unit.setEmitPosOffsetOverride(sanitizeOffset(emitPosOffset));
     }
 /** setOnHitPosOffset，按迁出前语义委托 POJO 方法。 */
     public void setOnHitPosOffset(GameUnit unit, Vector3 onHitPosOffset) {
-        unit.setOnHitPosOffsetOverride(new GameUnitQueryService().sanitizeOffset(onHitPosOffset));
+        unit.setOnHitPosOffsetOverride(sanitizeOffset(onHitPosOffset));
     }
 /** setLifeSteal，按迁出前语义委托 POJO 方法。 */
     public void setLifeSteal(GameUnit unit, float lifeSteal) {
-        unit.setLifeSteal(new GameUnitQueryService().normalizePermille(lifeSteal));
+        unit.setLifeSteal(normalizePermille(lifeSteal));
     }
 /** setSpellVamp，按迁出前语义委托 POJO 方法。 */
     public void setSpellVamp(GameUnit unit, float spellVamp) {
-        unit.setSpellVamp(new GameUnitQueryService().normalizePermille(spellVamp));
+        unit.setSpellVamp(normalizePermille(spellVamp));
     }
 /** setUnderControl，按迁出前语义委托 POJO 方法。 */
     public void setUnderControl(GameUnit unit, boolean underControl) {
         UnitMovementState movement = movementOf(unit);
         if (!underControl && movement.underControl
             && movement.moveMode == MoveMode.FORCE && movement.forceMoveAppliedControl) {
-            new GameUnitQueryService().getMovementAccess(unit).stopMove(unit, false);
+            BattleMovementAccess movementAccess = unit.getBattleSession();
+            if (movementAccess != null) {
+                movementAccess.stopMove(unit, false);
+            }
         }
         movement.underControl = underControl;
     }
@@ -285,7 +310,8 @@ public class GameUnitWriteDao implements InBattleDao {
     }
 /** 写入通用 NPC AI 句柄。 */
     public void setAiController(GameUnit unit, AiBehaviorAccess controller) {
-        UnitCapabilityProvider provider = new GameUnitQueryService().capabilityOf(unit);
+        BattleEffectChainAccess chain = unit == null ? null : unit.getBattleSession();
+        UnitCapabilityProvider provider = chain == null ? null : chain.capabilityProvider();
         if (provider != null) {
             provider.setAiController(unit, controller);
         }

@@ -222,17 +222,17 @@ public class GameUnitQueryService implements InBattleService {
 /** 读取getMovementAccess，按迁出前语义委托 POJO 方法。 */
     public BattleMovementAccess getMovementAccess(GameUnit unit) {
         BattleMovementAccess session = unit == null ? null : unit.getBattleSession();
-        return session != null ? session : new BattleUnitMovementService(new UnitCapabilityProvider());
+        return session != null ? session : new BattleUnitMovementService(new UnitCapabilityProvider(), this);
     }
 /** 读取getBehaviorAccess，按迁出前语义委托 POJO 方法。 */
     public BattleUnitBehaviorAccess getBehaviorAccess(GameUnit unit) {
         BattleUnitBehaviorAccess session = unit == null ? null : unit.getBattleSession();
-        return session != null ? session : new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()));
+        return session != null ? session : new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()), this);
     }
 /** 读取getCombatAccess，按迁出前语义委托 POJO 方法。 */
     public BattleCombatAccess getCombatAccess(GameUnit unit) {
         BattleCombatAccess session = unit == null ? null : unit.getBattleSession();
-        return session != null ? session : new BattleUnitCombatService(new UnitCapabilityProvider());
+        return session != null ? session : new BattleUnitCombatService(new UnitCapabilityProvider(), this);
     }
 /** 单位只读查询能力：按 objguid 取单位与单位组件。 */
     public BattleUnitLookup getUnitLookup(GameUnit unit) {

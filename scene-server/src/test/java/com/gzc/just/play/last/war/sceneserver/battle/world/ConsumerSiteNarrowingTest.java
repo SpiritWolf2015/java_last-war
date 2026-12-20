@@ -149,10 +149,10 @@ class ConsumerSiteNarrowingTest {
         assertEquals(0, count(source, "session = unit.getBattleSession();"),
             "Scenario L3 3 个 getXxxAccess SHALL 直接取聚合句柄");
                 assertEquals(1, count(source,
-            "return session != null ? session : new BattleUnitMovementService(new UnitCapabilityProvider());"));
-        assertEquals(1, count(source, "return session != null ? session : new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()));"));
+            "return session != null ? session : new BattleUnitMovementService(new UnitCapabilityProvider(), this);"));
+        assertEquals(1, count(source, "return session != null ? session : new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()), this);"));
                 assertEquals(1, count(source,
-            "return session != null ? session : new BattleUnitCombatService(new UnitCapabilityProvider());"),
+            "return session != null ? session : new BattleUnitCombatService(new UnitCapabilityProvider(), this);"),
             "D4：null 兜底与实例来源 SHALL 逐字保持");
     }
 

@@ -56,7 +56,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
     private final GameUnitNotifyService gameUnitNotifyService = new GameUnitNotifyService();
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
     private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
@@ -75,9 +75,11 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
     private final UnitCapabilityProvider capabilityProvider;
 
     @Inject
-    public BattleUnitMovementService(UnitCapabilityProvider capabilityProvider) {
+    public BattleUnitMovementService(UnitCapabilityProvider capabilityProvider,
+        GameUnitQueryService gameUnitQueryService) {
         this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
             "capabilityProvider");
+        this.gameUnitQueryService = gameUnitQueryService;
     }
 
     private Options createAStarOptions() {

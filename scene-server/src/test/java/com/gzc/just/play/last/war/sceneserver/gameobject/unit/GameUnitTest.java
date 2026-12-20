@@ -768,7 +768,8 @@ class GameUnitTest {
         assertTrue(gameUnit.isBlinded());
         assertTrue(gameUnit.isDisarmed());
 
-        new BattleUnitCombatService(new UnitCapabilityProvider()).heartBeat(gameUnit, now, 50);
+        new BattleUnitCombatService(new UnitCapabilityProvider(), new GameUnitQueryService())
+            .heartBeat(gameUnit, now, 50);
 
         assertFalse(gameUnit.isStunned());
         assertFalse(gameUnit.isSilenced());
@@ -787,7 +788,8 @@ class GameUnitTest {
         new GameUnitWriteDao().setBlinded(gameUnit, true, now + 5_000);
         new GameUnitWriteDao().setDisarmed(gameUnit, true, now + 5_000);
 
-        new BattleUnitCombatService(new UnitCapabilityProvider()).heartBeat(gameUnit, now, 50);
+        new BattleUnitCombatService(new UnitCapabilityProvider(), new GameUnitQueryService())
+            .heartBeat(gameUnit, now, 50);
 
         assertTrue(gameUnit.isStunned());
         assertTrue(gameUnit.isSilenced());

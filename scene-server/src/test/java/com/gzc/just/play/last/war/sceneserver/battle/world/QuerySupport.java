@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
@@ -40,9 +41,10 @@ public final class QuerySupport {
 
     public static BattleUnitAccessFallbackService access() {
         UnitCapabilityProvider provider = new UnitCapabilityProvider();
-        return new BattleUnitAccessFallbackService(new BattleUnitCombatService(provider),
-                        new BattleUnitBehaviorService(new NpcAiKindService(new NpcService())),
-                new BattleUnitMovementService(provider),
+        return new BattleUnitAccessFallbackService(new BattleUnitCombatService(provider, new GameUnitQueryService()),
+                new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()),
+                    new GameUnitQueryService()),
+                new BattleUnitMovementService(provider, new GameUnitQueryService()),
             new GameObjectService(), new SkillStateService(), new BattleMathService(), dao());
     }
 }

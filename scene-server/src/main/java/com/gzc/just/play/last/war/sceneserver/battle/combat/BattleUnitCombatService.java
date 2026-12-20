@@ -49,7 +49,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
     private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
     private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
 
@@ -62,9 +62,11 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
     private final UnitCapabilityProvider capabilityProvider;
 
     @Inject
-    public BattleUnitCombatService(UnitCapabilityProvider capabilityProvider) {
+    public BattleUnitCombatService(UnitCapabilityProvider capabilityProvider,
+        GameUnitQueryService gameUnitQueryService) {
         this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
             "capabilityProvider");
+        this.gameUnitQueryService = gameUnitQueryService;
     }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitCombatService.class);

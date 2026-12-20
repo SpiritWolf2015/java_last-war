@@ -40,13 +40,15 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 @BattleScope
 public class BattleUnitBehaviorService implements InBattleService, BattleUnitBehaviorAccess {
     @Inject
-    public BattleUnitBehaviorService(NpcAiKindService npcAiKindService) {
+    public BattleUnitBehaviorService(NpcAiKindService npcAiKindService,
+        GameUnitQueryService gameUnitQueryService) {
         this.npcAiKindService = npcAiKindService;
+        this.gameUnitQueryService = gameUnitQueryService;
     }
 
     private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService;
 
     private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
 
