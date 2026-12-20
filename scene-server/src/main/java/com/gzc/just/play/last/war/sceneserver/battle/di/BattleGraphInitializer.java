@@ -276,7 +276,6 @@ public class BattleGraphInitializer {
         guideAccess.bindCapabilityBundle(bundle);
         capabilityProvider.bindBundle(bundle);
         capabilityProvider.bindBuffManagerFactory(graphBuffManagerFactory);
-        bundle.bindCapabilityProvider(capabilityProvider);
         bundle.bindUnitTable(unitTable);
         this.unitFactory = graphBattleUnitFactory;
         this.unitRegistry = unitRegistry;

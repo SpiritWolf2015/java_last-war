@@ -37,11 +37,11 @@ public class BattleMovementAppService implements InBattleService {
 
     private final BattleUnitAccessFallbackService accessFallback;
 
-    private final HeroAiStateService heroAiStateService = new HeroAiStateService();
+    private final HeroAiStateService heroAiStateService;
 
-    private final MoveDirResultService moveDirResultService = new MoveDirResultService();
+    private final MoveDirResultService moveDirResultService;
 
-    private final MoveDirCalcService moveDirCalcService = new MoveDirCalcService();
+    private final MoveDirCalcService moveDirCalcService;
 
     private final BattleUnitLookup unitLookup;
 
@@ -56,17 +56,22 @@ public class BattleMovementAppService implements InBattleService {
         public BattleMovementAppService(BattleUnitLookup unitLookup,
         BattlePlayerRuntimeService playerRuntimeService, MoveRejectStateSyncService rejectSync,
                 NavigationService navigationService, BattleSeed seed, GameUnitQueryDao queryDao,
-            BattleUnitAccessFallbackService accessFallback) {
+            BattleUnitAccessFallbackService accessFallback,
+        HeroAiStateService heroAiStateService,
+        MoveDirResultService moveDirResultService, MoveDirCalcService moveDirCalcService) {
                 this(unitLookup, playerRuntimeService, rejectSync, navigationService,
             seed.getPlayerBattleStatsProvider() != null ? seed.getPlayerBattleStatsProvider()
-                : new NullPlayerBattleStatsProvider(), queryDao, accessFallback);
+                : new NullPlayerBattleStatsProvider(), queryDao, accessFallback,
+            heroAiStateService, moveDirResultService, moveDirCalcService);
     }
     public BattleMovementAppService(BattleUnitLookup unitLookup,
         BattlePlayerRuntimeService playerRuntimeService,
         MoveRejectStateSyncService rejectSync,
         NavigationService navigationService,
                 LongFunction<BattleUserInfo> playerBattleStatsProvider, GameUnitQueryDao queryDao,
-            BattleUnitAccessFallbackService accessFallback) {
+            BattleUnitAccessFallbackService accessFallback,
+        HeroAiStateService heroAiStateService,
+        MoveDirResultService moveDirResultService, MoveDirCalcService moveDirCalcService) {
         this.unitLookup = unitLookup;
         this.playerRuntimeService = playerRuntimeService;
         this.rejectSync = rejectSync;
@@ -74,6 +79,9 @@ public class BattleMovementAppService implements InBattleService {
         this.playerBattleStatsProvider = playerBattleStatsProvider;
         this.queryDao = queryDao;
         this.accessFallback = accessFallback;
+        this.heroAiStateService = heroAiStateService;
+        this.moveDirResultService = moveDirResultService;
+        this.moveDirCalcService = moveDirCalcService;
     }
 
     /** 覆盖玩家战绩查询入口；供根对象的运行时 setter 注入转发。 */

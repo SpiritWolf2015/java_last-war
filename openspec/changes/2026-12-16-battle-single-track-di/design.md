@@ -1270,3 +1270,34 @@ C5 `BattleEffectFactory` 链 D60 级联 / C6 `battle/system` 主战场；
 **C3 剩余 15 条的后续方向**（本轮未做）：8 条需「装配层改图构造」或「把类移到与契约族
 一致的包」；7 条需按方法族设计等价承载者或逐字等价迁移，SHALL NOT 内联复制 C++ 对齐逻辑。
 这两块与 C2 低连锁 A1 包族并列待后续批次。
+
+## D66 · 4.x 批 C2 起步：两个低连锁图内对象构造注入（2026-12-20）
+
+用户裁定本轮只做 C2 中 2 个确定性文件。开工实测余量 156 条边，
+其中 127 条为 A1 候选（被构造类型已入图，56 文件）。按「调用方图内 +
+`new <调用方>` 构造点 <=5」筛出 5 文件 / 15 边，本轮排除 3 个：
+`BattleUnitMovementService` / `BattleUnitBehaviorService` 的构造点含
+`GameUnitQueryService` 的 3 个 access getter 兜底，加参会连锁新增边（D63 已否决）；
+`GoodsSlotTable` 是 `InBattleDao`，被构造的两个类型是 service 层，
+dao 层不得注入 service 层（4.0s 实证）。
+
+**落地**：
+- `BattleCapabilityBundle` 的 `capabilityProvider` 由 `new UnitCapabilityProvider()` 初值
+  改为 `@Inject` 构造参数（追加在 16 个窄接口参数之后），字段改 `final`；
+  删 `bindCapabilityProvider` 与 `BattleGraphInitializer` 的
+  `bundle.bindCapabilityProvider(capabilityProvider)` 调用（capabilityProvider 参数仍用于
+  `bindBundle` 与 `effectFactory.bindCapabilityProvider`）；`BattleContextViewContractTest`
+  源码锁同步：orphan 白名单删 `bindCapabilityProvider[...]` 项、
+  `getDeclaredMethods().length` 249 → 248 并改说明。
+- `BattleMovementAppService` 的 `heroAiStateService` / `moveDirResultService` /
+  `moveDirCalcService` 三个字段改构造注入：`@Inject` 构造与公开委托构造各加 3 参数，
+  `this(...)` 传递、赋值落主构造体；`MoveGateTest` /
+  `BattleMovementAppServiceTest` 2 处构造点补实参并同步 import。
+
+**Dagger 零环实证**：`bundle -> UnitCapabilityProvider`（后者无构造依赖，
+后置 bind 的反向边不进编译期图）；`BattleMovementAppService` 注入的 3 个叶子均为
+`@BattleScope @Inject` 无参构造。`clean compile` 无 `[Dagger/DependencyCycle]`。
+
+**验收**：`no-new` 156 → 152（-4 条边）；`di-contract points=271 compliant=228
+violations=0`；全量 `mvn test` 通过、`check_all.py` 13 步全绿、
+`openspec validate --changes` 通过。

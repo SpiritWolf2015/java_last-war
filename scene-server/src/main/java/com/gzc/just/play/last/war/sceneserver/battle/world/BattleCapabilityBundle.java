@@ -69,7 +69,7 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
     BattleNotifyGateway, BattleOutboundGateway, BattleGuideAccess, BattleCommandAccess, InBattleService {
 
     @Getter(AccessLevel.NONE)
-    private UnitCapabilityProvider capabilityProvider = new UnitCapabilityProvider();
+    private final UnitCapabilityProvider capabilityProvider;
 
     private BattleCombatAccess combatAccess;
     private BattleMovementAccess movementAccess;
@@ -108,7 +108,8 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
         BattleNotifyGateway notifyGateway,
         BattleOutboundGateway outbound,
         BattleGuideAccess guideAccess,
-        BattleCommandAccess commandAccess) {
+        BattleCommandAccess commandAccess,
+        UnitCapabilityProvider capabilityProvider) {
         this.combatAccess = combatAccess;
         this.movementAccess = movementAccess;
         this.behaviorAccess = behaviorAccess;
@@ -125,6 +126,7 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
         this.outbound = outbound;
         this.guideAccess = guideAccess;
         this.commandAccess = commandAccess;
+        this.capabilityProvider = capabilityProvider;
     }
 
     @Override
@@ -936,17 +938,12 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
         return effectChain.getAiFactory();
     }
 
-    /** 装配期绑定本场能力域提供者。 */
-    public void bindCapabilityProvider(UnitCapabilityProvider capabilityProvider) {
-        this.capabilityProvider = capabilityProvider;
-    }
-
     /** 装配期绑定本场单位表，使变更入口可经能力域集合取用 dao 层具名更新方法。 */
     public void bindUnitTable(UnitTable unitTable) {
         this.unitTable = unitTable;
     }
 
-    /** 读取本场能力域提供者（未绑定时返回默认实例）。 */
+    /** 读取本场能力域提供者（图构造时注入）。 */
     @Override
     public UnitCapabilityProvider capabilityProvider() {
         return capabilityProvider;
