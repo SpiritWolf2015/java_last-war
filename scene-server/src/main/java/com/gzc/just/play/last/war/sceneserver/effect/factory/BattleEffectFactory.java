@@ -5,6 +5,7 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
@@ -35,10 +36,31 @@ public class BattleEffectFactory implements InBattleService {
 
     private UnitCapabilityProvider capabilityProvider = new UnitCapabilityProvider();
 
+    /** 本场战斗的单位能力域访问回退服务，由装配期绑定，供运行期工厂逐级传递。 */
+    private BattleUnitAccessFallbackService accessFallback;
+
     /** 装配期绑定本场战斗的能力域提供者。 */
     public void bindCapabilityProvider(UnitCapabilityProvider capabilityProvider) {
         this.capabilityProvider = capabilityProvider;
         effectFactoryDelegate.bindCapabilityProvider(capabilityProvider);
+    }
+
+    /**
+     * 装配期绑定本场战斗的单位能力域访问回退服务。
+     *
+     * @param accessFallback 本场战斗由图构造的访问回退服务
+     */
+    public void bindAccessFallback(BattleUnitAccessFallbackService accessFallback) {
+        this.accessFallback = accessFallback;
+    }
+
+    /**
+     * 读取本场单位能力域访问回退服务，供运行期工厂逐级传递。
+     *
+     * @return 本场访问回退服务，未走装配期绑定时为 null
+     */
+    public BattleUnitAccessFallbackService accessFallback() {
+        return accessFallback;
     }
 
     /** 读取本场能力域提供者，供运行时工厂传递。 */

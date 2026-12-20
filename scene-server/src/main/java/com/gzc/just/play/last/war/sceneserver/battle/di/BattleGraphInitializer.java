@@ -38,6 +38,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSys
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightRegistrationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
@@ -227,7 +228,8 @@ public class BattleGraphInitializer {
             BattleSightRegistrationService graphBattleSightRegistrationService,
             BattleSpaceService graphBattleSpaceService,
             BattleUnitEventBridgeService graphBattleUnitEventBridgeService,
-            BattleUnitFactory graphBattleUnitFactory) {
+            BattleUnitFactory graphBattleUnitFactory,
+            BattleUnitAccessFallbackService graphBattleUnitAccessFallbackService) {
         this.finishRules = finishRules;
         this.seed = seed;
         this.movementAppService = graphMovementAppService;
@@ -266,6 +268,7 @@ public class BattleGraphInitializer {
         this.robotSkillMemory = robotSkillMemory;
         this.effectFactory = graphBattleEffectFactory;
         effectFactory.bindCapabilityProvider(capabilityProvider);
+        effectFactory.bindAccessFallback(graphBattleUnitAccessFallbackService);
         skillFactory = new BattleSkillFactory(effectFactory);
         this.aiFactory = graphBattleAiFactory;
         guideAccess.bindCapabilityBundle(bundle);
