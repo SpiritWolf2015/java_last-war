@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncSer
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -32,7 +33,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 @BattleScope
 public class BattleMovementAppService implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryDao queryDao;
+
+    private final BattleUnitAccessFallbackService accessFallback;
 
     private final HeroAiStateService heroAiStateService = new HeroAiStateService();
 
@@ -52,21 +55,25 @@ public class BattleMovementAppService implements InBattleService {
     @Inject
         public BattleMovementAppService(BattleUnitLookup unitLookup,
         BattlePlayerRuntimeService playerRuntimeService, MoveRejectStateSyncService rejectSync,
-        NavigationService navigationService, BattleSeed seed) {
+                NavigationService navigationService, BattleSeed seed, GameUnitQueryDao queryDao,
+            BattleUnitAccessFallbackService accessFallback) {
                 this(unitLookup, playerRuntimeService, rejectSync, navigationService,
             seed.getPlayerBattleStatsProvider() != null ? seed.getPlayerBattleStatsProvider()
-                : new NullPlayerBattleStatsProvider());
+                : new NullPlayerBattleStatsProvider(), queryDao, accessFallback);
     }
     public BattleMovementAppService(BattleUnitLookup unitLookup,
         BattlePlayerRuntimeService playerRuntimeService,
         MoveRejectStateSyncService rejectSync,
         NavigationService navigationService,
-        LongFunction<BattleUserInfo> playerBattleStatsProvider) {
+                LongFunction<BattleUserInfo> playerBattleStatsProvider, GameUnitQueryDao queryDao,
+            BattleUnitAccessFallbackService accessFallback) {
         this.unitLookup = unitLookup;
         this.playerRuntimeService = playerRuntimeService;
         this.rejectSync = rejectSync;
         this.navigationService = navigationService;
         this.playerBattleStatsProvider = playerBattleStatsProvider;
+        this.queryDao = queryDao;
+        this.accessFallback = accessFallback;
     }
 
     /** 覆盖玩家战绩查询入口；供根对象的运行时 setter 注入转发。 */
@@ -144,19 +151,19 @@ public class BattleMovementAppService implements InBattleService {
         clearHeroIntents(unit);
 
         if (isMoveRejectedByControl(unit)) {
-            gameUnitQueryService.getMovementAccess(unit).stopMove(unit, false);
+            accessFallback.getMovementAccess(unit).stopMove(unit, false);
             syncRejectedMoveState(userId, heroObjGuid, unit);
             return;
         }
 
         SkillManager skillManager = unitLookup.getSkillManager(heroObjGuid);
         if (skillManager != null && !skillManager.tryPrepareForMove()) {
-            gameUnitQueryService.getMovementAccess(unit).stopMove(unit, false);
+            accessFallback.getMovementAccess(unit).stopMove(unit, false);
             syncRejectedMoveState(userId, heroObjGuid, unit);
             return;
         }
 
-        gameUnitQueryService.getMovementAccess(unit).startMove(unit,
+        accessFallback.getMovementAccess(unit).startMove(unit,
             new Vector3((float) normalizedDirX, 0f, (float) normalizedDirZ), speed);
     }
 
@@ -189,7 +196,7 @@ public class BattleMovementAppService implements InBattleService {
     private void syncStoppedHeroState(long heroObjGuid, GameUnit unit) {
         int ix = (int) Math.round(unit.getPosX());
         int iz = (int) Math.round(unit.getPosZ());
-        int angle = normalizeAngleDeg(Math.toDegrees(gameUnitQueryService.getDirectionAngle(unit)));
+        int angle = normalizeAngleDeg(Math.toDegrees(accessFallback.getDirectionAngle(unit)));
         playerRuntimeService.updateHeroPos(heroObjGuid, ix, iz, angle);
 
         if (rejectSync != null) {
@@ -198,7 +205,7 @@ public class BattleMovementAppService implements InBattleService {
     }
 
     private boolean isMoveRejectedByControl(GameUnit unit) {
-        return gameUnitQueryService.isUnderControl(unit) || unit.isStunned() || unit.isRooted();
+        return queryDao.isUnderControl(unit) || unit.isStunned() || unit.isRooted();
     }
 
     private int normalizeAngleDeg(double angle) {
@@ -228,14 +235,14 @@ public class BattleMovementAppService implements InBattleService {
         }
 
         if (isMoveRejectedByControl(unit)) {
-            gameUnitQueryService.getMovementAccess(unit).stopMove(unit, false);
+            accessFallback.getMovementAccess(unit).stopMove(unit, false);
             syncRejectedMoveState(userId, heroObjGuid, unit);
             return;
         }
 
         SkillManager skillManager = unitLookup.getSkillManager(heroObjGuid);
         if (skillManager != null && !skillManager.tryPrepareForMove()) {
-            gameUnitQueryService.getMovementAccess(unit).stopMove(unit, false);
+            accessFallback.getMovementAccess(unit).stopMove(unit, false);
             syncRejectedMoveState(userId, heroObjGuid, unit);
             return;
         }
@@ -255,7 +262,7 @@ public class BattleMovementAppService implements InBattleService {
         }
 
         clearHeroIntents(unit);
-        gameUnitQueryService.getMovementAccess(unit).stopMove(unit);
+        accessFallback.getMovementAccess(unit).stopMove(unit);
         syncStoppedHeroState(heroObjGuid, unit);
     }
 }

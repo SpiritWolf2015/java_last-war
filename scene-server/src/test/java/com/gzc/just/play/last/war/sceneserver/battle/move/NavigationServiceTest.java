@@ -23,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -53,7 +54,7 @@ class NavigationServiceTest {
         lenient().when(unit.getBattleSession()).thenReturn(movementAccess);
         battlePathCacheService = new BattlePathCacheService();
                 navigationService = new NavigationService(battlePathCacheService, capabilityBundle,
-            new BattleUnitImpactService());
+            new BattleUnitImpactService(), QuerySupport.dao(), QuerySupport.access());
     }
 
     @Test

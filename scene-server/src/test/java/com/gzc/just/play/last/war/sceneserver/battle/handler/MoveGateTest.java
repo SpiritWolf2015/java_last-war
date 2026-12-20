@@ -89,7 +89,7 @@ class MoveGateTest {
         BattleMovementAppService battleMovementAppService = new BattleMovementAppService(
             battleSession.getCapabilityBundle(), playerRuntimeService,
             moveRejectStateSyncService,
-            navigationService, guid -> battleUserInfo);
+            navigationService, guid -> battleUserInfo, QuerySupport.dao(), QuerySupport.access());
         movementHandler = new BattleMovementMessageService(battleMovementAppService, battleService,
             new MoveDirCalcService());
 

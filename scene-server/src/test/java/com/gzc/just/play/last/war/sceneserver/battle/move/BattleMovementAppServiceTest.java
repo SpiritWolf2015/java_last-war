@@ -94,7 +94,8 @@ class BattleMovementAppServiceTest {
                                 battleSession.getCapabilityBundle(), QuerySupport.dao(), QuerySupport.access(),
                     new SkillStateService());
         battleMovementAppService = new BattleMovementAppService(unitLookup, playerRuntimeService,
-            moveRejectStateSyncService, navigationService, guid -> battleUserInfo);
+                        moveRejectStateSyncService, navigationService, guid -> battleUserInfo,
+                QuerySupport.dao(), QuerySupport.access());
 
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
         lenient().when(battleSession.getCapabilityBundle().getBattleId()).thenReturn(101L);

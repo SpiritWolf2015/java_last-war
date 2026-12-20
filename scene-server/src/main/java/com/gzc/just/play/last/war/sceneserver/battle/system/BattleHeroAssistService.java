@@ -23,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 @BattleScope
 public class BattleHeroAssistService implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final BattleUnitAccessFallbackService accessFallback;
 
     private final BattlePlayerLookup playerLookup;
 
@@ -45,16 +45,19 @@ public class BattleHeroAssistService implements InBattleService {
      */
     @Inject
         public BattleHeroAssistService(BattlePlayerLookup playerLookup, BattleUnitLookup unitLookup,
-        BattleUnitEventBridgeService unitEventBridgeService, BattleSeed seed) {
-        this(playerLookup, unitLookup, unitEventBridgeService, seed.getBattleUnicastOutbound());
+                BattleUnitEventBridgeService unitEventBridgeService, BattleSeed seed,
+            BattleUnitAccessFallbackService accessFallback) {
+        this(playerLookup, unitLookup, unitEventBridgeService, seed.getBattleUnicastOutbound(), accessFallback);
     }
 
     public BattleHeroAssistService(BattlePlayerLookup playerLookup, BattleUnitLookup unitLookup,
-        BattleUnitEventBridgeService unitEventBridgeService, BattleUnicastOutbound unicastOutbound) {
+                BattleUnitEventBridgeService unitEventBridgeService, BattleUnicastOutbound unicastOutbound,
+            BattleUnitAccessFallbackService accessFallback) {
         this.playerLookup = playerLookup;
         this.unitLookup = unitLookup;
         this.unitEventBridgeService = unitEventBridgeService;
         this.unicastOutbound = unicastOutbound;
+        this.accessFallback = accessFallback;
     }
 
     /** 同步玩家战绩提供者（装配期由根对象 setter 委托）。 */
@@ -81,7 +84,7 @@ public class BattleHeroAssistService implements InBattleService {
                 hero.setAssistCount(assistCount);
             }
         } else if (hero != null) {
-            gameUnitQueryService.getBehaviorAccess(hero).addAssist(hero);
+            accessFallback.getBehaviorAccess(hero).addAssist(hero);
             assistCount = Math.max(0, hero.getAssistCount());
         } else {
             return;

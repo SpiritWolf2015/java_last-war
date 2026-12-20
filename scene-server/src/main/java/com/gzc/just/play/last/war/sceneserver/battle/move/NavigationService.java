@@ -10,9 +10,10 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
@@ -31,7 +32,9 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 @BattleScope
 public class NavigationService implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryDao queryDao;
+
+    private final BattleUnitAccessFallbackService accessFallback;
 
     private final BattleUnitImpactService battleUnitImpactService;
 
@@ -49,16 +52,21 @@ public class NavigationService implements InBattleService {
     @Inject
 
     public NavigationService(BattlePathCacheService battlePathCacheService,
-        BattleCapabilityBundle capabilityBundle, BattleUnitImpactService battleUnitImpactService) {
-        this(battlePathCacheService, new AStarPathFinder(), capabilityBundle, battleUnitImpactService);
+                BattleCapabilityBundle capabilityBundle, BattleUnitImpactService battleUnitImpactService,
+            GameUnitQueryDao queryDao, BattleUnitAccessFallbackService accessFallback) {
+                this(battlePathCacheService, new AStarPathFinder(), capabilityBundle, battleUnitImpactService,
+            queryDao, accessFallback);
     }
 
     NavigationService(BattlePathCacheService battlePathCacheService, AStarPathFinder pathFinder,
-        BattleCapabilityBundle capabilityBundle, BattleUnitImpactService battleUnitImpactService) {
+                BattleCapabilityBundle capabilityBundle, BattleUnitImpactService battleUnitImpactService,
+            GameUnitQueryDao queryDao, BattleUnitAccessFallbackService accessFallback) {
         this.battlePathCacheService = battlePathCacheService;
         this.pathFinder = pathFinder;
         this.capabilityBundle = capabilityBundle;
         this.battleUnitImpactService = battleUnitImpactService;
+        this.queryDao = queryDao;
+        this.accessFallback = accessFallback;
     }
 
     public void moveToPosition(long userId, GameUnit unit, double targetX, double targetZ, double speed) {
@@ -69,9 +77,9 @@ public class NavigationService implements InBattleService {
         try {
             long now = System.currentTimeMillis();
             GridNavMap navMap = capabilityBundle != null ? capabilityBundle.getNavMap()
-                : gameUnitQueryService.getNavMap(unit);
-            if (navMap == null || !gameUnitQueryService.canAttemptPathFind(unit, now)) {
-                gameUnitQueryService.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
+                : queryDao.getNavMap(unit);
+            if (navMap == null || !queryDao.canAttemptPathFind(unit, now)) {
+                accessFallback.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
                 return;
             }
 
@@ -99,22 +107,22 @@ public class NavigationService implements InBattleService {
                         battlePathCacheService.cachePath(navMap, startX, startY, targetCellX, targetCellY, true, path);
                     }
                 } else {
-                    gameUnitQueryService.getMovementAccess(unit).markPathFindFailed(unit, now);
+                    accessFallback.getMovementAccess(unit).markPathFindFailed(unit, now);
                 }
             }
 
             if (path != null && path.size() > 1) {
-                gameUnitQueryService.getMovementAccess(unit).moveToPositionWithPath(unit,
+                accessFallback.getMovementAccess(unit).moveToPositionWithPath(unit,
                     toWaypoints(path, navMap), targetX, targetZ, speed);
                 return;
             }
-            gameUnitQueryService.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
+            accessFallback.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
         } catch (Exception e) {
             try {
-                gameUnitQueryService.getMovementAccess(unit).markPathFindFailed(unit, System.currentTimeMillis());
+                accessFallback.getMovementAccess(unit).markPathFindFailed(unit, System.currentTimeMillis());
             } catch (Exception ignore) {
             }
-            gameUnitQueryService.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
+            accessFallback.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
             long battleId = capabilityBundle != null ? capabilityBundle.getBattleId() : 0L;
             LOGGER.debug("A* pathfinding failed, fallback to direct MoveTar: userId={} battleId={} target=({}, {})",
                 userId, battleId, targetX, targetZ, e);
@@ -133,7 +141,7 @@ public class NavigationService implements InBattleService {
             return obstacles;
         }
 
-        double moverRadius = gameUnitQueryService.getCollisionRadius(unit);
+        double moverRadius = queryDao.getCollisionRadius(unit);
         if (moverRadius <= 0) {
             moverRadius = BattleMoveConsts.DEFAULT_UNIT_RADIUS;
         }
@@ -142,7 +150,7 @@ public class NavigationService implements InBattleService {
             if (obstacle == null || obstacle == unit) {
                 continue;
             }
-            if (gameUnitQueryService.isMoving(obstacle)) {
+            if (queryDao.isMoving(obstacle)) {
                 continue;
             }
             if (!battleUnitImpactService.ifCanImpact(obstacle) || obstacle.isDead()
@@ -160,7 +168,7 @@ public class NavigationService implements InBattleService {
                 continue;
             }
 
-            double radius = Math.max(0.0, gameUnitQueryService.getCollisionRadius(obstacle)) + moverRadius;
+            double radius = Math.max(0.0, queryDao.getCollisionRadius(obstacle)) + moverRadius;
             if (radius <= 0) {
                 radius = BattleMoveConsts.DEFAULT_UNIT_RADIUS + moverRadius;
             }
