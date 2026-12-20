@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -105,7 +106,8 @@ class SkillMasterRemapTest {
 
         int mainEffectId = 98112;
         Skill skill = new Skill(
-            instantSelfSkill(98131, "summon-cast-skill", List.of(healEffect(mainEffectId, "main-heal"))), summon);
+            instantSelfSkill(98131, "summon-cast-skill",
+                List.of(healEffect(mainEffectId, "main-heal"))), summon, QuerySupport.access());
 
         try {
             assertTrue(skill.startCast(1000L, null, 0, 0, 0));
@@ -166,7 +168,7 @@ class SkillMasterRemapTest {
         cfg.setIntervalTime(50);
         cfg.setIntervalEffects(List.of(healEffect(intervalEffectId, "interval-heal")));
 
-        Skill skill = new Skill(cfg, summon);
+        Skill skill = new Skill(cfg, summon, QuerySupport.access());
 
         try {
             assertTrue(skill.startCast(2000L, null, 0, 0, 0));
@@ -204,7 +206,8 @@ class SkillMasterRemapTest {
 
         int effectId = 98311;
         Skill skill = new Skill(
-            instantSelfSkill(98321, "silenced-skill", List.of(healEffect(effectId, "silenced-heal"))), caster);
+            instantSelfSkill(98321, "silenced-skill",
+                List.of(healEffect(effectId, "silenced-heal"))), caster, QuerySupport.access());
 
         try {
             assertFalse(skill.startCast(3000L, null, 0, 0, 0), "活跃沉默应阻止非普攻技能起手");

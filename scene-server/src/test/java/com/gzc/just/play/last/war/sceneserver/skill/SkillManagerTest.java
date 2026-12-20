@@ -40,6 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundl
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
@@ -114,7 +115,7 @@ class SkillManagerTest {
         // 单元测试里不做 target 校验
         cfg.setRequiresTarget(false);
 
-        return new Skill(cfg, mockOwner);
+        return new Skill(cfg, mockOwner, QuerySupport.access());
     }
 
     private static Hero createBattleHero(long heroGuid, long playerGuid, BattleSession session) {
@@ -341,7 +342,7 @@ class SkillManagerTest {
 
         when(mockOwner.getCooldownReducePermille()).thenReturn(200); // 20% 冷却缩减
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         assertTrue(s.startCast(1000, null, 0, 0, 0));
         // 1000ms * (1 - 0.2) = 800ms
         assertEquals(800, s.getRemainingCooldown(1000));
@@ -367,7 +368,7 @@ class SkillManagerTest {
         // 50 -> 500permille：意味着 (cooldown+release) 缩短为一半。
         when(mockOwner.getAttackSpeed()).thenReturn(50);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
 
         // 第一次：release 完成后才进入 CD；standCooldown=(1000+200)*500/1000=600，cdEnd=1600
         assertTrue(s.startCast(1000, null, 0, 0, 0));
@@ -448,7 +449,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setRequiresTarget(false);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         assertTrue(s.startCast(1000, null, 0, 0, 0));
         assertTrue(s.isRunning());
 
@@ -474,7 +475,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setRequiresTarget(false);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         assertTrue(s.startCast(1000, null, 0, 0, 0));
         assertTrue(s.isRunning());
 
@@ -500,7 +501,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setRequiresTarget(false);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         when(mockOwner.isBlinded()).thenReturn(true);
 
         assertFalse(s.startCast(1000, null, 0, 0, 0));
@@ -522,7 +523,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setRequiresTarget(false);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         assertTrue(s.startCast(1000, null, 0, 0, 0));
         assertTrue(s.isRunning());
 
@@ -548,7 +549,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setSkillTargetCate(SkillTargetCate.SELF);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         when(mockOwner.getObjectId()).thenReturn(92001L);
 
         assertTrue(s.startCast(1000, null, 0, 0, 0));
@@ -571,7 +572,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setSkillTargetCate(SkillTargetCate.TEAM_MEMBER);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         when(mockOwner.getObjectId()).thenReturn(92002L);
 
         assertFalse(s.startCast(1000, mockOwner, 0, 0, 0));
@@ -592,7 +593,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setSkillTargetCate(SkillTargetCate.ALL_FRIEND_UNIT);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         when(mockOwner.getObjectId()).thenReturn(92003L);
 
         assertTrue(s.startCast(1000, mockOwner, 0, 0, 0));
@@ -615,7 +616,7 @@ class SkillManagerTest {
         cfg.setSkillTargetCate(SkillTargetCate.ALL_OBJECT);
         cfg.setCastRange(300);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         GameUnit enemy = mock(GameUnit.class);
         when(enemy.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(mockOwner.getObjectId()).thenReturn(92004L);
@@ -649,7 +650,7 @@ class SkillManagerTest {
         cfg.setReleaseWay(ReleaseWay.AUTO);
         cfg.setRequiresTarget(true);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         assertTrue(s.startCast(1000, null, 0, 0, 0));
         assertNull(s.getTarget());
     }
@@ -671,7 +672,7 @@ class SkillManagerTest {
         cfg.setReleaseWay(ReleaseWay.NEED_TARGET);
         cfg.setRequiresTarget(false);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         assertFalse(s.startCast(1000, null, 0, 0, 0));
     }
 
@@ -693,7 +694,7 @@ class SkillManagerTest {
         cfg.setReleaseWay(ReleaseWay.NO_TARGET);
         cfg.setRequiresTarget(true);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         GameUnit enemy = mock(GameUnit.class);
         when(enemy.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(mockOwner.getObjectId()).thenReturn(92006L);
@@ -722,7 +723,7 @@ class SkillManagerTest {
         cfg.setSkillTargetCate(SkillTargetCate.ALL_OBJECT);
         cfg.setAffectHero(false);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         GameUnit heroTarget = mock(GameUnit.class);
         when(heroTarget.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(heroTarget.getObjectType()).thenReturn(GameObjectType.HERO);
@@ -747,7 +748,7 @@ class SkillManagerTest {
         cfg.setSkillTargetCate(SkillTargetCate.ALL_OBJECT);
         cfg.setAffectMonster(false);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         GameUnit monsterTarget = mock(GameUnit.class);
         when(monsterTarget.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(monsterTarget.getObjectType()).thenReturn(GameObjectType.MONSTER);
@@ -772,7 +773,7 @@ class SkillManagerTest {
         cfg.setSkillTargetCate(SkillTargetCate.ALL_OBJECT);
         cfg.setAffectBuilding(false);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         GameUnit buildingTarget = mock(GameUnit.class);
         when(buildingTarget.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(buildingTarget.getObjectType()).thenReturn(GameObjectType.BUILDING);
@@ -814,7 +815,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setRequiresTarget(false);
 
-        Skill s = new Skill(cfg, heroCaster);
+        Skill s = new Skill(cfg, heroCaster, QuerySupport.access());
         assertFalse(s.startCast(1000, null, 0, 0, 0));
     }
 
@@ -852,7 +853,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setRequiresTarget(false);
 
-        Skill s = new Skill(cfg, heroCaster);
+        Skill s = new Skill(cfg, heroCaster, QuerySupport.access());
         assertTrue(s.startCast(1000, null, 0, 0, 0));
     }
 
@@ -877,7 +878,7 @@ class SkillManagerTest {
         cfg.setCanTargetSelf(false);
         cfg.setCastRange(100);
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
 
         GameUnit target = mock(GameUnit.class);
         when(target.getBattleSession()).thenReturn(session.getCapabilityBundle());
@@ -926,7 +927,7 @@ class SkillManagerTest {
         leadingCfg.setEffectCanBreak(false);
         cfg.setEffects(List.of(leadingCfg));
 
-        Skill s = new Skill(cfg, mockOwner);
+        Skill s = new Skill(cfg, mockOwner, QuerySupport.access());
         skillManager.learnSkill(s);
 
         assertTrue(s.startCast(1000, null, 0, 0, 0));
@@ -954,7 +955,7 @@ class SkillManagerTest {
             500,
             0,
             0,
-            List.of(buildSelfHealEffect(98021, true))), hero);
+            List.of(buildSelfHealEffect(98021, true))), hero, QuerySupport.access());
 
         try {
             assertTrue(skill.startCast(1000L, null, 0, 0, 0));
@@ -1019,7 +1020,7 @@ class SkillManagerTest {
         cfg.setCastRange(100);
         cfg.setEffects(List.of(buildLeadingEffect(98121, 5000, true)));
 
-        Skill skill = new Skill(cfg, hero);
+        Skill skill = new Skill(cfg, hero, QuerySupport.access());
         RobotUsingSkillCondition usingSkill = new RobotUsingSkillCondition("UsingSkill", RobotNodeDeps.create());
 
         try {
@@ -1093,7 +1094,7 @@ class SkillManagerTest {
         cfg.setCastRange(100);
         cfg.setEffects(List.of(buildLeadingEffect(98122, 5000, true)));
 
-        Skill skill = new Skill(cfg, hero);
+        Skill skill = new Skill(cfg, hero, QuerySupport.access());
         RobotUsingSkillCondition usingSkill = new RobotUsingSkillCondition("UsingSkill", RobotNodeDeps.create());
 
         try {
@@ -1138,7 +1139,7 @@ class SkillManagerTest {
         cfg.setEffects(List.of());
 
         SkillManager manager = new SkillManager(hero);
-        Skill skill = new Skill(cfg, hero);
+        Skill skill = new Skill(cfg, hero, QuerySupport.access());
         manager.learnSkill(skill);
 
         assertTrue(manager.startCastSkill(98211, null, 0, 0, 0, 1000L));
@@ -1176,7 +1177,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setEffects(List.of());
 
-        Skill skill = new Skill(cfg, hero);
+        Skill skill = new Skill(cfg, hero, QuerySupport.access());
         assertTrue(skill.startCast(2000L, null, 0, 0, 0), "对齐 C++：当前 HP 等于 cost 时仍应允许起手");
         assertFalse(hero.isDead(), "release 完成前不应提前因 HP 成本死亡");
 
@@ -1211,7 +1212,7 @@ class SkillManagerTest {
         cfg.setEffects(List.of());
 
         SkillManager manager = session.getCapabilityBundle().getSkillManager(hero.getObjectId());
-        Skill skill = new Skill(cfg, hero);
+        Skill skill = new Skill(cfg, hero, QuerySupport.access());
         manager.learnSkill(skill);
 
         try {
@@ -1256,7 +1257,7 @@ class SkillManagerTest {
         cfg.setEffects(List.of());
 
         SkillManager manager = new SkillManager(hero);
-        Skill skill = new Skill(cfg, hero);
+        Skill skill = new Skill(cfg, hero, QuerySupport.access());
         manager.learnSkill(skill);
 
         assertFalse(manager.startCastSkill(98225, null, 0, 0, 0, 1000L));
@@ -1280,7 +1281,7 @@ class SkillManagerTest {
         cfg.setRequiresTarget(false);
 
         when(mockOwner.getAttackSpeed()).thenReturn(100);
-        Skill skill = new Skill(cfg, mockOwner);
+        Skill skill = new Skill(cfg, mockOwner, QuerySupport.access());
         skillManager.learnSkill(skill);
 
         assertTrue(skill.startCast(1000L, null, 0, 0, 0));
@@ -1315,7 +1316,7 @@ class SkillManagerTest {
         cfg.setRequiresTarget(false);
 
         when(mockOwner.getAttackSpeed()).thenReturn(100);
-        Skill skill = new Skill(cfg, mockOwner);
+        Skill skill = new Skill(cfg, mockOwner, QuerySupport.access());
         skillManager.learnSkill(skill);
         skill.updateCooldown(1000L);
         assertEquals(1100L, skill.getRemainingCooldown(1000L));
@@ -1343,7 +1344,7 @@ class SkillManagerTest {
             0,
             100,
             300,
-            List.of(buildLeadingEffect(98121, 1000))), hero);
+            List.of(buildLeadingEffect(98121, 1000))), hero, QuerySupport.access());
 
         try {
             assertTrue(skill.startCast(2000L, null, 0, 0, 0));

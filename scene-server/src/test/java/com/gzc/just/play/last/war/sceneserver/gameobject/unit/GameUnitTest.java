@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
@@ -727,7 +728,7 @@ class GameUnitTest {
         cfg.setLastingDuration(0);
         cfg.setRequiresTarget(false);
 
-        Skill skill = new Skill(cfg, unit);
+        Skill skill = new Skill(cfg, unit, QuerySupport.access());
         skillManager.learnSkill(skill);
 
         try {
@@ -821,6 +822,6 @@ class GameUnitTest {
         damageEffect.addAdditiveModifier(new EffectAttributeModifier(
             EffectAttributeType.PHYSICAL_ATTACK, 1.0f, false));
         cfg.addEffect(damageEffect);
-        return new Skill(cfg, caster);
+        return new Skill(cfg, caster, QuerySupport.access());
     }
 }

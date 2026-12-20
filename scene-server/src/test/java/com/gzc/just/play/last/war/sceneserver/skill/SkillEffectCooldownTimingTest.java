@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -61,7 +62,8 @@ class SkillEffectCooldownTimingTest {
         Hero hero = createHero(97102L, 101L, session);
         session.getCapabilityBundle().registerUnit(hero);
 
-        Skill skill = new Skill(buildSelfSkill(97111, 1000, List.of(buildDelayedHealEffect(97121, 500, true))), hero);
+                Skill skill = new Skill(buildSelfSkill(97111, 1000, List.of(buildDelayedHealEffect(97121, 500,
+            true))), hero, QuerySupport.access());
         try {
             assertTrue(skill.startCast(1000L, null, 0, 0, 0));
             assertEquals(0L, skill.getRemainingCooldown(1000L), "delay effect 未 begin 前不应提前进 CD");
@@ -99,7 +101,7 @@ class SkillEffectCooldownTimingTest {
         switchEffect.setCooldownEnabled(true);
         switchEffect.setSwitchPassiveSkillIds(List.of(97231));
 
-        Skill skill = new Skill(buildSelfSkill(97211, 1000, List.of(switchEffect)), hero);
+        Skill skill = new Skill(buildSelfSkill(97211, 1000, List.of(switchEffect)), hero, QuerySupport.access());
         try {
             assertTrue(skill.startCast(2000L, null, 0, 0, 0));
             assertEquals(0L, skill.getRemainingCooldown(2000L),

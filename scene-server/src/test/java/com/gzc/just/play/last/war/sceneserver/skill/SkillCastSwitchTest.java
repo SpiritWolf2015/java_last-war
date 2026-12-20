@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -54,9 +55,9 @@ class SkillCastSwitchTest {
 
         skillManager = new SkillManager(owner);
         // 正在运行的技能：非瞬发、前摇 1 秒，保持 running 且状态为 PREPARING
-        runningSkill = new Skill(castSwitchConfig(801, "running-skill", false), owner);
+        runningSkill = new Skill(castSwitchConfig(801, "running-skill", false), owner, QuerySupport.access());
         // 本次请求的技能：瞬发，便于断言是否被施放
-        requestedSkill = new Skill(castSwitchConfig(802, "requested-skill", true), owner);
+        requestedSkill = new Skill(castSwitchConfig(802, "requested-skill", true), owner, QuerySupport.access());
         skillManager.learnSkill(runningSkill);
         skillManager.learnSkill(requestedSkill);
     }

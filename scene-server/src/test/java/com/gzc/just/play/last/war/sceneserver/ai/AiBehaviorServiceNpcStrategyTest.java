@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -400,8 +401,8 @@ class AiBehaviorServiceNpcStrategyTest {
 
         var skillManager = session.getCapabilityBundle().getSkillManager(owner.getObjectId());
         assertNotNull(skillManager, "注册 NPC 后应初始化 SkillManager");
-        skillManager.learnSkill(new Skill(enemySkill(99101), owner));
-        skillManager.learnSkill(new Skill(selfSpecialSkill(99102), owner));
+        skillManager.learnSkill(new Skill(enemySkill(99101), owner, QuerySupport.access()));
+        skillManager.learnSkill(new Skill(selfSpecialSkill(99102), owner, QuerySupport.access()));
 
         new GameUnitQueryService().getCombatAccess(owner).onHeartBeat(owner, 1000L, 100L);
 

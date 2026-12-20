@@ -14,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroSkillChaseService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -43,8 +44,10 @@ class NormalAttackDistanceTest {
 
     @BeforeEach
     void setUp() {
-        normalAttackSkill = new Skill(castRangeConfig(701, SkillType.NORMAL_ATTACK, 5000f), attacker);
-        singleTargetSkill = new Skill(castRangeConfig(702, SkillType.SINGLE_TARGET, 5000f), attacker);
+                normalAttackSkill = new Skill(castRangeConfig(701, SkillType.NORMAL_ATTACK, 5000f), attacker,
+            QuerySupport.access());
+                singleTargetSkill = new Skill(castRangeConfig(702, SkillType.SINGLE_TARGET, 5000f), attacker,
+            QuerySupport.access());
         setPosition(attacker, 0, 0);
     }
 

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -37,7 +38,7 @@ class NormalAttackCooldownCxxTest {
         // 使用千分比攻速（对齐 C++ eEffectCate_AttackSpeed）。1000=基准。
         when(caster.getAttackSpeed()).thenReturn(1000);
 
-        Skill skill = new Skill(cfg, caster);
+        Skill skill = new Skill(cfg, caster, QuerySupport.access());
 
         long t1 = 10_000L;
         skill.updateCooldown(t1);

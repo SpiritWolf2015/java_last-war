@@ -28,6 +28,7 @@ public class BattleSkillFactory {
      * @return 技能实例
      */
     public Skill createSkill(SkillConfig config, GameUnit caster) {
-        return new Skill(config, caster, effectFactory, effectFactory.capabilityProvider());
+                return new Skill(config, caster, effectFactory, effectFactory.capabilityProvider(),
+            effectFactory.accessFallback());
     }
 }
