@@ -1301,3 +1301,34 @@ dao 层不得注入 service 层（4.0s 实证）。
 **验收**：`no-new` 156 → 152（-4 条边）；`di-contract points=271 compliant=228
 violations=0`；全量 `mvn test` 通过、`check_all.py` 13 步全绿、
 `openspec validate --changes` 通过。
+
+## D67 · 4.x 批 C2 续：GameUnitQueryService 调用方小子批按方法族消 new（2026-12-20）
+
+用户裁定本轮做 `GameUnitQueryService` 调用方小子批。开工实测余量 152 条边，
+`GameUnitQueryService` 仍是 14 个调用方的被构造类型。方法族实测分三类：纯值 / POJO
+委托（`isHero` / `isMoving` / `isInvisibleForSight` / `canRevealInvisibleForSight`）、
+access getter（`getCombatAccess` / `getBehaviorAccess` / `getMovementAccess`）、
+能力查询（`getBuffManager` / `getAiController`）。D60 已实证 access getter 族不能直接
+改 `unit.getBattleSession()`（丢无 session 兜底、20+ 测试类 NPE），故本轮只取
+4 个可逐字等价的文件，其余 10 个留 D60 级联批次。
+
+**落地 4 文件 / 4 条边**：
+- `SightObjectSource`（3 调用）、`GameUnitSightAdapter`（4 调用）：
+  `isHero` → `unit.getObjectType() == GameObjectType.HERO`；
+  `isMoving` → `unit.getMovement() != null && unit.getMovement().moving`；
+  `canRevealInvisibleForSight` → `observer.getSightRevealCounter() <= 0`；
+  `isInvisibleForSight` → 各自的私有方法，按
+  `unit.getSightInvisibleCounter() > 0 || (session != null && provider != null
+  && provider.getBuffManager(unit).hasBuffType(BuffType.STEALTH))` 逐字等价
+  A 的 `capabilityOf` / `hasBuffType` 链；删 `gameUnitQueryService` 字段与 import。
+- `HeroGoodsSlotService`：`getBehaviorAccess(hero).clearGoodsSlot(hero, pos)` 改本类私有
+  `clearGoodsSlot`（与 `BattleUnitBehaviorService.clearGoodsSlot` 的 7 行 POJO 写入逐字
+  等价）。该服务无参构造被 10+ 处测试直接 new，级联传 D 会连锁构造点，内联等价最稳。
+- `BattleService`：`getBehaviorAccess(heroUnit).resetFuryOnEnterBattle(heroUnit)` 改
+  `heroUnit.getBattleSession().resetFuryOnEnterBattle(heroUnit)`；该处是入场 bootstrap
+  路径、unit 必在本场 battle 内，`BattleCapabilityBundle` 实现 `BattleUnitBehaviorAccess`，
+  与 A 的 session 分支逐字等价；删字段与 import。
+
+**验收**：`no-new` 152 → 148；`di-contract points=271 compliant=228 violations=0`；
+`clean compile` 零环、全量 `mvn test` 通过（视野隐身 / 道具槽 / 入场 bootstrap 语义无回归）、
+`check_all.py` 13 步全绿、`openspec validate --changes` 通过。

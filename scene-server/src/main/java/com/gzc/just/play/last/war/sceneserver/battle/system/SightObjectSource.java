@@ -6,6 +6,10 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.config.BuffType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
@@ -15,8 +19,6 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
 
 /** SightObjectSource：由 SightSystem 拆出的顶层 ObjectSource 实现。 */
 public class SightObjectSource implements ObjectSource {
-
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final SightSystem owner;
 
@@ -137,12 +139,23 @@ public class SightObjectSource implements ObjectSource {
         return false;
     }
 
+    /** 读取单位的视野隐身状态，与 GameUnitQueryService.isInvisibleForSight 逐字等价。 */
+    private boolean isInvisibleForSight(GameUnit unit) {
+        if (unit.getSightInvisibleCounter() > 0) {
+            return true;
+        }
+        BattleEffectChainAccess chain = unit.getBattleSession();
+        UnitCapabilityProvider provider = chain == null ? null : chain.capabilityProvider();
+        return provider != null && provider.getBuffManager(unit).hasBuffType(BuffType.STEALTH);
+    }
+
     @Override
     public boolean isSensitive(long objGuid) {
         GameUnit u = owner.currentUnits.get(objGuid);
         if (u != null) {
-            return gameUnitQueryService.isHero(u) || gameUnitQueryService.isMoving(u)
-                || gameUnitQueryService.isInvisibleForSight(u);
+            return u.getObjectType() == GameObjectType.HERO
+                || (u.getMovement() != null && u.getMovement().moving)
+                || isInvisibleForSight(u);
         }
         ISSightObject sightObject = owner.sightRegistryCenter.getObject(objGuid);
         if (sightObject != null) {

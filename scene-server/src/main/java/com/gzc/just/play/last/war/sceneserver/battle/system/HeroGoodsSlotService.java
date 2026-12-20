@@ -12,8 +12,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
  */
 public class HeroGoodsSlotService implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
     private final HeroService heroService = new HeroService();
 
     public void setGoodsSlot(Hero hero, int pos, int skillId, int count) {
@@ -59,7 +57,7 @@ public class HeroGoodsSlotService implements InBattleService {
         int normalizedSpecialFlag = normalizeGoodsSpecialFlag(specialFlag);
         int normalizedCount = normalizeGoodsCount(count, normalizedSpecialFlag);
         if (normalizedGoodsTypeId <= 0 || normalizedCount <= 0) {
-            gameUnitQueryService.getBehaviorAccess(hero).clearGoodsSlot(hero, pos);
+            clearGoodsSlot(hero, pos);
             return;
         }
 
@@ -75,6 +73,20 @@ public class HeroGoodsSlotService implements InBattleService {
             hero.getGoodsStateBeginTimeMillis()[pos] = 0L;
         }
         hero.getGoodsComposedFlags()[pos] = ifComposed && heroService.hasGoodsAt(hero, pos);
+    }
+
+    /** 清空槽位，与 BattleUnitBehaviorService.clearGoodsSlot 逐字等价。 */
+    private void clearGoodsSlot(Hero hero, int pos) {
+        if (pos < 0 || pos >= hero.getGoodsTypeIds().length) {
+            return;
+        }
+        hero.getGoodsTypeIds()[pos] = 0;
+        hero.getGoodsSkillIds()[pos] = 0;
+        hero.getGoodsCounts()[pos] = 0;
+        hero.getGoodsSpecialFlags()[pos] = HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
+        hero.getGoodsComposedFlags()[pos] = false;
+        hero.getGoodsStates()[pos] = HeroConsts.GOODS_STATE_FREE;
+        hero.getGoodsStateBeginTimeMillis()[pos] = 0L;
     }
 
     private int normalizeGoodsSpecialFlag(int specialFlag) {

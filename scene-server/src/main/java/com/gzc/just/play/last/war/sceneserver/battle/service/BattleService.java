@@ -24,7 +24,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AiHeroSelectTickSyst
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
@@ -46,8 +45,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 public class BattleService implements InBattleService {
 
     private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
-
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
 
@@ -1122,7 +1119,7 @@ public class BattleService implements InBattleService {
                     gameUnitWriteDao.setAttackDist(heroUnit, resolveAttackDist(heroTypeId));
                     // 对齐 C++ CSSHero::GetHeroBornPos：入场时定下出生点，复活时按它复位。
                     heroService.setBornPos(heroUnit, x, y, z, angle);
-                    gameUnitQueryService.getBehaviorAccess(heroUnit).resetFuryOnEnterBattle(heroUnit);
+                    heroUnit.getBattleSession().resetFuryOnEnterBattle(heroUnit);
 
                     if (!session.getCapabilityBundle().registerUnit(heroUnit)) {
                         LOGGER.error(

@@ -1,8 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.sight.object;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
@@ -14,8 +17,6 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
  * 并把单位通知细节继续下沉到 `SightNotifyService`。
  */
 public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
-
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final CampRelationService campRelationService = new CampRelationService();
 
@@ -55,7 +56,7 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
     @Override
     public boolean isInvisibleTo(long watcherGuid, SightContext ctx) {
         GameUnit target = resolveUnit(ctx);
-        if (target == null || !gameUnitQueryService.isInvisibleForSight(target)) {
+        if (target == null || !isInvisibleForSight(target)) {
             return false;
         }
         if (ctx.isPlayerObserver(watcherGuid)) {
@@ -78,7 +79,7 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
         if (oc == null || tc == null || !campRelationService.isEnemy(oc, tc)) {
             return false;
         }
-        return !gameUnitQueryService.canRevealInvisibleForSight(observer);
+        return observer.getSightRevealCounter() <= 0;
     }
 
     /**
@@ -112,11 +113,22 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
         return observerObjGuid != null && observerObjGuid > 0 && observerObjGuid == unit.getMasterGuid();
     }
 
+    /** 读取单位的视野隐身状态，与 GameUnitQueryService.isInvisibleForSight 逐字等价。 */
+    private boolean isInvisibleForSight(GameUnit unit) {
+        if (unit.getSightInvisibleCounter() > 0) {
+            return true;
+        }
+        BattleEffectChainAccess chain = unit.getBattleSession();
+        UnitCapabilityProvider provider = chain == null ? null : chain.capabilityProvider();
+        return provider != null && provider.getBuffManager(unit).hasBuffType(BuffType.STEALTH);
+    }
+
     @Override
     public boolean isSensitive(SightContext ctx) {
         GameUnit unit = resolveUnit(ctx);
-        return unit != null && (gameUnitQueryService.isHero(unit) || gameUnitQueryService.isMoving(unit)
-            || gameUnitQueryService.isInvisibleForSight(unit));
+        return unit != null && (unit.getObjectType() == GameObjectType.HERO
+            || (unit.getMovement() != null && unit.getMovement().moving)
+            || isInvisibleForSight(unit));
     }
 
     @Override
