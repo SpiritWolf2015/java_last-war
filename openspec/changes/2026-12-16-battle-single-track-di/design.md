@@ -1068,8 +1068,13 @@ git 历史：`b0d6f2ba`（早期移植）在 `SkillEffectFactory` 的 `case BUFF
 `check_all.py` 13 步全绿（`layer-hygiene` / `java-size` 扫描数 1291 → 1290）。
 本批为纯 Java 死代码清理，无 C++ 语义变更，按移植文档沉淀规则第 4 节不同步服务器知识库。
 
-排查顺带发现（留后续）：`BuffSkillEffect.onBegin` 直接调 `owner.accessFallback().getBuffManager(t)`
-且无 null 兜底，standalone 夹具未 `bindAccessFallback` 时会 NPE，当前测试未覆盖该路径。
+排查顺带发现并同批修复的隐患：`BuffSkillEffect.onBegin` / `PurifySkillEffect.onBegin`
+原直接调 `owner.accessFallback().getBuffManager(t)`，standalone 夹具未绑定 D 时会 NPE。
+兜底收口到 `SkillEffectFactory.buffManagerFor(GameUnit)`：绑定 D 时走 D，未绑定时按
+`D.getBuffManager` 的逐字等价语义回落 `unit.getBattleSession().capabilityProvider().getBuffManager(unit)`，
+无 session 时返回 null（调用侧既有 `== null` 分支跳过），SHALL NOT 在 effect 类里复制三元判空。
+新增 `BuffManagerFallbackTest` 5 例覆盖：无 session 返回 null、回落 provider 返回同一 manager、
+绑定 D 后读法一致、`BuffSkillEffect.begin` 经兜底成功挂载 Buff、两个 effect 无 session 时 begin 不抛 NPE。
 
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 

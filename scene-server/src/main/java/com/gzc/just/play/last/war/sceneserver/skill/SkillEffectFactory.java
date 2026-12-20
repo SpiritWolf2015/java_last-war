@@ -9,8 +9,10 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -53,6 +55,22 @@ public class SkillEffectFactory {
      */
     public BattleUnitAccessFallbackService accessFallback() {
         return accessFallback;
+    }
+
+    /**
+     * 读取单位 BUFF 管理器；standalone（未走装配期绑定）时按访问回退服务的等价语义
+     * 回落到单位所属战斗上下文。
+     *
+     * @param unit 目标单位
+     * @return 单位 BUFF 管理器；无本场能力域提供者时为 null
+     */
+    public BuffManagerAccess buffManagerFor(GameUnit unit) {
+        if (accessFallback != null) {
+            return accessFallback.getBuffManager(unit);
+        }
+        BattleCapabilityBundle session = unit == null ? null : unit.getBattleSession();
+        UnitCapabilityProvider provider = session == null ? null : session.capabilityProvider();
+        return provider != null ? provider.getBuffManager(unit) : null;
     }
 
     /** 装配期绑定本场战斗的能力域提供者。 */
