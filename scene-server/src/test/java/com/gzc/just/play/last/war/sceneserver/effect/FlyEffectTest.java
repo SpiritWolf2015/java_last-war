@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.FlyEmitType;
@@ -117,7 +118,7 @@ class FlyEffectTest {
         cfg.setProjectileSpeed(10f); // 10单位/秒，dist=10 -> 1s
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000);
+        FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000, QuerySupport.access());
         session.addEffect(fly, 1000);
 
         // 0.5s：未到（移动到 x=5）
@@ -168,7 +169,7 @@ class FlyEffectTest {
         cfg.setRange(100);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
         session.addEffect(fly, 1000);
 
         // 对齐 C++：碰撞检测发生在“移动前”，因此同一帧只能命中当前位置附近的目标。
@@ -219,7 +220,7 @@ class FlyEffectTest {
         cfg.setRange(100);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
         session.addEffect(fly, 1000);
 
         session.getEffectManager().tick(1500, 500);
@@ -265,7 +266,7 @@ class FlyEffectTest {
         cfg.setProjectileSpeed(10f);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(a, b), 1000);
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(a, b), 1000, QuerySupport.access());
         session.addEffect(fly, 1000);
 
         // 0.5s：未命中 A
@@ -310,7 +311,7 @@ class FlyEffectTest {
         cfg.setDuration(1000); // 前飞阶段 1s，之后进入回旋返回
         cfg.setRange(100);
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
         session.addEffect(fly, 1000);
         assertEquals(1, session.getEffectManager().getActiveEffectCount());
 
@@ -365,7 +366,7 @@ class FlyEffectTest {
         cfg.setRange(100);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
         session.addEffect(fly, 1000);
 
         // 1500：触发一次（入命中队列）
@@ -409,7 +410,7 @@ class FlyEffectTest {
         cfg.setRange(100);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
         session.addEffect(fly, 1000);
 
         // 对齐实际 battle：50ms 固定步长。碰撞检测发生在“移动前”，因此会在到达 x=5 后下一帧命中。
@@ -452,7 +453,7 @@ class FlyEffectTest {
         cfg.setBounceSearchRange(10f); // 仅 inRange 落在自动寻敌范围内
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
         session.addEffect(fly, 1000);
 
         // 1500：命中 inRange 入队；2000：消费命中队列
@@ -493,7 +494,7 @@ class FlyEffectTest {
         cfg.setProjectileSpeed(10f); // dist=20, 2s 到达
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000);
+        FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000, QuerySupport.access());
         session.addEffect(fly, 1000);
 
         // 0.5s：正常推进
@@ -539,7 +540,7 @@ class FlyEffectTest {
         cfg.setProjectileSpeed(10f);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000);
+        FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000, QuerySupport.access());
         session.addEffect(fly, 1000);
 
         session.getEffectManager().tick(1500, 500);
@@ -583,7 +584,7 @@ class FlyEffectTest {
         cfg.setRange(100);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
         session.addEffect(fly, 1000);
 
         session.getEffectManager().tick(1100, 100);
@@ -633,7 +634,7 @@ class FlyEffectTest {
         cfg.setRange(100);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
         session.addEffect(fly, 1000);
 
         // 多帧推进，穿过 t1(destroyed) 和 t2(alive)
@@ -686,7 +687,7 @@ class FlyEffectTest {
         cfg.setRange(100);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000);
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
         session.addEffect(fly, 1000);
 
         for (int i = 1; i <= 20; i++) {

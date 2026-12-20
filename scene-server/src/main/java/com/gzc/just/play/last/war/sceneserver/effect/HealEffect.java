@@ -6,7 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
@@ -28,7 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class HealEffect extends SkillEffect {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final BattleUnitAccessFallbackService accessFallback;
 
     private final BattleMathService battleMathService = new BattleMathService();
 
@@ -38,8 +38,10 @@ public class HealEffect extends SkillEffect {
 
     private int triggerCount;
 
-    public HealEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
+        public HealEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime,
+        BattleUnitAccessFallbackService accessFallback) {
         super(config, caster, targets, startTime);
+        this.accessFallback = accessFallback;
         this.lastTriggerTime = startTime;
         this.triggerCount = 0;
     }
@@ -121,7 +123,9 @@ public class HealEffect extends SkillEffect {
             if (healAmount > 0) {
                 // 应用治疗
                 int beforeHp = target.getCurrentHealth();
-                gameUnitQueryService.getCombatAccess(target).heal(target, healAmount);
+                (accessFallback != null ? accessFallback.getCombatAccess(target)
+                    : target.getBattleSession()).heal(target,
+                    healAmount);
                 int afterHp = target.getCurrentHealth();
 
                 triggerCount++;
@@ -297,7 +301,7 @@ public class HealEffect extends SkillEffect {
                 : 0;
         }
         if (cate == EffectCaculateCate.SELF_MOVE_SPEED) {
-            return master != null ? (float) gameUnitQueryService.getMoveSpeed(master) : 0;
+            return master != null ? (float) (master.getMovement() == null ? 0 : master.getMovement().moveSpeed) : 0;
         }
         if (cate == EffectCaculateCate.TAR_PHY_ATTACK) {
             return target != null ? target.getPhysicalAttack() : 0;
@@ -337,7 +341,7 @@ public class HealEffect extends SkillEffect {
                 : 0;
         }
         if (cate == EffectCaculateCate.TAR_MOVE_SPEED) {
-            return target != null ? (float) gameUnitQueryService.getMoveSpeed(target) : 0;
+            return target != null ? (float) (target.getMovement() == null ? 0 : target.getMovement().moveSpeed) : 0;
         }
         return 0;
     }

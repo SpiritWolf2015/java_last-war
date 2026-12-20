@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -64,7 +65,8 @@ class ObjCanBeHurtHookTest {
         int before = defender.getCurrentHealth();
 
         DamageEffect dmg =
-            new DamageEffect(directPhysicalDamage(93001, 200), attacker, Collections.singletonList(defender), 1000);
+                        new DamageEffect(directPhysicalDamage(93001, 200), attacker,
+                Collections.singletonList(defender), 1000, QuerySupport.access());
         session.addEffect(dmg, 1000);
         session.getEffectManager().tick(1000, 0);
 
@@ -91,7 +93,8 @@ class ObjCanBeHurtHookTest {
 
         int before = target.getCurrentHealth();
 
-        HealEffect heal = new HealEffect(directHeal(93002, 200), healer, Collections.singletonList(target), 1000);
+                HealEffect heal = new HealEffect(directHeal(93002, 200), healer,
+            Collections.singletonList(target), 1000, QuerySupport.access());
         session.addEffect(heal, 1000);
         session.getEffectManager().tick(1000, 0);
 

@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -171,7 +172,8 @@ class GuideBattleEventRuleTest {
         int before = defender.getCurrentHealth();
 
         DamageEffect passed =
-            new DamageEffect(directDamage(94201, 200), attacker, Collections.singletonList(defender), 3000);
+                        new DamageEffect(directDamage(94201, 200), attacker,
+                Collections.singletonList(defender), 3000, QuerySupport.access());
         session.addEffect(passed, 3000);
         session.getEffectManager().tick(3000, 0);
         assertTrue(defender.getCurrentHealth() < before, "死亡应清理无敌，复活后应恢复受击");
@@ -199,14 +201,16 @@ class GuideBattleEventRuleTest {
 
         rule.setHeroInvincible(defender.getObjectId(), true);
         DamageEffect blocked =
-            new DamageEffect(directDamage(94101, 200), attacker, Collections.singletonList(defender), 1000);
+                        new DamageEffect(directDamage(94101, 200), attacker,
+                Collections.singletonList(defender), 1000, QuerySupport.access());
         session.addEffect(blocked, 1000);
         session.getEffectManager().tick(1000, 0);
         assertEquals(before, defender.getCurrentHealth(), "无敌开启后不应扣血");
 
         rule.setHeroInvincible(defender.getObjectId(), false);
         DamageEffect passed =
-            new DamageEffect(directDamage(94102, 200), attacker, Collections.singletonList(defender), 2000);
+                        new DamageEffect(directDamage(94102, 200), attacker,
+                Collections.singletonList(defender), 2000, QuerySupport.access());
         session.addEffect(passed, 2000);
         session.getEffectManager().tick(2000, 0);
         assertTrue(defender.getCurrentHealth() < before, "无敌关闭后应恢复受击");

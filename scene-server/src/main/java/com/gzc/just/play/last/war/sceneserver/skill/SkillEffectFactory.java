@@ -100,10 +100,10 @@ public class SkillEffectFactory {
         List<GameUnit> targets, long currentTime) {
         EffectType effectType = config.getEffectType();
         if (effectType == EffectType.DAMAGE) {
-            return new DamageEffect(config, caster, targets, currentTime);
+            return new DamageEffect(config, caster, targets, currentTime, accessFallback());
         }
         if (effectType == EffectType.HEAL) {
-            return new HealEffect(config, caster, targets, currentTime);
+            return new HealEffect(config, caster, targets, currentTime, accessFallback());
         }
         if (effectType == EffectType.BUFF || effectType == EffectType.DEBUFF || effectType == EffectType.CONTROL) {
             return new BuffSkillEffect(this, config, caster, targets, currentTime);
@@ -114,7 +114,7 @@ public class SkillEffectFactory {
         }
         if (effectType == EffectType.FLY) {
             return new com.gzc.just.play.last.war.sceneserver.effect.FlyEffect(config, caster, targets,
-                currentTime);
+                currentTime, accessFallback());
         }
         if (effectType == EffectType.LEADING) {
             return new com.gzc.just.play.last.war.sceneserver.effect.LeadingEffect(config, caster, targets,

@@ -27,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -117,7 +118,8 @@ class DamageEffectPassiveTriggerTest {
             0, true);
 
         EffectConfig dmgCfg = directPhysicalDamage(92001, 100);
-        DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender), 1000);
+                DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
+            1000, QuerySupport.access());
         dmg.setSourceSkill(normalAttack);
 
         session.addEffect(dmg, 1000);
@@ -131,7 +133,8 @@ class DamageEffectPassiveTriggerTest {
         triggeredEffectIds.clear();
         new GameUnitQueryService().getCombatAccess(defender).clearShield(defender);
 
-        DamageEffect dmg2 = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender), 2000);
+                DamageEffect dmg2 = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
+            2000, QuerySupport.access());
         dmg2.setSourceSkill(normalAttack);
         session.addEffect(dmg2, 2000);
         session.getEffectManager().tick(2000, 0);
@@ -173,7 +176,8 @@ class DamageEffectPassiveTriggerTest {
         when(normalAttack.getSkillType()).thenReturn(SkillType.NORMAL_ATTACK);
 
         EffectConfig dmgCfg = directPhysicalDamage(92011, 100);
-        DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender), 1000);
+                DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
+            1000, QuerySupport.access());
         dmg.setSourceSkill(normalAttack);
 
         session.addEffect(dmg, 1000);
@@ -216,7 +220,8 @@ class DamageEffectPassiveTriggerTest {
         when(skill.getSkillType()).thenReturn(SkillType.SINGLE_TARGET);
 
         EffectConfig dmgCfg = directPhysicalDamage(92021, 100);
-        DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender), 1000);
+                DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
+            1000, QuerySupport.access());
         dmg.setSourceSkill(skill);
 
         session.addEffect(dmg, 1000);

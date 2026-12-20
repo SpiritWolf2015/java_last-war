@@ -6,8 +6,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.DamageService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
@@ -30,7 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 public class DamageEffect extends SkillEffect {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final BattleUnitAccessFallbackService accessFallback;
 
     private final DamageService damageService = new DamageService();
 
@@ -40,8 +40,10 @@ public class DamageEffect extends SkillEffect {
 
     private int triggerCount;
 
-    public DamageEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
+        public DamageEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime,
+        BattleUnitAccessFallbackService accessFallback) {
         super(config, caster, targets, startTime);
+        this.accessFallback = accessFallback;
         this.lastTriggerTime = startTime;
         this.triggerCount = 0;
     }
@@ -154,7 +156,8 @@ public class DamageEffect extends SkillEffect {
             int rawHurtValue = Math.max(0, damageResult.getBaseDamage());
             int actualDamage = 0;
             if (damageResult.getFinalDamage() > 0) {
-                actualDamage = gameUnitQueryService.getCombatAccess(target).takeFinalDamageWithPassive(target,
+                actualDamage = (accessFallback != null ? accessFallback.getCombatAccess(target)
+                    : target.getBattleSession()).takeFinalDamageWithPassive(target,
                     damageResult.getFinalDamage(),
                     caster,
                     normalAttack,
@@ -216,7 +219,9 @@ public class DamageEffect extends SkillEffect {
             float lifeStealPermille = caster.getLifeSteal();
             int healAmount = new AttributeService().calculateLifeSteal(actualDamage, lifeStealPermille);
             if (healAmount > 0) {
-                gameUnitQueryService.getCombatAccess(caster).restoreHealth(caster, healAmount,
+                (accessFallback != null ? accessFallback.getCombatAccess(caster)
+                    : caster.getBattleSession()).restoreHealth(caster,
+                    healAmount,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }
@@ -226,7 +231,9 @@ public class DamageEffect extends SkillEffect {
             float spellVampPermille = caster.getSpellVamp();
             int healAmount = new AttributeService().calculateSpellVamp(actualDamage, spellVampPermille);
             if (healAmount > 0) {
-                gameUnitQueryService.getCombatAccess(caster).restoreHealth(caster, healAmount,
+                (accessFallback != null ? accessFallback.getCombatAccess(caster)
+                    : caster.getBattleSession()).restoreHealth(caster,
+                    healAmount,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }

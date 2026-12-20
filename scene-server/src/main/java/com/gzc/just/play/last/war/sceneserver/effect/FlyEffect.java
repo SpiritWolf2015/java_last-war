@@ -8,8 +8,8 @@ import java.util.Set;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.config.FlyEmitType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.UnitConsts;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -36,7 +37,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class FlyEffect extends SkillEffect {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final BattleUnitAccessFallbackService accessFallback;
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -54,8 +55,10 @@ public class FlyEffect extends SkillEffect {
 
     private final List<PendingHit> pendingHits = new ArrayList<>();
 
-    public FlyEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
+        public FlyEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime,
+        BattleUnitAccessFallbackService accessFallback) {
         super(config, caster, targets, startTime);
+        this.accessFallback = accessFallback;
     }
 
     /** 按能力域分别接收本场战斗的 4 项下行 / 查询能力，替代从聚合契约逐一取值。 */
@@ -987,7 +990,7 @@ public class FlyEffect extends SkillEffect {
         if (unit == null) {
             return null;
         }
-        Position emitPos = gameUnitQueryService.getEmitPosition(unit);
+        Position emitPos = accessFallback != null ? accessFallback.getEmitPosition(unit) : null;
         return emitPos != null ? emitPos : gameObjectService.getPosition(unit);
     }
 
@@ -995,7 +998,7 @@ public class FlyEffect extends SkillEffect {
         if (unit == null) {
             return null;
         }
-        Position onHitPos = gameUnitQueryService.getOnHitPosition(unit);
+        Position onHitPos = accessFallback != null ? accessFallback.getOnHitPosition(unit) : null;
         return onHitPos != null ? onHitPos : gameObjectService.getPosition(unit);
     }
 
@@ -1004,7 +1007,8 @@ public class FlyEffect extends SkillEffect {
             return 0.0;
         }
         try {
-            double r = gameUnitQueryService.getCollisionRadius(u);
+            double r = (Double.isNaN(u.getCollisionRadiusOverride())
+                ? UnitConsts.DEFAULT_UNIT_RADIUS : u.getCollisionRadiusOverride());
             return r > 0 ? r : 0.0;
         } catch (Exception e) {
             return 0.0;
