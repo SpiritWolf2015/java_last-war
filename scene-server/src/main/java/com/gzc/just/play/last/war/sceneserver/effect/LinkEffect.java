@@ -4,7 +4,6 @@ import java.util.Collections;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -27,8 +26,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  *   - Finish：触发 cfg.linkFinishNextEffectIds
  */
 public class LinkEffect extends SkillEffect {
-
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private final GameObjectService gameObjectService = new GameObjectService();
 
@@ -107,7 +104,7 @@ public class LinkEffect extends SkillEffect {
         // 沉默当前只认 `isSilenced()` 这条活跃主链，历史 silent 兼容位已物理删除。
 
         if (config.isLinkCanBeBreak()
-            && (caster.isReliving() || gameUnitQueryService.isUnderControl(caster)
+            && (caster.isReliving() || caster.getMovement() != null && caster.getMovement().underControl
                 || caster.isStunned() || caster.isSilenced())) {
 
             state = LinkState.BREAK;

@@ -2,13 +2,13 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
@@ -21,8 +21,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * - End：广播最终状态；success 时由 {@link SkillEffect#end()} 统一触发 endNextEffects，同时停止依赖效果
  */
 public class LeadingEffect extends SkillEffect {
-
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
     private long endAtMillis;
 
@@ -127,7 +125,7 @@ public class LeadingEffect extends SkillEffect {
         // Java 这里继续保留 Reliving/UnderControl，作为来自 Skill/AI/ActionState 的安全前移；
         // 沉默当前只认 `isSilenced()` 这条活跃主链，历史 silent 兼容位已物理删除。
 
-        if (caster.isDead() || caster.isReliving() || gameUnitQueryService.isUnderControl(caster)
+        if (caster.isDead() || caster.isReliving() || caster.getMovement() != null && caster.getMovement().underControl
             || caster.isStunned() || caster.isSilenced()) {
 
             success = false;
@@ -147,7 +145,7 @@ public class LeadingEffect extends SkillEffect {
             }
 
             // 英雄引导：锁定目标发生变化则断（对齐 C++ GetLockedTargetGUID 校验）
-            if (gameUnitQueryService.isHero(caster) && notifyGateway != null) {
+            if (caster.getObjectType() == GameObjectType.HERO && notifyGateway != null) {
                 Long playerGuid = playerLookup.resolvePlayerGuidByHeroObjGuid(caster.getObjectId());
                 if (playerGuid != null && playerGuid > 0) {
                     Long locked = intent.getLockedTarget(playerGuid);

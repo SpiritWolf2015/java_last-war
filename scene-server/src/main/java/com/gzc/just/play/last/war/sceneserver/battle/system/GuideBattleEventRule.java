@@ -22,8 +22,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
     private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
 
     /** 当前允许受击的建筑对象（objGuid）。 */
@@ -99,7 +97,7 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
             return true;
         }
 
-        if (gameUnitQueryService.isHero(beHurtObj) && invincibleHeroGuids.contains(beHurtObj.getObjectId())) {
+        if (beHurtObj.getObjectType() == GameObjectType.HERO && invincibleHeroGuids.contains(beHurtObj.getObjectId())) {
             return false;
         }
 
@@ -140,7 +138,7 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
         if (switchKey == BattleSystemConsts.GUIDE_ATK_TYPE_SOLDIER) {
             return atkObj instanceof NPC && !isBuildingLike(atkObj);
         } else if (switchKey == BattleSystemConsts.GUIDE_ATK_TYPE_USER) {
-            return atkObj != null && gameUnitQueryService.isHero(atkObj);
+            return atkObj != null && atkObj.getObjectType() == GameObjectType.HERO;
         } else if (switchKey == BattleSystemConsts.GUIDE_ATK_TYPE_ALL || switchKey == 0) {
             return true;
         }
