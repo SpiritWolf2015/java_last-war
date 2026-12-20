@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
@@ -32,6 +33,27 @@ public class SkillEffectFactory {
     private static final Logger LOGGER = LoggerFactory.getLogger(SkillEffectFactory.class);
 
     private UnitCapabilityProvider capabilityProvider = new UnitCapabilityProvider();
+
+    /** 本场战斗的单位能力域访问回退服务，由装配期绑定，供创建的技能效果取用。 */
+    private BattleUnitAccessFallbackService accessFallback;
+
+    /**
+     * 装配期绑定本场战斗的单位能力域访问回退服务。
+     *
+     * @param accessFallback 本场战斗由图构造的访问回退服务
+     */
+    public void bindAccessFallback(BattleUnitAccessFallbackService accessFallback) {
+        this.accessFallback = accessFallback;
+    }
+
+    /**
+     * 读取本场单位能力域访问回退服务，供创建的技能效果取用。
+     *
+     * @return 本场访问回退服务，未走装配期绑定时为 null
+     */
+    public BattleUnitAccessFallbackService accessFallback() {
+        return accessFallback;
+    }
 
     /** 装配期绑定本场战斗的能力域提供者。 */
     public void bindCapabilityProvider(UnitCapabilityProvider capabilityProvider) {

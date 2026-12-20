@@ -5,15 +5,11 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /** ShieldSkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class ShieldSkillEffect extends SkillEffect {
-
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
     private static final Logger LOGGER = LoggerFactory.getLogger(ShieldSkillEffect.class);
 
     private final SkillEffectFactory owner;
@@ -54,7 +50,7 @@ public class ShieldSkillEffect extends SkillEffect {
                 continue;
             }
 
-            gameUnitQueryService.getCombatAccess(t).applyShield(t, shield, startTime, durationMs, stackable);
+            owner.accessFallback().getCombatAccess(t).applyShield(t, shield, startTime, durationMs, stackable);
 
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug(

@@ -5,16 +5,12 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /** PurifySkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class PurifySkillEffect extends SkillEffect {
-
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
     private static final Logger LOGGER = LoggerFactory.getLogger(PurifySkillEffect.class);
 
     private final SkillEffectFactory owner;
@@ -47,11 +43,11 @@ public class PurifySkillEffect extends SkillEffect {
             if (!owner.isTargetAllowed(config, caster, t)) {
                 continue;
             }
-            if (gameUnitQueryService.getBuffManager(t) == null) {
+            if (owner.accessFallback().getBuffManager(t) == null) {
                 continue;
             }
 
-            int removed = gameUnitQueryService.getBuffManager(t).purify(config, startTime);
+            int removed = owner.accessFallback().getBuffManager(t).purify(config, startTime);
 
             if (removed > 0) {
                 if (notifyGateway != null) {

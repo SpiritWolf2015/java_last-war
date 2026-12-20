@@ -52,6 +52,7 @@ public class BattleEffectFactory implements InBattleService {
      */
     public void bindAccessFallback(BattleUnitAccessFallbackService accessFallback) {
         this.accessFallback = accessFallback;
+        effectFactoryDelegate.bindAccessFallback(accessFallback);
     }
 
     /**

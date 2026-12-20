@@ -6,7 +6,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -19,9 +18,6 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 /** TeleportSkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class TeleportSkillEffect extends SkillEffect {
-
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
     private final GameObjectService gameObjectService = new GameObjectService();
 
     private final Vector3Service vector3Service = new Vector3Service();
@@ -77,7 +73,7 @@ public class TeleportSkillEffect extends SkillEffect {
                     vector3Service.normalize(d);
                     BattleNotifyGateway s = caster.getBattleSession();
                     boolean started =
-                        gameUnitQueryService.getMovementAccess(caster).tryStartForceMove(caster,
+                        owner.accessFallback().getMovementAccess(caster).tryStartForceMove(caster,
                             config.getEffectId(), d, speed,
                             durationMs, true, null);
                     if (started && s != null) {
@@ -105,7 +101,7 @@ public class TeleportSkillEffect extends SkillEffect {
                         vector3Service.normalize(d);
                         BattleNotifyGateway s = target.getBattleSession();
                         boolean started =
-                            gameUnitQueryService.getMovementAccess(target).tryStartForceMove(target,
+                            owner.accessFallback().getMovementAccess(target).tryStartForceMove(target,
                                 config.getEffectId(), d, speed,
                                 durationMs, true, null);
                         if (started && s != null) {
@@ -168,7 +164,7 @@ public class TeleportSkillEffect extends SkillEffect {
                 beginCopy, beginDir, finalPos);
         }
 
-        gameUnitQueryService.getMovementAccess(unit).teleportTo(unit, finalPos);
+        owner.accessFallback().getMovementAccess(unit).teleportTo(unit, finalPos);
 
     }
 
@@ -181,7 +177,7 @@ public class TeleportSkillEffect extends SkillEffect {
         }
 
         // 兜底：无 battle/session 时只做静态格子检查。
-        GridNavMap navMap = gameUnitQueryService.getNavMap(unit);
+        GridNavMap navMap = (unit.getMovement() == null ? null : unit.getMovement().navMap);
         if (navMap == null) {
             return desired;
         }

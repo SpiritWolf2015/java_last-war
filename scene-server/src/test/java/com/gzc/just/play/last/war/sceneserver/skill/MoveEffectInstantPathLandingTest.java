@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -62,8 +63,10 @@ class MoveEffectInstantPathLandingTest {
             cfg.setMoveToTargetType(2); // MOVE_TO_TARGET
             cfg.setMoveSpeed(0);
 
+            BattleEffectFactory factory = new BattleEffectFactory();
+            factory.bindAccessFallback(QuerySupport.access());
             SkillEffect effect =
-                new BattleEffectFactory().createEffect(cfg, caster, Collections.singletonList(target), 1_000L);
+                factory.createEffect(cfg, caster, Collections.singletonList(target), 1_000L);
             assertNotNull(effect);
             effect.begin();
 
