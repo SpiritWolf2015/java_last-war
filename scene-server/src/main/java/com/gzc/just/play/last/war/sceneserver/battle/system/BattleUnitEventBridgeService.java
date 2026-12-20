@@ -51,6 +51,8 @@ public class BattleUnitEventBridgeService implements InBattleService {
 
     LongFunction<BattleUserInfo> playerBattleStatsProvider = EMPTY_PLAYER_BATTLE_STATS_PROVIDER;
 
+    private final BattleUnitAccessFallbackService accessFallback;
+
     @Inject
 
     public BattleUnitEventBridgeService(BattleUnitSpaceLookup unitSpace,
@@ -58,7 +60,8 @@ public class BattleUnitEventBridgeService implements InBattleService {
         BattleLifecycleAccess lifecycle, BattlePlayerIntentLookup intent,
         BattleIdentityAccess identity,
         BattleNotifyService notifyService,
-        BattleSpawnSystem spawnSystem) {
+        BattleSpawnSystem spawnSystem, BattleUnitAccessFallbackService accessFallback) {
+        this.accessFallback = accessFallback;
         this.unitSpace = unitSpace;
         this.guideAccess = guideAccess;
         this.notifyGateway = notifyGateway;
@@ -102,7 +105,7 @@ public class BattleUnitEventBridgeService implements InBattleService {
     }
 
     public GameUnitListener createListener(long objGuid) {
-        return new UnitBroadcastListener(this, objGuid);
+        return new UnitBroadcastListener(this, objGuid, accessFallback);
     }
 
 }

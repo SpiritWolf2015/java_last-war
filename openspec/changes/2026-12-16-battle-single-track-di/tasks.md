@@ -55,6 +55,7 @@
 - [x] 4.0w（批 A 子批 8，六个纯值文件）：`GuideBattleEventRule` / `LinkEffect` / `SightNotifyService` / `LeadingEffect` / `EffectConfig` / `SkillConfig` 的字段调用（`isHero` / `isNPC` / `isUnderControl`）改逐字等价 POJO 表达式并删字段；`isNPC` 与调用点已有 OR 链合并后覆盖 NPC/MONSTER/BUILDING/SOLDIER 全集。no-new 191 → 185。全量 `mvn test` 通过、13 步全绿。
 - [x] 4.0x（批 A 子批 9，低连锁字段批量构造注入）：按「图内对象 + 类型已入图 + 无环 + 构造点少」筛出 5 个文件做 A1 配方构造注入（`BattleFinishRulesService` / `NpcAiKindService` / `MoveRejectStateSyncService` / `NavigationService` / `BattleUnitBehaviorService`），9 处调用点同步；实测字段声明被构造点脚本误伤 3 处（`new T(, new X())`），全库 `grep '(, '` 定位后修复；委托构造赋值须落主构造器。no-new 185 → 181。全量 `mvn test` 通过、13 步全绿。
 - [x] 4.0y（批 A 子批 10，图内对象接入 C/D）：`NavigationService` / `BattleHeroAssistService` / `BattleMovementAppService` 的 `gameUnitQueryService` 字段按方法族映射到 `GameUnitQueryDao`（纯值）与 `BattleUnitAccessFallbackService`（access getter 兜底 / 值换算），3 个委托构造按「参数追加 + `this(...)` 传递 + 主构造体赋值」处理，3 处测试构造点用 `QuerySupport.dao()/access()` 同步。逐文件做 `@Inject` 参数链环检查（D/C 回到调用方均为 False）。no-new 181 → 178。全量 `mvn test` 通过、13 步全绿。
+- [x] 4.0z（批 B 子批 1，级联配方试点）：用户裁定「级联传 D 到运行期对象」，D60 记录 559 处 access getter 的方法族实测、级联配方与链路拓扑。首批 `BattleUnitEventBridgeService`（图内对象）注入 `BattleUnitAccessFallbackService` 并传给 `UnitBroadcastListener` 构造参数，3 处 `getBehaviorAccess` 改到 D，1 个测试构造点用 `QuerySupport.access()` 补齐。no-new 178 → 177。全量 `mvn test` 通过、13 步全绿。
 - [ ] 4.1 `battle/system` 包族（187 条）收敛。
 - [ ] 4.2 `ai/robot` + `ai` + `ai/factory` 包族（207 条）收敛。
 - [ ] 4.3 `battle/di` + `battle/manager` 包族（98 条）收敛。

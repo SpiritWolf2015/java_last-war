@@ -1012,6 +1012,34 @@ SHALL NOT 出现 `A->B->C` 里 B 还保留 A 依赖的门面函数。
 
 验收：`no-new` 185 → 181，`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿。
 
+## D60 · 4.x 批 B 级联配方与链路实证（2026-12-20）
+
+用户裁定剩余余量按「级联传 D（`BattleUnitAccessFallbackService`）到运行期对象」推进，
+不采用纯工具层 / 图内 facade / 延迟解析窄接口。全库调用方法族实测：
+`getCombatAccess` 420 处 / 77 文件、`getBehaviorAccess` 100 / 30、`getMovementAccess` 39 / 17，
+合计 559 处 access getter 依赖 D 的无 session 兜底；另有 PURE 167 处、SAFE 32 处。
+D 的兜底是刻意设计：`GameUnitTableDao` 具名更新入口在 standalone（无 `UnitTable`）时
+回退直接写 unit 字段，`UnitCapabilityProvider` 亦有 `bundle == null` 分支，
+故调用点 SHALL NOT 简单改成 `unit.getBattleSession()`（实证 20+ 测试类 NPE）。
+
+**级联配方**（第一批试点已验证）：图内对象（有 `@Inject` 构造）注入 D，构造运行期对象时
+把 D 作为构造参数逐级传下去，运行期对象的 `gameUnitQueryService` 字段改为
+`BattleUnitAccessFallbackService accessFallback`，调用改 `accessFallback.getXxxAccess(unit)`；
+图内对象的构造参数由 Dagger 解析，测试构造点用 `QuerySupport.access()` 补齐。
+试点 `BattleUnitEventBridgeService` → `UnitBroadcastListener`（1 构造点、3 处调用），
+`@Inject` 参数链环检查为 False，Dagger 零环，全量测试与 13 步门禁全绿。
+
+**链路拓扑**（后续批次按此逐层上推）：
+`BattleGraphInitializer` / `BattleContextModule` → `BattleEffectFactory`（`@BattleScope @Inject`，
+已有 `bindCapabilityProvider` 后置 bind）→ `SkillEffectFactory`（其字段）/ `BattleSkillFactory`
+→ `*SkillEffect` / `Skill`；`BattleEffectFactory` → `BuffInstance` / `PassiveSkillInstance`
+→ `AttributeModificationRecord` / `PassiveEffectService` → 3 个 `PassiveEffect*`。
+`BattleEffectFactory` 现有 10 个 `new` 点（生产 6 个多为 standalone 委托构造），
+直接改 `@Inject` 构造注入 D 会连锁这些点且需手写一串 service 实参，
+故骨架 SHALL 走与 `bindCapabilityProvider` 同形态的 `bindAccessFallback` 后置绑定，
+由 `BattleGraphInitializer` 在装配期注入；`UnitCapabilityProvider` 在 D 的参数链上
+（`D -> B -> UnitCapabilityProvider`），SHALL NOT 用它承载 D。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

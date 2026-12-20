@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 /** UnitBroadcastListener：由 BattleUnitEventBridgeService 拆出的顶层监听器。 */
 public class UnitBroadcastListener implements GameUnitListener {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final BattleUnitAccessFallbackService accessFallback;
 
     private final NpcService npcService = new NpcService();
 
@@ -24,7 +24,9 @@ public class UnitBroadcastListener implements GameUnitListener {
 
     private final long objGuid;
 
-    public UnitBroadcastListener(BattleUnitEventBridgeService owner, long objGuid) {
+    public UnitBroadcastListener(BattleUnitEventBridgeService owner, long objGuid,
+        BattleUnitAccessFallbackService accessFallback) {
+        this.accessFallback = accessFallback;
         this.owner = owner;
         this.objGuid = objGuid;
     }
@@ -83,7 +85,7 @@ public class UnitBroadcastListener implements GameUnitListener {
         if (unit == null) {
             return;
         }
-        gameUnitQueryService.getBehaviorAccess(unit).clearRecentDamageTakenRecords(unit);
+        accessFallback.getBehaviorAccess(unit).clearRecentDamageTakenRecords(unit);
         int currentHealth = Math.max(0, unit.getCurrentHealth());
         int currentMana = unit.getCurrentMana();
         syncPlayerRevive(unit, currentHealth);
@@ -256,7 +258,7 @@ public class UnitBroadcastListener implements GameUnitListener {
 
         long killerHeroObjGuid = resolveAssistHeroObjGuid(attacker);
         Set<Long> assistHeroObjGuids = new LinkedHashSet<>();
-        for (Long attackerObjGuid : gameUnitQueryService.getBehaviorAccess(victim)
+        for (Long attackerObjGuid : accessFallback.getBehaviorAccess(victim)
             .getRecentAttackerObjGuidsForAssist(victim, BattleSystemConsts.ASSIST_WINDOW_MILLIS,
                 System.currentTimeMillis())) {
             long assistHeroObjGuid = resolveAssistHeroObjGuid(attackerObjGuid != null ? attackerObjGuid : 0L);
@@ -271,7 +273,7 @@ public class UnitBroadcastListener implements GameUnitListener {
         for (Long assistHeroObjGuid : assistHeroObjGuids) {
             owner.lifecycle.addHeroAssist(assistHeroObjGuid);
         }
-        gameUnitQueryService.getBehaviorAccess(victim).clearRecentDamageTakenRecords(victim);
+        accessFallback.getBehaviorAccess(victim).clearRecentDamageTakenRecords(victim);
     }
 
     private long resolveAssistHeroObjGuid(long sourceObjGuid) {
