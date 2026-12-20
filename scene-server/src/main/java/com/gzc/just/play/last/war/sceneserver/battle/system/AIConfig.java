@@ -1,21 +1,16 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
-import javax.inject.Inject;
-
 import com.gzc.just.play.last.war.sceneserver.ai.AIType;
-import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
 /**
  * AI配置类
  *
  * 定义AI的行为参数
+ *
+ * <p>运行期配置值对象，不属四层契约类（单轨化批 C 拆出）；各类配置的创建由
+ * {@code AiConfigFactory} 承担，SHALL NOT 在本类里 new 自身。
  */
-@BattleScope
-public class AIConfigService implements InBattleService {
-    @Inject
-    public AIConfigService() {
-    }
+public class AIConfig {
     // 检测和攻击范围
     private float detectionRange = 300.0f;      // 检测范围
 
@@ -55,108 +50,6 @@ public class AIConfigService implements InBattleService {
 
     // AI类型
     private AIType aiType = AIType.NORMAL;      // AI类型
-
-    /**
-     * 创建默认配置
-     */
-    public AIConfigService createDefault() {
-        return new AIConfigService();
-    }
-
-    /**
-     * C++ Soldier：沿路径推进、允许追击，归位后继续压线。
-     */
-    public AIConfigService createSoldierDefault() {
-        AIConfigService config = new AIConfigService();
-        config.patrolRadius = 0.0f;
-        config.canPatrol = true;
-        config.canChase = true;
-        config.skillUseProbability = 0.2f;
-        return config;
-    }
-
-    /**
-     * C++ Wild：被动唤醒、允许追击，但回出生点时不做随机巡逻。
-     */
-    public AIConfigService createWildDefault() {
-        AIConfigService config = new AIConfigService();
-        config.patrolRadius = 0.0f;
-        config.canPatrol = false;
-        config.canChase = true;
-        config.skillUseProbability = 0.2f;
-        return config;
-    }
-
-    /**
-     * C++ Building：站桩找敌，不做巡逻/追击。
-     */
-    public AIConfigService createBuildingDefault() {
-        AIConfigService config = new AIConfigService();
-        config.patrolRadius = 0.0f;
-        config.canPatrol = false;
-        config.canChase = false;
-        config.canFlee = false;
-        config.skillUseProbability = 0.2f;
-        return config;
-    }
-
-    /**
-     * 创建被动型AI配置
-     */
-    public AIConfigService createPassive() {
-        AIConfigService config = new AIConfigService();
-        config.aiType = AIType.PASSIVE;
-        config.detectionRange = 100.0f;
-        config.chaseRange = 200.0f;
-        config.canChase = false;
-        config.skillUseProbability = 0.1f;
-        return config;
-    }
-
-    /**
-     * 创建激进型AI配置
-     */
-    public AIConfigService createAggressive() {
-        AIConfigService config = new AIConfigService();
-        config.aiType = AIType.AGGRESSIVE;
-        config.detectionRange = 500.0f;
-        config.chaseRange = 800.0f;
-        config.attackInterval = 800;
-        config.skillInterval = 2000;
-        config.skillUseProbability = 0.5f;
-        config.threatDecayRate = 0.98f; // 威胁值衰减更慢
-        return config;
-    }
-
-    /**
-     * 创建防御型AI配置
-     */
-    public AIConfigService createDefensive() {
-        AIConfigService config = new AIConfigService();
-        config.aiType = AIType.DEFENSIVE;
-        config.detectionRange = 200.0f;
-        config.chaseRange = 300.0f;
-        config.attackInterval = 1200;
-        config.skillUseProbability = 0.4f;
-        config.canFlee = true;
-        config.fleeHealthThreshold = 0.3f;
-        return config;
-    }
-
-    /**
-     * 创建狂战士型AI配置
-     */
-    public AIConfigService createBerserker() {
-        AIConfigService config = new AIConfigService();
-        config.aiType = AIType.BERSERKER;
-        config.detectionRange = 400.0f;
-        config.chaseRange = 600.0f;
-        config.attackInterval = 600;
-        config.skillInterval = 1500;
-        config.skillUseProbability = 0.7f;
-        config.canFlee = false;
-        return config;
-    }
 
     /**
      * 根据血量百分比调整行为参数（用于狂战士型）
@@ -321,7 +214,7 @@ public class AIConfigService implements InBattleService {
 
     @Override
     public String toString() {
-        return String.format("AIConfigService{type=%s, detection=%.1f, attack=%.1f, chase=%.1f}",
+        return String.format("AIConfig{type=%s, detection=%.1f, attack=%.1f, chase=%.1f}",
             aiType, detectionRange, attackRange, chaseRange);
     }
 }

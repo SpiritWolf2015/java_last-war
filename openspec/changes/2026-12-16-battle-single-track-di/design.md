@@ -1195,3 +1195,39 @@ standalone 无 session 时该分支不再回落新建的 B 类实例，全量测
 `openspec validate --changes` 通过；`di-contract points=271 compliant=228 violations=0`。
 `hotswap-structural` 报告 4 项 P1 结构变更（3 个 B 类构造签名、`GameUnitWriteDao`
 新增 2 个私有方法），按规范 3.2 日常停服更新允许，SHALL NOT 走 patch 发布。
+
+## D64 · 4.x 批 C：AIConfig 拆值对象与工厂，SCC 归零（2026-12-20）
+
+用户裁定本轮只做批 C 消自环。开工实测：`no-new` 158 条 / 55 类型 / 69 文件，
+唯一 SCC 是 `AIConfigService` 自环（`battle/system/AIConfigService.java` 的 8 个
+`createXxx()` 内各 `new AIConfigService()` 构造不同配置值对象）。
+
+**落地形态**（按 D58 批 C 的 F 配方）：`AIConfigService` 改名 `AIConfig`，去
+`@BattleScope` / `@Inject` / `InBattleService`，8 个 `createXxx()` 全部迁出；
+`adjustForHealthPercentage` / `isValid` / getter / setter / `toString` 留值对象。
+新增 `battle/system/AiConfigFactory`（F，`InBattleService` + `@BattleScope` + `@Inject`
+无参构造），承接 8 个创建入口并以 setter 逐字等价设置字段，F 内 `new AIConfig()`
+不命中判据（配置值对象无契约）。`AIConfig` 以 `Config` 结尾、
+`AiConfigFactory` 以 `Factory` 结尾，均不在 `LAYER_SUFFIXES` / `BUSINESS_SUFFIXES`，
+但 F 的 `@Inject` 构造点纳入 `check_di_contract_coverage.py` 覆盖率判据并声明恰好一个
+`InBattleService`，`points=271 compliant=228` 不变。
+
+**连锁面**：`BattleAiNodeDeps` 的 `aiConfigService` 注入项改 `AiConfigFactory aiConfigFactory`
+（Lombok `@Getter` 出口随之改 `getAiConfigFactory()`）；`BattleAiFactory.aIConfigService`
+改 `aiConfigFactory`，`buildNpcConfig` / `applyBuildingRanges` /
+`applyAttackIntervalFromSkill` 的配置类型改 `AIConfig`；`AiBehaviorService` 的
+`aIConfigService` / `config` / 构造参数 / `getConfig` / `setConfig` 同步；
+`RobotNodeDeps.create()` 与 7 个测试文件共 22 处 `new AIConfigService().createXxx()`
+改 `new AiConfigFactory().createXxx()`，类型声明改 `AIConfig`。Javadoc 中
+`{@link AIConfigService}` 与「不用 AIConfigService 默认」等描述按规则 29 同步。
+
+**验收**：`no-new` 158 → 157（54 类型 / 68 文件），**SCC 归零**，余量已是 DAG。
+`clean compile` Dagger 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
+`openspec validate --changes` 通过；`di-contract violations=0`，
+`layer-hygiene` / `java-size` 扫描数 1291 → 1292（新增 1 文件）。
+
+**剩余路线**（每批沿用本批验证口径与单独 commit）：157 条边按配方分
+C2 低连锁 A1 包族 / C3 `config` 族 D49 契约订正 / C4 运行期状态载体 D57 /
+C5 `BattleEffectFactory` 链 D60 级联 / C6 `battle/system` 主战场；
+`violations=0` 后走批 D：`check_all.py` 第 4 步切 `--enforce-no-new`、同步
+`DiContractCoverageContractTest` 源码锁与 delta spec S2、勾 4.1~4.6，再走 7.4 归档。

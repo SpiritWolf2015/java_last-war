@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindService;
@@ -127,7 +128,7 @@ class AiBehaviorServiceNpcStrategyTest {
             new Position(20, 0, 0),
             new Position(40, 0, 0)));
 
-        AIConfigService cfg = new AIConfigService().createSoldierDefault();
+        AIConfig cfg = new AiConfigFactory().createSoldierDefault();
         cfg.setMoveInterval(0);
         cfg.setPatrolRadius(0f);
         cfg.setCanUseSkills(false);
@@ -161,7 +162,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         new GameObjectService().setPosition(enemy, new Position(20, 0, 0));
 
-        AIConfigService cfg = new AIConfigService().createWildDefault();
+        AIConfig cfg = new AiConfigFactory().createWildDefault();
         cfg.setDetectionRange(100f);
         cfg.setAttackRange(5f);
         cfg.setChaseRange(30f);
@@ -206,7 +207,7 @@ class AiBehaviorServiceNpcStrategyTest {
         attackerNpc.setObjectType(GameObjectType.MONSTER);
         new GameObjectService().setPosition(attackerNpc, new Position(10, 0, 0));
 
-        AIConfigService cfg = new AIConfigService().createWildDefault();
+        AIConfig cfg = new AiConfigFactory().createWildDefault();
         cfg.setDetectionRange(100f);
         cfg.setChaseRange(30f);
         cfg.setMoveInterval(0);
@@ -240,7 +241,7 @@ class AiBehaviorServiceNpcStrategyTest {
             session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(80, 0, 0));
 
-        AIConfigService cfg = new AIConfigService().createDefault();
+        AIConfig cfg = new AiConfigFactory().createDefault();
         cfg.setCanPatrol(true);
         cfg.setCanChase(true);
         cfg.setPatrolRadius(60f);
@@ -278,7 +279,7 @@ class AiBehaviorServiceNpcStrategyTest {
         wildEnemy.setObjectType(GameObjectType.MONSTER);
         new GameObjectService().setPosition(wildEnemy, new Position(8, 0, 0));
 
-        AIConfigService cfg = new AIConfigService().createBuildingDefault();
+        AIConfig cfg = new AiConfigFactory().createBuildingDefault();
         cfg.setDetectionRange(100f);
         cfg.setAttackRange(20f);
         cfg.setCanUseSkills(false);
@@ -313,7 +314,7 @@ class AiBehaviorServiceNpcStrategyTest {
         wildEnemy.setObjectType(GameObjectType.MONSTER);
         new GameObjectService().setPosition(wildEnemy, new Position(8, 0, 0));
 
-        AIConfigService cfg = new AIConfigService().createBuildingDefault();
+        AIConfig cfg = new AiConfigFactory().createBuildingDefault();
         cfg.setDetectionRange(100f);
         cfg.setAttackRange(20f);
         cfg.setCanUseSkills(false);
@@ -342,7 +343,7 @@ class AiBehaviorServiceNpcStrategyTest {
             session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(6, 0, 0));
 
-        AIConfigService cfg = new AIConfigService().createDefault();
+        AIConfig cfg = new AiConfigFactory().createDefault();
         cfg.setCanPatrol(false);
         cfg.setCanChase(false);
         cfg.setCanUseSkills(false);
@@ -383,7 +384,7 @@ class AiBehaviorServiceNpcStrategyTest {
             session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(5, 0, 0));
 
-        AIConfigService cfg = new AIConfigService().createDefault();
+        AIConfig cfg = new AiConfigFactory().createDefault();
         cfg.setCanPatrol(false);
         cfg.setCanChase(false);
         cfg.setCanUseSkills(true);
@@ -423,7 +424,7 @@ class AiBehaviorServiceNpcStrategyTest {
             session.getCapabilityBundle());
         new GameObjectService().setPosition(enemy, new Position(5, 0, 0));
 
-        AIConfigService cfg = new AIConfigService().createDefault();
+        AIConfig cfg = new AiConfigFactory().createDefault();
         cfg.setCanPatrol(false);
         cfg.setCanChase(false);
         cfg.setCanUseSkills(false);

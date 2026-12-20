@@ -9,7 +9,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -38,7 +39,7 @@ class AIManagerTest {
         new GameObjectService().setPosition(owner, new Position(0, 0, 0));
         new GameObjectService().setPosition(enemy, new Position(200, 0, 0)); // 在 detectionRange 内，但不在 attackRange 内
 
-        AIConfigService cfg = new AIConfigService().createDefault();
+        AIConfig cfg = new AiConfigFactory().createDefault();
         cfg.setDetectionRange(300.0f);
         cfg.setAttackRange(50.0f);
         cfg.setChaseRange(400.0f);

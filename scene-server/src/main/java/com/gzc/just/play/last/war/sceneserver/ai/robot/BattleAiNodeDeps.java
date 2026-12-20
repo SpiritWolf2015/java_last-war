@@ -6,7 +6,7 @@ import lombok.Getter;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
@@ -27,7 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 public class BattleAiNodeDeps implements InBattleService {
     private final GameUnitQueryService gameUnitQueryService;
 
-    private final AIConfigService aiConfigService;
+    private final AiConfigFactory aiConfigFactory;
 
     private final HeroAutoAttackService heroAutoAttackService;
 
@@ -44,13 +44,13 @@ public class BattleAiNodeDeps implements InBattleService {
     private final RobotPathRuntimeService robotPathRuntimeService;
 
     @Inject
-    public BattleAiNodeDeps(GameUnitQueryService gameUnitQueryService, AIConfigService aiConfigService,
+    public BattleAiNodeDeps(GameUnitQueryService gameUnitQueryService, AiConfigFactory aiConfigFactory,
         HeroAutoAttackService heroAutoAttackService,
         CampRelationService campRelationService, HeroService heroService,
         GameUnitWriteDao gameUnitWriteDao, NpcService npcService,
         NpcAiKindService npcAiKindService, RobotPathRuntimeService robotPathRuntimeService) {
         this.gameUnitQueryService = gameUnitQueryService;
-        this.aiConfigService = aiConfigService;
+        this.aiConfigFactory = aiConfigFactory;
         this.heroAutoAttackService = heroAutoAttackService;
         this.campRelationService = campRelationService;
         this.heroService = heroService;

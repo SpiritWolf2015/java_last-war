@@ -17,7 +17,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -52,7 +53,7 @@ class BattleBuildingAiRangeTest {
     void buildingRangesShouldComeFromNpcCfg() {
         registerConfig(BUILDING_TYPE_ID, 3, 1450, 1450);
 
-        AIConfigService config = factory.createForUnit(newNpc(4L, BUILDING_TYPE_ID)).getConfig();
+        AIConfig config = factory.createForUnit(newNpc(4L, BUILDING_TYPE_ID)).getConfig();
 
         assertEquals(EXPECTED_RANGE, config.getDetectionRange(),
             "建筑索敌半径 SHALL 对齐 C++ CSSNPC::GetSight()=n32GuardDist");
@@ -66,8 +67,8 @@ class BattleBuildingAiRangeTest {
     void nonBuildingShouldKeepItsOwnConfig() {
         registerConfig(SOLDIER_TYPE_ID, 2, 1450, 1450);
 
-        AIConfigService actual = factory.createForUnit(newNpc(120L, SOLDIER_TYPE_ID)).getConfig();
-        AIConfigService expected = new AIConfigService().createSoldierDefault();
+        AIConfig actual = factory.createForUnit(newNpc(120L, SOLDIER_TYPE_ID)).getConfig();
+        AIConfig expected = new AiConfigFactory().createSoldierDefault();
 
         assertEquals(expected.getDetectionRange(), actual.getDetectionRange());
         assertEquals(expected.getAttackRange(), actual.getAttackRange());
@@ -77,14 +78,14 @@ class BattleBuildingAiRangeTest {
     @Test
     @DisplayName("missingOrZeroConfigFallsBack：配置缺失或为 0 时保留默认 300/150")
     void missingOrZeroConfigShouldFallBackToDefaults() {
-        AIConfigService defaults = new AIConfigService().createBuildingDefault();
+        AIConfig defaults = new AiConfigFactory().createBuildingDefault();
 
-        AIConfigService missing = factory.createForUnit(newNpc(4L, BUILDING_TYPE_ID)).getConfig();
+        AIConfig missing = factory.createForUnit(newNpc(4L, BUILDING_TYPE_ID)).getConfig();
         assertEquals(defaults.getDetectionRange(), missing.getDetectionRange());
         assertEquals(defaults.getAttackRange(), missing.getAttackRange());
 
         registerConfig(BUILDING_TYPE_ID, 3, 0, 0);
-        AIConfigService zero = factory.createForUnit(newNpc(5L, BUILDING_TYPE_ID)).getConfig();
+        AIConfig zero = factory.createForUnit(newNpc(5L, BUILDING_TYPE_ID)).getConfig();
         assertEquals(defaults.getDetectionRange(), zero.getDetectionRange());
         assertEquals(defaults.getAttackRange(), zero.getAttackRange());
     }

@@ -14,7 +14,8 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.BattleAiNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
@@ -52,7 +53,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
 
     private final GameUnitQueryService gameUnitQueryService;
 
-    private final AIConfigService aIConfigService;
+    private final AiConfigFactory aiConfigFactory;
 
     private final CampRelationService campRelationService;
 
@@ -65,7 +66,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
     // 基本属性
     private final GameUnit owner;
 
-    private AIConfigService config;
+    private AIConfig config;
 
     private final NpcStrategyType npcStrategyType;
 
@@ -104,14 +105,14 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
 
     private float combatAnchorX, combatAnchorZ;
 
-    public AiBehaviorService(GameUnit owner, AIConfigService config, BattleAiNodeDeps deps) {
+    public AiBehaviorService(GameUnit owner, AIConfig config, BattleAiNodeDeps deps) {
         this.gameUnitQueryService = deps.getGameUnitQueryService();
-        this.aIConfigService = deps.getAiConfigService();
+        this.aiConfigFactory = deps.getAiConfigFactory();
         this.campRelationService = deps.getCampRelationService();
         this.npcService = deps.getNpcService();
         this.heroAutoAttackService = deps.getHeroAutoAttackService();
         this.owner = owner;
-        this.config = config != null ? config : aIConfigService.createDefault();
+        this.config = config != null ? config : aiConfigFactory.createDefault();
         this.npcStrategyType = resolveNpcStrategyType(owner);
         this.currentState = AIState.IDLE;
         this.stateStartTime = System.currentTimeMillis();
@@ -1173,11 +1174,11 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
         return npcStrategyType;
     }
 
-    public AIConfigService getConfig() {
+    public AIConfig getConfig() {
         return config;
     }
 
-    public void setConfig(AIConfigService config) {
+    public void setConfig(AIConfig config) {
         this.config = config;
     }
 
