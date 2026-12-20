@@ -11,6 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.config.DebuffType;
@@ -24,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 @DisplayName("Buff 互斥/覆盖/堆叠规则测试")
 class BuffRuleTest {
 
-    private final UnitCapabilityProvider provider = new UnitCapabilityProvider();
+    private final UnitCapabilityProvider provider = QuerySupport.provider();
 
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,

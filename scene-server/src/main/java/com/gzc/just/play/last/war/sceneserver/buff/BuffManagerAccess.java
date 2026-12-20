@@ -9,10 +9,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
 /**
  * 单位 Buff 访问窄接口：让 {@code GameUnit}（{@code InBattlePojo}）依赖抽象而非
- * {@code InBattleService} 实现（DIP / 规则 4.1 单向依赖）。
+ * 具体实现（DIP / 规则 4.1 单向依赖）。
  *
  * <p>仅暴露 {@link GameUnit} 持有方及战斗内调用点需要的方法，不声明四层契约；具体行为由
- * {@link BuffManager} 实现，避免 pojo 直接持有 service 层类型。
+ * 运行期状态载体 {@link UnitBuffState} 实现，由 {@code BuffManagerFactory} 按单位创建，
+ * 避免 pojo 直接持有 service 层类型。
  */
 public interface BuffManagerAccess {
 

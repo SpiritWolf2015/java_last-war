@@ -63,7 +63,7 @@ class MoveEffectInstantPathLandingTest {
             cfg.setMoveToTargetType(2); // MOVE_TO_TARGET
             cfg.setMoveSpeed(0);
 
-            BattleEffectFactory factory = new BattleEffectFactory();
+            BattleEffectFactory factory = QuerySupport.factory();
             factory.bindAccessFallback(QuerySupport.access());
             SkillEffect effect =
                 factory.createEffect(cfg, caster, Collections.singletonList(target), 1_000L);

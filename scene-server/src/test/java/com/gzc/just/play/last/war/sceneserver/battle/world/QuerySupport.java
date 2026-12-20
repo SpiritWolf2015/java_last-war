@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
+import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 
 /** 查询 / 能力域承接者的单测公共构造，避免每个测试文件重复 new 一串无状态 service。 */
 public final class QuerySupport {
@@ -18,6 +19,23 @@ public final class QuerySupport {
 
     public static GameUnitQueryDao dao() {
         return new GameUnitQueryDao();
+    }
+
+    /** 已绑定本场增益状态载体工厂的能力域提供者，供 standalone 夹具使用。 */
+    public static UnitCapabilityProvider provider() {
+        UnitCapabilityProvider provider = new UnitCapabilityProvider();
+        provider.bindBuffManagerFactory(buffManagerFactory());
+        return provider;
+    }
+
+    /** 增益状态载体工厂，其效果工厂持有独立的能力域提供者。 */
+    public static BuffManagerFactory buffManagerFactory() {
+        return new BuffManagerFactory(new BattleEffectFactory(new UnitCapabilityProvider()));
+    }
+
+    /** 携带已绑定能力域提供者的效果运行时工厂。 */
+    public static BattleEffectFactory factory() {
+        return new BattleEffectFactory(provider());
     }
 
     public static BattleUnitAccessFallbackService access() {

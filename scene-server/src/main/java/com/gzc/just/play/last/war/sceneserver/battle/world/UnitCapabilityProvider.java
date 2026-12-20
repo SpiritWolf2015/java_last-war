@@ -7,9 +7,7 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.buff.BuffManager;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
-import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveHolder;
 
@@ -34,9 +32,17 @@ public class UnitCapabilityProvider implements InBattleService {
 
     private BattleCapabilityBundle bundle;
 
+    /** 本场增益状态载体工厂，由装配期绑定（晚于本提供者与效果工厂构造）。 */
+    private BuffManagerFactory buffManagerFactory;
+
     /** 装配期绑定本场战斗的能力域集合（bundle 晚于本提供者构造）。 */
     public void bindBundle(BattleCapabilityBundle bundle) {
         this.bundle = bundle;
+    }
+
+    /** 装配期绑定本场增益状态载体工厂，standalone 未绑定时 getBuffManager 返回 null。 */
+    public void bindBuffManagerFactory(BuffManagerFactory buffManagerFactory) {
+        this.buffManagerFactory = buffManagerFactory;
     }
 
     /** 写入 FORCE 位移持有者回调，按单位 objGuid 归属本场战斗。 */
@@ -46,16 +52,17 @@ public class UnitCapabilityProvider implements InBattleService {
         }
     }
 
-    /** 读取单位 BUFF 管理器，首次取用时按本场效果工厂懒创建。 */
+    /** 读取单位 BUFF 管理器，首次取用时经本场增益状态载体工厂懒创建。 */
     public BuffManagerAccess getBuffManager(GameUnit unit) {
         if (unit == null) {
             return null;
         }
         BuffManagerAccess manager = buffManagers.get(unit.getObjectId());
         if (manager == null) {
-            BattleEffectFactory factory = bundle != null ? bundle.getEffectFactory()
-                : new BattleEffectFactory();
-            manager = new BuffManager(unit, factory);
+            if (buffManagerFactory == null) {
+                return null;
+            }
+            manager = buffManagerFactory.create(unit);
             buffManagers.put(unit.getObjectId(), manager);
         }
         return manager;

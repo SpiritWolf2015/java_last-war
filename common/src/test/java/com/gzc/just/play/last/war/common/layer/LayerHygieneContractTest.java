@@ -243,11 +243,16 @@ class LayerHygieneContractTest {
         assertTrue(access.contains("boolean addBuff("),
             "S5 窄接口 SHALL 暴露 BuffManager 能力");
 
-        String buff = readRepo(BUFF_PKG + "BuffManager.java");
-        assertTrue(buff.contains("implements InBattleService, BuffManagerAccess"),
-            "S5 BuffManager SHALL 按职责声明 InBattleService 并实现窄接口");
-        assertFalse(buff.contains("implements InBattleDao"),
-            "S5 BuffManager SHALL NOT 回退到 dao 绕路（真红：改回 dao SHALL FAIL）");
+        String buff = readRepo(BUFF_PKG + "UnitBuffState.java");
+        assertTrue(buff.contains("implements BuffManagerAccess"),
+            "S5 运行期状态载体 SHALL 实现窄接口");
+        assertFalse(buff.contains("implements InBattle"),
+            "S5 运行期状态载体 SHALL NOT 声明四层契约（真红：加回契约 SHALL FAIL）");
+        assertFalse(Files.isRegularFile(root.resolve(BUFF_PKG + "BuffManager.java")),
+            "S5 旧 BuffManager.java SHALL 删除");
+        String factory = readRepo(WORLD_PKG + "BuffManagerFactory.java");
+        assertTrue(factory.contains("implements InBattleService"),
+            "S5 增益状态载体工厂 SHALL 按职责声明 InBattleService");
 
         String unit = readRepo(UNIT_PKG + "GameUnit.java");
         assertFalse(unit.contains("private BuffManagerAccess buffManager;"),

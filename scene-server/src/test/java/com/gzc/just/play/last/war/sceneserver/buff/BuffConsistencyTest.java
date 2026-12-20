@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -18,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class BuffConsistencyTest {
 
-    private final UnitCapabilityProvider provider = new UnitCapabilityProvider();
+    private final UnitCapabilityProvider provider = QuerySupport.provider();
 
     private static class TestUnit extends GameUnit {
 

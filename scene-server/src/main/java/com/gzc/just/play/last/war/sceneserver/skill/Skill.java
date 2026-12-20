@@ -139,11 +139,13 @@ public class Skill {
      * @param accessFallback 本场单位能力域访问回退服务
      */
     public Skill(SkillConfig config, GameUnit caster, BattleUnitAccessFallbackService accessFallback) {
-        this(config, caster, new BattleEffectFactory(), new UnitCapabilityProvider(), accessFallback);
+        this(config, caster, new BattleEffectFactory(new UnitCapabilityProvider()),
+            new UnitCapabilityProvider(), accessFallback);
     }
 
     public Skill(SkillConfig config, GameUnit caster) {
-        this(config, caster, new BattleEffectFactory(), new UnitCapabilityProvider(), null);
+        this(config, caster, new BattleEffectFactory(new UnitCapabilityProvider()),
+            new UnitCapabilityProvider(), null);
     }
 
     public Skill(SkillConfig config, GameUnit caster, BattleEffectFactory effectFactory,

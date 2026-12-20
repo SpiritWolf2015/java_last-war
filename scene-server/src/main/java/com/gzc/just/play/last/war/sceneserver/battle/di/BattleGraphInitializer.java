@@ -65,6 +65,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BuffManagerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
@@ -229,7 +230,8 @@ public class BattleGraphInitializer {
             BattleSpaceService graphBattleSpaceService,
             BattleUnitEventBridgeService graphBattleUnitEventBridgeService,
             BattleUnitFactory graphBattleUnitFactory,
-            BattleUnitAccessFallbackService graphBattleUnitAccessFallbackService) {
+            BattleUnitAccessFallbackService graphBattleUnitAccessFallbackService,
+        BuffManagerFactory graphBuffManagerFactory) {
         this.finishRules = finishRules;
         this.seed = seed;
         this.movementAppService = graphMovementAppService;
@@ -273,6 +275,7 @@ public class BattleGraphInitializer {
         this.aiFactory = graphBattleAiFactory;
         guideAccess.bindCapabilityBundle(bundle);
         capabilityProvider.bindBundle(bundle);
+        capabilityProvider.bindBuffManagerFactory(graphBuffManagerFactory);
         bundle.bindCapabilityProvider(capabilityProvider);
         bundle.bindUnitTable(unitTable);
         this.unitFactory = graphBattleUnitFactory;

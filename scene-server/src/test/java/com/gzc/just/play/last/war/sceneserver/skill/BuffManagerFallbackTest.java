@@ -60,7 +60,7 @@ class BuffManagerFallbackTest {
     @Test
     @DisplayName("未绑定 D 时按访问回退服务的等价语义回落到战斗上下文的能力域提供者")
     void unboundFactoryFallsBackToSessionCapabilityProvider() {
-        UnitCapabilityProvider provider = new UnitCapabilityProvider();
+        UnitCapabilityProvider provider = QuerySupport.provider();
         BattleCapabilityBundle session = mock(BattleCapabilityBundle.class);
         when(session.capabilityProvider()).thenReturn(provider);
         TestUnit unit = new TestUnit(2, session);
@@ -74,7 +74,7 @@ class BuffManagerFallbackTest {
     @Test
     @DisplayName("绑定 D 后与访问回退服务的读法一致")
     void boundFactoryUsesAccessFallback() {
-        UnitCapabilityProvider provider = new UnitCapabilityProvider();
+        UnitCapabilityProvider provider = QuerySupport.provider();
         BattleCapabilityBundle session = mock(BattleCapabilityBundle.class);
         when(session.capabilityProvider()).thenReturn(provider);
         TestUnit unit = new TestUnit(3, session);
@@ -87,7 +87,7 @@ class BuffManagerFallbackTest {
     @Test
     @DisplayName("BuffSkillEffect 在未绑定 D 时 begin 不抛 NPE 且能经兜底挂载 Buff")
     void buffSkillEffectBeginFallsBackToSession() {
-        UnitCapabilityProvider provider = new UnitCapabilityProvider();
+        UnitCapabilityProvider provider = QuerySupport.provider();
         BattleCapabilityBundle session = mock(BattleCapabilityBundle.class);
         when(session.capabilityProvider()).thenReturn(provider);
         when(session.getSightSystem()).thenReturn(mock(SightSystem.class));

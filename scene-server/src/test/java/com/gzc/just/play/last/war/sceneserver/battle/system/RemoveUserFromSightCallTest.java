@@ -12,10 +12,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
@@ -51,7 +51,7 @@ class RemoveUserFromSightCallTest {
         Hero hero = new Hero(2001L, playerGuid, 10001, "hero", "test", camp, 1000, 100);
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(),
             () -> session.getCapabilityBundle().getBattleId(),
-                        new BattleSkillFactory(new BattleEffectFactory()), new UnitTable(),
+                        new BattleSkillFactory(QuerySupport.factory()), new UnitTable(),
                 new GameUnitQueryService(), new GameUnitWriteDao());
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
@@ -90,7 +90,7 @@ class RemoveUserFromSightCallTest {
         Hero hero = new Hero(2001L, playerGuid, 10001, "hero", "test", camp, 1000, 100);
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(),
             () -> session.getCapabilityBundle().getBattleId(),
-                        new BattleSkillFactory(new BattleEffectFactory()), new UnitTable(),
+                        new BattleSkillFactory(QuerySupport.factory()), new UnitTable(),
                 new GameUnitQueryService(), new GameUnitWriteDao());
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());

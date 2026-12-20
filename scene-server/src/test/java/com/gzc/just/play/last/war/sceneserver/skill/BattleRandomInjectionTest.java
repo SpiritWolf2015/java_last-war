@@ -9,11 +9,11 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.TargetType;
-import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -39,7 +39,7 @@ class BattleRandomInjectionTest {
         session.setRandomSeed(seed);
 
         SkillEffect effect =
-            new BattleEffectFactory().createEffect(cfg, caster, Collections.singletonList(caster), 1000);
+            QuerySupport.factory().createEffect(cfg, caster, Collections.singletonList(caster), 1000);
 
         Random r = new Random(seed);
         boolean expectedCreated = !(cfg.getTriggerChance() < 1.0f && r.nextFloat() > cfg.getTriggerChance());

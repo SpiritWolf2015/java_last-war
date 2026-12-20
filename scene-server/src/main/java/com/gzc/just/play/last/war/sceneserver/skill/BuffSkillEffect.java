@@ -85,7 +85,7 @@ public class BuffSkillEffect extends SkillEffect {
 
     @Override
     public void end() {
-        // Buff 生命周期由 BuffManager 接管：这里不触发 endModelList，避免“刚加上就 End”。
+        // Buff 生命周期由 UnitBuffState 接管：这里不触发 endModelList，避免“刚加上就 End”。
         if (!active) {
             return;
         }
@@ -114,7 +114,7 @@ public class BuffSkillEffect extends SkillEffect {
 
     @Override
     protected boolean onUpdate(long currentTime, int tickSpan) {
-        // Buff 生命周期由 BuffManager 接管，这里立即结束即可。
+        // Buff 生命周期由 UnitBuffState 接管，这里立即结束即可。
         return true;
     }
 

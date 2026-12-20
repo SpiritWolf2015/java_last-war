@@ -1119,3 +1119,45 @@ SHALL NOT 把 `bindDependencies` 参数写进 `@Inject` 构造器（会重新引
 3. 热更 P1/P6：改字段 / 构造器签名 / `implements` 触发 `check_hotswap_structural_diff.py` 结构变更清单，日常 report 不阻断、`HOTSWAP_PATCH_MODE=1` 阻断 ⇒ 本 change 各批次只能停服更新。
 4. Spotless / Checkstyle ratchet：169 文件改动纳入 `origin/main` 增量门禁 ⇒ 每批 `spotless:apply` 后随批提交。
 5. 测试夹具：`TestCapabilitySource`（2116 行 / 18 窄接口）与图内 `BattleCapabilityBundle` 16 参不对齐，收敛前 SHALL 先核对差额并补 `@Provides @BattleScope` 绑定。
+
+## D62 · 4.x 批 B 剩余：E 工厂与运行期状态载体去契约（2026-12-20）
+
+用户裁定本轮只做 D58 批 B 剩余一块。开工前实测 `no-new` 余量 165 条 / 56 类型 / 72 文件，
+违规边图 SCC 为 3 个：5 节点（`GameUnitQueryService` / `GameUnitWriteDao` 与三个能力域 service，
+属批 A 尾量）、3 节点（`BattleEffectFactory` / `BuffManager` / `UnitCapabilityProvider`）、
+1 个自环（`AIConfigService`，属批 C）。本批只打散 3 节点 SCC，其余两块不在本轮范围。
+
+**落地形态**：新增 `battle/world/BuffManagerFactory`（E，`InBattleService`，`@BattleScope` +
+`@Inject` 构造注入 `BattleEffectFactory`），承接 `UnitCapabilityProvider.getBuffManager` 的懒创建
+分支；`BuffManager` 改名 `UnitBuffState` 并去 `InBattleService` 契约（按 D49/D57 已裁定路径，
+运行期按单位构造的状态载体不属四层契约），同时删零调用点的单参构造器（内含
+`new BattleEffectFactory()`）；`BattleEffectFactory.capabilityProvider` 改 `@Inject` 构造注入，
+消掉其 `new UnitCapabilityProvider()` 初值；`UnitCapabilityProvider` 删两处 `new`，改由装配期
+`bindBuffManagerFactory(E)` 绑定，未绑定时 `getBuffManager` 返回 null（调用侧既有判空分支接管）。
+
+**两处实证订正**：
+1. D58 表中 E 另注入 `GameUnitQueryDao`，实测 E 只需效果工厂，加未使用字段会引入无意义依赖，故不注入。
+2. D58 原文「`UnitCapabilityProvider` 注入 E、`BattleEffectFactory` 的 `capabilityProvider` 字段改构造注入」
+   若逐字落地会形成 `UnitCapabilityProvider -> E -> BattleEffectFactory -> UnitCapabilityProvider`
+   编译期环；两条边必须有一条走装配期后置绑定。实测否决「`BattleEffectFactory` 的 provider 字段
+   去掉初值后置 bind」：standalone 路径 `capabilityProvider()` 返回 null，`BattleSkillFactory` 传给
+   `Skill`（`consumeCp` 分支取 `getOutbound`）与 `PassiveSkillInstance` 的 provider 都有 NPE 风险。
+   故选择 `BattleEffectFactory` 构造注入 provider（保持非 null），E 与 provider 之间走后置 bind，
+   编译期拓扑为 `E -> BattleEffectFactory -> UnitCapabilityProvider`，`UnitCapabilityProvider` 无构造依赖，
+   Dagger 零环。`BattleGraphInitializer` 的 `@Inject` 构造追加 `graphBuffManagerFactory` 参数，
+   在 `capabilityProvider.bindBundle(bundle)` 之后调用 `bindBuffManagerFactory`，与既有
+   `bindCapabilityProvider` / `bindAccessFallback` 同形态。
+
+**standalone 夹具同步**：`QuerySupport` 新增 `provider()`（已绑定 E）/ `buffManagerFactory()` /
+`factory()` 三个辅助；main 的 `Skill`（2 处委托构造）与 `SkillManager`（2 处）补
+`new UnitCapabilityProvider()` 实参，6 处测试 `new BattleEffectFactory()` 改 `QuerySupport.factory()`，
+3 个 Buff 规则测试类与 `BuffManagerFallbackTest` 的 `new UnitCapabilityProvider()` 改
+`QuerySupport.provider()`。`LayerHygieneContractTest` 的 S5 源码锁同步到终态断言：读
+`UnitBuffState.java` 断言实现窄接口且不声明四层契约、旧 `BuffManager.java` 已删除、新工厂声明
+`InBattleService`。`BuffManagerAccess` 的 Javadoc 按规则 29 同步（实现类不再是 service 层）。
+
+**验收**：`no-new` 165 → 162（55 类型 / 69 文件），3 节点 SCC 打散，余 5 节点 SCC 与自环
+（对应 D58 批 A 尾量与批 C）。`clean compile` Dagger 零环、全量 `mvn test` 通过、
+`check_all.py` 13 步全绿、`openspec validate --changes` 通过；`di-contract points=271
+compliant=228 exempt=43 violations=0`。D58 批 B 验收原文「10 节点 SCC 退化为 DAG」按实证订正为
+「3 节点 SCC 打散，5 节点 SCC 由批 A 尾量后续收口」。

@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -73,12 +74,12 @@ public class SkillManager implements InBattleService {
     private long nextTargetObjGuid = 0L;
 
     public SkillManager(GameUnit owner) {
-        this(owner, null, null, new BattleSkillFactory(new BattleEffectFactory()));
+        this(owner, null, null, new BattleSkillFactory(new BattleEffectFactory(new UnitCapabilityProvider())));
     }
 
     /** 由 UnitRegistry 创建：直接传入 session 持有的进程级单例。 */
     public SkillManager(GameUnit owner, SkillConfigManager skillConfig) {
-        this(owner, null, skillConfig, new BattleSkillFactory(new BattleEffectFactory()));
+        this(owner, null, skillConfig, new BattleSkillFactory(new BattleEffectFactory(new UnitCapabilityProvider())));
     }
 
     /**

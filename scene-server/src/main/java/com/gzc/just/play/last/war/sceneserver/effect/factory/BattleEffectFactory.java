@@ -29,19 +29,21 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
  */
 @BattleScope
 public class BattleEffectFactory implements InBattleService {
-    @Inject
-    public BattleEffectFactory() {
-    }
     private final SkillEffectFactory effectFactoryDelegate = new SkillEffectFactory();
 
-    private UnitCapabilityProvider capabilityProvider = new UnitCapabilityProvider();
+    private final UnitCapabilityProvider capabilityProvider;
+
+    @Inject
+    public BattleEffectFactory(UnitCapabilityProvider capabilityProvider) {
+        this.capabilityProvider = capabilityProvider;
+        effectFactoryDelegate.bindCapabilityProvider(capabilityProvider);
+    }
 
     /** 本场战斗的单位能力域访问回退服务，由装配期绑定，供运行期工厂逐级传递。 */
     private BattleUnitAccessFallbackService accessFallback;
 
-    /** 装配期绑定本场战斗的能力域提供者。 */
+    /** 装配期把本场战斗的能力域提供者转发给技能效果工厂（图构造时为同一实例）。 */
     public void bindCapabilityProvider(UnitCapabilityProvider capabilityProvider) {
-        this.capabilityProvider = capabilityProvider;
         effectFactoryDelegate.bindCapabilityProvider(capabilityProvider);
     }
 

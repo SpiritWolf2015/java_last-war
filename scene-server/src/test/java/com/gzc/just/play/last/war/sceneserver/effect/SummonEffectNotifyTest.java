@@ -16,9 +16,9 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
-import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
@@ -77,7 +77,7 @@ class SummonEffectNotifyTest {
         cfg.setSummonNums(List.of(2));
 
         long now = 1_000;
-        SkillEffect effect = new BattleEffectFactory().createEffect(cfg, caster, Collections.emptyList(), now);
+        SkillEffect effect = QuerySupport.factory().createEffect(cfg, caster, Collections.emptyList(), now);
         assertNotNull(effect);
 
         effect.begin();

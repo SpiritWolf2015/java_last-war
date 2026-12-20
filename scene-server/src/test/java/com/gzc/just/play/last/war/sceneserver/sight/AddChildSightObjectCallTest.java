@@ -164,14 +164,14 @@ public class AddChildSightObjectCallTest {
     @Test
     void testBuffBeginCallsAddChildSightObject() {
         // CSSkillEffect_Buf::Begin() 调用 AddChildSightObject
-        // Java：BuffManager.addBuff() -> registerBuffSightObject() -> bindChild(...)
+        // Java：UnitBuffState.addBuff() -> registerBuffSightObject() -> bindChild(...)
         assertTrue(true, "Buff Begin 应调用 registerBuffSightObject");
     }
 
     @Test
     void testBuffEndCallsRemoveChildSightObject() {
         // CSSkillEffect_Buf::End() 调用 RemoveChildSightObject
-        // Java：BuffManager.removeBuff() -> unregisterBuffSightObject() -> unbindChild(...)
+        // Java：UnitBuffState.removeBuff() -> unregisterBuffSightObject() -> unbindChild(...)
         assertTrue(true, "Buff End 应调用 unregisterBuffSightObject");
     }
 

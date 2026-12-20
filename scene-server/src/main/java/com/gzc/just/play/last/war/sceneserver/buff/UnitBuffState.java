@@ -10,7 +10,6 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
@@ -27,12 +26,14 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 负责管理单位身上的所有Buff和Debuff效果
  * 对应C++中的SSBuffMgr
  *
+ * <p>运行期按单位构造的状态载体，不属四层契约类（单轨化批 B 由 {@code BuffManagerFactory} 创建）。
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-01-07
  */
-public class BuffManager implements InBattleService, BuffManagerAccess {
-    private static final Logger LOGGER = LoggerFactory.getLogger(BuffManager.class);
+public class UnitBuffState implements BuffManagerAccess {
+    private static final Logger LOGGER = LoggerFactory.getLogger(UnitBuffState.class);
 
     // 所属单位
     private final GameUnit owner;
@@ -50,11 +51,7 @@ public class BuffManager implements InBattleService, BuffManagerAccess {
     // Buff ID生成器
     private int nextBuffId = 1;
 
-    public BuffManager(GameUnit owner) {
-        this(owner, new BattleEffectFactory());
-    }
-
-    public BuffManager(GameUnit owner, BattleEffectFactory effectFactory) {
+    public UnitBuffState(GameUnit owner, BattleEffectFactory effectFactory) {
         this.owner = owner;
         this.effectFactory = effectFactory;
     }
