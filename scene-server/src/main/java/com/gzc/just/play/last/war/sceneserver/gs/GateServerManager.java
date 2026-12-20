@@ -10,11 +10,11 @@ import io.netty.channel.Channel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
-public class GateServerManager implements InBattleService {
+public class GateServerManager implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(GateServerManager.class);
 
     private int sceneServerPort;

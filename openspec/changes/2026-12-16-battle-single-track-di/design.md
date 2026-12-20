@@ -1231,3 +1231,42 @@ C2 低连锁 A1 包族 / C3 `config` 族 D49 契约订正 / C4 运行期状态�
 C5 `BattleEffectFactory` 链 D60 级联 / C6 `battle/system` 主战场；
 `violations=0` 后走批 D：`check_all.py` 第 4 步切 `--enforce-no-new`、同步
 `DiContractCoverageContractTest` 源码锁与 delta spec S2、勾 4.1~4.6，再走 7.4 归档。
+
+## D65 · 4.x 批 C3 起步：GateServerManager 契约订正与规划冲突实证（2026-12-20）
+
+用户裁定本轮只做 C3 中 `GateServerManager` 订正。开工前实测推翻了 C3 规划的
+「9 个进程级对象改 `ProcessService`/`ProcessDao`」配方，config 族 16 条边中仅 1 条可行：
+
+1. **8 个对象不可改契约族**：`BattleSessionRegistry` / `UserNetRegistry` /
+   `EnhancedBattleSessionManager` / `BattleEntryAppService` / `BattleService` /
+   `BattleSyncAllBattleInfoService`（`battle/` 包）、`PassiveSkillConfigManager`
+   （`passive/`）、`RobotAiConfigManager`（`ai/robot/`）按
+   `check_thread_ownership_no_lock.py` 的 `scope_of()` / `BATTLE_PKGS` 判 **battle**，
+   当前 `InBattleService` 与判定一致、不在交叉校验基线。改 `Process*` 会触发规则 7
+   `CONTRACT_SCOPE_MISMATCH`，而 `thread_ownership_contract_scope_allowlist.txt`
+   条目只减不增、无豁免 → `check_all.py` 第 3 步硬阻断，SHALL NOT 放宽门禁或扩基线。
+2. **7 条 Config 字段边无干净配方**：`EffectConfig`（2）/ `SkillConfig`（3）/
+   `UnitConfigManager`（2）的 `campRelationService` / `battleUnitImpactService` /
+   `skillTypeService` / `gameUnitWriteDao` / `heroService` 字段调用的是含实质逻辑的
+   service 方法（`isEnemy` 的阵营奇偶分组、`getImpactGroupId` 多分支、`fromCode` 遍历枚举），
+   POJO 无等价方法；Config 值对象被 `new` 数百次，无法构造注入；内联会复制业务逻辑。
+3. `SceneXxxConfiguration` 是「显式 bean 清单」工厂方法（非 Dagger `@Module`），
+   改成图构造需动进程级装配，属独立子批。
+
+**落地**：`GateServerManager`（`gs/` 包，`scope_of` 判 process）由 `InBattleService`
+改 `implements ProcessService`，import 按 ASCII 排序置于 `common.net.NetUtils` 之前；
+销 `thread_ownership_contract_scope_allowlist.txt` 的
+`scene-server/.../gs/GateServerManager.java # declared=battle measured=process` 条目。
+两份门禁在此对齐：`check_di_contract_coverage.py` 的 `scope_for_constructed_type`
+按契约族优先判 process；`check_thread_ownership_no_lock.py` 规则 7 按契约声明驱动，
+改后 declared=process measured=process，`CONTRACT_SCOPE_CHANGED` 不触发、销项无 STALE。
+
+**验收**：`no-new` 157 → 156（`SceneRuntimeConfiguration` 的 `new GateServerManager()`
+不再命中判据）；`contract-scope declared=351 allowlist=27 violations=0`，
+`thread-ownership allowlist=85 used=85`，`di-contract violations=0`；
+`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
+`openspec validate --changes` 通过。
+
+**C3 剩余 15 条的后续方向**（本轮未做）：8 条需「装配层改图构造」或「把类移到与契约族
+一致的包」；7 条需按方法族设计等价承载者或逐字等价迁移，SHALL NOT 内联复制 C++ 对齐逻辑。
+这两块与 C2 低连锁 A1 包族并列待后续批次。
