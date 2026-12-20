@@ -49,6 +49,7 @@
 - [x] 4.0q（批 A 子批 2）：82 处无兜底语义风险的 POJO 委托调用（`getX`/`getY`/`getZ`/`getShieldValueRaw`/`getMovement`）改为逐字等价的 `unit.getPosX()` 等，6 个文件；实证否决「access getter 族 572 处直接改 `unit.getBattleSession()`」（20+ 测试类 NPE，无 session 兜底语义不可丢，须由 D 承接）。全量 `mvn test` 通过、13 步全绿。
 - [x] 4.0r（批 A 子批 3，真正拆新类）：新建 `GameUnitQueryDao`（dao 层 26 个纯值方法，无 service 字段）与 `BattleUnitAccessFallbackService`（service 层，3 个 access getter 兜底 + 7 个值换算 + 5 个能力查询，注入 6 个 service 与 C）；层次判据实证要求 dao 不得持有/返回 service 类型，故值换算与能力查询归 D。D58 表格同步订正。编译零环、全量 `mvn test` 通过、13 步全绿。
 - [x] 4.0s（批 A 子批 4，接入首文件）：`GoodsSlotTable` 注入 `GameUnitWriteDao` 消 1 条判据边，2 个测试构造点同步；实证两条层次约束：dao 层不得注入 service 层 D（`daoDoesNotDependOnUpperLayers`），access getter 族直接改 `unit.getBattleSession()` 丢无 session 兜底（2 测试类 NPE），故该文件 access getter 调用暂留原样。no-new 203 → 202。全量 `mvn test` 通过、13 步全绿。
+- [x] 4.0t（批 A 子批 5，服务层接入）：`MoveRejectStateSyncService` 注入 C/D（`getMoveSpeed`→C，`getDirectionAngle`/`isInSkillSyncState`→D），3 个测试构造点同步（新增 `QuerySupport` 测试辅助）；实证 D 注入的 3 个 B 类不能再注入 D（Dagger 环），双构造器文件需委托构造传递。no-new 202 → 201。全量 `mvn test` 通过、13 步全绿。
 - [ ] 4.1 `battle/system` 包族（187 条）收敛。
 - [ ] 4.2 `ai/robot` + `ai` + `ai/factory` 包族（207 条）收敛。
 - [ ] 4.3 `battle/di` + `battle/manager` 包族（98 条）收敛。

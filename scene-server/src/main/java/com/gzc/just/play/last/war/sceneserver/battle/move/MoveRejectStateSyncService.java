@@ -10,9 +10,10 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
@@ -25,7 +26,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 @BattleScope
 public class MoveRejectStateSyncService implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryDao queryDao;
+
+    private final BattleUnitAccessFallbackService accessFallback;
 
     private final SkillStateService skillStateService = new SkillStateService();
 
@@ -39,7 +42,10 @@ public class MoveRejectStateSyncService implements InBattleService {
     @Inject
 
     public MoveRejectStateSyncService(EnhancedBattleSessionManager enhancedBattleSessionManager,
-        BattleCapabilityBundle capabilityBundle) {
+        BattleCapabilityBundle capabilityBundle, GameUnitQueryDao queryDao,
+        BattleUnitAccessFallbackService accessFallback) {
+        this.queryDao = queryDao;
+        this.accessFallback = accessFallback;
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
         this.capabilityBundle = capabilityBundle;
     }
@@ -60,7 +66,7 @@ public class MoveRejectStateSyncService implements InBattleService {
         }
         moveRejectStateSyncAt.put(throttleKey, now);
 
-        if (gameUnitQueryService.isInSkillSyncState(unit)) {
+        if (accessFallback.isInSkillSyncState(unit)) {
             sendSkillStateSnapshotNow(objGuid, unit);
             return;
         }
@@ -75,7 +81,7 @@ public class MoveRejectStateSyncService implements InBattleService {
 
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(gameUnitQueryService.getDirectionAngle(unit))));
+        int angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(accessFallback.getDirectionAngle(unit))));
 
         GSToGC.FreeState free = GSToGC.FreeState.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
@@ -90,7 +96,7 @@ public class MoveRejectStateSyncService implements InBattleService {
 
     private String buildMoveRejectStateThrottleKey(long playerGuid, GameUnit unit) {
         int stateBucket;
-        if (unit != null && gameUnitQueryService.isInSkillSyncState(unit)) {
+        if (unit != null && accessFallback.isInSkillSyncState(unit)) {
             SkillState state = unit.getSkillSyncState();
             if (state == SkillState.PREPARING) {
                 stateBucket = 1;
@@ -116,7 +122,7 @@ public class MoveRejectStateSyncService implements InBattleService {
 
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(gameUnitQueryService.getDirectionAngle(unit))));
+        int angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(accessFallback.getDirectionAngle(unit))));
         int skillId = Math.max(0, unit.getSkillSyncSkillId());
         long tarGuid = Math.max(0L, unit.getSkillSyncTargetGuid());
 
@@ -130,7 +136,7 @@ public class MoveRejectStateSyncService implements InBattleService {
                 .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                 .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                 .setTarguid(tarGuid)
-                .setSpeed((int) Math.max(0, Math.round(gameUnitQueryService.getMoveSpeed(unit))))
+                .setSpeed((int) Math.max(0, Math.round(queryDao.getMoveSpeed(unit))))
                 .build();
             msgId = GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState_VALUE;
         } else if (state == SkillState.RELEASING) {
