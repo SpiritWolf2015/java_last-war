@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirCalcService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -83,7 +84,8 @@ class MoveGateTest {
 
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager,
-                battleSession.getCapabilityBundle(), QuerySupport.dao(), QuerySupport.access());
+                                battleSession.getCapabilityBundle(), QuerySupport.dao(), QuerySupport.access(),
+                    new SkillStateService());
         BattleMovementAppService battleMovementAppService = new BattleMovementAppService(
             battleSession.getCapabilityBundle(), playerRuntimeService,
             moveRejectStateSyncService,

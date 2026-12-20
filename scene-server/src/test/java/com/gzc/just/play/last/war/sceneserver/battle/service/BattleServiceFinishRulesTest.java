@@ -34,6 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -76,7 +77,8 @@ class BattleServiceFinishRulesTest {
         setField(svc, "gateServerManager", mock(GateServerManager.class));
         setField(svc, "serverConnectionManager", mock(ServerConnectionManager.class));
         BattleFinishRulesService finishRules =
-            new BattleFinishRulesService(new MapBaseConfigManager(), new BattleFinishProtectConfig());
+                        new BattleFinishRulesService(new MapBaseConfigManager(),
+                new BattleFinishProtectConfig(), new BattleUserInfoService(), new NpcService());
         lenient().when(session.getFinishRules()).thenReturn(finishRules);
     }
 

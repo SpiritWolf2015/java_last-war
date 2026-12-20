@@ -30,7 +30,7 @@ public class MoveRejectStateSyncService implements InBattleService {
 
     private final BattleUnitAccessFallbackService accessFallback;
 
-    private final SkillStateService skillStateService = new SkillStateService();
+    private final SkillStateService skillStateService;
 
     private final Map<String, Long> moveRejectStateSyncAt = new HashMap<>();
 
@@ -43,7 +43,8 @@ public class MoveRejectStateSyncService implements InBattleService {
 
     public MoveRejectStateSyncService(EnhancedBattleSessionManager enhancedBattleSessionManager,
         BattleCapabilityBundle capabilityBundle, GameUnitQueryDao queryDao,
-        BattleUnitAccessFallbackService accessFallback) {
+        BattleUnitAccessFallbackService accessFallback, SkillStateService skillStateService) {
+        this.skillStateService = skillStateService;
         this.queryDao = queryDao;
         this.accessFallback = accessFallback;
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;

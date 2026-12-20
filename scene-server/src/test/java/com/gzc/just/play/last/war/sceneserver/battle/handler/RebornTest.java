@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppSer
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -66,7 +67,8 @@ class RebornTest {
                 new GameObjectService());
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager,
-                battleSession.getCapabilityBundle(), QuerySupport.dao(), QuerySupport.access());
+                                battleSession.getCapabilityBundle(), QuerySupport.dao(), QuerySupport.access(),
+                    new SkillStateService());
         recoveryHandler = new BattleRecoveryMessageService(battleRecoveryAppService,
             moveRejectStateSyncService);
 

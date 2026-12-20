@@ -35,9 +35,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 @BattleScope
 public class BattleFinishRulesService implements InBattleService {
 
-    private final BattleUserInfoService battleUserInfoService = new BattleUserInfoService();
+    private final BattleUserInfoService battleUserInfoService;
 
-    private final NpcService npcService = new NpcService();
+    private final NpcService npcService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleFinishRulesService.class);
 
@@ -59,7 +59,9 @@ public class BattleFinishRulesService implements InBattleService {
     @Inject
 
     public BattleFinishRulesService(MapBaseConfigManager mapBaseConfig,
-        BattleFinishProtectConfig protectConfig) {
+        BattleFinishProtectConfig protectConfig, BattleUserInfoService battleUserInfoService, NpcService npcService) {
+        this.battleUserInfoService = battleUserInfoService;
+        this.npcService = npcService;
         this.mapBaseConfig = mapBaseConfig;
         this.protectConfig = protectConfig;
     }

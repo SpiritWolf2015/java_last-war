@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -46,7 +47,8 @@ class BattleFinishRulesServiceTest {
 
     @BeforeEach
     void setUp() {
-        rules = new BattleFinishRulesService(new MapBaseConfigManager(), new BattleFinishProtectConfig());
+                rules = new BattleFinishRulesService(new MapBaseConfigManager(),
+            new BattleFinishProtectConfig(), new BattleUserInfoService(), new NpcService());
         session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         lenient().when(session.getCapabilityBundle().getBattleId()).thenReturn(BATTLE_ID);
         lenient().when(session.getCapabilityBundle().getMapId()).thenReturn(MAP_ID);

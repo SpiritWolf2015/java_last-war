@@ -20,6 +20,6 @@ public final class RobotNodeDeps {
         return new BattleAiNodeDeps(new GameUnitQueryService(), new AIConfigService(),
             new HeroAutoAttackService(), new CampRelationService(),
             new HeroService(), new GameUnitWriteDao(), new NpcService(),
-            new NpcAiKindService(), new RobotPathRuntimeService());
+            new NpcAiKindService(new NpcService()), new RobotPathRuntimeService());
     }
 }

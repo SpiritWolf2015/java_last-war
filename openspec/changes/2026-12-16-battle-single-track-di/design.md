@@ -993,6 +993,25 @@ SHALL NOT 出现 `A->B->C` 里 B 还保留 A 依赖的门面函数。
 - 若某批出现 Dagger 环，SHALL 按本设计的单向依赖排查，SHALL NOT 用 `@Nullable` /
   延迟解析窄接口或放宽判据绕过（用户明确否决）。
 
+## D59 · 4.x 批 A 子批 9：低连锁字段批量构造注入（2026-12-20）
+
+对 D58 拆出的 C/D 之外的存量字段，按「调用方是图内对象 + 被构造类型已入图 + 无环 +
+`new <调用方>(` 点少」四项实证筛出可直接用 A1 配方构造注入的文件，本批落地 5 个文件：
+`BattleFinishRulesService`（`BattleUserInfoService`/`NpcService`）、`NpcAiKindService`（`NpcService`）、
+`MoveRejectStateSyncService`（`SkillStateService`）、`NavigationService`（`BattleUnitImpactService`）、
+`BattleUnitBehaviorService`（`NpcAiKindService`）。构造参数类型逐类做 `@Inject` 参数链回到
+调用方的环检查，全部为 False，Dagger 编译零环；9 处 `new <调用方>(` 调用点（含
+`GameUnitQueryService` 的兜底、`QuerySupport`、`RobotNodeDeps`、`ConsumerSiteNarrowingTest`
+源码锁字符串）同步补实参。
+
+脚本纪律补记（D53/D54 之后的第三类踩坑）：按 `new <Type>(` 定位构造点并用括号配平追加实参时，
+**SHALL 先排除字段声明**（`private final T f = new T();` 同样含 `new T(`）；本批
+`BattleUnitBehaviorService` / `AiBehaviorServiceNpcStrategyTest` / `RobotNodeDeps` 三处被误插成
+`new T(, new X())`，全库 `grep '(, '` 定位后逐处修复。委托构造器（本批 `NavigationService`）
+的赋值 SHALL 落在主构造器、参数经 `this(...)` 传递，SHALL NOT 在委托调用前插赋值语句（同 D53）。
+
+验收：`no-new` 185 → 181，`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿。
+
 ## D3 · 225 个被构造类型的三类归属（开工前实测）
 
 按包族的 756 条边分布（前 12）：`battle/system` 187、`ai/robot` 138、`battle/di` 85、`ai` 65、`battle/world` 62、`skill` 41、`config` 30、`effect` 20、`battle/combat` 14、`battle/manager` 13、`battle/move` 13、`battle/service` 12，其余分散在 `buff` / `passive` / `sight/object` / `battle/entry` / `move/astar` 等。225 个被构造类型中 **145 个有参构造器 / 80 个无参**，含 `BattleSeed` 字样 0 个（seed 依赖体现在 `BattleAssembler` 的构造参数与 `BattleSessionRuntimeFactory` 的 setter，而非这些类自身）。

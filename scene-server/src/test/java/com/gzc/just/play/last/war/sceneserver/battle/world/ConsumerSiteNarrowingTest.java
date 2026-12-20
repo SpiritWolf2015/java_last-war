@@ -150,7 +150,7 @@ class ConsumerSiteNarrowingTest {
             "Scenario L3 3 个 getXxxAccess SHALL 直接取聚合句柄");
                 assertEquals(1, count(source,
             "return session != null ? session : new BattleUnitMovementService(new UnitCapabilityProvider());"));
-        assertEquals(1, count(source, "return session != null ? session : new BattleUnitBehaviorService();"));
+        assertEquals(1, count(source, "return session != null ? session : new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()));"));
                 assertEquals(1, count(source,
             "return session != null ? session : new BattleUnitCombatService(new UnitCapabilityProvider());"),
             "D4：null 兜底与实例来源 SHALL 逐字保持");

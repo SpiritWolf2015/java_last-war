@@ -19,9 +19,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 @BattleScope
 public class NpcAiKindService implements InBattleService {
     @Inject
-    public NpcAiKindService() {
+    public NpcAiKindService(NpcService npcService) {
+        this.npcService = npcService;
     }
-    private final NpcService npcService = new NpcService();
+    private final NpcService npcService;
 
     /**
      * 判定 NPC 的 AI 类型（对齐 C++ `CSSAI_Soldier` / `CSSAI_Wild` 的分派）。

@@ -227,7 +227,7 @@ public class GameUnitQueryService implements InBattleService {
 /** 读取getBehaviorAccess，按迁出前语义委托 POJO 方法。 */
     public BattleUnitBehaviorAccess getBehaviorAccess(GameUnit unit) {
         BattleUnitBehaviorAccess session = unit == null ? null : unit.getBattleSession();
-        return session != null ? session : new BattleUnitBehaviorService();
+        return session != null ? session : new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()));
     }
 /** 读取getCombatAccess，按迁出前语义委托 POJO 方法。 */
     public BattleCombatAccess getCombatAccess(GameUnit unit) {

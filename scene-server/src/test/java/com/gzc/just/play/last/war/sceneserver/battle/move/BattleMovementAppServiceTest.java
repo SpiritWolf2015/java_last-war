@@ -29,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
@@ -90,7 +91,8 @@ class BattleMovementAppServiceTest {
         lenient().when(unit.getBattleSession()).thenReturn(movementAccess);
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager,
-                battleSession.getCapabilityBundle(), QuerySupport.dao(), QuerySupport.access());
+                                battleSession.getCapabilityBundle(), QuerySupport.dao(), QuerySupport.access(),
+                    new SkillStateService());
         battleMovementAppService = new BattleMovementAppService(unitLookup, playerRuntimeService,
             moveRejectStateSyncService, navigationService, guid -> battleUserInfo);
 

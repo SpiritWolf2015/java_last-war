@@ -21,6 +21,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
@@ -51,7 +52,8 @@ class NavigationServiceTest {
     void setUp() {
         lenient().when(unit.getBattleSession()).thenReturn(movementAccess);
         battlePathCacheService = new BattlePathCacheService();
-        navigationService = new NavigationService(battlePathCacheService, capabilityBundle);
+                navigationService = new NavigationService(battlePathCacheService, capabilityBundle,
+            new BattleUnitImpactService());
     }
 
     @Test

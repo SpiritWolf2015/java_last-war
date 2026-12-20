@@ -33,7 +33,7 @@ public class NavigationService implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
-    private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
+    private final BattleUnitImpactService battleUnitImpactService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NavigationService.class);
 
@@ -49,15 +49,16 @@ public class NavigationService implements InBattleService {
     @Inject
 
     public NavigationService(BattlePathCacheService battlePathCacheService,
-        BattleCapabilityBundle capabilityBundle) {
-        this(battlePathCacheService, new AStarPathFinder(), capabilityBundle);
+        BattleCapabilityBundle capabilityBundle, BattleUnitImpactService battleUnitImpactService) {
+        this(battlePathCacheService, new AStarPathFinder(), capabilityBundle, battleUnitImpactService);
     }
 
     NavigationService(BattlePathCacheService battlePathCacheService, AStarPathFinder pathFinder,
-        BattleCapabilityBundle capabilityBundle) {
+        BattleCapabilityBundle capabilityBundle, BattleUnitImpactService battleUnitImpactService) {
         this.battlePathCacheService = battlePathCacheService;
         this.pathFinder = pathFinder;
         this.capabilityBundle = capabilityBundle;
+        this.battleUnitImpactService = battleUnitImpactService;
     }
 
     public void moveToPosition(long userId, GameUnit unit, double targetX, double targetZ, double speed) {

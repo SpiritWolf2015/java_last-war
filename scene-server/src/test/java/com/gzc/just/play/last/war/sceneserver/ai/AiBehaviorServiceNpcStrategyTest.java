@@ -109,7 +109,7 @@ class AiBehaviorServiceNpcStrategyTest {
             new GameUnitQueryService().getAiController(building).getNpcStrategyType());
 
         assertEquals(GameObjectType.MONSTER, altarWild.getObjectType(), "祭坛归属野怪仍保留 MONSTER 类型");
-        assertTrue(new NpcAiKindService().isSoldier(altarWild), "祭坛归属野怪应按 Soldier 语义处理");
+        assertTrue(new NpcAiKindService(new NpcService()).isSoldier(altarWild), "祭坛归属野怪应按 Soldier 语义处理");
         assertEquals(NpcStrategyType.SOLDIER,
             new GameUnitQueryService().getAiController(altarWild).getNpcStrategyType());
     }
