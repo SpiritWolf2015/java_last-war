@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.UnitConsts;
 
 /**
  * 单位动态碰撞规则服务：无状态，按单位自身的对象类型与配置覆盖字段判定碰撞类型、碰撞组与碰撞关系。
@@ -22,8 +23,6 @@ public class BattleUnitImpactService implements InBattleService {
     @Inject
     public BattleUnitImpactService() {
     }
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
     /**
      * 默认碰撞类型：
      *
@@ -116,7 +115,8 @@ public class BattleUnitImpactService implements InBattleService {
         return unit.isActive()
             && !unit.isDestroyed()
             && !unit.isDead()
-            && gameUnitQueryService.getCollisionRadius(unit) > 0
+            && (!Double.isNaN(unit.getCollisionRadiusOverride())
+                ? unit.getCollisionRadiusOverride() : UnitConsts.DEFAULT_UNIT_RADIUS) > 0
             && getImpactType(unit) != ImpactType.NO_IMPACT;
     }
 }

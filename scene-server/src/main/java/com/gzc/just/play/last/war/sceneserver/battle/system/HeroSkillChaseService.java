@@ -20,15 +20,14 @@ public class HeroSkillChaseService implements InBattleService {
     public HeroSkillChaseService() {
     }
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
     private final GameObjectService gameObjectService = new GameObjectService();
     public boolean isSkillRequestAllowed(GameUnit attacker, Skill skill, SkillManager skillManager,
         long nowMillis) {
         if (attacker == null || skill == null || skillManager == null || attacker.isDead()) {
             return false;
         }
-        if (gameUnitQueryService.isUnderControl(attacker) || attacker.isStunned()) {
+        if ((attacker.getMovement() != null && attacker.getMovement().underControl)
+            || attacker.isStunned()) {
             return false;
         }
         SkillType skillType = skill.getSkillType();

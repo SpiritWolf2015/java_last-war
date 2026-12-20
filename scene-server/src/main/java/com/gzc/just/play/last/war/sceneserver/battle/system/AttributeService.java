@@ -29,8 +29,6 @@ public class AttributeService implements InBattleService {
     @Inject
     public AttributeService() {
     }
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
     private final BattleMathService battleMathService = new BattleMathService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AttributeService.class);
@@ -112,7 +110,7 @@ public class AttributeService implements InBattleService {
             return unit.getMagicDefense();
         }
         if (attributeType == EffectAttributeType.MOVE_SPEED) {
-            return (float) gameUnitQueryService.getMoveSpeed(unit);
+            return (float) (unit.getMovement() != null ? unit.getMovement().moveSpeed : 0);
         }
         if (attributeType == EffectAttributeType.ATTACK_SPEED) {
             return unit.getAttackSpeed();
