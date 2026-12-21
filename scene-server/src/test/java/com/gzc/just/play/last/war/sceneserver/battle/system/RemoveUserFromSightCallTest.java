@@ -19,7 +19,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
-import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
  * 测试 removeUserFromSight 调用链（对齐 C++ RemoveISSUserToSight 的 3 个调用点）：
@@ -51,7 +50,7 @@ class RemoveUserFromSightCallTest {
         Hero hero = new Hero(2001L, playerGuid, 10001, "hero", "test", camp, 1000, 100);
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(),
             () -> session.getCapabilityBundle().getBattleId(),
-                        new BattleSkillFactory(QuerySupport.factory()), new UnitTable(),
+                        QuerySupport.skillFactory(), new UnitTable(),
                 new GameUnitQueryService(), new GameUnitWriteDao());
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
@@ -90,7 +89,7 @@ class RemoveUserFromSightCallTest {
         Hero hero = new Hero(2001L, playerGuid, 10001, "hero", "test", camp, 1000, 100);
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(),
             () -> session.getCapabilityBundle().getBattleId(),
-                        new BattleSkillFactory(QuerySupport.factory()), new UnitTable(),
+                        QuerySupport.skillFactory(), new UnitTable(),
                 new GameUnitQueryService(), new GameUnitWriteDao());
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());

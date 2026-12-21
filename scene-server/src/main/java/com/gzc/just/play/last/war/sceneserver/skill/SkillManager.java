@@ -13,11 +13,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
@@ -39,10 +37,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  * @since 2025-11-22
  */
 public class SkillManager implements InBattleService {
-    private final GameObjectService gameObjectService = new GameObjectService();
-
-    private final BattleMathService battleMathService = new BattleMathService();
-
     private static final Logger LOGGER = LoggerFactory.getLogger(SkillManager.class);
 
     private final GameUnit owner;
@@ -73,13 +67,8 @@ public class SkillManager implements InBattleService {
     /** 排队技能锁定的目标 objGuid（对齐 C++ m_nextSkill 携带的目标），0 表示无目标。 */
     private long nextTargetObjGuid = 0L;
 
-    public SkillManager(GameUnit owner) {
-        this(owner, null, null, new BattleSkillFactory(new BattleEffectFactory(new UnitCapabilityProvider())));
-    }
-
-    /** 由 UnitRegistry 创建：直接传入 session 持有的进程级单例。 */
-    public SkillManager(GameUnit owner, SkillConfigManager skillConfig) {
-        this(owner, null, skillConfig, new BattleSkillFactory(new BattleEffectFactory(new UnitCapabilityProvider())));
+    public SkillManager(GameUnit owner, BattleSkillFactory skillFactory) {
+        this(owner, null, null, skillFactory);
     }
 
     /**
@@ -641,7 +630,9 @@ public class SkillManager implements InBattleService {
             return java.util.Collections.emptyList();
         }
 
-        Vector3 shapeDir = battleMathService.normalizeXZ(gameObjectService.getDirection(caster));
+        BattleMathService math = skillFactory.accessFallback().battleMathService();
+        GameObjectService objects = skillFactory.accessFallback().gameObjectService();
+        Vector3 shapeDir = math.normalizeXZ(objects.getDirection(caster));
         if (shapeDir == null) {
             shapeDir = new Vector3(1, 0, 0);
         }
@@ -664,7 +655,7 @@ public class SkillManager implements InBattleService {
             if (shapeType == RangeShapeType.RECTANGLE) {
                 double length = Math.max(0.0, (double) shapePar1);
                 double width = Math.max(0.0, (double) shapePar2);
-                in = battleMathService.isInRect(u.getPosX(), u.getPosZ(), centerX, centerZ, length, width, shapeDir);
+                in = math.isInRect(u.getPosX(), u.getPosZ(), centerX, centerZ, length, width, shapeDir);
             } else if (shapeType == RangeShapeType.SECTOR) {
                 double r = Math.max(0.0, (shapePar1 > 0f) ? (double) shapePar1 : radius);
                 double fullAngle = Math.max(0.0, (double) shapePar2);
@@ -672,10 +663,10 @@ public class SkillManager implements InBattleService {
                     fullAngle = Math.toRadians(fullAngle);
                 }
                 double halfTheta = fullAngle * 0.5;
-                in = battleMathService.isInCircularSector(u.getPosX(), u.getPosZ(), centerX, centerZ, halfTheta, r,
+                in = math.isInCircularSector(u.getPosX(), u.getPosZ(), centerX, centerZ, halfTheta, r,
                     shapeDir);
             } else {
-                in = battleMathService.isInCircle(u.getPosX(), u.getPosZ(), centerX, centerZ, radius);
+                in = math.isInCircle(u.getPosX(), u.getPosZ(), centerX, centerZ, radius);
             }
 
             if (in) {

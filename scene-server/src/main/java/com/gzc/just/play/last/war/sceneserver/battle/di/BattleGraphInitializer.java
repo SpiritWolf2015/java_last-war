@@ -271,7 +271,7 @@ public class BattleGraphInitializer {
         this.effectFactory = graphBattleEffectFactory;
         effectFactory.bindCapabilityProvider(capabilityProvider);
         effectFactory.bindAccessFallback(graphBattleUnitAccessFallbackService);
-        skillFactory = new BattleSkillFactory(effectFactory);
+        skillFactory = new BattleSkillFactory(effectFactory, graphBattleUnitAccessFallbackService);
         this.aiFactory = graphBattleAiFactory;
         guideAccess.bindCapabilityBundle(bundle);
         capabilityProvider.bindBundle(bundle);

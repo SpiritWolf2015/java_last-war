@@ -1332,3 +1332,62 @@ access getter（`getCombatAccess` / `getBehaviorAccess` / `getMovementAccess`）
 **验收**：`no-new` 152 → 148；`di-contract points=271 compliant=228 violations=0`；
 `clean compile` 零环、全量 `mvn test` 通过（视野隐身 / 道具槽 / 入场 bootstrap 语义无回归）、
 `check_all.py` 13 步全绿、`openspec validate --changes` 通过。
+
+## D68 · 4.x 批 C5：skill 包 22 条边级联归零（2026-12-21）
+
+用户裁定本轮做 C5 `skill` 包级联。开工实测 `no-new` 148 条边 / 54 类型，
+`skill` 包 22 边 / 7 文件 / 15 个被构造类型；SCC 已归零（DAG）。
+C2 低连锁 A1 配方严格筛后只剩 3 文件 / 12 边，且 `GoodsSlotTable` 是 dao 层次、
+`BattleUnitMovementService` / `BattleUnitBehaviorService` 含 `GameUnitQueryService`
+兜底连锁，均已被 D63/D66 实证排除，故 C2 到头、必须切 D60 级联配方。
+
+**承载者扩展（不新增类）**：`BattleUnitAccessFallbackService`（D）的 `@Inject`
+构造追加 7 个图内依赖并暴露 getter：`BattleEffectFactory`、`Vector3Service`、
+`CampRelationService`、`PositionService`、`AttributeService`、`GameUnitWriteDao`、
+`HeroService`；已有 `GameObjectService` / `SkillStateService` / `BattleMathService`
+三个字段补 getter，`capabilityProvider()` 转发 `effectFactory.capabilityProvider()`。
+`PositionService` 补 `@BattleScope` + `@Inject` 无参构造。D 的构造点只有
+`QuerySupport.access()` 一处（另 Dagger 生成），连锁极小；`D -> BattleEffectFactory
+-> UnitCapabilityProvider` 是叶子链，`BattleGraphInitializer` 的 `bindAccessFallback`
+仍为装配期后置绑定、不进编译期图，故 Dagger 零环。
+
+**逐级下传（D60 形态）**：
+- `SkillEffectFactory.createEffect` 在 `createEffectInternal` 返回后统一
+  `effect.bindAccessFallback(accessFallback)`；`SkillEffect` 基类加 protected
+  `effectDeps` 字段 + `bindAccessFallback` + `deps()`，删 3 个字段初始化器，
+  4 处调用改 `deps().xxxService()`。字段名取 `effectDeps` 而非 `accessFallback`，
+  避免与 `FlyEffect` / `DamageEffect` / `HealEffect` 已有的同名字段遮蔽。
+- `SkillEffectFactory` 删 `attributeService` 字段（`computeShieldAmount` 改
+  `accessFallback.attributeService()`），`capabilityProvider` 去掉 `new` 初值，
+  `bindAccessFallback` 里同步 `bindCapabilityProvider(accessFallback.capabilityProvider())`。
+- `Skill` 4 个字段改构造注入（主构造加 4 参），3 参委托构造由 `accessFallback`
+  取齐 `effectFactory` / `capabilityProvider` / 4 个 service，删零调用点 2 参构造。
+- `BattleSkillFactory` 构造改 `(BattleEffectFactory, BattleUnitAccessFallbackService)`，
+  `BattleContextModule.provideSkillFactory` 与 `BattleGraphInitializer:274` 同步；
+  `createSkill` 由 D 补齐 4 个实参；加 `accessFallback()` 出口。
+- `SkillManager` 两个字段改 `skillFactory.accessFallback()` 取（方法内提 `math` /
+  `objects` 局部变量避免超 120 行宽），委托构造改收 `BattleSkillFactory`，删零调用点的
+  `(GameUnit, SkillConfigManager)` 构造；5 处测试改走 `QuerySupport.skillFactory()`。
+- `MoveSkillEffect` / `SummonSkillEffect` / `TeleportSkillEffect` 共 8 个字段删除，
+  调用统一改 `deps().xxxService()`。
+
+**standalone 实证**：首轮全量测试 21 例失败（`FlyEffectTest` 11 / `RangeEffectTest` 9 /
+`DamageEffectPassiveTriggerTest` 1），根因是测试直接 `new XxxEffect(...)` 未经工厂绑定，
+`deps()` 为 null 后 NPE 被 `createEffect` 的 try/catch 吞掉，表现为命中链与被动触发
+静默失效。按 D60 子批 3/4/7 既有纪律补 27 处
+`bindAccessFallback(QuerySupport.access())` 夹具（13 + 10 + 4），
+并给 `QuerySupport` 加 `skillFactory()` 夹具；`factory()` 补绑定 D，
+`access()` 内部构造的 `BattleEffectFactory` 自绑定到 D 形成闭环夹具。
+
+**验收**：`no-new` 148 → 126，**skill 包 22 边归零**；`di-contract points=272
+compliant=229 exempt=43 violations=0`，`contract-scope declared=351 allowlist=27
+violations=0`，`layer-hygiene` 46 组自测 / `java-size` 10 组自测 /
+`hotswap-shape` 7 组自测全绿；`clean compile` 零环、全量 `mvn test` 通过、
+`check_all.py` 13 步全绿、`openspec validate --changes` 通过。
+`hotswap-structural` 报 15 处 P1 结构变更（字段 / 方法 / 构造签名），默认 report
+不阻断，按 change 口径**只能停服更新，SHALL NOT 走 patch 发布**。
+
+**剩余路线**：126 条边 / 52 类型，集中在 `battle/system` 29、`skill` 之外运行期载体 29、
+`config` 15、`battle/service` 8、`battle/combat` 6 等；C3 装配层图构造、
+C4 运行期状态载体去契约、C6 `battle/system` 主战场并列待后续批次，
+`violations=0` 后走批 D 切 `--enforce-no-new` 与 7.4 归档。

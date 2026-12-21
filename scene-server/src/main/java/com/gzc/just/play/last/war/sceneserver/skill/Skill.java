@@ -43,13 +43,13 @@ public class Skill {
 
     private final BattleUnitAccessFallbackService accessFallback;
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+    private final GameUnitWriteDao gameUnitWriteDao;
 
-    private final HeroService heroService = new HeroService();
+    private final HeroService heroService;
 
-    private final GameObjectService gameObjectService = new GameObjectService();
+    private final GameObjectService gameObjectService;
 
-    private final SkillStateService skillStateService = new SkillStateService();
+    private final SkillStateService skillStateService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(Skill.class);
 
@@ -139,17 +139,15 @@ public class Skill {
      * @param accessFallback 本场单位能力域访问回退服务
      */
     public Skill(SkillConfig config, GameUnit caster, BattleUnitAccessFallbackService accessFallback) {
-        this(config, caster, new BattleEffectFactory(new UnitCapabilityProvider()),
-            new UnitCapabilityProvider(), accessFallback);
-    }
-
-    public Skill(SkillConfig config, GameUnit caster) {
-        this(config, caster, new BattleEffectFactory(new UnitCapabilityProvider()),
-            new UnitCapabilityProvider(), null);
+        this(config, caster, accessFallback.effectFactory(), accessFallback.capabilityProvider(),
+            accessFallback, accessFallback.gameObjectService(), accessFallback.gameUnitWriteDao(),
+            accessFallback.heroService(), accessFallback.skillStateService());
     }
 
     public Skill(SkillConfig config, GameUnit caster, BattleEffectFactory effectFactory,
-        UnitCapabilityProvider capabilityProvider, BattleUnitAccessFallbackService accessFallback) {
+        UnitCapabilityProvider capabilityProvider, BattleUnitAccessFallbackService accessFallback,
+        GameObjectService gameObjectService, GameUnitWriteDao gameUnitWriteDao,
+        HeroService heroService, SkillStateService skillStateService) {
         if (config == null) {
             throw new IllegalArgumentException("SkillConfig cannot be null");
         }
@@ -162,6 +160,10 @@ public class Skill {
         this.effectFactory = effectFactory;
         this.capabilityProvider = capabilityProvider;
         this.accessFallback = accessFallback;
+        this.gameObjectService = gameObjectService;
+        this.gameUnitWriteDao = gameUnitWriteDao;
+        this.heroService = heroService;
+        this.skillStateService = skillStateService;
         this.state = SkillState.FREE;
         this.running = false;
         this.interrupted = false;

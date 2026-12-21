@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -541,7 +542,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         var skillManager = session.getCapabilityBundle().getSkillManager(heroGuid);
         assertNotNull(skillManager, "注册 Hero 后应初始化 SkillManager");
         skillManager.learnSkill(
-            new com.gzc.just.play.last.war.sceneserver.skill.Skill(cfgMgr.getSkillConfig(runtimeSkillId), hero));
+            new com.gzc.just.play.last.war.sceneserver.skill.Skill(cfgMgr.getSkillConfig(runtimeSkillId), hero,
+                QuerySupport.access()));
 
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill", RobotNodeDeps.create());

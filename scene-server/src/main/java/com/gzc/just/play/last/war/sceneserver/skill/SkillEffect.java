@@ -3,9 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -30,11 +28,8 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * @since 2025-01-07
  */
 public abstract class SkillEffect implements MoveHolder {
-    private final GameObjectService gameObjectService = new GameObjectService();
-
-    private final CampRelationService campRelationService = new CampRelationService();
-
-    private final PositionService positionService = new PositionService();
+    /** 本场战斗的单位能力域访问回退服务，由效果工厂在创建时级联绑定。 */
+    protected BattleUnitAccessFallbackService effectDeps;
 
     protected EffectConfig config;          // 效果配置
 
@@ -163,6 +158,20 @@ public abstract class SkillEffect implements MoveHolder {
         this.effectChain = effectChain;
     }
 
+    /**
+     * 装配期级联绑定本场单位能力域访问回退服务，供效果实例取用无状态 service。
+     *
+     * @param accessFallback 本场战斗由图构造的访问回退服务
+     */
+    public void bindAccessFallback(BattleUnitAccessFallbackService accessFallback) {
+        this.effectDeps = accessFallback;
+    }
+
+    /** 读取本场单位能力域访问回退服务，供子类复用其注入的无状态 service。 */
+    protected BattleUnitAccessFallbackService deps() {
+        return effectDeps;
+    }
+
     /** 取效果链能力：优先显式绑定，回退到施法者所属战斗的聚合契约（向上转型）。 */
     protected BattleEffectChainAccess resolveEffectChain() {
         if (effectChain != null) {
@@ -231,13 +240,13 @@ public abstract class SkillEffect implements MoveHolder {
         }
 
         // 对齐 C++ AddEffectsFromCfg：命中链展开时，pos/dir 应使用“命中瞬间”的上下文（通常以命中目标为中心）。
-        Position hp = gameObjectService.getPosition(hitTarget);
+        Position hp = deps().gameObjectService().getPosition(hitTarget);
         Position hitPosSnap = (hp != null) ? new Position(hp.getX(), hp.getY(), hp.getZ()) : null;
 
         Vector3 hitDirSnap = null;
-        Position cp = gameObjectService.getPosition(caster);
+        Position cp = deps().gameObjectService().getPosition(caster);
         if (cp != null && hp != null) {
-            Vector3 d = positionService.directionTo(cp, hp);
+            Vector3 d = deps().positionService().directionTo(cp, hp);
             // 只保留 XZ 方向，避免 y 轴扰动。
             hitDirSnap = new Vector3(d.getX(), 0.0, d.getZ());
         }
@@ -274,7 +283,7 @@ public abstract class SkillEffect implements MoveHolder {
             return;
         }
 
-        if (!campRelationService.isEnemy(caster, hitTarget)) {
+        if (!deps().campRelationService().isEnemy(caster, hitTarget)) {
             return;
         }
 

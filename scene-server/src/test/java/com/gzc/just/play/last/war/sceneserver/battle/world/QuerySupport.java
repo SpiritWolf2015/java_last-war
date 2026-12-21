@@ -2,15 +2,21 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
+import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /** 查询 / 能力域承接者的单测公共构造，避免每个测试文件重复 new 一串无状态 service。 */
 public final class QuerySupport {
@@ -34,17 +40,30 @@ public final class QuerySupport {
         return new BuffManagerFactory(new BattleEffectFactory(new UnitCapabilityProvider()));
     }
 
-    /** 携带已绑定能力域提供者的效果运行时工厂。 */
+    /** 携带已绑定能力域提供者与访问回退服务的效果运行时工厂。 */
     public static BattleEffectFactory factory() {
-        return new BattleEffectFactory(provider());
+        BattleEffectFactory factory = new BattleEffectFactory(provider());
+        factory.bindAccessFallback(access());
+        return factory;
+    }
+
+    /** 携带已绑定访问回退服务的技能运行时工厂，供 standalone 夹具使用。 */
+    public static BattleSkillFactory skillFactory() {
+        return new BattleSkillFactory(factory(), access());
     }
 
     public static BattleUnitAccessFallbackService access() {
         UnitCapabilityProvider provider = new UnitCapabilityProvider();
-        return new BattleUnitAccessFallbackService(new BattleUnitCombatService(provider, new GameUnitQueryService()),
-                new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()),
-                    new GameUnitQueryService()),
-                new BattleUnitMovementService(provider, new GameUnitQueryService()),
-            new GameObjectService(), new SkillStateService(), new BattleMathService(), dao());
+        BattleEffectFactory effectFactory = new BattleEffectFactory(provider);
+        BattleUnitAccessFallbackService access = new BattleUnitAccessFallbackService(
+            new BattleUnitCombatService(provider, new GameUnitQueryService()),
+            new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()),
+                new GameUnitQueryService()),
+            new BattleUnitMovementService(provider, new GameUnitQueryService()),
+            new GameObjectService(), new SkillStateService(), new BattleMathService(), dao(),
+            effectFactory, new Vector3Service(), new CampRelationService(), new PositionService(),
+            new AttributeService(), new GameUnitWriteDao(), new HeroService());
+        effectFactory.bindAccessFallback(access);
+        return access;
     }
 }

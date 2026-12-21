@@ -6,14 +6,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -23,12 +20,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /** SummonSkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class SummonSkillEffect extends SkillEffect {
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
-
-    private final GameObjectService gameObjectService = new GameObjectService();
-
-    private final Vector3Service vector3Service = new Vector3Service();
-
     private static final Logger LOGGER = LoggerFactory.getLogger(SummonSkillEffect.class);
 
     private final SkillEffectFactory owner;
@@ -83,9 +74,9 @@ public class SummonSkillEffect extends SkillEffect {
             npcNums = java.util.Collections.singletonList(Math.max(1, config.getMaxTargets()));
         }
 
-        Position masterPos = gameObjectService.getPosition(caster);
+        Position masterPos = deps().gameObjectService().getPosition(caster);
         Vector3 dirSnap = (this.chainDir != null) ? this.chainDir
-            : gameObjectService.getDirection(caster);
+            : deps().gameObjectService().getDirection(caster);
 
         Position tarPos = masterPos;
         int wayType = config.getSummonWayType();
@@ -94,7 +85,7 @@ public class SummonSkillEffect extends SkillEffect {
             int distCfg = config.getSummonDistance();
             if (masterPos != null && dirSnap != null && distCfg != 0) {
                 Vector3 nd = new Vector3(dirSnap.x, dirSnap.y, dirSnap.z);
-                vector3Service.normalize(nd);
+                deps().vector3Service().normalize(nd);
                 tarPos = new Position(
                     masterPos.getX() + nd.getX() * distCfg,
                     masterPos.getY(),
@@ -107,7 +98,7 @@ public class SummonSkillEffect extends SkillEffect {
             }
         }
 
-        Vector3 cdir = gameObjectService.getDirection(caster);
+        Vector3 cdir = deps().gameObjectService().getDirection(caster);
 
         int spawnIndex = 0;
         for (int i = 0; i < npcTypeIds.size() && i < npcNums.size(); i++) {
@@ -140,7 +131,7 @@ public class SummonSkillEffect extends SkillEffect {
 
                 npc.setMasterGuid(caster.getObjectId());
                 if (cdir != null) {
-                    gameObjectService.setDirection(npc, cdir);
+                    deps().gameObjectService().setDirection(npc, cdir);
                 }
 
                 // 对齐 C++ ResetPos/GetAroundFreePos：召唤出生点要可落。
@@ -158,10 +149,10 @@ public class SummonSkillEffect extends SkillEffect {
                     bz + Math.sin(angle) * dist);
 
                 Position fixed = space.resetPos(desired, objGuid, true, true, 8);
-                gameObjectService.setPosition(npc, fixed != null ? fixed : desired);
+                deps().gameObjectService().setPosition(npc, fixed != null ? fixed : desired);
 
                 // 对齐 C++ SetObjTotalLife
-                gameUnitWriteDao.setSummonTotalLife(npc, lifeTimeMs, startTime);
+                deps().gameUnitWriteDao().setSummonTotalLife(npc, lifeTimeMs, startTime);
 
                 if (!space.registerUnit(npc)) {
                     // 对齐 C++：召唤物创建失败时不再发 SummonEffect / SummonLife
@@ -190,8 +181,8 @@ public class SummonSkillEffect extends SkillEffect {
                     objGuid,
                     lifeTimeMs,
                     lifeTimeMs,
-                    gameObjectService.getPosition(npc),
-                    gameObjectService.getDirection(npc));
+                    deps().gameObjectService().getPosition(npc),
+                    deps().gameObjectService().getDirection(npc));
 
                 spawnIndex++;
             }

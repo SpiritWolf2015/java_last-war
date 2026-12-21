@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.skill.factory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -16,8 +17,17 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 public class BattleSkillFactory {
     private final BattleEffectFactory effectFactory;
 
-    public BattleSkillFactory(BattleEffectFactory effectFactory) {
+    private final BattleUnitAccessFallbackService accessFallback;
+
+    public BattleSkillFactory(BattleEffectFactory effectFactory,
+        BattleUnitAccessFallbackService accessFallback) {
         this.effectFactory = effectFactory;
+        this.accessFallback = accessFallback;
+    }
+
+    /** 读取本场单位能力域访问回退服务，供技能管理器取用无状态 service。 */
+    public BattleUnitAccessFallbackService accessFallback() {
+        return accessFallback;
     }
 
     /**
@@ -29,6 +39,7 @@ public class BattleSkillFactory {
      */
     public Skill createSkill(SkillConfig config, GameUnit caster) {
                 return new Skill(config, caster, effectFactory, effectFactory.capabilityProvider(),
-            effectFactory.accessFallback());
+            accessFallback, accessFallback.gameObjectService(), accessFallback.gameUnitWriteDao(),
+            accessFallback.heroService(), accessFallback.skillStateService());
     }
 }

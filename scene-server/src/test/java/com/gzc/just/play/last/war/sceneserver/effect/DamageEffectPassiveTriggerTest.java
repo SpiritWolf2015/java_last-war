@@ -120,6 +120,7 @@ class DamageEffectPassiveTriggerTest {
         EffectConfig dmgCfg = directPhysicalDamage(92001, 100);
                 DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
             1000, QuerySupport.access());
+                dmg.bindAccessFallback(QuerySupport.access());
         dmg.setSourceSkill(normalAttack);
 
         session.addEffect(dmg, 1000);
@@ -135,6 +136,7 @@ class DamageEffectPassiveTriggerTest {
 
                 DamageEffect dmg2 = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
             2000, QuerySupport.access());
+                dmg2.bindAccessFallback(QuerySupport.access());
         dmg2.setSourceSkill(normalAttack);
         session.addEffect(dmg2, 2000);
         session.getEffectManager().tick(2000, 0);
@@ -178,6 +180,7 @@ class DamageEffectPassiveTriggerTest {
         EffectConfig dmgCfg = directPhysicalDamage(92011, 100);
                 DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
             1000, QuerySupport.access());
+                dmg.bindAccessFallback(QuerySupport.access());
         dmg.setSourceSkill(normalAttack);
 
         session.addEffect(dmg, 1000);
@@ -222,6 +225,7 @@ class DamageEffectPassiveTriggerTest {
         EffectConfig dmgCfg = directPhysicalDamage(92021, 100);
                 DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
             1000, QuerySupport.access());
+                dmg.bindAccessFallback(QuerySupport.access());
         dmg.setSourceSkill(skill);
 
         session.addEffect(dmg, 1000);

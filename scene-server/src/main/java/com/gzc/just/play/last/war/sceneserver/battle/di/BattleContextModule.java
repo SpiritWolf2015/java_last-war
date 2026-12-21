@@ -8,6 +8,7 @@ import dagger.Provides;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -44,11 +45,12 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  */
 @Module
 public final class BattleContextModule {
-    /** 技能工厂只依赖效果工厂，同属 L0 叶子层。 */
+    /** 技能工厂依赖效果工厂与访问回退服务，同属 L0 叶子层。 */
     @Provides
     @BattleScope
-    BattleSkillFactory provideSkillFactory(BattleEffectFactory effectFactory) {
-        return new BattleSkillFactory(effectFactory);
+    BattleSkillFactory provideSkillFactory(BattleEffectFactory effectFactory,
+        BattleUnitAccessFallbackService accessFallback) {
+        return new BattleSkillFactory(effectFactory, accessFallback);
     }
 
     /** 战斗内 ID 序列由图按本场入参提供，供单位注册表注入。 */

@@ -5,8 +5,6 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -18,10 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 /** TeleportSkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class TeleportSkillEffect extends SkillEffect {
-    private final GameObjectService gameObjectService = new GameObjectService();
-
-    private final Vector3Service vector3Service = new Vector3Service();
-
     private static final Logger LOGGER = LoggerFactory.getLogger(TeleportSkillEffect.class);
 
     private final SkillEffectFactory owner;
@@ -66,11 +60,11 @@ public class TeleportSkillEffect extends SkillEffect {
                 }
 
                 if (config.getTargetType() == TargetType.SELF) {
-                    Vector3 d = gameObjectService.getDirection(caster);
+                    Vector3 d = deps().gameObjectService().getDirection(caster);
                     if (d == null) {
                         d = new Vector3(1, 0, 0);
                     }
-                    vector3Service.normalize(d);
+                    deps().vector3Service().normalize(d);
                     BattleNotifyGateway s = caster.getBattleSession();
                     boolean started =
                         owner.accessFallback().getMovementAccess(caster).tryStartForceMove(caster,
@@ -78,18 +72,18 @@ public class TeleportSkillEffect extends SkillEffect {
                             durationMs, true, null);
                     if (started && s != null) {
                         s.notifySkillModelStartForceMove(caster.getObjectId(), config.getEffectId(),
-                            gameObjectService.getPosition(caster), d, (int) Math.round(speed));
+                            deps().gameObjectService().getPosition(caster), d, (int) Math.round(speed));
                     }
 
                 } else {
-                    Position casterPos = gameObjectService.getPosition(caster);
+                    Position casterPos = deps().gameObjectService().getPosition(caster);
                     boolean pushAway = rawDistance < 0;
                     for (GameUnit target : targets) {
                         if (target == null || target.isDead()) {
                             continue;
                         }
 
-                        Position tp = gameObjectService.getPosition(target);
+                        Position tp = deps().gameObjectService().getPosition(target);
                         double dx =
                             pushAway ? (tp.getX() - casterPos.getX()) : (casterPos.getX() - tp.getX());
                         double dz =
@@ -98,7 +92,7 @@ public class TeleportSkillEffect extends SkillEffect {
                         if (d.getX() == 0 && d.getZ() == 0) {
                             d = new Vector3(1, 0, 0);
                         }
-                        vector3Service.normalize(d);
+                        deps().vector3Service().normalize(d);
                         BattleNotifyGateway s = target.getBattleSession();
                         boolean started =
                             owner.accessFallback().getMovementAccess(target).tryStartForceMove(target,
@@ -106,7 +100,7 @@ public class TeleportSkillEffect extends SkillEffect {
                                 durationMs, true, null);
                         if (started && s != null) {
                             s.notifySkillModelStartForceMove(target.getObjectId(), config.getEffectId(),
-                                gameObjectService.getPosition(target), d, (int) Math.round(speed));
+                                deps().gameObjectService().getPosition(target), d, (int) Math.round(speed));
                         }
 
                     }
@@ -119,7 +113,7 @@ public class TeleportSkillEffect extends SkillEffect {
                 Position dst = computeForwardDestination(caster, distance);
                 teleportUnit(caster, dst);
             } else {
-                Position casterPos = gameObjectService.getPosition(caster);
+                Position casterPos = deps().gameObjectService().getPosition(caster);
                 Position dst = new Position(casterPos.getX(), casterPos.getY(), casterPos.getZ());
                 for (GameUnit target : targets) {
                     if (target == null || target.isDead()) {
@@ -156,10 +150,10 @@ public class TeleportSkillEffect extends SkillEffect {
         // 下行 Teleport 表现协议（对齐 C++ NotifyTeleportToGC）。
         BattleNotifyGateway s = unit.getBattleSession();
         if (s != null && config.getEffectId() > 0) {
-            Position begin = gameObjectService.getPosition(unit);
+            Position begin = deps().gameObjectService().getPosition(unit);
             Position beginCopy =
                 begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
-            Vector3 beginDir = gameObjectService.getDirection(unit);
+            Vector3 beginDir = deps().gameObjectService().getDirection(unit);
             s.notifySkillModelStartForceMoveTeleport(unit.getObjectId(), config.getEffectId(),
                 beginCopy, beginDir, finalPos);
         }
@@ -231,12 +225,12 @@ public class TeleportSkillEffect extends SkillEffect {
     }
 
     private Position computeForwardDestination(GameUnit unit, float distance) {
-        Position cur = gameObjectService.getPosition(unit);
+        Position cur = deps().gameObjectService().getPosition(unit);
         if (distance <= 0) {
             return cur;
         }
 
-        Vector3 dir = gameObjectService.getDirection(unit);
+        Vector3 dir = deps().gameObjectService().getDirection(unit);
         if (dir == null) {
             dir = new Vector3(1, 0, 0);
         }

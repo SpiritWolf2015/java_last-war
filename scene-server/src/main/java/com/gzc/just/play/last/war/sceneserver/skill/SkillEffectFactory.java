@@ -7,7 +7,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
-import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -30,22 +29,23 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * @since 2025-01-07
  */
 public class SkillEffectFactory {
-    private final AttributeService attributeService = new AttributeService();
-
     private static final Logger LOGGER = LoggerFactory.getLogger(SkillEffectFactory.class);
 
-    private UnitCapabilityProvider capabilityProvider = new UnitCapabilityProvider();
+    private UnitCapabilityProvider capabilityProvider;
 
     /** 本场战斗的单位能力域访问回退服务，由装配期绑定，供创建的技能效果取用。 */
     private BattleUnitAccessFallbackService accessFallback;
 
     /**
-     * 装配期绑定本场战斗的单位能力域访问回退服务。
+     * 装配期绑定本场战斗的单位能力域访问回退服务，并经它取得能力域提供者。
      *
      * @param accessFallback 本场战斗由图构造的访问回退服务
      */
     public void bindAccessFallback(BattleUnitAccessFallbackService accessFallback) {
         this.accessFallback = accessFallback;
+        if (accessFallback != null) {
+            bindCapabilityProvider(accessFallback.capabilityProvider());
+        }
     }
 
     /**
@@ -102,7 +102,11 @@ public class SkillEffectFactory {
             }
 
             // triggerDelay/延迟命中：由 battle 级 EffectMgr 负责调度（waiting 队列 -> active 队列）。
-            return createEffectInternal(config, caster, targets, currentTime);
+            SkillEffect effect = createEffectInternal(config, caster, targets, currentTime);
+            if (effect != null) {
+                effect.bindAccessFallback(accessFallback);
+            }
+            return effect;
 
         } catch (Exception e) {
             LOGGER.error("Failed to create skill effect: effectId={}, effectName={}",
@@ -185,7 +189,7 @@ public class SkillEffectFactory {
 
         // 非百分比：允许按 caster 属性做加法/乘法加成（复用 AttributeService 的 modifier 语义）。
         GameUnit unitForAttr = caster != null ? caster : target;
-        float v = attributeService.calculateFinalAttribute(
+        float v = accessFallback.attributeService().calculateFinalAttribute(
             base,
             toAttributeModifiers(cfg.getAdditiveModifiers()),
             toAttributeModifiers(cfg.getMultiplicativeModifiers()),

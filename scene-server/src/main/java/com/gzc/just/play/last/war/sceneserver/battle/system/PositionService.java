@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -9,7 +12,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  *
  * <p>{@link Position} 是纯数据载体，其几何计算按贫血化判据落在服务层。
  */
+@BattleScope
 public class PositionService implements InBattleService {
+    @Inject
+    public PositionService() {
+    }
+
     /**
      * 计算到另一个位置的欧氏距离，other 为 null 时返回 0。
      *

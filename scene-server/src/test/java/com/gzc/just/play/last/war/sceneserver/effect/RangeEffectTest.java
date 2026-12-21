@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
@@ -159,6 +160,7 @@ class RangeEffectTest {
         cfg.setIntervalNextEffectIds(List.of(90001));
 
         RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 
         // begin 会触发一次 interval
@@ -215,6 +217,7 @@ class RangeEffectTest {
         cfg.setIntervalNextEffectIds(List.of(90001));
 
         RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 
         // begin 触发 1 次
@@ -272,6 +275,7 @@ class RangeEffectTest {
         cfg.setIntervalNextEffectIds(List.of(90001));
 
         RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 
         // 逻辑仍然生效（能触发链）
@@ -329,6 +333,7 @@ class RangeEffectTest {
         cfg.setIntervalNextEffectIds(List.of(90001));
 
         RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 
         session.getEffectManager().tick(1500, 500);
@@ -382,6 +387,7 @@ class RangeEffectTest {
         cfg.setIntervalNextEffectIds(List.of(90002));
 
         RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 
         assertEquals(List.of(60002L), rec.triggeredTargetsByStructuredNext);
@@ -441,6 +447,7 @@ class RangeEffectTest {
         cfg.setRangeTimes(1);
 
         RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 
         assertTrue(rec.triggeredEffectIds.contains(99001));
@@ -496,6 +503,7 @@ class RangeEffectTest {
         cfg.setIntervalNextEffectIds(List.of(90001));
 
         RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 
         // 目标在中心应直接命中
@@ -549,6 +557,7 @@ class RangeEffectTest {
 
         long t0 = 1000;
         RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), t0);
+        range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, t0);
 
         // 对齐 C++：Begin 末尾虽然会调用一次 Update，但 releaseTimeDelay 检查在前，
@@ -618,6 +627,7 @@ class RangeEffectTest {
 
         long t0 = 1000;
         RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), t0);
+        range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, t0);
 
         // begin 触发 1 次（次数用完）
@@ -705,6 +715,7 @@ class RangeEffectTest {
         cfg.setIntervalNextEffectIds(List.of(90001));
 
         RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 
         assertEquals(List.of(110003L), rec.triggeredTargets,

@@ -85,7 +85,7 @@ class SkillManagerTest {
         when(mockOwner.getCurrentHealth()).thenReturn(1000);
         when(mockCombatAccess.consumeHealth(any(), anyInt(), any())).thenReturn(true);
 
-        skillManager = new SkillManager(mockOwner);
+        skillManager = new SkillManager(mockOwner, QuerySupport.skillFactory());
 
         testSkill1 = createSkill(1, "火球术", SkillType.SINGLE_TARGET, 1, 50, 5000);
         testSkill2 = createSkill(2, "治疗术", SkillType.HEAL, 1, 30, 3000);
@@ -300,7 +300,7 @@ class SkillManagerTest {
         when(lowManaOwner.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(lowManaOwner.getCurrentMana()).thenReturn(10);
         when(lowManaOwner.getCurrentHealth()).thenReturn(1000);
-        SkillManager lowManaSkillManager = new SkillManager(lowManaOwner);
+        SkillManager lowManaSkillManager = new SkillManager(lowManaOwner, QuerySupport.skillFactory());
 
         Skill lowManaSkill = createSkill(1, "火球术", SkillType.SINGLE_TARGET, 1, 50, 5000);
         lowManaSkillManager.learnSkill(lowManaSkill);
@@ -1138,7 +1138,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setEffects(List.of());
 
-        SkillManager manager = new SkillManager(hero);
+        SkillManager manager = new SkillManager(hero, QuerySupport.skillFactory());
         Skill skill = new Skill(cfg, hero, QuerySupport.access());
         manager.learnSkill(skill);
 
@@ -1256,7 +1256,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setEffects(List.of());
 
-        SkillManager manager = new SkillManager(hero);
+        SkillManager manager = new SkillManager(hero, QuerySupport.skillFactory());
         Skill skill = new Skill(cfg, hero, QuerySupport.access());
         manager.learnSkill(skill);
 
