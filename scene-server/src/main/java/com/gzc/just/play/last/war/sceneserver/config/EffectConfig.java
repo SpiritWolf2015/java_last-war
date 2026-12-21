@@ -20,10 +20,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
  */
 public class EffectConfig {
 
-    private final CampRelationService campRelationService = new CampRelationService();
-
-    private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
-
     // 基础信息
     private int effectId;                   // 效果ID
 
@@ -736,7 +732,7 @@ public class EffectConfig {
         }
 
         GameObjectType type = target.getObjectType();
-        ImpactGroup impactGroup = battleUnitImpactService.getImpactGroupId(target);
+        ImpactGroup impactGroup = BattleUnitImpactService.impactGroupOf(target);
         boolean buildingLike = type == GameObjectType.BUILDING || impactGroup == ImpactGroup.ALL;
         if (buildingLike) {
             return affectBuilding;
@@ -761,10 +757,10 @@ public class EffectConfig {
         }
         TargetType targetType = getTargetType();
         if (targetType == TargetType.ENEMY) {
-            return campRelationService.isEnemy(caster, target);
+            return CampRelationService.isEnemyUnits(caster, target);
         }
         if (targetType == TargetType.ALLY) {
-            return caster == target || campRelationService.isAlly(caster, target);
+            return caster == target || CampRelationService.isAllyUnits(caster, target);
         }
         if (targetType == TargetType.SELF) {
             return caster == target;

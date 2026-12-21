@@ -20,8 +20,7 @@ import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
 import com.gzc.just.play.last.war.common.config.cs.UpInfo;
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -39,10 +38,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * 说明：当前仅提供内存注册（供测试/增量接入使用）；后续可接入配置下行或文件加载。
  */
 public class UnitConfigManager implements ProcessDao {
-
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
-
-    private final HeroService heroService = new HeroService();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitConfigManager.class);
 
@@ -248,13 +243,13 @@ public class UnitConfigManager implements ProcessDao {
         }
 
         if (cfg.collisionRadius > 0) {
-            gameUnitWriteDao.setCollisionRadius(unit, cfg.collisionRadius);
+            unit.setCollisionRadiusOverride(cfg.collisionRadius);
         }
         if (cfg.impactType != null) {
-            gameUnitWriteDao.setImpactType(unit, cfg.impactType);
+            unit.setImpactTypeOverride(cfg.impactType);
         }
         if (cfg.impactGroup != null) {
-            gameUnitWriteDao.setImpactGroupId(unit, cfg.impactGroup);
+            unit.setImpactGroupOverride(cfg.impactGroup);
         }
         if (cfg.visibilityRange > 0) {
             unit.setVisibilityRange(cfg.visibilityRange);
@@ -279,14 +274,17 @@ public class UnitConfigManager implements ProcessDao {
             }
             int cfgAttackDist = cfg.getBaseAttackDist();
             if (cfgAttackDist > 0) {
-                gameUnitWriteDao.setAttackDist(npc, cfgAttackDist);
+                npc.setAttackDist(Math.max(0, cfgAttackDist));
             }
             int cfgMoveSpeed = cfg.getBaseMoveSpeed();
             if (cfgMoveSpeed > 0) {
                 // moveSpeed 是「当前生效速度」，speed 是「基础速度」；两者都要覆盖，
                 // 否则 moveToPositionWithPath 里的 Math.min(speed, this.speed) 仍会被旧值压住。
-                gameUnitWriteDao.setSpeed(npc, cfgMoveSpeed);
-                gameUnitWriteDao.setMoveSpeed(npc, cfgMoveSpeed);
+                UnitMovementState movement = npc.getMovement();
+                if (movement != null) {
+                    movement.speed = cfgMoveSpeed;
+                    movement.moveSpeed = cfgMoveSpeed;
+                }
             }
         }
     }
@@ -668,11 +666,11 @@ public class UnitConfigManager implements ProcessDao {
 
         int reducedCp = 0;
         for (Integer slot : consumeSlots) {
-            if (slot == null || slot < 0 || slot >= heroService.getGoodsSlotSize(hero)) {
+            if (slot == null || slot < 0 || slot >= hero.getGoodsTypeIds().length) {
                 continue;
             }
 
-            GoodsBuyConfig cfg = getGoodsBuyConfig(heroService.getGoodsTypeIdAt(hero, slot));
+            GoodsBuyConfig cfg = getGoodsBuyConfig(goodsTypeIdAt(hero, slot));
 
             if (cfg != null) {
                 reducedCp += Math.max(0, cfg.cpCost);
@@ -681,16 +679,34 @@ public class UnitConfigManager implements ProcessDao {
         return reducedCp;
     }
 
+    /** 按 HeroService.getGoodsTypeIdAt 的等价语义读取槽位物品类型。 */
+    private static int goodsTypeIdAt(Hero hero, int pos) {
+        int[] typeIds = hero.getGoodsTypeIds();
+        if (pos < 0 || pos >= typeIds.length) {
+            return 0;
+        }
+        return typeIds[pos];
+    }
+
+    /** 按 HeroService.getGoodsCountAt 的等价语义读取槽位物品数量。 */
+    private static int goodsCountAt(Hero hero, int pos) {
+        int[] counts = hero.getGoodsCounts();
+        if (pos < 0 || pos >= counts.length) {
+            return 0;
+        }
+        return counts[pos];
+    }
+
     private int findGoodsSlot(Hero hero, int goodsTypeId, Set<Integer> excludedSlots) {
         if (hero == null || goodsTypeId <= 0) {
             return -1;
         }
 
-        for (int i = 0; i < heroService.getGoodsSlotSize(hero); i++) {
+        for (int i = 0; i < hero.getGoodsTypeIds().length; i++) {
             if (excludedSlots != null && excludedSlots.contains(i)) {
                 continue;
             }
-            if (heroService.getGoodsTypeIdAt(hero, i) == goodsTypeId && heroService.getGoodsCountAt(hero, i) > 0) {
+            if (goodsTypeIdAt(hero, i) == goodsTypeId && goodsCountAt(hero, i) > 0) {
 
                 return i;
             }

@@ -21,19 +21,13 @@ public class CampRelationService implements InBattleService {
     }
 
     /**
-     * 判断两个阵营是否为敌对关系。
-     *
-     * <p>对齐 C++ CFunction::IfEnemy（CommonCPlus/Include/FBAll_Const.h:2935）：
-     * 「0 为和平、相同阵营、同奇偶分组均不敌对，其余敌对」。本方法按 C++ 语义逐句对齐，
-     * 修正此前「不同阵营即敌对 + ALL_ENEMY 特判」的实现偏差（见 change
-     * verify-align-cpp-camp-semantics）。Java 的 `%` 与 C++ 一致为向零取模，
-     * ALL_ENEMY(-1) % 2 == -1，与 1..6 的模值均不同，故与所有普通阵营敌对。
+     * 判断两个阵营是否为敌对关系（静态纯函数，供值对象等无需本场 service 实例的调用方复用）。
      *
      * @param camp1 阵营一
      * @param camp2 阵营二
      * @return 是否敌对
      */
-    public boolean isEnemy(GameObjectCamp camp1, GameObjectCamp camp2) {
+    public static boolean isEnemyCamp(GameObjectCamp camp1, GameObjectCamp camp2) {
         if (camp1 == null || camp2 == null) {
             return false;
         }
@@ -51,6 +45,65 @@ public class CampRelationService implements InBattleService {
     }
 
     /**
+     * 判断两个阵营是否为友方关系（静态纯函数）。
+     *
+     * @param camp1 阵营一
+     * @param camp2 阵营二
+     * @return 是否友方
+     */
+    public static boolean isAllyCamp(GameObjectCamp camp1, GameObjectCamp camp2) {
+        if (camp1 == null || camp2 == null) {
+            return false;
+        }
+        return !isEnemyCamp(camp1, camp2);
+    }
+
+    /**
+     * 判断单位与另一单位是否为敌对关系（静态纯函数）。
+     *
+     * @param self 判定发起单位
+     * @param other 被判定单位
+     * @return 是否敌对
+     */
+    public static boolean isEnemyUnits(GameUnit self, GameUnit other) {
+        if (other == null) {
+            return false;
+        }
+        return isEnemyCamp(self.getCamp(), other.getCamp());
+    }
+
+    /**
+     * 判断单位与另一单位是否为友方关系（静态纯函数）。
+     *
+     * @param self 判定发起单位
+     * @param other 被判定单位
+     * @return 是否友方
+     */
+    public static boolean isAllyUnits(GameUnit self, GameUnit other) {
+        if (other == null) {
+            return false;
+        }
+        return isAllyCamp(self.getCamp(), other.getCamp());
+    }
+
+    /**
+     * 判断两个阵营是否为敌对关系。
+     *
+     * <p>对齐 C++ CFunction::IfEnemy（CommonCPlus/Include/FBAll_Const.h:2935）：
+     * 「0 为和平、相同阵营、同奇偶分组均不敌对，其余敌对」。本方法按 C++ 语义逐句对齐，
+     * 修正此前「不同阵营即敌对 + ALL_ENEMY 特判」的实现偏差（见 change
+     * verify-align-cpp-camp-semantics）。Java 的 `%` 与 C++ 一致为向零取模，
+     * ALL_ENEMY(-1) % 2 == -1，与 1..6 的模值均不同，故与所有普通阵营敌对。
+     *
+     * @param camp1 阵营一
+     * @param camp2 阵营二
+     * @return 是否敌对
+     */
+    public boolean isEnemy(GameObjectCamp camp1, GameObjectCamp camp2) {
+        return isEnemyCamp(camp1, camp2);
+    }
+
+    /**
      * 判断两个阵营是否为友方关系。
      *
      * <p>对齐 C++ SSSkillEffect.cpp:92 以 `FALSE == CFunction::IfEnemy(...)` 表达友方：
@@ -61,10 +114,7 @@ public class CampRelationService implements InBattleService {
      * @return 是否友方
      */
     public boolean isAlly(GameObjectCamp camp1, GameObjectCamp camp2) {
-        if (camp1 == null || camp2 == null) {
-            return false;
-        }
-        return !isEnemy(camp1, camp2);
+        return isAllyCamp(camp1, camp2);
     }
 
     /**
@@ -78,10 +128,7 @@ public class CampRelationService implements InBattleService {
      * @return 是否敌对
      */
     public boolean isEnemy(GameUnit self, GameUnit other) {
-        if (other == null) {
-            return false;
-        }
-        return isEnemy(self.getCamp(), other.getCamp());
+        return isEnemyUnits(self, other);
     }
 
     /**
@@ -92,9 +139,6 @@ public class CampRelationService implements InBattleService {
      * @return 是否友方
      */
     public boolean isAlly(GameUnit self, GameUnit other) {
-        if (other == null) {
-            return false;
-        }
-        return isAlly(self.getCamp(), other.getCamp());
+        return isAllyUnits(self, other);
     }
 }

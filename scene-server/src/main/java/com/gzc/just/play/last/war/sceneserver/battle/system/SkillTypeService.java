@@ -15,12 +15,22 @@ public class SkillTypeService implements InBattleService {
      * @param code 技能类型编码
      * @return 对应的技能类型
      */
-    public SkillType fromCode(int code) {
+    /**
+     * 按编码查找技能类型的静态纯函数，供值对象等无需本场 service 实例的调用方复用。
+     *
+     * @param code 技能类型编码
+     * @return 对应的技能类型，未找到返回 {@link SkillType#UNKNOWN}
+     */
+    public static SkillType typeOf(int code) {
         for (SkillType type : SkillType.values()) {
             if (type.getCode() == code) {
                 return type;
             }
         }
         return SkillType.UNKNOWN;
+    }
+
+    public SkillType fromCode(int code) {
+        return typeOf(code);
     }
 }

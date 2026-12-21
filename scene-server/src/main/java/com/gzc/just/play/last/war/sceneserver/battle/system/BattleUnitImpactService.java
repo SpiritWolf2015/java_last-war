@@ -44,7 +44,13 @@ public class BattleUnitImpactService implements InBattleService {
     /**
      * 默认碰撞组：按对象类型映射（对齐 C++ `GetDefalutImpactGruopID` 的主干）。
      */
-    public ImpactGroup getImpactGroupId(GameUnit unit) {
+    /**
+     * 默认碰撞组的静态纯函数实现，供值对象等无需本场 service 实例的调用方复用。
+     *
+     * @param unit 目标单位
+     * @return 默认碰撞组
+     */
+    public static ImpactGroup impactGroupOf(GameUnit unit) {
         ImpactGroup g = unit.getImpactGroupOverride();
 
         if (g == null) {
@@ -77,6 +83,9 @@ public class BattleUnitImpactService implements InBattleService {
         return g;
     }
 
+    public ImpactGroup getImpactGroupId(GameUnit unit) {
+        return impactGroupOf(unit);
+    }
     /**
      * 对齐 C++ `IfPosImpact`：碰撞规则（Group/All/NoImpact）。
      * <p>

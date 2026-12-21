@@ -1391,3 +1391,56 @@ violations=0`，`layer-hygiene` 46 组自测 / `java-size` 10 组自测 /
 `config` 15、`battle/service` 8、`battle/combat` 6 等；C3 装配层图构造、
 C4 运行期状态载体去契约、C6 `battle/system` 主战场并列待后续批次，
 `violations=0` 后走批 D 切 `--enforce-no-new` 与 7.4 归档。
+
+## D69 · 4.x 批 C3 起步：config 族值对象 7 条边等价迁移（2026-12-21）
+
+用户裁定本轮做 C3 `config` 族。开工实测 `no-new` 126 条边，config 族 15 边 / 6 文件，
+按 D65 已实证的两类形态分：7 条值对象字段边（`EffectConfig` 2 / `SkillConfig` 3 /
+`UnitConfigManager` 2）与 8 条装配层显式 bean 清单边（3 个 `Scene*Configuration`）。
+
+**落地 7 条（静态纯函数复用 + 逐字等价迁移，不内联复制 C++ 对齐逻辑）**：
+- `CampRelationService` 类 Javadoc 本就写明「判定均为静态纯函数，不依赖战斗上下文」，
+  但实现是实例方法。新增 4 个 `public static` 纯函数 `isEnemyCamp` / `isAllyCamp` /
+  `isEnemyUnits` / `isAllyUnits`，4 个实例方法改为一行委托；
+  `BattleUnitImpactService` 新增 `impactGroupOf(GameUnit)` 静态实现并让
+  `getImpactGroupId` 委托；`SkillTypeService` 新增 `typeOf(int)` 静态实现并让
+  `fromCode` 委托。三者都是**复用同一份实现**，不是把 C++ 对齐逻辑复制到值对象；
+  静态方法名不含 `GLOBAL_LOOKUP_NAMES` 关键词、不返回 `BattleSession` / `UnitRegistry`，
+  `BattleLayerContractTest.fourLayerClassesExposeNoGlobalLookup` 不触发（与 D50 否决的
+  「把 49 个方法全量静态化并机械替换调用点」是不同形态）。
+- `EffectConfig` 删 2 个字段初始化器，`isEnemy/isAlly(GameUnit,GameUnit)` 改
+  `CampRelationService.isEnemyUnits/isAllyUnits`，`getImpactGroupId` 改
+  `BattleUnitImpactService.impactGroupOf`；`SkillConfig` 删 3 个字段初始化器，
+  camp 版改 `isEnemyCamp/isAllyCamp`，`fromCode` 改 `SkillTypeService.typeOf`。
+  值对象被 `new` 数百次、无法构造注入，静态纯函数是最小的等价承载者。
+- `UnitConfigManager`（`ProcessDao`）2 字段按 D67 逐字等价迁移：
+  `GameUnitWriteDao` 的 6 个纯 setter 委托改 POJO 方法（`setCollisionRadiusOverride` /
+  `setImpactTypeOverride` / `setImpactGroupOverride` / `Math.max(0, ...)` 的
+  `setAttackDist`；`setSpeed/setMoveSpeed` 用 `UnitMovementState movement = npc.getMovement()`
+  + 判空保留 `movementOf` 兜底语义），`HeroService` 的 3 个数组读取改本类私有
+  `goodsTypeIdAt` / `goodsCountAt` 辅助（逐字保持 `pos` 边界返回 0）。
+  J7 判据只拦 controller / service 层，`ProcessDao` 写实体 setter 合规
+  （`J7_DAO_WRITER_GREEN` 自测锁定）。
+
+**C3 剩余 8 条实测否决路径（本轮未做）**：`SceneMiscConfiguration` /
+`SceneRuntimeConfiguration` / `SceneServiceConfiguration` 的 8 个 `new` 是进程级
+显式 bean 清单工厂方法，被构造类型经 `ProcessSingletonSeed` 进入 Dagger 图。
+逐条实证：① 改 `Process*` 契约族 → `scope_of()` 判 battle，规则 7
+`CONTRACT_SCOPE_MISMATCH` 硬阻断（D65 已实证）；② 去掉契约声明 → 这些类带
+`Registry`/`Manager`/`Service` 后缀，J2 硬门禁报未声明契约；③ 加 `@Inject` 构造由图
+提供 → 覆盖率判据要求契约族与 DI 作用域匹配，`InBattle*` + `@Singleton` 进程级不匹配；
+④ 改 `@BattleScope` 会破坏进程级单例语义；⑤ 把 8 个类移出 `BATTLE_PKGS` 到
+`config/`/`bootstrap/` 包再改 `Process*`，实测 import 影响面 4~54 文件 / 类
+（`EnhancedBattleSessionManager` 54、`BattleService` 29、`PassiveSkillConfigManager` 21、
+`RobotAiConfigManager` 17），还牵连源码锁与基线的路径字符串，属 D65 划定的
+「装配层改图构造 / 移包」独立子批，SHALL NOT 在本子批顺手扩范围。
+
+**验收**：`no-new` 126 → 119，config 族 15 → 8；`di-contract points=272
+compliant=229 changed=6 violations=0`，`contract-scope declared=351 allowlist=27
+violations=0`，`layer-hygiene` / `java-size` / `hotswap-shape` 自测全绿；
+`clean compile` 零环、全量 `mvn test` 通过、`check_all.py` 13 步全绿、
+`openspec validate --changes` 通过。`hotswap-structural` 报 7 处 P1 结构变更，
+默认 report 不阻断，本批仍只能停服更新。
+
+**剩余路线**：119 条边 / 51 类型，config 族剩 8 条（独立子批），
+`battle/system` 29、运行期载体 29 等按 C4 / C6 与批 D 推进。

@@ -23,12 +23,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 public class SkillConfig {
 
-    private final CampRelationService campRelationService = new CampRelationService();
-
-    private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
-
-    private final SkillTypeService skillTypeService = new SkillTypeService();
-
     // 基础信息
 
     private int skillId;                    // 技能ID
@@ -478,8 +472,8 @@ public class SkillConfig {
         boolean same = caster.getObjectId() == target.getObjectId();
         GameObjectCamp casterCamp = caster.getCamp();
         GameObjectCamp targetCamp = target.getCamp();
-        boolean enemy = campRelationService.isEnemy(casterCamp, targetCamp);
-        boolean ally = campRelationService.isAlly(casterCamp, targetCamp);
+        boolean enemy = CampRelationService.isEnemyCamp(casterCamp, targetCamp);
+        boolean ally = CampRelationService.isAllyCamp(casterCamp, targetCamp);
 
         if (cate == SkillTargetCate.SELF) {
             return same;
@@ -521,7 +515,7 @@ public class SkillConfig {
 
         GameObjectType type = target.getObjectType();
         boolean buildingLike = type == GameObjectType.BUILDING
-            || battleUnitImpactService.getImpactGroupId(target) == ImpactGroup.ALL;
+            || BattleUnitImpactService.impactGroupOf(target) == ImpactGroup.ALL;
         if (buildingLike) {
             return affectBuilding;
         }
@@ -715,7 +709,7 @@ public class SkillConfig {
      * 获取技能类型枚举
      */
     public SkillType getSkillType() {
-        return skillTypeService.fromCode(skillType);
+        return SkillTypeService.typeOf(skillType);
     }
 
     /**
