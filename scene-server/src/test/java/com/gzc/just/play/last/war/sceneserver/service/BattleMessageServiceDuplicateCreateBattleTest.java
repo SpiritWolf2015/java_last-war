@@ -16,10 +16,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
 /**
  * 对齐 C++ CSSBattleMgr::OnMsgFromCS_CreateBattle（SSBattleMgr_CSMsg.cpp:37-41）早退语义：

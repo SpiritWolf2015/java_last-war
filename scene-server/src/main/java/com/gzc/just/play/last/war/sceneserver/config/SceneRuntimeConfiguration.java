@@ -1,17 +1,17 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRuntimeFactory;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.target.HatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
+import com.gzc.just.play.last.war.sceneserver.process.BattleSessionRegistry;
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
 import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
 
 /**

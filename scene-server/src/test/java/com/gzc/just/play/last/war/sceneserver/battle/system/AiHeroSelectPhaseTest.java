@@ -23,14 +23,14 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.sceneserver.process.BattleService;
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.service.BattleMessageService;
 
 /**

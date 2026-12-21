@@ -11,15 +11,12 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.DaggerBattleRootComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
-import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
@@ -35,7 +32,13 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.BattleEntryAppService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleSessionRegistry;
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
 import com.gzc.just.play.last.war.sceneserver.service.BattleMessageService;
 
 /**

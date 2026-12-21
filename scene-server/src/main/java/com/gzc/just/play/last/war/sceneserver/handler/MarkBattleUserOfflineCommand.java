@@ -2,8 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.handler;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
 /**
  * 标记战斗内玩家离线的 battle 线程命令，替代两个离线 handler 中相同的 lambda。

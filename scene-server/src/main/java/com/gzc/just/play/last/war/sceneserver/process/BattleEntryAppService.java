@@ -1,16 +1,17 @@
-package com.gzc.just.play.last.war.sceneserver.battle.entry;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryConsts;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.DisconnectPlayerCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
@@ -18,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 /**
  * battle entry 应用服务：承接 EnterBattle / 断线重连编排，并复用 assembler 统一组装回包。
  */
-public class BattleEntryAppService implements InBattleService {
+public class BattleEntryAppService implements ProcessService {
 
     private final BattleInfoService battleInfoService = new BattleInfoService();
 

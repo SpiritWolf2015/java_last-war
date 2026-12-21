@@ -11,8 +11,8 @@ import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleSyncAllBattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
+import com.gzc.just.play.last.war.sceneserver.process.BattleSyncAllBattleInfoService;
 
 /**
  * SceneServer 的连接器，负责建立并维护 SceneServer 到其它服务器的连接

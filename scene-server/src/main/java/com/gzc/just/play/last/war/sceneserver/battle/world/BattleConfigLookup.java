@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
@@ -9,7 +8,8 @@ import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
 
 /**
  * 配置查询能力：只读访问进程级配置管理器。

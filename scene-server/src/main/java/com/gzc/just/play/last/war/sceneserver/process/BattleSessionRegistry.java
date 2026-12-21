@@ -1,11 +1,12 @@
-package com.gzc.just.play.last.war.sceneserver.battle.manager;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
@@ -15,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
  * <p>
  * 只承接注册、解绑、查找与统计，不负责创建、结束或消息路由策略。
  */
-public class BattleSessionRegistry implements InBattleService {
+public class BattleSessionRegistry implements ProcessService, BattleUnregisterSink {
 
     private final BattleInfoService battleInfoService = new BattleInfoService();
 

@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.common.handler.ServerAttributes;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
 @MessageHandler(serverTypes = {ServerType.SCENE_SERVER}, peer = MessagePeer.GC)
 public class AskTrySelectHeroHandler implements SimpleMessageHandler {

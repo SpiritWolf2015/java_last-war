@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.sceneserver.battle.manager;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -12,10 +12,18 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntime;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionBroadcastOutbound;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRuntimeFactory;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionUnicastOutbound;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnregisterTask;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.FinishBattleCommand;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -23,7 +31,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
-import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
 /**
@@ -31,7 +38,7 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
  * 使用虚拟线程为每个战斗创建独立的BattleSession
  * 对应C++的SSBattleMgr
  */
-public class EnhancedBattleSessionManager implements InBattleService {
+public class EnhancedBattleSessionManager implements ProcessService {
 
     private final BattleInfoService battleInfoService = new BattleInfoService();
 
@@ -44,7 +51,7 @@ public class EnhancedBattleSessionManager implements InBattleService {
     private GateServerManager gateServerManager;
 
     /** 进程全局 actor：承接销毁回调等跨战斗命令投递（由图入口显式接线）。 */
-    private SceneGlobalActorRuntime globalActor;
+    private GlobalActorCommandSink globalActor;
 
     private final BattleSessionRegistry sessionRegistry;
 
@@ -72,7 +79,7 @@ public class EnhancedBattleSessionManager implements InBattleService {
      *
      * @param globalActor 由图持有的进程全局 actor
      */
-    public void setGlobalActor(SceneGlobalActorRuntime globalActor) {
+    public void setGlobalActor(GlobalActorCommandSink globalActor) {
         this.globalActor = globalActor;
     }
 
@@ -419,7 +426,7 @@ public class EnhancedBattleSessionManager implements InBattleService {
     }
 
     /** 终态写入与会话停止 SHALL 只在 owner 线程内执行。 */
-    void finishBattleInOwnerThread(Long battleId) {
+    public void finishBattleInOwnerThread(Long battleId) {
         BattleInfo battle = getBattleInfo(battleId);
         BattleSession session = getBattleSession(battleId);
 

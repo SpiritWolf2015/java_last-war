@@ -13,10 +13,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.EnterBattleResultService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleService;
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("AskEnterBattle 最小闭环")
@@ -32,7 +32,7 @@ class EnterBattleTest {
     private BattleSession battleSession;
 
     @Mock
-    private com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService battleEntryAppService;
+    private com.gzc.just.play.last.war.sceneserver.process.BattleEntryAppService battleEntryAppService;
 
     /** 批 6 迁出的入场消息服务。 */
     private BattleEntryMessageService entryHandler;

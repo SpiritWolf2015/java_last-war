@@ -16,7 +16,6 @@ import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -27,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServic
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
 /**
  * 战斗消息处理服务

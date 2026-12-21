@@ -21,9 +21,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("ReportGCMsgHandler Gate 转发路由")

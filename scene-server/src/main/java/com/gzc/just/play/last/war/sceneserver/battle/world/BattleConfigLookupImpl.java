@@ -5,7 +5,6 @@ import javax.inject.Inject;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
@@ -16,7 +15,8 @@ import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
 
 /**
  * 配置查询能力的 L0 承载者：只读持有进程级配置管理器，不持有任何战斗运行态。

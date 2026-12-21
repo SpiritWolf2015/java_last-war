@@ -15,8 +15,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.AiHeroSelectState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 
 /**
  * AI 选英雄阶段驱动（对齐 C++ CSSBattle::CheckSelectHeroTimeout，SSBattle.cpp:206-285）。

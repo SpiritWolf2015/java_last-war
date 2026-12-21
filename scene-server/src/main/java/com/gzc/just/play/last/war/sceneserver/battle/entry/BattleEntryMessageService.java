@@ -5,6 +5,7 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
+import com.gzc.just.play.last.war.sceneserver.process.BattleEntryAppService;
 
 /**
  * 入场类入站消息编排服务（service 层）。

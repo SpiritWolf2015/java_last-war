@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 
 /**
  * CS -> SS：NotifyPassitiveEffectReboundCfgList

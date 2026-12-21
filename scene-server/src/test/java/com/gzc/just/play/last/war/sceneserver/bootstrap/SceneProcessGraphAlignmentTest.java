@@ -24,8 +24,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleRootComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.DaggerBattleRootComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleActorRuntimeConsts;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.GlobalActorCommandSink;
 
 /**
  * 批次 8.2c-7 骨架对齐守卫：全局 actor 由图构造、启动壳显式启停、业务对象显式接线，
@@ -69,7 +70,7 @@ class SceneProcessGraphAlignmentTest {
     @DisplayName("EnhancedBattleSessionManager SHALL 以 setter 显式接线，SHALL NOT 靠 @Autowired 注入")
     void managerShallBeWiredBySetter() throws Exception {
         assertNotNull(EnhancedBattleSessionManager.class.getDeclaredMethod(
-            "setGlobalActor", SceneGlobalActorRuntime.class));
+            "setGlobalActor", GlobalActorCommandSink.class));
     }
 
     @Test

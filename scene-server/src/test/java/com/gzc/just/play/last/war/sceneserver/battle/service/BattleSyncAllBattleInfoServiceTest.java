@@ -22,10 +22,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleSyncAllBattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("BattleSyncAllBattleInfoService：SS 侧对账上报口径")

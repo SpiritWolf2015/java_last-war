@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.sceneserver.ai.robot;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 /** RobotAICfg（自 RobotAiConfigManager 拆分出的顶层类型）。 */
 public class RobotAICfg {

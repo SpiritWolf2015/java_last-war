@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
+
 @DisplayName("UserNetRegistry：用户网络索引")
 class UserNetRegistryTest {
 

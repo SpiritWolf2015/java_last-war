@@ -5,9 +5,9 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirCalcService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 
 /**
  * 移动类入站消息编排服务（service 层）。

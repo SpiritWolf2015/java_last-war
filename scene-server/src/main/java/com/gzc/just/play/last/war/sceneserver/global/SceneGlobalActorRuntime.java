@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.global;
 
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
+import com.gzc.just.play.last.war.sceneserver.process.GlobalActorCommandSink;
 
 /**
  * 场景服务器进程全局 actor：复用 common 通用骨架，线程名为 vt-scene-global-actor-。
@@ -13,7 +14,7 @@ import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
  * 行为不变。每场战斗的心跳仍由 {@code BattleActorRuntime} 在 owner 线程内驱动（design D2 / D7.1），
  * 本进程全局线程 SHALL NOT 承载 per-battle actor（D7.3 判定 4 的有意差异，SHALL NOT 记为已完整对齐）。
  */
-public class SceneGlobalActorRuntime extends ProcessGlobalActorRuntime {
+public class SceneGlobalActorRuntime extends ProcessGlobalActorRuntime implements GlobalActorCommandSink {
 
     /** 以场景服语义名构造全局 actor（无 tick 节拍）。 */
     public SceneGlobalActorRuntime() {

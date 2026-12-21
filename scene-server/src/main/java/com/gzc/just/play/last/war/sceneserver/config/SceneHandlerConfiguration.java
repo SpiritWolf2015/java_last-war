@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.handler.AskEnterBattleHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.AskSelectHeroHandler;
@@ -37,7 +35,9 @@ import com.gzc.just.play.last.war.sceneserver.handler.NotifyUserNetInfoChangeHan
 import com.gzc.just.play.last.war.sceneserver.handler.NotifyUserOfflineHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.NotifyUserOnlineHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.ReportGCMsgHandler;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.service.BattleMessageRoutingService;
 
 /**

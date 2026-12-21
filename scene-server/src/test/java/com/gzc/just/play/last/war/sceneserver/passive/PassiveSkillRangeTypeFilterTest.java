@@ -31,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 
 /**
  * 被动技能射程类型过滤门禁（change port-passive-skill-range-type-filter 的 S1 / S2 / S3 / S4）。

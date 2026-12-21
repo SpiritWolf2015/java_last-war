@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.sceneserver.passive;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,11 +13,15 @@ import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
 import com.gzc.just.play.last.war.common.config.cs.SNextSkillEffectCfg;
 import com.gzc.just.play.last.war.common.config.cs.SPassiveEffectCfg;
 import com.gzc.just.play.last.war.common.config.cs.SPassiveSkillCfg;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveConsts;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
 
@@ -28,7 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
  * <p>
  * payload 由 CS 侧用 {@link ConfigPayloadCodec} 编码为 msgpack，本类只读取解码后的共享 POJO 字段。
  */
-public class PassiveSkillConfigManager implements InBattleService {
+public class PassiveSkillConfigManager implements ProcessService {
 
     private final PassiveEffectConfigService passiveEffectConfigService = new PassiveEffectConfigService();
 

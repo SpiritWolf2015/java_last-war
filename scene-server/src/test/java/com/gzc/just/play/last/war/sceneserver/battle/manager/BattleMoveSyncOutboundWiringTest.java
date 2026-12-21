@@ -22,6 +22,9 @@ import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SceneRuntimeConfiguration;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.sceneserver.process.BattleSessionRegistry;
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
 
 /**
  * 覆盖：战斗移动同步回推的 Gate 出口 SHALL 由显式工厂构造注入，单播 SHALL 真的投递。

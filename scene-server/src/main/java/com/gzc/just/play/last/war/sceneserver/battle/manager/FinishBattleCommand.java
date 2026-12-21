@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 /** 结束战斗 command：在 owner 线程内执行终态写入与会话停止。 */
 public class FinishBattleCommand implements BattleCommand {
 

@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.sceneserver.battle.service;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.List;
 import javax.inject.Named;
@@ -8,9 +8,8 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
@@ -28,7 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfi
  * <p>触发点是与 CS 建链 / 重连成功（等价 C++ {@code EVT_SS2CS_SyncAllGameInfo}，
  * {@code SSBattleMgr.cpp:121-122}），不设周期重发。</p>
  */
-public class BattleSyncAllBattleInfoService implements InBattleService {
+public class BattleSyncAllBattleInfoService implements ProcessService {
 
     private final BattleInfoService battleInfoService = new BattleInfoService();
 

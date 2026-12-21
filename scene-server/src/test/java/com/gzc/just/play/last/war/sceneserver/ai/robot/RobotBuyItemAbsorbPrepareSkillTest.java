@@ -39,6 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
 
 @DisplayName("RobotAi：BuyItem/Absorb/PrepareSkill 语义对齐")
 class RobotBuyItemAbsorbPrepareSkillTest {

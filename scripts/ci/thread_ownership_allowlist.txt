@@ -67,14 +67,14 @@ robot-client/com/gzc/just/play/last/war/robotclient/RobotReconnectTask.java|proc
 robot-client/com/gzc/just/play/last/war/robotclient/global/RobotGlobalActorRuntime.java|process|AtomicLong|存量业务态并发保护（登记基线，留后续逐批销项）
 robot-client/com/gzc/just/play/last/war/robotclient/global/RobotGlobalTickProbe.java|process|AtomicLong|唯一 ID 序列（待 command 通道收口后评估降级）
 robot-client/com/gzc/just/play/last/war/robotclient/statemachine/RobotStateMachine.java|process|volatile|存量业务态并发保护（登记基线，留后续逐批销项）
-scene-server/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotAiConfigManager.java|battle|ConcurrentHashMap|进程级配置表（多 actor 线程读、运行期刷新，待逐批销项）
+scene-server/com/gzc/just/play/last/war/sceneserver/process/RobotAiConfigManager.java|process|ConcurrentHashMap|进程级配置表（多 actor 线程读、运行期刷新，待逐批销项）
 scene-server/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotSkillMemory.java|battle|ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleActorRuntime.java|battle|AtomicBoolean|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleInbox.java|battle|ConcurrentLinkedQueue|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleRuntimeContext.java|battle|AtomicLong|唯一 ID 序列（待 command 通道收口后评估降级）
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSessionRegistry.java|battle|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
+scene-server/com/gzc/just/play/last/war/sceneserver/process/BattleSessionRegistry.java|process|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleThreadContext.java|battle|AtomicBoolean,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/UserNetRegistry.java|battle|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
+scene-server/com/gzc/just/play/last/war/sceneserver/process/UserNetRegistry.java|process|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/system/SightSystem.java|battle|AtomicLong|唯一 ID 序列（待 command 通道收口后评估降级）
 scene-server/com/gzc/just/play/last/war/sceneserver/config/AltarBornNpcConfigManager.java|process|ConcurrentHashMap|进程级配置表（多 actor 线程读、运行期刷新，待逐批销项）
 scene-server/com/gzc/just/play/last/war/sceneserver/config/CommonWildMonsterConfigManager.java|process|ConcurrentHashMap|进程级配置表（多 actor 线程读、运行期刷新，待逐批销项）
@@ -87,4 +87,4 @@ scene-server/com/gzc/just/play/last/war/sceneserver/config/UserHeroConfigManager
 scene-server/com/gzc/just/play/last/war/sceneserver/connection/SceneCfgSyncService.java|process|AtomicBoolean|进程级配置表（多 actor 线程读、运行期刷新，待逐批销项）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/system/DamageService.java|battle|AtomicBoolean|存量业务态并发保护（登记基线，留后续逐批销项）
 scene-server/com/gzc/just/play/last/war/sceneserver/gs/GateServerManager.java|process|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
-scene-server/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillConfigManager.java|battle|ConcurrentHashMap|进程级配置表（多 actor 线程读、运行期刷新，待逐批销项）
+scene-server/com/gzc/just/play/last/war/sceneserver/process/PassiveSkillConfigManager.java|process|ConcurrentHashMap|进程级配置表（多 actor 线程读、运行期刷新，待逐批销项）

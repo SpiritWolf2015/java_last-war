@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 
 @DisplayName("被动技能系统测试")
 class PassiveSkillSystemTest {

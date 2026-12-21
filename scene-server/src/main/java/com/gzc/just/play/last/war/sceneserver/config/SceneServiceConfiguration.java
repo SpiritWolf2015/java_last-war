@@ -1,14 +1,14 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleSyncAllBattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerHandler;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.sceneserver.process.BattleEntryAppService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleSyncAllBattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.service.BattleMessageRoutingService;
 import com.gzc.just.play.last.war.sceneserver.service.BattleMessageService;
 import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;

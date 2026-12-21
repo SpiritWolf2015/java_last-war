@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.entry;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 
 /**
  * 玩家断线的 battle 线程命令，以具名顶层类替代 lambda，符合 JVM 热更一文件一主体规范。

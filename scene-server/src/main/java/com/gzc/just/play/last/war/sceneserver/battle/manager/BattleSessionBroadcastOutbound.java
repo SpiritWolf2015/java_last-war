@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import com.google.protobuf.Message;
 
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+
 /** 战斗广播出口：委托 EnhancedBattleSessionManager 向整场战斗广播。 */
 public class BattleSessionBroadcastOutbound implements BattleOutbound {
 

@@ -1,8 +1,9 @@
-package com.gzc.just.play.last.war.sceneserver.battle.manager;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.concurrent.ConcurrentHashMap;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
 
 /**
  * 用户网络索引表：
@@ -11,7 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
  * <p>
  * 只负责索引维护与查询，不负责业务路由策略。
  */
-public class UserNetRegistry implements InBattleDao {
+public class UserNetRegistry implements ProcessDao {
 
     private final ConcurrentHashMap<Long, UserNetInfo> guidToNetInfo = new ConcurrentHashMap<>();
 

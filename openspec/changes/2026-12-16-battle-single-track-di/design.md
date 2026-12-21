@@ -1444,3 +1444,57 @@ violations=0`，`layer-hygiene` / `java-size` / `hotswap-shape` 自测全绿；
 
 **剩余路线**：119 条边 / 51 类型，config 族剩 8 条（独立子批），
 `battle/system` 29、运行期载体 29 等按 C4 / C6 与批 D 推进。
+
+## D70 · 4.x 批 C3 收尾：8 条装配清单边移包归零（2026-12-21）
+
+用户裁定实施 D69 留后的 8 条装配层边。复核 D65/D69 的否决路径后确认唯一正解是
+「把类移到与契约族一致的包」：**把 8 个进程级对象从 `BATTLE_PKGS` 路径移到
+`sceneserver/process/`，并把契约族由 `InBattleService` / `InBattleDao` 订正为
+`ProcessService` / `ProcessDao`**。移包后 `check_thread_ownership_no_lock.py` 的
+`scope_of()` 判 process，与契约族一致（规则 7 不触发）；`ProcessSingletonSeed`
+字段构造点的覆盖率判据也按 process 匹配；`no_new_layer_violations` 按「被构造类型
+声明（含继承链）`InBattle*`」判定，改 `Process*` 后 8 条 `new` 不再命中判据，
+**无需改动显式 bean 清单与 Dagger 图结构**。这正面消解了 D69 列举的 ①~④ 死结，
+并证明 D65 的「装配层改图构造或移包」两选项中移包是低风险项。
+
+**试点先行**：先用影响面最小的 `BattleSyncAllBattleInfoService`（2 个 import、
+无基线/源码锁路径）验证，`no-new` 119 → 118 且 `di-contract` /
+`contract-scope` / `layer-hygiene` / `thread-ownership` 全部 `violations=0`，
+确认门禁口径符合预期后再批量处理其余 7 个类。
+
+**落地范围**：
+- 8 个类迁入 `process/`：`BattleSessionRegistry`（`InBattleDao` → `ProcessDao`）、
+  `UserNetRegistry`、`EnhancedBattleSessionManager`、`BattleEntryAppService`、
+  `BattleService`、`BattleSyncAllBattleInfoService`、`PassiveSkillConfigManager`、
+  `RobotAiConfigManager`（均为 `InBattleService` → `ProcessService`）。
+- 伴随迁移 4 个类以保**包级私有字段**的同包访问：`RobotAICfg` / `RobotAIPathCfg`
+  （字段无 public、无 Lombok）与 `RobotAICfgIdComparator` / `RobotAIPathCfgIdComparator`。
+  若只移 `RobotAiConfigManager`，这 4 个类留在 `ai/robot/` 会使 12 个字段访问
+  编译报「不是公共的」；一并移入 `process/` 后零改动。
+- 新增 2 个**非四层契约**的编译期窄接口解决 `ProcessLayerContractTest.dependenciesAreOneWay`：
+  `BattleUnregisterSink`（`BattleUnregisterTask` 是 `ProcessPojo` rank=3，
+  SHALL NOT 持有 `ProcessService` 的 `BattleSessionRegistry`）与
+  `GlobalActorCommandSink`（`EnhancedBattleSessionManager` 是 `ProcessService` rank=1，
+  SHALL NOT 持有 `ProcessController` 继承链的 `SceneGlobalActorRuntime`）。
+  两者都是编译期依赖倒置，不是 D60 否决的「延迟解析窄接口 / 图内 facade」。
+  `finishBattleInOwnerThread` 由包级私有改 public（跨包命令调用）。
+- 机械同步：79 个 main import / 23 个 test import / 71 处自动补 import（含
+  `RobotAiConfigManager` 的 55 个原同包类）/ 3 处点分全限定名；修复 3 处
+  「`BattleService` 作为 `BattleServiceConsts` / `BattleServiceFinishSink` 前缀」
+  的替换误伤；`thread_ownership_allowlist.txt` 4 条改路径且 scope `battle` → `process`、
+  `cross_thread_dispatch_allowlist.txt` 2 条改路径；2 个源码锁路径字符串与
+  `SceneProcessGraphAlignmentTest` 的 `setGlobalActor` 签名锁同步。
+
+**验收**：`no-new` 119 → 110，**config 族 15 条边全部归零**；
+`di-contract points=272 compliant=229 changed=110 violations=0`，
+`contract-scope declared=351 allowlist=27 violations=0`，
+`thread-ownership allowlist=85 used=85 violations=0 stale=0`，
+`layer-hygiene` / `java-size` / `hotswap-shape` / `docs` 全绿
+（scanned 1292 → 1294，即 2 个窄接口）；`clean compile` Dagger 零环、
+全量 `mvn test` 1373 用例通过、`check_all.py` 13 步全绿、
+`openspec validate --changes` 通过。`hotswap-structural` 报 3 处 P1 结构变更
+（report 不阻断），本批仍只能停服更新、SHALL NOT 走 patch。
+
+**剩余路线**：110 条边 / 51 类型，`battle/system` 29、运行期载体 29、
+`battle/service` 8 等，按 C4 / C6 与批 D（`--enforce-no-new` + 7.4 归档）推进。
+归档引用按「只增不改」冻结，本批未改任何 `openspec/changes/archive/` 文字。

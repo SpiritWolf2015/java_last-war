@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.service;
 
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishSink;
+import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 
 /** 战斗结束出口实现：把 battle 线程内的结束请求交回 BattleService 执行。 */
 public class BattleServiceFinishSink implements BattleFinishSink {

@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.sceneserver.battle.service;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,17 +9,19 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleServiceConsts;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleServiceFinishSink;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleUserInfoPositionComparator;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiHeroSelectTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
@@ -42,7 +44,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * 重构版本：使用EnhancedBattleSessionManager管理战斗会话
  * 处理战斗相关的业务逻辑
  */
-public class BattleService implements InBattleService {
+public class BattleService implements ProcessService {
 
     private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 

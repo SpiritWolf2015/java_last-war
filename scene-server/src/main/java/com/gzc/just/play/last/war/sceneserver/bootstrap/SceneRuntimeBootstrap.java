@@ -24,10 +24,7 @@ import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCollection;
 import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRuntimeFactory;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConfigManagerConfiguration;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
@@ -40,6 +37,9 @@ import com.gzc.just.play.last.war.sceneserver.config.SsLocalCfgManager;
 import com.gzc.just.play.last.war.sceneserver.connection.SceneCfgSyncService;
 import com.gzc.just.play.last.war.sceneserver.connection.SceneServerConnector;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.sceneserver.process.BattleSessionRegistry;
+import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
 
 /**
  * 场景服进程级显式装配入口：把配置、进程级单例、编译期 DI 图与 Netty 按确定顺序接线。

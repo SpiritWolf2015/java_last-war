@@ -106,7 +106,7 @@ class BattleOpeningEconomySyncTest {
     @Test
     @DisplayName("bootstrapSyncsEconomy：建战入场初始化 CP、下发 CurCP 与开局倒计时")
     void bootstrapInitializesHeroCpAndSendsCurCp() throws IOException {
-        String source = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattleService.java");
+        String source = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleService.java");
         assertTrue(source.contains("gameUnitWriteDao.setPersonalCp(heroUnit, BattleServiceConsts.DEFAULT_PERSONAL_CP)"),
             "入场英雄 SHALL 初始化个人 CP，否则购买恒被拒");
         assertTrue(source.contains("session.notifyCurCp(objGuid, heroUnit.getPersonalCp(), heroUnit.getTeamCp())"),

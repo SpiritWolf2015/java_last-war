@@ -3,10 +3,10 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.sceneserver.ai.AIManager;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRegistry;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.BattleSessionRegistry;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
 
 /**
  * 场景服最小散类的显式 bean 清单（8.2d-2-3f 首个子批）。

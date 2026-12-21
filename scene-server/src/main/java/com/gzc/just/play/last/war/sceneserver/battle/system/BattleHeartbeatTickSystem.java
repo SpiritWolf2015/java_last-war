@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import java.util.Objects;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 
 /**
  * 战斗心跳阶段推进系统：由 owner 线程按 100ms 节拍驱动，承接阶段判定与超时检查。
