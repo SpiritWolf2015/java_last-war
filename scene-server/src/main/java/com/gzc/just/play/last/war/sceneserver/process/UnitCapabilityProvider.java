@@ -1,12 +1,17 @@
-package com.gzc.just.play.last.war.sceneserver.battle.world;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.HashMap;
 import java.util.Map;
 import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BuffManagerFactory;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveHolder;
@@ -19,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveHolder;
  * 原子类 / 并发容器。单位数据载体 SHALL NOT 保存本类实例或能力域窄接口字段。
  */
 @BattleScope
-public class UnitCapabilityProvider implements InBattleService {
+public class UnitCapabilityProvider implements ProcessService {
     @Inject
     public UnitCapabilityProvider() {
     }

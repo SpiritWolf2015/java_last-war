@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 
 @DisplayName("兵线小兵出兵（对齐 C++ OnBornNPCFunc / SSSolderSev）")
 class SolderWaveSpawnTest {

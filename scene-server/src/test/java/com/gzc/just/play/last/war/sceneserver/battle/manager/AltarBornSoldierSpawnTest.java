@@ -18,13 +18,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 
 @DisplayName("祭坛 16397 / BornSoler 正式链路")
 class AltarBornSoldierSpawnTest {

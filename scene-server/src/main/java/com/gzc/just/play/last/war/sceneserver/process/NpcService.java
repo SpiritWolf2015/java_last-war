@@ -1,12 +1,12 @@
-package com.gzc.just.play.last.war.sceneserver.battle.system;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * {@link NPC} 仅保留字段、构造器与 Lombok 注解。
  */
 @BattleScope
-public class NpcService implements InBattleService {
+public class NpcService implements ProcessService {
     @Inject
     public NpcService() {
     }

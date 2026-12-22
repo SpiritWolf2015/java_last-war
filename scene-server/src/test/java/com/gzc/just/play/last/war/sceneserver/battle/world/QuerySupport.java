@@ -1,21 +1,22 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
-import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
+import com.gzc.just.play.last.war.sceneserver.process.BattleUnitBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleUnitMovementService;
+import com.gzc.just.play.last.war.sceneserver.process.NpcAiKindService;
+import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /** 查询 / 能力域承接者的单测公共构造，避免每个测试文件重复 new 一串无状态 service。 */

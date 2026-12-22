@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffect;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectBloodSeek;
@@ -9,6 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectRebound;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectRelive;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 
 /**
  * 被动效果对象工厂。

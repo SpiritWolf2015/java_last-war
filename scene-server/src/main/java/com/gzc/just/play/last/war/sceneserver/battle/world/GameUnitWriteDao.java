@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveMode;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 /**

@@ -7,17 +7,17 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveHolder;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
+import com.gzc.just.play.last.war.sceneserver.process.BattleUnitBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleUnitMovementService;
 
 /**
  * 单位战斗 / 移动 / 行为能力承载者：把 {@link BattleCombatAccess}、

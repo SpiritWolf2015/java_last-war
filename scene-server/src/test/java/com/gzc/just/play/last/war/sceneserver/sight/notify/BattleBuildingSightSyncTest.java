@@ -26,7 +26,6 @@ import org.mockito.ArgumentCaptor;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbound;
-import com.gzc.just.play.last.war.sceneserver.battle.system.NpcService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
@@ -36,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleNpc;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 
 /** 建筑类 NPC 视野同步抑制门禁，对齐 C++ CSSNPC::IfNotNeedSynSight。 */
 @DisplayName("建筑 NPC 视野同步抑制验收")
@@ -152,7 +152,7 @@ class BattleBuildingSightSyncTest {
         String consts = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UnitCfgConsts.java");
         assertTrue(consts.contains("NPC_CATE_CHILD_SUMMON = 20"));
         assertTrue(consts.contains("NPC_CATE_CHILD_SUMMON_END = 30"));
-        String utils = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/NpcService.java");
+        String utils = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/NpcService.java");
         assertTrue(utils.contains("public static boolean isNotNeedSynSight(NPC npc)"));
         String notify = read(
             "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/notify/SightNotifyService.java");

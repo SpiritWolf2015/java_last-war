@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 import java.util.function.BiPredicate;
 
 import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
@@ -15,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
 
 /**
  * 五接口部分能力委托者：把 space / intent / effectChain / guide / lifecycle 五个窄接口里

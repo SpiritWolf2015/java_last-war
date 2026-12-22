@@ -10,7 +10,6 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -18,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.HealEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 
 /**
  * 技能效果工厂类

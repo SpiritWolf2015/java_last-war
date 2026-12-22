@@ -20,12 +20,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.BattleUnitBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleUnitMovementService;
 
 /**
  * 阶段 B 3.3：单位战斗 / 移动 / 行为三个能力域迁出后的行为等价性验证。

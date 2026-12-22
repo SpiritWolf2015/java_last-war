@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.sceneserver.battle.move;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -7,10 +7,11 @@ import javax.inject.Inject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleModelConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMoveConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitNotifyService;
@@ -22,7 +23,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -52,7 +52,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * 调用方经 BattleMovementAccess 窄接口访问，不提供跨战斗的全局反查入口。
  */
 @BattleScope
-public class BattleUnitMovementService implements InBattleService, BattleMovementAccess {
+public class BattleUnitMovementService implements ProcessService, BattleMovementAccess {
 
         private final GameUnitQueryService gameUnitQueryService;
 

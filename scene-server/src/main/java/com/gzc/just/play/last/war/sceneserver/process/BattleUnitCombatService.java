@@ -1,15 +1,15 @@
-package com.gzc.just.play.last.war.sceneserver.battle.combat;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
@@ -25,7 +25,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -43,7 +42,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * 仅把隐式 this 换成显式 unit，确保战斗语义、数值与 C++ 对齐结论不变。
  */
 @BattleScope
-public class BattleUnitCombatService implements InBattleService, BattleCombatAccess {
+public class BattleUnitCombatService implements ProcessService, BattleCombatAccess {
 
             private final GameUnitQueryService gameUnitQueryService;
 

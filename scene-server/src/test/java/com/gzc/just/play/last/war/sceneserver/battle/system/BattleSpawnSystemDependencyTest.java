@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
+import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 
 /**
  * BattleSpawnSystem 构造依赖的回归守卫：构造 SHALL NOT 回调战斗上下文取 registry 句柄。

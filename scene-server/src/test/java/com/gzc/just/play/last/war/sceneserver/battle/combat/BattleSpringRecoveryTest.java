@@ -20,10 +20,11 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 
 /** 泉水范围生命/法力恢复：对齐 C++ CSSGameUnit::CheckRecover 的 20%/秒加成门禁。 */
 @DisplayName("泉水范围生命法力恢复验收")
@@ -111,7 +112,7 @@ class BattleSpringRecoveryTest {
         assertEquals(500.0, BattleSystemConsts.SPRING_RECOVER_RADIUS);
         assertEquals(0.20, BattleSystemConsts.SPRING_RECOVER_RATIO);
         String source = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/"
-            + "battle/combat/BattleUnitCombatService.java");
+            + "process/BattleUnitCombatService.java");
         assertTrue(source.contains("private boolean isHeroInSpring(GameUnit unit)"),
             "SHALL 有泉水判定，含 instanceof Hero 与 bornPosInitialized");
         assertTrue(source.contains("instanceof Hero hero"), "泉水判定 SHALL 只认英雄");

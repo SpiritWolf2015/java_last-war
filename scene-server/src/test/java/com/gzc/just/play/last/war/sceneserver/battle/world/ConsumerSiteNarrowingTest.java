@@ -31,9 +31,9 @@ class ConsumerSiteNarrowingTest {
     private static final String MAIN =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/";
 
-    private static final String COMBAT = MAIN + "battle/combat/BattleUnitCombatService.java";
+    private static final String COMBAT = MAIN + "process/BattleUnitCombatService.java";
 
-    private static final String MOVEMENT = MAIN + "battle/move/BattleUnitMovementService.java";
+    private static final String MOVEMENT = MAIN + "process/BattleUnitMovementService.java";
 
     private static final String GAME_UNIT = MAIN + "gameobject/unit/GameUnit.java";
 

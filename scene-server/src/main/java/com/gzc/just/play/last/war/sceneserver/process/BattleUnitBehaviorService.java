@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.sceneserver.battle.system;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -10,10 +10,12 @@ import javax.inject.Inject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
@@ -38,7 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  * 首参统一为 GameUnit，Hero / NPC 专属逻辑在方法内按类型强转。
  */
 @BattleScope
-public class BattleUnitBehaviorService implements InBattleService, BattleUnitBehaviorAccess {
+public class BattleUnitBehaviorService implements ProcessService, BattleUnitBehaviorAccess {
     @Inject
     public BattleUnitBehaviorService(NpcAiKindService npcAiKindService,
         GameUnitQueryService gameUnitQueryService) {

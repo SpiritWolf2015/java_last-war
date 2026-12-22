@@ -1,9 +1,9 @@
-package com.gzc.just.play.last.war.sceneserver.battle.system;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
  * 判定均为静态纯函数，调用方无需持有本场 service 实例。
  */
 @BattleScope
-public class NpcAiKindService implements InBattleService {
+public class NpcAiKindService implements ProcessService {
     @Inject
     public NpcAiKindService(NpcService npcService) {
         this.npcService = npcService;

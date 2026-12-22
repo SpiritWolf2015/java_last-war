@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
+import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 
 @DisplayName("BattleSpawnSystem tick 编排拆分回归")
 class BattleSpawnSystemTickTest {
