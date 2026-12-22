@@ -28,7 +28,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 /**

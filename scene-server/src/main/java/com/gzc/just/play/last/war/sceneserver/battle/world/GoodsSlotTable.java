@@ -6,7 +6,6 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyPlan;
@@ -14,7 +13,8 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
+import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 
 /**
  * 英雄道具槽位与道具运行时副作用的状态仓储：以单位主键定位实体，集中承载槽位读写、

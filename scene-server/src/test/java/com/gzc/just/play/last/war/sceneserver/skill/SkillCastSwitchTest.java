@@ -16,6 +16,7 @@ import org.mockito.quality.Strictness;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 
 /**
  * 技能施放的准入与打断：对齐 C++ CSSAI_Hero::AskUseSkill 与 StopAllSkill

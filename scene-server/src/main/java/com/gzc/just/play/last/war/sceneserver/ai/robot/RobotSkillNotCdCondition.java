@@ -8,8 +8,8 @@ import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
 /**
  * 对齐 C++ `SkillNotCD`：仅过滤掉冷却中的技能。

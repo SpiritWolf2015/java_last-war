@@ -6,6 +6,7 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
 
 /**
  * 玩家运行态 / 英雄运行态服务。

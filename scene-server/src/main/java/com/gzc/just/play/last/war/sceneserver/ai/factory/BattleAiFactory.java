@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.ai.factory;
 
 import javax.inject.Inject;
 
-import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.BattleAiNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
@@ -15,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
+import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 
 /**
  * AI 运行时工厂：承接 {@link AiBehaviorService} 的创建。

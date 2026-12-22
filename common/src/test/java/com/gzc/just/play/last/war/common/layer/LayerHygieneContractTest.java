@@ -41,6 +41,8 @@ class LayerHygieneContractTest {
     private static final String BUFF_PKG =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/";
 
+    private static final String PROCESS_PKG =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/";
     private static final String WORLD_PKG =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/";
 
@@ -260,9 +262,9 @@ class LayerHygieneContractTest {
         assertTrue(unit.contains("implements InBattlePojo"),
             "Scenario L3 GameUnit SHALL 保持 pojo 层声明");
 
-        String ai = readRepo(AI_PKG + "AiBehaviorService.java");
-        assertTrue(ai.contains("implements InBattleService, AiBehaviorAccess"),
-            "S5 AiBehaviorService SHALL 声明契约并实现窄接口");
+        String ai = readRepo(PROCESS_PKG + "AiBehaviorService.java");
+        assertTrue(ai.contains("implements ProcessService, AiBehaviorAccess"),
+            "S5 AiBehaviorService SHALL 声明进程级契约并实现窄接口");
         assertFalse(Files.isRegularFile(root.resolve(AI_PKG + "AIController.java")),
             "S5 旧 AIController.java SHALL 删除");
 

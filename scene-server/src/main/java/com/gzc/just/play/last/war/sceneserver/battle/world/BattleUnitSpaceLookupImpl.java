@@ -6,12 +6,12 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
-import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.StatusEffectManager;
 
 /**
  * 单位与空间落点能力承载者。

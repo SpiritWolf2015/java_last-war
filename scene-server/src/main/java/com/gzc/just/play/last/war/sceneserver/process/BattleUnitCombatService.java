@@ -794,7 +794,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         if (lookup == null || identity == null) {
             return;
         }
-        com.gzc.just.play.last.war.sceneserver.skill.SkillManager skillManager =
+        com.gzc.just.play.last.war.sceneserver.process.SkillManager skillManager =
             lookup.getSkillManager(unit.getObjectId());
         if (skillManager == null) {
             return;

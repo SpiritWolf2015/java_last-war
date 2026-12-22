@@ -1,21 +1,21 @@
-package com.gzc.just.play.last.war.sceneserver.battle.system;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 /**
  * `CSSAI_Hero`“锁定目标 + 持续追击施法”链的公共判定辅助。
  */
 @BattleScope
-public class HeroSkillChaseService implements InBattleService {
+public class HeroSkillChaseService implements ProcessService {
     @Inject
     public HeroSkillChaseService() {
     }

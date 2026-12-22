@@ -12,7 +12,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -38,10 +37,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
+import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 

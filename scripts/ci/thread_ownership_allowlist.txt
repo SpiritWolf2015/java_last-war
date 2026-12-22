@@ -85,6 +85,6 @@ scene-server/com/gzc/just/play/last/war/sceneserver/config/MapObjConfigManager.j
 scene-server/com/gzc/just/play/last/war/sceneserver/config/SkillConfigManager.java|process|ConcurrentHashMap|进程级配置表（多 actor 线程读、运行期刷新，待逐批销项）
 scene-server/com/gzc/just/play/last/war/sceneserver/config/UserHeroConfigManager.java|process|ConcurrentHashMap|进程级配置表（多 actor 线程读、运行期刷新，待逐批销项）
 scene-server/com/gzc/just/play/last/war/sceneserver/connection/SceneCfgSyncService.java|process|AtomicBoolean|进程级配置表（多 actor 线程读、运行期刷新，待逐批销项）
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/system/DamageService.java|battle|AtomicBoolean|存量业务态并发保护（登记基线，留后续逐批销项）
+scene-server/com/gzc/just/play/last/war/sceneserver/process/DamageService.java|process|AtomicBoolean|存量业务态并发保护（登记基线，留后续逐批销项）
 scene-server/com/gzc/just/play/last/war/sceneserver/gs/GateServerManager.java|process|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 scene-server/com/gzc/just/play/last/war/sceneserver/process/PassiveSkillConfigManager.java|process|ConcurrentHashMap|进程级配置表（多 actor 线程读、运行期刷新，待逐批销项）

@@ -1,8 +1,10 @@
-package com.gzc.just.play.last.war.sceneserver.battle.world;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.Map;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 
 /**
  * 玩家与英雄/锁定目标等索引管理。
@@ -13,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
  * <p>容器为普通 HashMap（对齐 C++ battle 逻辑层无锁），所有读写 SHALL 发生在 battle 线程；
  * 外部线程写入 SHALL 经 battle command 通道，不得依赖并发容器兜底。
  */
-public class PlayerRegistry implements BattlePlayerLookup, InBattleDao {
+public class PlayerRegistry implements BattlePlayerLookup, ProcessDao {
 
     /** 本场唯一的玩家级状态表，装配期注入。 */
     private final PlayerBindingTable table;

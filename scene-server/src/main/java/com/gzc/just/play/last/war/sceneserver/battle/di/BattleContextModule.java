@@ -18,9 +18,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
+import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**

@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.sceneserver.ai;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -12,8 +12,12 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+import com.gzc.just.play.last.war.sceneserver.ai.AIState;
+import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
+import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorConsts;
+import com.gzc.just.play.last.war.sceneserver.ai.NpcStrategyType;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.BattleAiNodeDeps;
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
@@ -31,9 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
-import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 /**
@@ -49,7 +51,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * @version 1.0.0
  * @since 2025-01-07
  */
-public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
+public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
 
     private final GameUnitQueryService gameUnitQueryService;
 

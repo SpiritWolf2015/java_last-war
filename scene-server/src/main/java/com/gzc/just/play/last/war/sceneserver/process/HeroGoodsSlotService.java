@@ -1,6 +1,7 @@
-package com.gzc.just.play.last.war.sceneserver.battle.system;
+package com.gzc.just.play.last.war.sceneserver.process;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 
@@ -10,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
  * <p>承接自 Hero 的六个 setGoodsSlot 重载与两个归一化 helper，逻辑逐句迁移。
  * Hero 通过 lombok 生成的数组访问器暴露槽位数据，本服务直接写入，调用方无需持有本场 service 实例。
  */
-public class HeroGoodsSlotService implements InBattleService {
+public class HeroGoodsSlotService implements ProcessService {
 
         public void setGoodsSlot(Hero hero, int pos, int skillId, int count) {
         setGoodsSlot(hero, pos, skillId, skillId, count, false, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);

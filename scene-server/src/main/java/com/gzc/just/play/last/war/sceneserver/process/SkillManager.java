@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.sceneserver.skill;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -9,7 +9,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -18,6 +18,9 @@ import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillListener;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
@@ -36,7 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  * @version 1.0
  * @since 2025-11-22
  */
-public class SkillManager implements InBattleService {
+public class SkillManager implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(SkillManager.class);
 
     private final GameUnit owner;

@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.sceneserver.effect;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -8,8 +8,10 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.StatusTypeService;
+import com.gzc.just.play.last.war.sceneserver.effect.StatusEffect;
+import com.gzc.just.play.last.war.sceneserver.effect.StatusType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -27,7 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * @version 1.0
  * @since 2025-11-22
  */
-public class StatusEffectManager implements InBattleService {
+public class StatusEffectManager implements ProcessService {
 
     /** 无状态判定服务，构造期创建，SHALL NOT 用静态工具调用。 */
         private static final Logger LOGGER = LoggerFactory.getLogger(StatusEffectManager.class);

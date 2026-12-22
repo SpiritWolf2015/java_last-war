@@ -36,6 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleNpc;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.SightNotifyService;
 
 /** 建筑类 NPC 视野同步抑制门禁，对齐 C++ CSSNPC::IfNotNeedSynSight。 */
 @DisplayName("建筑 NPC 视野同步抑制验收")
@@ -155,7 +156,7 @@ class BattleBuildingSightSyncTest {
         String utils = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/NpcService.java");
         assertTrue(utils.contains("public static boolean isNotNeedSynSight(NPC npc)"));
         String notify = read(
-            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/notify/SightNotifyService.java");
+            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/SightNotifyService.java");
         assertTrue(notify.contains("unit instanceof NPC npc && NpcService.isNotNeedSynSight(npc)"));
         assertTrue(notify.contains("if (isSightSyncSuppressed(unit))"));
         assertEquals(2, count(notify, "builder.addInfo(buildAppearInfo(unit))"),

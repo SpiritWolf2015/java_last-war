@@ -32,9 +32,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundl
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
 
 /**
  * 阶段 B 3.3d：四接口收敛后的行为等价性验证。

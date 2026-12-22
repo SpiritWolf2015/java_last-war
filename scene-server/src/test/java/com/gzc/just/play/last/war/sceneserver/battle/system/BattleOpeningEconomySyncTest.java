@@ -29,7 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
-import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
+import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
 
 /** 开局经济与时间同步：初始 CP / CurCP / BattleDelayTime / BattleSpanTime 与 C++ 对齐的门禁。 */
 @DisplayName("开局经济与时间同步验收")

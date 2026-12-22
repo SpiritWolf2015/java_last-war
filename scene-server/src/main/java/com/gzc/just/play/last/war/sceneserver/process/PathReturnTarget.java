@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.sceneserver.ai;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 /** PathReturnTarget（自 AiBehaviorService 拆分出的顶层类型）。 */
 public class PathReturnTarget {

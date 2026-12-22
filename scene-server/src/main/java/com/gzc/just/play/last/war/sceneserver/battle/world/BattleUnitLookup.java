@@ -2,9 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.Collection;
 
-import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.StatusEffectManager;
 
 /**
  * 战斗单位查询（只读）：面向「只需要按 objguid 找单位 / 取单位组件」的调用方。

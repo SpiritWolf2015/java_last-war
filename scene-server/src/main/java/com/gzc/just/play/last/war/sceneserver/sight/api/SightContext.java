@@ -8,7 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAcce
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
-import com.gzc.just.play.last.war.sceneserver.sight.notify.SightNotifyService;
+import com.gzc.just.play.last.war.sceneserver.process.SightNotifyService;
 
 /**
  * 视野运行时上下文。

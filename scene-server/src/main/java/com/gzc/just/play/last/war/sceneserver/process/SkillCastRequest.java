@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.sceneserver.ai;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 

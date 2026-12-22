@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 
 @DisplayName("AiBehaviorService：目标选择/追击边界")
 class AiBehaviorServiceChaseBoundaryTest {

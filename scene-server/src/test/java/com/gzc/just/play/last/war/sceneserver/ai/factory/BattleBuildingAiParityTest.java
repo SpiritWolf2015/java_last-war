@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.ai.NpcStrategyType;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -36,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleNpc;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 
 /** 建筑 AI 开火节流来自普攻技能 CD、释放距离计入目标原始碰撞半径且严格小于的门禁。 */
 @DisplayName("建筑 AI 开火节流与释放距离边界验收")
@@ -192,7 +192,7 @@ class BattleBuildingAiParityTest {
         assertTrue(unitCfg.contains("public int rawCollisionRadius"));
 
         String behavior = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/"
-            + "ai/AiBehaviorService.java");
+            + "process/AiBehaviorService.java");
         assertTrue(behavior.contains("private boolean isInAttackRange(GameUnit target, float distance)"));
         assertTrue(behavior.contains("range += targetCfg.rawCollisionRadius"));
         assertTrue(behavior.contains("return distance < range"));

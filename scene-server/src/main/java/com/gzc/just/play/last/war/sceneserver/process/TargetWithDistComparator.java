@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.sceneserver.skill;
+package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.Comparator;
 
