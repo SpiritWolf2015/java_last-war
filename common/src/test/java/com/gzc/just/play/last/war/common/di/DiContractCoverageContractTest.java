@@ -42,6 +42,8 @@ class DiContractCoverageContractTest {
         assertTrue(entry.contains("[10/13] docs information architecture"),
             "docs gate must be step 10 of 13");
         assertTrue(entry.contains("[12/13] java size"), "java size gate must be step 12 of 13");
+        assertTrue(entry.contains("--enforce-no-new"),
+            "S1 no-new-of-in-battle-layer SHALL be enforced as a hard gate in step 4");
         assertFalse(entry.contains("[9/9]"), "legacy 9-step numbering must be gone");
         assertFalse(entry.contains("/11]"), "legacy 11-step numbering must be gone");
     }

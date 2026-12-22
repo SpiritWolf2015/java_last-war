@@ -50,7 +50,7 @@
 
 ### Requirement: 手写 new 构造点 SHALL 按可枚举判据纳入且三层契约实例 SHALL 由 BattleScope 图构造
 
-`check_di_contract_coverage.py` SHALL 从显式装配类里的 `new Xxx(` 提取覆盖率构造点，仅纳入项目内有源文件、以 `Service` / `Dao` / `Registry` / `Manager` / `Facade` / `Repository` / `Coordinator` / `Table` 结尾的业务对象，SHALL 排除 handler / task / POJO / 第三方 / JDK / 集合 / 生成类 / 纯接口 / 装配类自身；作用域 SHALL NOT 用裸 `/battle/` 子串，SHALL 按模块与包路径反推；单轨目标态下门禁 SHALL 另按被构造类型的契约族（含 `extends` 继承链）检出 `new` 三层契约实例并报 `VIOLATION no-new-of-in-battle-layer`，`InBattleController` / `InBattleService` / `InBattleDao` 三类实例 SHALL 由 `@BattleScope` 编译期 Dagger 图经 `@Inject` 构造器或 `@Provides @BattleScope` 构造并构造器注入，SHALL NOT 由 `new` 产生，值对象 / POJO / JDK 类型的运行期创建 SHALL NOT 被误判。
+`check_di_contract_coverage.py` SHALL 从显式装配类里的 `new Xxx(` 提取覆盖率构造点，仅纳入项目内有源文件、以 `Service` / `Dao` / `Registry` / `Manager` / `Facade` / `Repository` / `Coordinator` / `Table` 结尾的业务对象，SHALL 排除 handler / task / POJO / 第三方 / JDK / 集合 / 生成类 / 纯接口 / 装配类自身；作用域 SHALL NOT 用裸 `/battle/` 子串，SHALL 按模块与包路径反推；单轨目标态下门禁 SHALL 另按被构造类型的契约族（含 `extends` 继承链）检出 `new` 三层契约实例并报 `VIOLATION no-new-of-in-battle-layer`，`InBattleController` / `InBattleService` / `InBattleDao` 三类实例 SHALL 由 `@BattleScope` 编译期 Dagger 图经 `@Inject` 构造器或 `@Provides @BattleScope` 构造并构造器注入，SHALL NOT 由 `new` 产生，值对象 / POJO / JDK 类型的运行期创建 SHALL NOT 被误判。 该判据 SHALL 由 `check_all.py` 第 4 步以 `--enforce-no-new` 接入纯全量硬门禁，违规 SHALL 以非零码阻断。
 
 #### Scenario: S8 手写 new 构造点 SHALL 被捕获且作用域不误判
 

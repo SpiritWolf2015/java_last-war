@@ -150,9 +150,11 @@ def main() -> int:
              [sys.executable, str(no_lock_script), "--root", str(root)], root, env)
 
     # DI 构造对象三层契约覆盖率：以 @Provides / @BindsInstance / Seed / @Inject 为锚点，
-    # 增量 ratchet（origin/main）+ 存量 allowlist + STALE 销项 + 作用域匹配。
+    # 增量 ratchet（origin/main）+ 存量 allowlist + STALE 销项 + 作用域匹配；
+    # 单轨目标态的 no-new-of-in-battle-layer 判据已转纯全量硬门禁（violations=0）。
     run_step("[4/13] di-contract coverage: DI objects declare one layer contract",
-             [sys.executable, str(di_contract_script), "--root", str(root)], root, env)
+             [sys.executable, str(di_contract_script), "--root", str(root), "--enforce-no-new"],
+             root, env)
 
     # JVM 热更友好静态形态：存量 1007 条已全量清零、豁免清单已清空，
     # 改为全量硬门禁（--all 扫描全部 src/main/java），新写代码即合规，不再有存量豁免。

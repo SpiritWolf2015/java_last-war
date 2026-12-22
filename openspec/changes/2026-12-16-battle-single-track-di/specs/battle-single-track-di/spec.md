@@ -22,8 +22,8 @@
 
 #### Scenario: S2 无基线形态与真红覆盖
 
-- **WHEN** 对未登记文件制造一处 `new` 三层契约类、或检查 `check_di_contract_coverage.py` 是否新增 CI 步骤、读取基线文件、提供可扩充豁免清单或 STALE 销项分支
-- **THEN** 前者 SHALL 直接报 `VIOLATION`，后者 SHALL 确认复用 `by_type` 映射与沿 `extends` 链的契约族解析、无新增步骤与无基线形态
+- **WHEN** 对未登记文件制造一处 `new` 三层契约类、或检查 `check_di_contract_coverage.py` 是否新增 CI 步骤、读取基线文件、提供可扩充豁免清单或 STALE 销项分支；并检查 `check_all.py` 第 4 步是否以 `--enforce-no-new` 接入硬门禁
+- **THEN** 前者 SHALL 直接报 `VIOLATION` 并以非零码阻断，后者 SHALL 确认复用 `by_type` 映射与沿 `extends` 链的契约族解析、无新增步骤与无基线形态，且 `check_all.py` 第 4 步 SHALL 带 `--enforce-no-new`
 - **AND THEN** `--self-test` 的 `NEW_OF_INBATTLE_SERVICE_TRUE_RED` / `NEW_OF_POJO_GREEN` / `INHERITED_CONTRACT_TRUE_RED` 三组具名 CASE SHALL 覆盖「真红」「绿灯」「继承链」三类形态，规范条款 SHALL 同步落到 `openspec/config.yaml` 的 context / design rules、`.codebuddy/workflows/change-review.js`、四个评审 / 实施 agent 检查表与 `openspec/architecture-principles.md` 检查项
 
 ### Requirement: 编译期图 SHALL 保持零环且装配时序语义 SHALL 等价

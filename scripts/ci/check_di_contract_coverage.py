@@ -636,7 +636,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-new-report", action="store_true",
         help="Report no-new-of-in-battle-layer findings without blocking (transition batches).")
     parser.add_argument("--enforce-no-new", action="store_true",
-        help="Block when three-layer contract instances are constructed with new (final shape).")
+        help="Block when three-layer contract instances are constructed with new (final shape, wired in check_all.py step 4).")
     args = parser.parse_args(argv)
 
     if args.self_test:
@@ -684,8 +684,8 @@ def main(argv: list[str] | None = None) -> int:
             len(allowlist), len(changed), len(violations), len(stale)))
     # 过渡期报告、末批转纯全量硬门禁：无基线 / 无豁免清单 / 无销项分支。
     no_new_hits = no_new_layer_violations(root)
-    if no_new_hits:
-        print("no-new-of-in-battle-layer: report-only violations=%d" % len(no_new_hits))
+    print("no-new-of-in-battle-layer: %s violations=%d" % (
+        "enforced" if args.enforce_no_new else "report-only", len(no_new_hits)))
     if args.enforce_no_new:
         for rel, type_name in no_new_hits:
             print("VIOLATION NO_NEW_LAYER %s (%s): three-layer contract instance SHALL be "
