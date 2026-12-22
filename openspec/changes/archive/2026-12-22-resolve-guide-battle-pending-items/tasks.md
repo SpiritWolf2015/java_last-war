@@ -50,13 +50,13 @@ SHALL NOT 改 F1–F4 归档 change 文字，3.1 真机全流程永久挂起。
 
 ## 3. 归档 F5 change 并同步 MODIFIED delta spec
 
-- [ ] 3.1 按 `openspec-sync-specs` 智能合并：把
+- [x] 3.1 按 `openspec-sync-specs` 智能合并：把
   `specs/cs-guide-battle-creation-entry/spec.md` 的 `## MODIFIED Requirements` 完整替换主 spec
   同名 Requirement 段（含 S5 / S6 两个 scenario），S1–S5 其它 requirement 与 Purpose SHALL
   零改动；主 spec SHALL NOT 残留 `## MODIFIED Requirements` 操作头。
   验证：`openspec validate --specs`、`openspec show cs-guide-battle-creation-entry --type spec`
   含精确化后的 S6 口径，`python scripts/ci/check_docs.py` 通过。
-- [ ] 3.2 `git mv` 到 `openspec/changes/archive/2026-12-22-resolve-guide-battle-pending-items/`，
+- [x] 3.2 `git mv` 到 `openspec/changes/archive/2026-12-22-resolve-guide-battle-pending-items/`，
   `openspec validate --changes` 通过，本地 commit（不 push）。
 
 ## 4. 归档评估 change `audit-newbie-guide-battle-flow`（D5）
