@@ -21,6 +21,18 @@ public final class GuideProgressConsts {
     /** 顶号禁止错误码沿用 Java 既有小整数口径；与 C++ EFBAllErrorCode 负值逐一对齐留【待确认】。 */
     public static final int ERR_GUIDE_USER_FORBIT = 9;
 
+    /** GCToCS.GuideCSStepComp 消息 id（GCToCS.proto:44）。 */
+    public static final int MSG_ID_COMP_CS_GUIDE_STEP = 8242;
+
+    /** SSToCS.UpGuideBattleStep 消息 id（SSToCS.proto:47）。 */
+    public static final int MSG_ID_UPDATE_GUIDE_BATTLE_STEP = 8231;
+
+    /** 引导战建战请求消息 id，C++ 步骤完成回包的 askid 逐字照抄 8240。 */
+    public static final int ASK_ID_GUIDE_BATTLE = 8240;
+
+    /** 已存在引导任务错误码沿用 Java 小整数口径；与 C++ EFBAllErrorCode 负值逐一对齐留【待确认】。 */
+    public static final int ERR_EXIST_GUIDE_TASK_ID = 10;
+
     public static final String SQL_COUNT_GUIDE_ROW = "SELECT COUNT(*) FROM gameuser_guide WHERE obj_id = ?";
 
     public static final String SQL_INSERT_GUIDE_ROW = "INSERT INTO gameuser_guide (obj_id) VALUES (?)";

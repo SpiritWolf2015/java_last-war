@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -53,8 +54,7 @@ class GuideLoginContractTest {
         assertTrue(gitDiff("openspec/specs/cs-guide-battle-creation-entry/spec.md").isEmpty(),
             "cs-guide-battle-creation-entry 的 S6【待确认】SHALL NOT 被本 change 代勾");
 
-        List<String> forbidden = List.of("NotifySSGuideBattleEnd", "16434", "GuideAward",
-            "eMsgToCSFromSS_UpdateGuideBattleStep", "8231");
+        List<String> forbidden = List.of("NotifySSGuideBattleEnd", "16434", "GuideAward");
         for (String keyword : forbidden) {
             for (Path source : javaSources(MAIN)) {
                 assertFalse(read(source).contains(keyword),
@@ -64,6 +64,23 @@ class GuideLoginContractTest {
                 assertFalse(read(source).contains(keyword),
                     "生产源码 SHALL NOT 出现零消费协议 " + keyword + "：" + source);
             }
+        }
+
+        // 8231 消费侧已由 F2 补齐；判据由「全库零命中」精确化为
+        // 「SS 侧零发送 + CS 侧唯一认领者 + CS 侧无发送调用」，SHALL NOT 直接删掉该判据。
+        int owners = 0;
+        for (Path source : javaSources(MAIN)) {
+            String src = read(source);
+            if (src.contains("class UpGuideBattleStepHandler implements SimpleMessageHandler")) {
+                owners++;
+            }
+            assertFalse(src.contains("SSToCS.UpGuideBattleStep.newBuilder"),
+                "CS 侧 SHALL NOT 出现 8231 发送调用（F2）");
+        }
+        assertEquals(1, owners, "8231 消费侧 SHALL 恰好一个认领者（F2）");
+        for (Path source : javaSources(SCENE_MAIN)) {
+            assertFalse(read(source).contains("UpGuideBattleStep"),
+                "8231 发送侧 SHALL 留【待确认】：" + source);
         }
 
         String handler = read(MAIN.resolve(Paths.get("handler", "ReportGCMsgHandler.java")));

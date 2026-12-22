@@ -47,6 +47,7 @@ import com.gzc.just.play.last.war.centralserver.handler.SsAskAllCfgListHandler;
 import com.gzc.just.play.last.war.centralserver.handler.SsAskRegisteHandler;
 import com.gzc.just.play.last.war.centralserver.handler.SsToCsHeartbeatHandler;
 import com.gzc.just.play.last.war.centralserver.handler.SyncAllBattleInfoHandler;
+import com.gzc.just.play.last.war.centralserver.handler.UpGuideBattleStepHandler;
 import com.gzc.just.play.last.war.centralserver.handler.UserMessageHandler;
 import com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService;
 import com.gzc.just.play.last.war.centralserver.hero.JdbcUserHeroRepository;
@@ -70,6 +71,7 @@ import com.gzc.just.play.last.war.centralserver.repository.JdbcStatusRepository;
 import com.gzc.just.play.last.war.centralserver.service.AiRobotIdentityService;
 import com.gzc.just.play.last.war.centralserver.service.GuideBattleCreationService;
 import com.gzc.just.play.last.war.centralserver.service.GuideLoginService;
+import com.gzc.just.play.last.war.centralserver.service.GuideStepCompService;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.centralserver.service.RankingService;
 import com.gzc.just.play.last.war.centralserver.service.ServerStatusService;
@@ -286,11 +288,13 @@ public class CentralRuntimeBootstrap implements ProcessController {
         GsToCsHeartbeatHandler gsHeartbeatHandler = handlerFactory.gsToCsHeartbeatHandler();
         SsToCsHeartbeatHandler ssHeartbeatHandler = handlerFactory.ssToCsHeartbeatHandler();
         ssHeartbeatHandler.configure(sceneServerRegistry);
+        UpGuideBattleStepHandler upGuideBattleStepHandler = new UpGuideBattleStepHandler();
 
         List<SimpleMessageHandler> handlers = List.of(
             createBattleHandler, finishBattleHandler, rankingHandler,
             reportGcHandler, statusHandler, askCfgHandler, registeHandler,
-            syncBattleHandler, userHandler, gsHeartbeatHandler, ssHeartbeatHandler);
+            syncBattleHandler, userHandler, gsHeartbeatHandler, ssHeartbeatHandler,
+            upGuideBattleStepHandler);
 
         // 依赖接线：全部进程级对象构造完成后一次性注入；init() 必须在 configure 之后，
         // 且 SHALL 在全局 actor 启动之前完成匹配达成回调注册。
@@ -308,6 +312,8 @@ public class CentralRuntimeBootstrap implements ProcessController {
         guideStepDao.configure(jdbcTemplate);
         GuideLoginService guideLoginService = new GuideLoginService();
         guideLoginService.configure(guideStepDao, devUnlockCfgManager, userStatusService);
+        GuideStepCompService guideStepCompService = new GuideStepCompService();
+        guideStepCompService.configure(guideStepDao);
 
         graphEntry = graphEntryFactory.centralProcessGraphEntry(centralConfig, connectionManager,
             matchmakingService, battleManager, guildManager, inventoryManager, questManager, handlers);
@@ -321,6 +327,8 @@ public class CentralRuntimeBootstrap implements ProcessController {
         syncBattleHandler.configure(battleReconciliationService, commandSink);
         reportGcHandler.configureGuideBattle(guideBattleCreationService, commandSink);
         reportGcHandler.configureGuideLogin(guideLoginService);
+        reportGcHandler.configureGuideStepComp(guideStepCompService);
+        upGuideBattleStepHandler.configure(guideStepDao, commandSink);
         MessageHandlerRegistry registry = collectionConfig.messageHandlerRegistry(
             collectionConfig.explicitHandlerCollection(List.of(graphEntry)));
         MessageHandlerScanner handlerScanner = collectionConfig.messageHandlerScanner(registry);

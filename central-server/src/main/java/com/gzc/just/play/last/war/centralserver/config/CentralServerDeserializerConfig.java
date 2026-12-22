@@ -39,5 +39,10 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
     messageType = SSToCS.FinishBattle.class,
     module = "central-server",
     name = "FinishBattleDeserializer")
+@MessageDeserializer(
+    messageId = SSToCS.MsgID.eMsgToCSFromSS_UpdateGuideBattleStep_VALUE, // 8231
+    messageType = SSToCS.UpGuideBattleStep.class,
+    module = "central-server",
+    name = "UpGuideBattleStepDeserializer")
 public class CentralServerDeserializerConfig implements DeserializerConfigSource {
 }

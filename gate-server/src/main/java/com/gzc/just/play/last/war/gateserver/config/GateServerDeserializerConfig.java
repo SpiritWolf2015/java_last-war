@@ -249,6 +249,12 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
     module = "gate-server",
     name = "AskCSCreateGuideBattleDeserializer")
 @MessageDeserializer(
+    // 引导步骤完成（GC->GS->CS）：8242 经 ReportGCMsg(8195) 包装转发到 CentralServer
+    messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_CompCSGuideStepId_VALUE,
+    messageType = GCToCS.GuideCSStepComp.class,
+    module = "gate-server",
+    name = "GuideCSStepCompDeserializer")
+@MessageDeserializer(
     // 改名（GC->GS->CS）：CS 侧 ReportGCMsgHandler 按 GCToCS.ChangeNickName 解析
     messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskChangeNickName_VALUE,
     messageType = GCToCS.ChangeNickName.class,

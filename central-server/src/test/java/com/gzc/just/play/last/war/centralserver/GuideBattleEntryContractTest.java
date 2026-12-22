@@ -99,10 +99,24 @@ class GuideBattleEntryContractTest {
         for (String src : readAllJava("central-server", "gate-server")) {
             assertFalse(src.contains("NotifySSGuideBattleEnd"),
                 "16434 SHALL 留【待确认】，SHALL NOT 顺手实现（真红：加一行发送 SHALL FAIL）");
-            assertFalse(src.contains("UpdateGuideBattleStep"),
-                "8231 SHALL 留【待确认】，SHALL NOT 顺手实现");
             assertFalse(src.contains("GuideAward"),
                 "GuideAward 奖励 SHALL 留【待确认】，SHALL NOT 顺手实现");
+        }
+
+        // 8231 消费侧已由 F2 补齐；判据由「全库零命中」精确化为
+        // 「SS 侧零发送 + CS 侧唯一认领者 + CS 侧无发送调用」，SHALL NOT 直接删掉该判据。
+        int owners = 0;
+        for (String src : readAllJava("central-server")) {
+            if (src.contains("class UpGuideBattleStepHandler implements SimpleMessageHandler")) {
+                owners++;
+            }
+            assertFalse(src.contains("SSToCS.UpGuideBattleStep.newBuilder"),
+                "CS 侧 SHALL NOT 出现 8231 发送调用（F2）");
+        }
+        assertEquals(1, owners, "8231 消费侧 SHALL 恰好一个认领者（F2）");
+        for (String src : readAllJava("scene-server")) {
+            assertFalse(src.contains("UpGuideBattleStep"),
+                "8231 发送侧 SHALL 留【待确认】，SHALL NOT 顺手实现");
         }
 
         String gcToCs = readRepo("common/src/main/proto/GCToCS.proto");

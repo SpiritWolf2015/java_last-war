@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.centralserver.service.GuideBattleCreationService;
 import com.gzc.just.play.last.war.centralserver.service.GuideLoginService;
+import com.gzc.just.play.last.war.centralserver.service.GuideStepCompService;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
@@ -42,6 +43,8 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
 
     private static final int MSG_ID_ASK_GUIDE_BATTLE = 8240;
 
+    private static final int MSG_ID_COMP_CS_GUIDE_STEP = 8242;
+
     @Inject
     UserStatusService userStatusService;
 
@@ -51,6 +54,8 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private GuideBattleCreationService guideBattleCreationService;
 
     private GuideLoginService guideLoginService;
+
+    private GuideStepCompService guideStepCompService;
 
     private Consumer<Runnable> commandSink;
 
@@ -72,6 +77,15 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
      */
     public void configureGuideLogin(GuideLoginService guideLoginService) {
         this.guideLoginService = guideLoginService;
+    }
+
+    /**
+     * 注入引导步骤完成服务，由图初始化后显式调用（命令通道复用 configureGuideBattle 注入的 commandSink）。
+     *
+     * @param guideStepCompService 引导步骤完成服务
+     */
+    public void configureGuideStepComp(GuideStepCompService guideStepCompService) {
+        this.guideStepCompService = guideStepCompService;
     }
 
     /**
@@ -128,6 +142,8 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             handleRequestMatchTeamList(nsid, otherMsg, ctx);
         } else if (otherMsgId == MSG_ID_ASK_GUIDE_BATTLE) {
             handleAskGuideBattle(nsid, otherMsg, ctx);
+        } else if (otherMsgId == MSG_ID_COMP_CS_GUIDE_STEP) {
+            handleCompCSGuideStep(nsid, otherMsg, ctx);
         } else {
             LOGGER.debug("Received forwarded message {} from Gate for nsid {}", otherMsgId, nsid);
         }
@@ -213,6 +229,32 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             commandSink.accept(new RequestMatchTeamListCommand(matchmakingService, nsid, request, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse RequestMatchTeamList message", e);
+        }
+    }
+
+    /**
+     * 处理引导步骤完成请求（GC 8242，经 ReportGCMsg.othermsgid 转发到本入口）。
+     *
+     * <p>SHALL 只做反序列化、身份解析与命令投递；进度追加与失败回包 SHALL 全部在
+     * {@link GuideStepCompCommand} 内完成。</p>
+     */
+    private void handleCompCSGuideStep(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
+        try {
+            GCToCS.GuideCSStepComp msg = GCToCS.GuideCSStepComp.parseFrom(otherMsg);
+            Long userId = userStatusService.resolveUserIdByNsid(nsid);
+            if (userId == null || userId <= 0) {
+                LOGGER.warn("Player nsid {} has no bound userId, reject comp guide step", nsid);
+                return;
+            }
+            if (guideStepCompService == null || commandSink == null) {
+                LOGGER.error("Guide step comp not wired, drop request for nsid {}", nsid);
+                return;
+            }
+            boolean bcomp = msg.hasBcomp() && msg.getBcomp();
+            commandSink.accept(new GuideStepCompCommand(guideStepCompService,
+                userId, nsid, msg.getGuidepart(), bcomp, ctx));
+        } catch (Exception e) {
+            LOGGER.error("Failed to parse GuideCSStepComp message", e);
         }
     }
 
