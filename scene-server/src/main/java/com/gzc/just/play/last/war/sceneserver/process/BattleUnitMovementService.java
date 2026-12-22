@@ -53,9 +53,6 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  */
 @BattleScope
 public class BattleUnitMovementService implements ProcessService, BattleMovementAccess {
-
-        private final GameUnitQueryService gameUnitQueryService;
-
                     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitMovementService.class);
 
     private static final AStarPathFinder A_STAR = new AStarPathFinder();
@@ -65,12 +62,9 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
     private final UnitCapabilityProvider capabilityProvider;
 
     @Inject
-    public BattleUnitMovementService(UnitCapabilityProvider capabilityProvider,
-        GameUnitQueryService gameUnitQueryService) {
+    public BattleUnitMovementService(UnitCapabilityProvider capabilityProvider) {
         this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
-            "capabilityProvider");
-        this.gameUnitQueryService = gameUnitQueryService;
-    }
+            "capabilityProvider");    }
 
     private Options createAStarOptions() {
         Options opt = new Options();
@@ -84,22 +78,22 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
     /** 停止移动，对齐迁移前 GameUnit.stopMove()。 */
     @Override
     public void stopMove(GameUnit unit) {
-        boolean finished = gameUnitQueryService.getMoveMode(unit) != MoveMode.FORCE;
+        boolean finished = GameUnitQueryService.getMoveMode(unit) != MoveMode.FORCE;
         stopMove(unit, finished);
     }
 
     /** 停止移动并指明是否正常结束，对齐迁移前 GameUnit.stopMove(boolean)。 */
     @Override
     public void stopMove(GameUnit unit, boolean finished) {
-        boolean wasMoving = gameUnitQueryService.isMoving(unit);
-        MoveMode prevMode = gameUnitQueryService.getMoveMode(unit);
-        int effectId = gameUnitQueryService.getForceMoveEffectId(unit);
+        boolean wasMoving = GameUnitQueryService.isMoving(unit);
+        MoveMode prevMode = GameUnitQueryService.getMoveMode(unit);
+        int effectId = GameUnitQueryService.getForceMoveEffectId(unit);
         MoveHolder holder = capabilityProvider.getMoveHolder(unit);
 
         GameUnitWriteDao.setMoving(unit, false);
         GameUnitWriteDao.setMoveMode(unit, MoveMode.NONE);
         GameUnitWriteDao.setHasMoveTarget(unit, false);
-        boolean prevForceImpact = gameUnitQueryService.isForceMoveImpact(unit);
+        boolean prevForceImpact = GameUnitQueryService.isForceMoveImpact(unit);
 
         GameUnitWriteDao.setForceMoveEndTimeMillis(unit, 0);
         GameUnitWriteDao.setForceMoveSpeed(unit, 0);
@@ -123,7 +117,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         }
 
         // 对齐 C++ EndAction_Controled：FORCE 位移结束后回收 Controlled 状态。
-        if (prevMode == MoveMode.FORCE && gameUnitQueryService.isForceMoveAppliedControl(unit)) {
+        if (prevMode == MoveMode.FORCE && GameUnitQueryService.isForceMoveAppliedControl(unit)) {
             GameUnitWriteDao.setUnderControl(unit, false);
             GameUnitWriteDao.setForceMoveAppliedControl(unit, false);
         }
@@ -187,7 +181,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         }
 
         // 对齐 C++：被控/眩晕/定身时，不允许自主移动（MoveDir）。
-        if (gameUnitQueryService.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
+        if (GameUnitQueryService.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
             return;
         }
 
@@ -244,7 +238,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         }
 
         // 对齐 C++：被控/眩晕/定身时，不允许自主移动（MoveTar）。
-        if (gameUnitQueryService.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
+        if (GameUnitQueryService.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
             return;
         }
 
@@ -306,7 +300,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         }
 
         // 对齐 C++：被控/眩晕/定身时，不允许自主移动（MoveTar）。
-        if (gameUnitQueryService.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
+        if (GameUnitQueryService.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
             return;
         }
 
@@ -786,7 +780,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
             return false;
         }
 
-        double moverRadius = gameUnitQueryService.getCollisionRadius(unit);
+        double moverRadius = GameUnitQueryService.getCollisionRadius(unit);
         if (moverRadius <= 0) {
             moverRadius = UnitConsts.DEFAULT_UNIT_RADIUS;
         }
@@ -803,7 +797,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                 continue;
             }
             // 对齐 C++：只把 Stand 的对象当阻挡，moving 的不当阻挡避免互卡。
-            if (gameUnitQueryService.isMoving(u)) {
+            if (GameUnitQueryService.isMoving(u)) {
                 continue;
             }
             // 对齐 C++：Group/All/NoImpact 碰撞规则
@@ -818,7 +812,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                 continue;
             }
 
-            double rr = moverRadius + Math.max(0.0, gameUnitQueryService.getCollisionRadius(u));
+            double rr = moverRadius + Math.max(0.0, GameUnitQueryService.getCollisionRadius(u));
             if (rr <= 0) {
                 rr = moverRadius + UnitConsts.DEFAULT_UNIT_RADIUS;
             }
@@ -858,7 +852,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         var units = session.getAllUnits();
         if (units != null && !units.isEmpty()
             && BattleUnitImpactService.getImpactType(unit) != ImpactType.NO_IMPACT) {
-            double moverRadius = gameUnitQueryService.getCollisionRadius(unit);
+            double moverRadius = GameUnitQueryService.getCollisionRadius(unit);
             if (moverRadius <= 0) {
                 moverRadius = UnitConsts.DEFAULT_UNIT_RADIUS;
             }
@@ -871,7 +865,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                 if (id <= 0 || id == unit.getObjectId()) {
                     continue;
                 }
-                if (!BattleUnitImpactService.ifCanImpact(u) || gameUnitQueryService.isMoving(u)) {
+                if (!BattleUnitImpactService.ifCanImpact(u) || GameUnitQueryService.isMoving(u)) {
                     continue;
                 }
                 if (!BattleUnitImpactService.canCollideWith(unit, u)) {
@@ -885,7 +879,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                     continue;
                 }
 
-                double r = moverRadius + Math.max(0.0, gameUnitQueryService.getCollisionRadius(u));
+                double r = moverRadius + Math.max(0.0, GameUnitQueryService.getCollisionRadius(u));
                 if (r <= 0) {
                     r = UnitConsts.DEFAULT_UNIT_RADIUS + UnitConsts.DEFAULT_UNIT_RADIUS;
                 }

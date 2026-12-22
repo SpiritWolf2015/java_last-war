@@ -22,9 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class GoodsUseSystem implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
-        private static final Logger LOGGER = LoggerFactory.getLogger(GoodsUseSystem.class);
+            private static final Logger LOGGER = LoggerFactory.getLogger(GoodsUseSystem.class);
 
     private final GameUnit owner;
 
@@ -61,7 +59,7 @@ public class GoodsUseSystem implements InBattleService {
         int totalPrice = config.getPrice() * quantity;
 
         // 检查金币是否足够
-        int currentGold = (int) gameUnitQueryService.getAttribute(
+        int currentGold = (int) GameUnitQueryService.getAttribute(
             owner, com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.GOLD);
         if (currentGold < totalPrice) {
             LOGGER.debug("Insufficient gold: required={}, owned={}", totalPrice, currentGold);
@@ -70,7 +68,7 @@ public class GoodsUseSystem implements InBattleService {
         }
 
         // 扣除金币
-        gameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
+        GameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
             com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.GOLD, -totalPrice);
 
         LOGGER.info("Purchased goods: goodsId={}, quantity={}, totalPrice={}", goodsId, quantity, totalPrice);
@@ -107,16 +105,16 @@ public class GoodsUseSystem implements InBattleService {
 
         if (type == GoodsType.HEALTH_POTION) {
             // 恢复生命值
-            gameUnitQueryService.getCombatAccess(target).restoreHealth(target, config.getHealthRestore());
+            GameUnitQueryService.getCombatAccess(target).restoreHealth(target, config.getHealthRestore());
             success = true;
         } else if (type == GoodsType.MANA_POTION) {
             // 恢复魔力值
-            gameUnitQueryService.getCombatAccess(target).restoreMana(target, config.getManaRestore());
+            GameUnitQueryService.getCombatAccess(target).restoreMana(target, config.getManaRestore());
             success = true;
         } else if (type == GoodsType.REVIVE_SCROLL) {
             // 复活
             if (!target.isAlive()) {
-                gameUnitQueryService.getCombatAccess(target).revive(target, 50);
+                GameUnitQueryService.getCombatAccess(target).revive(target, 50);
                 success = true;
             }
         } else if (type == GoodsType.TELEPORT_SCROLL) {
@@ -157,7 +155,7 @@ public class GoodsUseSystem implements InBattleService {
         int totalGold = salePrice * quantity;
 
         // 增加金币
-        gameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
+        GameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
             com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.GOLD, totalGold);
 
         LOGGER.info("Sold goods: goodsId={}, quantity={}, gold={}", goodsId, quantity, totalGold);
@@ -185,25 +183,25 @@ public class GoodsUseSystem implements InBattleService {
 
         // 应用属性加成
         if (config.getAttackBonus() > 0) {
-            gameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
+            GameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
                 com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.ATTACK,
                 config.getAttackBonus());
         }
 
         if (config.getDefenseBonus() > 0) {
-            gameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
+            GameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
                 com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.DEFENSE,
                 config.getDefenseBonus());
         }
 
         if (config.getHealthBonus() > 0) {
-            gameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
+            GameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
                 com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.MAX_HEALTH,
                 config.getHealthBonus());
         }
 
         if (config.getManaBonus() > 0) {
-            gameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
+            GameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
                 com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.MAX_MANA,
                 config.getManaBonus());
         }
@@ -231,25 +229,25 @@ public class GoodsUseSystem implements InBattleService {
 
         // 移除属性加成
         if (config.getAttackBonus() > 0) {
-            gameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
+            GameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
                 com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.ATTACK,
                 -config.getAttackBonus());
         }
 
         if (config.getDefenseBonus() > 0) {
-            gameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
+            GameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
                 com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.DEFENSE,
                 -config.getDefenseBonus());
         }
 
         if (config.getHealthBonus() > 0) {
-            gameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
+            GameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
                 com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.MAX_HEALTH,
                 -config.getHealthBonus());
         }
 
         if (config.getManaBonus() > 0) {
-            gameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
+            GameUnitQueryService.getCombatAccess(owner).modifyAttribute(owner,
                 com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.MAX_MANA,
                 -config.getManaBonus());
         }

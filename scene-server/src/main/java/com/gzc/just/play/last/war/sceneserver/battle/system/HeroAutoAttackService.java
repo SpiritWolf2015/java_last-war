@@ -30,9 +30,7 @@ public class HeroAutoAttackService implements InBattleService {
     public HeroAutoAttackService() {
     }
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
-            /**
+                /**
      * 兜底普攻技能 ID。
      *
      * <p>注意：C++ 配置表（SkillCfg_manager.xml，共 268 条技能）里并不存在 1001 这条配置，
@@ -137,8 +135,8 @@ public class HeroAutoAttackService implements InBattleService {
 
         if (new HeroSkillChaseService().canStartSkillNow(effectiveNormalAttackSkill, attacker, target)) {
             HeroAiStateService.enterUseSkill(heroAi);
-            if (gameUnitQueryService.isMoving(attacker)) {
-                gameUnitQueryService.getMovementAccess(attacker).stopMove(attacker, false);
+            if (GameUnitQueryService.isMoving(attacker)) {
+                GameUnitQueryService.getMovementAccess(attacker).stopMove(attacker, false);
             }
             if (!effectiveNormalAttackSkill.isRunning()
                 && effectiveNormalAttackSkill.canCast(nowMillis, attacker.getCurrentMana())) {
@@ -155,9 +153,9 @@ public class HeroAutoAttackService implements InBattleService {
 
         HeroAiStateService.enterPursue(heroAi, target.getPosX(), target.getPosZ());
         if (shouldRefreshPursueMove(attacker, heroAi, target, nowMillis)) {
-            gameUnitQueryService.getMovementAccess(attacker).moveToPosition(attacker, target.getPosX(),
+            GameUnitQueryService.getMovementAccess(attacker).moveToPosition(attacker, target.getPosX(),
                 target.getPosZ(),
-                gameUnitQueryService.getSpeed(attacker));
+                GameUnitQueryService.getSpeed(attacker));
             HeroAiStateService.markAutoAttackMoveIssued(heroAi, target.getPosX(), target.getPosZ(), nowMillis);
         }
     }
@@ -168,7 +166,7 @@ public class HeroAutoAttackService implements InBattleService {
         if (attacker == null || skillManager == null || normalAttackSkill == null || attacker.isDead()) {
             return false;
         }
-        if (gameUnitQueryService.isUnderControl(attacker) || attacker.isStunned() || attacker.isRooted()) {
+        if (GameUnitQueryService.isUnderControl(attacker) || attacker.isStunned() || attacker.isRooted()) {
             return false;
         }
         if (attacker.isBlinded() || attacker.isDisarmed()) {
@@ -216,7 +214,7 @@ public class HeroAutoAttackService implements InBattleService {
         if (attacker == null || heroAi == null || target == null) {
             return false;
         }
-        if (!gameUnitQueryService.isMoving(attacker)) {
+        if (!GameUnitQueryService.isMoving(attacker)) {
             return true;
         }
         if (nowMillis - heroAi.getAutoAttackMoveIssueMillis() <= BattleSystemConsts.AUTO_ATTACK_MOVE_REFRESH_MS) {
@@ -241,8 +239,8 @@ public class HeroAutoAttackService implements InBattleService {
         if (heroAi != null) {
             HeroAiStateService.stopAutoAttack(heroAi);
         }
-        if (attacker != null && gameUnitQueryService.isMoving(attacker)) {
-            gameUnitQueryService.getMovementAccess(attacker).stopMove(attacker, false);
+        if (attacker != null && GameUnitQueryService.isMoving(attacker)) {
+            GameUnitQueryService.getMovementAccess(attacker).stopMove(attacker, false);
         }
     }
 }

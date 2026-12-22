@@ -23,9 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
  */
 public class PassiveSkillInstance {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
-            private final PassiveSkillConfig cfg;
+                private final PassiveSkillConfig cfg;
 
     private final BattleEffectChainAccess effectChain;
 
@@ -208,7 +206,7 @@ public class PassiveSkillInstance {
         int consumeCp = cfg.getConsumeCp();
         int consumeMp = cfg.getConsumeMp();
         int consumeHp = cfg.getConsumeHp();
-        if (gameUnitQueryService.isHero(owner)) {
+        if (GameUnitQueryService.isHero(owner)) {
             if (consumeCp > 0 && owner.getPersonalCp() < consumeCp) {
                 return;
             }
@@ -229,16 +227,16 @@ public class PassiveSkillInstance {
         triggerTimesCounter = 0;
 
         // 扣除资源（仅 Hero；对齐 C++）
-        if (gameUnitQueryService.isHero(owner)) {
+        if (GameUnitQueryService.isHero(owner)) {
             if (consumeCp > 0) {
-                gameUnitQueryService.getCombatAccess(owner).changePersonalCp(owner, -consumeCp);
+                GameUnitQueryService.getCombatAccess(owner).changePersonalCp(owner, -consumeCp);
                 notifyGateway.notifyCurCp(owner.getObjectId(), owner.getPersonalCp(), owner.getTeamCp());
             }
             if (consumeMp > 0) {
-                gameUnitQueryService.getCombatAccess(owner).restoreMana(owner, -consumeMp);
+                GameUnitQueryService.getCombatAccess(owner).restoreMana(owner, -consumeMp);
             }
             if (consumeHp > 0) {
-                gameUnitQueryService.getCombatAccess(owner).takeFinalDamage(owner, consumeHp, owner);
+                GameUnitQueryService.getCombatAccess(owner).takeFinalDamage(owner, consumeHp, owner);
             }
         }
 
@@ -320,7 +318,7 @@ public class PassiveSkillInstance {
         if (type == GameObjectType.BUILDING && !cfg.isAffectBuilding()) {
             return false;
         }
-        if (gameUnitQueryService.isHero(triggerTarget) && !cfg.isAffectHero()) {
+        if (GameUnitQueryService.isHero(triggerTarget) && !cfg.isAffectHero()) {
             return false;
         }
         boolean isMonsterLike = type == GameObjectType.MONSTER || type == GameObjectType.NPC;

@@ -42,14 +42,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 @BattleScope
 public class BattleUnitBehaviorService implements ProcessService, BattleUnitBehaviorAccess {
     @Inject
-    public BattleUnitBehaviorService(NpcAiKindService npcAiKindService,
-        GameUnitQueryService gameUnitQueryService) {
-        this.npcAiKindService = npcAiKindService;
-        this.gameUnitQueryService = gameUnitQueryService;
-    }
-
-        private final GameUnitQueryService gameUnitQueryService;
-
+    public BattleUnitBehaviorService(NpcAiKindService npcAiKindService) {
+        this.npcAiKindService = npcAiKindService;    }
                 private final NpcAiKindService npcAiKindService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitBehaviorService.class);
@@ -217,7 +211,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
         power += hero.getMaxMana() * 0.05;
         power += hero.getAttack() * 2.0;
         power += hero.getDefense() * 1.5;
-        power += gameUnitQueryService.getSpeed(hero) * 1.0;
+        power += GameUnitQueryService.getSpeed(hero) * 1.0;
         power += hero.getLevel() * 10;
         power += hero.getGoldSpent() * 0.5;
         hero.setBattlePower(power);
@@ -227,7 +221,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
     @Override
     public void reviveHero(GameUnit unit, int healthPercent) {
         Hero hero = (Hero) unit;
-        gameUnitQueryService.getCombatAccess(unit).revive(unit, healthPercent);
+        GameUnitQueryService.getCombatAccess(unit).revive(unit, healthPercent);
         hero.setKillStreak(0);
     }
 
@@ -407,8 +401,8 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
             return;
         }
         WorldPoint target = waypoints.get(waypoints.size() - 1);
-        gameUnitQueryService.getMovementAccess(unit).moveToPositionWithPath(unit, waypoints, target.x(), target.z(),
-            Math.max(0.1, gameUnitQueryService.getMoveSpeed(unit)));
+        GameUnitQueryService.getMovementAccess(unit).moveToPositionWithPath(unit, waypoints, target.x(), target.z(),
+            Math.max(0.1, GameUnitQueryService.getMoveSpeed(unit)));
     }
 
     @Override
@@ -443,7 +437,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
         if (npcAiKindService.isSoldier(attacker)) {
             return 2;
         }
-        if (gameUnitQueryService.isHero(attacker)) {
+        if (GameUnitQueryService.isHero(attacker)) {
             return 3;
         }
         if (attacker.getObjectType() == GameObjectType.BUILDING) {

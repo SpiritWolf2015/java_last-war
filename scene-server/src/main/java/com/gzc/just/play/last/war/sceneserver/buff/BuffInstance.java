@@ -25,9 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
  */
 public class BuffInstance {
 
-        private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
-        private static final Logger LOGGER = LoggerFactory.getLogger(BuffInstance.class);
+                private static final Logger LOGGER = LoggerFactory.getLogger(BuffInstance.class);
 
     /**
      * Buff 实例 ID：对应客户端 `GSToGC.BuffEffect.uniqueid`（uint32）。
@@ -203,7 +201,7 @@ public class BuffInstance {
     }
 
     private boolean shouldExpireBecauseDeadCaster() {
-        return caster != null && caster.isDead() && !gameUnitQueryService.isHero(caster);
+        return caster != null && caster.isDead() && !GameUnitQueryService.isHero(caster);
     }
 
     private boolean shouldExpireBecauseDeadTarget() {
@@ -231,11 +229,11 @@ public class BuffInstance {
         } else if (buffType == BuffType.SPEED_BOOST) {
             double delta = effectConfig.getBaseValue();
             modificationRecord.recordMoveSpeed(delta);
-            GameUnitWriteDao.setMoveSpeed(target, gameUnitQueryService.getMoveSpeed(target) + delta);
+            GameUnitWriteDao.setMoveSpeed(target, GameUnitQueryService.getMoveSpeed(target) + delta);
         } else if (buffType == BuffType.ATTACK_SPEED_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordAttackSpeed(delta);
-            gameUnitQueryService.getCombatAccess(target).addAttackSpeed(target, delta);
+            GameUnitQueryService.getCombatAccess(target).addAttackSpeed(target, delta);
         } else if (buffType == BuffType.CRIT_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordCritRate(delta);
@@ -264,7 +262,7 @@ public class BuffInstance {
             modificationRecord.recordPhysicalDefense(newValue - oldValue);
             GameUnitTableDao.updatePhysicalDefense(target, newValue);
         } else if (debuffType == DebuffType.SPEED_REDUCTION) {
-            double oldValue = gameUnitQueryService.getMoveSpeed(target);
+            double oldValue = GameUnitQueryService.getMoveSpeed(target);
             double newValue = Math.max(0, oldValue - effectConfig.getBaseValue());
             modificationRecord.recordMoveSpeed(newValue - oldValue);
             GameUnitWriteDao.setMoveSpeed(target, newValue);
@@ -372,7 +370,7 @@ public class BuffInstance {
             if (buffType == BuffType.HEAL_OVER_TIME) {
                 // 持续治疗（兜底：仅当没有 intervalNext 链时使用）
                 int healAmount = (int) effectConfig.getBaseValue();
-                gameUnitQueryService.getCombatAccess(target).heal(target, healAmount);
+                GameUnitQueryService.getCombatAccess(target).heal(target, healAmount);
                 LOGGER.debug("Periodic heal: unit {} healed for {} HP", target.getObjectId(), healAmount);
             }
         } else if (effectConfig.isDebuffEffect()) {
@@ -383,7 +381,7 @@ public class BuffInstance {
 
                 // 持续伤害（兜底：仅当没有 intervalNext 链时使用）
                 int damageAmount = (int) effectConfig.getBaseValue();
-                gameUnitQueryService.getCombatAccess(target).takeDamage(target, damageAmount, caster);
+                GameUnitQueryService.getCombatAccess(target).takeDamage(target, damageAmount, caster);
                 LOGGER.debug("Periodic damage: unit {} took {} damage", target.getObjectId(), damageAmount);
             }
         }

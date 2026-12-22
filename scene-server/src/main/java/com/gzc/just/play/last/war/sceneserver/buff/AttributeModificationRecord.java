@@ -14,9 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class AttributeModificationRecord {
 
-        private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
-        private static final Logger LOGGER = LoggerFactory.getLogger(AttributeModificationRecord.class);
+                private static final Logger LOGGER = LoggerFactory.getLogger(AttributeModificationRecord.class);
 
     // 记录的属性修改值
     private int physicalAttackModification = 0;
@@ -69,13 +67,13 @@ public class AttributeModificationRecord {
 
         // 恢复移动速度
         if (moveSpeedModification != 0.0) {
-            GameUnitWriteDao.setMoveSpeed(unit, gameUnitQueryService.getMoveSpeed(unit) - moveSpeedModification);
+            GameUnitWriteDao.setMoveSpeed(unit, GameUnitQueryService.getMoveSpeed(unit) - moveSpeedModification);
             LOGGER.debug("Restored move speed of unit {}: -{}", unit.getObjectId(), moveSpeedModification);
         }
 
         // 恢复攻击速度
         if (attackSpeedModification != 0) {
-            gameUnitQueryService.getCombatAccess(unit).addAttackSpeed(unit, -attackSpeedModification);
+            GameUnitQueryService.getCombatAccess(unit).addAttackSpeed(unit, -attackSpeedModification);
             LOGGER.debug("Restored attack speed of unit {}: -{}", unit.getObjectId(), attackSpeedModification);
         }
 

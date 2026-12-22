@@ -5,7 +5,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
@@ -57,10 +56,9 @@ public final class QuerySupport {
         UnitCapabilityProvider provider = new UnitCapabilityProvider();
         BattleEffectFactory effectFactory = new BattleEffectFactory(provider);
         BattleUnitAccessFallbackService access = new BattleUnitAccessFallbackService(
-            new BattleUnitCombatService(provider, new GameUnitQueryService()),
-            new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()),
-                new GameUnitQueryService()),
-            new BattleUnitMovementService(provider, new GameUnitQueryService()),
+            new BattleUnitCombatService(provider),
+            new BattleUnitBehaviorService(new NpcAiKindService(new NpcService())),
+            new BattleUnitMovementService(provider),
             new GameObjectService(), new SkillStateService(), new BattleMathService(), dao(),
             effectFactory, new Vector3Service(), new CampRelationService(), new PositionService(),
             new AttributeService(), new GameUnitWriteDao(), new HeroService());

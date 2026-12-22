@@ -33,9 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class DamageService implements InBattleService {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
-        private static final Logger LOGGER = LoggerFactory.getLogger(DamageService.class);
+            private static final Logger LOGGER = LoggerFactory.getLogger(DamageService.class);
 
     /** 静态工具类：不持有实例状态，禁止实例化。 */
     /** 历史遗留入口仅告警一次，避免日志刷屏。 */
@@ -510,7 +508,7 @@ public class DamageService implements InBattleService {
                 : 0;
         }
         if (cate == EffectCaculateCate.SELF_MOVE_SPEED) {
-            return master != null ? (float) gameUnitQueryService.getMoveSpeed(master) : 0;
+            return master != null ? (float) GameUnitQueryService.getMoveSpeed(master) : 0;
         }
         // 目标
         if (cate == EffectCaculateCate.TAR_PHY_ATTACK) {
@@ -552,7 +550,7 @@ public class DamageService implements InBattleService {
                 : 0;
         }
         if (cate == EffectCaculateCate.TAR_MOVE_SPEED) {
-            return target != null ? (float) gameUnitQueryService.getMoveSpeed(target) : 0;
+            return target != null ? (float) GameUnitQueryService.getMoveSpeed(target) : 0;
         }
         return 0;
     }
@@ -605,7 +603,7 @@ public class DamageService implements InBattleService {
         int actualDamage = damageResult.getFinalDamage();
         if (actualDamage > 0 && !damageResult.isDodged()) {
             // calculateEffectDamage 已经做过防御/穿透/减伤，这里直接走最终扣血，避免二次扣防。
-            gameUnitQueryService.getCombatAccess(defender).takeFinalDamage(defender, actualDamage, attacker);
+            GameUnitQueryService.getCombatAccess(defender).takeFinalDamage(defender, actualDamage, attacker);
         }
 
         // 3. 计算生命偷取（对齐 C++：千分比 + 向 0 截断；reason 走 SkillConsume）
@@ -619,7 +617,7 @@ public class DamageService implements InBattleService {
             }
 
             if (lifeSteal > 0) {
-                gameUnitQueryService.getCombatAccess(attacker).restoreHealth(attacker, lifeSteal,
+                GameUnitQueryService.getCombatAccess(attacker).restoreHealth(attacker, lifeSteal,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }

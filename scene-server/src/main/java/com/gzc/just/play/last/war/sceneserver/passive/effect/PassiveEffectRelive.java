@@ -11,9 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
  */
 public class PassiveEffectRelive implements PassiveEffect {
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
-
-    private final PassiveEffectConfig cfg;
+        private final PassiveEffectConfig cfg;
 
     /** owner 为 null 时，依然可以在 trigger 时从参数传入 owner。这里持有只是便于心跳时兜底。 */
     private final GameUnit ownerRef;
@@ -92,7 +90,7 @@ public class PassiveEffectRelive implements PassiveEffect {
             // 对齐 C++：base + ((float)percent*max/1000) 并在赋值到 INT32 时截断。
             int targetHp = cfg.getHpBase() + (int) (cfg.getHpPercentPermille() * (o.getMaxHealth() / 1000.0f));
             int targetMp = cfg.getMpBase() + (int) (cfg.getMpPercentPermille() * (o.getMaxMana() / 1000.0f));
-            gameUnitQueryService.getCombatAccess(o).reviveTo(o, targetHp, targetMp);
+            GameUnitQueryService.getCombatAccess(o).reviveTo(o, targetHp, targetMp);
         }
 
         capabilityProvider.getLifecycle(o).endReliving(o);

@@ -114,14 +114,14 @@ public class GoodsSlotTable implements InBattleDao {
     public void clearGoodsSlot(long heroId, int pos) {
         Hero hero = hero(heroId);
         if (hero != null) {
-            new GameUnitQueryService().getBehaviorAccess(hero).clearGoodsSlot(hero, pos);
+            GameUnitQueryService.getBehaviorAccess(hero).clearGoodsSlot(hero, pos);
         }
     }
 
     public void resetGoodsStateAt(long heroId, int pos) {
         Hero hero = hero(heroId);
         if (hero != null) {
-            new GameUnitQueryService().getBehaviorAccess(hero).resetGoodsStateAt(hero, pos);
+            GameUnitQueryService.getBehaviorAccess(hero).resetGoodsStateAt(hero, pos);
         }
     }
 
@@ -135,18 +135,18 @@ public class GoodsSlotTable implements InBattleDao {
     public void swapGoodsSlots(long heroId, int fromPos, int toPos) {
         Hero hero = hero(heroId);
         if (hero != null) {
-            new GameUnitQueryService().getBehaviorAccess(hero).swapGoodsSlots(hero, fromPos, toPos);
+            GameUnitQueryService.getBehaviorAccess(hero).swapGoodsSlots(hero, fromPos, toPos);
         }
     }
 
     public boolean changePersonalCp(long heroId, int delta) {
         Hero hero = hero(heroId);
-        return hero != null && new GameUnitQueryService().getCombatAccess(hero).changePersonalCp(hero, delta);
+        return hero != null && GameUnitQueryService.getCombatAccess(hero).changePersonalCp(hero, delta);
     }
 
     public boolean changeTeamCp(long heroId, int delta) {
         Hero hero = hero(heroId);
-        return hero != null && new GameUnitQueryService().getCombatAccess(hero).changeTeamCp(hero, delta);
+        return hero != null && GameUnitQueryService.getCombatAccess(hero).changeTeamCp(hero, delta);
     }
 
     /** 按属性类别应用道具效果增量；分支形态对齐原 applyGoodsEffects。 */
@@ -164,18 +164,18 @@ public class GoodsSlotTable implements InBattleDao {
         } else if (attrType == 8) {
             unitTable.updateMagicDefense(heroId, hero.getMagicDefense() + delta);
         } else if (attrType == 9) {
-            new GameUnitQueryService().getCombatAccess(hero).addMoveSpeed(hero, delta);
+            GameUnitQueryService.getCombatAccess(hero).addMoveSpeed(hero, delta);
         } else if (attrType == 10) {
-            new GameUnitQueryService().getCombatAccess(hero).addAttackSpeed(hero, delta);
+            GameUnitQueryService.getCombatAccess(hero).addAttackSpeed(hero, delta);
         } else if (attrType == 11) {
-            new GameUnitQueryService().getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_HEALTH, delta);
+            GameUnitQueryService.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_HEALTH, delta);
         } else if (attrType == 12) {
-            new GameUnitQueryService().getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_MANA, delta);
+            GameUnitQueryService.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_MANA, delta);
         } else if (attrType == 13) {
-            new GameUnitQueryService().getCombatAccess(hero).modifyAttribute(hero,
+            GameUnitQueryService.getCombatAccess(hero).modifyAttribute(hero,
                 AttributeType.HEALTH_RECOVER_RATE, delta);
         } else if (attrType == 14) {
-            new GameUnitQueryService().getCombatAccess(hero).modifyAttribute(hero,
+            GameUnitQueryService.getCombatAccess(hero).modifyAttribute(hero,
                 AttributeType.MANA_RECOVER_RATE, delta);
         } else if (attrType == 20) {
             gameUnitWriteDao.setLifeSteal(hero, (int) hero.getLifeSteal() + delta);
@@ -226,7 +226,7 @@ public class GoodsSlotTable implements InBattleDao {
             }
             long uniqueId = manager.addPassiveSkill(hero, passiveSkillId, System.currentTimeMillis());
             if (uniqueId > 0) {
-                new GameUnitQueryService().getBehaviorAccess(hero).bindGoodsPassiveUniqueId(hero, passiveSkillId,
+                GameUnitQueryService.getBehaviorAccess(hero).bindGoodsPassiveUniqueId(hero, passiveSkillId,
                     uniqueId);
             }
         }
@@ -238,7 +238,7 @@ public class GoodsSlotTable implements InBattleDao {
         if (hero == null || manager == null || passiveSkillId <= 0) {
             return;
         }
-        long uniqueId = new GameUnitQueryService().getBehaviorAccess(hero).unbindGoodsPassiveUniqueId(hero,
+        long uniqueId = GameUnitQueryService.getBehaviorAccess(hero).unbindGoodsPassiveUniqueId(hero,
             passiveSkillId);
         if (uniqueId > 0) {
             manager.removePassiveSkill(uniqueId);
