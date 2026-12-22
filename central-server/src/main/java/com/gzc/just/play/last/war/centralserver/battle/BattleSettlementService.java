@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.centralserver.battle.model.Battle;
 import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
+import com.gzc.just.play.last.war.centralserver.user.BattleType;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
@@ -26,6 +27,8 @@ public class BattleSettlementService implements ProcessService {
 
     private BattleRewardProperties battleRewardProperties;
 
+    private GuideBattleSettlementService guideBattleSettlementService;
+
     /**
      * 由启动壳显式注入全部业务依赖。
      *
@@ -42,9 +45,17 @@ public class BattleSettlementService implements ProcessService {
         this.battleRewardProperties = battleRewardProperties;
     }
 
+    /** 注入引导战专属结算（由图初始化后显式调用），既有 configure(...) 签名不变。 */
+    public void configureGuideSettlement(GuideBattleSettlementService guideBattleSettlementService) {
+        this.guideBattleSettlementService = guideBattleSettlementService;
+    }
+
     public int settleBattle(Battle battle, SSToCS.FinishBattle finishBattle) {
         if (battle == null || finishBattle == null || userStatusService == null) {
             return 0;
+        }
+        if (BattleType.Guide1 == battle.getBattleType() && guideBattleSettlementService != null) {
+            return guideBattleSettlementService.settleGuideBattle(battle, finishBattle);
         }
 
         int settledUsers = 0;

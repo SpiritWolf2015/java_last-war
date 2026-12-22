@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.centralserver.battle.BattleReconciliationService;
 import com.gzc.just.play.last.war.centralserver.battle.BattleRewardProperties;
 import com.gzc.just.play.last.war.centralserver.battle.BattleSettlementService;
+import com.gzc.just.play.last.war.centralserver.battle.GuideBattleSettlementService;
 import com.gzc.just.play.last.war.centralserver.cache.CaffeineStatusCache;
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
 import com.gzc.just.play.last.war.centralserver.config.AiRobotNameCfgManager;
@@ -30,6 +31,7 @@ import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsSkillCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.cs.DevUnlockCfgManager;
+import com.gzc.just.play.last.war.centralserver.config.cs.GuideAwardCfgManager;
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
 import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
@@ -314,6 +316,13 @@ public class CentralRuntimeBootstrap implements ProcessController {
         guideLoginService.configure(guideStepDao, devUnlockCfgManager, userStatusService);
         GuideStepCompService guideStepCompService = new GuideStepCompService();
         guideStepCompService.configure(guideStepDao);
+        GuideAwardCfgManager guideAwardCfgManager = new GuideAwardCfgManager();
+        guideAwardCfgManager.init();
+        GuideBattleSettlementService guideBattleSettlementService =
+            new GuideBattleSettlementService();
+        guideBattleSettlementService.configure(guideAwardCfgManager, guideStepDao,
+            userStatusService, userHeroRepository, connector, devUnlockCfgManager);
+        battleSettlementService.configureGuideSettlement(guideBattleSettlementService);
 
         graphEntry = graphEntryFactory.centralProcessGraphEntry(centralConfig, connectionManager,
             matchmakingService, battleManager, guildManager, inventoryManager, questManager, handlers);

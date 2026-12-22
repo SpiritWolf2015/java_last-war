@@ -86,7 +86,7 @@ class GuideStepCompletionContractTest {
         assertTrue(gitDiff("openspec/specs/cs-guide-battle-creation-entry/spec.md").isEmpty(),
             "cs-guide-battle-creation-entry 的 S6【待确认】SHALL NOT 被本 change 代勾");
 
-        List<String> forbidden = List.of("NotifySSGuideBattleEnd", "16434", "GuideAward",
+        List<String> forbidden = List.of("NotifySSGuideBattleEnd", "16434",
             "eMsgToCSFromSS_AskUpdateGuideStep");
         for (String keyword : forbidden) {
             for (Path source : javaSources("central-server")) {
@@ -98,6 +98,21 @@ class GuideStepCompletionContractTest {
                     "生产源码 SHALL NOT 出现零消费项 " + keyword + "：" + source);
             }
         }
+
+        // GuideAward(302) 已由 F3 实现；判据由「全库零命中」精确化为
+        // 「仅引导结算服务可组 302 消息 + SS 侧零发送」，SHALL NOT 直接删掉该判据。
+        int awardBuilders = 0;
+        for (Path source : javaSources("central-server")) {
+            if (readSource(source).contains("GSToGC.GuideAward.newBuilder")) {
+                awardBuilders++;
+            }
+        }
+        assertEquals(1, awardBuilders, "302 SHALL 仅由引导结算服务组包（F3）");
+        for (Path source : javaSources("scene-server")) {
+            assertFalse(readSource(source).contains("GuideAward"),
+                "SS 侧 SHALL NOT 发送 302（F3）：" + source);
+        }
+
         for (Path source : javaSources("scene-server")) {
             assertFalse(readSource(source).contains("UpGuideBattleStep"),
                 "8231 发送侧 SHALL 留【待确认】：" + source);

@@ -99,8 +99,19 @@ class GuideBattleEntryContractTest {
         for (String src : readAllJava("central-server", "gate-server")) {
             assertFalse(src.contains("NotifySSGuideBattleEnd"),
                 "16434 SHALL 留【待确认】，SHALL NOT 顺手实现（真红：加一行发送 SHALL FAIL）");
-            assertFalse(src.contains("GuideAward"),
-                "GuideAward 奖励 SHALL 留【待确认】，SHALL NOT 顺手实现");
+        }
+
+        // GuideAward(302) 已由 F3 实现；判据由「全库零命中」精确化为
+        // 「仅引导结算服务可组 302 消息 + SS 侧零发送」，SHALL NOT 直接删掉该判据。
+        int awardBuilders = 0;
+        for (String src : readAllJava("central-server")) {
+            if (src.contains("GSToGC.GuideAward.newBuilder")) {
+                awardBuilders++;
+            }
+        }
+        assertEquals(1, awardBuilders, "302 SHALL 仅由引导结算服务组包（F3）");
+        for (String src : readAllJava("scene-server")) {
+            assertFalse(src.contains("GuideAward"), "SS 侧 SHALL NOT 发送 302（F3）");
         }
 
         // 8231 消费侧已由 F2 补齐；判据由「全库零命中」精确化为

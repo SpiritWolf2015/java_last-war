@@ -70,6 +70,9 @@ public final class CsConfigConsts {
     /** C++ CCSCfgMgr::LoadDevUnlockCfg 的 ./CSConfig/DevUnlockCfg.xml，此处放 classpath 下。 */
     public static final String DEV_UNLOCK_CFG_PATH = "CSConfig/DevUnlockCfg.xml";
 
+    /** C++ CCSCfgMgr::LoadGuideBattleEndAward 的 ./CSBattleMgr/CS_Award.xml，此处放 classpath 下。 */
+    public static final String GUIDE_AWARD_CFG_PATH = "CSBattleMgr/CS_Award.xml";
+
     private CsConfigConsts() {
     }
 }
