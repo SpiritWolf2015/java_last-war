@@ -25,9 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
  */
 public class BuffInstance {
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
-
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+        private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
         private static final Logger LOGGER = LoggerFactory.getLogger(BuffInstance.class);
 
@@ -233,7 +231,7 @@ public class BuffInstance {
         } else if (buffType == BuffType.SPEED_BOOST) {
             double delta = effectConfig.getBaseValue();
             modificationRecord.recordMoveSpeed(delta);
-            gameUnitWriteDao.setMoveSpeed(target, gameUnitQueryService.getMoveSpeed(target) + delta);
+            GameUnitWriteDao.setMoveSpeed(target, gameUnitQueryService.getMoveSpeed(target) + delta);
         } else if (buffType == BuffType.ATTACK_SPEED_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordAttackSpeed(delta);
@@ -241,7 +239,7 @@ public class BuffInstance {
         } else if (buffType == BuffType.CRIT_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordCritRate(delta);
-            gameUnitWriteDao.setCritRate(target, target.getCritRate() + delta);
+            GameUnitWriteDao.setCritRate(target, target.getCritRate() + delta);
         }
     }
 
@@ -269,13 +267,13 @@ public class BuffInstance {
             double oldValue = gameUnitQueryService.getMoveSpeed(target);
             double newValue = Math.max(0, oldValue - effectConfig.getBaseValue());
             modificationRecord.recordMoveSpeed(newValue - oldValue);
-            gameUnitWriteDao.setMoveSpeed(target, newValue);
+            GameUnitWriteDao.setMoveSpeed(target, newValue);
         } else if (debuffType == DebuffType.STUN) {
-            gameUnitWriteDao.setStunned(target, true, startTime + effectConfig.getDuration());
+            GameUnitWriteDao.setStunned(target, true, startTime + effectConfig.getDuration());
         } else if (debuffType == DebuffType.SILENCE) {
-            gameUnitWriteDao.setSilenced(target, true, startTime + effectConfig.getDuration());
+            GameUnitWriteDao.setSilenced(target, true, startTime + effectConfig.getDuration());
         } else if (debuffType == DebuffType.ROOT) {
-            gameUnitWriteDao.setRooted(target, true, startTime + effectConfig.getDuration());
+            GameUnitWriteDao.setRooted(target, true, startTime + effectConfig.getDuration());
         }
     }
 
@@ -300,11 +298,11 @@ public class BuffInstance {
         DebuffType debuffType = effectConfig.getDebuffType();
 
         if (debuffType == DebuffType.STUN) {
-            gameUnitWriteDao.setStunned(target, false, 0);
+            GameUnitWriteDao.setStunned(target, false, 0);
         } else if (debuffType == DebuffType.SILENCE) {
-            gameUnitWriteDao.setSilenced(target, false, 0);
+            GameUnitWriteDao.setSilenced(target, false, 0);
         } else if (debuffType == DebuffType.ROOT) {
-            gameUnitWriteDao.setRooted(target, false, 0);
+            GameUnitWriteDao.setRooted(target, false, 0);
         }
     }
 
@@ -500,11 +498,11 @@ public class BuffInstance {
         if (applied && effectConfig != null && effectConfig.isDebuffEffect()) {
             DebuffType debuffType = effectConfig.getDebuffType();
             if (debuffType == DebuffType.STUN) {
-                gameUnitWriteDao.setStunned(target, true, endTime);
+                GameUnitWriteDao.setStunned(target, true, endTime);
             } else if (debuffType == DebuffType.SILENCE) {
-                gameUnitWriteDao.setSilenced(target, true, endTime);
+                GameUnitWriteDao.setSilenced(target, true, endTime);
             } else if (debuffType == DebuffType.ROOT) {
-                gameUnitWriteDao.setRooted(target, true, endTime);
+                GameUnitWriteDao.setRooted(target, true, endTime);
             }
         }
 

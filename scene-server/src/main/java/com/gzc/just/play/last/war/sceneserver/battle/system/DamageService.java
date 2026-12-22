@@ -261,7 +261,7 @@ public class DamageService implements InBattleService {
             raw = effectConfig.getBaseValue();
 
             // 兼容旧实现：属性加成计算（仅支持“施法者自身属性”）
-            raw = new AttributeService().calculateFinalAttribute(
+            raw = AttributeService.calculateFinalAttribute(
                 raw,
                 convertToAttributeModifiers(effectConfig.getAdditiveModifiers()),
                 convertToAttributeModifiers(effectConfig.getMultiplicativeModifiers()),
@@ -279,7 +279,7 @@ public class DamageService implements InBattleService {
         // 2) 闪避（Java 保留；C++ 并不在 ApplyHurt 内处理闪避）
 
         if (effectConfig.isCanDodge()) {
-            boolean dodged = new AttributeService().calculateDodge(defender.getDodgeRate(), rng);
+            boolean dodged = AttributeService.calculateDodge(defender.getDodgeRate(), rng);
 
             if (dodged) {
                 return new DamageResult(attackerId, defenderId,
@@ -340,25 +340,25 @@ public class DamageService implements InBattleService {
         // 6) 防御减伤（含穿透）
         float afterDefense;
         if (effectConfig.getDamageType() == EffectDamageType.PHYSICAL) {
-            afterDefense = new AttributeService().calculateDamageReductionCxx(
+            afterDefense = AttributeService.calculateDamageReductionCxx(
                 hurtValue,
                 defender.getPhysicalDefense(),
                 attacker.getArmorPenetration(),
                 attacker.getArmorPenetrationPercentPermille());
         } else if (effectConfig.getDamageType() == EffectDamageType.MAGIC) {
-            afterDefense = new AttributeService().calculateDamageReductionCxx(
+            afterDefense = AttributeService.calculateDamageReductionCxx(
                 hurtValue,
                 defender.getMagicDefense(),
                 attacker.getMagicPenetration(),
                 attacker.getMagicPenetrationPercentPermille());
         } else if (effectConfig.getDamageType() == EffectDamageType.MIXED) {
             // C++ 没有 MIXED 类型，这里保留 50/50 近似（P0 验收以 PHYSICAL/MAGIC/TRUE 为主）。
-            float physicalPart = new AttributeService().calculateDamageReductionCxx(
+            float physicalPart = AttributeService.calculateDamageReductionCxx(
                 hurtValue * 0.5f,
                 defender.getPhysicalDefense(),
                 attacker.getArmorPenetration(),
                 attacker.getArmorPenetrationPercentPermille());
-            float magicalPart = new AttributeService().calculateDamageReductionCxx(
+            float magicalPart = AttributeService.calculateDamageReductionCxx(
                 hurtValue * 0.5f,
                 defender.getMagicDefense(),
                 attacker.getMagicPenetration(),
@@ -613,9 +613,9 @@ public class DamageService implements InBattleService {
         if (actualDamage > 0 && !damageResult.isDodged() && attacker != null && !attacker.isDead()) {
             if (damageResult.getDamageType() == DamageType.PHYSICAL ||
                 damageResult.getDamageType() == DamageType.MIXED) {
-                lifeSteal = new AttributeService().calculateLifeSteal(actualDamage, attacker.getLifeSteal());
+                lifeSteal = AttributeService.calculateLifeSteal(actualDamage, attacker.getLifeSteal());
             } else if (damageResult.getDamageType() == DamageType.MAGICAL) {
-                lifeSteal = new AttributeService().calculateSpellVamp(actualDamage, attacker.getSpellVamp());
+                lifeSteal = AttributeService.calculateSpellVamp(actualDamage, attacker.getSpellVamp());
             }
 
             if (lifeSteal > 0) {

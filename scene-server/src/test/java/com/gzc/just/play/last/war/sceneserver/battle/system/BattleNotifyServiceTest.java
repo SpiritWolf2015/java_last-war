@@ -332,7 +332,7 @@ class BattleNotifyServiceTest {
 
         assertEquals(1, furyVals.size());
         assertEquals(heroGuid, furyVals.get(0).getGuid());
-        assertEquals(new HeroService().getCurrentFuryValue(hero), furyVals.get(0).getFury());
+        assertEquals(new HeroService().furyValueOf(hero), furyVals.get(0).getFury());
 
         assertEquals(1, furyStates.size());
         assertEquals(heroGuid, furyStates.get(0).getGuid());

@@ -142,9 +142,9 @@ public class RobotUseSkillAction extends ActionNode {
         if (!(unit instanceof Hero hero) || skillId <= 0) {
             return -1;
         }
-        for (int pos = 0; pos < new HeroService().getGoodsSlotSize(hero); pos++) {
-            if (new HeroService().getGoodsSkillIdAt(hero, pos) == skillId
-                && new HeroService().getGoodsCountAt(hero, pos) > 0) {
+        for (int pos = 0; pos < HeroService.getGoodsSlotSize(hero); pos++) {
+            if (HeroService.getGoodsSkillIdAt(hero, pos) == skillId
+                && HeroService.getGoodsCountAt(hero, pos) > 0) {
                 return pos;
             }
         }

@@ -58,42 +58,42 @@ public class GoodsSlotTable implements InBattleDao {
 
     public int getGoodsSlotSize(long heroId) {
         Hero hero = hero(heroId);
-        return hero == null ? 0 : new HeroService().getGoodsSlotSize(hero);
+        return hero == null ? 0 : HeroService.getGoodsSlotSize(hero);
     }
 
     public int getGoodsTypeIdAt(long heroId, int pos) {
         Hero hero = hero(heroId);
-        return hero == null ? 0 : new HeroService().getGoodsTypeIdAt(hero, pos);
+        return hero == null ? 0 : HeroService.getGoodsTypeIdAt(hero, pos);
     }
 
     public int getGoodsCountAt(long heroId, int pos) {
         Hero hero = hero(heroId);
-        return hero == null ? 0 : new HeroService().getGoodsCountAt(hero, pos);
+        return hero == null ? 0 : HeroService.getGoodsCountAt(hero, pos);
     }
 
     public int getGoodsSkillIdAt(long heroId, int pos) {
         Hero hero = hero(heroId);
-        return hero == null ? 0 : new HeroService().getGoodsSkillIdAt(hero, pos);
+        return hero == null ? 0 : HeroService.getGoodsSkillIdAt(hero, pos);
     }
 
     public int getGoodsSpecialFlagAt(long heroId, int pos) {
         Hero hero = hero(heroId);
-        return hero == null ? 0 : new HeroService().getGoodsSpecialFlagAt(hero, pos);
+        return hero == null ? 0 : HeroService.getGoodsSpecialFlagAt(hero, pos);
     }
 
     public boolean hasGoodsAt(long heroId, int pos) {
         Hero hero = hero(heroId);
-        return hero != null && new HeroService().hasGoodsAt(hero, pos);
+        return hero != null && HeroService.hasGoodsAt(hero, pos);
     }
 
     public boolean isGoodsInvalidButNotDestroyAt(long heroId, int pos) {
         Hero hero = hero(heroId);
-        return hero != null && new HeroService().isGoodsInvalidButNotDestroyAt(hero, pos);
+        return hero != null && HeroService.isGoodsInvalidButNotDestroyAt(hero, pos);
     }
 
     public long getGoodsPassiveUniqueId(long heroId, int passiveSkillId) {
         Hero hero = hero(heroId);
-        return hero == null ? 0 : new HeroService().getGoodsPassiveUniqueId(hero, passiveSkillId);
+        return hero == null ? 0 : HeroService.getGoodsPassiveUniqueId(hero, passiveSkillId);
     }
 
     /** 按主键解析实体并委托配置表计算购买计划；返回值是纯数据对象。 */
@@ -128,7 +128,7 @@ public class GoodsSlotTable implements InBattleDao {
     public void setGoodsComposedAt(long heroId, int pos, boolean composed) {
         Hero hero = hero(heroId);
         if (hero != null) {
-            new HeroService().setGoodsComposedAt(hero, pos, composed);
+            HeroService.setGoodsComposedAt(hero, pos, composed);
         }
     }
 
@@ -221,7 +221,7 @@ public class GoodsSlotTable implements InBattleDao {
         }
         for (Integer passiveSkillId : goodsCfg.passiveSkillIds) {
             if (passiveSkillId == null || passiveSkillId <= 0
-                || new HeroService().getGoodsPassiveUniqueId(hero, passiveSkillId) > 0) {
+                || HeroService.getGoodsPassiveUniqueId(hero, passiveSkillId) > 0) {
                 continue;
             }
             long uniqueId = manager.addPassiveSkill(hero, passiveSkillId, System.currentTimeMillis());

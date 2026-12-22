@@ -352,7 +352,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
             || candidate.isDead()
             || !campRelationService.isEnemy(owner.getCamp(), candidate.getCamp())
             || !gameUnitQueryService.isHero(candidate)) {
-            new GameUnitWriteDao().setCurrentEnemyObjGuid(owner, 0);
+            GameUnitWriteDao.setCurrentEnemyObjGuid(owner, 0);
             currentTarget = null;
             return;
         }
@@ -589,7 +589,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
         currentTarget = null;
         threatTable.clear();
         if (clearEnemyGuid) {
-            new GameUnitWriteDao().setCurrentEnemyObjGuid(owner, 0);
+            GameUnitWriteDao.setCurrentEnemyObjGuid(owner, 0);
         }
     }
 

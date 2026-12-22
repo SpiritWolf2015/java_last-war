@@ -1008,7 +1008,7 @@ public class BattleNotifyService implements InBattleService {
         return GSToGC.FuryVal.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue)
             .setGuid(hero.getObjectId())
-            .setFury(heroService.getCurrentFuryValue(hero))
+            .setFury(heroService.furyValueOf(hero))
             .build();
     }
 

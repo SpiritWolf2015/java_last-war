@@ -46,13 +46,9 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         this.gameUnitQueryService = gameUnitQueryService;
     }
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
+        private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameUnitQueryService gameUnitQueryService;
-
-        private final HeroService heroService = new HeroService();
-
-        private final NpcAiKindService npcAiKindService;
+                private final NpcAiKindService npcAiKindService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitBehaviorService.class);
 
@@ -98,7 +94,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
 
     @Override
     public void clearSkillSyncState(GameUnit unit) {
-        gameUnitWriteDao.setSkillSyncState(unit, SkillState.FREE, 0, 0);
+        GameUnitWriteDao.setSkillSyncState(unit, SkillState.FREE, 0, 0);
     }
 
     @Override
@@ -267,7 +263,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
 
     @Override
     public void resetGoodsStateAt(GameUnit unit, int pos) {
-        heroService.setGoodsStateAt((Hero) unit, pos, HeroConsts.GOODS_STATE_FREE, 0L);
+        HeroService.setGoodsStateAt((Hero) unit, pos, HeroConsts.GOODS_STATE_FREE, 0L);
     }
 
     @Override
@@ -312,7 +308,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         Hero hero = (Hero) unit;
         hero.setFuryRuntimeInitialized(true);
         hero.setFuryValue(0);
-        heroService.setFuryState(hero, HeroConsts.FURY_STATE_NULL);
+        HeroService.setFuryState(hero, HeroConsts.FURY_STATE_NULL);
         hero.setFuryRunStartTimeMillis(0L);
         clearSkillSyncState(unit);
     }
@@ -325,11 +321,11 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
     @Override
     public boolean tryEnterFuryRunState(GameUnit unit, long currentTime) {
         Hero hero = (Hero) unit;
-        if (hero.isDead() || heroService.isFuryRunState(hero) || !heroService.hasFullFuryValue(hero)) {
+        if (hero.isDead() || HeroService.isFuryRunState(hero) || !HeroService.hasFullFuryValue(hero)) {
             return false;
         }
         hero.setFuryRuntimeInitialized(true);
-        heroService.setFuryState(hero, HeroConsts.FURY_STATE_RUN);
+        HeroService.setFuryState(hero, HeroConsts.FURY_STATE_RUN);
         hero.setFuryValue(0);
         hero.setFuryRunStartTimeMillis(currentTime > 0L ? currentTime : System.currentTimeMillis());
         clearSkillSyncState(unit);
@@ -339,7 +335,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
     @Override
     public boolean checkFuryRunTimeout(GameUnit unit, long currentTime) {
         Hero hero = (Hero) unit;
-        if (!heroService.isFuryRunState(hero)) {
+        if (!HeroService.isFuryRunState(hero)) {
             return false;
         }
         long now = currentTime > 0L ? currentTime : System.currentTimeMillis();
@@ -352,7 +348,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         }
         hero.setFuryRuntimeInitialized(true);
         hero.setFuryValue(0);
-        heroService.setFuryState(hero, HeroConsts.FURY_STATE_NULL);
+        HeroService.setFuryState(hero, HeroConsts.FURY_STATE_NULL);
         hero.setFuryRunStartTimeMillis(0L);
         resetSelfSkillCooldowns(unit);
         return true;

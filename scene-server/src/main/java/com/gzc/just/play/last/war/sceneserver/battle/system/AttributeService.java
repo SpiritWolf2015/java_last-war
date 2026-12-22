@@ -40,7 +40,7 @@ public class AttributeService implements InBattleService {
      * @param unit 单位（用于获取其他属性值）
      * @return 最终属性值
      */
-    public float calculateFinalAttribute(float baseValue,
+    public static float calculateFinalAttribute(float baseValue,
         List<AttributeModifierSpec> additiveModifiers,
         List<AttributeModifierSpec> multiplicativeModifiers,
         GameUnit unit) {
@@ -70,7 +70,7 @@ public class AttributeService implements InBattleService {
     /**
      * 计算修改器的实际数值
      */
-    private float calculateModifierValue(AttributeModifierSpec modifier, GameUnit unit) {
+    private static float calculateModifierValue(AttributeModifierSpec modifier, GameUnit unit) {
         if (modifier.getSourceAttribute() != null) {
             float sourceValue = getAttributeValue(unit, modifier.getSourceAttribute());
             return sourceValue * modifier.getCoefficient() + modifier.getFlatValue();
@@ -82,7 +82,7 @@ public class AttributeService implements InBattleService {
     /**
      * 获取单位的属性值
      */
-    private float getAttributeValue(GameUnit unit, EffectAttributeType attributeType) {
+    private static float getAttributeValue(GameUnit unit, EffectAttributeType attributeType) {
         if (attributeType == EffectAttributeType.MAX_HP) {
             return unit.getMaxHealth();
         }
@@ -140,7 +140,7 @@ public class AttributeService implements InBattleService {
      *
      * 说明：Java 侧目前只有“平值穿透”（`penetration`），暂未覆盖 C++ 的百分比穿透/固定减伤值等。
      */
-    public float calculateDamageReduction(float damage, float defense, float penetration) {
+    public static float calculateDamageReduction(float damage, float defense, float penetration) {
         // 兼容旧接口：把 penetration 当作“平值穿透”。
         return calculateDamageReductionCxx(damage, defense, (int) penetration, 0);
     }
@@ -148,7 +148,7 @@ public class AttributeService implements InBattleService {
     /**
      * 重载方法：支持int类型参数的伤害减免计算
      */
-    public float calculateDamageReduction(float damage, int defense, int penetration) {
+    public static float calculateDamageReduction(float damage, int defense, int penetration) {
         return calculateDamageReductionCxx(damage, (float) defense, penetration, 0);
     }
 
@@ -159,7 +159,7 @@ public class AttributeService implements InBattleService {
      * - 若 \(def >= 0\)：\(def = def * (1 - passPercent/1000) - passNum\)
      * - 若 \(def < 0\)：\(def = def * (1 + passPercent/1000) - passNum\)
      */
-    public float calculateDamageReductionCxx(float damage, float defense, int passNum, int passPercentPermille) {
+    public static float calculateDamageReductionCxx(float damage, float defense, int passNum, int passPercentPermille) {
         if (damage <= 0) {
             return 0;
         }
@@ -172,7 +172,7 @@ public class AttributeService implements InBattleService {
         return damage / safeFactor;
     }
 
-    private float applyPenetrationToDefense(float defense, int passNum, int passPercentPermille) {
+    private static float applyPenetrationToDefense(float defense, int passNum, int passPercentPermille) {
         float def = defense;
 
         // 百分比穿透：对齐 C++（permille）
@@ -191,7 +191,7 @@ public class AttributeService implements InBattleService {
         return def;
     }
 
-    private float calcDefenseFactor(float def) {
+    private static float calcDefenseFactor(float def) {
         // defFactor 的含义：最终伤害 = base / defFactor
         // - def >= 0：1 + def/100
         // - def < 0 : (100 - def) / (100 - 2*def)  （来自 C++ 版本的负护甲有界函数）
@@ -209,11 +209,11 @@ public class AttributeService implements InBattleService {
      * @param critDamage 暴击伤害（万分比）
      * @return 暴击结果
      */
-    public CriticalResult calculateCritical(float baseDamage, int critRate, int critDamage) {
+    public static CriticalResult calculateCritical(float baseDamage, int critRate, int critDamage) {
         return calculateCritical(baseDamage, critRate, critDamage, java.util.concurrent.ThreadLocalRandom.current());
     }
 
-    public CriticalResult calculateCritical(float baseDamage, int critRate, int critDamage, Random rng) {
+    public static CriticalResult calculateCritical(float baseDamage, int critRate, int critDamage, Random rng) {
         boolean isCritical = false;
         float finalDamage = baseDamage;
 
@@ -239,11 +239,11 @@ public class AttributeService implements InBattleService {
      * @param dodgeRate 闪避率（万分比）
      * @return 是否闪避
      */
-    public boolean calculateDodge(int dodgeRate) {
+    public static boolean calculateDodge(int dodgeRate) {
         return calculateDodge(dodgeRate, java.util.concurrent.ThreadLocalRandom.current());
     }
 
-    public boolean calculateDodge(int dodgeRate, Random rng) {
+    public static boolean calculateDodge(int dodgeRate, Random rng) {
         if (dodgeRate <= 0) {
             return false;
         }
@@ -261,7 +261,7 @@ public class AttributeService implements InBattleService {
      * @param lifeStealPermille 生命偷取率（千分比，如 150 表示 15%）
      * @return 偷取的生命值
      */
-    public int calculateLifeSteal(int damage, float lifeStealPermille) {
+    public static int calculateLifeSteal(int damage, float lifeStealPermille) {
         if (lifeStealPermille <= 0 || damage <= 0) {
             return 0;
         }
@@ -278,7 +278,7 @@ public class AttributeService implements InBattleService {
      * @param spellVampPermille 法术吸血率（千分比，如 150 表示 15%）
      * @return 吸取的生命值
      */
-    public int calculateSpellVamp(int damage, float spellVampPermille) {
+    public static int calculateSpellVamp(int damage, float spellVampPermille) {
         if (spellVampPermille <= 0 || damage <= 0) {
             return 0;
         }

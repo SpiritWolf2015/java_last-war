@@ -12,9 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
  */
 public class HeroGoodsSlotService implements InBattleService {
 
-    private final HeroService heroService = new HeroService();
-
-    public void setGoodsSlot(Hero hero, int pos, int skillId, int count) {
+        public void setGoodsSlot(Hero hero, int pos, int skillId, int count) {
         setGoodsSlot(hero, pos, skillId, skillId, count, false, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
 
@@ -63,7 +61,7 @@ public class HeroGoodsSlotService implements InBattleService {
 
         boolean keepRuntime = hero.getGoodsTypeIds()[pos] == normalizedGoodsTypeId
             && hero.getGoodsSkillIds()[pos] == normalizedSkillId
-            && heroService.hasGoodsAt(hero, pos);
+            && HeroService.hasGoodsAt(hero, pos);
         hero.getGoodsTypeIds()[pos] = normalizedGoodsTypeId;
         hero.getGoodsSkillIds()[pos] = normalizedSkillId;
         hero.getGoodsCounts()[pos] = normalizedCount;
@@ -72,7 +70,7 @@ public class HeroGoodsSlotService implements InBattleService {
             hero.getGoodsStates()[pos] = HeroConsts.GOODS_STATE_FREE;
             hero.getGoodsStateBeginTimeMillis()[pos] = 0L;
         }
-        hero.getGoodsComposedFlags()[pos] = ifComposed && heroService.hasGoodsAt(hero, pos);
+        hero.getGoodsComposedFlags()[pos] = ifComposed && HeroService.hasGoodsAt(hero, pos);
     }
 
     /** 清空槽位，与 BattleUnitBehaviorService.clearGoodsSlot 逐字等价。 */

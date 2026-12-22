@@ -217,7 +217,7 @@ public class DamageEffect extends SkillEffect {
         // 生命偷取（对齐 C++：以实际造成的 hurtValue 为基准；按千分比计算并向 0 截断）
         if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.PHYSICAL) {
             float lifeStealPermille = caster.getLifeSteal();
-            int healAmount = new AttributeService().calculateLifeSteal(actualDamage, lifeStealPermille);
+            int healAmount = AttributeService.calculateLifeSteal(actualDamage, lifeStealPermille);
             if (healAmount > 0) {
                 (accessFallback != null ? accessFallback.getCombatAccess(caster)
                     : caster.getBattleSession()).restoreHealth(caster,
@@ -229,7 +229,7 @@ public class DamageEffect extends SkillEffect {
         // 法术吸血（按千分比计算并向 0 截断）
         if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.MAGICAL) {
             float spellVampPermille = caster.getSpellVamp();
-            int healAmount = new AttributeService().calculateSpellVamp(actualDamage, spellVampPermille);
+            int healAmount = AttributeService.calculateSpellVamp(actualDamage, spellVampPermille);
             if (healAmount > 0) {
                 (accessFallback != null ? accessFallback.getCombatAccess(caster)
                     : caster.getBattleSession()).restoreHealth(caster,

@@ -578,7 +578,7 @@ class GoodsAbsorbTest {
         specialActionHandler.handleGasExplosion(1L);
 
         assertEquals(100, hero.getCurrentMana(), "独立 Fury runtime 不应再误消费 MP");
-        assertEquals(0, new HeroService().getCurrentFuryValue(hero));
+        assertEquals(0, new HeroService().furyValueOf(hero));
         assertEquals(HeroConsts.FURY_STATE_RUN, new HeroService().getFuryState(hero));
         assertEquals(SkillState.FREE, hero.getSkillSyncState());
         assertEquals(true, new HeroService().isFuryRunState(hero));
@@ -599,7 +599,7 @@ class GoodsAbsorbTest {
 
         assertEquals(true, new GameUnitQueryService().getBehaviorAccess(hero)
             .checkFuryRunTimeout(hero, start + HeroConsts.FURY_RUN_DURATION_MS));
-        assertEquals(0, new HeroService().getCurrentFuryValue(hero));
+        assertEquals(0, new HeroService().furyValueOf(hero));
         assertEquals(HeroConsts.FURY_STATE_NULL, new HeroService().getFuryState(hero));
         assertEquals(false, new HeroService().isFuryRunState(hero));
     }
@@ -614,7 +614,7 @@ class GoodsAbsorbTest {
 
         new GameUnitQueryService().getBehaviorAccess(hero).resetFuryOnEnterBattle(hero);
 
-        assertEquals(0, new HeroService().getCurrentFuryValue(hero));
+        assertEquals(0, new HeroService().furyValueOf(hero));
         assertEquals(HeroConsts.FURY_STATE_NULL, new HeroService().getFuryState(hero));
         assertEquals(false, new HeroService().isFuryRunState(hero));
         assertEquals(SkillState.FREE, hero.getSkillSyncState());

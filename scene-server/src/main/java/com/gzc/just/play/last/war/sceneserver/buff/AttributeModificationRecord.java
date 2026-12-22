@@ -14,9 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class AttributeModificationRecord {
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
-
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+        private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
         private static final Logger LOGGER = LoggerFactory.getLogger(AttributeModificationRecord.class);
 
@@ -71,7 +69,7 @@ public class AttributeModificationRecord {
 
         // 恢复移动速度
         if (moveSpeedModification != 0.0) {
-            gameUnitWriteDao.setMoveSpeed(unit, gameUnitQueryService.getMoveSpeed(unit) - moveSpeedModification);
+            GameUnitWriteDao.setMoveSpeed(unit, gameUnitQueryService.getMoveSpeed(unit) - moveSpeedModification);
             LOGGER.debug("Restored move speed of unit {}: -{}", unit.getObjectId(), moveSpeedModification);
         }
 
@@ -83,7 +81,7 @@ public class AttributeModificationRecord {
 
         // 恢复暴击率
         if (critRateModification != 0) {
-            gameUnitWriteDao.setCritRate(unit, unit.getCritRate() - critRateModification);
+            GameUnitWriteDao.setCritRate(unit, unit.getCritRate() - critRateModification);
             LOGGER.debug("Restored crit rate of unit {}: -{}", unit.getObjectId(), critRateModification);
         }
     }

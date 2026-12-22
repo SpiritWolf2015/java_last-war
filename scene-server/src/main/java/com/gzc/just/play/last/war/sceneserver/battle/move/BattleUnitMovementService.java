@@ -56,9 +56,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
-
-                private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitMovementService.class);
+                    private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitMovementService.class);
 
     private static final AStarPathFinder A_STAR = new AStarPathFinder();
 
@@ -98,16 +96,16 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         int effectId = gameUnitQueryService.getForceMoveEffectId(unit);
         MoveHolder holder = capabilityProvider.getMoveHolder(unit);
 
-        gameUnitWriteDao.setMoving(unit, false);
-        gameUnitWriteDao.setMoveMode(unit, MoveMode.NONE);
-        gameUnitWriteDao.setHasMoveTarget(unit, false);
+        GameUnitWriteDao.setMoving(unit, false);
+        GameUnitWriteDao.setMoveMode(unit, MoveMode.NONE);
+        GameUnitWriteDao.setHasMoveTarget(unit, false);
         boolean prevForceImpact = gameUnitQueryService.isForceMoveImpact(unit);
 
-        gameUnitWriteDao.setForceMoveEndTimeMillis(unit, 0);
-        gameUnitWriteDao.setForceMoveSpeed(unit, 0);
-        gameUnitWriteDao.setForceMoveImpact(unit, true);
-        gameUnitWriteDao.setMovePath(unit, null);
-        gameUnitWriteDao.setMovePathIndex(unit, 0);
+        GameUnitWriteDao.setForceMoveEndTimeMillis(unit, 0);
+        GameUnitWriteDao.setForceMoveSpeed(unit, 0);
+        GameUnitWriteDao.setForceMoveImpact(unit, true);
+        GameUnitWriteDao.setMovePath(unit, null);
+        GameUnitWriteDao.setMovePathIndex(unit, 0);
 
         // 对齐 C++：FORCE 位移结束（包含遇阻/被打断）时，最终落点需要做 ResetPos。
         if (prevMode == MoveMode.FORCE) {
@@ -126,8 +124,8 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         // 对齐 C++ EndAction_Controled：FORCE 位移结束后回收 Controlled 状态。
         if (prevMode == MoveMode.FORCE && gameUnitQueryService.isForceMoveAppliedControl(unit)) {
-            gameUnitWriteDao.setUnderControl(unit, false);
-            gameUnitWriteDao.setForceMoveAppliedControl(unit, false);
+            GameUnitWriteDao.setUnderControl(unit, false);
+            GameUnitWriteDao.setForceMoveAppliedControl(unit, false);
         }
 
         // 对齐 C++ NotifyStopMoveToGC：StopForceMove 只在“正常结束”时下发。
@@ -149,7 +147,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             }
         }
 
-        gameUnitWriteDao.setForceMoveEffectId(unit, 0);
+        GameUnitWriteDao.setForceMoveEffectId(unit, 0);
         capabilityProvider.setMoveHolder(unit, null);
 
         LOGGER.debug("Unit {} stopped moving (prevMode={}, finished={})", unit.getObjectId(), prevMode, finished);
@@ -176,7 +174,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
     /** 标记寻路失败时间，对齐迁移前 GameUnit.markPathFindFailed(long)。 */
     @Override
     public void markPathFindFailed(GameUnit unit, long nowMillis) {
-        gameUnitWriteDao.setLastPathFailStartTimeMillis(unit, nowMillis);
+        GameUnitWriteDao.setLastPathFailStartTimeMillis(unit, nowMillis);
     }
 
     public void startMove(GameUnit unit, Vector3 direction, double speed) {
