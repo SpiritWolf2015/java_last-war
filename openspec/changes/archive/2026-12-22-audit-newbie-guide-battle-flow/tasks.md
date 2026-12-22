@@ -58,7 +58,7 @@ SHALL NOT 动既有引导战建战入口。第 0–1 章为本轮已完成的评
 - [x] 1.4 登记【待确认】4 条（8231 发送侧、Unity 客户端解析交叉验证、错误码负值口径、
   真机全流程），SHALL NOT 写成已闭环；`proposal.md` Capabilities 段明确 `skip_specs: true`
   且不修改既有 capability。验证：`openspec validate --changes` 通过（0 errors）且无 delta spec 文件。
-- [ ] 1.5 【归档前执行，propose 阶段只产出规划产物故本轮未勾选】按
+- [x] 1.5 【归档前执行，propose 阶段只产出规划产物故本轮未勾选】按
   `.codebuddy/rules/移植文档沉淀规则.md` 派 `doc-syncer`（token=`cs`，
   知识库目录 `docs/cppToJava/servers/central/`，跨 `ss` / `gs` / `common` 的结论分别归位）
   产出新 detail 并登记 `00-索引.md`；主 agent 以 `git status --short` 与全库 grep 复核结论后提交。
@@ -69,7 +69,7 @@ SHALL NOT 动既有引导战建战入口。第 0–1 章为本轮已完成的评
 
 ## 2. 后续实施【待裁定，全部保留未勾选】
 
-- [ ] 2.1（F1）补新号引导行与 `SUserGuideSteps` 等价状态模型、`PosUserCSCurtGuideSteps`
+- [x] 2.1（F1）补新号引导行与 `SUserGuideSteps` 等价状态模型、`PosUserCSCurtGuideSteps`
   下发 `GuideCSStepInfo`(300)、`bSkipGuide` 开关与 `CheckIfInGuideBattle` 顶号保护（G1/G2/G7）。
   落点 `central-server/.../user|service|handler|config`，进程级作用域、全局 actor owner 线程，
   新 `.java` 一文件一主体（A10）、声明恰好一个 `Process*` 契约（J2/J3）。
@@ -77,38 +77,40 @@ SHALL NOT 动既有引导战建战入口。第 0–1 章为本轮已完成的评
   `python scripts/ci/check_thread_ownership_no_lock.py --self-test`、
   `python scripts/ci/check_hotswap_shape.py`、`python scripts/ci/check_java_size.py --all`、
   `python scripts/ci/check_all.py`，记录 commit hash 与用例数。
-- [ ] 2.2（F2）补 `GuideCSStepComp`(8242) 的 GS 转发白名单 / 反序列化器与
+- [x] 2.2（F2）补 `GuideCSStepComp`(8242) 的 GS 转发白名单 / 反序列化器与
   `ReportGCMsgHandler.othermsgid` 分支、`UpdateGuideInfo` 去重 / 落库 / 回
   `eEc_ExistGuideTaskId`；补 `UpGuideBattleStep`(8231) 消费侧落库（G3/G6 消费侧）。
   验证：定向 `mvn -pl central-server,gate-server -Dtest=XxxGuideStepCompTest test` +
   `checkMissingDeserializers()` 无 `[CONFIG ERROR]` + 全量 `check_all.py`。
-- [ ] 2.3（F3）补引导战专属结算：`CaculateResult` 等价分流、`GuideAward`(302)、
+- [x] 2.3（F3）补引导战专属结算：`CaculateResult` 等价分流、`GuideAward`(302)、
   `CS_Award.xml` 等价配置表、`taskId` 完成与 `PosUserCSCurtGuideSteps` 重下发（G4）。
   SHALL NOT 新建第二个发号器、SHALL NOT 复制整条结算主链。
   验证：定向结算测试 + `openspec validate --changes` + 全量 `check_all.py`。
-- [ ] 2.4（F4）补 `eBattleEnd_Guide*` 结束链、`AskQuickBattleEnd` → `AskUserGoHall` 双
+- [x] 2.4（F4）补 `eBattleEnd_Guide*` 结束链、`AskQuickBattleEnd` → `AskUserGoHall` 双
   `BattleStateChange`、`GuideKillsInfo`(301) 下发（G5）。落点 `scene-server/.../battle/processor/handler`
   与 `battle/system`，`@BattleScope` 图构造、`InBattleController` / `InBattleService` 恰好一个契约；
   `BattleSession` 只加参数校验与单行委托（A1）。
   验证：定向 `mvn -pl scene-server -Dtest=BattleGuideFinishTest test` +
   `python scripts/ci/check_layer_hygiene.py` + `check_di_contract_coverage.py` + 全量 `check_all.py`。
-- [ ] 2.5（F5）按实证在对应实施 change 的【待确认】段销项 G8 死协议，
+- [x] 2.5（F5）按实证在对应实施 change 的【待确认】段销项 G8 死协议，
   SHALL NOT 回添 `NotifySSGuideBattleEnd`(16434) 发送 / `AskUpdateGuideStep`(8225) 空实现 /
   `CompSSGuideBattle` / `GuideJumpToHall`(16407) handler；`cs-guide-battle-creation-entry` S6
   由该段决定销项方式，SHALL NOT 改冻结协议或绕过真红门禁。
   验证：全库 grep 零命中确认 + 真红 CASE（往生产源码加 16434 发送调用 SHALL FAIL）+ 字节级恢复后 GREEN。
-- [ ] 2.6 每段 tasks 全部勾选后、归档前派 `doc-syncer` 按 token 回写对应知识库，
+- [x] 2.6 每段 tasks 全部勾选后、归档前派 `doc-syncer` 按 token 回写对应知识库，
   主 agent 复核后提交（规则 1–3）；每段单独本地 commit，不 push。
 
 ## 3. 真机 / 数值口径【待确认】
 
 - [ ] 3.1 Unity 真机新号 → GUIDE1 建战 → 加载 → 步骤事件 → 结算奖励 → 回大厅全流程与
   运行日志实证；AI 无法代跑，保留未勾选，SHALL NOT 写成「全链路已验证」。
-- [ ] 3.2 Unity 客户端对 300 / 301 / 302 的解析交叉验证（`unity_lastwar` 只读），
+- [x] 3.2 Unity 客户端对 300 / 301 / 302 的解析交叉验证（`unity_lastwar` 只读），
   协议契约真相以 `ThirdFunc/ProtoFile/*.proto` 为准。
 - [ ] 3.3 `eEc_ExistGuideTaskId` / `eEC_GuideUserForbit` 负值 vs Java 小正整数口径与
   C++ `EFBAllErrorCode` 逐一对齐（沿用 `port-cs-guide-battle-creation-entry` D4 待确认）。
-- [ ] 3.4 `UpGuideBattleStep`(8231) 在 SS 侧发送点的实证（C++ 侧亦无命中），
+  F5 实证：`FBAll_Const.h:645/650` 得 -130761 / -130756，Java 为 9 / 10；
+  数值已查明但缺 Unity 解析口径实证，口径对齐仍留【待确认】（见 cs 第 12 篇）。
+- [x] 3.4 `UpGuideBattleStep`(8231) 在 SS 侧发送点的实证（C++ 侧亦无命中），
   未证实前 SHALL NOT 补发送侧。
 
 ## 验证步骤（评估阶段，只读）
