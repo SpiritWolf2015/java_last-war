@@ -27,7 +27,7 @@ public class GameObjectService implements InBattleService {
      * @param obj 游戏对象
      * @return 当前位置
      */
-    public Position getPosition(GameObject obj) {
+    public static Position getPosition(GameObject obj) {
         return new Position(obj.getPosX(), obj.getPosY(), obj.getPosZ());
     }
 
@@ -37,7 +37,7 @@ public class GameObjectService implements InBattleService {
      * @param obj 游戏对象
      * @param position 目标位置
      */
-    public void setPosition(GameObject obj, Position position) {
+    public static void setPosition(GameObject obj, Position position) {
         obj.setPosX(position.getX());
         obj.setPosY(position.getY());
         obj.setPosZ(position.getZ());
@@ -49,7 +49,7 @@ public class GameObjectService implements InBattleService {
      * @param obj 游戏对象
      * @return 当前方向
      */
-    public Vector3 getDirection(GameObject obj) {
+    public static Vector3 getDirection(GameObject obj) {
         return new Vector3(obj.getDirectionX(), obj.getDirectionY(), obj.getDirectionZ());
     }
 
@@ -59,7 +59,7 @@ public class GameObjectService implements InBattleService {
      * @param obj 游戏对象
      * @param direction 目标方向
      */
-    public void setDirection(GameObject obj, Vector3 direction) {
+    public static void setDirection(GameObject obj, Vector3 direction) {
         obj.setDirectionX((float) direction.getX());
         obj.setDirectionY((float) direction.getY());
         obj.setDirectionZ((float) direction.getZ());
@@ -72,7 +72,7 @@ public class GameObjectService implements InBattleService {
      * @param other 目标对象
      * @return 两点距离
      */
-    public double getDistance(GameObject self, GameObject other) {
+    public static double getDistance(GameObject self, GameObject other) {
         double dx = self.getPosX() - other.getPosX();
         double dy = self.getPosY() - other.getPosY();
         double dz = self.getPosZ() - other.getPosZ();
@@ -85,7 +85,7 @@ public class GameObjectService implements InBattleService {
      * @param obj 游戏对象
      * @return 含关键字段的展示串
      */
-    public String getDebugString(GameObject obj) {
+    public static String getDebugString(GameObject obj) {
         return String.format("GameObject{id=%d, type=%s, camp=%s, pos=(%f,%f,%f), active=%b, destroyed=%b}",
             obj.getObjectId(), obj.getObjectType(), obj.getCamp(),
             obj.getPosX(), obj.getPosY(), obj.getPosZ(),
@@ -98,7 +98,7 @@ public class GameObjectService implements InBattleService {
      * @param obj 游戏对象
      * @return 含关键字段的展示串
      */
-    public String toDebugString(GameObject obj) {
+    public static String toDebugString(GameObject obj) {
         return getDebugString(obj);
     }
 
@@ -108,7 +108,7 @@ public class GameObjectService implements InBattleService {
      * @param obj 游戏对象
      * @return 活跃返回 true
      */
-    public boolean isAlive(GameObject obj) {
+    public static boolean isAlive(GameObject obj) {
         return obj.isActive() && !obj.isDestroyed();
     }
 }

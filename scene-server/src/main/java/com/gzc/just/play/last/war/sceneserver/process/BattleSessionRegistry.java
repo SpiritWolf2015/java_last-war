@@ -18,9 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
  */
 public class BattleSessionRegistry implements ProcessService, BattleUnregisterSink {
 
-    private final BattleInfoService battleInfoService = new BattleInfoService();
-
-    /** 战斗ID到 BattleSession 的映射。 */
+        /** 战斗ID到 BattleSession 的映射。 */
     private final ConcurrentHashMap<Long, BattleSession> battleSessions = new ConcurrentHashMap<>();
 
     /** 战斗ID到 BattleInfo 的映射。 */
@@ -88,7 +86,7 @@ public class BattleSessionRegistry implements ProcessService, BattleUnregisterSi
     public int getActiveBattleCount() {
         int count = 0;
         for (BattleInfo info : battleInfos.values()) {
-            if (battleInfoService.getStatus(info) == BattleState.IN_PROGRESS) {
+            if (BattleInfoService.getStatus(info) == BattleState.IN_PROGRESS) {
                 count++;
             }
         }

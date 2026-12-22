@@ -25,11 +25,7 @@ public class PassiveSkillInstance {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
-    private final PassiveSkillConfigService passiveSkillConfigService = new PassiveSkillConfigService();
-
-    private final PassiveEffectService passiveEffectService = new PassiveEffectService();
-
-    private final PassiveSkillConfig cfg;
+            private final PassiveSkillConfig cfg;
 
     private final BattleEffectChainAccess effectChain;
 
@@ -285,7 +281,7 @@ public class PassiveSkillInstance {
         }
 
         // 4) 触发“被动效果对象”（SSPassitiveEffect_*）
-        List<PassiveEffectConfig> peList = passiveSkillConfigService.getPassiveEffects(cfg);
+        List<PassiveEffectConfig> peList = PassiveSkillConfigService.getPassiveEffects(cfg);
         if (!peList.isEmpty()) {
             for (PassiveEffectConfig pec : peList) {
                 if (pec == null) {
@@ -298,7 +294,7 @@ public class PassiveSkillInstance {
 
                 PassiveEffect pe = passiveEffectInstances.get(effectId);
                 if (pe == null) {
-                    pe = passiveEffectService.create(pec, owner, capabilityProvider);
+                    pe = PassiveEffectService.create(pec, owner, capabilityProvider);
                     if (pe == null) {
                         continue;
                     }

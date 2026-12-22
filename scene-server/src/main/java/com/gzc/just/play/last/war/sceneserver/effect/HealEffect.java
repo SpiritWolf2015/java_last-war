@@ -30,9 +30,7 @@ public class HealEffect extends SkillEffect {
 
     private final BattleUnitAccessFallbackService accessFallback;
 
-    private final BattleMathService battleMathService = new BattleMathService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(HealEffect.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(HealEffect.class);
 
     private long lastTriggerTime;
 
@@ -182,7 +180,7 @@ public class HealEffect extends SkillEffect {
         }
 
         // 对齐 C++ float->int：向 0 截断（避免 Math.round 带来的 0.5 上跳）。
-        return Math.max(0, battleMathService.truncToInt(healAmount));
+        return Math.max(0, BattleMathService.truncToInt(healAmount));
     }
 
     /**

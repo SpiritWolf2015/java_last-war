@@ -32,13 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class MoveManager implements InBattleService {
 
-    private final GameObjectService gameObjectService = new GameObjectService();
-
-    private final Vector3Service vector3Service = new Vector3Service();
-
-    private final PositionService positionService = new PositionService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(MoveManager.class);
+                private static final Logger LOGGER = LoggerFactory.getLogger(MoveManager.class);
 
     private final GameUnit owner;
 
@@ -80,8 +74,8 @@ public class MoveManager implements InBattleService {
         }
 
         // 规范化方向
-        Vector3 normalizedDir = vector3Service.normalized(direction);
-        this.moveDirection = vector3Service.multiply(normalizedDir, speed);
+        Vector3 normalizedDir = Vector3Service.normalized(direction);
+        this.moveDirection = Vector3Service.multiply(normalizedDir, speed);
         this.targetUnit = null;
         this.targetPosition = null;
         this.isMoving = true;
@@ -107,7 +101,7 @@ public class MoveManager implements InBattleService {
             return;
         }
 
-        Position currentPos = gameObjectService.getPosition(owner);
+        Position currentPos = GameObjectService.getPosition(owner);
         if (currentPos == null) {
             return;
         }
@@ -125,7 +119,7 @@ public class MoveManager implements InBattleService {
 
         // 创建移动方向
         Vector3 direction = new Vector3((float) (dx / distance), 0, (float) (dz / distance));
-        this.moveDirection = vector3Service.multiply(direction, (float) speed);
+        this.moveDirection = Vector3Service.multiply(direction, (float) speed);
         this.targetPosition = target;
         this.targetUnit = null;
         this.isMoving = true;
@@ -195,22 +189,22 @@ public class MoveManager implements InBattleService {
             return;
         }
 
-        Position currentPos = gameObjectService.getPosition(owner);
+        Position currentPos = GameObjectService.getPosition(owner);
         if (currentPos == null) {
             return;
         }
 
         // 如果有目标单位，更新移动方向
         if (targetUnit != null) {
-            Position targetPos = gameObjectService.getPosition(targetUnit);
+            Position targetPos = GameObjectService.getPosition(targetUnit);
             if (targetPos != null) {
-                moveToPosition(targetPos, (float) vector3Service.length(moveDirection));
+                moveToPosition(targetPos, (float) Vector3Service.length(moveDirection));
             }
         }
 
         // 如果有目标位置，检查是否到达
         if (targetPosition != null) {
-            double dist = positionService.distance(currentPos, targetPosition);
+            double dist = PositionService.distance(currentPos, targetPosition);
             if (dist < 1.0) {
                 stopMove();
                 return;
@@ -219,7 +213,7 @@ public class MoveManager implements InBattleService {
 
         // 计算移动距离
         double deltaSeconds = deltaTime / 1000.0;
-        Vector3 movement = vector3Service.multiply(moveDirection, (float) deltaSeconds);
+        Vector3 movement = Vector3Service.multiply(moveDirection, (float) deltaSeconds);
 
         // 计算新位置
         double newX = currentPos.getX() + movement.getX();
@@ -231,7 +225,7 @@ public class MoveManager implements InBattleService {
 
         // 更新位置
         Position newPos = new Position((float) newX, currentPos.getY(), (float) newZ);
-        gameObjectService.setPosition(owner, newPos);
+        GameObjectService.setPosition(owner, newPos);
 
         notifyMoveUpdated(newPos);
     }
@@ -256,17 +250,17 @@ public class MoveManager implements InBattleService {
      * 获取当前移动速度
      */
     public double getSpeed() {
-        return vector3Service.length(moveDirection);
+        return Vector3Service.length(moveDirection);
     }
 
     /**
      * 获取当前移动方向
      */
     public Vector3 getDirection() {
-        if (vector3Service.length(moveDirection) <= 0) {
+        if (Vector3Service.length(moveDirection) <= 0) {
             return Vector3.ZERO;
         }
-        return vector3Service.normalized(moveDirection);
+        return Vector3Service.normalized(moveDirection);
     }
 
     /**

@@ -16,7 +16,7 @@ public class AttributeValueService implements InBattleService {
      * @param value 属性值
      * @param delta 增量
      */
-    public void addModificationValue(AttributeValue value, double delta) {
+    public static void addModificationValue(AttributeValue value, double delta) {
         value.setModificationValue(value.getModificationValue() + delta);
     }
 
@@ -26,7 +26,7 @@ public class AttributeValueService implements InBattleService {
      * @param value 属性值
      * @param percent 百分比加成
      */
-    public void setPercentModification(AttributeValue value, double percent) {
+    public static void setPercentModification(AttributeValue value, double percent) {
         value.setPercentModification(Math.max(-1.0, Math.min(1.0, percent)));
     }
 
@@ -36,7 +36,7 @@ public class AttributeValueService implements InBattleService {
      * @param value 属性值
      * @param delta 增量
      */
-    public void addPercentModification(AttributeValue value, double delta) {
+    public static void addPercentModification(AttributeValue value, double delta) {
         setPercentModification(value, value.getPercentModification() + delta);
     }
 
@@ -46,7 +46,7 @@ public class AttributeValueService implements InBattleService {
      * @param value 属性值
      * @return 最终属性值
      */
-    public double getFinalValue(AttributeValue value) {
+    public static double getFinalValue(AttributeValue value) {
         double temp = value.getBaseValue() + value.getModificationValue();
         return temp * (1.0 + value.getPercentModification());
     }

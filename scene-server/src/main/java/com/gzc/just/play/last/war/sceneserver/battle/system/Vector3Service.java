@@ -25,7 +25,7 @@ public class Vector3Service implements InBattleService {
      * @param other 加数，可为 null
      * @return 相加结果
      */
-    public Vector3 add(Vector3 self, Vector3 other) {
+    public static Vector3 add(Vector3 self, Vector3 other) {
         if (other == null) {
             return new Vector3(self.getX(), self.getY(), self.getZ());
         }
@@ -40,7 +40,7 @@ public class Vector3Service implements InBattleService {
      * @param other 减数，可为 null
      * @return 相减结果
      */
-    public Vector3 subtract(Vector3 self, Vector3 other) {
+    public static Vector3 subtract(Vector3 self, Vector3 other) {
         if (other == null) {
             return new Vector3(self.getX(), self.getY(), self.getZ());
         }
@@ -55,7 +55,7 @@ public class Vector3Service implements InBattleService {
      * @param other 另一个向量，可为 null
      * @return 点积
      */
-    public double dot(Vector3 self, Vector3 other) {
+    public static double dot(Vector3 self, Vector3 other) {
         if (other == null) {
             return 0.0;
         }
@@ -71,7 +71,7 @@ public class Vector3Service implements InBattleService {
      * @param other 另一个向量，可为 null
      * @return 叉积结果
      */
-    public Vector3 cross(Vector3 self, Vector3 other) {
+    public static Vector3 cross(Vector3 self, Vector3 other) {
         if (other == null) {
             return new Vector3(0.0, 0.0, 0.0);
         }
@@ -88,7 +88,7 @@ public class Vector3Service implements InBattleService {
      * @param scalar 缩放系数
      * @return 缩放结果
      */
-    public Vector3 scale(Vector3 self, float scalar) {
+    public static Vector3 scale(Vector3 self, float scalar) {
         return new Vector3(self.getX() * scalar, self.getY() * scalar, self.getZ() * scalar);
     }
 
@@ -99,7 +99,7 @@ public class Vector3Service implements InBattleService {
      * @param scalar 缩放系数
      * @return 相乘结果
      */
-    public Vector3 multiply(Vector3 self, float scalar) {
+    public static Vector3 multiply(Vector3 self, float scalar) {
         return scale(self, scalar);
     }
 
@@ -110,7 +110,7 @@ public class Vector3Service implements InBattleService {
      * @param scalar 缩放系数
      * @return 相乘结果
      */
-    public Vector3 multiply(Vector3 self, double scalar) {
+    public static Vector3 multiply(Vector3 self, double scalar) {
         return new Vector3(self.getX() * scalar, self.getY() * scalar, self.getZ() * scalar);
     }
 
@@ -120,7 +120,7 @@ public class Vector3Service implements InBattleService {
      * @param self 源向量
      * @return 单位向量
      */
-    public Vector3 normalized(Vector3 self) {
+    public static Vector3 normalized(Vector3 self) {
         Vector3 v = new Vector3(self.getX(), self.getY(), self.getZ());
         normalize(v);
         return v;
@@ -132,7 +132,7 @@ public class Vector3Service implements InBattleService {
      * @param self 源向量
      * @return 向量长度
      */
-    public double length(Vector3 self) {
+    public static double length(Vector3 self) {
         return Math.sqrt(self.getX() * self.getX()
             + self.getY() * self.getY()
             + self.getZ() * self.getZ());
@@ -143,7 +143,7 @@ public class Vector3Service implements InBattleService {
      *
      * @param self 待修改的向量
      */
-    public void normalize(Vector3 self) {
+    public static void normalize(Vector3 self) {
         double len = length(self);
         if (len > 0) {
             self.setX(self.getX() / len);
@@ -159,7 +159,7 @@ public class Vector3Service implements InBattleService {
      * @param other 另一个向量，可为 null
      * @return 夹角弧度
      */
-    public double angleTo(Vector3 self, Vector3 other) {
+    public static double angleTo(Vector3 self, Vector3 other) {
         if (other == null) {
             return 0.0;
         }
@@ -179,7 +179,7 @@ public class Vector3Service implements InBattleService {
      * @param self 源向量
      * @return 含三个分量的展示串
      */
-    public String toDebugString(Vector3 self) {
+    public static String toDebugString(Vector3 self) {
         return String.format("Vector3{x=%.2f, y=%.2f, z=%.2f}",
             self.getX(), self.getY(), self.getZ());
     }

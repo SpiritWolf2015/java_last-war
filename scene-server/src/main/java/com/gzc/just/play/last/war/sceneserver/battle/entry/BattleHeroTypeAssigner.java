@@ -30,9 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
  */
 public class BattleHeroTypeAssigner {
 
-    private final BattleUserInfoService battleUserInfoService = new BattleUserInfoService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(BattleHeroTypeAssigner.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(BattleHeroTypeAssigner.class);
 
     private final UnitConfigManager unitConfigManager;
 
@@ -89,7 +87,7 @@ public class BattleHeroTypeAssigner {
                 result[i] = 0;
                 continue;
             }
-            if (battleUserInfoService.getIsObserver(user)) {
+            if (BattleUserInfoService.getIsObserver(user)) {
                 result[i] = 0;
                 continue;
             }
@@ -100,7 +98,7 @@ public class BattleHeroTypeAssigner {
                 continue;
             }
             // 对齐 C++ SSBattle.cpp:339：真实玩家未选英雄时按 mapId 取地图默认英雄（机器人不走这条）
-            if (!Boolean.TRUE.equals(battleUserInfoService.getIsAI(user))) {
+            if (!Boolean.TRUE.equals(BattleUserInfoService.getIsAI(user))) {
                 int mapDefault = resolveMapDefaultHero(mapId);
                 if (mapDefault > 0) {
                     result[i] = mapDefault;
@@ -129,7 +127,7 @@ public class BattleHeroTypeAssigner {
         boolean duplicated = false;
         for (int i = 0; i < users.size(); i++) {
             if (result[i] != 0 || users.get(i) == null
-                || battleUserInfoService.getIsObserver(users.get(i))) {
+                || BattleUserInfoService.getIsObserver(users.get(i))) {
                 continue;
             }
             int picked;

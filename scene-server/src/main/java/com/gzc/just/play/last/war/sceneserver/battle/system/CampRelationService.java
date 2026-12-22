@@ -99,7 +99,7 @@ public class CampRelationService implements InBattleService {
      * @param camp2 阵营二
      * @return 是否敌对
      */
-    public boolean isEnemy(GameObjectCamp camp1, GameObjectCamp camp2) {
+    public static boolean isEnemy(GameObjectCamp camp1, GameObjectCamp camp2) {
         return isEnemyCamp(camp1, camp2);
     }
 
@@ -113,7 +113,7 @@ public class CampRelationService implements InBattleService {
      * @param camp2 阵营二
      * @return 是否友方
      */
-    public boolean isAlly(GameObjectCamp camp1, GameObjectCamp camp2) {
+    public static boolean isAlly(GameObjectCamp camp1, GameObjectCamp camp2) {
         return isAllyCamp(camp1, camp2);
     }
 
@@ -127,7 +127,7 @@ public class CampRelationService implements InBattleService {
      * @param other 被判定单位
      * @return 是否敌对
      */
-    public boolean isEnemy(GameUnit self, GameUnit other) {
+    public static boolean isEnemy(GameUnit self, GameUnit other) {
         return isEnemyUnits(self, other);
     }
 
@@ -138,7 +138,7 @@ public class CampRelationService implements InBattleService {
      * @param other 被判定单位
      * @return 是否友方
      */
-    public boolean isAlly(GameUnit self, GameUnit other) {
+    public static boolean isAlly(GameUnit self, GameUnit other) {
         return isAllyUnits(self, other);
     }
 }

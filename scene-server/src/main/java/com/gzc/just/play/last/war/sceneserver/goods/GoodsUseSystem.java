@@ -24,9 +24,7 @@ public class GoodsUseSystem implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
-    private final GoodsTypeService goodsTypeService = new GoodsTypeService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(GoodsUseSystem.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(GoodsUseSystem.class);
 
     private final GameUnit owner;
 
@@ -94,7 +92,7 @@ public class GoodsUseSystem implements InBattleService {
             return false;
         }
 
-        if (!goodsTypeService.isConsumable(config.getGoodsType())) {
+        if (!GoodsTypeService.isConsumable(config.getGoodsType())) {
             LOGGER.debug("Goods is not a consumable: goodsId={}", goodsId);
             return false;
         }
@@ -180,7 +178,7 @@ public class GoodsUseSystem implements InBattleService {
             return false;
         }
 
-        if (!goodsTypeService.isEquipment(config.getGoodsType())) {
+        if (!GoodsTypeService.isEquipment(config.getGoodsType())) {
             LOGGER.debug("Goods is not equipment: goodsId={}", goodsId);
             return false;
         }
@@ -227,7 +225,7 @@ public class GoodsUseSystem implements InBattleService {
             return false;
         }
 
-        if (!goodsTypeService.isEquipment(config.getGoodsType())) {
+        if (!GoodsTypeService.isEquipment(config.getGoodsType())) {
             return false;
         }
 

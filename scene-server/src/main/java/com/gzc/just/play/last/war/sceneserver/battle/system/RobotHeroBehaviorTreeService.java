@@ -53,9 +53,7 @@ public class RobotHeroBehaviorTreeService implements InBattleService {
 
     private final BattleAiNodeDeps aiNodeDeps;
 
-    private final BattleTypeService battleTypeService = new BattleTypeService();
-
-    /**
+        /**
      * 索敌半径系数，单位是【米】；使用方按 C++ 语义换算成世界单位：radius = factor * 100。
      * 真值来自 C++ conf/CSBattleMgr/RobotAICfg.xml 中 n32FunctionID=80025（CSSBTreeCon_HasTarget）
      * 的 8 处 n32Value，全部为 20,<类型>（即 20 米 = 2000 世界单位），无一处为 1。
@@ -125,7 +123,7 @@ public class RobotHeroBehaviorTreeService implements InBattleService {
             return RobotAiConsts.AI_TYPE_MATCH; // 默认 Match AI
         }
 
-        return battleTypeService.toRobotAiType(battleType);
+        return BattleTypeService.toRobotAiType(battleType);
     }
 
     private SequenceNode createTransHomeRetreatBranch() {

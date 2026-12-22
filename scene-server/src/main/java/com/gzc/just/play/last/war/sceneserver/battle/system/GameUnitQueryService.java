@@ -68,11 +68,11 @@ public class GameUnitQueryService implements InBattleService {
     }
 /** getEmitPosition，按迁出前语义委托 POJO 方法。 */
     public Position getEmitPosition(GameUnit unit) {
-        return applyPositionOffset(new GameObjectService().getPosition(unit), unit.getEmitPosOffsetOverride());
+        return applyPositionOffset(GameObjectService.getPosition(unit), unit.getEmitPosOffsetOverride());
     }
 /** getOnHitPosition，按迁出前语义委托 POJO 方法。 */
     public Position getOnHitPosition(GameUnit unit) {
-        return applyPositionOffset(new GameObjectService().getPosition(unit), unit.getOnHitPosOffsetOverride());
+        return applyPositionOffset(GameObjectService.getPosition(unit), unit.getOnHitPosOffsetOverride());
     }
 /** 读取getSpeed，按迁出前语义委托 POJO 方法。 */
     public double getSpeed(GameUnit unit) {
@@ -130,7 +130,7 @@ public class GameUnitQueryService implements InBattleService {
 /** 读取isInSkillSyncState，按迁出前语义委托 POJO 方法。 */
     public boolean isInSkillSyncState(GameUnit unit) {
         SkillState state = unit.getSkillSyncState();
-        return state != null && new SkillStateService().isRunning(state);
+        return state != null && SkillStateService.isRunning(state);
     }
 /** 读取getAttribute，按迁出前语义委托 POJO 方法。 */
     public double getAttribute(GameUnit unit, AttributeType type) {
@@ -189,11 +189,11 @@ public class GameUnitQueryService implements InBattleService {
     }
 /** 读取getLifeStealPermilleInt，按迁出前语义委托 POJO 方法。 */
     public int getLifeStealPermilleInt(GameUnit unit) {
-        return new BattleMathService().truncToInt(unit.getLifeSteal());
+        return BattleMathService.truncToInt(unit.getLifeSteal());
     }
 /** 读取getSpellVampPermilleInt，按迁出前语义委托 POJO 方法。 */
     public int getSpellVampPermilleInt(GameUnit unit) {
-        return new BattleMathService().truncToInt(unit.getSpellVamp());
+        return BattleMathService.truncToInt(unit.getSpellVamp());
     }
 /** 读取isInvisibleForSight，按迁出前语义委托 POJO 方法。 */
     public boolean isInvisibleForSight(GameUnit unit) {
@@ -201,7 +201,7 @@ public class GameUnitQueryService implements InBattleService {
     }
 /** 读取getDirectionAngle，按迁出前语义委托 POJO 方法。 */
     public float getDirectionAngle(GameUnit unit) {
-        Vector3 dir = new GameObjectService().getDirection(unit);
+        Vector3 dir = GameObjectService.getDirection(unit);
         if (dir == null) {
             return 0.0f;
         }
@@ -302,7 +302,7 @@ public class GameUnitQueryService implements InBattleService {
 /** 读取isCasting，按迁出前语义委托 POJO 方法。 */
     public boolean isCasting(GameUnit unit) {
         SkillState state = unit.getSkillSyncState();
-        return state != null && new SkillStateService().isRunning(state);
+        return state != null && SkillStateService.isRunning(state);
     }
 /** 读取getMovement，按迁出前语义委托 POJO 方法。 */
     public UnitMovementState getMovement(GameUnit unit) {

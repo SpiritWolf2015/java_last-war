@@ -29,9 +29,7 @@ public class BuffInstance {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
-    private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(BuffInstance.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(BuffInstance.class);
 
     /**
      * Buff 实例 ID：对应客户端 `GSToGC.BuffEffect.uniqueid`（uint32）。
@@ -227,11 +225,11 @@ public class BuffInstance {
         if (buffType == BuffType.ATTACK_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordPhysicalAttack(delta);
-            gameUnitTableDao.updatePhysicalAttack(target, target.getPhysicalAttack() + delta);
+            GameUnitTableDao.updatePhysicalAttack(target, target.getPhysicalAttack() + delta);
         } else if (buffType == BuffType.DEFENSE_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordPhysicalDefense(delta);
-            gameUnitTableDao.updatePhysicalDefense(target, target.getPhysicalDefense() + delta);
+            GameUnitTableDao.updatePhysicalDefense(target, target.getPhysicalDefense() + delta);
         } else if (buffType == BuffType.SPEED_BOOST) {
             double delta = effectConfig.getBaseValue();
             modificationRecord.recordMoveSpeed(delta);
@@ -261,12 +259,12 @@ public class BuffInstance {
             int oldValue = target.getPhysicalAttack();
             int newValue = Math.max(1, oldValue - (int) effectConfig.getBaseValue());
             modificationRecord.recordPhysicalAttack(newValue - oldValue);
-            gameUnitTableDao.updatePhysicalAttack(target, newValue);
+            GameUnitTableDao.updatePhysicalAttack(target, newValue);
         } else if (debuffType == DebuffType.DEFENSE_REDUCTION) {
             int oldValue = target.getPhysicalDefense();
             int newValue = Math.max(0, oldValue - (int) effectConfig.getBaseValue());
             modificationRecord.recordPhysicalDefense(newValue - oldValue);
-            gameUnitTableDao.updatePhysicalDefense(target, newValue);
+            GameUnitTableDao.updatePhysicalDefense(target, newValue);
         } else if (debuffType == DebuffType.SPEED_REDUCTION) {
             double oldValue = gameUnitQueryService.getMoveSpeed(target);
             double newValue = Math.max(0, oldValue - effectConfig.getBaseValue());

@@ -36,9 +36,7 @@ public class GameUnitWriteDao implements InBattleDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GameUnitWriteDao.class);
 
-    private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
-
-    /** 归一化偏移向量，与 GameUnitQueryDao.sanitizeOffset 逐字等价。 */
+        /** 归一化偏移向量，与 GameUnitQueryDao.sanitizeOffset 逐字等价。 */
     private Vector3 sanitizeOffset(Vector3 offset) {
         if (offset == null) {
             return Vector3.ZERO;
@@ -295,7 +293,7 @@ public class GameUnitWriteDao implements InBattleDao {
     }
 /** setTarget，按迁出前语义委托 POJO 方法。 */
     public void setTarget(GameUnit unit, GameUnit target) {
-        gameUnitTableDao.updateCurrentTargetObjGuid(unit, target == null ? 0L : target.getObjectId());
+        GameUnitTableDao.updateCurrentTargetObjGuid(unit, target == null ? 0L : target.getObjectId());
         if (target != null) {
             LOGGER.debug("Unit {} set target to {}", unit.getObjectId(), target.getObjectId());
         } else {
@@ -334,7 +332,7 @@ public class GameUnitWriteDao implements InBattleDao {
     }
 /** 更新技能态快照，按迁出前语义对齐 C++ SyncState 的三参赋值。 */
     public void setSkillSyncState(GameUnit unit, SkillState state, int skillId, long targetGuid) {
-        if (state == null || !new SkillStateService().isRunning(state)) {
+        if (state == null || !SkillStateService.isRunning(state)) {
             unit.setSkillSyncState(SkillState.FREE);
             unit.setSkillSyncSkillId(0);
             unit.setSkillSyncTargetGuid(0);

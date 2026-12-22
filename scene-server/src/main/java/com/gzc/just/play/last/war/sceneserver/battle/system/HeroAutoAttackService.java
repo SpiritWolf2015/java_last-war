@@ -32,11 +32,7 @@ public class HeroAutoAttackService implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
-    private final HeroAiStateService heroAiStateService = new HeroAiStateService();
-
-    private final CampRelationService campRelationService = new CampRelationService();
-
-    /**
+            /**
      * 兜底普攻技能 ID。
      *
      * <p>注意：C++ 配置表（SkillCfg_manager.xml，共 268 条技能）里并不存在 1001 这条配置，
@@ -140,7 +136,7 @@ public class HeroAutoAttackService implements InBattleService {
         }
 
         if (new HeroSkillChaseService().canStartSkillNow(effectiveNormalAttackSkill, attacker, target)) {
-            heroAiStateService.enterUseSkill(heroAi);
+            HeroAiStateService.enterUseSkill(heroAi);
             if (gameUnitQueryService.isMoving(attacker)) {
                 gameUnitQueryService.getMovementAccess(attacker).stopMove(attacker, false);
             }
@@ -157,12 +153,12 @@ public class HeroAutoAttackService implements InBattleService {
             return;
         }
 
-        heroAiStateService.enterPursue(heroAi, target.getPosX(), target.getPosZ());
+        HeroAiStateService.enterPursue(heroAi, target.getPosX(), target.getPosZ());
         if (shouldRefreshPursueMove(attacker, heroAi, target, nowMillis)) {
             gameUnitQueryService.getMovementAccess(attacker).moveToPosition(attacker, target.getPosX(),
                 target.getPosZ(),
                 gameUnitQueryService.getSpeed(attacker));
-            heroAiStateService.markAutoAttackMoveIssued(heroAi, target.getPosX(), target.getPosZ(), nowMillis);
+            HeroAiStateService.markAutoAttackMoveIssued(heroAi, target.getPosX(), target.getPosZ(), nowMillis);
         }
     }
 
@@ -203,12 +199,12 @@ public class HeroAutoAttackService implements InBattleService {
 
         GameUnit target = lookup.getUnit(desiredTargetObjGuid);
         if (target == null || target.isDead() || target.isReliving()
-            || !campRelationService.isEnemy(attacker.getCamp(), target.getCamp())) {
+            || !CampRelationService.isEnemy(attacker.getCamp(), target.getCamp())) {
             return null;
         }
 
         if (desiredTargetObjGuid != heroAi.getAutoAttackTargetObjGuid()) {
-            heroAiStateService.retargetAutoAttack(heroAi, desiredTargetObjGuid, nowMillis);
+            HeroAiStateService.retargetAutoAttack(heroAi, desiredTargetObjGuid, nowMillis);
         }
         return target;
     }
@@ -243,7 +239,7 @@ public class HeroAutoAttackService implements InBattleService {
     private void clearAutoAttack(GameUnit attacker) {
         HeroAiState heroAi = heroAiOf(attacker);
         if (heroAi != null) {
-            heroAiStateService.stopAutoAttack(heroAi);
+            HeroAiStateService.stopAutoAttack(heroAi);
         }
         if (attacker != null && gameUnitQueryService.isMoving(attacker)) {
             gameUnitQueryService.getMovementAccess(attacker).stopMove(attacker, false);

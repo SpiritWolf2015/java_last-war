@@ -20,8 +20,7 @@ public class HeroSkillChaseService implements InBattleService {
     public HeroSkillChaseService() {
     }
 
-    private final GameObjectService gameObjectService = new GameObjectService();
-    public boolean isSkillRequestAllowed(GameUnit attacker, Skill skill, SkillManager skillManager,
+        public boolean isSkillRequestAllowed(GameUnit attacker, Skill skill, SkillManager skillManager,
         long nowMillis) {
         if (attacker == null || skill == null || skillManager == null || attacker.isDead()) {
             return false;
@@ -97,8 +96,8 @@ public class HeroSkillChaseService implements InBattleService {
         if (range <= 0f) {
             return false;
         }
-        Position cp = gameObjectService.getPosition(attacker);
-        Position tp = gameObjectService.getPosition(target);
+        Position cp = GameObjectService.getPosition(attacker);
+        Position tp = GameObjectService.getPosition(target);
         if (cp == null || tp == null) {
             return false;
         }
@@ -115,8 +114,8 @@ public class HeroSkillChaseService implements InBattleService {
         if (castRange <= 0f) {
             return false;
         }
-        Position cp = gameObjectService.getPosition(attacker);
-        Position tp = gameObjectService.getPosition(target);
+        Position cp = GameObjectService.getPosition(attacker);
+        Position tp = GameObjectService.getPosition(target);
         if (cp == null || tp == null) {
             return false;
         }

@@ -18,14 +18,14 @@ public class GameUnitTableDao implements InBattleDao {
     }
 
 /** 读取本场单位表（dao 层变更入口）；standalone 单位返回 null。 */
-    public UnitTable getUnitTable(GameUnit unit) {
+    public static UnitTable getUnitTable(GameUnit unit) {
         if (unit == null || unit.getBattleSession() == null) {
             return null;
         }
         return unit.getBattleSession().getUnitTable();
     }
 /** 具名更新 currentTargetObjGuid：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateCurrentTargetObjGuid(GameUnit unit, long value) {
+    public static void updateCurrentTargetObjGuid(GameUnit unit, long value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateCurrentTargetObjGuid(unit.getObjectId(), value);
@@ -34,7 +34,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setCurrentTargetObjGuid(value);
     }
 /** 具名更新 alive：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateAlive(GameUnit unit, boolean value) {
+    public static void updateAlive(GameUnit unit, boolean value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateAlive(unit.getObjectId(), value);
@@ -43,7 +43,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setAlive(value);
     }
 /** 具名更新 armorPenetration：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateArmorPenetration(GameUnit unit, int value) {
+    public static void updateArmorPenetration(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateArmorPenetration(unit.getObjectId(), value);
@@ -52,7 +52,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setArmorPenetration(value);
     }
 /** 具名更新 armorPenetrationPercentPermille：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateArmorPenetrationPercentPermille(GameUnit unit, int value) {
+    public static void updateArmorPenetrationPercentPermille(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateArmorPenetrationPercentPermille(unit.getObjectId(), value);
@@ -61,7 +61,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setArmorPenetrationPercentPermille(value);
     }
 /** 具名更新 attack：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateAttack(GameUnit unit, double value) {
+    public static void updateAttack(GameUnit unit, double value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateAttack(unit.getObjectId(), value);
@@ -70,7 +70,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setAttack(value);
     }
 /** 具名更新 attackDist：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateAttackDist(GameUnit unit, int value) {
+    public static void updateAttackDist(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateAttackDist(unit.getObjectId(), value);
@@ -79,7 +79,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setAttackDist(value);
     }
 /** 具名更新 attackSpeed：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateAttackSpeed(GameUnit unit, int value) {
+    public static void updateAttackSpeed(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateAttackSpeed(unit.getObjectId(), value);
@@ -88,7 +88,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setAttackSpeed(value);
     }
 /** 具名更新 blinded：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateBlinded(GameUnit unit, boolean value) {
+    public static void updateBlinded(GameUnit unit, boolean value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateBlinded(unit.getObjectId(), value);
@@ -97,7 +97,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setBlinded(value);
     }
 /** 具名更新 cooldownReducePermille：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateCooldownReducePermille(GameUnit unit, int value) {
+    public static void updateCooldownReducePermille(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateCooldownReducePermille(unit.getObjectId(), value);
@@ -106,7 +106,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setCooldownReducePermille(value);
     }
 /** 具名更新 critDamage：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateCritDamage(GameUnit unit, int value) {
+    public static void updateCritDamage(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateCritDamage(unit.getObjectId(), value);
@@ -115,7 +115,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setCritDamage(value);
     }
 /** 具名更新 critRate：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateCritRate(GameUnit unit, int value) {
+    public static void updateCritRate(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateCritRate(unit.getObjectId(), value);
@@ -124,7 +124,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setCritRate(value);
     }
 /** 具名更新 criticalRate：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateCriticalRate(GameUnit unit, double value) {
+    public static void updateCriticalRate(GameUnit unit, double value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateCriticalRate(unit.getObjectId(), value);
@@ -133,7 +133,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setCriticalRate(value);
     }
 /** 具名更新 currentAttackerObjGuid：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateCurrentAttackerObjGuid(GameUnit unit, long value) {
+    public static void updateCurrentAttackerObjGuid(GameUnit unit, long value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateCurrentAttackerObjGuid(unit.getObjectId(), value);
@@ -142,7 +142,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setCurrentAttackerObjGuid(value);
     }
 /** 具名更新 currentEnemyObjGuid：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateCurrentEnemyObjGuid(GameUnit unit, long value) {
+    public static void updateCurrentEnemyObjGuid(GameUnit unit, long value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateCurrentEnemyObjGuid(unit.getObjectId(), value);
@@ -151,7 +151,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setCurrentEnemyObjGuid(value);
     }
 /** 具名更新 currentHealth：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateCurrentHealth(GameUnit unit, int value) {
+    public static void updateCurrentHealth(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateCurrentHealth(unit.getObjectId(), value);
@@ -160,7 +160,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setCurrentHealth(value);
     }
 /** 具名更新 currentMana：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateCurrentMana(GameUnit unit, int value) {
+    public static void updateCurrentMana(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateCurrentMana(unit.getObjectId(), value);
@@ -169,7 +169,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setCurrentMana(value);
     }
 /** 具名更新 damageReduceRate：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateDamageReduceRate(GameUnit unit, int value) {
+    public static void updateDamageReduceRate(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateDamageReduceRate(unit.getObjectId(), value);
@@ -178,7 +178,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setDamageReduceRate(value);
     }
 /** 具名更新 dead：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateDead(GameUnit unit, boolean value) {
+    public static void updateDead(GameUnit unit, boolean value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateDead(unit.getObjectId(), value);
@@ -187,7 +187,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setDead(value);
     }
 /** 具名更新 deathCount：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateDeathCount(GameUnit unit, int value) {
+    public static void updateDeathCount(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateDeathCount(unit.getObjectId(), value);
@@ -196,7 +196,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setDeathCount(value);
     }
 /** 具名更新 deathTime：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateDeathTime(GameUnit unit, long value) {
+    public static void updateDeathTime(GameUnit unit, long value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateDeathTime(unit.getObjectId(), value);
@@ -205,7 +205,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setDeathTime(value);
     }
 /** 具名更新 defense：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateDefense(GameUnit unit, double value) {
+    public static void updateDefense(GameUnit unit, double value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateDefense(unit.getObjectId(), value);
@@ -214,7 +214,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setDefense(value);
     }
 /** 具名更新 disarmed：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateDisarmed(GameUnit unit, boolean value) {
+    public static void updateDisarmed(GameUnit unit, boolean value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateDisarmed(unit.getObjectId(), value);
@@ -223,7 +223,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setDisarmed(value);
     }
 /** 具名更新 dodgeRate：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateDodgeRate(GameUnit unit, int value) {
+    public static void updateDodgeRate(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateDodgeRate(unit.getObjectId(), value);
@@ -232,7 +232,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setDodgeRate(value);
     }
 /** 具名更新 healthRecoverAccumulator：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateHealthRecoverAccumulator(GameUnit unit, double value) {
+    public static void updateHealthRecoverAccumulator(GameUnit unit, double value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateHealthRecoverAccumulator(unit.getObjectId(), value);
@@ -241,7 +241,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setHealthRecoverAccumulator(value);
     }
 /** 具名更新 healthRecoverDelay：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateHealthRecoverDelay(GameUnit unit, long value) {
+    public static void updateHealthRecoverDelay(GameUnit unit, long value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateHealthRecoverDelay(unit.getObjectId(), value);
@@ -250,7 +250,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setHealthRecoverDelay(value);
     }
 /** 具名更新 healthRecoverRate：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateHealthRecoverRate(GameUnit unit, double value) {
+    public static void updateHealthRecoverRate(GameUnit unit, double value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateHealthRecoverRate(unit.getObjectId(), value);
@@ -259,7 +259,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setHealthRecoverRate(value);
     }
 /** 具名更新 hurtRecordPos：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateHurtRecordPos(GameUnit unit, int value) {
+    public static void updateHurtRecordPos(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateHurtRecordPos(unit.getObjectId(), value);
@@ -268,7 +268,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setHurtRecordPos(value);
     }
 /** 具名更新 killCount：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateKillCount(GameUnit unit, int value) {
+    public static void updateKillCount(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateKillCount(unit.getObjectId(), value);
@@ -277,7 +277,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setKillCount(value);
     }
 /** 具名更新 lastDamageTakenTimeMillis：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateLastDamageTakenTimeMillis(GameUnit unit, long value) {
+    public static void updateLastDamageTakenTimeMillis(GameUnit unit, long value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateLastDamageTakenTimeMillis(unit.getObjectId(), value);
@@ -286,7 +286,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setLastDamageTakenTimeMillis(value);
     }
 /** 具名更新 lastHealthRecoverTime：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateLastHealthRecoverTime(GameUnit unit, long value) {
+    public static void updateLastHealthRecoverTime(GameUnit unit, long value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateLastHealthRecoverTime(unit.getObjectId(), value);
@@ -295,7 +295,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setLastHealthRecoverTime(value);
     }
 /** 具名更新 lastHpChangeReason：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateLastHpChangeReason(GameUnit unit, GSToGC.HPMPChangeReason value) {
+    public static void updateLastHpChangeReason(GameUnit unit, GSToGC.HPMPChangeReason value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateLastHpChangeReason(unit.getObjectId(), value);
@@ -304,7 +304,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setLastHpChangeReason(value);
     }
 /** 具名更新 lastManaConsumeTimeMillis：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateLastManaConsumeTimeMillis(GameUnit unit, long value) {
+    public static void updateLastManaConsumeTimeMillis(GameUnit unit, long value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateLastManaConsumeTimeMillis(unit.getObjectId(), value);
@@ -313,7 +313,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setLastManaConsumeTimeMillis(value);
     }
 /** 具名更新 lastManaRecoverTime：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateLastManaRecoverTime(GameUnit unit, long value) {
+    public static void updateLastManaRecoverTime(GameUnit unit, long value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateLastManaRecoverTime(unit.getObjectId(), value);
@@ -322,7 +322,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setLastManaRecoverTime(value);
     }
 /** 具名更新 lastMpChangeReason：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateLastMpChangeReason(GameUnit unit, GSToGC.HPMPChangeReason value) {
+    public static void updateLastMpChangeReason(GameUnit unit, GSToGC.HPMPChangeReason value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateLastMpChangeReason(unit.getObjectId(), value);
@@ -331,7 +331,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setLastMpChangeReason(value);
     }
 /** 具名更新 lifeSteal：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateLifeSteal(GameUnit unit, float value) {
+    public static void updateLifeSteal(GameUnit unit, float value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateLifeSteal(unit.getObjectId(), value);
@@ -340,7 +340,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setLifeSteal(value);
     }
 /** 具名更新 lockedTargetObjGuid：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateLockedTargetObjGuid(GameUnit unit, long value) {
+    public static void updateLockedTargetObjGuid(GameUnit unit, long value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateLockedTargetObjGuid(unit.getObjectId(), value);
@@ -349,7 +349,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setLockedTargetObjGuid(value);
     }
 /** 具名更新 magicAttack：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateMagicAttack(GameUnit unit, int value) {
+    public static void updateMagicAttack(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateMagicAttack(unit.getObjectId(), value);
@@ -358,7 +358,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setMagicAttack(value);
     }
 /** 具名更新 magicDamageReduceNum：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateMagicDamageReduceNum(GameUnit unit, int value) {
+    public static void updateMagicDamageReduceNum(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateMagicDamageReduceNum(unit.getObjectId(), value);
@@ -367,7 +367,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setMagicDamageReduceNum(value);
     }
 /** 具名更新 magicDamageReduceRate：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateMagicDamageReduceRate(GameUnit unit, int value) {
+    public static void updateMagicDamageReduceRate(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateMagicDamageReduceRate(unit.getObjectId(), value);
@@ -376,7 +376,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setMagicDamageReduceRate(value);
     }
 /** 具名更新 magicDefense：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateMagicDefense(GameUnit unit, int value) {
+    public static void updateMagicDefense(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateMagicDefense(unit.getObjectId(), value);
@@ -385,7 +385,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setMagicDefense(value);
     }
 /** 具名更新 magicPenetration：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateMagicPenetration(GameUnit unit, int value) {
+    public static void updateMagicPenetration(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateMagicPenetration(unit.getObjectId(), value);
@@ -394,7 +394,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setMagicPenetration(value);
     }
 /** 具名更新 magicPenetrationPercentPermille：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateMagicPenetrationPercentPermille(GameUnit unit, int value) {
+    public static void updateMagicPenetrationPercentPermille(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateMagicPenetrationPercentPermille(unit.getObjectId(), value);
@@ -403,7 +403,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setMagicPenetrationPercentPermille(value);
     }
 /** 具名更新 manaRecoverAccumulator：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateManaRecoverAccumulator(GameUnit unit, double value) {
+    public static void updateManaRecoverAccumulator(GameUnit unit, double value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateManaRecoverAccumulator(unit.getObjectId(), value);
@@ -412,7 +412,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setManaRecoverAccumulator(value);
     }
 /** 具名更新 manaRecoverDelay：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateManaRecoverDelay(GameUnit unit, long value) {
+    public static void updateManaRecoverDelay(GameUnit unit, long value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateManaRecoverDelay(unit.getObjectId(), value);
@@ -421,7 +421,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setManaRecoverDelay(value);
     }
 /** 具名更新 manaRecoverRate：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateManaRecoverRate(GameUnit unit, double value) {
+    public static void updateManaRecoverRate(GameUnit unit, double value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateManaRecoverRate(unit.getObjectId(), value);
@@ -430,7 +430,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setManaRecoverRate(value);
     }
 /** 具名更新 maxHealth：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateMaxHealth(GameUnit unit, int value) {
+    public static void updateMaxHealth(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateMaxHealth(unit.getObjectId(), value);
@@ -439,7 +439,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setMaxHealth(value);
     }
 /** 具名更新 maxMana：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateMaxMana(GameUnit unit, int value) {
+    public static void updateMaxMana(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateMaxMana(unit.getObjectId(), value);
@@ -448,7 +448,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setMaxMana(value);
     }
 /** 具名更新 personalCp：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updatePersonalCp(GameUnit unit, int value) {
+    public static void updatePersonalCp(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updatePersonalCp(unit.getObjectId(), value);
@@ -457,7 +457,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setPersonalCp(value);
     }
 /** 具名更新 physicalAttack：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updatePhysicalAttack(GameUnit unit, int value) {
+    public static void updatePhysicalAttack(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updatePhysicalAttack(unit.getObjectId(), value);
@@ -466,7 +466,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setPhysicalAttack(value);
     }
 /** 具名更新 physicalDamageReduceNum：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updatePhysicalDamageReduceNum(GameUnit unit, int value) {
+    public static void updatePhysicalDamageReduceNum(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updatePhysicalDamageReduceNum(unit.getObjectId(), value);
@@ -475,7 +475,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setPhysicalDamageReduceNum(value);
     }
 /** 具名更新 physicalDamageReduceRate：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updatePhysicalDamageReduceRate(GameUnit unit, int value) {
+    public static void updatePhysicalDamageReduceRate(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updatePhysicalDamageReduceRate(unit.getObjectId(), value);
@@ -484,7 +484,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setPhysicalDamageReduceRate(value);
     }
 /** 具名更新 physicalDefense：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updatePhysicalDefense(GameUnit unit, int value) {
+    public static void updatePhysicalDefense(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updatePhysicalDefense(unit.getObjectId(), value);
@@ -493,7 +493,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setPhysicalDefense(value);
     }
 /** 具名更新 reliveEndTimeMillis：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateReliveEndTimeMillis(GameUnit unit, long value) {
+    public static void updateReliveEndTimeMillis(GameUnit unit, long value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateReliveEndTimeMillis(unit.getObjectId(), value);
@@ -502,7 +502,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setReliveEndTimeMillis(value);
     }
 /** 具名更新 reliving：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateReliving(GameUnit unit, boolean value) {
+    public static void updateReliving(GameUnit unit, boolean value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateReliving(unit.getObjectId(), value);
@@ -511,7 +511,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setReliving(value);
     }
 /** 具名更新 rooted：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateRooted(GameUnit unit, boolean value) {
+    public static void updateRooted(GameUnit unit, boolean value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateRooted(unit.getObjectId(), value);
@@ -520,7 +520,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setRooted(value);
     }
 /** 具名更新 shieldExpireTimeMillis：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateShieldExpireTimeMillis(GameUnit unit, long value) {
+    public static void updateShieldExpireTimeMillis(GameUnit unit, long value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateShieldExpireTimeMillis(unit.getObjectId(), value);
@@ -529,7 +529,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setShieldExpireTimeMillis(value);
     }
 /** 具名更新 shieldValue：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateShieldValue(GameUnit unit, int value) {
+    public static void updateShieldValue(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateShieldValue(unit.getObjectId(), value);
@@ -538,7 +538,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setShieldValue(value);
     }
 /** 具名更新 silenced：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateSilenced(GameUnit unit, boolean value) {
+    public static void updateSilenced(GameUnit unit, boolean value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateSilenced(unit.getObjectId(), value);
@@ -547,7 +547,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setSilenced(value);
     }
 /** 具名更新 skillSyncState：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateSkillSyncState(GameUnit unit, SkillState value) {
+    public static void updateSkillSyncState(GameUnit unit, SkillState value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateSkillSyncState(unit.getObjectId(), value);
@@ -556,7 +556,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setSkillSyncState(value);
     }
 /** 具名更新 spellVamp：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateSpellVamp(GameUnit unit, float value) {
+    public static void updateSpellVamp(GameUnit unit, float value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateSpellVamp(unit.getObjectId(), value);
@@ -565,7 +565,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setSpellVamp(value);
     }
 /** 具名更新 stunned：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateStunned(GameUnit unit, boolean value) {
+    public static void updateStunned(GameUnit unit, boolean value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateStunned(unit.getObjectId(), value);
@@ -574,7 +574,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setStunned(value);
     }
 /** 具名更新 teamCp：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateTeamCp(GameUnit unit, int value) {
+    public static void updateTeamCp(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateTeamCp(unit.getObjectId(), value);
@@ -583,7 +583,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setTeamCp(value);
     }
 /** 具名更新 totalDamageReceived：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateTotalDamageReceived(GameUnit unit, int value) {
+    public static void updateTotalDamageReceived(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateTotalDamageReceived(unit.getObjectId(), value);
@@ -592,7 +592,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setTotalDamageReceived(value);
     }
 /** 具名更新 trueDamageReduceNum：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateTrueDamageReduceNum(GameUnit unit, int value) {
+    public static void updateTrueDamageReduceNum(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateTrueDamageReduceNum(unit.getObjectId(), value);
@@ -601,7 +601,7 @@ public class GameUnitTableDao implements InBattleDao {
         unit.setTrueDamageReduceNum(value);
     }
 /** 具名更新 trueDamageReduceRate：有本场单位表时经 dao 变更入口，standalone 回退直接写。 */
-    public void updateTrueDamageReduceRate(GameUnit unit, int value) {
+    public static void updateTrueDamageReduceRate(GameUnit unit, int value) {
         UnitTable table = getUnitTable(unit);
         if (table != null && table.contains(unit.getObjectId())) {
             table.updateTrueDamageReduceRate(unit.getObjectId(), value);

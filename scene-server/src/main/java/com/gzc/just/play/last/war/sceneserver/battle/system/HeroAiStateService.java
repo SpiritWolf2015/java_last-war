@@ -37,7 +37,7 @@ public class HeroAiStateService implements InBattleService {
      * @param targetObjGuid  自动普攻目标 objguid；小于等于 0 表示退出自动普攻
      * @param nowMillis      进入时刻（毫秒）
      */
-    public void startAutoAttack(HeroAiState state, long targetObjGuid, long nowMillis) {
+    public static void startAutoAttack(HeroAiState state, long targetObjGuid, long nowMillis) {
         if (targetObjGuid <= 0) {
             stopAutoAttack(state);
             return;
@@ -58,7 +58,7 @@ public class HeroAiStateService implements InBattleService {
      * @param targetObjGuid  新的自动普攻目标 objguid
      * @param nowMillis      切换时刻（毫秒）
      */
-    public void retargetAutoAttack(HeroAiState state, long targetObjGuid, long nowMillis) {
+    public static void retargetAutoAttack(HeroAiState state, long targetObjGuid, long nowMillis) {
         state.setAutoAttackTargetObjGuid(targetObjGuid);
         state.setAutoAttackStartedAtMillis(Math.max(0L, nowMillis));
         state.setAttackState(AttackState.PURSUE);
@@ -74,7 +74,7 @@ public class HeroAiStateService implements InBattleService {
      * @param targetX   目标点 X
      * @param targetZ   目标点 Z
      */
-    public void enterPursue(HeroAiState state, double targetX, double targetZ) {
+    public static void enterPursue(HeroAiState state, double targetX, double targetZ) {
         state.setAttackState(AttackState.PURSUE);
         state.setAutoAttackTargetX(targetX);
         state.setAutoAttackTargetZ(targetZ);
@@ -88,7 +88,7 @@ public class HeroAiStateService implements InBattleService {
      * @param targetZ    目标点 Z
      * @param nowMillis  下发时刻（毫秒）
      */
-    public void markAutoAttackMoveIssued(HeroAiState state, double targetX, double targetZ,
+    public static void markAutoAttackMoveIssued(HeroAiState state, double targetX, double targetZ,
         long nowMillis) {
         state.setAttackState(AttackState.PURSUE);
         state.setAutoAttackTargetX(targetX);
@@ -101,7 +101,7 @@ public class HeroAiStateService implements InBattleService {
      *
      * @param state 英雄 AI 运行态
      */
-    public void enterUseSkill(HeroAiState state) {
+    public static void enterUseSkill(HeroAiState state) {
         state.setAttackState(AttackState.USE_SKILL);
     }
 
@@ -110,7 +110,7 @@ public class HeroAiStateService implements InBattleService {
      *
      * @param state 英雄 AI 运行态
      */
-    public void stopAutoAttack(HeroAiState state) {
+    public static void stopAutoAttack(HeroAiState state) {
         state.setAutoAttacking(false);
         state.setAutoAttackTargetObjGuid(0L);
         state.setAutoAttackStartedAtMillis(0L);
@@ -128,7 +128,7 @@ public class HeroAiStateService implements InBattleService {
      * @param state      英雄 AI 运行态
      * @param nowMillis  进入 / 刷新时刻（毫秒）
      */
-    public void enterStandAttack(HeroAiState state, long nowMillis) {
+    public static void enterStandAttack(HeroAiState state, long nowMillis) {
         state.setStandAttacking(true);
         state.setStandAttackStartedAtMillis(Math.max(0L, nowMillis));
     }
@@ -138,7 +138,7 @@ public class HeroAiStateService implements InBattleService {
      *
      * @param state 英雄 AI 运行态
      */
-    public void stopStandAttack(HeroAiState state) {
+    public static void stopStandAttack(HeroAiState state) {
         state.setStandAttacking(false);
         state.setStandAttackStartedAtMillis(0L);
     }
@@ -156,7 +156,7 @@ public class HeroAiStateService implements InBattleService {
      * @param targetZ        追击目标点 Z
      * @param nowMillis      进入时刻（毫秒）
      */
-    public void startSkillChase(HeroAiState state, int skillId, long targetObjGuid,
+    public static void startSkillChase(HeroAiState state, int skillId, long targetObjGuid,
         double targetX, double targetZ, long nowMillis) {
         if (skillId <= 0 || targetObjGuid <= 0) {
             stopSkillChase(state);
@@ -178,7 +178,7 @@ public class HeroAiStateService implements InBattleService {
      * @param targetZ    新的追击目标点 Z
      * @param nowMillis  本次发起追击的时刻（毫秒）
      */
-    public void refreshSkillChaseMoveTarget(HeroAiState state, double targetX,
+    public static void refreshSkillChaseMoveTarget(HeroAiState state, double targetX,
         double targetZ, long nowMillis) {
         state.setChaseTargetX(targetX);
         state.setChaseTargetZ(targetZ);
@@ -190,7 +190,7 @@ public class HeroAiStateService implements InBattleService {
      *
      * @param state 英雄 AI 运行态
      */
-    public void stopSkillChase(HeroAiState state) {
+    public static void stopSkillChase(HeroAiState state) {
         state.setChasingSkill(false);
         state.setChaseSkillId(0);
         state.setChaseTargetObjGuid(0L);
@@ -206,7 +206,7 @@ public class HeroAiStateService implements InBattleService {
      *
      * @param state 机器人英雄 AI 运行态
      */
-    public void clearBehaviorTree(HeroRobotAiState state) {
+    public static void clearBehaviorTree(HeroRobotAiState state) {
         state.setBehaviorTree(null);
     }
 
@@ -219,7 +219,7 @@ public class HeroAiStateService implements InBattleService {
      * @param forward    路径方向是否为向前
      * @param nowMillis  本次发起移动的时刻（毫秒）
      */
-    public void startMoveByPath(HeroRobotAiState state, int pathIndex, int nodeIndex,
+    public static void startMoveByPath(HeroRobotAiState state, int pathIndex, int nodeIndex,
         boolean forward, long nowMillis) {
         if (pathIndex < 0 || nodeIndex < 0) {
             stopMoveByPath(state);
@@ -237,7 +237,7 @@ public class HeroAiStateService implements InBattleService {
      *
      * @param state 机器人英雄 AI 运行态
      */
-    public void stopMoveByPath(HeroRobotAiState state) {
+    public static void stopMoveByPath(HeroRobotAiState state) {
         state.setMovingByPath(false);
         state.setPathIndex(0);
         state.setNodeIndex(0);
@@ -253,7 +253,7 @@ public class HeroAiStateService implements InBattleService {
      * @param state      机器人英雄 AI 运行态
      * @param nowMillis  当前毫秒时间戳
      */
-    public void tickBehaviorTree(HeroRobotAiState state, long nowMillis) {
+    public static void tickBehaviorTree(HeroRobotAiState state, long nowMillis) {
         BehaviorTree tree = state.getBehaviorTree();
         if (tree == null) {
             return;

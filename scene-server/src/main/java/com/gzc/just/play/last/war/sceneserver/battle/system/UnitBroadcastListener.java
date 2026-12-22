@@ -18,9 +18,7 @@ public class UnitBroadcastListener implements GameUnitListener {
 
     private final BattleUnitAccessFallbackService accessFallback;
 
-    private final NpcService npcService = new NpcService();
-
-    private final BattleUnitEventBridgeService owner;
+        private final BattleUnitEventBridgeService owner;
 
     private final long objGuid;
 
@@ -130,7 +128,7 @@ public class UnitBroadcastListener implements GameUnitListener {
         // 基地被摧毁：对齐 C++ SSNPC::BeginAction_Dead -> CSSBattle::CheckBattleFinish
         // （SSNPC.cpp:391 / SSBattle_Func.cpp:314-330）。命中则以摧毁者阵营结束战斗。
         BattleFinishRulesService finishRules = owner.lifecycle.getFinishRules();
-        if (finishRules != null && npcService.isBaseBuilding(npc)) {
+        if (finishRules != null && NpcService.isBaseBuilding(npc)) {
             int winnerCamp = finishRules.checkBaseDestroyed(owner.identity, npc, killer);
             owner.mapNpcManager.doNpcBuildDead(npc, killer);
             if (winnerCamp > 0) {
@@ -146,7 +144,7 @@ public class UnitBroadcastListener implements GameUnitListener {
             }
             return;
         }
-        if (npcService.isAltarBuildingForIcon(npc)) {
+        if (NpcService.isAltarBuildingForIcon(npc)) {
             owner.spawnSystem.removeAltarBornSoldierState((int) npc.getObjectId());
             // 对齐 C++ `DoNPCBuildDead()`：祭坛本身死亡，清理祭坛信息
             if (owner.mapNpcManager != null) {

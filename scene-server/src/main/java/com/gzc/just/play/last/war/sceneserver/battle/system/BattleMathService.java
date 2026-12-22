@@ -21,7 +21,7 @@ public class BattleMathService implements InBattleService {
      *
      * <p>与 C++ 完全对齐：null 时返回 0；零向量时 atan2(0,0)=0。</p>
      */
-    public int calcAngleRadTimes10000(Vector3 dir) {
+    public static int calcAngleRadTimes10000(Vector3 dir) {
         if (dir == null) {
             return 0;
         }
@@ -30,7 +30,7 @@ public class BattleMathService implements InBattleService {
 
     // ==================== 形状/几何判定（对齐 C++ CSSBattle::IsInCircle/IsInRect/IsPointInCircularSector） ====================
 
-    public boolean isInCircle(double px, double pz, double ox, double oz, double radius) {
+    public static boolean isInCircle(double px, double pz, double ox, double oz, double radius) {
         if (radius <= 0) {
             return false;
         }
@@ -45,7 +45,7 @@ public class BattleMathService implements InBattleService {
      * length：沿朝向的最大距离
      * width：到中心线的最大垂距（注意：不是全宽，而是半宽阈值）
      */
-    public boolean isInRect(double px, double pz,
+    public static boolean isInRect(double px, double pz,
         double cx, double cz,
         double length, double width,
         Vector3 dir) {
@@ -88,7 +88,7 @@ public class BattleMathService implements InBattleService {
      * <p>
      * theta：半角（弧度）
      */
-    public boolean isInCircularSector(double px, double pz,
+    public static boolean isInCircularSector(double px, double pz,
         double ox, double oz,
         double theta,
         double radius,
@@ -120,7 +120,7 @@ public class BattleMathService implements InBattleService {
         }
     }
 
-    public Vector3 normalizeXZ(Vector3 v) {
+    public static Vector3 normalizeXZ(Vector3 v) {
         if (v == null) {
             return null;
         }
@@ -138,14 +138,14 @@ public class BattleMathService implements InBattleService {
     /**
      * 对齐 C++：float/double 转 int 时使用“向 0 截断”（不是四舍五入）。
      */
-    public int truncToInt(float v) {
+    public static int truncToInt(float v) {
         return (int) v;
     }
 
     /**
      * 对齐 C++：float/double 转 int 时使用“向 0 截断”（不是四舍五入）。
      */
-    public int truncToInt(double v) {
+    public static int truncToInt(double v) {
         return (int) v;
     }
 }

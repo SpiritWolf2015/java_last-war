@@ -27,9 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class LinkEffect extends SkillEffect {
 
-    private final GameObjectService gameObjectService = new GameObjectService();
-
-    private BattleNotifyGateway notifyGateway;
+        private BattleNotifyGateway notifyGateway;
 
     private BattleEffectChainAccess effectChain;
 
@@ -65,7 +63,7 @@ public class LinkEffect extends SkillEffect {
         this.modelUniqueId = calcModelUniqueId();
         this.notifyGateway = caster.getBattleSession();
         this.effectChain = caster.getBattleSession();
-        this.beginPos = getChainPos() != null ? getChainPos() : gameObjectService.getPosition(caster);
+        this.beginPos = getChainPos() != null ? getChainPos() : GameObjectService.getPosition(caster);
         this.state = LinkState.BEGIN;
 
         this.linkTarget = selectTarget();
@@ -114,11 +112,11 @@ public class LinkEffect extends SkillEffect {
         // 距离检查：cfg.range 作为 farthestDistance
         float farthest = Math.max(0f, config.getRange());
         if (farthest > 0f) {
-            Position from = config.isLinkUseCasterPosAsStartPoint() ? gameObjectService.getPosition(caster) : beginPos;
+            Position from = config.isLinkUseCasterPosAsStartPoint() ? GameObjectService.getPosition(caster) : beginPos;
             if (from == null) {
                 from = beginPos;
             }
-            Position to = gameObjectService.getPosition(linkTarget);
+            Position to = GameObjectService.getPosition(linkTarget);
             if (from != null && to != null) {
                 double dx = to.getX() - from.getX();
                 double dz = to.getZ() - from.getZ();

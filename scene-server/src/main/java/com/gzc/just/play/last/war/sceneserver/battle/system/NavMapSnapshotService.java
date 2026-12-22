@@ -17,7 +17,7 @@ public class NavMapSnapshotService implements InBattleService {
      * @param mapId 地图 ID
      * @return 对应地图，未加载时返回 null
      */
-    public GridNavMap get(NavMapSnapshot snapshot, int mapId) {
+    public static GridNavMap get(NavMapSnapshot snapshot, int mapId) {
         return snapshot.getByMapId().get(mapId);
     }
 
@@ -27,7 +27,7 @@ public class NavMapSnapshotService implements InBattleService {
      * @param snapshot 地图快照
      * @return 地图数量
      */
-    public int size(NavMapSnapshot snapshot) {
+    public static int size(NavMapSnapshot snapshot) {
         return snapshot.getByMapId().size();
     }
 }

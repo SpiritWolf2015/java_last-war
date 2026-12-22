@@ -18,8 +18,7 @@ public class AttributeModificationRecord {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
-    private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
-    private static final Logger LOGGER = LoggerFactory.getLogger(AttributeModificationRecord.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(AttributeModificationRecord.class);
 
     // 记录的属性修改值
     private int physicalAttackModification = 0;
@@ -60,13 +59,13 @@ public class AttributeModificationRecord {
 
         // 恢复物理攻击力
         if (physicalAttackModification != 0) {
-            gameUnitTableDao.updatePhysicalAttack(unit, unit.getPhysicalAttack() - physicalAttackModification);
+            GameUnitTableDao.updatePhysicalAttack(unit, unit.getPhysicalAttack() - physicalAttackModification);
             LOGGER.debug("Restored physical attack of unit {}: -{}", unit.getObjectId(), physicalAttackModification);
         }
 
         // 恢复物理防御力
         if (physicalDefenseModification != 0) {
-            gameUnitTableDao.updatePhysicalDefense(unit, unit.getPhysicalDefense() - physicalDefenseModification);
+            GameUnitTableDao.updatePhysicalDefense(unit, unit.getPhysicalDefense() - physicalDefenseModification);
             LOGGER.debug("Restored physical defense of unit {}: -{}", unit.getObjectId(), physicalDefenseModification);
         }
 

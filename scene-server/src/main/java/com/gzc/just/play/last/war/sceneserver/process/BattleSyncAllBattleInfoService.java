@@ -29,9 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfi
  */
 public class BattleSyncAllBattleInfoService implements ProcessService {
 
-    private final BattleInfoService battleInfoService = new BattleInfoService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(BattleSyncAllBattleInfoService.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(BattleSyncAllBattleInfoService.class);
 
     @Named(SceneConnectionManagerConfig.BEAN_NAME)
     private ServerConnectionManager serverConnectionManager;
@@ -58,7 +56,7 @@ public class BattleSyncAllBattleInfoService implements ProcessService {
             if (battleId <= 0) {
                 continue;
             }
-            if (battleInfoService.getStatus(battle) == BattleState.IN_PROGRESS) {
+            if (BattleInfoService.getStatus(battle) == BattleState.IN_PROGRESS) {
                 builder.addPlaybattle(battleId);
                 playing++;
             }

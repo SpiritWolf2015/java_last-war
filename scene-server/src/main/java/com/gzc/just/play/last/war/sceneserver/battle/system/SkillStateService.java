@@ -25,7 +25,7 @@ public class SkillStateService implements InBattleService {
      * @param state 技能状态
      * @return 非 FREE 且非 END 时返回 true
      */
-    public boolean isRunning(SkillState state) {
+    public static boolean isRunning(SkillState state) {
         return state != SkillState.FREE && state != SkillState.END;
     }
 
@@ -35,7 +35,7 @@ public class SkillStateService implements InBattleService {
      * @param state 技能状态
      * @return PREPARING 或 RELEASING 时返回 true
      */
-    public boolean canBeInterrupted(SkillState state) {
+    public static boolean canBeInterrupted(SkillState state) {
         return state == SkillState.PREPARING || state == SkillState.RELEASING;
     }
 }

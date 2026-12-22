@@ -34,13 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
  */
 public class PassiveSkillConfigManager implements ProcessService {
 
-    private final PassiveEffectConfigService passiveEffectConfigService = new PassiveEffectConfigService();
-
-    private final PassiveSkillConfigService passiveSkillConfigService = new PassiveSkillConfigService();
-
-    private final PassiveSkillTriggerTypeService passiveSkillTriggerTypeService = new PassiveSkillTriggerTypeService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillConfigManager.class);
+                private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillConfigManager.class);
 
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
     ConfigPayloadCodec codec;
@@ -79,7 +73,7 @@ public class PassiveSkillConfigManager implements ProcessService {
         }
         configs.put(cfg.getPassiveSkillId(), cfg);
         LOGGER.debug("register passiveSkillCfg: id={} triggers={}", cfg.getPassiveSkillId(),
-            passiveSkillConfigService.getTriggerTypes(cfg));
+            PassiveSkillConfigService.getTriggerTypes(cfg));
     }
 
     public void unregister(int passiveSkillId) {
@@ -221,12 +215,12 @@ public class PassiveSkillConfigManager implements ProcessService {
         cfg.setPassiveSkillId(src.passiveSkillID);
         // 射程类型（XML 键 eEffectiveAttackWay）：SS 侧承接后供挂载过滤使用，缺省 0=ALL。
         cfg.setRangeType(src.rangeType);
-        passiveSkillConfigService.setConsumeCp(cfg, Math.max(0, src.useCP));
-        passiveSkillConfigService.setConsumeMp(cfg, Math.max(0, src.useMP));
-        passiveSkillConfigService.setConsumeHp(cfg, Math.max(0, src.useHP));
-        passiveSkillConfigService.setCooldownMs(cfg, Math.max(0, src.cooldown));
-        passiveSkillConfigService.setTriggerRatePermille(cfg, Math.max(0, Math.min(1000, src.triggerRate)));
-        passiveSkillConfigService.setTriggerInterval(cfg, Math.max(1, src.triggerInterval));
+        PassiveSkillConfigService.setConsumeCp(cfg, Math.max(0, src.useCP));
+        PassiveSkillConfigService.setConsumeMp(cfg, Math.max(0, src.useMP));
+        PassiveSkillConfigService.setConsumeHp(cfg, Math.max(0, src.useHP));
+        PassiveSkillConfigService.setCooldownMs(cfg, Math.max(0, src.cooldown));
+        PassiveSkillConfigService.setTriggerRatePermille(cfg, Math.max(0, Math.min(1000, src.triggerRate)));
+        PassiveSkillConfigService.setTriggerInterval(cfg, Math.max(1, src.triggerInterval));
         cfg.setAffectBuilding(src.ifAffectBuilding);
         cfg.setAffectHero(src.ifAffectHero);
         cfg.setAffectMonster(src.ifAffectMonster);
@@ -242,26 +236,26 @@ public class PassiveSkillConfigManager implements ProcessService {
 
         // ePassiveSkillTargetType（C++ offset=300）
         if (src.passiveSkillTargetType == 2) {
-            passiveSkillConfigService.setTargetType(cfg, PassiveSkillTargetType.TRIGGER);
+            PassiveSkillConfigService.setTargetType(cfg, PassiveSkillTargetType.TRIGGER);
         } else if (src.passiveSkillTargetType == 3) {
-            passiveSkillConfigService.setTargetType(cfg, PassiveSkillTargetType.BOTH);
+            PassiveSkillConfigService.setTargetType(cfg, PassiveSkillTargetType.BOTH);
         } else {
-            passiveSkillConfigService.setTargetType(cfg, PassiveSkillTargetType.SELF);
+            PassiveSkillConfigService.setTargetType(cfg, PassiveSkillTargetType.SELF);
         }
 
         // lePassiveSkillTriggerType[64]
         int[] triggerCodes = src.triggerType != null ? src.triggerType : new int[0];
         for (int i = 0; i < triggerCodes.length && i < PassiveConsts.C_MAX_TRIGGER; i++) {
-            PassiveSkillTriggerType t = passiveSkillTriggerTypeService.fromCode(triggerCodes[i]);
+            PassiveSkillTriggerType t = PassiveSkillTriggerTypeService.fromCode(triggerCodes[i]);
             if (t != null && t != PassiveSkillTriggerType.NONE && t != PassiveSkillTriggerType.MAX) {
-                passiveSkillConfigService.addTriggerType(cfg, t);
+                PassiveSkillConfigService.addTriggerType(cfg, t);
             }
         }
 
         // asStartSkillModelList / asEndSkillModelList / asSkillModelList（三组事件串，各 16 槽）
-        passiveSkillConfigService.setStartNextEffectIds(cfg, toNextEffectIds(src.startSkillModelList));
-        passiveSkillConfigService.setEndNextEffectIds(cfg, toNextEffectIds(src.endSkillModelList));
-        passiveSkillConfigService.setTriggerNextEffectIds(cfg, toNextEffectIds(src.skillModelList));
+        PassiveSkillConfigService.setStartNextEffectIds(cfg, toNextEffectIds(src.startSkillModelList));
+        PassiveSkillConfigService.setEndNextEffectIds(cfg, toNextEffectIds(src.endSkillModelList));
+        PassiveSkillConfigService.setTriggerNextEffectIds(cfg, toNextEffectIds(src.skillModelList));
 
         // PassitiveEventID：被动效果 id 列表
         List<PassiveEffectConfig> effects = new ArrayList<>();
@@ -277,7 +271,7 @@ public class PassiveSkillConfigManager implements ProcessService {
             }
             effects.add(ec);
         }
-        passiveSkillConfigService.setPassiveEffects(cfg, effects);
+        PassiveSkillConfigService.setPassiveEffects(cfg, effects);
 
         return cfg;
     }
@@ -310,9 +304,9 @@ public class PassiveSkillConfigManager implements ProcessService {
         cfg.setType(type);
         cfg.setBase(src.baseValue);
         // XML 键 n32HarmRate / n32TargetLifeRate / n32SelfLifeRate
-        passiveEffectConfigService.setPercentPermille(cfg, src.percent);
-        passiveEffectConfigService.setTargetMaxHpPercentPermille(cfg, src.targetHealthPercent);
-        passiveEffectConfigService.setSelfMaxHpPercentPermille(cfg, src.selfHealthPercent);
+        PassiveEffectConfigService.setPercentPermille(cfg, src.percent);
+        PassiveEffectConfigService.setTargetMaxHpPercentPermille(cfg, src.targetHealthPercent);
+        PassiveEffectConfigService.setSelfMaxHpPercentPermille(cfg, src.selfHealthPercent);
         return cfg;
     }
 
@@ -325,11 +319,11 @@ public class PassiveSkillConfigManager implements ProcessService {
         PassiveEffectConfig cfg = new PassiveEffectConfig();
         cfg.setEffectId(src.passitiveEffectID);
         cfg.setType(PassiveEffectType.RELIVE);
-        passiveEffectConfigService.setWaitMillis(cfg, src.waitMilSec);
-        passiveEffectConfigService.setHpBase(cfg, src.baseHP);
-        passiveEffectConfigService.setHpPercentPermille(cfg, src.percentHP);
-        passiveEffectConfigService.setMpBase(cfg, src.baseMP);
-        passiveEffectConfigService.setMpPercentPermille(cfg, src.percentMP);
+        PassiveEffectConfigService.setWaitMillis(cfg, src.waitMilSec);
+        PassiveEffectConfigService.setHpBase(cfg, src.baseHP);
+        PassiveEffectConfigService.setHpPercentPermille(cfg, src.percentHP);
+        PassiveEffectConfigService.setMpBase(cfg, src.baseMP);
+        PassiveEffectConfigService.setMpPercentPermille(cfg, src.percentMP);
         return cfg;
     }
 

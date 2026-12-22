@@ -15,7 +15,7 @@ public class PassiveSkillTriggerTypeService implements InBattleService {
      * @param code 触发类型编码
      * @return 对应的枚举，未找到返回 {@link PassiveSkillTriggerType#NONE}
      */
-    public PassiveSkillTriggerType fromCode(int code) {
+    public static PassiveSkillTriggerType fromCode(int code) {
         for (PassiveSkillTriggerType t : PassiveSkillTriggerType.values()) {
             if (t.getCode() == code) {
                 return t;

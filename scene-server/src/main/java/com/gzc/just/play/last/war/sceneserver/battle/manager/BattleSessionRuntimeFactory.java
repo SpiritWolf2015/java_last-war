@@ -26,9 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
  */
 public class BattleSessionRuntimeFactory {
 
-    private final BattleInfoService battleInfoService = new BattleInfoService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(BattleSessionRuntimeFactory.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(BattleSessionRuntimeFactory.class);
 
     private final SceneProcessConfig config;
 
@@ -122,10 +120,10 @@ public class BattleSessionRuntimeFactory {
         Integer mapId,
         Integer maxPlayers) {
         long now = System.currentTimeMillis();
-        battleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
+        BattleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
         battle.setBattleType(battleType);
-        battleInfoService.setMapId(battle, mapId);
-        battleInfoService.setMaxPlayers(battle, maxPlayers);
+        BattleInfoService.setMapId(battle, mapId);
+        BattleInfoService.setMaxPlayers(battle, maxPlayers);
         battle.setStartTime(now);
         battle.setHeartBeatTime(now);
     }

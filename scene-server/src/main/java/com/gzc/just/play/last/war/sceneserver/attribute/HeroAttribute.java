@@ -29,11 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeValueServic
  */
 public class HeroAttribute implements InBattleService {
 
-    private final AttributeValueService attributeValueService = new AttributeValueService();
-
-    private final AttributeModifierService attributeModifierService = new AttributeModifierService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(HeroAttribute.class);
+            private static final Logger LOGGER = LoggerFactory.getLogger(HeroAttribute.class);
 
     private final long objectId;
 
@@ -113,9 +109,9 @@ public class HeroAttribute implements InBattleService {
         AttributeValue attrValue;
         if (attributes.containsKey(type)) {
             attrValue = attributes.get(type);
-            double oldValue = attributeValueService.getFinalValue(attrValue);
+            double oldValue = AttributeValueService.getFinalValue(attrValue);
             attrValue.setBaseValue(value);
-            notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(attrValue));
+            notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(attrValue));
         } else {
             attrValue = new AttributeValue(type, value);
             attributes.put(type, attrValue);
@@ -134,7 +130,7 @@ public class HeroAttribute implements InBattleService {
             LOGGER.warn("Attribute not found: name={}", type.getDisplayName());
             return 0;
         }
-        return attributeValueService.getFinalValue(value);
+        return AttributeValueService.getFinalValue(value);
     }
 
     /**
@@ -168,9 +164,9 @@ public class HeroAttribute implements InBattleService {
             return;
         }
 
-        double oldValue = attributeValueService.getFinalValue(value);
+        double oldValue = AttributeValueService.getFinalValue(value);
         value.setBaseValue(value.getBaseValue() + delta);
-        notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(value));
+        notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(value));
     }
 
     /**
@@ -191,7 +187,7 @@ public class HeroAttribute implements InBattleService {
             return;
         }
 
-        double oldValue = attributeValueService.getFinalValue(value);
+        double oldValue = AttributeValueService.getFinalValue(value);
 
         // 应用修改器
         modifiers.add(modifier);
@@ -199,17 +195,17 @@ public class HeroAttribute implements InBattleService {
         // 根据修改器类型应用修改
         ModifierType modifierType = modifier.getModifierType();
         if (modifierType == ModifierType.MIXED) {
-            attributeValueService.addModificationValue(value, modifier.getValue());
-            attributeValueService.addPercentModification(value, modifier.getPercentValue());
+            AttributeValueService.addModificationValue(value, modifier.getValue());
+            AttributeValueService.addPercentModification(value, modifier.getPercentValue());
         } else if (modifierType == ModifierType.FIXED_VALUE) {
-            attributeValueService.addModificationValue(value, modifier.getValue());
+            AttributeValueService.addModificationValue(value, modifier.getValue());
         } else if (modifierType == ModifierType.PERCENT) {
-            attributeValueService.addPercentModification(value, modifier.getPercentValue());
+            AttributeValueService.addPercentModification(value, modifier.getPercentValue());
         }
 
         LOGGER.debug("Applied modifier '{}' to attribute '{}'", modifier.getName(), type.getDisplayName());
         notifyModifierApplied(modifier, true);
-        notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(value));
+        notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(value));
     }
 
     /**
@@ -234,22 +230,22 @@ public class HeroAttribute implements InBattleService {
             AttributeType type = modifier.getAttributeType();
             AttributeValue value = attributes.get(type);
             if (value != null) {
-                double oldValue = attributeValueService.getFinalValue(value);
+                double oldValue = AttributeValueService.getFinalValue(value);
 
                 // 反向应用修改
                 ModifierType modifierType = modifier.getModifierType();
                 if (modifierType == ModifierType.MIXED) {
-                    attributeValueService.addModificationValue(value, -modifier.getValue());
-                    attributeValueService.addPercentModification(value, -modifier.getPercentValue());
+                    AttributeValueService.addModificationValue(value, -modifier.getValue());
+                    AttributeValueService.addPercentModification(value, -modifier.getPercentValue());
                 } else if (modifierType == ModifierType.FIXED_VALUE) {
-                    attributeValueService.addModificationValue(value, -modifier.getValue());
+                    AttributeValueService.addModificationValue(value, -modifier.getValue());
                 } else if (modifierType == ModifierType.PERCENT) {
-                    attributeValueService.addPercentModification(value, -modifier.getPercentValue());
+                    AttributeValueService.addPercentModification(value, -modifier.getPercentValue());
                 }
 
                 LOGGER.debug("Removed modifier '{}' from attribute '{}'", modifier.getName(), type.getDisplayName());
                 notifyModifierApplied(modifier, false);
-                notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(value));
+                notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(value));
             }
         }
     }
@@ -263,7 +259,7 @@ public class HeroAttribute implements InBattleService {
         List<AttributeModifier> toRemove = new ArrayList<>();
 
         for (AttributeModifier modifier : modifiers) {
-            if (!attributeModifierService.update(modifier, currentTime)) {
+            if (!AttributeModifierService.update(modifier, currentTime)) {
                 toRemove.add(modifier);
             }
         }

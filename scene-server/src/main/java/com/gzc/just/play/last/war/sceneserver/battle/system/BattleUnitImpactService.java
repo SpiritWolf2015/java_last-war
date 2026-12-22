@@ -29,7 +29,7 @@ public class BattleUnitImpactService implements InBattleService {
      * - BUILDING：全碰撞（对齐 C++ 建筑 `SSMoveObjectImpactType_ALL`）
      * - 其他：组碰撞
      */
-    public ImpactType getImpactType(GameUnit unit) {
+    public static ImpactType getImpactType(GameUnit unit) {
         ImpactType override = unit.getImpactTypeOverride();
         if (override != null) {
             return override;
@@ -83,7 +83,7 @@ public class BattleUnitImpactService implements InBattleService {
         return g;
     }
 
-    public ImpactGroup getImpactGroupId(GameUnit unit) {
+    public static ImpactGroup getImpactGroupId(GameUnit unit) {
         return impactGroupOf(unit);
     }
     /**
@@ -94,7 +94,7 @@ public class BattleUnitImpactService implements InBattleService {
      * - mover=ALL：与所有可碰撞体碰撞
      * - mover=NO_IMPACT：不与任何对象碰撞
      */
-    public boolean canCollideWith(GameUnit mover, GameUnit obstacle) {
+    public static boolean canCollideWith(GameUnit mover, GameUnit obstacle) {
         if (obstacle == null) {
             return false;
         }
@@ -120,7 +120,7 @@ public class BattleUnitImpactService implements InBattleService {
     /**
      * 对齐 C++ `IfCanImpact`：是否参与动态碰撞。
      */
-    public boolean ifCanImpact(GameUnit unit) {
+    public static boolean ifCanImpact(GameUnit unit) {
         return unit.isActive()
             && !unit.isDestroyed()
             && !unit.isDead()

@@ -31,11 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * - End：可触发 endNextEffectIds（由基类 SkillEffect 统一处理）
  */
 public class RangeEffect extends SkillEffect {
-    private final GameObjectService gameObjectService = new GameObjectService();
-
-    private final BattleMathService battleMathService = new BattleMathService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(RangeEffect.class);
+            private static final Logger LOGGER = LoggerFactory.getLogger(RangeEffect.class);
 
     private BattleNotifyGateway notifyGateway;
 
@@ -84,11 +80,11 @@ public class RangeEffect extends SkillEffect {
         this.triggeredTimes = 0;
 
         // 对齐 C++ AddEffectsFromCfg：RangeEffect 的起点/方向应使用链路层传入的快照（delay 也不漂移）。
-        Position casterPos = (getChainPos() != null) ? getChainPos() : gameObjectService.getPosition(caster);
+        Position casterPos = (getChainPos() != null) ? getChainPos() : GameObjectService.getPosition(caster);
 
         // 扇形/矩形需要方向；圆形也可复用。
-        Vector3 baseDir = (getChainDir() != null) ? getChainDir() : gameObjectService.getDirection(caster);
-        this.shapeDir = battleMathService.normalizeXZ(baseDir);
+        Vector3 baseDir = (getChainDir() != null) ? getChainDir() : GameObjectService.getDirection(caster);
+        this.shapeDir = BattleMathService.normalizeXZ(baseDir);
         if (this.shapeDir == null) {
             this.shapeDir = new Vector3(1, 0, 0);
         }
@@ -114,7 +110,7 @@ public class RangeEffect extends SkillEffect {
                     }
                 }
             }
-            Position tp = (tar != null) ? gameObjectService.getPosition(tar) : null;
+            Position tp = (tar != null) ? GameObjectService.getPosition(tar) : null;
             if (tp != null) {
                 this.centerX = tp.getX();
                 this.centerZ = tp.getZ();
@@ -255,7 +251,7 @@ public class RangeEffect extends SkillEffect {
                 continue;
             }
 
-            Position up = gameObjectService.getPosition(u);
+            Position up = GameObjectService.getPosition(u);
             if (up == null) {
                 continue;
             }
@@ -264,7 +260,7 @@ public class RangeEffect extends SkillEffect {
             if (shape == RangeShapeType.RECTANGLE) {
                 double length = Math.max(0.0, (double) par1);
                 double width = Math.max(0.0, (double) par2);
-                in = battleMathService.isInRect(up.getX(), up.getZ(), centerX, centerZ, length, width, shapeDir);
+                in = BattleMathService.isInRect(up.getX(), up.getZ(), centerX, centerZ, length, width, shapeDir);
             } else if (shape == RangeShapeType.SECTOR) {
                 // 对齐 C++：目标与 AOE 中心重合时直接判定命中（避免零向量导致 isInCircularSector 失败）。
                 double dx = up.getX() - centerX;
@@ -279,11 +275,11 @@ public class RangeEffect extends SkillEffect {
                         fullAngle = Math.toRadians(fullAngle);
                     }
                     double halfTheta = fullAngle * 0.5;
-                    in = battleMathService.isInCircularSector(up.getX(), up.getZ(), centerX, centerZ, halfTheta, r,
+                    in = BattleMathService.isInCircularSector(up.getX(), up.getZ(), centerX, centerZ, halfTheta, r,
                         shapeDir);
                 }
             } else {
-                in = battleMathService.isInCircle(up.getX(), up.getZ(), centerX, centerZ,
+                in = BattleMathService.isInCircle(up.getX(), up.getZ(), centerX, centerZ,
                     Math.max(0.0, (double) radius));
             }
 
@@ -318,11 +314,11 @@ public class RangeEffect extends SkillEffect {
                 triggerHitPassive(t, nowMillis);
 
                 // 对齐 C++ Range->AddEffectsFromCfg：pos=命中目标位置，dir=从中心指向目标（用于扇形/矩形/飞行起点等）。
-                Position tp = t != null ? gameObjectService.getPosition(t) : null;
+                Position tp = t != null ? GameObjectService.getPosition(t) : null;
                 Vector3 tarDir = null;
                 if (tp != null) {
                     tarDir = new Vector3(tp.getX() - centerX, 0.0, tp.getZ() - centerZ);
-                    tarDir = battleMathService.normalizeXZ(tarDir);
+                    tarDir = BattleMathService.normalizeXZ(tarDir);
                 }
                 if (hasNext) {
                     Position chainPos = tp != null ? new Position(tp.getX(), tp.getY(), tp.getZ()) : null;

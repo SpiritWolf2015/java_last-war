@@ -22,9 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
 
-    private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
-
-    /** 当前允许受击的建筑对象（objGuid）。 */
+        /** 当前允许受击的建筑对象（objGuid）。 */
     private final Set<Long> hurtableBuildingGuids = new HashSet<>();
 
     /** 当前处于“无敌”状态的英雄对象（objGuid）。 */
@@ -189,6 +187,6 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
         if (unit.getObjectType() == GameObjectType.BUILDING) {
             return true;
         }
-        return battleUnitImpactService.getImpactGroupId(unit) == ImpactGroup.ALL;
+        return BattleUnitImpactService.getImpactGroupId(unit) == ImpactGroup.ALL;
     }
 }

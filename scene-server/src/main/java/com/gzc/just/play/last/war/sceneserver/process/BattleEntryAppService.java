@@ -21,11 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
  */
 public class BattleEntryAppService implements ProcessService {
 
-    private final BattleInfoService battleInfoService = new BattleInfoService();
-
-    private final BattleUserInfoService battleUserInfoService = new BattleUserInfoService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(BattleEntryAppService.class);
+            private static final Logger LOGGER = LoggerFactory.getLogger(BattleEntryAppService.class);
 
     BattleService battleService;
 
@@ -95,10 +91,10 @@ public class BattleEntryAppService implements ProcessService {
             userInfo.setNickname(nickname);
         }
         if (characterId != null) {
-            battleUserInfoService.setCharacterId(userInfo, characterId);
+            BattleUserInfoService.setCharacterId(userInfo, characterId);
         }
 
-        boolean isReconnect = Boolean.TRUE.equals(battleUserInfoService.getOffline(userInfo));
+        boolean isReconnect = Boolean.TRUE.equals(BattleUserInfoService.getOffline(userInfo));
         userInfo.setOffline(false);
         userInfo.setReconnected(isReconnect);
         userInfo.setOfflineTime(null);
@@ -141,13 +137,13 @@ public class BattleEntryAppService implements ProcessService {
     }
 
     private void autoAdvanceWaitingBattleIfNeeded(BattleInfo battle) {
-        if (battle == null || battleInfoService.getStatus(battle) != BattleState.SELECTING_HERO) {
+        if (battle == null || BattleInfoService.getStatus(battle) != BattleState.SELECTING_HERO) {
             return;
         }
 
         long now = System.currentTimeMillis();
-        battleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
-        battleInfoService.setStateStartTime(battle, now);
+        BattleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
+        BattleInfoService.setStateStartTime(battle, now);
         battle.setSelectHeroDeadline(now + battlePhaseDurations.getSelectHeroMillis());
         battle.setSelectRuneDeadline(0L);
         LOGGER.info("Auto-switch battle {} status from SELECTING_HERO on player enter", battle.getBattleId());

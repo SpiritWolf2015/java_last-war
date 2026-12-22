@@ -30,9 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 public class StatusEffectManager implements InBattleService {
 
     /** 无状态判定服务，构造期创建，SHALL NOT 用静态工具调用。 */
-    private final StatusTypeService statusTypeService = new StatusTypeService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(StatusEffectManager.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(StatusEffectManager.class);
 
     private final GameUnit owner;
 
@@ -234,7 +232,7 @@ public class StatusEffectManager implements InBattleService {
      */
     public boolean isControlled() {
         for (StatusEffect effect : effects) {
-            if (statusTypeService.isCrowdControl(effect.getStatusType()) && effect.isActive()) {
+            if (StatusTypeService.isCrowdControl(effect.getStatusType()) && effect.isActive()) {
                 return true;
             }
         }

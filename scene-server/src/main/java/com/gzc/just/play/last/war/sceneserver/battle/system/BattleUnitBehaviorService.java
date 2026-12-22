@@ -50,13 +50,9 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
 
     private final GameUnitQueryService gameUnitQueryService;
 
-    private final GameUnitTableDao gameUnitTableDao = new GameUnitTableDao();
+        private final HeroService heroService = new HeroService();
 
-    private final HeroService heroService = new HeroService();
-
-    private final NpcService npcService = new NpcService();
-
-    private final NpcAiKindService npcAiKindService;
+        private final NpcAiKindService npcAiKindService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitBehaviorService.class);
 
@@ -83,7 +79,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         int sourceType = classifyHurtSourceType(attacker);
         long attackerGuid = (attacker != null) ? Math.max(0L, attacker.getObjectId()) : 0L;
         int pos = unit.getHurtRecordPos();
-        gameUnitTableDao.updateHurtRecordPos(unit, pos + 1);
+        GameUnitTableDao.updateHurtRecordPos(unit, pos + 1);
         int idx = pos & (unit.getHurtTimesMillis().length - 1);
         unit.getHurtTimesMillis()[idx] = nowMillis;
         unit.getHurtAmounts()[idx] = actualDamage;
@@ -97,7 +93,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         Arrays.fill(unit.getHurtAmounts(), 0);
         Arrays.fill(unit.getHurtSourceTypes(), 0);
         Arrays.fill(unit.getHurtAttackerObjGuids(), 0L);
-        gameUnitTableDao.updateHurtRecordPos(unit, 0);
+        GameUnitTableDao.updateHurtRecordPos(unit, 0);
     }
 
     @Override
@@ -125,10 +121,10 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         hero.setLevel(hero.getLevel() + 1);
         hero.setExperience(hero.getExperience() - hero.getNextLevelExp());
         hero.setNextLevelExp((long) (hero.getNextLevelExp() * 1.2));
-        gameUnitTableDao.updateMaxHealth(hero, (int) (hero.getMaxHealth() * 1.1));
-        gameUnitTableDao.updateMaxMana(hero, (int) (hero.getMaxMana() * 1.1));
-        gameUnitTableDao.updateAttack(hero, hero.getAttack() * 1.05);
-        gameUnitTableDao.updateDefense(hero, hero.getDefense() * 1.05);
+        GameUnitTableDao.updateMaxHealth(hero, (int) (hero.getMaxHealth() * 1.1));
+        GameUnitTableDao.updateMaxMana(hero, (int) (hero.getMaxMana() * 1.1));
+        GameUnitTableDao.updateAttack(hero, hero.getAttack() * 1.05);
+        GameUnitTableDao.updateDefense(hero, hero.getDefense() * 1.05);
         LOGGER.info("Hero {} leveled up to {}", hero.getUserId(), hero.getLevel());
     }
 
@@ -393,17 +389,17 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
 
     @Override
     public void clearHoldNpcState(GameUnit unit) {
-        npcService.setHoldNpcState((NPC) unit, false, 0, 0L);
+        NpcService.setHoldNpcState((NPC) unit, false, 0, 0L);
     }
 
     @Override
     public void applyOccupyPathMoveIfNeeded(GameUnit unit) {
         NPC npc = (NPC) unit;
-        if (npcService.getOccupyPath(npc) == null || npcService.getOccupyPath(npc).isEmpty()) {
+        if (NpcService.getOccupyPath(npc) == null || NpcService.getOccupyPath(npc).isEmpty()) {
             return;
         }
-        List<WorldPoint> waypoints = new ArrayList<>(npcService.getOccupyPath(npc).size());
-        for (Position p : npcService.getOccupyPath(npc)) {
+        List<WorldPoint> waypoints = new ArrayList<>(NpcService.getOccupyPath(npc).size());
+        for (Position p : NpcService.getOccupyPath(npc)) {
             if (p == null) {
                 continue;
             }

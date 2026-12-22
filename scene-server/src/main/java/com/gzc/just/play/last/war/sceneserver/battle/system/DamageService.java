@@ -35,9 +35,7 @@ public class DamageService implements InBattleService {
 
     private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
 
-    private final BattleMathService battleMathService = new BattleMathService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(DamageService.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(DamageService.class);
 
     /** 静态工具类：不持有实例状态，禁止实例化。 */
     /** 历史遗留入口仅告警一次，避免日志刷屏。 */
@@ -285,7 +283,7 @@ public class DamageService implements InBattleService {
 
             if (dodged) {
                 return new DamageResult(attackerId, defenderId,
-                    battleMathService.truncToInt(raw), battleMathService.truncToInt(raw), 0, 0,
+                    BattleMathService.truncToInt(raw), BattleMathService.truncToInt(raw), 0, 0,
 
                     damageType, false, 1.0f,
                     false, true, false,
@@ -329,7 +327,7 @@ public class DamageService implements InBattleService {
         }
 
         // 5) 进入 ApplyHurt 的入参是 int（C++ 隐式截断）
-        int hurtValue = battleMathService.truncToInt(afterCrit);
+        int hurtValue = BattleMathService.truncToInt(afterCrit);
 
         if (hurtValue <= 0) {
             return new DamageResult(attackerId, defenderId,
@@ -392,10 +390,10 @@ public class DamageService implements InBattleService {
         }
 
         // C++ 在这里发生一次 float->int 截断（向 0 取整）
-        int afterDefenseInt = battleMathService.truncToInt(afterDefense);
+        int afterDefenseInt = BattleMathService.truncToInt(afterDefense);
 
         // C++：先减 ReduceNum，再截断（ReduceNum 允许为负数，等价于增伤）
-        int finalDamage = battleMathService.truncToInt(afterDefense - reduceNum);
+        int finalDamage = BattleMathService.truncToInt(afterDefense - reduceNum);
 
         if (finalDamage <= 0) {
             finalDamage = 0;
@@ -413,7 +411,7 @@ public class DamageService implements InBattleService {
             p = Math.max(0f, Math.min(1.0f, p));
 
             // C++ 在这里发生第二次截断（int *= float）
-            finalDamage = battleMathService.truncToInt(finalDamage * (1.0f - p));
+            finalDamage = BattleMathService.truncToInt(finalDamage * (1.0f - p));
 
             if (finalDamage <= 0) {
                 finalDamage = 0;

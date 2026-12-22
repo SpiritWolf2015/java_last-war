@@ -17,9 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.NavMapSnapshotServic
  */
 public class NavMapManager implements ProcessService {
 
-    private final NavMapSnapshotService navMapSnapshotService = new NavMapSnapshotService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(NavMapManager.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(NavMapManager.class);
 
     private final MapFileNavMapLoader loader = new MapFileNavMapLoader();
 
@@ -46,7 +44,7 @@ public class NavMapManager implements ProcessService {
         }
         this.snapshot = new NavMapSnapshot(loaded);
         this.defaultMap = new GridNavMapFactory().createDefaultBattleMap();
-        LOGGER.info("Nav map startup load finished: {} maps", navMapSnapshotService.size(snapshot));
+        LOGGER.info("Nav map startup load finished: {} maps", NavMapSnapshotService.size(snapshot));
     }
 
     /**
@@ -57,7 +55,7 @@ public class NavMapManager implements ProcessService {
      */
     public GridNavMap getNavMap(Integer mapId) {
         int id = (mapId == null) ? 0 : mapId;
-        GridNavMap map = navMapSnapshotService.get(snapshot, id);
+        GridNavMap map = NavMapSnapshotService.get(snapshot, id);
         return map != null ? map : defaultMap;
     }
 }

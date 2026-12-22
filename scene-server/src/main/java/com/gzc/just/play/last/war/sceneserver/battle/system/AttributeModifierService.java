@@ -17,7 +17,7 @@ public class AttributeModifierService implements InBattleService {
      * @param currentTime 当前时间（毫秒），由调用方传入，service 不触达系统时间源
      * @return 修改器仍然有效返回 true，否则返回 false
      */
-    public boolean update(AttributeModifier modifier, long currentTime) {
+    public static boolean update(AttributeModifier modifier, long currentTime) {
         if (!modifier.isActive()) {
             return false;
         }
@@ -33,7 +33,7 @@ public class AttributeModifierService implements InBattleService {
      *
      * @param modifier 属性修改器
      */
-    public void deactivate(AttributeModifier modifier) {
+    public static void deactivate(AttributeModifier modifier) {
         modifier.setActive(false);
     }
 }

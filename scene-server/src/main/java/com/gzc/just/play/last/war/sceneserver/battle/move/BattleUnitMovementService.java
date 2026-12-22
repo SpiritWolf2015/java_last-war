@@ -54,19 +54,11 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 @BattleScope
 public class BattleUnitMovementService implements InBattleService, BattleMovementAccess {
 
-    private final GameUnitNotifyService gameUnitNotifyService = new GameUnitNotifyService();
-
-    private final GameUnitQueryService gameUnitQueryService;
+        private final GameUnitQueryService gameUnitQueryService;
 
     private final GameUnitWriteDao gameUnitWriteDao = new GameUnitWriteDao();
 
-    private final GameObjectService gameObjectService = new GameObjectService();
-
-    private final Vector3Service vector3Service = new Vector3Service();
-
-    private final BattleUnitImpactService battleUnitImpactService = new BattleUnitImpactService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitMovementService.class);
+                private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitMovementService.class);
 
     private static final AStarPathFinder A_STAR = new AStarPathFinder();
 
@@ -175,10 +167,10 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         if (session != null) {
             finalPos = session.resetPos(dst, unit.getObjectId(), true, true, 8);
         }
-        gameObjectService.setPosition(unit, finalPos);
+        GameObjectService.setPosition(unit, finalPos);
         // Teleport 会打断已有移动（尤其是技能 FORCE 位移），对齐 C++：不应视为“正常结束”。
         stopMove(unit, false);
-        gameUnitNotifyService.notifyMoved(unit);
+        GameUnitNotifyService.notifyMoved(unit);
     }
 
     /** 标记寻路失败时间，对齐迁移前 GameUnit.markPathFindFailed(long)。 */
@@ -213,9 +205,9 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         state.forceMoveSpeed = 0;
 
         state.moveSpeed = Math.min(speed, state.speed);
-        vector3Service.normalize(direction);
+        Vector3Service.normalize(direction);
         Vector3 normalized = new Vector3(direction.x, direction.y, direction.z);
-        gameObjectService.setDirection(unit, normalized);
+        GameObjectService.setDirection(unit, normalized);
 
         LOGGER.debug("Unit {} started moving (DIR), dir: {}, speed: {}", unit.getObjectId(), normalized,
             state.moveSpeed);
@@ -227,7 +219,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         boolean checkDynamic = lookup != null;
 
         if (checkStatic || checkDynamic) {
-            if (predictStepBlocked(unit, gameObjectService.getDirection(unit), state.moveSpeed,
+            if (predictStepBlocked(unit, GameObjectService.getDirection(unit), state.moveSpeed,
                 lookup, checkStatic, checkDynamic)) {
                 if (!tryTurnDirForBlocked(unit, state.moveSpeed, lookup, checkStatic, checkDynamic)) {
                     stopMove(unit);
@@ -235,7 +227,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             }
         }
 
-        gameUnitNotifyService.notifyMoved(unit);
+        GameUnitNotifyService.notifyMoved(unit);
 
         // 对齐 C++：OnStartMove -> 触发 Move 类被动
         if (state.moving) {
@@ -283,7 +275,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         boolean checkDynamic = lookup != null;
 
         if (checkStatic || checkDynamic) {
-            if (predictStepBlocked(unit, gameObjectService.getDirection(unit), state.moveSpeed,
+            if (predictStepBlocked(unit, GameObjectService.getDirection(unit), state.moveSpeed,
                 lookup, checkStatic, checkDynamic)) {
                 // Tar：优先重寻路（防止直线追目标一开步就撞单位/墙）。
                 boolean repathOk = repathToMoveTarget(unit, lookup, System.currentTimeMillis());
@@ -293,7 +285,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             }
         }
 
-        gameUnitNotifyService.notifyMoved(unit);
+        GameUnitNotifyService.notifyMoved(unit);
 
         // 对齐 C++：OnStartMove -> 触发 Move 类被动
         if (state.moving) {
@@ -347,7 +339,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         boolean checkDynamic = lookup != null;
 
         if (checkStatic || checkDynamic) {
-            if (predictStepBlocked(unit, gameObjectService.getDirection(unit), state.moveSpeed,
+            if (predictStepBlocked(unit, GameObjectService.getDirection(unit), state.moveSpeed,
                 lookup, checkStatic, checkDynamic)) {
                 boolean repathOk = repathToMoveTarget(unit, lookup, System.currentTimeMillis());
                 if (!repathOk) {
@@ -356,7 +348,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             }
         }
 
-        gameUnitNotifyService.notifyMoved(unit);
+        GameUnitNotifyService.notifyMoved(unit);
 
         // 对齐 C++：OnStartMove -> 触发 Move 类被动
         if (state.moving) {
@@ -419,13 +411,13 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         state.forceMoveEffectId = effectId;
 
         Vector3 dir = new Vector3(direction.x, direction.y, direction.z);
-        vector3Service.normalize(dir);
+        Vector3Service.normalize(dir);
         state.forceMoveDirection = dir;
         state.forceMoveSpeed = Math.max(0, speed);
         state.forceMoveEndTimeMillis = System.currentTimeMillis() + durationMillis;
         state.forceMoveImpact = ifImpact;
 
-        gameObjectService.setDirection(unit, dir);
+        GameObjectService.setDirection(unit, dir);
 
         // 立即做一次 100ms 预测预检（对齐 C++ AskStartMoveForced 前的可移动性判定）。
         if (ifImpact && state.navMap != null) {
@@ -438,7 +430,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             }
         }
 
-        gameUnitNotifyService.notifyMoved(unit);
+        GameUnitNotifyService.notifyMoved(unit);
 
         LOGGER.debug(
             "Unit {} started forced displacement (FORCE), effectId={}, dir={}, speed={}, durationMs={}, ifImpact={}",
@@ -467,13 +459,13 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             if (state.forceMoveEndTimeMillis > 0 && currentTime >= state.forceMoveEndTimeMillis) {
                 // 对齐 C++：FORCE 位移时间到属于“正常结束”，允许下发 StopForceMove 协议。
                 stopMove(unit, true);
-                gameUnitNotifyService.notifyMoved(unit);
+                GameUnitNotifyService.notifyMoved(unit);
                 return;
             }
 
             // FORCE：按强制方向推进
             if (state.forceMoveDirection != null) {
-                gameObjectService.setDirection(unit, state.forceMoveDirection);
+                GameObjectService.setDirection(unit, state.forceMoveDirection);
             }
         } else if (state.moveMode == MoveMode.TARGET && state.hasMoveTarget) {
             // 目标点移动：如果存在 A* 计算出的路径点，则优先走当前 waypoint；否则直线追终点。
@@ -511,7 +503,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             // 只有在“终点直追模式”才判断到达终点。
             if (state.movePath == null && d2 <= 0.04) { // 0.2m 以内视为到达
                 stopMove(unit);
-                gameUnitNotifyService.notifyMoved(unit);
+                GameUnitNotifyService.notifyMoved(unit);
                 return;
             }
 
@@ -520,11 +512,11 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 // 记录到当前目标点的剩余距离：后面用于把本 tick 的步长截断在目标点上（见下方 clamp）。
                 targetRemainDistance = d;
                 Vector3 dir = new Vector3((float) (dx / d), 0f, (float) (dz / d));
-                gameObjectService.setDirection(unit, dir);
+                GameObjectService.setDirection(unit, dir);
             }
         }
 
-        Vector3 dir = gameObjectService.getDirection(unit);
+        Vector3 dir = GameObjectService.getDirection(unit);
         if (dir == null) {
             return;
         }
@@ -554,11 +546,11 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 if (state.moveMode == MoveMode.DIR) {
                     if (!tryTurnDirForBlocked(unit, spd, session, checkStatic, checkDynamic)) {
                         stopMove(unit);
-                        gameUnitNotifyService.notifyMoved(unit);
+                        GameUnitNotifyService.notifyMoved(unit);
                         return;
                     }
                     // 方向可能已被转向，刷新一下。
-                    dir = gameObjectService.getDirection(unit);
+                    dir = GameObjectService.getDirection(unit);
                 } else if (state.moveMode == MoveMode.TARGET && state.hasMoveTarget) {
                     // Tar：遇阻优先重寻路（而不是直接 stop）。
                     if (repathToMoveTarget(unit, session, currentTime)) {
@@ -566,12 +558,12 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                         return;
                     }
                     stopMove(unit);
-                    gameUnitNotifyService.notifyMoved(unit);
+                    GameUnitNotifyService.notifyMoved(unit);
                     return;
                 } else {
                     // FORCE：若做碰撞检测则遇阻直接停止。
                     stopMove(unit);
-                    gameUnitNotifyService.notifyMoved(unit);
+                    GameUnitNotifyService.notifyMoved(unit);
                     return;
                 }
             }
@@ -597,7 +589,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         double startY = unit.getPosY();
         double startZ = unit.getPosZ();
 
-        Vector3 movement = vector3Service.scale(dir, (float) moveDistance);
+        Vector3 movement = Vector3Service.scale(dir, (float) moveDistance);
 
         double rawX = startX + movement.getX();
         double rawY = startY + movement.getY();
@@ -612,7 +604,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             unit.setPosY(rawY);
             unit.setPosZ(newZ);
             stopMove(unit);
-            gameUnitNotifyService.notifyMoved(unit);
+            GameUnitNotifyService.notifyMoved(unit);
             return;
         }
 
@@ -636,7 +628,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 if (!repathOk) {
                     stopMove(unit);
                 }
-                gameUnitNotifyService.notifyMoved(unit);
+                GameUnitNotifyService.notifyMoved(unit);
                 return;
             }
         }
@@ -659,7 +651,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 if (!repathOk) {
                     stopMove(unit);
                 }
-                gameUnitNotifyService.notifyMoved(unit);
+                GameUnitNotifyService.notifyMoved(unit);
                 return;
             }
         }
@@ -668,7 +660,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         unit.setPosY(rawY);
         unit.setPosZ(newZ);
 
-        gameUnitNotifyService.notifyMoved(unit);
+        GameUnitNotifyService.notifyMoved(unit);
     }
 
     private boolean predictStepBlocked(GameUnit unit, Vector3 dir,
@@ -696,7 +688,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
     private boolean tryTurnDirForBlocked(GameUnit unit, double speed, BattleUnitLookup session, boolean checkStatic,
         boolean checkDynamic) {
-        Vector3 cur = gameObjectService.getDirection(unit);
+        Vector3 cur = GameObjectService.getDirection(unit);
         if (cur == null) {
             return false;
         }
@@ -717,7 +709,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             Vector3 ndir = new Vector3((float) nx, 0f, (float) nz);
             // 复用预测规则：100ms 后不撞墙/不撞动态阻挡即可认为可用。
             if (!predictStepBlocked(unit, ndir, speed, session, checkStatic, checkDynamic)) {
-                gameObjectService.setDirection(unit, ndir);
+                GameObjectService.setDirection(unit, ndir);
                 return true;
             }
         }
@@ -787,7 +779,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         if (session == null) {
             return false;
         }
-        if (battleUnitImpactService.getImpactType(unit) == ImpactType.NO_IMPACT) {
+        if (BattleUnitImpactService.getImpactType(unit) == ImpactType.NO_IMPACT) {
             return false;
         }
 
@@ -809,7 +801,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             if (id <= 0 || id == unit.getObjectId()) {
                 continue;
             }
-            if (!battleUnitImpactService.ifCanImpact(u)) {
+            if (!BattleUnitImpactService.ifCanImpact(u)) {
                 continue;
             }
             // 对齐 C++：只把 Stand 的对象当阻挡，moving 的不当阻挡避免互卡。
@@ -817,7 +809,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 continue;
             }
             // 对齐 C++：Group/All/NoImpact 碰撞规则
-            if (!battleUnitImpactService.canCollideWith(unit, u)) {
+            if (!BattleUnitImpactService.canCollideWith(unit, u)) {
                 continue;
             }
 
@@ -867,7 +859,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         ArrayList<CircleObstacle> obstacles = new ArrayList<>();
         var units = session.getAllUnits();
         if (units != null && !units.isEmpty()
-            && battleUnitImpactService.getImpactType(unit) != ImpactType.NO_IMPACT) {
+            && BattleUnitImpactService.getImpactType(unit) != ImpactType.NO_IMPACT) {
             double moverRadius = gameUnitQueryService.getCollisionRadius(unit);
             if (moverRadius <= 0) {
                 moverRadius = UnitConsts.DEFAULT_UNIT_RADIUS;
@@ -881,10 +873,10 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 if (id <= 0 || id == unit.getObjectId()) {
                     continue;
                 }
-                if (!battleUnitImpactService.ifCanImpact(u) || gameUnitQueryService.isMoving(u)) {
+                if (!BattleUnitImpactService.ifCanImpact(u) || gameUnitQueryService.isMoving(u)) {
                     continue;
                 }
-                if (!battleUnitImpactService.canCollideWith(unit, u)) {
+                if (!BattleUnitImpactService.canCollideWith(unit, u)) {
                     continue;
                 }
 

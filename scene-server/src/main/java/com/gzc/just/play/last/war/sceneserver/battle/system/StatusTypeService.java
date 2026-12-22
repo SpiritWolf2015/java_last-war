@@ -16,7 +16,7 @@ public class StatusTypeService implements InBattleService {
      * @param type 状态类型
      * @return 是控制类状态返回 true
      */
-    public boolean isCrowdControl(StatusType type) {
+    public static boolean isCrowdControl(StatusType type) {
         return type == StatusType.STUN || type == StatusType.SILENCE || type == StatusType.FREEZE
             || type == StatusType.KNOCK_BACK || type == StatusType.ROOT || type == StatusType.POLYMORPH;
     }

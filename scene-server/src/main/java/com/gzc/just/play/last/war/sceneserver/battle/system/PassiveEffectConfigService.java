@@ -16,7 +16,7 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public void setPercentPermille(PassiveEffectConfig cfg, int value) {
+    public static void setPercentPermille(PassiveEffectConfig cfg, int value) {
         cfg.setPercentPermille(clampPermille(value));
     }
 
@@ -26,7 +26,7 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public void setTargetMaxHpPercentPermille(PassiveEffectConfig cfg, int value) {
+    public static void setTargetMaxHpPercentPermille(PassiveEffectConfig cfg, int value) {
         cfg.setTargetMaxHpPercentPermille(clampPermille(value));
     }
 
@@ -36,7 +36,7 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public void setSelfMaxHpPercentPermille(PassiveEffectConfig cfg, int value) {
+    public static void setSelfMaxHpPercentPermille(PassiveEffectConfig cfg, int value) {
         cfg.setSelfMaxHpPercentPermille(clampPermille(value));
     }
 
@@ -46,7 +46,7 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public void setWaitMillis(PassiveEffectConfig cfg, int value) {
+    public static void setWaitMillis(PassiveEffectConfig cfg, int value) {
         cfg.setWaitMillis(Math.max(0, value));
     }
 
@@ -56,7 +56,7 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public void setHpBase(PassiveEffectConfig cfg, int value) {
+    public static void setHpBase(PassiveEffectConfig cfg, int value) {
         cfg.setHpBase(Math.max(0, value));
     }
 
@@ -66,7 +66,7 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public void setHpPercentPermille(PassiveEffectConfig cfg, int value) {
+    public static void setHpPercentPermille(PassiveEffectConfig cfg, int value) {
         cfg.setHpPercentPermille(clampPermille(value));
     }
 
@@ -76,7 +76,7 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public void setMpBase(PassiveEffectConfig cfg, int value) {
+    public static void setMpBase(PassiveEffectConfig cfg, int value) {
         cfg.setMpBase(Math.max(0, value));
     }
 
@@ -86,12 +86,12 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param cfg 被动效果配置
      * @param value 原始值
      */
-    public void setMpPercentPermille(PassiveEffectConfig cfg, int value) {
+    public static void setMpPercentPermille(PassiveEffectConfig cfg, int value) {
         cfg.setMpPercentPermille(clampPermille(value));
     }
 
     /** 千分比截断：小于 0 取 0，大于 1000 取 1000。 */
-    private int clampPermille(int value) {
+    private static int clampPermille(int value) {
         if (value < 0) {
             return 0;
         }

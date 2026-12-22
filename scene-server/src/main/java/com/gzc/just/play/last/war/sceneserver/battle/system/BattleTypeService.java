@@ -16,7 +16,7 @@ public class BattleTypeService implements InBattleService {
      * @param protoValue 协议枚举值
      * @return 对应战斗类型，未知返回 FREE
      */
-    public SceneBattleType fromProto(int protoValue) {
+    public static SceneBattleType fromProto(int protoValue) {
         for (SceneBattleType type : SceneBattleType.values()) {
             if (type.getCode() == protoValue) {
                 return type;
@@ -31,7 +31,7 @@ public class BattleTypeService implements InBattleService {
      * @param code 协议码
      * @return 对应战斗类型，未知返回 FREE
      */
-    public SceneBattleType fromCode(int code) {
+    public static SceneBattleType fromCode(int code) {
         for (SceneBattleType type : SceneBattleType.values()) {
             if (type.getCode() == code) {
                 return type;
@@ -46,7 +46,7 @@ public class BattleTypeService implements InBattleService {
      * @param type 战斗类型
      * @return 协议码
      */
-    public int toProto(SceneBattleType type) {
+    public static int toProto(SceneBattleType type) {
         return type.getCode();
     }
 
@@ -57,7 +57,7 @@ public class BattleTypeService implements InBattleService {
      * @param type 战斗类型
      * @return AI 类型值（0=Guide, 1=PvE, 2=Match）
      */
-    public int toRobotAiType(SceneBattleType type) {
+    public static int toRobotAiType(SceneBattleType type) {
         var switchKey = type;
         if (switchKey == SceneBattleType.FREE || switchKey == SceneBattleType.ROOM) {
             return 1;

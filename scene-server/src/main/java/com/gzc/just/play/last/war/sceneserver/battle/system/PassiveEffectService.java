@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
  * 被动效果对象工厂。
  */
 public class PassiveEffectService implements InBattleService {
-    public PassiveEffect create(PassiveEffectConfig cfg, GameUnit owner,
+    public static PassiveEffect create(PassiveEffectConfig cfg, GameUnit owner,
         UnitCapabilityProvider capabilityProvider) {
         if (cfg == null || cfg.getType() == null) {
             return null;

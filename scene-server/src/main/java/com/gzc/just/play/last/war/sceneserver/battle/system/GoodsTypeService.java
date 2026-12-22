@@ -15,7 +15,7 @@ public class GoodsTypeService implements InBattleService {
      * @param type 物品类型
      * @return 是装备类返回 true
      */
-    public boolean isEquipment(GoodsType type) {
+    public static boolean isEquipment(GoodsType type) {
         return type.ordinal() >= GoodsType.WEAPON.ordinal()
             && type.ordinal() <= GoodsType.AMULET.ordinal();
     }
@@ -26,7 +26,7 @@ public class GoodsTypeService implements InBattleService {
      * @param type 物品类型
      * @return 是消耗品返回 true
      */
-    public boolean isConsumable(GoodsType type) {
+    public static boolean isConsumable(GoodsType type) {
         return type.ordinal() >= GoodsType.HEALTH_POTION.ordinal()
             && type.ordinal() <= GoodsType.TELEPORT_SCROLL.ordinal();
     }

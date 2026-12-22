@@ -187,8 +187,8 @@ class LayerHygieneContractTest {
             "S3 HeroRobotAiState SHALL 零手写方法");
 
         String utils = readRepo(SYSTEM_PKG + "HeroAiStateService.java");
-        assertEquals(15, countOccurrences(utils, "public void "),
-            "S3 HeroAiStateService SHALL 承载 15 个迁出方法（实例方法）");
+        assertEquals(15, countOccurrences(utils, "public static void "),
+            "S3 HeroAiStateService SHALL 承载 15 个迁出方法（静态纯函数）");
         assertTrue(readRepo(AI_PKG + "AiBehaviorConsts.java").contains("AI_TICK_INTERVAL_MS"),
             "S3 AI_TICK_INTERVAL_MS SHALL 迁到 AiBehaviorConsts");
 

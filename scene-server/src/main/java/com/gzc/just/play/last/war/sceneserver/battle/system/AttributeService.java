@@ -29,9 +29,7 @@ public class AttributeService implements InBattleService {
     @Inject
     public AttributeService() {
     }
-    private final BattleMathService battleMathService = new BattleMathService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(AttributeService.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(AttributeService.class);
 
     /**
      * 计算最终属性值
@@ -268,7 +266,7 @@ public class AttributeService implements InBattleService {
             return 0;
         }
 
-        return battleMathService.truncToInt(damage * lifeStealPermille / 1000.0f);
+        return BattleMathService.truncToInt(damage * lifeStealPermille / 1000.0f);
     }
 
     /**
@@ -285,7 +283,7 @@ public class AttributeService implements InBattleService {
             return 0;
         }
 
-        return battleMathService.truncToInt(damage * spellVampPermille / 1000.0f);
+        return BattleMathService.truncToInt(damage * spellVampPermille / 1000.0f);
     }
 
 }

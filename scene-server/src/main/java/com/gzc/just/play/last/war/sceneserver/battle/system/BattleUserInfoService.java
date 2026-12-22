@@ -26,7 +26,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @return 是否离线
      */
-    public boolean getOffline(BattleUserInfo info) {
+    public static boolean getOffline(BattleUserInfo info) {
         return info.isOffline();
     }
 
@@ -36,7 +36,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @return 是否已重连
      */
-    public boolean getReconnected(BattleUserInfo info) {
+    public static boolean getReconnected(BattleUserInfo info) {
         return info.isReconnected();
     }
 
@@ -46,7 +46,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @return 是否 AI
      */
-    public boolean getIsAI(BattleUserInfo info) {
+    public static boolean getIsAI(BattleUserInfo info) {
         return info.isAI();
     }
 
@@ -56,7 +56,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @return 是否观战
      */
-    public boolean getIsObserver(BattleUserInfo info) {
+    public static boolean getIsObserver(BattleUserInfo info) {
         return info.isObserver();
     }
 
@@ -66,7 +66,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @return 是否 GM
      */
-    public boolean getIsGM(BattleUserInfo info) {
+    public static boolean getIsGM(BattleUserInfo info) {
         return info.isGM();
     }
 
@@ -76,7 +76,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @return 是否已选英雄
      */
-    public boolean getHeroChoosed(BattleUserInfo info) {
+    public static boolean getHeroChoosed(BattleUserInfo info) {
         return info.isHeroChoosed();
     }
 
@@ -86,7 +86,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @return 是否加载完成
      */
-    public boolean getLoadComplete(BattleUserInfo info) {
+    public static boolean getLoadComplete(BattleUserInfo info) {
         return info.isLoadComplete();
     }
 
@@ -96,7 +96,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @param value 目标值
      */
-    public void setIsAI(BattleUserInfo info, boolean value) {
+    public static void setIsAI(BattleUserInfo info, boolean value) {
         info.setAI(value);
     }
 
@@ -106,7 +106,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @param value 目标值
      */
-    public void setIsObserver(BattleUserInfo info, boolean value) {
+    public static void setIsObserver(BattleUserInfo info, boolean value) {
         info.setObserver(value);
     }
 
@@ -116,7 +116,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @param value 目标值
      */
-    public void setIsGM(BattleUserInfo info, boolean value) {
+    public static void setIsGM(BattleUserInfo info, boolean value) {
         info.setGM(value);
     }
 
@@ -126,7 +126,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @param characterId 角色 ID，可为 null
      */
-    public void setCharacterId(BattleUserInfo info, Long characterId) {
+    public static void setCharacterId(BattleUserInfo info, Long characterId) {
         info.setCharacterId(characterId != null ? characterId.intValue() : 0);
     }
 
@@ -136,7 +136,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @param position 座位号，可为 null
      */
-    public void setPosition(BattleUserInfo info, Integer position) {
+    public static void setPosition(BattleUserInfo info, Integer position) {
         info.setPosition(position != null ? position : 0);
     }
 }

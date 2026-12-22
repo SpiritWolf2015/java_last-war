@@ -34,12 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManag
  */
 public class BattleMessageService implements ProcessService {
 
-    private final BattleInfoService battleInfoService = new BattleInfoService();
-
-    private final BattleUserInfoService battleUserInfoService = new BattleUserInfoService();
-
-    private final BattleTypeService battleTypeService = new BattleTypeService();
-    private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageService.class);
+                private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageService.class);
 
     EnhancedBattleSessionManager enhancedBattleSessionManager;
 
@@ -99,13 +94,13 @@ public class BattleMessageService implements ProcessService {
             BattleInfo battle =
                 enhancedBattleSessionManager.createBattleWithId(battleId, battleType, mapId, maxPlayers);
             long now = System.currentTimeMillis();
-            battleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
-            battleInfoService.setStateStartTime(battle, now);
+            BattleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
+            BattleInfoService.setStateStartTime(battle, now);
             long selectHeroMillis = battlePhaseDurations.getSelectHeroMillis();
             battle.setSelectHeroDeadline(now + selectHeroMillis);
             // 符文 deadline 是「选英雄 + 选符文」的叠加，两档时长都来自同一份配置
             battle.setSelectRuneDeadline(now + selectHeroMillis + battlePhaseDurations.getSelectRuneMillis());
-            battleInfoService.setLoadingDeadline(battle, null);
+            BattleInfoService.setLoadingDeadline(battle, null);
             battle.setStartTime(now);
 
             // 填充玩家/AI；BattleBaseInfo 延后到 owner 线程启动后再下发，避免回包在启动前被 inbox 拒收
@@ -142,18 +137,18 @@ public class BattleMessageService implements ProcessService {
                 bu.setNickname(u.hasNickName() ? u.getNickName() : "");
 
                 bu.setTeamId(u.hasGrpID() ? u.getGrpID() : null);
-                battleUserInfoService.setPosition(bu, u.hasSeat() ? u.getSeat() : null);
-                battleUserInfoService.setIsObserver(bu, u.hasIfOB() && u.getIfOB());
-                battleUserInfoService.setIsGM(bu, u.hasIfGM() && u.getIfGM());
-                battleUserInfoService.setIsAI(bu, u.hasIfAiRobot() && u.getIfAiRobot());
+                BattleUserInfoService.setPosition(bu, u.hasSeat() ? u.getSeat() : null);
+                BattleUserInfoService.setIsObserver(bu, u.hasIfOB() && u.getIfOB());
+                BattleUserInfoService.setIsGM(bu, u.hasIfGM() && u.getIfGM());
+                BattleUserInfoService.setIsAI(bu, u.hasIfAiRobot() && u.getIfAiRobot());
 
                 // AI 的英雄 SHALL 由选英雄阶段按 C++ CheckSelectHeroTimeout 广播试选/最终选定，
                 // 建战时直接标记已选会让客户端看不到 AI 选英雄；AI 无客户端加载过程，直接视为已加载。
-                if (Boolean.TRUE.equals(battleUserInfoService.getIsAI(bu))) {
+                if (Boolean.TRUE.equals(BattleUserInfoService.getIsAI(bu))) {
                     bu.setLoadComplete(true);
                 }
                 // 对齐 C++：旁观者不参与选人/加载流程，但需要能进入战斗并接收同步。
-                if (Boolean.TRUE.equals(battleUserInfoService.getIsObserver(bu))) {
+                if (Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(bu))) {
                     bu.setHeroChoosed(true);
                     bu.setLoadComplete(true);
                 }
@@ -220,7 +215,7 @@ public class BattleMessageService implements ProcessService {
             return SceneBattleType.FREE; // 默认自由战斗
         }
         // 协议枚举值与 Java 枚举值完全一致，直接映射
-        return battleTypeService.fromProto(type.getNumber());
+        return BattleTypeService.fromProto(type.getNumber());
     }
 
     private void sendBattleBaseInfo(CSToSS.CreateBattle.CreateBattleUserInfo userInfo, long battleId, Integer mapId) {

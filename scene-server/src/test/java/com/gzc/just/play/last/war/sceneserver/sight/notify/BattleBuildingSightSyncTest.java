@@ -153,10 +153,10 @@ class BattleBuildingSightSyncTest {
         assertTrue(consts.contains("NPC_CATE_CHILD_SUMMON = 20"));
         assertTrue(consts.contains("NPC_CATE_CHILD_SUMMON_END = 30"));
         String utils = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/NpcService.java");
-        assertTrue(utils.contains("public boolean isNotNeedSynSight(NPC npc)"));
+        assertTrue(utils.contains("public static boolean isNotNeedSynSight(NPC npc)"));
         String notify = read(
             "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/notify/SightNotifyService.java");
-        assertTrue(notify.contains("unit instanceof NPC npc && npcService.isNotNeedSynSight(npc)"));
+        assertTrue(notify.contains("unit instanceof NPC npc && NpcService.isNotNeedSynSight(npc)"));
         assertTrue(notify.contains("if (isSightSyncSuppressed(unit))"));
         assertEquals(2, count(notify, "builder.addInfo(buildAppearInfo(unit))"),
             "两个 GOAppear 组包出口 SHALL 都在抑制判定之后");

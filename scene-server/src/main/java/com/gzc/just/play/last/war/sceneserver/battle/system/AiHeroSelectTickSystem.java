@@ -28,11 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleService;
  */
 public class AiHeroSelectTickSystem {
 
-    private final BattleInfoService battleInfoService = new BattleInfoService();
-
-    private final BattleUserInfoService battleUserInfoService = new BattleUserInfoService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(AiHeroSelectTickSystem.class);
+            private static final Logger LOGGER = LoggerFactory.getLogger(AiHeroSelectTickSystem.class);
 
     private final BattleService battleService;
 
@@ -45,7 +41,7 @@ public class AiHeroSelectTickSystem {
 
     /** 由 owner 线程在选英雄阶段的 100ms 心跳节拍调用。 */
     public void tick(BattleInfo battle, long nowMillis) {
-        if (battle == null || battleInfoService.getStatus(battle) != BattleState.SELECTING_HERO) {
+        if (battle == null || BattleInfoService.getStatus(battle) != BattleState.SELECTING_HERO) {
             return;
         }
         Long deadline = battle.getSelectHeroDeadline();
@@ -55,10 +51,10 @@ public class AiHeroSelectTickSystem {
         Map<Long, AiHeroSelectState> states = battle.getAiHeroSelectStates();
 
         for (BattleUserInfo user : battle.getPlayerInfos().values()) {
-            if (user == null || !Boolean.TRUE.equals(battleUserInfoService.getIsAI(user))) {
+            if (user == null || !Boolean.TRUE.equals(BattleUserInfoService.getIsAI(user))) {
                 continue;
             }
-            if (Boolean.TRUE.equals(battleUserInfoService.getHeroChoosed(user))) {
+            if (Boolean.TRUE.equals(BattleUserInfoService.getHeroChoosed(user))) {
                 continue;
             }
             long guid = user.getUserId();
@@ -93,7 +89,7 @@ public class AiHeroSelectTickSystem {
         // 6 个座位最终互不相同由 BattleHeroTypeAssigner 在出场 bootstrap 时保证。
         Set<Integer> used = new HashSet<>();
         for (BattleUserInfo u : battle.getPlayerInfos().values()) {
-            if (u != null && Boolean.TRUE.equals(battleUserInfoService.getHeroChoosed(u))
+            if (u != null && Boolean.TRUE.equals(BattleUserInfoService.getHeroChoosed(u))
                 && u.getCharacterTypeId() != null && u.getCharacterTypeId() > 0) {
                 used.add(u.getCharacterTypeId());
             }

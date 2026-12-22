@@ -25,7 +25,7 @@ public class UserNetInfoService implements InBattleService {
      * @param info 用户网络信息，可为 null
      * @return 信息非空且 gsid、gcnid 均为正时返回 true
      */
-    public boolean isValid(UserNetInfo info) {
+    public static boolean isValid(UserNetInfo info) {
         return info != null && info.getGateServerId() > 0 && info.getGameClientNetId() > 0;
     }
 }

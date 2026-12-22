@@ -27,7 +27,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @return 当前战斗状态
      */
-    public BattleState getStatus(BattleInfo battle) {
+    public static BattleState getStatus(BattleInfo battle) {
         return battle.getBattleStatus();
     }
 
@@ -37,7 +37,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @param status 目标战斗状态
      */
-    public void setStatus(BattleInfo battle, BattleState status) {
+    public static void setStatus(BattleInfo battle, BattleState status) {
         battle.setBattleStatus(status);
     }
 
@@ -47,7 +47,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @return 满员返回 true
      */
-    public boolean isFull(BattleInfo battle) {
+    public static boolean isFull(BattleInfo battle) {
         return battle.getMaxPlayers() > 0
             && battle.getPlayerInfos().size() >= battle.getMaxPlayers();
     }
@@ -58,7 +58,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @return 玩家数
      */
-    public int getPlayerCount(BattleInfo battle) {
+    public static int getPlayerCount(BattleInfo battle) {
         return battle.getPlayerInfos().size();
     }
 
@@ -68,7 +68,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @param userInfo 待加入的玩家信息
      */
-    public void addBattleUser(BattleInfo battle, BattleUserInfo userInfo) {
+    public static void addBattleUser(BattleInfo battle, BattleUserInfo userInfo) {
         if (userInfo == null) {
             return;
         }
@@ -83,7 +83,7 @@ public class BattleInfoService implements InBattleService {
      * @param userId 玩家 ID
      * @return 对应玩家信息，不存在返回 null
      */
-    public BattleUserInfo getUserBattleInfo(BattleInfo battle, long userId) {
+    public static BattleUserInfo getUserBattleInfo(BattleInfo battle, long userId) {
         return battle.getPlayerInfos().get(userId);
     }
 
@@ -93,7 +93,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @return 战斗时长，无效时返回 0
      */
-    public long getDuration(BattleInfo battle) {
+    public static long getDuration(BattleInfo battle) {
         long startTime = battle.getStartTime();
         long endTime = battle.getEndTime();
         if (startTime > 0 && endTime > 0) {
@@ -108,7 +108,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @param duration 战斗时长（毫秒）
      */
-    public void setDuration(BattleInfo battle, long duration) {
+    public static void setDuration(BattleInfo battle, long duration) {
         long normalized = Math.max(0, duration);
         long startTime = battle.getStartTime();
         if (startTime > 0) {
@@ -122,7 +122,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @param time 状态开始时间（毫秒）
      */
-    public void setStateStartTime(BattleInfo battle, long time) {
+    public static void setStateStartTime(BattleInfo battle, long time) {
         battle.setStartTime(time);
     }
 
@@ -132,7 +132,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @param maxPlayers 最大人数，可为 null
      */
-    public void setMaxPlayers(BattleInfo battle, Integer maxPlayers) {
+    public static void setMaxPlayers(BattleInfo battle, Integer maxPlayers) {
         battle.setMaxPlayers(maxPlayers != null ? maxPlayers : 0);
     }
 
@@ -142,7 +142,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @param loadingDeadline 加载截止时间（毫秒），可为 null
      */
-    public void setLoadingDeadline(BattleInfo battle, Long loadingDeadline) {
+    public static void setLoadingDeadline(BattleInfo battle, Long loadingDeadline) {
         battle.setLoadingDeadline(loadingDeadline != null ? loadingDeadline : 0L);
     }
 
@@ -152,7 +152,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @param mapId 地图 ID，可为 null
      */
-    public void setMapId(BattleInfo battle, Integer mapId) {
+    public static void setMapId(BattleInfo battle, Integer mapId) {
         battle.setMapId(mapId != null ? mapId : 0);
     }
 }

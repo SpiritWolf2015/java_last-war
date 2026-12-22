@@ -19,9 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class NPCBehavior implements InBattleService {
 
-    private final GameObjectService gameObjectService = new GameObjectService();
-
-    private NPC npc;
+        private NPC npc;
 
     private BehaviorTree behaviorTree;
 
@@ -47,7 +45,7 @@ public class NPCBehavior implements InBattleService {
      */
     public NPCBehavior(NPC npc) {
         this.npc = npc;
-        Position pos = gameObjectService.getPosition(npc);
+        Position pos = GameObjectService.getPosition(npc);
         if (pos != null) {
             this.homePosition = new Position(pos.getX(), pos.getY(), pos.getZ());
         }

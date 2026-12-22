@@ -18,9 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
  */
 public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
 
-    private final CampRelationService campRelationService = new CampRelationService();
-
-    private final long objGuid;
+        private final long objGuid;
 
     public GameUnitSightAdapter(long objGuid) {
         this.objGuid = objGuid;
@@ -76,7 +74,7 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
 
         GameObjectCamp oc = observer.getCamp();
         GameObjectCamp tc = target.getCamp();
-        if (oc == null || tc == null || !campRelationService.isEnemy(oc, tc)) {
+        if (oc == null || tc == null || !CampRelationService.isEnemy(oc, tc)) {
             return false;
         }
         return observer.getSightRevealCounter() <= 0;

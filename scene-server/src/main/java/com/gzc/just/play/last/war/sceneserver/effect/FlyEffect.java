@@ -39,11 +39,7 @@ public class FlyEffect extends SkillEffect {
 
     private final BattleUnitAccessFallbackService accessFallback;
 
-    private final GameObjectService gameObjectService = new GameObjectService();
-
-    private final BattleMathService battleMathService = new BattleMathService();
-
-    private BattleIdentityAccess identity;
+            private BattleIdentityAccess identity;
 
     private BattleOutboundGateway outbound;
 
@@ -660,7 +656,7 @@ public class FlyEffect extends SkillEffect {
             if (!isTargetAllowed(u)) {
                 continue;
             }
-            Position up = gameObjectService.getPosition(u);
+            Position up = GameObjectService.getPosition(u);
             if (up == null) {
                 continue;
             }
@@ -738,7 +734,7 @@ public class FlyEffect extends SkillEffect {
         Position tarPos = resolveOnHitPosition(target);
 
         // 对齐 C++：构建 EmitSkill 协议并调用 SendMsgToAllWatcher
-        int angle = battleMathService.calcAngleRadTimes10000(dir);
+        int angle = BattleMathService.calcAngleRadTimes10000(dir);
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.EmitSkill.Builder b =
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.EmitSkill.newBuilder()
                 .setMsgid(
@@ -824,7 +820,7 @@ public class FlyEffect extends SkillEffect {
         }
         double sr2 = (double) sr * (double) sr;
 
-        Position cp = gameObjectService.getPosition(caster);
+        Position cp = GameObjectService.getPosition(caster);
         if (cp == null) {
             return Collections.emptyList();
         }
@@ -838,7 +834,7 @@ public class FlyEffect extends SkillEffect {
                 continue;
             }
             if (sr > 0f) {
-                Position up = gameObjectService.getPosition(u);
+                Position up = GameObjectService.getPosition(u);
                 if (up == null) {
                     continue;
                 }
@@ -875,7 +871,7 @@ public class FlyEffect extends SkillEffect {
             if (!canRepeat && hitSet != null && hitSet.contains(u.getObjectId())) {
                 continue;
             }
-            Position up = gameObjectService.getPosition(u);
+            Position up = GameObjectService.getPosition(u);
             if (up == null) {
                 continue;
             }
@@ -910,7 +906,7 @@ public class FlyEffect extends SkillEffect {
         }
 
         // 1) 再用 caster 朝向
-        d = caster != null ? gameObjectService.getDirection(caster) : null;
+        d = caster != null ? GameObjectService.getDirection(caster) : null;
         if (d != null) {
             Vector3 nd = normalizeXZ(d);
             if (nd != null) {
@@ -991,7 +987,7 @@ public class FlyEffect extends SkillEffect {
             return null;
         }
         Position emitPos = accessFallback != null ? accessFallback.getEmitPosition(unit) : null;
-        return emitPos != null ? emitPos : gameObjectService.getPosition(unit);
+        return emitPos != null ? emitPos : GameObjectService.getPosition(unit);
     }
 
     private Position resolveOnHitPosition(GameUnit unit) {
@@ -999,7 +995,7 @@ public class FlyEffect extends SkillEffect {
             return null;
         }
         Position onHitPos = accessFallback != null ? accessFallback.getOnHitPosition(unit) : null;
-        return onHitPos != null ? onHitPos : gameObjectService.getPosition(unit);
+        return onHitPos != null ? onHitPos : GameObjectService.getPosition(unit);
     }
 
     private double safeCollisionRadius(GameUnit u) {

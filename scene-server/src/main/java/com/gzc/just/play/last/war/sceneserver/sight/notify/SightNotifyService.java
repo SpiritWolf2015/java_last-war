@@ -34,13 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
  */
 public final class SightNotifyService implements InBattleService {
 
-    private final GameObjectService gameObjectService = new GameObjectService();
-
-    private final NpcService npcService = new NpcService();
-
-    private final BattleMathService battleMathService = new BattleMathService();
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(SightNotifyService.class);
+                private static final Logger LOGGER = LoggerFactory.getLogger(SightNotifyService.class);
 
     private final BattleOutboundGateway outbound;
 
@@ -578,7 +572,7 @@ public final class SightNotifyService implements InBattleService {
      * @return 需要抑制时返回 true
      */
     private boolean isSightSyncSuppressed(GameUnit unit) {
-        return unit instanceof NPC npc && npcService.isNotNeedSynSight(npc);
+        return unit instanceof NPC npc && NpcService.isNotNeedSynSight(npc);
     }
 
     /**
@@ -644,7 +638,7 @@ public final class SightNotifyService implements InBattleService {
     private GSToGC.GOAppear.AppearInfo buildAppearInfo(GameUnit unit) {
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = battleMathService.calcAngleRadTimes10000(gameObjectService.getDirection(unit));
+        int angle = BattleMathService.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
 
         GSToGC.ObjType objType = unit.getObjectType() == GameObjectType.HERO
             ? GSToGC.ObjType.ObjType_Hero : GSToGC.ObjType.ObjType_NPC;
@@ -676,7 +670,7 @@ public final class SightNotifyService implements InBattleService {
             .setUniqueid(sightObject.getUniqueId());
 
         if (sightObject.getDir() != null) {
-            int angle = battleMathService.calcAngleRadTimes10000(sightObject.getDir());
+            int angle = BattleMathService.calcAngleRadTimes10000(sightObject.getDir());
             builder.setDir(GSToGC.Dir.newBuilder().setAngle(angle).build());
         }
         if (sightObject.getPos() != null) {
