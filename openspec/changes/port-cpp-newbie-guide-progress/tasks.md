@@ -160,7 +160,7 @@ SHALL NOT 补 8242（F2）、结算奖励（F3）、结束回大厅（F4）、�
   （`status: current` / `owner` / `token: cs` / `updated`），登记到最近的 `00-索引.md`；
   SHALL NOT 建于 `legacy/` 或五类之外，归档历史文字冻结不改。
   验证：`python scripts/ci/check_docs.py` 通过，`git status --short` 与全库 grep 复核结论后由主 agent 提交。
-- [ ] 5.4 本段独立本地 commit（不 push），报告 commit hash 与「已留在本地，未推送」；
+- [x] 5.4 本段独立本地 commit（不 push），报告 commit hash 与「已留在本地，未推送」；
   tasks 全部勾选、`openspec validate --changes` 通过、文档已提交后再归档 change
   （由主 agent 执行，doc-syncer 不归档、不 commit、不改 Java 代码）。
 
