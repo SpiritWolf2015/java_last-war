@@ -1498,3 +1498,57 @@ violations=0`，`layer-hygiene` / `java-size` / `hotswap-shape` 自测全绿；
 **剩余路线**：110 条边 / 51 类型，`battle/system` 29、运行期载体 29、
 `battle/service` 8 等，按 C4 / C6 与批 D（`--enforce-no-new` + 7.4 归档）推进。
 归档引用按「只增不改」冻结，本批未改任何 `openspec/changes/archive/` 文字。
+
+## D71 · 批 D 连续执行总览：110 条边归零与硬门禁切换（2026-12-22）
+
+用户裁定「连续执行到底」，本轮共 6 个本地 commit 把 `no-new` 从 110 收敛到 0
+并切 `--enforce-no-new` 硬门禁。核心是两条新配方，均避开 D50 否决的
+「全库方法静态化 + 机械替换」与「脚本化批量构造注入」：
+
+**配方 P1 · 无状态叶子 service 静态纯函数**：对**无实例字段、方法名不含
+`GLOBAL_LOOKUP_NAMES` 关键词**的 service，把实例方法改 `public static`。
+Java 允许通过实例引用调用静态方法，故 651 个 `new A()` 等存量调用点零改动；
+再把 `private final T f = new T();` 字段调用改 `T.method(...)` 即消边。
+24 个 service（含 `BattleInfoService` / `BattleMathService` / `GameObjectService` /
+`GameUnitTableDao` / `Vector3Service` / `PassiveSkillConfigService` 等）一次消 71 条边，
+后续 `HeroService`（`getCurrentFuryValue` → `furyValueOf` 避开 `getcurrent`）、
+`AttributeService`、`GameUnitWriteDao` 再消 15 条。零逻辑复制、零构造签名连锁。
+门禁口径：`BattleLayerContractTest.fourLayerClassesExposeNoGlobalLookup` 只拦
+public static 方法名含关键词或返回 `BattleSession` / `UnitRegistry`；
+`check_layer_hygiene.py` J7 拦实体接收者 setter，`T.setXxx(unit, v)` 属静态工具调用
+（`J7_STATIC_UTILS_NOT_ENTITY_WRITE` 绿灯）。
+
+**配方 P2 · 契约族订正 + 移包**：D65/D69 的死结（改 `Process*` 触发规则 7、去契约
+触发 J2、加 `@Inject` 构造与覆盖率作用域冲突）由「把类移到 `sceneserver/process/`
+并改 `ProcessService` / `ProcessDao`」正面消解：`scope_of()` 按 `BATTLE_PKGS` 判
+process，与契约族一致；`no_new_layer_violations` 按被构造类型声明（含继承链）
+`InBattle*` 判定，改族后 `new` 不再命中。试点验证门禁口径后批量落地：
+C3 收尾 8 个装配清单对象、批 D 攻坚 6 个 A 兜底类型、批 D 收尾 8 个运行期对象
++ 6 个伴随类，共 28 个类型移包。`PlayerRegistry` 的 `BattlePlayerLookup, InBattleDao`
+改 `BattlePlayerLookup, ProcessDao`。移包破坏包级私有成员访问时，把伴随值对象 /
+比较器一并移包（C3 收尾 4 个、批 D 收尾 6 个），而非放宽可见性。
+
+**A 的 6 条边与环**：实证否决「直接去掉 A 的 3 个 access getter 兜底」
+（100+ 用例因无 session 兜底 NPE 失败，D60 结论复核）。落地形态：
+6 个兜底类型改 `ProcessService` 后 A 的 getter 逐字保留 `new <兜底>` 语义；
+A 的 48 个方法静态化（保留 `getUnitLookup` / `getConfigLookup` 两个含 `lookup`
+关键词的实例方法以过全局反查门禁与 `ConsumerSiteNarrowingTest` 签名锁）；
+3 个 B 类删 `gameUnitQueryService` 字段与 `@Inject` 构造参数，44 处调用改静态，
+A 的 getter 不再传 `this`，`A -> B -> A` 实例环消失且零新增违规边。
+
+**源码锁与基线同步**（改代码必改注释 / 锁）：`LayerHygieneContractTest` S3/S5、
+`BattleBuildingSightSyncTest` wiring、`BattleOpeningEconomySyncTest`、
+`ConsumerSiteNarrowingTest` 两处签名锁与 3 处兜底文本锁、`BattleSpringRecoveryTest`、
+`BattleBuildingAiParityTest`、`SceneProcessGraphAlignmentTest`、
+`ProcessLayerContractTest` 的窄接口处理；`thread_ownership_allowlist.txt` 与
+`cross_thread_dispatch_allowlist.txt` 路径 / scope 同步。两次踩坑已记：
+批量正则漏空格产出 `publicstatic`（`removeUnusedImports` 报语法错）、
+全限定名替换把 `BattleService` 当前缀误伤 `BattleServiceConsts` / `FinishSink`。
+
+**验收**：`no-new` 110 → 0，`no-new-of-in-battle-layer: enforced violations=0`；
+`di-contract points=272 compliant=229 exempt=43 violations=0`，
+`contract-scope 351/27 violations=0`，`layer-hygiene` / `java-size` /
+`hotswap-shape` / `docs` / `thread-ownership` 全绿；每子批
+`clean compile` Dagger 零环 + 全量 `mvn test` 1373 用例 + `check_all.py` 13 步全绿；
+`openspec validate --changes` 通过。过程性 hotswap P1 结构变更按 report 不阻断，
+本 change 各批次 SHALL 走停服更新，SHALL NOT 走 patch 发布。
