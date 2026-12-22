@@ -50,6 +50,9 @@ class BattleUnitEventBridgeServiceTest {
     @Mock
     private BattleSpawnSystem spawnSystem;
 
+    @Mock
+    private GuideKillNotifyService guideKillNotify;
+
     private BattleUnitEventBridgeService service;
 
     private Map<Long, BattleUserInfo> statsByUserId;
@@ -59,7 +62,8 @@ class BattleUnitEventBridgeServiceTest {
         service = new BattleUnitEventBridgeService(session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
-                session.getCapabilityBundle(), notifyService, spawnSystem, QuerySupport.access());
+                session.getCapabilityBundle(), notifyService, guideKillNotify, spawnSystem,
+                QuerySupport.access());
         statsByUserId = new HashMap<>();
         service.setPlayerBattleStatsProvider(statsByUserId::get);
     }

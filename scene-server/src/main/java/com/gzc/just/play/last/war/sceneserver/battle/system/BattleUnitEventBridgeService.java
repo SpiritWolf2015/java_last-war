@@ -45,6 +45,8 @@ public class BattleUnitEventBridgeService implements InBattleService {
 
     final BattleNotifyService notifyService;
 
+    final GuideKillNotifyService guideKillNotify;
+
     final BattleSpawnSystem spawnSystem;
 
     final BattleMapNpcManager mapNpcManager;
@@ -60,6 +62,7 @@ public class BattleUnitEventBridgeService implements InBattleService {
         BattleLifecycleAccess lifecycle, BattlePlayerIntentLookup intent,
         BattleIdentityAccess identity,
         BattleNotifyService notifyService,
+        GuideKillNotifyService guideKillNotify,
         BattleSpawnSystem spawnSystem, BattleUnitAccessFallbackService accessFallback) {
         this.accessFallback = accessFallback;
         this.unitSpace = unitSpace;
@@ -69,6 +72,7 @@ public class BattleUnitEventBridgeService implements InBattleService {
         this.intent = intent;
         this.identity = identity;
         this.notifyService = notifyService;
+        this.guideKillNotify = guideKillNotify;
         this.spawnSystem = spawnSystem;
         this.mapNpcManager = unitSpace.getMapNpcManager();
     }

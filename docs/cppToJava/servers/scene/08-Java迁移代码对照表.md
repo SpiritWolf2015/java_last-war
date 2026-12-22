@@ -3786,3 +3786,84 @@ eNPCCateChild != eNPCChild_Summon(20) && != eNPCChild_Summon_End(30)`，
   §36/§37/§38/§39/§40/§41/§42/§43 原文不动。
 - 本轮 C++ / Unity / 配置原件只读、引用一律绝对路径；未改 Java 代码、
   未 commit、未 push、未归档 change；归档由主 agent 单点执行。
+
+## 45. 引导战 301 击杀表现对齐（2026-12-22，change `port-cpp-guide-battle-go-hall`，已实施、活动待归档）
+
+### 45.1 本轮对齐状态表
+
+| 项 | C++ 原件（绝对路径 + 实测行号） | Java 落点（`git status --short` 与全库 grep 复核） | 状态 |
+|---|---|---|---|
+| 301 条件与组包 | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSGuideBattle.cpp:287-329`（`:289` 条件、`:298-300` `GuideKillsInfo{guid=击杀者, npctype=死者}`） | `scene-server/.../battle/system/GuideKillNotifyService.java:57-74`（引导战门禁 + 两个条件分支 + 组包） | ✅ 已对齐（本轮新增） |
+| 死亡事件入口 | `SSBattle.h:525` 虚声明、`SSGuideBattle.h:46` 覆写；`SSHero.cpp:2067` / `SSNPC.cpp:429` / `SSBattle_Func.cpp:315` 三个虚调用点 | `battle/system/UnitBroadcastListener.java:68` 单行委托 `owner.guideKillNotify.onUnitDead(unit, killer);` | ✅ 已对齐（薄委托，D2） |
+| 下发通道 | `:308` `PostMsgToGCLIULU(pInfo->piUser->GetUserNetInfo(), pMsg, pMsg.msgid())` 给真人 | `BattleNotifyGateway.sendMsgToAllWatcher(msg, GuideKillConsts.MSG_ID_GUIDE_KILLS_INFO)`（D3） | ✅ 已对齐（下发对象按 D6 不照抄笔误） |
+| 301 常量 | `C:/lastWar/Server_2015021/cpp_lastwar/ThirdFunc/ProtoFile/GSToGC.proto:166/290-295`（`eMsgToGCFromCS_GuideKillsInfo = 301`） | `battle/system/GuideKillConsts.java`（`MSG_ID_GUIDE_KILLS_INFO = 301`，J1） | ✅ 已对齐（新增常量类） |
+| DI / 线程归属 | `CSSGuideBattle : CSSBattle` 虚函数覆写，由战斗线程死亡事件虚调用 | `@BattleScope` + 恰好一个 `InBattleService` + `@Inject`，`BattleUnitEventBridgeService` 构造参数经编译期图解析，全库无 `new GuideKillNotifyService` | ✅ 已对齐（A1 / A2 / DI 单轨） |
+| 结束主链 | `SSBattleMgr_GCMsg.cpp:375-391`(16412) → `SSBattle.cpp:655-665` → `SSBattle_MsgPoster.cpp:112-148`(8310) | `AskQuickBattleEndMessageHandler` / `BattlePlayerStateMessageService.handleQuickBattleEnd` / `BattleService.finishBattle` / `reportFinishBattleToCentral` | ✅ 已实现（D1，本轮 SHALL NOT 重复补、零改动） |
+| 薄钩子 | — | `GuideSpecializedLifecycle` 仅三个状态字段 | ✅ 未触及 |
+| A5 / A6 / A8 边界 | 301 只在引导战覆写；`:324` `return` 后祭坛超级兵分支为死代码 | 五个 `.proto` 零改动、无第二个 301 认领者、未移植死代码、未补 16434 / 16407 / 8225 / `CompSSGuideBattle` | ✅ 未触及 |
+
+### 45.2 关键语义与数值口径
+
+- 条件逐字对齐 `SSGuideBattle.cpp:289` 的 `deadObj->IfHero() && pcReasonGO->IfHero() ||
+  deadObj->IfNPC_Building()`（Java：`(unit instanceof Hero && killer instanceof Hero)` 或
+  `(unit instanceof NPC && unit.getObjectType() == GameObjectType.BUILDING)`），
+  外加 `guideAccess.supportsGuideBattleSpecialization()` 等价「只有 `CSSGuideBattle` 覆写才有 301」。
+- `guid` 取击杀者（`killer.getObjectId()` 对齐 `pcReasonGO->GetObjGUID()`），
+  `npctype` 取死者对象类型（`unit.getObjectType().getCode()` 对齐 `deadObj->GetObjType()`）；
+  Unity 生成类 `C:/lastWar/Server_2015021/unity_lastwar/Assets/ProtobuMsg/GSToGC.cs:494-501/8050-8051`
+  有 `GuideKillsInfo` 与 301 枚举但业务解析零命中（留【待确认】）。
+- **D6**：`:308` 用 `pInfo`（而非 `pInfo[i]`）取 `GetUserNetInfo()` 属下标笔误，
+  Java 按 `sendMsgToAllWatcher` 给每个真人各发一次；与 F3 的 `bFlag`/`aw` 跨玩家累积
+  （有意状态累积，见 `servers/central/details/10-引导结算-专属结算奖励302与CS_Award配置.md` D5）
+  性质不同，SHALL NOT 混为「一律照抄原件缺陷」。
+- **D2**：业务规则与组包落 `@BattleScope` `InBattleService`，`onDead` 只做单行委托；
+  SHALL NOT 注入 `BattleMessageOutbound`（`InBattleController`）造成 service → controller
+  反向依赖；SHALL NOT 由 `new` 产生战斗内层次实例。
+- **D5 数值口径（仅登记，属 `cs` 份）**：C++/Unity `BattleState`（`waiting=1, finish=5`，
+  `GSToGC.proto:882-890` / `GSToGC.cs:8128-8140`）与 Java proto
+  （`common/src/main/proto/GSToGC.proto:887-894`，`finish=4`）错位；8226 消费侧按 C++ 数值
+  组包，Java 既有 `BattleStateChange` 广播口径不动，详见
+  `servers/central/details/11-引导回大厅-8226消费侧双状态与协议数值错位.md`。
+
+### 45.3 回归证据与运行实证
+
+- 具名测试 `GuideKillNotifyServiceTest`（S29 英雄击杀英雄 / 建筑击毁各一条 301 且 guid /
+  npctype 正确；S30 士兵或野怪死亡 / 非引导战 / 击杀者为 NPC 时零 301）、
+  `BattleUnitEventBridgeServiceTest`（适配器构造器）；
+  `GuideGoHallContractTest.s35` 源码语义锁（`@BattleScope` / `InBattleService` / `@Inject` /
+  全库无 `new GuideKillNotifyService` / `onDead` 单行委托 / listener 无 `GuideKillsInfo`）。
+- 四处真红（`tasks.md 3.2`，TR1 proto 追加字段 / TR2 SS 侧 8226 发送 /
+  TR3 `new GuideKillNotifyService` / TR4 16434 发送）均使对应判据 FAIL（RED）、
+  字节级恢复后 GREEN；`tasks.md 3.3` 实测 S6 / S12 / S20 三个既有语义锁无 301 / 8226
+  零命中判据，本轮未改任何既有断言。
+- `tasks.md` 组 1-3 与 4.1/4.2 已勾选，4.3 文档沉淀 / 4.4 本地提交未勾选；
+  本节 SHALL NOT 写成「全量回归全绿 / 真机联调已通过 / 已归档」。
+
+### 45.4 【待确认】（规则 5，不写成确定结论）
+
+1. Unity 客户端对 `GuideKillsInfo`(301) 的业务解析与 `npctype` 数值口径未交叉验证，
+   SHALL NOT 写成「客户端已对齐」。
+2. `SSGuideBattle.cpp:308` `pInfo` 未下标化笔误的真机表现与 Java 逐真人各发一次的差异未实证。
+3. `:322-327` 祭坛超级兵分支 `return` 后死代码的原意；本轮 SHALL NOT 移植。
+4. 真机「英雄击杀 → 301 → 结束 → 8226 → 双状态 → 回大厅」全流程联调 AI 无法代跑，
+   永远留【待确认】（与 F5 / `cs` 份 `details/11`【待确认】4 同源）。
+
+### 45.5 越界发现与交叉引用
+
+- 本轮改动跨 `cs`（8226 消费侧）与 `ss`（301 战斗内表现）两服；按
+  `.codebuddy/rules/移植文档沉淀规则.md` token 路由，CS 侧结论 SHALL 另落
+  `docs/cppToJava/servers/central/details/11-引导回大厅-8226消费侧双状态与协议数值错位.md`
+  并登记 `servers/central/00-索引.md` `### 11`，不得全部堆到 `ss`；本节只登记 `ss` 份。
+- 事实来源侧新增 `details/02.4.3-Battle主循环-引导战301击杀表现与SetCaseDeadReasonInfo.md`，
+  索引登记 `details/00-索引与写作约定.md`「移植结论沉淀（2026-12-22）：change
+  `port-cpp-guide-battle-go-hall`」（`### 02 - Battle主循环` 新增条目 + `### 同步登记位置`），
+  导航入口 `docs/cppToJava/servers/scene/00-索引.md` 文末追加节；上文 §1~§44 原文不动。
+- `details/02.1.3-Battle主循环-战斗结束规则与Finish结算链.md` 既有【待确认】
+  「`SetCaseDeadReasonInfo` 未移植」已被本轮实施推翻，按「只增不改」保留原文段落；
+  与 `details/02.4.2`（47/48 广播）、`details/02.1.2`（子类分派）、
+  `details/03.1.2`（击杀归因）、`details/07.3.2`（广播分层）互补、不覆盖。
+- `GuideKillConsts.java` 类注释行号写作 `GSToGC.proto:171`（实测 `:166` 才是 301、
+  `:171` 为 `eMsgToGCFromGS_AddOneTask = 402`）属 Java 注释笔误，本轮只报告不改码。
+- 协议契约归 `proto`（`docs/cppToJava/servers/common/`）、GS 转发通用机制归 `gs`；
+  归档 change 历史文字冻结不改。本轮 C++ / Unity / 配置原件只读、引用一律绝对路径；
+  未改 Java 代码、未 commit、未 push、未归档 change；归档由主 agent 单点执行。

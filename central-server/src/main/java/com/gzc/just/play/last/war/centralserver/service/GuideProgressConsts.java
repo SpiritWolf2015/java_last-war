@@ -33,6 +33,18 @@ public final class GuideProgressConsts {
     /** 已存在引导任务错误码沿用 Java 小整数口径；与 C++ EFBAllErrorCode 负值逐一对齐留【待确认】。 */
     public static final int ERR_EXIST_GUIDE_TASK_ID = 10;
 
+    /** SSToCS.AskUserGoHall 消息 id（SSToCS.proto:37）。 */
+    public static final int MSG_ID_ASK_USER_GO_HALL = 8226;
+
+    /**
+     * C++ / Unity GSToGC.BattleState::finish 线格式数值（GSToGC.proto:889）；
+     * Java proto 的 finish 枚举值（=4）SHALL NOT 用于 8226 消费侧。
+     */
+    public static final int BATTLE_STATE_FINISH_VALUE = 5;
+
+    /** C++ / Unity GSToGC.BattleState::waiting 线格式数值（GSToGC.proto:885）；Java proto 无 waiting 枚举。 */
+    public static final int BATTLE_STATE_WAITING_VALUE = 1;
+
     public static final String SQL_COUNT_GUIDE_ROW = "SELECT COUNT(*) FROM gameuser_guide WHERE obj_id = ?";
 
     public static final String SQL_INSERT_GUIDE_ROW = "INSERT INTO gameuser_guide (obj_id) VALUES (?)";

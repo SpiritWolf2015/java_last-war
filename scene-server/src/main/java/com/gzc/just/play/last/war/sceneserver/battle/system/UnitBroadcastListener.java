@@ -65,6 +65,7 @@ public class UnitBroadcastListener implements GameUnitListener {
         }
 
         syncPlayerDeath(unit);
+        owner.guideKillNotify.onUnitDead(unit, killer);
         if (unit instanceof Hero hero) {
             owner.guideAccess.onGuideHeroDead(unit.getObjectId());
             owner.notifyService.notifyHeroRebornTimes(hero.getUserId(), hero, 0, true);
