@@ -1,0 +1,36 @@
+package com.gzc.just.play.last.war.centralserver.service;
+
+/** GuideProgressConsts 常量：由四层架构类迁出（规则 4.1.2 J1），值与 C++ 对齐注释逐字保留。 */
+public final class GuideProgressConsts {
+
+    /** C++ GUIDE_SIGN（CSUserDBDataStruct.h:333）。 */
+    public static final String GUIDE_SIGN = ",";
+
+    /** C++ 引导结束标记（CSUserDBDataStruct.h:336）。 */
+    public static final String GUIDE_END_MARK = "ok";
+
+    /** GC 登录请求消息 id（GCToCS.proto）。 */
+    public static final int ASK_ID_LOGIN = 8193;
+
+    /** GSToGC.GuideCSStepInfo 消息 id（GSToGC.proto:165）。 */
+    public static final int MSG_ID_GUIDE_RESP = 300;
+
+    /** CS 经 GS 下发客户端的转发消息 id，与 CentralMatchConsts 保持一致。 */
+    public static final int MSG_ID_ORDER_POST_TO_GC = 24581;
+
+    /** 顶号禁止错误码沿用 Java 既有小整数口径；与 C++ EFBAllErrorCode 负值逐一对齐留【待确认】。 */
+    public static final int ERR_GUIDE_USER_FORBIT = 9;
+
+    public static final String SQL_COUNT_GUIDE_ROW = "SELECT COUNT(*) FROM gameuser_guide WHERE obj_id = ?";
+
+    public static final String SQL_INSERT_GUIDE_ROW = "INSERT INTO gameuser_guide (obj_id) VALUES (?)";
+
+    public static final String SQL_SELECT_GUIDE_STEPS =
+        "SELECT obj_cs_guide_com_steps FROM gameuser_guide WHERE obj_id = ?";
+
+    public static final String SQL_UPDATE_GUIDE_STEPS =
+        "UPDATE gameuser_guide SET obj_cs_guide_com_steps = ? WHERE obj_id = ?";
+
+    private GuideProgressConsts() {
+    }
+}

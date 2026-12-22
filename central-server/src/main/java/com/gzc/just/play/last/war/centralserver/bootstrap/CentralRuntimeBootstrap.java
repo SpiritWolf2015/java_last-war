@@ -29,6 +29,7 @@ import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgFanoutService;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsSkillCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager;
+import com.gzc.just.play.last.war.centralserver.config.cs.DevUnlockCfgManager;
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
 import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
@@ -68,11 +69,13 @@ import com.gzc.just.play.last.war.centralserver.repository.JdbcCentralPlayerRepo
 import com.gzc.just.play.last.war.centralserver.repository.JdbcStatusRepository;
 import com.gzc.just.play.last.war.centralserver.service.AiRobotIdentityService;
 import com.gzc.just.play.last.war.centralserver.service.GuideBattleCreationService;
+import com.gzc.just.play.last.war.centralserver.service.GuideLoginService;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.centralserver.service.RankingService;
 import com.gzc.just.play.last.war.centralserver.service.ServerStatusService;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersistenceManager;
+import com.gzc.just.play.last.war.centralserver.user.guide.GuideStepDao;
 import com.gzc.just.play.last.war.common.compat.DriverManagerDataSource;
 import com.gzc.just.play.last.war.common.compat.JdbcTemplate;
 import com.gzc.just.play.last.war.common.config.DeploymentMode;
@@ -299,6 +302,13 @@ public class CentralRuntimeBootstrap implements ProcessController {
             mapLogicCfgManager, aiRobotIdentityService, sceneServerRegistry, connector,
             heroOwnershipService, gateServerId);
 
+        DevUnlockCfgManager devUnlockCfgManager = new DevUnlockCfgManager();
+        devUnlockCfgManager.init();
+        GuideStepDao guideStepDao = new GuideStepDao();
+        guideStepDao.configure(jdbcTemplate);
+        GuideLoginService guideLoginService = new GuideLoginService();
+        guideLoginService.configure(guideStepDao, devUnlockCfgManager, userStatusService);
+
         graphEntry = graphEntryFactory.centralProcessGraphEntry(centralConfig, connectionManager,
             matchmakingService, battleManager, guildManager, inventoryManager, questManager, handlers);
         graphEntry.initializeGraph();
@@ -310,6 +320,7 @@ public class CentralRuntimeBootstrap implements ProcessController {
         finishBattleHandler.configure(battleManager, commandSink);
         syncBattleHandler.configure(battleReconciliationService, commandSink);
         reportGcHandler.configureGuideBattle(guideBattleCreationService, commandSink);
+        reportGcHandler.configureGuideLogin(guideLoginService);
         MessageHandlerRegistry registry = collectionConfig.messageHandlerRegistry(
             collectionConfig.explicitHandlerCollection(List.of(graphEntry)));
         MessageHandlerScanner handlerScanner = collectionConfig.messageHandlerScanner(registry);

@@ -363,3 +363,10 @@ ALTER TABLE players ADD COLUMN password VARCHAR(255);
 ALTER TABLE players ADD COLUMN email VARCHAR(255);
 ALTER TABLE players ADD COLUMN nick_name VARCHAR(50);
 ALTER TABLE players ADD COLUMN avatar_url VARCHAR(255);
+
+-- 新手教学进度表（对齐 C++ conf/dbsql/fball_gamedb.sql:64-69）。
+CREATE TABLE IF NOT EXISTS gameuser_guide (
+  obj_id BIGINT PRIMARY KEY,
+  obj_cs_guide_com_steps VARCHAR(128),
+  obj_ss_battle_steps VARCHAR(128)
+);

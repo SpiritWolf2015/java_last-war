@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.centralserver.service.GuideBattleCreationService;
+import com.gzc.just.play.last.war.centralserver.service.GuideLoginService;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
@@ -49,6 +50,8 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
 
     private GuideBattleCreationService guideBattleCreationService;
 
+    private GuideLoginService guideLoginService;
+
     private Consumer<Runnable> commandSink;
 
     /**
@@ -60,6 +63,15 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     public void configure(UserStatusService userStatusService, MatchmakingService matchmakingService) {
         this.userStatusService = userStatusService;
         this.matchmakingService = matchmakingService;
+    }
+
+    /**
+     * 注入登录期教学进度服务，由图初始化后显式调用。
+     *
+     * @param guideLoginService 登录期教学进度服务
+     */
+    public void configureGuideLogin(GuideLoginService guideLoginService) {
+        this.guideLoginService = guideLoginService;
     }
 
     /**
@@ -124,7 +136,18 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleAskLogin(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         try {
             GCToCS.Login login = GCToCS.Login.parseFrom(otherMsg);
+            if (guideLoginService != null
+                && guideLoginService.rejectGuideBattleRelogin(login.getName(), nsid, ctx)) {
+                LOGGER.warn("Guide battle relogin rejected for nsid {}", nsid);
+                return;
+            }
             userStatusService.handleUserLogin(nsid, login, ctx);
+            if (guideLoginService != null && commandSink != null) {
+                Long userId = userStatusService.resolveUserIdByNsid(nsid);
+                if (userId != null && userId > 0) {
+                    commandSink.accept(new GuideLoginCommand(guideLoginService, userId, nsid, ctx));
+                }
+            }
         } catch (Exception e) {
             LOGGER.error("Failed to parse inner Login message", e);
         }

@@ -739,6 +739,11 @@ public class UserStatusService implements ProcessService {
         return nsidToUserId.get(nsid);
     }
 
+    /** 按账号名解析已在内存的玩家 id（登录期顶号判定，对齐 C++ m_AllUserName2GUIDMap）。 */
+    public Long resolveUserIdByName(String name) {
+        return name == null ? null : nameIndex.get(name);
+    }
+
     public Integer resolveNsidByUserId(Long userId) {
         return userId != null ? userIdToNsid.get(userId) : null;
     }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DevUnlockCfg>
+    <!-- 仅开发/测试服使用。Debug 为总开关：为 0 时其它调试项一律强制关闭。 -->
+    <!-- SkipGuide / UnlockAllHeroes / UnlockAllRunes 为登录期内存叠加，不写 DB/Redis。 -->
+    <!-- CS 与 SS 启动时各读取一次；改值后需重启集群。 -->
+    <Debug>0</Debug>
+    <SkipGuide>0</SkipGuide>
+    <UnlockAllHeroes>0</UnlockAllHeroes>
+    <UnlockAllRunes>0</UnlockAllRunes>
+    <!-- DebugNewUserMaxLevel：新建号以满级写 DB，使所有符文槽开放。 -->
+    <DebugNewUserMaxLevel>0</DebugNewUserMaxLevel>
+    <!-- MatchSeconds：匹配开始多少秒后补满双方 AI 并结束匹配。 -->
+    <MatchSeconds>1</MatchSeconds>
+    <!-- SelectHeroSeconds / SelectRuneSeconds：选英雄 / 选符文的倒计时秒数。 -->
+    <SelectHeroSeconds>3</SelectHeroSeconds>
+    <SelectRuneSeconds>1</SelectRuneSeconds>
+    <!-- 战斗内调试项：受 Debug 总开关门控，仅对真人玩家英雄生效，AI 不受影响。 -->
+    <!-- SkipSkillCD：跳过释放技能 CD 限制；FreeBuyGoods：去除买道具 CP 限制；均为 0 关闭。 -->
+    <!-- ReliveSeconds：复活倒计时秒数，0 表示沿用原值；改值后需重启集群。 -->
+    <!-- SkipSkillMP：真人英雄释放技能免除魔法值限制，0 关闭；改值后需重启集群。 -->
+    <SkipSkillCD>0</SkipSkillCD>
+    <FreeBuyGoods>0</FreeBuyGoods>
+    <ReliveSeconds>1</ReliveSeconds>
+    <SkipSkillMP>0</SkipSkillMP>
+</DevUnlockCfg>

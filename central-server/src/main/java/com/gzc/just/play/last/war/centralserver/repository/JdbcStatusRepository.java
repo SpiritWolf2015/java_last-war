@@ -544,6 +544,13 @@ public class JdbcStatusRepository implements StatusRepository, ProcessDao {
                         contribution INTEGER,
                         join_time INTEGER
                     )
+                """,
+            """
+                    CREATE TABLE IF NOT EXISTS gameuser_guide (
+                        obj_id INTEGER PRIMARY KEY,
+                        obj_cs_guide_com_steps VARCHAR(128),
+                        obj_ss_battle_steps VARCHAR(128)
+                    )
                 """);
 
         for (String statement : statements) {

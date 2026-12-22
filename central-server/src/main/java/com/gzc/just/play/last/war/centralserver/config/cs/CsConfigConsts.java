@@ -67,6 +67,9 @@ public final class CsConfigConsts {
     /** C++ c_MaxHeroClientMatch：商品 id 小于该值时进入 heroID → cfg 的反查表 */
     public static final int MAX_HERO_CLIENT_MATCH = 101000;
 
+    /** C++ CCSCfgMgr::LoadDevUnlockCfg 的 ./CSConfig/DevUnlockCfg.xml，此处放 classpath 下。 */
+    public static final String DEV_UNLOCK_CFG_PATH = "CSConfig/DevUnlockCfg.xml";
+
     private CsConfigConsts() {
     }
 }
