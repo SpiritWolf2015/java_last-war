@@ -233,7 +233,7 @@ const DIMENSIONS = [
     agentType: 'architecture-reviewer',
     task: '先全文读 .codebuddy/rules/BattleSession拆分开发规则.md 4.1.3 与 openspec/specs/cross-scope-di-immutability/spec.md（未归档时读对应 change 的 delta spec），再核对本批改动：\n' +
       '跨契约族以字段 / 构造参数引用的目标类型 SHALL 为发布后只读（final 类、全 final 字段、无裸数组、无非不可变集合、无写入方法）；\n' +
-      '进程级只读快照 SHALL 经 List.copyOf / Map.copyOf 构造期防御性拷贝，SHALL NOT 只靠 final 修饰裸数组字段；\n' +
+      '进程级只读快照 SHALL 经 JDK List.copyOf / Map.copyOf 或 Guava ImmutableList.copyOf / ImmutableMap.copyOf 构造期防御性拷贝，SHALL NOT 只靠 final 修饰裸数组字段；\n' +
       'owner 线程独占的可写运行态 SHALL 在清单中显式标注不适用不可变化，SHALL NOT 改成不可变集合；\n' +
       '核对 scripts/ci/check_cross_scope_dependency.py（check_all.py 第 14 步）的 REFS_INCREASE / ARRAY_FIELDS_INCREASE / STALE / READONLY_TARGET_REGISTERED 是否受影响；\n' +
       'SHALL NOT 通过新增基线条目、抬高计数、给持有者加锁或换并发容器放行新增跨族依赖。\n' +

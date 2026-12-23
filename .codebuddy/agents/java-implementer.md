@@ -47,7 +47,7 @@ skills: scene-server-cpp-java-migration
     J9：声明 `InBattle*` 契约的类 SHALL NOT 以字段持有 `BattleSession`，依赖 SHALL 经编译期 DI 图注入
     子域服务 / 只读窄接口，SHALL NOT 注入根对象后经 accessor 转发；J9 为纯全量硬门禁，
     无基线文件、无销项分支，新违规即报 VIOLATION。
-    J10：J10 跨契约族 DI 依赖只读性：跨族字段 / 构造参数引用的目标类型 SHALL 为发布后只读（final 类、全 final 字段、无裸数组、无非不可变集合、无写入方法）；进程级只读快照 SHALL 经 List.copyOf / Map.copyOf 构造期防御性拷贝，SHALL NOT 只靠 final 修饰数组字段；owner 线程独占的可写运行态 SHALL 标注不适用不可变化；核对 scripts/ci/check_cross_scope_dependency.py（check_all.py 第 14 步）与 cross_scope_dependency_allowlist.txt 只减不增基线，SHALL NOT 新增条目 / 抬高计数放行。
+    J10：J10 跨契约族 DI 依赖只读性：跨族字段 / 构造参数引用的目标类型 SHALL 为发布后只读（final 类、全 final 字段、无裸数组、无非不可变集合、无写入方法）；进程级只读快照 SHALL 经 JDK List.copyOf / Map.copyOf 或 Guava ImmutableList.copyOf / ImmutableMap.copyOf 构造期防御性拷贝，SHALL NOT 只靠 final 修饰数组字段；owner 线程独占的可写运行态 SHALL 标注不适用不可变化；核对 scripts/ci/check_cross_scope_dependency.py（check_all.py 第 14 步）与 cross_scope_dependency_allowlist.txt 只减不增基线，SHALL NOT 新增条目 / 抬高计数放行。
     单轨目标态：战斗内 controller / service / dao 三类 SHALL 由 `@BattleScope` 图构造并构造器注入，
     SHALL NOT `new` 这三类契约实例或新增手写装配器；值对象 / POJO / JDK 类型的运行期创建不受约束
     （`check_di_contract_coverage.py` 第 4 步纯全量硬门禁按被构造类型契约族判定）。

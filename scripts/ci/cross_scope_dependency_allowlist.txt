@@ -33,7 +33,6 @@ MapBaseConfigManager|4|0|process-shared|进程级共享目标，待逐批走 com
 MapObjConfigManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
 MessageDeserializerScanner|10|0|process-shared|进程级共享目标，待逐批走 command 通道收口
 NavMapManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
-NavMapSnapshot|1|0|readonly-snapshot|进程级只读快照，SHALL 结构上不可变，逐批销项
 NpcAiKindService|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
 NpcService|10|0|process-shared|进程级共享目标，待逐批走 command 通道收口
 PassiveEffectConfig|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项

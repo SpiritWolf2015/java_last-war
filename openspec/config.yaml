@@ -145,7 +145,8 @@ context: |
     contract families (InBattle* / Process* / TcpSession*) are mutually exclusive; a field or
     constructor parameter that crosses family boundaries SHALL reference a published-readonly type
     (final class, all-final fields, no bare arrays, immutable JDK collections via List.copyOf /
-    Map.copyOf with defensive copies at construction, no mutator methods). A bare array field is
+    Map.copyOf, or Guava ImmutableList.copyOf / ImmutableMap.copyOf with defensive copies
+    at construction, no mutator methods). A bare array field is
     NOT made immutable by a final modifier. Owner-thread-exclusive writable state SHALL be marked
     as not applicable for immutability instead of being converted. Enforced by
     scripts/ci/check_cross_scope_dependency.py as step 14 of check_all.py with the shrink-only
@@ -229,7 +230,8 @@ rules:
     - >-
       New or edited business runtime state that is shared across contract families SHALL be
       published-readonly: final class, all-final fields, no bare array fields, JDK immutable
-      collections built with List.copyOf / Map.copyOf at construction, and no mutator methods.
+      collections built with JDK List.copyOf / Map.copyOf or Guava ImmutableList.copyOf /
+      ImmutableMap.copyOf at construction, and no mutator methods.
       Cite .codebuddy/rules/BattleSession拆分开发规则.md section 4.1.3 (J10) and
       scripts/ci/check_cross_scope_dependency.py; a final array field SHALL NOT be treated as
       immutable, and owner-thread-exclusive writable state SHALL be classified as
@@ -296,7 +298,8 @@ rules:
     - >-
       New or edited Java code SHALL NOT cross contract families through a field or constructor
       parameter unless the referenced type is published-readonly; process-level read-only snapshots
-      SHALL use List.copyOf / Map.copyOf defensive copies at construction instead of bare arrays,
+      SHALL use JDK List.copyOf / Map.copyOf or Guava ImmutableList.copyOf / ImmutableMap.copyOf
+      defensive copies at construction instead of bare arrays,
       and owner-thread-exclusive writable state SHALL NOT be converted to immutable collections.
       Cite .codebuddy/rules/BattleSession拆分开发规则.md section 4.1.3 (J10) and
       scripts/ci/check_cross_scope_dependency.py (step 14 of check_all.py); verification SHALL

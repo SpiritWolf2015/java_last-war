@@ -255,7 +255,7 @@ Java 源文件规模（单个类 SHALL NOT 超过 2000 有效行、单个方法 
 | 18 | 变更是否引入 P1/P5/P6 结构变更（增删方法/字段/接口、枚举值增删、`extends`/`implements` 变更）？本次若走 patch 发布是否已被 diff 审查阻断并改为停服更新？ | A10 |
 | 19 | 四层架构卫生 J1~J9 是否合规：声明契约的类是否仍混排 `static final` 常量（应迁 `XxxConsts`）、带四层后缀的业务类是否声明恰好一个契约、类名后缀是否与契约层次一致、无 `Serializable` 语义是否仍写 `transient`、声明 `InBattleEntity` 的类是否只以基本类型主键做跨实体引用（J6）、controller/service 源码是否未出现实体 setter 调用且状态变更走 dao 具名更新入口（J7）、`*Utils` 是否只承载与游戏业务逻辑无关的通用工具且业务 Utils 已归位四层（J8 为纯全量硬门禁，无基线文件、无销项分支，注入业务 `*Utils` 即报 VIOLATION）、声明 `InBattle*` 契约的类是否仍以字段持有 `BattleSession` 根对象并经 accessor 转发（J9：依赖 SHALL 经编译期 DI 图注入子域服务 / 只读窄接口，存量已逐批销项至 0、基线文件已删除，现为纯全量硬门禁，无基线读取、无销项分支，新违规即报 VIOLATION）？ | A10 / 4.1.2 |
 | 20 | 新增/修改的手写业务 Java 文件是否超出单类 2000 / 单方法 200 有效行（只剔除注释与空行），且未把新违规加进基线放行？ | A10 / 规模规范 |
-| 21 | 跨契约族（J10）以字段 / 构造参数引用的目标类型是否为发布后只读（`final` 类、全 `final` 字段、无裸数组、无非不可变集合、无写入方法）？进程级只读快照是否经 `List.copyOf` / `Map.copyOf` 构造期防御性拷贝而非只靠 `final` 修饰数组；owner 线程独占的可写运行态是否已标注不适用不可变化；是否未通过新增基线条目 / 抬高计数 / 加锁 / 换并发容器放行新增跨族依赖？由 `scripts/ci/check_cross_scope_dependency.py`（`check_all.py` 第 14 步）与 `cross_scope_dependency_allowlist.txt` 强制，细则见 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.3 | A10 / 4.1.3 |
+| 21 | 跨契约族（J10）以字段 / 构造参数引用的目标类型是否为发布后只读（`final` 类、全 `final` 字段、无裸数组、无非不可变集合、无写入方法）？进程级只读快照是否经 JDK `List.copyOf` / `Map.copyOf` 或 Guava `ImmutableList.copyOf` / `ImmutableMap.copyOf` 构造期防御性拷贝而非只靠 `final` 修饰数组；owner 线程独占的可写运行态是否已标注不适用不可变化；是否未通过新增基线条目 / 抬高计数 / 加锁 / 换并发容器放行新增跨族依赖？由 `scripts/ci/check_cross_scope_dependency.py`（`check_all.py` 第 14 步）与 `cross_scope_dependency_allowlist.txt` 强制，细则见 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.3 | A10 / 4.1.3 |
 
 ### 三套四层契约
 

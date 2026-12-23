@@ -40,7 +40,7 @@ tools: Read, Grep, Glob, Bash
    语义是否仍写 `transient`？核对 `check_layer_hygiene.py`（`check_all.py` 第 11 步）纯全量硬门禁。
    J6：声明 `InBattleEntity` 的类是否只以基本类型主键做跨实体引用；J7：controller / service
    源码是否未出现实体 setter 调用、状态变更是否走 dao 具名更新入口（同一门禁，无基线豁免）。
-   4.1.3 J10 跨契约族 DI 依赖只读性：跨族字段 / 构造参数引用的目标类型 SHALL 为发布后只读（final 类、全 final 字段、无裸数组、无非不可变集合、无写入方法）；进程级只读快照 SHALL 经 List.copyOf / Map.copyOf 构造期防御性拷贝，SHALL NOT 只靠 final 修饰数组字段；owner 线程独占的可写运行态 SHALL 标注不适用不可变化；核对 scripts/ci/check_cross_scope_dependency.py（check_all.py 第 14 步）与 cross_scope_dependency_allowlist.txt 只减不增基线，SHALL NOT 新增条目 / 抬高计数放行。
+   4.1.3 J10 跨契约族 DI 依赖只读性：跨族字段 / 构造参数引用的目标类型 SHALL 为发布后只读（final 类、全 final 字段、无裸数组、无非不可变集合、无写入方法）；进程级只读快照 SHALL 经 JDK List.copyOf / Map.copyOf 或 Guava ImmutableList.copyOf / ImmutableMap.copyOf 构造期防御性拷贝，SHALL NOT 只靠 final 修饰数组字段；owner 线程独占的可写运行态 SHALL 标注不适用不可变化；核对 scripts/ci/check_cross_scope_dependency.py（check_all.py 第 14 步）与 cross_scope_dependency_allowlist.txt 只减不增基线，SHALL NOT 新增条目 / 抬高计数放行。
 
 2. `Git操作边界规则.md`：是否存在任何 push / 远端发布动作？
 3. `禁止手写进程级单例.md`：是否新增 `private static final Xxx INSTANCE` 或 `getInstance()`？

@@ -115,7 +115,7 @@ DI 图注入实际依赖（子域服务或只读窄接口），SHALL NOT 注入�
 | J7 变更入口收口 | `controller` / `service` 层源码 SHALL NOT 出现实体 setter 调用；状态变更 SHALL 经 dao 层以主键定位的具名更新入口，SHALL NOT 接受函数式参数 / lambda / 匿名类（A10） | service 里 `unit.setCurrentHealth(v)` 应改为 `unitTable.updateVitals(id, ...)` |
 | J8 `*Utils` 职责边界 | `*Utils` SHALL 只承载与游戏业务逻辑无关的通用工具；引用游戏领域类型、持有业务运行态字段或位于战斗核心包树内的 `*Utils` SHALL 归位四层并声明恰好一个契约 | `BattleGoodsRuleUtils` 带 3 个能力域字段与 20+ 处实体 setter 调用，却因 `Utils` 后缀豁免游离在契约体系外 |
 | J9 子域不得持有战斗根对象 | 声明 `InBattle*` 契约（含继承链）的类 SHALL NOT 以字段持有 `BattleSession`；依赖 SHALL 经编译期 DI 图注入子域服务或只读窄接口，SHALL NOT 经根对象 accessor 转发；判据只按契约族判定，SHALL NOT 按包路径开豁免口 | `BattleGoodsService`（`InBattleService`）注入 `BattleSession` 后经 `getGoodsRuleService()` / `notifyService()` / `getCapabilityBundle()` 取子服务 |
-| J10 跨契约族依赖只读性 | 跨契约族以字段 / 构造参数引用的目标类型 SHALL 为发布后只读（`final` 类、全 `final` 字段、无裸数组、无非不可变集合、无写入方法）；进程级只读快照 SHALL 经 `List.copyOf` 等构造期防御性拷贝，SHALL NOT 只靠 `final` 修饰数组字段；owner 线程独占的可写运行态 SHALL 显式标注不适用不可变化 | `GridNavMap`（`ProcessDao`）三个 `final boolean[]` 字段被 `BattleMapNpcManager`（`InBattleService`）持有，`final` 只保证引用不可变、数组内容仍可被别名改写 |
+| J10 跨契约族依赖只读性 | 跨契约族以字段 / 构造参数引用的目标类型 SHALL 为发布后只读（`final` 类、全 `final` 字段、无裸数组、无非不可变集合、无写入方法）；进程级只读快照 SHALL 经 JDK `List.copyOf` / `Map.copyOf` 或 Guava `ImmutableList.copyOf` / `ImmutableMap.copyOf` 构造期防御性拷贝，SHALL NOT 只靠 `final` 修饰数组字段；owner 线程独占的可写运行态 SHALL 显式标注不适用不可变化 | `GridNavMap`（`ProcessDao`）三个 `final boolean[]` 字段被 `BattleMapNpcManager`（`InBattleService`）持有，`final` 只保证引用不可变、数组内容仍可被别名改写 |
 
 Why：
 1. 两套既有门禁都按「声明 / 构造点即纳入」——`BattleLayerContractTest.initLayerClasses()` 只纳入
@@ -158,7 +158,7 @@ How to apply：
 
 Why：既有 J1~J9 与 `BattleLayerContractTest` 都只判定「声明契约的类自身形态」或「同一契约族内的层次方向」，`check_di_contract_coverage.py` 只看 DI 构造点的被构造类型，`check_thread_ownership_no_lock.py` 只枚举并发保护 API 并交叉校验「自身契约族 vs 包路径」；没有任何判据读取「字段 / 构造参数的目标类型属于哪个契约族」，也没有判据区分「发布后只读快照」与「共享可变对象」。J10 补的是这个跨族依赖边上的已承认缺口。
 
-How to apply：新增跨族依赖时先判定目标是否发布后只读；进程级只读快照 SHALL 用 `List.copyOf` / `Map.copyOf` / `List.of` 构造期防御性拷贝，SHALL NOT 用裸数组或 `Collections.unmodifiableList` 只读视图；owner 线程独占的可写运行态 SHALL 在基线条目中标注分类，SHALL NOT 改成不可变集合；非只读目标 SHALL 走 command 通道收口并逐批销项。
+How to apply：新增跨族依赖时先判定目标是否发布后只读；进程级只读快照 SHALL 用 JDK `List.copyOf` / `Map.copyOf` / `List.of` 或 Guava `ImmutableList.copyOf` / `ImmutableMap.copyOf` / `ImmutableList.of` 构造期防御性拷贝，SHALL NOT 用裸数组或 `Collections.unmodifiableList` 只读视图；owner 线程独占的可写运行态 SHALL 在基线条目中标注分类，SHALL NOT 改成不可变集合；非只读目标 SHALL 走 command 通道收口并逐批销项。
 
 ### 4.2 进程级与 TCP 会话四层契约（与 4.1 并存）
 

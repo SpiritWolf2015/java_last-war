@@ -49,9 +49,10 @@ FIELD_RE = re.compile(
     r"([\w.<>,?\[\]\s]+?)\s+(\w+)\s*(?:=\s*([^;]*))?;\s*$", re.M)
 CTOR_RE = re.compile(r"^\s*(?:@\w+\s*)*(?:public|protected|private)?\s*(\w+)\s*\(([^)]*)\)", re.M)
 BARE_ARRAY_RE = re.compile(r"\[\]\s*$")
-COLLECTION_RE = re.compile(r"\b(?:Map|List|Set|Collection|Deque|Queue)\s*<")
+COLLECTION_RE = re.compile(r"\b(?:[A-Za-z_]\w*)?(?:Map|List|Set|Collection|Deque|Queue)\s*<")
 IMMUTABLE_INIT_RE = re.compile(
     r"\b(?:List|Map|Set)\.copyOf\(|\b(?:List|Map|Set)\.of\("
+    r"|Immutable(?:List|Set|Map)\.(?:copyOf|of)\("
     r"|Collections\.unmodifiable\w+\(|Collections\.nCopies\(")
 MUTATOR_RE = re.compile(
     r"\b(?:public|protected)\s+(?:[\w<>?,\[\]\.]+\s+)?"
@@ -431,6 +432,36 @@ def self_test() -> int:
         infos2 = collect_infos(root)
         cases.append(("SCAN_IMMUTABLE_LIST_NOT_ARRAY_TRUE_RED", array_fields(infos2["Snapshot"]) == []))
         cases.append(("READONLY_AFTER_IMMUTABLE_GREEN", readonly_reasons("Snapshot", infos2) == []))
+        # Guava 不可变集合 SHALL 被识别为集合字段且判为发布后只读 [S11]。
+        target.write_text(
+            "package com.x.process;\n"
+            "import com.google.common.collect.ImmutableList;\n"
+            "public final class Snapshot implements ProcessDao {\n"
+            "    private final ImmutableList<Boolean> blocked;\n"
+            "    public Snapshot(List<Boolean> blocked) { this.blocked = ImmutableList.copyOf(blocked); }\n"
+            "}\n", encoding="utf-8")
+        infos3 = collect_infos(root)
+        cases.append(("IMMUTABLE_LIST_RECOGNIZED_TRUE_RED",
+                      COLLECTION_RE.search("ImmutableList<Boolean>") is not None
+                      and readonly_reasons("Snapshot", infos3) == []))
+        # 可变集合实现 SHALL 报 mutable-collection-field [S12]。
+        target.write_text(
+            "package com.x.process;\n"
+            "import java.util.ArrayList;\n"
+            "public final class Snapshot implements ProcessDao {\n"
+            "    private final ArrayList<Boolean> blocked;\n"
+            "    public Snapshot(ArrayList<Boolean> blocked) { this.blocked = blocked; }\n"
+            "}\n", encoding="utf-8")
+        infos4 = collect_infos(root)
+        cases.append(("MUTABLE_ARRAYLIST_TRUE_RED",
+                      any(r.startswith("mutable-collection-field:blocked")
+                          for r in readonly_reasons("Snapshot", infos4))))
+        # 旧正则 SHALL NOT 识别带前缀的集合类型，判据退化 SHALL 被真红锁定 [S12]。
+        old_re = re.compile(r"\b(?:Map|List|Set|Collection|Deque|Queue)\s*<")
+        cases.append(("OLD_PREFIX_REGEX_TRUE_RED",
+                      old_re.search("ImmutableList<Boolean>") is None
+                      and old_re.search("ArrayList<Boolean>") is None
+                      and COLLECTION_RE.search("ImmutableList<Boolean>") is not None))
         cases.append(("STRIP_COMMENTS_GREEN",
                       "implements" not in strip_comments("// implements InBattleService\nclass X {}\n")))
     failed = 0

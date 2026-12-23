@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.move.astar;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.google.common.collect.ImmutableList;
+
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 
 /**
@@ -35,13 +37,13 @@ public final class GridNavMap implements ProcessDao {
     private final int height;
 
     /** 静态阻挡：true 表示该格不可走。下标 = y * width + x。 */
-    private final List<Boolean> staticBlocked;
+    private final ImmutableList<Boolean> staticBlocked;
 
     /** 三角静态阻挡方向（C++ ETriDir 的等价物）。下标 = y * width + x。 */
-    private final List<TriBlockDir> staticTriBlocks;
+    private final ImmutableList<TriBlockDir> staticTriBlocks;
 
     /** 预计算：该格子的中心点是否落在 tri-block 阻挡三角内。 */
-    private final List<Boolean> triCenterBlocked;
+    private final ImmutableList<Boolean> triCenterBlocked;
 
     public GridNavMap(double originX,
         double originZ,
@@ -87,14 +89,14 @@ public final class GridNavMap implements ProcessDao {
                     centers.set(idx, isPointInTriBlockedTriangle(x, y, dir, cx, cz));
                 }
             }
-            this.triCenterBlocked = List.copyOf(centers);
+            this.triCenterBlocked = ImmutableList.copyOf(centers);
         } else {
             this.triCenterBlocked = null;
         }
     }
 
     /** 构造期防御性拷贝：null 表示无阻挡，null 元素归一化为 false。 */
-    private static List<Boolean> immutableBooleans(List<Boolean> source) {
+    private static ImmutableList<Boolean> immutableBooleans(List<Boolean> source) {
         if (source == null) {
             return null;
         }
@@ -102,11 +104,11 @@ public final class GridNavMap implements ProcessDao {
         for (Boolean value : source) {
             normalized.add(Boolean.TRUE.equals(value));
         }
-        return List.copyOf(normalized);
+        return ImmutableList.copyOf(normalized);
     }
 
     /** 构造期防御性拷贝：null 表示无三角阻挡，null 元素归一化为 NONE。 */
-    private static List<TriBlockDir> immutableTriBlocks(List<TriBlockDir> source) {
+    private static ImmutableList<TriBlockDir> immutableTriBlocks(List<TriBlockDir> source) {
         if (source == null) {
             return null;
         }
@@ -114,7 +116,7 @@ public final class GridNavMap implements ProcessDao {
         for (TriBlockDir dir : source) {
             normalized.add(dir != null ? dir : TriBlockDir.NONE);
         }
-        return List.copyOf(normalized);
+        return ImmutableList.copyOf(normalized);
     }
 
     public double getOriginX() {

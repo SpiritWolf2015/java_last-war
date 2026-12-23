@@ -25,7 +25,6 @@ scene-server/com/gzc/just/play/last/war/sceneserver/goods/GoodsUseSystem.java # 
 scene-server/com/gzc/just/play/last/war/sceneserver/goods/InventoryItem.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/move/MoveManager.java # declared=battle measured=process | adapter: 3.1 调用方适配期，后续批次销项
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/AStarPathResult.java # declared=battle measured=process
-scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/NavMapSnapshot.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/TriBlockDir.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/WorldPoint.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillManager.java # declared=process measured=battle | adapter: 3.2 调用方适配期，后续批次销项

@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.google.common.collect.ImmutableList;
+
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 /**
  * 轻量 A*（对齐 C++ SSAStar 的核心语义）：
@@ -19,11 +21,11 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  */
 public final class AStarPathFinder implements ProcessService {
 
-    private static final List<Integer> NDX = List.of(1, 0, -1, 0, 1, 1, -1, -1);
+    private static final ImmutableList<Integer> NDX = ImmutableList.of(1, 0, -1, 0, 1, 1, -1, -1);
 
-    private static final List<Integer> NDY = List.of(0, 1, 0, -1, 1, -1, 1, -1);
+    private static final ImmutableList<Integer> NDY = ImmutableList.of(0, 1, 0, -1, 1, -1, 1, -1);
 
-    private static final List<Integer> NCOST = List.of(10, 10, 10, 10, 14, 14, 14, 14);
+    private static final ImmutableList<Integer> NCOST = ImmutableList.of(10, 10, 10, 10, 14, 14, 14, 14);
 
     public AStarPathResult findPath(GridNavMap map,
         int startX, int startY,

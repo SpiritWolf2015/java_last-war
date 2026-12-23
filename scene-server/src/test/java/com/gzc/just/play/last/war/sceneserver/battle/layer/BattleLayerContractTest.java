@@ -748,13 +748,12 @@ class BattleLayerContractTest {
     }
 
     @Test
-    @DisplayName("C2 档 4 个小 DTO SHALL 零手写方法、未登记，逻辑由就近 service 承载")
+    @DisplayName("C2 档 3 个小 DTO SHALL 零手写方法、未登记，逻辑由就近 service 承载")
     void batchC2DtosShallBeCleanAndUnregistered() {
         List<String> batchC2 = List.of(
             "com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult",
             "com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult",
-            "com.gzc.just.play.last.war.sceneserver.goods.InventoryItem",
-            "com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshot");
+            "com.gzc.just.play.last.war.sceneserver.goods.InventoryItem");
         List<Class<?>> all = layerClasses(InBattlePojo.class);
         for (String fqn : batchC2) {
             assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),

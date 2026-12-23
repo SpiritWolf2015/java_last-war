@@ -73,6 +73,37 @@ class CrossScopeDependencyContractTest {
         assertTrue(gate.contains("IMMUTABLE_INIT_RE"), "immutable init matcher must exist");
         assertTrue(gate.contains("READONLY_AFTER_IMMUTABLE_GREEN"), "true-red case must lock readonly judgement");
         assertTrue(gate.contains("READONLY_TARGET_REGISTERED"), "readonly targets must be evicted");
+        assertTrue(gate.contains("Immutable(?:List|Set|Map)"), "Guava immutable init matcher must exist");
+        assertTrue(gate.contains("IMMUTABLE_LIST_RECOGNIZED_TRUE_RED"),
+            "true-red case must lock Guava immutable collection recognition");
+    }
+
+    /** S11：Guava 不可变集合字段 SHALL 被判为发布后只读。 */
+    @Test
+    @DisplayName("S11 Guava 不可变集合字段 SHALL 被判为发布后只读")
+    void scenarioS11_guavaImmutableCollectionIsReadonly() {
+        String gate = read(GATE);
+        assertTrue(gate.contains("COLLECTION_RE"), "collection matcher must exist");
+        assertTrue(gate.contains("[A-Za-z_]"), "collection matcher SHALL accept type-name prefixes");
+        assertTrue(gate.contains("IMMUTABLE_LIST_RECOGNIZED_TRUE_RED"),
+            "true-red case must lock the Guava readonly judgement");
+        String[] result = runGate("--self-test");
+        assertEquals("0", result[0], "self-test output: " + result[1]);
+        assertTrue(result[1].contains("failed=0"), "self-test output: " + result[1]);
+    }
+
+    /** S12：可变集合实现字段 SHALL 被拦截且真红锁定判据不退化。 */
+    @Test
+    @DisplayName("S12 可变集合实现字段 SHALL 被拦截且真红锁定")
+    void scenarioS12_mutableCollectionIsBlockedAndLocked() {
+        String gate = read(GATE);
+        assertTrue(gate.contains("?(?:Map|List|Set|Collection|Deque|Queue)"),
+            "collection regex SHALL keep the prefixed-collection form");
+        assertTrue(gate.contains("MUTABLE_ARRAYLIST_TRUE_RED"),
+            "true-red case must lock mutable collection detection");
+        assertTrue(gate.contains("OLD_PREFIX_REGEX_TRUE_RED"),
+            "true-red case must lock the collection regex against regression");
+        assertTrue(gate.contains("mutable-collection-field"), "mutable collection reason must exist");
     }
 
     /** S5：owner 线程独占可写运行态 SHALL 在清单中显式分类。 */
