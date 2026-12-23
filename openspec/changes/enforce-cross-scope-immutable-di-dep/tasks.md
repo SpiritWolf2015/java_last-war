@@ -31,10 +31,10 @@
 
 ## 6. 集成验证
 
-- [x] 6.1 先 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/25 && export PATH="$JAVA_HOME/bin:$PATH"`，跑 `python scripts/ci/check_all.py` 全 14 步；勾选时记录证据：完整命令、exit code、各步输出摘要、被测试树的 commit hash [S10]。实测 `python scripts/ci/check_all.py` exit=0，14 步全过，第 14 步 `refs=160 targets=55 allowlist=47 violations=0`；第 9 步 50 个 *ContractTest 通过、第 6 步 report 模式列出 4 处 P1 结构变更（日常停服更新不受限）；提交后 commit hash 见 6.4。
-- [x] 6.2 跑定向回归 `mvn -pl scene-server -am -Dtest=NavigationServiceTest,TriBlockAStarApproximationTest,TriBlockResetPosPrecisionTest,GameUnitMovementStabilityTest,MoveEffectInstantPathLandingTest,NavMapFallbackCoverageTest,GameUnitTest,CrossScopeDependencyContractTest test`（`-am` 覆盖 common 语义锁），记录命令、exit code、用例数与 commit hash；实测 exit=0、73 个用例（8 个定向类 + 语义锁 10 例）、`HOTSWAP_PATCH_MODE=1` 下 `check_hotswap_structural_diff.py` exit=1 并报 4 处 P1（patch 模式正确阻断）；提交后 commit hash 见 6.4；`HOTSWAP_PATCH_MODE=1` 下 `check_hotswap_structural_diff.py` SHALL 阻断本次 P1 结构变更，日常停服更新模式不受限 [S4][S9]。
+- [x] 6.1 先 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/25 && export PATH="$JAVA_HOME/bin:$PATH"`，跑 `python scripts/ci/check_all.py` 全 14 步；勾选时记录证据：完整命令、exit code、各步输出摘要、被测试树的 commit hash [S10]。实测 `python scripts/ci/check_all.py` exit=0，14 步全过，第 14 步 `refs=160 targets=55 allowlist=47 violations=0`；第 9 步 50 个 *ContractTest 通过、第 6 步 report 模式列出 4 处 P1 结构变更（日常停服更新不受限）；被测试树 commit hash 7f96ffcb。
+- [x] 6.2 跑定向回归 `mvn -pl scene-server -am -Dtest=NavigationServiceTest,TriBlockAStarApproximationTest,TriBlockResetPosPrecisionTest,GameUnitMovementStabilityTest,MoveEffectInstantPathLandingTest,NavMapFallbackCoverageTest,GameUnitTest,CrossScopeDependencyContractTest test`（`-am` 覆盖 common 语义锁），记录命令、exit code、用例数与 commit hash；实测 exit=0、73 个用例（8 个定向类 + 语义锁 10 例）、`HOTSWAP_PATCH_MODE=1` 下 `check_hotswap_structural_diff.py` exit=1 并报 4 处 P1（patch 模式正确阻断）；被测试树 commit hash 7f96ffcb；`HOTSWAP_PATCH_MODE=1` 下 `check_hotswap_structural_diff.py` SHALL 阻断本次 P1 结构变更，日常停服更新模式不受限 [S4][S9]。
 - [x] 6.3 `openspec validate --changes enforce-cross-scope-immutable-di-dep --strict` 通过（exit 0）；`openspec validate --specs --strict` 的 45 条失败均为既有 spec 的 Purpose 占位符 / requirement >500 字符存量警告，经核实不含本 change 的 delta capability（新 capability 尚未归档到 openspec/specs/），按只增不改留档不处理；确认 S1~S10 全部映射到具名验收项或带相同引用的测试方法 [S9]。证据：`openspec validate --changes ... --strict` exit=0；`--specs --strict` exit=1（存量 140 passed / 45 failed）。
-- [ ] 6.4 本地 `git add` + `git commit`（不 push），报告 commit hash 并注明「未推送，由你推送」；提交后 `git status --short` 为空。
+- [x] 6.4 本地 `git add` + `git commit`（不 push），报告 commit hash 并注明「未推送，由你推送」；提交后 `git status --short` 为空。证据：`git commit` 生成 7f96ffcb（35 files, 1230+/104-），`git status --short` 为空；本任务勾选补录于后续 commit。
 
 ## Workflow follow-up
 
