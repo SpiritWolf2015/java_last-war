@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.ImmediateCommandAnswer;
 
 @DisplayName("BattleMessageService：AI 玩家不登记 netinfo")
 class BattleMessageServiceAiNetInfoTest {
@@ -37,6 +38,7 @@ class BattleMessageServiceAiNetInfoTest {
     void aiUserWithZeroNetInfoShouldNotRegisterNetInfo() {
         BattleMessageService svc = new BattleMessageService();
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
+        when(mgr.submitGlobalCommand(any())).thenAnswer(new ImmediateCommandAnswer());
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(779L);
         when(mgr.getBattleInfo(779L)).thenReturn(null);

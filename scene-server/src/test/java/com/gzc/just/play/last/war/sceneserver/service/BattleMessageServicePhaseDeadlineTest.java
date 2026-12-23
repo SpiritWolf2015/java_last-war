@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.ImmediateCommandAnswer;
 
 /**
  * `BattleMessageService` 创建战斗时预写的阶段 deadline 须与 `BattleService` 读同一份配置：
@@ -44,6 +45,7 @@ class BattleMessageServicePhaseDeadlineTest {
         BattleMessageService svc = new BattleMessageService();
 
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
+        when(mgr.submitGlobalCommand(any())).thenAnswer(new ImmediateCommandAnswer());
         BattleInfo battle = new BattleInfo();
         when(mgr.createBattleWithId(anyLong(), any(), anyInt(), anyInt())).thenReturn(battle);
 

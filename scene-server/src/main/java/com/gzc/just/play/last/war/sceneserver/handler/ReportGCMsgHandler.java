@@ -191,9 +191,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 ctx);
 
             if (!accepted) {
-                // 这里失败通常意味着 battle session 尚未建立或路由条件不满足
-                LOGGER.warn("[BATTLE_FLOW] EnterBattle submit failed: nsid={}, battleId={}, battlesTotal={}",
-                    nsid, battleId, enhancedBattleSessionManager.getTotalBattleCount());
+                // 失败诊断日志 SHALL 由进程全局 actor 线程内的命令体记录，连接线程 SHALL NOT 就地读注册表。
                 sendAskRet(ctx, nsid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE, 2);
             }
         } catch (Exception e) {
@@ -215,15 +213,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE,
                 msgBytes,
                 ctx);
-            if (!accepted) {
-                var battle = enhancedBattleSessionManager.getUserBattleInfo(guid);
-                LOGGER.warn(
-                    "[BATTLE_FLOW] TrySelectHero submit failed: guid={}, nsid={}, battleKnown={}, battlesTotal={}",
-                    guid,
-                    nsid,
-                    battle != null ? battle.getBattleId() : null,
-                    enhancedBattleSessionManager.getTotalBattleCount());
-            } else {
+            if (accepted) {
                 LOGGER.info("[BATTLE_FLOW] TrySelectHero submitted: guid={}, nsid={}, payloadLen={}", guid, nsid,
                     msgBytes != null ? msgBytes.length : -1);
             }
@@ -247,14 +237,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE,
                 msgBytes,
                 ctx);
-            if (!accepted) {
-                var battle = enhancedBattleSessionManager.getUserBattleInfo(guid);
-                LOGGER.warn("[BATTLE_FLOW] SelectHero submit failed: guid={}, nsid={}, battleKnown={}, battlesTotal={}",
-                    guid,
-                    nsid,
-                    battle != null ? battle.getBattleId() : null,
-                    enhancedBattleSessionManager.getTotalBattleCount());
-            } else if (LOGGER.isDebugEnabled()) {
+            if (accepted && LOGGER.isDebugEnabled()) {
                 LOGGER.debug("[BATTLE_FLOW] SelectHero submitted: guid={}, nsid={}", guid, nsid);
             }
 

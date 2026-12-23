@@ -36,6 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleSessionRegistry;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.ImmediateGlobalActorCommandSink;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
@@ -68,8 +69,10 @@ class CreateBattleThreadStartOrderTest {
             .battleComponentFactory();
         BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(new SceneProcessConfig());
         factory.initialize(componentFactory, seed);
-        return new EnhancedBattleSessionManager(new BattleSessionRegistry(), factory, new UserNetRegistry(),
-            mock(GateServerManager.class));
+        EnhancedBattleSessionManager manager = new EnhancedBattleSessionManager(
+            new BattleSessionRegistry(), factory, new UserNetRegistry(), mock(GateServerManager.class));
+        manager.setGlobalActor(new ImmediateGlobalActorCommandSink());
+        return manager;
     }
 
     /** 构造一个带真人玩家信息的 CreateBattle 请求。 */

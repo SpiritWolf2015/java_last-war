@@ -31,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.ImmediateCommandAnswer;
 import com.gzc.just.play.last.war.sceneserver.service.BattleMessageService;
 
 /**
@@ -161,6 +162,7 @@ class AiHeroSelectPhaseTest {
     @DisplayName("B1 CreateBattle 不把 AI 直接标记为已选英雄")
     void scenarioB1_createBattleKeepsAiUnchosen() {
         EnhancedBattleSessionManager manager = mock(EnhancedBattleSessionManager.class);
+        when(manager.submitGlobalCommand(any())).thenAnswer(new ImmediateCommandAnswer());
         when(manager.getBattleInfo(anyLong())).thenReturn(null);
         when(manager.createBattleWithId(anyLong(), any(), anyInt(), anyInt())).thenReturn(new BattleInfo());
         when(manager.getBattleSession(anyLong())).thenReturn(null);

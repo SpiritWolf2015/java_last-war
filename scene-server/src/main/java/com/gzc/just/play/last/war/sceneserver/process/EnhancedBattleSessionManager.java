@@ -12,6 +12,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.actor.ProcessGlobalCommand;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
@@ -38,7 +39,8 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
  * 使用虚拟线程为每个战斗创建独立的BattleSession
  * 对应C++的SSBattleMgr
  */
-public class EnhancedBattleSessionManager implements ProcessService {
+public class EnhancedBattleSessionManager implements ProcessService,
+    InboundMessageRouteSink, BattleMappingsClearSink {
 
                 private static final Logger LOGGER = LoggerFactory.getLogger(EnhancedBattleSessionManager.class);
 
@@ -75,6 +77,26 @@ public class EnhancedBattleSessionManager implements ProcessService {
      */
     public void setGlobalActor(GlobalActorCommandSink globalActor) {
         this.globalActor = globalActor;
+    }
+
+    /**
+     * 投递全局命令：进程级状态唯一的跨线程写入口。
+     *
+     * <p>SHALL NOT 提供 owner 线程内联执行分支；同线程调用直接调业务方法。
+     *
+     * @param command 待执行命令
+     * @return 是否投递成功
+     */
+    public boolean submitGlobalCommand(ProcessGlobalCommand command) {
+        if (globalActor == null) {
+            LOGGER.warn("Global actor not wired, command rejected: command={}", command.getClass().getSimpleName());
+            return false;
+        }
+        boolean accepted = globalActor.submit(command);
+        if (!accepted) {
+            LOGGER.error("Global actor rejected command: command={}", command.getClass().getSimpleName());
+        }
+        return accepted;
     }
 
     /**
@@ -458,16 +480,11 @@ public class EnhancedBattleSessionManager implements ProcessService {
 
     /** 注册表清理 SHALL 由进程全局线程执行，SHALL NOT 由非 owner 线程就地写。 */
     private void submitBattleUnregister(Long battleId) {
-        if (globalActor != null) {
-            globalActor.submit(new BattleUnregisterTask(sessionRegistry, battleId));
-        } else {
-            LOGGER.warn("Global actor not wired, unregister battle inline: battleId={}", battleId);
-            sessionRegistry.unregisterBattle(battleId);
-        }
+        submitGlobalCommand(new BattleUnregisterTask(sessionRegistry, battleId));
     }
 
     /**
-     * 提交战斗消息到对应的战斗会话（可携带 Netty ctx）
+     * 提交战斗消息到对应的战斗会话（可携带 Netty ctx）：只做命令投递。
      */
     public boolean submitBattleMessage(Long battleId, Long userId, Integer messageId, byte[] messageBytes,
         ChannelHandlerContext ctx) {
@@ -481,7 +498,17 @@ public class EnhancedBattleSessionManager implements ProcessService {
                 messageId);
             return false;
         }
+        return submitGlobalCommand(new RouteInboundBattleMessageCommand(
+            this, battleId, userId, messageId, messageBytes, ctx, false));
+    }
 
+    public boolean submitBattleMessage(Long battleId, Long userId, Integer messageId, byte[] messageBytes) {
+        return submitBattleMessage(battleId, userId, messageId, messageBytes, null);
+    }
+
+    /** 在进程全局 actor 线程内执行入站消息路由。 */
+    public boolean routeInboundMessageInOwnerThread(Long battleId, Long userId, Integer messageId,
+        byte[] messageBytes, ChannelHandlerContext ctx) {
         // EnterBattle 是建立 user<->battle 映射的关键入口：不能依赖 userToBattle 预先存在。
 
         // 否则会出现：CreateBattle 未及时到达/映射未建立 -> EnterBattle 被拦截 -> 永远无法 joinBattle -> TrySelectHero 永远超时。
@@ -494,6 +521,7 @@ public class EnhancedBattleSessionManager implements ProcessService {
             // 战斗不存在时返回 eEC_InvalidBattleID，不就地创建占位战斗。
             LOGGER.warn("Battle session does not exist, reject msg: battleId={}, userId={}, msgId={}", battleId, userId,
                 messageId);
+            logInboundReject(battleId, userId, messageId);
             return false;
         }
 
@@ -502,30 +530,44 @@ public class EnhancedBattleSessionManager implements ProcessService {
             Long trackedBattleId = sessionRegistry.getBattleIdByUser(userId);
             if (!Objects.equals(trackedBattleId, battleId)) {
                 LOGGER.warn("User {} is not in battle {} (msgId={})", userId, battleId, messageId);
+                logInboundReject(battleId, userId, messageId);
                 return false;
             }
         }
 
         // 不再在“收包点”缓存 user->channel；路由必须依赖 guid->(gsid,gcnid) 映射（对齐 C++）。
-        return session.getCapabilityBundle().submitMessage(userId, messageId, messageBytes, ctx);
-
+        boolean submitted = session.getCapabilityBundle().submitMessage(userId, messageId, messageBytes, ctx);
+        if (!submitted) {
+            logInboundReject(battleId, userId, messageId);
+        }
+        return submitted;
     }
 
-    public boolean submitBattleMessage(Long battleId, Long userId, Integer messageId, byte[] messageBytes) {
-        return submitBattleMessage(battleId, userId, messageId, messageBytes, null);
+    /** 在 owner 线程内记录入站投递失败的诊断信息，含真实战斗总数。 */
+    private void logInboundReject(Long battleId, Long userId, Integer messageId) {
+        LOGGER.warn("[BATTLE_FLOW] Inbound submit failed: battleId={}, userId={}, msgId={}, battlesTotal={}",
+            battleId, userId, messageId, getTotalBattleCount());
     }
 
     /**
-     * 根据用户ID自动路由到其所在战斗
+     * 根据用户ID自动路由到其所在战斗：只做命令投递。
      */
     public boolean submitPlayerMessageByUser(Long userId, Integer messageId, byte[] messageBytes,
+        ChannelHandlerContext ctx) {
+        return submitGlobalCommand(new RouteInboundBattleMessageCommand(
+            this, null, userId, messageId, messageBytes, ctx, true));
+    }
+
+    /** 在进程全局 actor 线程内按用户反查战斗后路由。 */
+    public boolean routePlayerMessageInOwnerThread(Long userId, Integer messageId, byte[] messageBytes,
         ChannelHandlerContext ctx) {
         Long battleId = sessionRegistry.getBattleIdByUser(userId);
         if (battleId == null) {
             LOGGER.warn("User {} is not in any battle", userId);
+            logInboundReject(null, userId, messageId);
             return false;
         }
-        return submitBattleMessage(battleId, userId, messageId, messageBytes, ctx);
+        return routeInboundMessageInOwnerThread(battleId, userId, messageId, messageBytes, ctx);
     }
 
     /**
@@ -576,9 +618,14 @@ public class EnhancedBattleSessionManager implements ProcessService {
     }
 
     /**
-     * 清除所有战斗数据（仅用于测试或关闭）
+     * 清除所有战斗数据（仅用于测试或关闭）：只做命令投递。
      */
     public void clearAllBattles() {
+        submitGlobalCommand(new ClearBattleMappingsCommand(this));
+    }
+
+    /** 在进程全局 actor 线程内停止所有会话并清空注册表。 */
+    public void clearAllBattlesInOwnerThread() {
         // 停止所有战斗会话
         for (BattleSession session : sessionRegistry.getBattleSessions()) {
             try {

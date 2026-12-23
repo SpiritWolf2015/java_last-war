@@ -26,13 +26,15 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServic
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.sceneserver.process.CreateBattleCommand;
+import com.gzc.just.play.last.war.sceneserver.process.CreateBattleSink;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
 /**
  * 战斗消息处理服务
  * 负责处理战斗相关的消息，如创建战斗、加入战斗、离开战斗等
  */
-public class BattleMessageService implements ProcessService {
+public class BattleMessageService implements ProcessService, CreateBattleSink {
 
                 private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageService.class);
 
@@ -62,9 +64,19 @@ public class BattleMessageService implements ProcessService {
     }
 
     /**
-     * 处理创建战斗消息
+     * 处理创建战斗消息：只做命令投递，实际装配 SHALL 在进程全局 actor 线程执行。
      */
     public boolean handleCreateBattle(ChannelHandlerContext ctx, Long userId, int messageId, byte[] messageData) {
+        return enhancedBattleSessionManager.submitGlobalCommand(
+            new CreateBattleCommand(this, ctx, userId, messageId, messageData));
+    }
+
+    /**
+     * 在进程全局 actor 线程内执行 CreateBattle 装配链。
+     */
+    @Override
+    public boolean handleCreateBattleInOwnerThread(ChannelHandlerContext ctx, Long userId, int messageId,
+        byte[] messageData) {
         try {
             CSToSS.CreateBattle createBattle = CSToSS.CreateBattle.parseFrom(messageData);
 
