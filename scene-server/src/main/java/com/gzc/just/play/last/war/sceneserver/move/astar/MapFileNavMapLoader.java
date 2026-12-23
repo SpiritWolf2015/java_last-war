@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
@@ -71,14 +72,14 @@ public final class MapFileNavMapLoader implements ProcessService {
             LOGGER.info("MapId mismatch: expected={}, header={}, file={}", expectedMapId, mapId, file);
         }
 
-        boolean[] staticBlocked = new boolean[expectLen];
+        List<Boolean> staticBlocked = new ArrayList<>(Collections.nCopies(expectLen, Boolean.FALSE));
         for (int i = 0; i < expectLen; i++) {
             int v = buf.get() & 0xFF;
-            staticBlocked[i] = (v != 0);
+            staticBlocked.set(i, (v != 0));
         }
 
         // 按 C++ SSCfgMgr::LoadMapStaticData 派生三角静态阻挡。
-        TriBlockDir[] triDirs = deriveTriBlocks(width, height, staticBlocked);
+        List<TriBlockDir> triDirs = deriveTriBlocks(width, height, staticBlocked);
 
         return new GridNavMap(
             AStarConsts.DEFAULT_ORIGIN_X,
@@ -97,31 +98,28 @@ public final class MapFileNavMapLoader implements ProcessService {
      *   <li>按四邻 Up/Right/Below/Left 的静态方块组合生成四种方向的三角阻挡</li>
      * </ul>
      */
-    TriBlockDir[] deriveTriBlocks(int width, int height, boolean[] staticBlocked) {
-        TriBlockDir[] out = new TriBlockDir[width * height];
-        for (int i = 0; i < out.length; i++) {
-            out[i] = TriBlockDir.NONE;
-        }
+    List<TriBlockDir> deriveTriBlocks(int width, int height, List<Boolean> staticBlocked) {
+        List<TriBlockDir> out = new ArrayList<>(Collections.nCopies(width * height, TriBlockDir.NONE));
 
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 int idx = y * width + x;
-                if (staticBlocked[idx]) {
+                if (staticBlocked.get(idx)) {
                     continue;
                 }
 
                 int near = 0;
                 // C++：Up 是 z+1。
-                if (y + 1 < height && staticBlocked[(y + 1) * width + x]) {
+                if (y + 1 < height && staticBlocked.get((y + 1) * width + x)) {
                     near += 1;
                 }
-                if (x + 1 < width && staticBlocked[y * width + (x + 1)]) {
+                if (x + 1 < width && staticBlocked.get(y * width + (x + 1))) {
                     near += 2;
                 }
-                if (y - 1 >= 0 && staticBlocked[(y - 1) * width + x]) {
+                if (y - 1 >= 0 && staticBlocked.get((y - 1) * width + x)) {
                     near += 4;
                 }
-                if (x - 1 >= 0 && staticBlocked[y * width + (x - 1)]) {
+                if (x - 1 >= 0 && staticBlocked.get(y * width + (x - 1))) {
                     near += 8;
                 }
 
@@ -129,16 +127,16 @@ public final class MapFileNavMapLoader implements ProcessService {
                 // 这里直接生成最终 ETriDir 等价方向（TriBlockDir）。
                 if (near == 3) {
                     // Up + Right => eIntDir_BelowLeft => ETriDir_LeftBelow
-                    out[idx] = TriBlockDir.LEFT_BELOW;
+                    out.set(idx, TriBlockDir.LEFT_BELOW);
                 } else if (near == 6) {
                     // Right + Below => eIntDir_UpLeft => ETriDir_LeftUp
-                    out[idx] = TriBlockDir.LEFT_UP;
+                    out.set(idx, TriBlockDir.LEFT_UP);
                 } else if (near == 12) {
                     // Below + Left => eIntDir_UpRight => ETriDir_RightUp
-                    out[idx] = TriBlockDir.RIGHT_UP;
+                    out.set(idx, TriBlockDir.RIGHT_UP);
                 } else if (near == 9) {
                     // Left + Up => eIntDir_BelowRight => ETriDir_RightBelow
-                    out[idx] = TriBlockDir.RIGHT_BELOW;
+                    out.set(idx, TriBlockDir.RIGHT_BELOW);
                 }
             }
         }

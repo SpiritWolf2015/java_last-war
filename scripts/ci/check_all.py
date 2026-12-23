@@ -27,6 +27,8 @@ glob 展开；Maven 调用优先走项目根目录的 Maven Wrapper（Windows �
     只扫 src/main/java，由 scripts/ci/check_java_size.py 全量硬门禁）
   - 跨线程投递仅边界（投递调用点由 scripts/ci/check_cross_thread_dispatch.py 的
     入口白名单 + 只减不增基线强制，同线程投递 SHALL NOT 经命令通道）
+  - 跨契约族 DI 依赖（跨族字段 / 构造参数引用由 scripts/ci/check_cross_scope_dependency.py 的
+    目标类型只减不增基线强制，跨族共享 SHALL 为发布后只读）
 """
 
 from __future__ import annotations
@@ -130,63 +132,64 @@ def main() -> int:
     hygiene_script = Path(__file__).with_name("check_layer_hygiene.py")
     size_script = Path(__file__).with_name("check_java_size.py")
     dispatch_script = Path(__file__).with_name("check_cross_thread_dispatch.py")
+    cross_scope_script = Path(__file__).with_name("check_cross_scope_dependency.py")
     for script in (encoding_script, language_script, no_lock_script, di_contract_script,
                    shape_script, structural_script, docs_script, hygiene_script, size_script,
-                   dispatch_script):
+                   dispatch_script, cross_scope_script):
         if not script.is_file():
             fail("%s not found: %s" % (script.name, script))
 
     # 用 sys.executable 调 Python 检查脚本，不依赖 python/python3 命令名，天然跨平台。
-    run_step("[1/13] encoding check: UTF-8 without BOM",
+    run_step("[1/14] encoding check: UTF-8 without BOM",
              [sys.executable, str(encoding_script), "--root", str(root)], root, env)
 
     # 中文注释 / 英文日志：双向扫描，逐条对应规则第 4 节例外；存量 10 处已修至 0。
-    run_step("[2/13] language check: Chinese comments / English runtime output",
+    run_step("[2/14] language check: Chinese comments / English runtime output",
              [sys.executable, str(language_script), "--root", str(root)], root, env)
 
     # 三作用域零并发保护 API：§10.3 白名单 + stale 销项（C++ N+1 线程模型）；
     # 同时做契约作用域交叉校验（契约族 vs 包路径判定 + 独立基线 STALE/CHANGED）。
-    run_step("[3/13] thread-ownership no-lock check: three scopes",
+    run_step("[3/14] thread-ownership no-lock check: three scopes",
              [sys.executable, str(no_lock_script), "--root", str(root)], root, env)
 
     # DI 构造对象三层契约覆盖率：以 @Provides / @BindsInstance / Seed / @Inject 为锚点，
     # 增量 ratchet（origin/main）+ 存量 allowlist + STALE 销项 + 作用域匹配；
     # 单轨目标态的 no-new-of-in-battle-layer 判据已转纯全量硬门禁（violations=0）。
-    run_step("[4/13] di-contract coverage: DI objects declare one layer contract",
+    run_step("[4/14] di-contract coverage: DI objects declare one layer contract",
              [sys.executable, str(di_contract_script), "--root", str(root), "--enforce-no-new"],
              root, env)
 
     # JVM 热更友好静态形态：存量 1007 条已全量清零、豁免清单已清空，
     # 改为全量硬门禁（--all 扫描全部 src/main/java），新写代码即合规，不再有存量豁免。
-    run_step("[5/13] hotswap shape: one type per file, no lambda/anon/switch (full)",
+    run_step("[5/14] hotswap shape: one type per file, no lambda/anon/switch (full)",
              [sys.executable, str(shape_script), "--root", str(root), "--all"], root, env)
 
     # 结构变更 diff 审查：默认 report（日常停服更新不受 P1~P7 限制）；
     # patch/hotfix 发布时由环境变量 HOTSWAP_PATCH_MODE=1 切为阻断。
-    run_step("[6/13] hotswap structural diff (report; HOTSWAP_PATCH_MODE=1 blocks)",
+    run_step("[6/14] hotswap structural diff (report; HOTSWAP_PATCH_MODE=1 blocks)",
              [sys.executable, str(structural_script), "--root", str(root)], root, env)
 
     # spotless 配了 ratchetFrom=origin/main，需要完整 git 历史；
     # CI 侧由 actions/checkout 的 fetch-depth: 0 保证。
-    run_step("[7/13] spotless:check (ratchetFrom=origin/main)",
+    run_step("[7/14] spotless:check (ratchetFrom=origin/main)",
              [mvn, "-q", "spotless:check"], root, env)
 
     # checkstyle 已是硬门禁（pom failOnViolation=true，severity=warning 也阻断）；
     # 存量 29 条违规已于 2026-11-18 清理至 0。
-    run_step("[8/13] checkstyle:check (blocking)",
+    run_step("[8/14] checkstyle:check (blocking)",
              [mvn, "-q", "checkstyle:check"], root, env)
 
     # *ContractTest 覆盖 9 个模块的四层 / 上下文 / 跨线程投递契约门禁类。
     # all-in-one 的 surefire 硬编码 skipTests=true，其 AllInOneLayerContractTest
     # 不在此执行（已知陷阱）；failIfNoSpecifiedTests=false 让无匹配模块不报错。
-    run_step("[9/13] layer contract gate tests",
+    run_step("[9/14] layer contract gate tests",
              [mvn, "-q", "-Dsurefire.failIfNoSpecifiedTests=false",
               "-Dtest=*ContractTest", "test"], root, env)
 
     # docs 信息架构门禁：脚本默认先跑迷你 docs 树自测（四类违规真红 + wiring 注入点），
     # 再全量扫描 5 类目录 / front matter / 索引登记 / legacy 冻结 / 死链。
     # 规范见 docs/README.md，产物注入见 openspec/config.yaml 的 docs-information-architecture。
-    run_step("[10/13] docs information architecture (self-test + scan)",
+    run_step("[10/14] docs information architecture (self-test + scan)",
              [sys.executable, str(docs_script), "--root", str(root)], root, env)
 
     # 四层架构卫生 J1~J9：静态常量归位 / 契约声明覆盖 / 类名后缀一致 / transient 有效性 /
@@ -194,21 +197,27 @@ def main() -> int:
     # J1~J4 / J6 / J7 / J8 / J9 纯全量硬门禁（无基线读取、无销项分支），仅 J5 保留
     # 只减不增的临时基线 layer_hygiene_allowlist.txt（存量已清零）；
     # 脚本先跑十五组四十六断言真红自测；规范见 BattleSession拆分开发规则.md 4.1.2。
-    run_step("[11/13] layer hygiene: constants/contracts/naming/transient (full)",
+    run_step("[11/14] layer hygiene: constants/contracts/naming/transient (full)",
              [sys.executable, str(hygiene_script), "--root", str(root), "--all"], root, env)
 
     # Java 源文件规模：单类 <=2000 / 单方法 <=200 有效行（剔除注释与空行、含 import），
     # 全量硬门禁；存量 3 处由 java_size_allowlist.txt 登记并 STALE 销项，本轮不拆。
     # 只扫 src/main/java，src/test 与 target/generated-sources 由脚本排除。
-    run_step("[12/13] java size: class <=2000 / method <=200 effective lines (full)",
+    run_step("[12/14] java size: class <=2000 / method <=200 effective lines (full)",
              [sys.executable, str(size_script), "--root", str(root), "--all"], root, env)
 
     # 跨线程投递仅边界：静态扫描 submitCommand / offerCommand / executeInBattle 调用点，
     # 只有登记在 cross_thread_dispatch_allowlist.txt 且注明线程归属的文件允许投递；
     # 基线只减不增（STALE 销项 + MAX_KNOWN_IN_BATTLE_ENTRIES 上限），SHALL NOT 靠加基线放行新违规。
     # 规范见 openspec/specs/cross-thread-dispatch-only/（归档后）与本 change 的 delta spec。
-    run_step("[13/13] cross-thread dispatch: dispatch only at thread boundary (full)",
+    run_step("[13/14] cross-thread dispatch: dispatch only at thread boundary (full)",
              [sys.executable, str(dispatch_script), "--root", str(root)], root, env)
+
+    # 跨契约族 DI 依赖：以目标类型为单位的只减不增基线，检出跨族字段 / 构造参数引用；
+    # 目标持有裸数组或非不可变集合字段即列出 PENDING_ARRAY_FIELDS 并锁定计数只减不增；
+    # 达成发布后只读后 SHALL 从 cross_scope_dependency_allowlist.txt 销项。
+    run_step("[14/14] cross-scope dependency: cross-family DI refs (full)",
+             [sys.executable, str(cross_scope_script), "--root", str(root)], root, env)
 
     print("===== ALL CHECKS PASSED =====", flush=True)
     return 0

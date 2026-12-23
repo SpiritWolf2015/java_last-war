@@ -19,11 +19,11 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  */
 public final class AStarPathFinder implements ProcessService {
 
-    private static final int[] NDX = {1, 0, -1, 0, 1, 1, -1, -1};
+    private static final List<Integer> NDX = List.of(1, 0, -1, 0, 1, 1, -1, -1);
 
-    private static final int[] NDY = {0, 1, 0, -1, 1, -1, 1, -1};
+    private static final List<Integer> NDY = List.of(0, 1, 0, -1, 1, -1, 1, -1);
 
-    private static final int[] NCOST = {10, 10, 10, 10, 14, 14, 14, 14};
+    private static final List<Integer> NCOST = List.of(10, 10, 10, 10, 14, 14, 14, 14);
 
     public AStarPathResult findPath(GridNavMap map,
         int startX, int startY,
@@ -102,8 +102,8 @@ public final class AStarPathFinder implements ProcessService {
             }
 
             for (int i = 0; i < 8; i++) {
-                int nx = cur.x + NDX[i];
-                int ny = cur.y + NDY[i];
+                int nx = cur.x + NDX.get(i);
+                int ny = cur.y + NDY.get(i);
                 if (!map.isInside(nx, ny)) {
                     continue;
                 }
@@ -112,7 +112,7 @@ public final class AStarPathFinder implements ProcessService {
                     continue;
                 }
 
-                int ng = cur.g + NCOST[i];
+                int ng = cur.g + NCOST.get(i);
 
                 Node n = nodes.getOrCreate(nx, ny);
                 if (n.closed) {

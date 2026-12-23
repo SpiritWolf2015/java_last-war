@@ -115,6 +115,7 @@ DI 图注入实际依赖（子域服务或只读窄接口），SHALL NOT 注入�
 | J7 变更入口收口 | `controller` / `service` 层源码 SHALL NOT 出现实体 setter 调用；状态变更 SHALL 经 dao 层以主键定位的具名更新入口，SHALL NOT 接受函数式参数 / lambda / 匿名类（A10） | service 里 `unit.setCurrentHealth(v)` 应改为 `unitTable.updateVitals(id, ...)` |
 | J8 `*Utils` 职责边界 | `*Utils` SHALL 只承载与游戏业务逻辑无关的通用工具；引用游戏领域类型、持有业务运行态字段或位于战斗核心包树内的 `*Utils` SHALL 归位四层并声明恰好一个契约 | `BattleGoodsRuleUtils` 带 3 个能力域字段与 20+ 处实体 setter 调用，却因 `Utils` 后缀豁免游离在契约体系外 |
 | J9 子域不得持有战斗根对象 | 声明 `InBattle*` 契约（含继承链）的类 SHALL NOT 以字段持有 `BattleSession`；依赖 SHALL 经编译期 DI 图注入子域服务或只读窄接口，SHALL NOT 经根对象 accessor 转发；判据只按契约族判定，SHALL NOT 按包路径开豁免口 | `BattleGoodsService`（`InBattleService`）注入 `BattleSession` 后经 `getGoodsRuleService()` / `notifyService()` / `getCapabilityBundle()` 取子服务 |
+| J10 跨契约族依赖只读性 | 跨契约族以字段 / 构造参数引用的目标类型 SHALL 为发布后只读（`final` 类、全 `final` 字段、无裸数组、无非不可变集合、无写入方法）；进程级只读快照 SHALL 经 `List.copyOf` 等构造期防御性拷贝，SHALL NOT 只靠 `final` 修饰数组字段；owner 线程独占的可写运行态 SHALL 显式标注不适用不可变化 | `GridNavMap`（`ProcessDao`）三个 `final boolean[]` 字段被 `BattleMapNpcManager`（`InBattleService`）持有，`final` 只保证引用不可变、数组内容仍可被别名改写 |
 
 Why：
 1. 两套既有门禁都按「声明 / 构造点即纳入」——`BattleLayerContractTest.initLayerClasses()` 只纳入
@@ -146,6 +147,18 @@ How to apply：
   `.codebuddy/agents/{architecture-reviewer,rule-compliance-reviewer,java-implementer,hotswap-reviewer}.md`
   检查表、`openspec/architecture-principles.md` A10 检查项、
   `scripts/ci/check_all.py` 第 11 步（含 `--self-test` 真红与 `LayerHygieneContractTest` 源码锁）。
+
+### 4.1.3 跨契约族 DI 依赖只读性（J10，长期执行）
+
+`scripts/ci/check_cross_scope_dependency.py` 以「被引用目标类型」为单位，按 `implements` 契约族（含 `extends` 继承链）检出 `InBattle*` / `Process*` / `TcpSession*` 三族之间的字段与构造参数跨族引用，判定目标是否为发布后只读，并与 `scripts/ci/cross_scope_dependency_allowlist.txt` 的只减不增基线比对。
+
+- 目标分类：`readonly-snapshot`（进程级只读快照，SHALL 结构上不可变）、`owner-thread-writable`（owner 线程独占可写运行态，不适用不可变化）、`process-shared` / `battle-owned` / `tcpsession-shared`（待逐批收口存量）。
+- 违规判据：`UNDECLARED_CROSS_SCOPE_TARGET`（附 `CROSS_SCOPE_MUTABLE_TARGET`）、`REFS_INCREASE`、`ARRAY_FIELDS_INCREASE`、`STALE_COUNTS`、`STALE`、`READONLY_TARGET_REGISTERED`。计数只减不增，达成发布后只读后 SHALL 销项；SHALL NOT 通过给持有者加锁、换并发容器或新增基线放行。
+- 执行点（六处，全部随仓库分发）：`openspec/config.yaml` 的 context / design / tasks rules、`.codebuddy/workflows/change-review.js` 的 `cross-scope-di` 维度、四个 agent 检查表、`openspec/architecture-principles.md` 检查项、`scripts/ci/check_all.py` 第 14 步、`common/.../CrossScopeDependencyContractTest.java` 源码锁。脚本 `--self-test` 含具名真红、`--report` 输出全量跨族依赖清单。
+
+Why：既有 J1~J9 与 `BattleLayerContractTest` 都只判定「声明契约的类自身形态」或「同一契约族内的层次方向」，`check_di_contract_coverage.py` 只看 DI 构造点的被构造类型，`check_thread_ownership_no_lock.py` 只枚举并发保护 API 并交叉校验「自身契约族 vs 包路径」；没有任何判据读取「字段 / 构造参数的目标类型属于哪个契约族」，也没有判据区分「发布后只读快照」与「共享可变对象」。J10 补的是这个跨族依赖边上的已承认缺口。
+
+How to apply：新增跨族依赖时先判定目标是否发布后只读；进程级只读快照 SHALL 用 `List.copyOf` / `Map.copyOf` / `List.of` 构造期防御性拷贝，SHALL NOT 用裸数组或 `Collections.unmodifiableList` 只读视图；owner 线程独占的可写运行态 SHALL 在基线条目中标注分类，SHALL NOT 改成不可变集合；非只读目标 SHALL 走 command 通道收口并逐批销项。
 
 ### 4.2 进程级与 TCP 会话四层契约（与 4.1 并存）
 

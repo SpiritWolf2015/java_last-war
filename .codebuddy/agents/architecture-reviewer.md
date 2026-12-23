@@ -112,6 +112,8 @@ GUID 与线格式、JVM 热更友好结构）。
     （只剔除注释与空行，import / 字符串 / 文本块计入）？核对 `scripts/ci/check_java_size.py`
     （`check_all.py` 第 12 步）全量硬门禁；超标 SHALL 拆分重构，SHALL NOT 把新违规加进
     `java_size_allowlist.txt` 放行（基线只减不增）。`src/test` 与生成代码不在范围内。
+补充检查项（A10 / 4.1.3）：J10 跨契约族 DI 依赖只读性：跨族字段 / 构造参数引用的目标类型 SHALL 为发布后只读（final 类、全 final 字段、无裸数组、无非不可变集合、无写入方法）；进程级只读快照 SHALL 经 List.copyOf / Map.copyOf 构造期防御性拷贝，SHALL NOT 只靠 final 修饰数组字段；owner 线程独占的可写运行态 SHALL 标注不适用不可变化；核对 scripts/ci/check_cross_scope_dependency.py（check_all.py 第 14 步）与 cross_scope_dependency_allowlist.txt 只减不增基线，SHALL NOT 新增条目 / 抬高计数放行。
+
 21. A1 / 跨线程投递仅边界：命令 / 消息投递（`submitCommand` / `offerCommand` /
     `executeInBattle`）是否只发生在跨线程边界？已在 owner 线程内的调用 SHALL 直接调用业务方法，
     SHALL NOT 构造命令对象再投递、SHALL NOT 以 userId 反查本场战斗根对象。核对

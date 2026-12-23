@@ -1,0 +1,73 @@
+# Spec Delta
+
+## Purpose
+
+把「跨契约族依赖注入只能共享发布后只读对象，否则须经命令通道」固化为可判定的全库门禁契约，使三套四层作用域之间的字段与构造参数引用可被检出、分类、登记并逐批收口，而不是只靠 `final` 修饰或评审口头约定。
+
+## ADDED Requirements
+
+### Requirement: 跨契约族 DI 引用 SHALL 被全量检出并分类
+
+静态门禁 SHALL 扫描全部八个模块 `src/main/java` 的顶层类型，按直接声明与继承链解析三套四层契约族，检出以字段或构造参数跨越契约族的引用，并记录持有者族、目标族、引用形态与目标类型；`--report` SHALL 输出逐条清单与按方向、按目标、按持有者的统计。
+
+#### Scenario: S1 跨族字段与构造参数均被计入
+
+- **WHEN** 以当前仓库执行门禁报告模式
+- **THEN** 输出 SHALL 同时含字段引用与构造参数引用两类条目，SHALL 给出引用总数、唯一目标类型数与按契约族方向的分类统计，且 SHALL NOT 把同族引用计入跨族清单
+
+#### Scenario: S2 报告口径与门禁口径一致
+
+- **WHEN** 对比报告模式的清单条目数与门禁默认模式的实测引用计数
+- **THEN** 两者 SHALL 相等，且清单中每个目标类型 SHALL 能在门禁的实测集合中找到对应项
+
+### Requirement: 被跨契约族引用的目标类型 SHALL 为发布后只读或经命令通道访问
+
+被跨族引用的类型 SHALL 满足发布后只读结构：`final` 类、全部实例字段 `final`、SHALL NOT 持有裸数组字段、SHALL NOT 持有非不可变集合字段、SHALL NOT 暴露写入方法；不满足者 SHALL 由基线登记为待收口，且 SHALL NOT 通过给持有者加锁、换并发容器或新增基线放行。仅由单一 owner 线程独占的可写运行态 SHALL 在清单中显式标为不适用不可变化。
+
+#### Scenario: S3 目标类型持有裸数组 SHALL 被检出
+
+- **WHEN** 一个被跨族引用的只读快照类型把三个 `final` 数组字段作为状态载体
+- **THEN** 门禁 SHALL 报该目标类型持有裸数组字段并给出字段名，SHALL NOT 因字段带 `final` 修饰而放行
+
+#### Scenario: S4 改为不可变集合后恢复绿灯
+
+- **WHEN** 该类型的数组字段在构造期经防御性拷贝改为 JDK 不可变集合，且构造期之后无任何写入路径
+- **THEN** 门禁 SHALL 判定其为发布后只读、不再报该项违规，且该类型的查询行为 SHALL 与改动前逐点一致
+
+#### Scenario: S5 owner 线程独占的可写运行态 SHALL NOT 被误判
+
+- **WHEN** 一个战斗内实体类型持有由单条 battle actor 线程写入的环形缓冲数组
+- **THEN** 门禁 SHALL 在清单中把它标为「owner 线程独占可写运行态、不适用不可变化」，SHALL NOT 要求把该数组替换为不可变集合
+
+### Requirement: 存量跨族依赖 SHALL 由只减不增基线登记并逐批销项
+
+基线 SHALL 按被引用目标类型登记实测引用数与裸数组 / 非不可变集合字段数；实测引用数或字段数超过登记数 SHALL 报违规，已无跨族引用的条目 SHALL 报 `STALE` 强制销项，目标类型达成发布后只读后 SHALL 从基线销项，基线 SHALL NOT 通过新增条目或抬高计数放行新增违规。
+
+#### Scenario: S6 新增跨族引用与计数抬高被阻断
+
+- **WHEN** 新增一处未登记目标类型的跨族引用，或让已登记目标类型的实测引用数超过登记数
+- **THEN** 门禁 SHALL 分别报 `UNDECLARED_CROSS_SCOPE_TARGET` 与 `REFS_INCREASE` 并以非零码失败
+
+#### Scenario: S7 STALE 与只读化销项被强制
+
+- **WHEN** 制造一条已无跨族引用的基线条目，或把某目标类型改造为发布后只读后仍留在基线
+- **THEN** 门禁 SHALL 报 `STALE` / `READONLY_TARGET_REGISTERED` 并以非零码失败，销项后恢复绿灯
+
+#### Scenario: S8 真红自测锁定判据
+
+- **WHEN** 把脚本里的裸数组字段匹配或引用计数判据删掉后执行 `--self-test`
+- **THEN** 具名真红用例 SHALL FAIL，逐字恢复后 SHALL 恢复 GREEN
+
+### Requirement: 本契约 SHALL 有强制执行点而非只留在文档
+
+门禁 SHALL 接入 `check_all.py` 作为独立步骤，规范条款 SHALL 同步落到规则文档、`openspec/config.yaml` 的 context / rules、评审工作流维度与只读评审 agent 检查表；删除任一注入点 SHALL 被语义锁测试检出。
+
+#### Scenario: S9 注入点缺失被检出
+
+- **WHEN** 移除 `check_all.py` 的对应步骤、删掉 `config.yaml` 的规则注入或删掉语义锁测试
+- **THEN** SHALL 分别报步骤缺失 / 注入点缺失 / 语义锁失败并 FAIL，恢复后 GREEN；`openspec validate --changes` 与 `openspec validate --specs` SHALL 通过
+
+#### Scenario: S10 门禁默认模式可复现
+
+- **WHEN** 以仓库根执行门禁默认模式与 `--self-test`
+- **THEN** 自测 SHALL 全绿，默认模式 SHALL 输出 `violations=0` 且以零码退出

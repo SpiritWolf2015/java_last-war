@@ -1,9 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,7 +32,7 @@ class GameUnitMovementStabilityTest {
     private static GridNavMap createEmptySmallMap() {
         int w = 40;
         int h = 40;
-        boolean[] blocked = new boolean[w * h];
+        List<Boolean> blocked = new ArrayList<>(Collections.nCopies(w * h, Boolean.FALSE));
         return new GridNavMap(0, 0, 1.0, w, h, blocked, null);
     }
 
@@ -120,10 +123,10 @@ class GameUnitMovementStabilityTest {
     void testResetPosStaticBlockedMovesToNearest() {
         int w = 40;
         int h = 40;
-        boolean[] blocked = new boolean[w * h];
+        List<Boolean> blocked = new ArrayList<>(Collections.nCopies(w * h, Boolean.FALSE));
 
         // 阻挡格：(5,5)
-        blocked[5 + 5 * w] = true;
+        blocked.set(5 + 5 * w, Boolean.TRUE);
 
         GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
         BattleSession session = BattleSessions.create(3, "t3");
@@ -164,8 +167,8 @@ class GameUnitMovementStabilityTest {
     void testGetLastFreePosByPathReturnsBoundaryPointBeforeBlockedCell() {
         int w = 5;
         int h = 1;
-        boolean[] blocked = new boolean[w * h];
-        blocked[2] = true;
+        List<Boolean> blocked = new ArrayList<>(Collections.nCopies(w * h, Boolean.FALSE));
+        blocked.set(2, Boolean.TRUE);
         GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
         BattleSession session = BattleSessions.create(43, "last-free");
         session.setNavMap(map);
@@ -186,8 +189,8 @@ class GameUnitMovementStabilityTest {
     void testGetFirstFreePosByPathBacktracksAlongPathInsteadOfJumpingSideways() {
         int w = 5;
         int h = 1;
-        boolean[] blocked = new boolean[w * h];
-        blocked[2] = true;
+        List<Boolean> blocked = new ArrayList<>(Collections.nCopies(w * h, Boolean.FALSE));
+        blocked.set(2, Boolean.TRUE);
         GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
         BattleSession session = BattleSessions.create(44, "first-free");
         session.setNavMap(map);
@@ -212,8 +215,8 @@ class GameUnitMovementStabilityTest {
 
         int w = 40;
         int h = 40;
-        boolean[] blocked = new boolean[w * h];
-        blocked[5 + 5 * w] = true;
+        List<Boolean> blocked = new ArrayList<>(Collections.nCopies(w * h, Boolean.FALSE));
+        blocked.set(5 + 5 * w, Boolean.TRUE);
 
         GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
         BattleSession session = BattleSessions.create(41, "tp");
@@ -238,9 +241,9 @@ class GameUnitMovementStabilityTest {
     void testForceMoveEndFixesBlockedWhenNoImpact() {
         int w = 40;
         int h = 40;
-        boolean[] blocked = new boolean[w * h];
+        List<Boolean> blocked = new ArrayList<>(Collections.nCopies(w * h, Boolean.FALSE));
         // 阻挡格：(5,2)
-        blocked[5 + 2 * w] = true;
+        blocked.set(5 + 2 * w, Boolean.TRUE);
 
         GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
         BattleSession session = BattleSessions.create(42, "fm");
@@ -272,8 +275,8 @@ class GameUnitMovementStabilityTest {
     void testAStarTargetBlockedFallbackToNearestFree() {
         int w = 10;
         int h = 10;
-        boolean[] blocked = new boolean[w * h];
-        blocked[5 + 5 * w] = true;
+        List<Boolean> blocked = new ArrayList<>(Collections.nCopies(w * h, Boolean.FALSE));
+        blocked.set(5 + 5 * w, Boolean.TRUE);
         GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
 
         AStarPathFinder finder = new AStarPathFinder();

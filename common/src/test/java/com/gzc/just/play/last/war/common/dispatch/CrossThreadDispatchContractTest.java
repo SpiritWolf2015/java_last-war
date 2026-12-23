@@ -36,7 +36,7 @@ class CrossThreadDispatchContractTest {
     void scenarioS1_gateIsWiredIntoCheckAll() {
         String entry = read(ENTRY);
         assertTrue(entry.contains("check_cross_thread_dispatch.py"), "gate script must be referenced");
-        assertTrue(entry.contains("[13/13] cross-thread dispatch"), "gate must be step 13 of 13");
+        assertTrue(entry.contains("[13/14] cross-thread dispatch"), "gate must be step 13 of 14");
         assertTrue(entry.contains("str(dispatch_script), \"--root\", str(root)"),
             "gate must run with --root full scan");
         assertTrue(entry.contains("dispatch_script"), "check_all SHALL 校验门禁脚本存在");

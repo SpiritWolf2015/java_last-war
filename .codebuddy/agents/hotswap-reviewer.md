@@ -27,6 +27,8 @@ tools: Read, Grep, Glob, Bash
 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.2；J6（实体间只存主键）与 J7（业务侧
 不直接写实体、状态变更走 dao 具名更新入口）同由该门禁强制；本维度不重复报，但发现相关
 结构改动（`implements` / 类名变更）时 SHALL 在 P6 里如实记录。
+J10 跨契约族 DI 依赖只读性：跨族字段 / 构造参数引用的目标类型 SHALL 为发布后只读（final 类、全 final 字段、无裸数组、无非不可变集合、无写入方法）；进程级只读快照 SHALL 经 List.copyOf / Map.copyOf 构造期防御性拷贝，SHALL NOT 只靠 final 修饰数组字段；owner 线程独占的可写运行态 SHALL 标注不适用不可变化；核对 scripts/ci/check_cross_scope_dependency.py（check_all.py 第 14 步）与 cross_scope_dependency_allowlist.txt 只减不增基线，SHALL NOT 新增条目 / 抬高计数放行。
+
 单轨化改造（change `2026-12-16-battle-single-track-di`）各批次会改字段 / 构造器签名 / `implements`，
 SHALL 在发布建议里注明本轮只能停服更新、SHALL NOT 走 patch 发布（P1 / P6 结构变更）。
 

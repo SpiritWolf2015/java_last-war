@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -580,8 +581,8 @@ class GameUnitTest {
         TestGameUnit unit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
         new GameUnitQueryService().getCombatAccess(unit).initialize(unit);
         // 构造一个 10x10 的网格地图，阻挡 (6,0)
-        boolean[] blocked = new boolean[10 * 10];
-        blocked[0 * 10 + 6] = true;
+        List<Boolean> blocked = new ArrayList<>(Collections.nCopies(10 * 10, Boolean.FALSE));
+        blocked.set(0 * 10 + 6, Boolean.TRUE);
         GridNavMap navMap = new GridNavMap(0.0, 0.0, 1.0, 10, 10, blocked, null);
 
         new GameUnitWriteDao().setNavMap(unit, navMap);
@@ -615,8 +616,8 @@ class GameUnitTest {
         staleSession.getCapabilityBundle().registerUnit(staleUnit);
 
         try {
-            boolean[] blocked = new boolean[10 * 10];
-            blocked[0 * 10 + 6] = true;
+            List<Boolean> blocked = new ArrayList<>(Collections.nCopies(10 * 10, Boolean.FALSE));
+            blocked.set(0 * 10 + 6, Boolean.TRUE);
             GridNavMap navMap = new GridNavMap(0.0, 0.0, 1.0, 10, 10, blocked, null);
 
             new GameUnitWriteDao().setNavMap(unit, navMap);

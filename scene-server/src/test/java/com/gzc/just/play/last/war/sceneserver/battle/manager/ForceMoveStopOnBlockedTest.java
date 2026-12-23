@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
@@ -34,8 +35,8 @@ class ForceMoveStopOnBlockedTest {
         // 3x1 地图：阻挡中间格 (1,0)
         int w = 3;
         int h = 1;
-        boolean[] blocked = new boolean[w * h];
-        blocked[1] = true;
+        List<Boolean> blocked = new ArrayList<>(Collections.nCopies(w * h, Boolean.FALSE));
+        blocked.set(1, Boolean.TRUE);
         GridNavMap map = new GridNavMap(0.0, 0.0, 1.0, w, h, blocked, null);
 
         BattleSession session = BattleSessions.create(8001L, "force-move-stop-blocked");

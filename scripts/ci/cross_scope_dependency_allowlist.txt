@@ -1,0 +1,55 @@
+# 跨契约族 DI 依赖只减不增基线（按被引用目标类型登记）。
+# 格式: <目标类型>|<实测引用数>|<裸数组字段数>|<分类>|<说明>
+# 分类: readonly-snapshot=进程级只读快照（SHALL 结构上不可变）；
+#       owner-thread-writable=owner 线程独占可写运行态（不适用不可变化）；
+#       process-shared / battle-owned / tcpsession-shared=其余待收口存量。
+# 计数只减不增：实测超过登记报 REFS_INCREASE / ARRAY_FIELDS_INCREASE，
+# 实测低于登记报 STALE_COUNTS，已无引用报 STALE，只读化后报 READONLY_TARGET_REGISTERED。
+# SHALL NOT 新增条目或抬高计数放行新增违规。
+AiConfigFactory|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
+AltarBornNpcConfigManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+BattleAiNodeDeps|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
+BattleCapabilityBundle|3|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
+BattleEntryAppService|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+BattleFinishProtectConfig|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+BattleInfo|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
+BattleService|8|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+BattleUnitBehaviorService|4|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+BattleUnitCombatService|6|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+BattleUnitFactory|3|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+BattleUnitMovementService|4|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+BuffManagerFactory|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
+CampRelationService|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
+CommonWildMonsterConfigManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+EnhancedBattleSessionManager|4|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+GameUnit|12|4|owner-thread-writable|owner 线程独占可写运行态，有生产写入点，不适用不可变化
+GameUnitQueryService|3|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
+GateServerManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+GuideBornNpcConfigManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+GuideHurtBuildConfigManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+HeroAutoAttackService|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
+HeroSkillChaseService|4|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+MapBaseConfigManager|4|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+MapObjConfigManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+MessageDeserializerScanner|10|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+NavMapManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+NavMapSnapshot|1|0|readonly-snapshot|进程级只读快照，SHALL 结构上不可变，逐批销项
+NpcAiKindService|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+NpcService|10|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+PassiveEffectConfig|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
+PassiveSkillConfig|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
+PassiveSkillConfigManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+PassiveSkillConfigService|2|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
+PassiveSkillManager|5|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+PlayerBindingTable|2|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
+PlayerRegistry|5|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+Position|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
+RobotAiConfigManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+SceneFunctionSwitchManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+SightNotifyService|1|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+SightSystem|2|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
+SkillConfigManager|4|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+SkillManager|1|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+StatusEffectManager|1|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+UnitCapabilityProvider|4|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+UnitConfigManager|4|0|process-shared|进程级共享目标，待逐批走 command 通道收口

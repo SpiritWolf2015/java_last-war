@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.move.astar;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 
 /**
@@ -15,6 +18,9 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  * - C++ 的 TriBlock（半格/斜角静态阻挡）主要用于移动/碰撞阶段（`SSMoveMgr::IfStaticImpact`）。
  * - Java 当前阶段尚未实现“连续空间的静态碰撞检测”，为了避免寻路生成必撞路径，
  *   这里将 TriBlock 近似折算为“格子中心点不可走”。
+ *
+ * <p>本类是进程级只读快照：构造期把入参逐元素归一化并防御性拷贝成 JDK 不可变集合，
+ * 发布后无写入路径，可被多条 battle actor 线程共享读取；SHALL NOT 用裸数组承载状态。
  */
 public final class GridNavMap implements ProcessDao {
 
@@ -29,31 +35,31 @@ public final class GridNavMap implements ProcessDao {
     private final int height;
 
     /** 静态阻挡：true 表示该格不可走。下标 = y * width + x。 */
-    private final boolean[] staticBlocked;
+    private final List<Boolean> staticBlocked;
 
     /** 三角静态阻挡方向（C++ ETriDir 的等价物）。下标 = y * width + x。 */
-    private final TriBlockDir[] staticTriBlocks;
+    private final List<TriBlockDir> staticTriBlocks;
 
     /** 预计算：该格子的中心点是否落在 tri-block 阻挡三角内。 */
-    private final boolean[] triCenterBlocked;
+    private final List<Boolean> triCenterBlocked;
 
     public GridNavMap(double originX,
         double originZ,
         double cellSize,
         int width,
         int height,
-        boolean[] staticBlocked,
-        TriBlockDir[] staticTriBlocks) {
+        List<Boolean> staticBlocked,
+        List<TriBlockDir> staticTriBlocks) {
         if (cellSize <= 0) {
             throw new IllegalArgumentException("cellSize must be > 0");
         }
         if (width <= 0 || height <= 0) {
             throw new IllegalArgumentException("width/height must be > 0");
         }
-        if (staticBlocked != null && staticBlocked.length != width * height) {
+        if (staticBlocked != null && staticBlocked.size() != width * height) {
             throw new IllegalArgumentException("staticBlocked length mismatch, expect=" + (width * height));
         }
-        if (staticTriBlocks != null && staticTriBlocks.length != width * height) {
+        if (staticTriBlocks != null && staticTriBlocks.size() != width * height) {
             throw new IllegalArgumentException("staticTriBlocks length mismatch, expect=" + (width * height));
         }
         this.originX = originX;
@@ -61,26 +67,54 @@ public final class GridNavMap implements ProcessDao {
         this.cellSize = cellSize;
         this.width = width;
         this.height = height;
-        this.staticBlocked = staticBlocked;
-        this.staticTriBlocks = staticTriBlocks;
+        this.staticBlocked = immutableBooleans(staticBlocked);
+        this.staticTriBlocks = immutableTriBlocks(staticTriBlocks);
 
         if (staticTriBlocks != null) {
-            this.triCenterBlocked = new boolean[width * height];
+            List<Boolean> centers = new ArrayList<>(width * height);
+            for (int i = 0; i < width * height; i++) {
+                centers.add(Boolean.FALSE);
+            }
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
                     int idx = y * width + x;
-                    TriBlockDir dir = staticTriBlocks[idx];
-                    if (dir == null || dir == TriBlockDir.NONE) {
+                    TriBlockDir dir = this.staticTriBlocks.get(idx);
+                    if (dir == TriBlockDir.NONE) {
                         continue;
                     }
                     double cx = cellCenterX(x);
                     double cz = cellCenterZ(y);
-                    this.triCenterBlocked[idx] = isPointInTriBlockedTriangle(x, y, dir, cx, cz);
+                    centers.set(idx, isPointInTriBlockedTriangle(x, y, dir, cx, cz));
                 }
             }
+            this.triCenterBlocked = List.copyOf(centers);
         } else {
             this.triCenterBlocked = null;
         }
+    }
+
+    /** 构造期防御性拷贝：null 表示无阻挡，null 元素归一化为 false。 */
+    private static List<Boolean> immutableBooleans(List<Boolean> source) {
+        if (source == null) {
+            return null;
+        }
+        List<Boolean> normalized = new ArrayList<>(source.size());
+        for (Boolean value : source) {
+            normalized.add(Boolean.TRUE.equals(value));
+        }
+        return List.copyOf(normalized);
+    }
+
+    /** 构造期防御性拷贝：null 表示无三角阻挡，null 元素归一化为 NONE。 */
+    private static List<TriBlockDir> immutableTriBlocks(List<TriBlockDir> source) {
+        if (source == null) {
+            return null;
+        }
+        List<TriBlockDir> normalized = new ArrayList<>(source.size());
+        for (TriBlockDir dir : source) {
+            normalized.add(dir != null ? dir : TriBlockDir.NONE);
+        }
+        return List.copyOf(normalized);
     }
 
     public double getOriginX() {
@@ -121,11 +155,11 @@ public final class GridNavMap implements ProcessDao {
             return true;
         }
         int idx = y * width + x;
-        if (staticBlocked != null && staticBlocked[idx]) {
+        if (staticBlocked != null && staticBlocked.get(idx)) {
             return true;
         }
         // tri-block 近似：中心点落在三角阻挡区域内则视为不可走。
-        if (triCenterBlocked != null && triCenterBlocked[idx]) {
+        if (triCenterBlocked != null && triCenterBlocked.get(idx)) {
             return true;
         }
         return false;
@@ -143,7 +177,7 @@ public final class GridNavMap implements ProcessDao {
         if (staticBlocked == null) {
             return false;
         }
-        return staticBlocked[y * width + x];
+        return staticBlocked.get(y * width + x);
     }
 
     /**
@@ -161,13 +195,13 @@ public final class GridNavMap implements ProcessDao {
         }
 
         int idx = cy * width + cx;
-        if (staticBlocked != null && staticBlocked[idx]) {
+        if (staticBlocked != null && staticBlocked.get(idx)) {
             return true;
         }
 
         if (staticTriBlocks != null) {
-            TriBlockDir dir = staticTriBlocks[idx];
-            if (dir != null && dir != TriBlockDir.NONE) {
+            TriBlockDir dir = staticTriBlocks.get(idx);
+            if (dir != TriBlockDir.NONE) {
                 return isPointInTriBlockedTriangle(cx, cy, dir, worldX, worldZ);
             }
         }
@@ -181,7 +215,7 @@ public final class GridNavMap implements ProcessDao {
         if (staticTriBlocks == null) {
             return TriBlockDir.NONE;
         }
-        TriBlockDir d = staticTriBlocks[y * width + x];
+        TriBlockDir d = staticTriBlocks.get(y * width + x);
         return d == null ? TriBlockDir.NONE : d;
     }
 

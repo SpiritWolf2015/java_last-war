@@ -1,8 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.move.astar;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,10 +18,10 @@ class TriBlockAStarApproximationTest {
     void aStarIgnoresTriBlockButStaticBlockedAtIsPrecise() {
         int w = 6;
         int h = 1;
-        boolean[] blocked = new boolean[w * h];
-        TriBlockDir[] tri = new TriBlockDir[w * h];
-        for (int i = 0; i < tri.length; i++) {
-            tri[i] = TriBlockDir.RIGHT_BELOW;
+        List<Boolean> blocked = new ArrayList<>(Collections.nCopies(w * h, Boolean.FALSE));
+        List<TriBlockDir> tri = new ArrayList<>(Collections.nCopies(w * h, TriBlockDir.NONE));
+        for (int i = 0; i < tri.size(); i++) {
+            tri.set(i, TriBlockDir.RIGHT_BELOW);
         }
 
         GridNavMap map = new GridNavMap(0.0, 0.0, 1.0, w, h, blocked, tri);

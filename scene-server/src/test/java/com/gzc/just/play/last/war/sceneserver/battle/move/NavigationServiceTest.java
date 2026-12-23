@@ -11,6 +11,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -124,13 +126,14 @@ class NavigationServiceTest {
     }
 
     private static GridNavMap createEmptyMap(int width, int height) {
-        return new GridNavMap(0.0, 0.0, 1.0, width, height, new boolean[width * height], null);
+        return new GridNavMap(0.0, 0.0, 1.0, width, height,
+            new ArrayList<>(Collections.nCopies(width * height, Boolean.FALSE)), null);
     }
 
     private static GridNavMap createWallMap(int width, int height, int wallX) {
-        boolean[] blocked = new boolean[width * height];
+        List<Boolean> blocked = new ArrayList<>(Collections.nCopies(width * height, Boolean.FALSE));
         for (int y = 0; y < height; y++) {
-            blocked[wallX + y * width] = true;
+            blocked.set(wallX + y * width, Boolean.TRUE);
         }
         return new GridNavMap(0.0, 0.0, 1.0, width, height, blocked, null);
     }

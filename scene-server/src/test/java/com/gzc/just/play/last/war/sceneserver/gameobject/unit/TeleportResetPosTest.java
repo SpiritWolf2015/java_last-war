@@ -1,8 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,8 +39,8 @@ class TeleportResetPosTest {
         // 5x5 地图，阻挡 (2,2)
         int w = 5;
         int h = 5;
-        boolean[] blocked = new boolean[w * h];
-        blocked[2 + 2 * w] = true;
+        List<Boolean> blocked = new ArrayList<>(Collections.nCopies(w * h, Boolean.FALSE));
+        blocked.set(2 + 2 * w, Boolean.TRUE);
 
         GridNavMap map = new GridNavMap(0.0, 0.0, 1.0, w, h, blocked, null);
 
