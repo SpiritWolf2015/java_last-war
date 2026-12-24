@@ -31,7 +31,7 @@
 
 ### D1 沿用批 A 的「具名命令 + 进程级窄接口 + InOwnerThread」（主线）
 
-新增进程级窄接口 `UserNetRegistryOwnerSink`（`sceneserver/process/`），由 `EnhancedBattleSessionManager` 实现，暴露在全局 actor 线程内执行的方法：网络信息更新 / 清理、离线标记链、按 `(gsid, nsid)` 解析 guid 后的分发、`ReportGCMsg` 分发、按用户单播与按战斗聚合广播。新增具名命令类（每个动作一个顶层类，A10 一文件一主体、无 lambda / switch），`execute()` 单行委托 sink 的 `xxxInOwnerThread`。
+新增 5 个进程级窄接口（`UserNetInfoOwnerSink` / `UserNetOfflineMarkSink` / `AskEnterBattleOwnerSink` / `ReportGCMsgOwnerSink` / `BattleOutboundOwnerSink`，均在 `sceneserver/process/`）与 7 个具名 `ProcessGlobalCommand` 类（每个顶层类一主体，A10 合规、无 lambda / switch）：`UpdateUserNetInfoCommand` / `ClearUserNetInfoCommand` / `GsUserOfflineCommand` / `AskEnterBattleCommand` / `ReportGCMsgCommand` / `BroadcastToBattleCommand` / `SendToSingleUserCommand`。`EnhancedBattleSessionManager` 实现网络索引与出站窄接口，两个入站 handler 各自实现分发窄接口，两个离线 handler 实现离线标记窄接口；命令体经窄接口在 owner 线程内承接原校验、动作顺序与下发组包。
 
 各 `handler` 的 `handle` 改为「反序列化 + 校验 + `submitGlobalCommand(new XxxCommand(...))`」，原 `handle` 主体改名为 `xxxInOwnerThread` 并保留为 sink 实现（校验、日志键、动作顺序逐字不变）；`ReportGCMsgHandler` 的 23 个私有分发方法原地不动，仅由 sink 方法在 owner 线程内调用，避免整体搬迁 600 行。
 

@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.process;
 
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashMap;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
@@ -14,9 +14,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
  */
 public class UserNetRegistry implements ProcessDao {
 
-    private final ConcurrentHashMap<Long, UserNetInfo> guidToNetInfo = new ConcurrentHashMap<>();
+    private final HashMap<Long, UserNetInfo> guidToNetInfo = new HashMap<>();
 
-    private final ConcurrentHashMap<Long, Long> netInfoToGuid = new ConcurrentHashMap<>();
+    private final HashMap<Long, Long> netInfoToGuid = new HashMap<>();
 
     private static long packNetInfoKey(int gateServerId, int gameClientNetId) {
         return (((long) gateServerId) << 32) | (gameClientNetId & 0xffffffffL);
