@@ -36,9 +36,9 @@
 
 - [x] 3.1 `BattleEntryMessageService` 注入 `BattleCommandAccess`，`BattleEntryAppService.enterBattle` 新增同类型参数，`:109-112` 改为窄接口单行委托并去掉 `BattleSession` import 与 `getBattleSession`；适配 `BattleServiceEnterBattleMissingTest` 等入场定向测试。
 - [x] 3.2 新增 `scene-server/src/test/java/.../sceneserver/battle/world/BattlePhaseContextAccessOwnershipContractTest.java`（一文件一主体、A10 合规、沿用 `readRepo` 兼容 surefire cwd 形态）：`#s1_registryLookupsShallBeGone` 断言两处进程级编排零 `getBattleSession`、承载者由图构造且恰好一个契约、窄接口覆盖迁出能力；`#s2_phaseBehaviorShallStayEquivalent` 断言心跳链传参与启动能力方法、重连读点形态；`#s3_gatesAndBaselinesShallStayIntact` 断言第 13 步判据字符串、投递基线 8 条、线程归属基线 85 条、`BattleService|6|0|`。
-- [ ] 3.3 真红验证（记录每处 exit）：`BASELINE_GREEN exit=0`；恢复任一 `getBattleSession` → `S1_TRUE_RED exit=1`；删承载者启动能力方法或改空心跳链传参 → `S2_TRUE_RED exit=1`；往投递基线追加条目或改空判据 → `S3_TRUE_RED exit=1`；字节级恢复后 `RESTORED_GREEN exit=0`。恢复用 `git checkout -- <file>`，SHALL NOT 残留探针。
-- [ ] 3.4 补证：`openspec validate eliminate-battle-service-registry-lookups --strict` exit=0；`git status --short` 确认未触碰 `BattleSessionRegistry` 三字段、三份基线文件与任何门禁脚本判据。
-- [ ] 3.5 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（含第 3 步 85 条、第 4 步 283 点、第 5 步 `--all`、第 11 步 J1~J9、第 12 步规模、第 13 步 8 条、第 14 步 `refs=155`）；全部定向测试 exit=0；按 `openspec-sync-specs` 把 `battle-phase-context-access` 同步到主 spec，`openspec validate --specs` 通过；归档说明注明「纯 Java 上下文注入与调用面收口，无 C++ 语义变更，不同步对应服务器知识库」；change 目录移至 `openspec/changes/archive/<date>-eliminate-battle-service-registry-lookups/`，本地 commit 后报告 hash（未 push）。
+- [x] 3.3 真红验证（记录每处 exit）：`BASELINE_GREEN exit=0`；恢复任一 `getBattleSession` → `S1_TRUE_RED exit=1`；删承载者启动能力方法或改空心跳链传参 → `S2_TRUE_RED exit=1`；往投递基线追加条目或改空判据 → `S3_TRUE_RED exit=1`；字节级恢复后 `RESTORED_GREEN exit=0`。恢复用 `git checkout -- <file>`，SHALL NOT 残留探针。
+- [x] 3.4 补证：`openspec validate eliminate-battle-service-registry-lookups --strict` exit=0；`git status --short` 确认未触碰 `BattleSessionRegistry` 三字段、三份基线文件与任何门禁脚本判据。
+- [x] 3.5 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（含第 3 步 85 条、第 4 步 283 点、第 5 步 `--all`、第 11 步 J1~J9、第 12 步规模、第 13 步 8 条、第 14 步 `refs=155`）；全部定向测试 exit=0；按 `openspec-sync-specs` 把 `battle-phase-context-access` 同步到主 spec，`openspec validate --specs` 通过；归档说明注明「纯 Java 上下文注入与调用面收口，无 C++ 语义变更，不同步对应服务器知识库」；change 目录移至 `openspec/changes/archive/<date>-eliminate-battle-service-registry-lookups/`，本地 commit 后报告 hash（未 push）。
 
 ## Workflow follow-up
 
