@@ -9,6 +9,9 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleReconnectSnapshotService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightRegistrationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
@@ -51,18 +54,28 @@ public class BattleLifecycleCoordinator implements InBattleService {
 
     private final BattleLifecycleState state;
 
+    /** 重连快照能力承载者：提供 rush timing 初始化。 */
+    private final BattleReconnectSnapshotService reconnectSnapshotService;
+
+    /** 视野注册能力承载者：提供全体玩家入场视野注册。 */
+    private final BattleSightRegistrationService sightRegistrationService;
+
     @Inject
 
     public BattleLifecycleCoordinator(BattleActorRuntime actorRuntime,
         BattlePlayerMembershipService playerMembershipService,
         UnitRegistry unitRegistry,
         BattleDataSource datasource,
-        BattleLifecycleState state) {
+        BattleLifecycleState state,
+        BattleReconnectSnapshotService reconnectSnapshotService,
+        BattleSightRegistrationService sightRegistrationService) {
         this.actorRuntime = Objects.requireNonNull(actorRuntime, "actorRuntime");
         this.playerMembershipService = Objects.requireNonNull(playerMembershipService, "playerMembershipService");
         this.unitRegistry = Objects.requireNonNull(unitRegistry, "unitRegistry");
         this.datasource = Objects.requireNonNull(datasource, "datasource");
         this.state = Objects.requireNonNull(state, "state");
+        this.reconnectSnapshotService = Objects.requireNonNull(reconnectSnapshotService, "reconnectSnapshotService");
+        this.sightRegistrationService = Objects.requireNonNull(sightRegistrationService, "sightRegistrationService");
     }
     /** 由 BattleAssembler 在全部承载者构造完成后一次性注入。 */
     public void bindDependencies(BattleTickDispatcher tickDispatcher,
@@ -84,7 +97,13 @@ public class BattleLifecycleCoordinator implements InBattleService {
         return state.getBattleState();
     }
 
+    /**
+     * 开始战斗：统一承接人数门槛、会话状态置位与 C++ 对齐的入场编排。
+     *
+     * <p>对齐 C++ CSSBattle::SetBattleState(eSSBS_Playing)。
+     */
     public void startBattle() {
+        boolean enteringInProgress = runtimeState.getBattleState() != BattleState.IN_PROGRESS;
         int playerCount = playerMembershipService.getPlayerCount();
         if (playerCount < 2) {
             LOGGER.warn("Cannot start battle {} with less than 2 players", identityAccess.getBattleId());
@@ -95,6 +114,15 @@ public class BattleLifecycleCoordinator implements InBattleService {
         LOGGER.info("Battle {} ({}) started with {} players", identityAccess.getBattleId(),
             threadContext.getBattleName(),
             playerCount);
+
+        // 对齐 C++：当会话生命周期进入 IN_PROGRESS 时，更新战斗业务状态
+        if (enteringInProgress && state.getBattleState() == SessionLifecycleState.IN_PROGRESS) {
+            runtimeState.setBattleState(BattleState.IN_PROGRESS);
+            reconnectSnapshotService.initializeRushTiming(System.currentTimeMillis());
+
+            // 对齐 C++ CSSBattle::SetBattleState：循环所有玩家，调用 addUserToSight
+            sightRegistrationService.addAllPlayersToSight();
+        }
     }
 
     public void pauseBattle() {

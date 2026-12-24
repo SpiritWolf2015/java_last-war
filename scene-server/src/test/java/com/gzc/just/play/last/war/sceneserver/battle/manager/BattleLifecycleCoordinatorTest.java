@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSyst
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleReconnectSnapshotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightRegistrationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
@@ -50,7 +51,8 @@ class BattleLifecycleCoordinatorTest {
         BattleActorRuntime actorRuntime, BattlePlayerMembershipService membershipService,
         UnitRegistry unitRegistry, BattleLifecycleState state) {
         return bind(new BattleLifecycleCoordinator(actorRuntime, membershipService,
-            unitRegistry, new BattleDataSource(new UnitTable(), new PlayerBindingTable()), state),
+            unitRegistry, new BattleDataSource(new UnitTable(), new PlayerBindingTable()), state,
+            mock(BattleReconnectSnapshotService.class), mock(BattleSightRegistrationService.class)),
             dispatcher, new DefaultSpecializedLifecycle());
     }
 
@@ -153,7 +155,8 @@ class BattleLifecycleCoordinatorTest {
         BattleLifecycleCoordinator target = bind(new BattleLifecycleCoordinator(
             mock(BattleActorRuntime.class), mock(BattlePlayerMembershipService.class),
             mock(UnitRegistry.class),
-            new BattleDataSource(new UnitTable(), new PlayerBindingTable()), state),
+            new BattleDataSource(new UnitTable(), new PlayerBindingTable()), state,
+            mock(BattleReconnectSnapshotService.class), mock(BattleSightRegistrationService.class)),
             mock(BattleTickDispatcher.class), hooks);
 
         target.processActorTick(1_000L);

@@ -479,17 +479,7 @@ public class BattleSession {
      * 对齐 C++ CSSBattle::SetBattleState(eSSBS_Playing)
      */
     public void startBattle() {
-        boolean enteringInProgress = runtimeState.getBattleState() != BattleState.IN_PROGRESS;
         lifecycleCoordinator.startBattle();
-
-        // 对齐 C++：当会话生命周期进入 IN_PROGRESS 时，更新战斗业务状态
-        if (enteringInProgress && lifecycleCoordinator.getBattleState() == SessionLifecycleState.IN_PROGRESS) {
-            runtimeState.setBattleState(BattleState.IN_PROGRESS);
-            reconnectSnapshotService.initializeRushTiming(System.currentTimeMillis());
-
-            // 对齐 C++ CSSBattle::SetBattleState：循环所有玩家，调用 addUserToSight
-            sightRegistrationService.addAllPlayersToSight();
-        }
     }
 
     /** 兼容历史入口：BattleMessageConsumer 经本方法在 owner 线程内处理消息。 */
