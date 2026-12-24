@@ -19,6 +19,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccessIm
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
@@ -98,6 +100,18 @@ public final class BattleSessionModule {
     @Provides
     @BattleScope
     BattleNotifyGateway provideNotifyGateway(BattleNotifyGatewayHandle impl) {
+        return impl;
+    }
+
+    /**
+     * 暴露本场战斗阶段上下文窄接口，供战斗级组件经编译期图注入。
+     *
+     * @param impl 由图构造的本场上下文承载者
+     * @return 本场战斗阶段上下文
+     */
+    @Provides
+    @BattleScope
+    BattlePhaseContextAccess providePhaseContextAccess(BattlePhaseContextAccessImpl impl) {
         return impl;
     }
 

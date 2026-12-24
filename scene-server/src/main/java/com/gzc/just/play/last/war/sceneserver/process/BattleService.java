@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
@@ -403,8 +404,9 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
      *
      * @param battle 本场战斗信息
      * @param now    当前时间戳（毫秒）
+     * @param context 本场战斗阶段上下文
      */
-    public void advanceBattlePhase(BattleInfo battle, long now) {
+    public void advanceBattlePhase(BattleInfo battle, long now, BattlePhaseContextAccess context) {
         if (battle == null) {
             return;
         }

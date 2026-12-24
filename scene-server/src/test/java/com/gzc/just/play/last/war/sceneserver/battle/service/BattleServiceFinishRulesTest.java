@@ -89,7 +89,7 @@ class BattleServiceFinishRulesTest {
         BattleInfo battle = battleInProgress(60_000L, false);
         when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
 
-        svc.advanceBattlePhase(battle, System.currentTimeMillis());
+        svc.advanceBattlePhase(battle, System.currentTimeMillis(), null);
 
         assertSame(BattleState.IN_PROGRESS, new BattleInfoService().getStatus(battle));
         verify(mgr, never()).endBattle(BATTLE_ID);
@@ -105,7 +105,7 @@ class BattleServiceFinishRulesTest {
         }
         when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
 
-        svc.advanceBattlePhase(battle, System.currentTimeMillis());
+        svc.advanceBattlePhase(battle, System.currentTimeMillis(), null);
 
         assertSame(BattleState.IN_PROGRESS, new BattleInfoService().getStatus(battle));
         verify(mgr, never()).endBattle(BATTLE_ID);

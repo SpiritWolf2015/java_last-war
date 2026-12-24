@@ -142,7 +142,7 @@ class BattleServiceSelectRunePhaseTest {
         BattleSession session = sessionStub();
         when(mgr.getBattleSession(456L)).thenReturn(session);
 
-        svc.advanceBattlePhase(battle, System.currentTimeMillis());
+        svc.advanceBattlePhase(battle, System.currentTimeMillis(), null);
 
         assertEquals(BattleState.LOADING, new BattleInfoService().getStatus(battle), "超时后应推进到 LOADING");
         assertTrue(battle.getLoadingDeadline() > 0);
@@ -300,7 +300,7 @@ class BattleServiceSelectRunePhaseTest {
         BattleSession session = sessionStub();
         when(mgr.getBattleSession(790L)).thenReturn(session);
 
-        svc.advanceBattlePhase(battle, System.currentTimeMillis());
+        svc.advanceBattlePhase(battle, System.currentTimeMillis(), null);
 
         assertEquals(BattleState.IN_PROGRESS, new BattleInfoService().getStatus(battle),
             "observer 不应参与 LOADING 的 allLoaded 判定");
