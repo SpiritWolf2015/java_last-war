@@ -93,12 +93,12 @@ class MoveGateTest {
             moveRejectStateSyncService,
             navigationService, guid -> battleUserInfo, QuerySupport.dao(), QuerySupport.access(),
             new HeroAiStateService(), new MoveDirResultService(), new MoveDirCalcService());
-        movementHandler = new BattleMovementMessageService(battleMovementAppService, battleService,
-            new MoveDirCalcService());
+        movementHandler = new BattleMovementMessageService(battleMovementAppService,
+            battleSession.getCapabilityBundle(), new MoveDirCalcService());
 
         when(battleInfo.getBattleId()).thenReturn(101L);
 
-        when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
+        when(battleSession.getCapabilityBundle().getBattleInfo()).thenReturn(battleInfo);
 
         lenient().when(battleSession.getCapabilityBundle().getBattleId()).thenReturn(101L);
         lenient().when(battleSession.getCapabilityBundle().getSightSystem()).thenReturn(null);

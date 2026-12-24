@@ -13,7 +13,7 @@ BattleCapabilityBundle|3|0|battle-owned|战斗内契约作用域错位存量，�
 BattleEntryAppService|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
 BattleFinishProtectConfig|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
 BattleInfo|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
-BattleService|8|0|process-shared|进程级共享目标，待逐批走 command 通道收口
+BattleService|6|0|process-shared|进程级共享目标，待逐批走 command 通道收口
 BattleUnitBehaviorService|4|0|process-shared|进程级共享目标，待逐批走 command 通道收口
 BattleUnitCombatService|6|0|process-shared|进程级共享目标，待逐批走 command 通道收口
 BattleUnitFactory|3|0|process-shared|进程级共享目标，待逐批走 command 通道收口

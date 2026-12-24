@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.lenient;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -367,7 +366,7 @@ class BattleCombatAppServiceTargetingTest {
 
         battleInfo.setBattleId(battleId);
         new BattleInfoService().setStatus(battleInfo, BattleState.IN_PROGRESS);
-        lenient().when(battleService.getUserBattle(playerGuid)).thenReturn(battleInfo);
+        session.runtimeState().setBattleInfo(battleInfo);
         battleCombatAppService = new BattleCombatAppService(battleService, session.getCapabilityBundle(),
             new GameUnitQueryService(), new GameUnitWriteDao(), new HeroAiStateService(),
             new BattleInfoService(), new CampRelationService(), new HeroAutoAttackService(),

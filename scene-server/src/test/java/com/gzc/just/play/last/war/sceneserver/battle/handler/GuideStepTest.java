@@ -60,13 +60,12 @@ class GuideStepTest {
             new BattleInfoService(), new BattleUserInfoService());
 
         when(battleInfo.getBattleId()).thenReturn(101L);
-        when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
+        when(capabilityBundle.getBattleInfo()).thenReturn(battleInfo);
     }
 
     @Test
     @DisplayName("GuideStep 消息应投递到 BattleGuideEventService")
     void shouldDelegateGuideStepCompToGuideEventService() {
-        when(capabilityBundle.getBattleInfo()).thenReturn(battleInfo);
         when(battleInfo.getBattleType()).thenReturn(SceneBattleType.GUIDE1);
         when(capabilityBundle.supportsGuideBattleSpecialization()).thenReturn(true);
 

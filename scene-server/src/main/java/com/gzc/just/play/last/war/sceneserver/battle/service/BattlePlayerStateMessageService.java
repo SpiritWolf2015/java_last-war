@@ -82,7 +82,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         if (userId == null || userId <= 0) {
             return;
         }
-        BattleInfo battle = battleService.getUserBattle(userId);
+        BattleInfo battle = capabilityBundle.getBattleInfo();
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
@@ -98,7 +98,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         if (userId == null || userId <= 0) {
             return;
         }
-        BattleInfo battle = battleService.getUserBattle(userId);
+        BattleInfo battle = capabilityBundle.getBattleInfo();
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
@@ -113,7 +113,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         if (userId == null || userId <= 0) {
             return;
         }
-        BattleInfo battle = battleService.getUserBattle(userId);
+        BattleInfo battle = capabilityBundle.getBattleInfo();
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
@@ -128,7 +128,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         if (userId == null || userId <= 0) {
             return;
         }
-        BattleInfo battle = battleService.getUserBattle(userId);
+        BattleInfo battle = capabilityBundle.getBattleInfo();
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
@@ -143,7 +143,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         if (userId == null || userId <= 0) {
             return;
         }
-        BattleInfo battle = battleService.getUserBattle(userId);
+        BattleInfo battle = capabilityBundle.getBattleInfo();
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
@@ -160,7 +160,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
             return;
         }
 
-        BattleInfo battle = battleService.getUserBattle(userId);
+        BattleInfo battle = capabilityBundle.getBattleInfo();
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
@@ -187,7 +187,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
             return;
         }
 
-        BattleInfo battle = battleService.getUserBattle(userId);
+        BattleInfo battle = capabilityBundle.getBattleInfo();
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
@@ -210,7 +210,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
             return;
         }
 
-        BattleInfo battle = battleService.getUserBattle(userId);
+        BattleInfo battle = capabilityBundle.getBattleInfo();
         if (battle != null && battle.getBattleId() > 0) {
             final long uid = userId;
 
@@ -231,7 +231,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         if (userId == null || userId <= 0) {
             return;
         }
-        BattleInfo battle = battleService.getUserBattle(userId);
+        BattleInfo battle = capabilityBundle.getBattleInfo();
         if (battle == null || battle.getBattleId() <= 0) {
             LOGGER.warn("[QUICK_END] battle not found: userId={}", userId);
             return;
@@ -272,7 +272,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
 
             battleService.markPlayerLoadComplete(uid);
 
-            BattleInfo currentBattle = battleService.getUserBattle(uid);
+            BattleInfo currentBattle = capabilityBundle.getBattleInfo();
             boolean battleAlreadyPlaying = runtimeState.getBattleState() == BattleState.IN_PROGRESS
                 || (currentBattle != null && battleInfoService.getStatus(currentBattle) == BattleState.IN_PROGRESS);
             if (shouldReplayReconnectWorld && battleAlreadyPlaying) {

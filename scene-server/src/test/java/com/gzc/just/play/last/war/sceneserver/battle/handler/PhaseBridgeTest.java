@@ -59,7 +59,7 @@ class PhaseBridgeTest {
             new BattleInfoService(), new BattleUserInfoService());
 
         when(battleInfo.getBattleId()).thenReturn(101L);
-        when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
+        when(capabilityBundle.getBattleInfo()).thenReturn(battleInfo);
     }
 
     @Test

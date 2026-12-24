@@ -7,7 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirCalcService;
-import com.gzc.just.play.last.war.sceneserver.process.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 
 /**
  * 移动类入站消息编排服务（service 层）。
@@ -25,22 +25,23 @@ public class BattleMovementMessageService implements InBattleService {
     /** 本场移动编排服务：图装配期注入，同线程直接调用业务方法。 */
     private final BattleMovementAppService movementAppService;
 
-    /** 玩家战斗状态服务：查询玩家所在战斗。 */
-    private final BattleService battleService;
+    /** 本场战斗能力域集合：提供本场 BattleInfo 只读视图。 */
+    private final BattleCapabilityBundle capabilityBundle;
 
     /**
      * 由 Dagger 战斗对象图构造。
      *
      * @param movementAppService 本场移动编排服务
-     * @param battleService 玩家战斗状态服务
+     * @param capabilityBundle 本场战斗能力域集合
+     * @param moveDirCalcService 无状态方向计算服务
      */
     @Inject
     public BattleMovementMessageService(BattleMovementAppService movementAppService,
-        BattleService battleService,
+        BattleCapabilityBundle capabilityBundle,
         MoveDirCalcService moveDirCalcService) {
         this.moveDirCalcService = moveDirCalcService;
         this.movementAppService = movementAppService;
-        this.battleService = battleService;
+        this.capabilityBundle = capabilityBundle;
     }
 
     /**
@@ -83,7 +84,7 @@ public class BattleMovementMessageService implements InBattleService {
         if (userId == null || userId <= 0) {
             return false;
         }
-        BattleInfo battle = battleService.getUserBattle(userId);
+        BattleInfo battle = capabilityBundle.getBattleInfo();
         return battle != null && battle.getBattleId() > 0;
     }
 }

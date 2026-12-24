@@ -112,7 +112,7 @@ public class BattleCombatAppService implements InBattleService {
     }
 
     void handleAttackInBattle(long userId, int skillId) {
-        BattleInfo curBattle = battleService.getUserBattle(userId);
+        BattleInfo curBattle = capabilityBundle.getBattleInfo();
         if (curBattle == null || curBattle.getBattleId() != capabilityBundle.getBattleId()) {
             return;
         }

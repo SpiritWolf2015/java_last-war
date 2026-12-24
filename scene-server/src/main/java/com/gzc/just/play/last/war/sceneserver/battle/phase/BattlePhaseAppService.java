@@ -105,7 +105,7 @@ public class BattlePhaseAppService implements InBattleService {
 
             battleService.markPlayerLoadComplete(uid);
 
-            BattleInfo currentBattle = battleService.getUserBattle(uid);
+            BattleInfo currentBattle = runtimeState.getBattleInfo();
             boolean battleAlreadyPlaying = runtimeState.getBattleState() == BattleState.IN_PROGRESS
                 || (currentBattle != null && battleInfoService.getStatus(currentBattle) == BattleState.IN_PROGRESS);
             if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
