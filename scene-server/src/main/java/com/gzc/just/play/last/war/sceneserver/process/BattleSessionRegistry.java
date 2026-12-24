@@ -2,8 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -19,13 +19,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 public class BattleSessionRegistry implements ProcessService, BattleUnregisterSink {
 
         /** 战斗ID到 BattleSession 的映射。 */
-    private final ConcurrentHashMap<Long, BattleSession> battleSessions = new ConcurrentHashMap<>();
+    private final HashMap<Long, BattleSession> battleSessions = new HashMap<>();
 
     /** 战斗ID到 BattleInfo 的映射。 */
-    private final ConcurrentHashMap<Long, BattleInfo> battleInfos = new ConcurrentHashMap<>();
+    private final HashMap<Long, BattleInfo> battleInfos = new HashMap<>();
 
     /** 用户ID(=guid，稳定ID)到 battleId 的映射。 */
-    private final ConcurrentHashMap<Long, Long> userToBattle = new ConcurrentHashMap<>();
+    private final HashMap<Long, Long> userToBattle = new HashMap<>();
 
     public void registerBattle(long battleId, BattleInfo battleInfo, BattleSession battleSession) {
         battleInfos.put(battleId, battleInfo);

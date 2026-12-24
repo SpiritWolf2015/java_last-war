@@ -72,7 +72,6 @@ scene-server/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotSkillMemory.ja
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleActorRuntime.java|battle|AtomicBoolean|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleInbox.java|battle|ConcurrentLinkedQueue|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleRuntimeContext.java|battle|AtomicLong|唯一 ID 序列（待 command 通道收口后评估降级）
-scene-server/com/gzc/just/play/last/war/sceneserver/process/BattleSessionRegistry.java|process|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleThreadContext.java|battle|AtomicBoolean,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/process/UserNetRegistry.java|process|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/system/SightSystem.java|battle|AtomicLong|唯一 ID 序列（待 command 通道收口后评估降级）
