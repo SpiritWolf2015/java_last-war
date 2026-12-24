@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleEntryAppService;
+import com.gzc.just.play.last.war.sceneserver.process.BattlePhaseTickSink;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
@@ -121,6 +122,11 @@ public final class ProcessSingletonModule {
         return seed.getBattleService();
     }
 
+    @Provides
+    @Singleton
+    static BattlePhaseTickSink provideBattlePhaseTickSink(BattleService battleService) {
+        return battleService;
+    }
     @Provides
     @Singleton
     static BattleEntryAppService provideBattleEntryAppService(ProcessSingletonSeed seed) {

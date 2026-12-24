@@ -1,30 +1,39 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
-import java.util.Objects;
+import javax.inject.Inject;
 
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.process.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.process.BattlePhaseTickSink;
 
 /**
  * 战斗心跳阶段推进系统：由 owner 线程按 100ms 节拍驱动，承接阶段判定与超时检查。
  *
  * <p>对齐 C++ CSSBattleMgr::OnBattleHeartBeat 在 actor 线程内的 100ms 定时器；
- * 阶段推进逻辑逐句保留在 {@link BattleService#advanceBattlePhase}，本类只做单行委托，
+ * 阶段推进逻辑逐句保留在 {@link BattlePhaseTickSink#advanceBattlePhase}，本类只做单行委托，
  * SHALL NOT 直接读写战斗状态，SHALL NOT 由进程级调度线程遍历所有战斗。
+ *
+ * <p>由 {@code @BattleScope} 编译期图构造：本场入参经 {@link BattleSeed} 绑定，
+ * 阶段推进服务经 {@link BattlePhaseTickSink} 窄接口注入，SHALL NOT 由工厂手写 new。
  */
-public class BattleHeartbeatTickSystem {
+@BattleScope
+public class BattleHeartbeatTickSystem implements InBattleService {
 
-    private final BattleService battleService;
+    private final BattlePhaseTickSink sink;
 
-    private final BattleInfo battleInfo;
+    private final BattleSeed seed;
 
     /**
-     * @param battleService 战斗业务编排服务
-     * @param battleInfo    本场战斗信息
+     * 由 Dagger 战斗对象图构造。
+     *
+     * @param sink 阶段推进入口窄接口
+     * @param seed 本场战斗创建入参
      */
-    public BattleHeartbeatTickSystem(BattleService battleService, BattleInfo battleInfo) {
-        this.battleService = Objects.requireNonNull(battleService, "battleService");
-        this.battleInfo = Objects.requireNonNull(battleInfo, "battleInfo");
+    @Inject
+    public BattleHeartbeatTickSystem(BattlePhaseTickSink sink, BattleSeed seed) {
+        this.sink = sink;
+        this.seed = seed;
     }
 
     /**
@@ -33,6 +42,6 @@ public class BattleHeartbeatTickSystem {
      * @param nowMillis 当前时间戳（毫秒）
      */
     public void tick(long nowMillis) {
-        battleService.advanceBattlePhase(battleInfo, nowMillis);
+        sink.advanceBattlePhase(seed.getBattleInfo(), nowMillis);
     }
 }

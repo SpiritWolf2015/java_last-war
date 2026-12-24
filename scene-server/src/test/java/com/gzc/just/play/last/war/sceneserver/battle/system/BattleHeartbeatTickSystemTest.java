@@ -9,9 +9,11 @@ import java.lang.reflect.Field;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
@@ -50,7 +52,9 @@ class BattleHeartbeatTickSystemTest {
     }
 
     private static BattleHeartbeatTickSystem tickSystemFor(BattleService svc, BattleInfo battle) {
-        return new BattleHeartbeatTickSystem(svc, battle);
+        BattleSeed seed = new BattleSeed(battle.getBattleId(), "Battle-Test", 0L,
+            SceneBattleType.MATCH, null, null, null, battle, 0L, null, null);
+        return new BattleHeartbeatTickSystem(svc, seed);
     }
 
     private static BattleService battleService(EnhancedBattleSessionManager mgr) {

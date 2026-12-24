@@ -44,7 +44,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * 重构版本：使用EnhancedBattleSessionManager管理战斗会话
  * 处理战斗相关的业务逻辑
  */
-public class BattleService implements ProcessService {
+public class BattleService implements ProcessService, BattlePhaseTickSink {
 
                                 private static final Logger LOGGER = LoggerFactory.getLogger(BattleService.class);
 

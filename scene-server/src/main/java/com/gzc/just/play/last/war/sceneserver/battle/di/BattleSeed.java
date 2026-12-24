@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.di;
 
-import java.util.function.LongConsumer;
 import java.util.function.LongFunction;
 
 import lombok.Getter;
@@ -50,8 +49,6 @@ public final class BattleSeed implements InBattlePojo {
 
     private final LongFunction<BattleUserInfo> playerBattleStatsProvider;
 
-    private final LongConsumer heartbeatTickDelegate;
-
     /**
      * @param battleId 战斗 ID
      * @param battleName 战斗名称
@@ -67,7 +64,7 @@ public final class BattleSeed implements InBattlePojo {
         BattleOutbound battleOutbound,
         BattleUnicastOutbound battleUnicastOutbound) {
         this(battleId, battleName, miniBattleObjNum, battleType, battleOutbound,
-            battleUnicastOutbound, null, null, 0L, null, null, null);
+            battleUnicastOutbound, null, null, 0L, null, null);
     }
 
     /**
@@ -85,7 +82,6 @@ public final class BattleSeed implements InBattlePojo {
      * @param randomSeed 战斗随机种子
      * @param navMap 导航网格
      * @param playerBattleStatsProvider 玩家战绩提供者
-     * @param heartbeatTickDelegate 心跳阶段推进入口
      */
     public BattleSeed(long battleId,
         String battleName,
@@ -97,8 +93,7 @@ public final class BattleSeed implements InBattlePojo {
         BattleInfo battleInfo,
         long randomSeed,
         GridNavMap navMap,
-        LongFunction<BattleUserInfo> playerBattleStatsProvider,
-        LongConsumer heartbeatTickDelegate) {
+        LongFunction<BattleUserInfo> playerBattleStatsProvider) {
         this.battleId = battleId;
         this.battleName = battleName;
         this.miniBattleObjNum = miniBattleObjNum;
@@ -110,6 +105,5 @@ public final class BattleSeed implements InBattlePojo {
         this.randomSeed = randomSeed;
         this.navMap = navMap;
         this.playerBattleStatsProvider = playerBattleStatsProvider;
-        this.heartbeatTickDelegate = heartbeatTickDelegate;
     }
 }

@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleCoordinator;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleState;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattlePhaseHeartbeatDelegate;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSpecializedLifecycle;
@@ -23,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSyste
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeartbeatTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAiQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeroAssistService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
@@ -178,6 +180,7 @@ public class BattleGraphInitializer {
     public BattleEffectChainFacade effectChainFacade;
     public BattleLifecycleCoordinator lifecycleCoordinator;
     public BattleFinishRulesService finishRules;
+    public BattleHeartbeatTickSystem heartbeatTickSystem;
     public BattleSeed seed;
 
     @Inject
@@ -231,8 +234,9 @@ public class BattleGraphInitializer {
             BattleUnitEventBridgeService graphBattleUnitEventBridgeService,
             BattleUnitFactory graphBattleUnitFactory,
             BattleUnitAccessFallbackService graphBattleUnitAccessFallbackService,
-        BuffManagerFactory graphBuffManagerFactory) {
+        BuffManagerFactory graphBuffManagerFactory, BattleHeartbeatTickSystem graphHeartbeatTickSystem) {
         this.finishRules = finishRules;
+        this.heartbeatTickSystem = graphHeartbeatTickSystem;
         this.seed = seed;
         this.movementAppService = graphMovementAppService;
         this.effectChainAccess = effectChainAccess;
@@ -386,8 +390,7 @@ public class BattleGraphInitializer {
         if (seed.getPlayerBattleStatsProvider() != null) {
             session.setPlayerBattleStatsProvider(seed.getPlayerBattleStatsProvider());
         }
-        if (seed.getHeartbeatTickDelegate() != null) {
-            session.setHeartbeatTickDelegate(seed.getHeartbeatTickDelegate());
-        }
+        // 心跳委托 SHALL 在图初始化阶段（本场 session 已存在）接线，SHALL NOT 由 BattleSeed 携带。
+        session.setHeartbeatTickDelegate(new BattlePhaseHeartbeatDelegate(heartbeatTickSystem));
     }
 }

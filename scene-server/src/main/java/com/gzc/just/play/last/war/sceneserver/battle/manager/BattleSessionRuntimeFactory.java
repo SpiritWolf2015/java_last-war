@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import java.util.Objects;
-import java.util.function.LongConsumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,7 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeartbeatTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -88,15 +86,10 @@ public class BattleSessionRuntimeFactory {
         }
         GridNavMap navMap = currentSeed.getNavMapManager() == null ? null
             : currentSeed.getNavMapManager().getNavMap(mapId);
-        LongConsumer heartbeatTickDelegate = null;
-        if (currentSeed.getBattleService() != null) {
-            heartbeatTickDelegate = new BattlePhaseHeartbeatDelegate(
-                new BattleHeartbeatTickSystem(currentSeed.getBattleService(), battleInfo));
-        }
         // 全部运行期入参一次性绑定进图，由图初始化阶段读取，SHALL NOT 再经 setter 兜底透传。
         BattleSeed battleSeed = new BattleSeed(battleId, battleName, config.getMiniBattleObjNum(),
             battleType, battleOutbound, battleUnicastOutbound, mapId, battleInfo, randomSeed,
-            navMap, new BattleInfoStatsProvider(battleInfo), heartbeatTickDelegate);
+            navMap, new BattleInfoStatsProvider(battleInfo));
         BattleComponent battleComponent = factory.create(battleSeed);
         BattleSession battleSession = battleComponent.battleSession();
         // 消息路由器由组件出口提供（注入初始化器会形成编译期环），在此接线。
