@@ -27,7 +27,7 @@
 
 ## 2. 语义锁与真红验证（S1 / S2 / S3）
 
-- [ ] 2.1 新增 `scene-server/src/test/java/.../sceneserver/process/BattleSessionRegistryDemotionContractTest.java`（一文件一主体、A10 合规、沿用 `readRepo` 兼容 surefire cwd 形态）：`#s1_containersShallBePlainHashMapsAndBaselineShrunk` 断言三字段为 `HashMap`、文件零 `ConcurrentHashMap`、线程归属基线 84 条且不含 `BattleSessionRegistry.java|`；`#s2_registryApiShallStayEquivalent` 断言 8 类具名入口与既有方法体仍在；`#s3_gatesAndBaselinesShallStayIntact` 断言第 3 步判据字符串（`STALE` / `UNDECLARED_API` / `CONTRACT_SCOPE_CHANGED`）、投递基线 8 条、`BattleService|6|0|`。
+- [x] 2.1 新增 `scene-server/src/test/java/.../sceneserver/process/BattleSessionRegistryDemotionContractTest.java`（一文件一主体、A10 合规、沿用 `readRepo` 兼容 surefire cwd 形态）：`#s1_containersShallBePlainHashMapsAndBaselineShrunk` 断言三字段为 `HashMap`、文件零 `ConcurrentHashMap`、线程归属基线 84 条且不含 `BattleSessionRegistry.java|`；`#s2_registryApiShallStayEquivalent` 断言 8 类具名入口与既有方法体仍在；`#s3_gatesAndBaselinesShallStayIntact` 断言第 3 步判据字符串（`STALE` / `UNDECLARED_API` / `CONTRACT_SCOPE_CHANGED`）、投递基线 8 条、`BattleService|6|0|`。
 - [ ] 2.2 真红验证（记录每处 exit）：`BASELINE_GREEN exit=0`；把任一字段改回 `ConcurrentHashMap` 或回添基线条目 → `S1_TRUE_RED exit=1`；删注册表任一具名入口 → `S2_TRUE_RED exit=1`；往投递基线追加条目 → `S3_TRUE_RED exit=1`；字节级恢复后 `RESTORED_GREEN exit=0`。恢复用 `git checkout -- <file>`，SHALL NOT 残留探针。
 - [ ] 2.3 补证：`openspec validate demote-battle-session-registry-containers --strict` exit=0；`git status --short` 确认未触碰 `UserNetRegistry` / `GateServerManager` 等其余登记文件与任何门禁脚本判据。
 
