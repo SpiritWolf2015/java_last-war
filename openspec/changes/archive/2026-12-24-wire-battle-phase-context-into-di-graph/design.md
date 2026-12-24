@@ -16,7 +16,7 @@
 **Goals:**
 
 - 把心跳阶段推进系统的构造从「早于 `BattleSession` 的 factory / `BattleSeed` 阶段」移到「`@BattleScope` 图构造、`BattleGraphInitializer.initialize(session)` 接线」，使本场上下文在正确时序可用。
-- 让 `BattleService` 的 16 处直接反查与 `BattleEntryAppService:109` 重连快照读点改为由调用方 / phase 链传入本场上下文，删除 `EnhancedBattleSessionManager` 依赖。
+- 让心跳阶段推进系统由图构造、委托在 `session` 已存在时接线，消除装配时序障碍。
 - 保持四套门禁判据、`check_all.py` 步骤数、两份基线（8 / 85 条）不变；`cross_scope_dependency_allowlist.txt` 只经只减不增下调。
 - 用语义锁把「委托构造回退到 Seed 阶段」「恢复直接反查」「追加基线 / 改空判据」三类回退变成真红。
 
@@ -41,7 +41,7 @@
 - 备选 B「`BattleHeartbeatTickSystem` 继续手写 new，但移到 `BattleGraphInitializer.initialize(session)` 里并直接持有 `BattleSession`」：**否决**：违反 `battle-single-track-di` 单轨目标态（战斗内组件 SHALL 由图构造），且 `BattleSession` 根对象被战斗内组件字段持有会撞 J9（纯全量硬门禁）。
 - 备选 C「给 `BattleService` 注入进程级注册表快照，绕开传参」：**否决**：与 `线程归属与零额外加锁规则.md` 规则 4「越界写入缺口走 command 通道、不得用并发容器 / 快照兜底」相悖，且不能消除反查语义。
 
-### D2 用两条无层次契约窄接口隔离跨族依赖
+### D2 用无层次契约窄接口隔离跨族依赖（已交付 1 条，第 2 条后续批次）
 
 `check_cross_scope_dependency.py` 按「被引用目标类型的契约族（含 `extends` 继承链）」判定跨族引用；若 `BattleHeartbeatTickSystem`（将声明 `InBattleService`）直接以构造参数持有 `BattleService`（`ProcessService`），`cross_scope_dependency_allowlist.txt` 的 `BattleService|6|0|` 会 `REFS_INCREASE`（只减不增、不接受抬计数）。因此：
 
@@ -49,7 +49,7 @@
 - 新增 `BattlePhaseContextAccess.java`（`sceneserver/battle/world/`，能力域窄接口，与 `BattleIdentityAccess` / `BattleUnitSpaceLookup` 同族）：暴露 `getFinishRules()` / `getMapNpcManager()` / `getBattleInfo()` / `startBattle()` / `setBattleFinishSink(...)`；新增 `BattlePhaseContextAccessImpl.java`（`sceneserver/battle/world/`，`@BattleScope`、`implements BattlePhaseContextAccess, InBattleService`，`@Inject` 注入 `BattleCapabilityBundle` / `BattleRuntimeState` / `BattleCommandAccess` 等已有图内组件）。`BattleService` 只以方法参数接收该窄接口，SHALL NOT 持有 per-battle 字段（A1 / `battle-state-datasource` 跨战斗隔离）。
 - 这与批 A 的 `CreateBattleSink`、簇 B 的能力域窄接口形态一致；`BattleService` 实现窄接口不改变其 `ProcessService` 契约声明（恰好一个层次契约）。
 
-### D3 C2 / C3 收口形态
+### D3 C2 / C3 收口形态（后续批次，本 change 未实施）
 
 `BattleService` 仍是 `ProcessService`、仍由 `SceneServiceConfiguration` 显式装配；变化只在方法参数：phase 链入口 `advanceBattlePhase(BattleInfo, long)` 增加 `BattlePhaseContextAccess context`，`handleLoadingPhase` / `handleInProgressPhase` / `finishBattle` / `broadcastBattleResult` / `reportFinishBattleToCentral` / `buildFinishBattleReport` / `enterInProgress` / `bootstrapBattleWorldIfNeeded` 等私有方法一路透传；`finishBattleById` / `markPlayerLoadComplete` 等公开入口由 battle 内调用方（`BattlePhaseAppService` / `BattlePlayerStateMessageService` / `BattleEntryAppService` / `AiHeroSelectTickSystem` / `BattleServiceFinishSink`）用已有 `capabilityBundle` / `runtimeState` 或 `execute(BattleSession)` 的 session 适配后传入。原有业务逻辑、参数校验与日志键 SHALL 逐字保留，只替换取数来源。`BattleServiceFinishSink` 可在 `bootstrapBattleWorldIfNeeded` 构造时携带 context，SHALL NOT 改 `BattleFinishSink` 接口签名（避免牵动 `BattleFinishRulesService`）。C3 的 `BattleEntryAppService:109` 由 `BattleEntryMessageService`（`@BattleScope`）把本场上下文传入 `enterBattle(...)`。
 
@@ -59,9 +59,9 @@
 
 ### D5 新类落点与分批
 
-新增 3 个文件（每个恰好一个顶层类型、无嵌套 / 匿名 / lambda / 方法引用 / switch，A10）：`BattlePhaseTickSink.java`（`sceneserver/process/`，窄接口、无层次契约）、`BattlePhaseContextAccess.java`（`sceneserver/battle/world/`，能力域窄接口、无层次契约）、`BattlePhaseContextAccessImpl.java`（`sceneserver/battle/world/`，`@BattleScope`、`implements BattlePhaseContextAccess, InBattleService`）。落 `battle/world/` 而非 `battle/manager/`：与既有能力域承载者同目录，避免新增「战斗包树内却属进程级」的契约作用域错位。修改的 `BattleHeartbeatTickSystem` SHALL 声明 `InBattleService`（满足 DI 覆盖率门禁），`scope_of()` 判 battle 与契约族一致。
+本子阶段只新增 1 个文件 `BattlePhaseTickSink.java`（`sceneserver/process/`，窄接口、无层次契约，恰好一个顶层类型、A10 合规）；`BattlePhaseContextAccess` / `*Impl` 延后到后续批次按 `BattleService` 的 20+ 处 `session.*` 用法逐项细化。落 `battle/world/` 而非 `battle/manager/`：与既有能力域承载者同目录，避免新增「战斗包树内却属进程级」的契约作用域错位。修改的 `BattleHeartbeatTickSystem` SHALL 声明 `InBattleService`（满足 DI 覆盖率门禁），`scope_of()` 判 battle 与契约族一致。
 
-批次：批 A / 批 B 簇 A+B / 簇 C C1（均已归档）→ **本 change（装配时序 + C2/C3）** → 批 C `BattleSessionRegistry` 降级 + 销 1 条 `thread_ownership_allowlist.txt`（85 → 84）→ 批 D `UserNetRegistry` → 批 E `GateServerManager` → 批 F+ 其它模块。每批独立验证、独立本地 commit、各批另开 change；本 change 内部按 4 个子阶段推进。
+批次：批 A / 批 B 簇 A+B / 簇 C C1（均已归档）→ **本 change（子阶段 1 装配时序，已交付）** → C2/C3（含 `startBattle` 生命周期逻辑重新设计，另开 change）→ 批 C `BattleSessionRegistry` 降级 + 销 1 条 `thread_ownership_allowlist.txt`（85 → 84）→ 批 D `UserNetRegistry` → 批 E `GateServerManager` → 批 F+ 其它模块。每批独立验证、独立本地 commit、各批另开 change。
 
 ## Risks / Trade-offs
 
@@ -76,10 +76,9 @@
 ## Migration Plan
 
 1. **子阶段 1 图装配时序**：落 3 个新类，改 `BattleHeartbeatTickSystem` / `BattleSeed` / `BattleGraphInitializer` / `BattleSessionRuntimeFactory` / `BattleComponent`；验证图构造、心跳语义与 DI 覆盖率门禁。
-2. **子阶段 2 phase 链私有方法**：`BattleService` 内部链加 `BattlePhaseContextAccess` 参数、`advanceBattlePhase` 经 `BattlePhaseTickSink` 接收；验证定向测试与全量门禁。
-3. **子阶段 3 公开入口与调用面**：`finishBattleById` / `markPlayerLoadComplete` 等公开方法及 `BattlePhaseAppService` / `BattlePlayerStateMessageService` / `BattleServiceFinishSink` / `AiHeroSelectTickSystem` 等调用面与测试桩；删除 `EnhancedBattleSessionManager` 字段与装配点。
-4. **子阶段 4 C3 与语义锁**：`BattleEntryAppService:109` 收口；`BattlePhaseContextWiringContractTest` 三个方法 + 真红验证；`check_all.py` 14/14、`openspec validate --strict`。
-5. **回滚**：任何子阶段失败即回滚该子阶段本地 commit（不 push），保留前序成果；各子阶段独立 commit 便于定点回退。全程不涉及远端 / 数据库 / 配置变更，无数据迁移。
+2. **语义锁与最终验证**（已完成）：`BattlePhaseContextWiringContractTest` 的 S1/S2 两个方法 + 真红验证；`check_all.py` 14/14、`openspec validate --strict`。
+3. **后续批次 C2/C3**（本 change 未实施）：先按 `BattleSession.startBattle()` 的生命周期编排重新设计上下文形态，再收口 `BattleService` 16 处反查与 `BattleEntryAppService:109` 重连快照读点，另开 change。
+4. **回滚**：任何子阶段失败即回滚该子阶段本地 commit（不 push），保留前序成果；各子阶段独立 commit 便于定点回退。全程不涉及远端 / 数据库 / 配置变更，无数据迁移。
 
 ## Architecture Principles Compliance
 
