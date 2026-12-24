@@ -6,13 +6,13 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 
 /**
@@ -50,7 +50,8 @@ public class BattleEntryAppService implements ProcessService {
         Long battleId,
         String nickname,
         Long characterId,
-        Long clientTimeMillis) {
+        Long clientTimeMillis,
+        BattleCommandAccess commandAccess) {
         EnterBattleResult result =
             new EnterBattleResult();
         result.setErrorCode(BattleEntryConsts.ERR_OK);
@@ -106,9 +107,8 @@ public class BattleEntryAppService implements ProcessService {
 
         if (isReconnect) {
             result.setReconnectInfo(battleReconnectAssembler.buildReconnectInfo(battle, userInfo));
-            BattleSession session = enhancedBattleSessionManager.getBattleSession(battleId);
-            if (session != null) {
-                session.getCapabilityBundle().sendReconnectHeroPrivateSnapshots(userId);
+            if (commandAccess != null) {
+                commandAccess.sendReconnectHeroPrivateSnapshots(userId);
             }
         }
 

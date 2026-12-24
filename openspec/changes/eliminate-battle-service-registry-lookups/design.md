@@ -11,7 +11,7 @@
 - `BattleCapabilityBundle`（`battle/world/`，实现 `BattleCombatAccess` 等多个窄接口、无 `InBattle*` 契约标记）、`BattleFinishRulesService` / `BattleMapNpcManager` / `BattleReconnectSnapshotService` / `BattleLifecycleAccessImpl`（均 `InBattleService`）已在同一 `@BattleScope` 图中，彼此不依赖新建承载者，DAG 无环。
 - `BattleEntryAppService`（`ProcessService`、131 行）`:109` 在 `isReconnect` 分支反查 `getBattleSession(battleId)` 后 `session.getCapabilityBundle().sendReconnectHeroPrivateSnapshots(userId)`；其调用方 `BattleEntryMessageService`（`@BattleScope` `InBattleService`）只注入 `BattleEntryAppService`，可注入 `BattleCommandAccess` 后把本场重连能力作为方法参数传入。
 - 调用面实测：`BattlePhaseAppService` / `BattlePlayerStateMessageService` / `BattleCombatAppService`（`@BattleScope` `InBattleService`，已注入 `BattleCommandAccess` / `BattleCapabilityBundle` / `runtimeState`）、`DisconnectPlayerCommand`（`BattleCommand`，`execute(BattleSession session)` 已有 session）、`BattleServiceFinishSink`、`AiHeroSelectTickSystem` 等；涉及 `BattleService` 的测试类 37 个，`advanceBattlePhase` 直接调用点 4 处 + `BattleHeartbeatTickSystemTest` 1 处 verify。
-- 门禁现状：`cross_thread_dispatch_allowlist.txt` 8 条、`thread_ownership_allowlist.txt` 85 条、`cross_scope_dependency_allowlist.txt` 中 `BattleService|6|0|`（`refs=155`）、DI 覆盖 281 点（新增承载者 `@Inject` 构造点后为 282 点）；`check_all.py` 14 步全绿。
+- 门禁现状：`cross_thread_dispatch_allowlist.txt` 8 条、`thread_ownership_allowlist.txt` 85 条、`cross_scope_dependency_allowlist.txt` 中 `BattleService|6|0|`（`refs=155`）、DI 覆盖 281 点（新增承载者 `@Inject` 构造点与 `@Provides` 绑定后为 283 点）；`check_all.py` 14 步全绿。
 
 ## Goals / Non-Goals
 
@@ -19,7 +19,7 @@
 
 - 让本场战斗阶段能力成为 `@BattleScope` 图内承载者经窄接口可表达、经方法参数可达的能力，消除 `BattleService` 10 处与 `BattleEntryAppService:109` 的注册表反查。
 - `BattleService` 仍为 `ProcessService` 进程级单例、仍由显式装配入口构造，SHALL NOT 持有 per-battle 字段；业务逻辑逐字保留，只替换取数来源。
-- 门禁判据与基线（投递 8 条 / 线程归属 85 条 / J10 `BattleService|6|0|` / `refs=155` / DI 282 点：281 + 新增承载者构造点 1）零变化。
+- 门禁判据与基线（投递 8 条 / 线程归属 85 条 / J10 `BattleService|6|0|` / `refs=155` / DI 283 点：281 + 新增图内构造点 2）零变化。
 - 新增语义锁把「恢复反查」「删承载者能力」「追加基线 / 改空判据」三类回退变成真红。
 
 **Non-Goals:**

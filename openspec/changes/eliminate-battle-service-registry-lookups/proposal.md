@@ -25,7 +25,7 @@
 ## Impact
 
 - 代码：`scene-server` 的 `battle/world/BattlePhaseContextAccess.java` 与 `BattlePhaseContextAccessImpl.java`（新增）、`process/BattlePhaseTickSink.java`、`battle/system/BattleHeartbeatTickSystem.java`、`process/BattleService.java`、`process/BattleEntryAppService.java`、`battle/entry/BattleEntryMessageService.java`、`battle/phase/BattlePhaseAppService.java`、`battle/service/BattlePlayerStateMessageService.java`、`battle/entry/DisconnectPlayerCommand.java`、`battle/di/BattleGraphInitializer.java`（仅装配接线）及对应定向测试与新增语义锁。`BattleSession` 职责边界、`BattleSessionRegistry` 三字段、`EnhancedBattleSessionManager` 容器形态与 `BattleComponent` 出口未改动。
-- 门禁：第 3 步线程归属（85 条）、第 4 步 DI 覆盖率（281 → 282 点，新增承载者构造点 +1）、第 5 步热更形态、第 11 步四层卫生（含 J9/J10）、第 12 步源码规模、第 13 步跨线程投递（8 条）、第 14 步跨作用域依赖（`BattleService|6|0|`、`refs=155`）判据与计数均不变；新增承载者由图构造点纳入 DI 覆盖，SHALL 声明恰好一个层次契约。
+- 门禁：第 3 步线程归属（85 条）、第 4 步 DI 覆盖率（281 → 283 点，新增图内构造点 +2）、第 5 步热更形态、第 11 步四层卫生（含 J9/J10）、第 12 步源码规模、第 13 步跨线程投递（8 条）、第 14 步跨作用域依赖（`BattleService|6|0|`、`refs=155`）判据与计数均不变；新增承载者由图构造点纳入 DI 覆盖，SHALL 声明恰好一个层次契约。
 - **BREAKING**：无外部 API / 协议变化；`BattlePhaseTickSink` / `BattleService` / `BattleEntryAppService` 方法签名与承载者构造签名变化属 `JVM热更友好编码规范` 的 P1 结构变更，本次发布 SHALL 走停服更新，SHALL NOT 作为 hotfix patch。
 - 架构原则与项目约束：触及 **A1**（进程级编排不持有 per-battle 字段、根对象职责边界不下沉）、**A2**（承载者由 `@BattleScope` 编译期图构造并构造器注入）、**A6**（C++ 对齐逻辑逐字保留，不引入 Java 自造兜底）、**A10**（一文件一主体、J1~J10、`@BattleScope` 单轨 DI、源文件规模）。不触及 A3/A4/A5/A7/A8/A9。刻意偏离：无。
 - 文档：本 change 是纯 Java 上下文注入与调用面收口，不改变 C++ 语义结论、不引用 `cpp_lastwar` 源码行号，按 `.codebuddy/rules/移植文档沉淀规则.md` §4 不适用知识库回写，归档说明注明「无 C++ 语义变更，不同步对应服务器知识库」。

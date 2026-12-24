@@ -27,5 +27,5 @@
 
 #### Scenario: S3 门禁与基线 SHALL 逐项复核为零变化
 - **WHEN** 跑 `python scripts/ci/check_all.py` 全 14 步并复核 `cross_thread_dispatch_allowlist.txt`、`thread_ownership_allowlist.txt`、`cross_scope_dependency_allowlist.txt`
-- **THEN** 第 3 / 4 / 5 / 11 / 12 / 13 / 14 步 SHALL 全绿，投递基线 SHALL 为 8 条、线程归属基线 SHALL 为 85 条、J10 中 `BattleService|6|0|` SHALL 保持 6、DI 覆盖点 SHALL 为 282（281 + 新增承载者 `@Inject` 构造点 1）、`refs` SHALL 保持 155
+- **THEN** 第 3 / 4 / 5 / 11 / 12 / 13 / 14 步 SHALL 全绿，投递基线 SHALL 为 8 条、线程归属基线 SHALL 为 85 条、J10 中 `BattleService|6|0|` SHALL 保持 6、DI 覆盖点 SHALL 为 283（281 + 新增图内构造点 2）、`refs` SHALL 保持 155
 - **AND THEN** 往任一基线追加条目或改空判据字符串 SHALL 令 `BattlePhaseContextAccessOwnershipContractTest#s3_gatesAndBaselinesShallStayIntact` FAIL，字节级恢复后 GREEN；`CrossThreadDispatchContractTest` / `CrossScopeDependencyContractTest` SHALL 保持全绿

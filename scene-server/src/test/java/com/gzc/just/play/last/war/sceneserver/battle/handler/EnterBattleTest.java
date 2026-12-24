@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryMessageSer
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.system.EnterBattleResultService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
@@ -32,6 +33,9 @@ class EnterBattleTest {
     private BattleSession battleSession;
 
     @Mock
+    private BattleCommandAccess commandAccess;
+
+    @Mock
     private com.gzc.just.play.last.war.sceneserver.process.BattleEntryAppService battleEntryAppService;
 
     /** 批 6 迁出的入场消息服务。 */
@@ -39,7 +43,7 @@ class EnterBattleTest {
 
     @BeforeEach
     void setUp() {
-        entryHandler = new BattleEntryMessageService(battleEntryAppService);
+        entryHandler = new BattleEntryMessageService(battleEntryAppService, commandAccess);
     }
 
     @Test
@@ -54,14 +58,16 @@ class EnterBattleTest {
         mockResult.setErrorCode(0);
         mockResult.setReconnect(false);
 
-        when(battleEntryAppService.enterBattle(userId, battleId, "alice", 70001L, fixedTime))
+        when(battleEntryAppService.enterBattle(userId, battleId, "alice", 70001L, fixedTime,
+            commandAccess))
             .thenReturn(mockResult);
 
         EnterBattleResult result =
             entryHandler.handleAskEnterBattle(userId, battleId, "alice", 70001L, fixedTime);
 
         assertTrue(new EnterBattleResultService().isSuccess(result));
-        verify(battleEntryAppService).enterBattle(userId, battleId, "alice", 70001L, fixedTime);
+        verify(battleEntryAppService).enterBattle(userId, battleId, "alice", 70001L, fixedTime,
+            commandAccess);
     }
 
     @Test
@@ -75,7 +81,7 @@ class EnterBattleTest {
         mockResult.setErrorCode(0);
         mockResult.setReconnect(true);
 
-        when(battleEntryAppService.enterBattle(userId, battleId, "bob", 80001L, null))
+        when(battleEntryAppService.enterBattle(userId, battleId, "bob", 80001L, null, commandAccess))
             .thenReturn(mockResult);
 
         EnterBattleResult result =
@@ -83,6 +89,6 @@ class EnterBattleTest {
 
         assertTrue(new EnterBattleResultService().isSuccess(result));
         assertTrue(result.isReconnect());
-        verify(battleEntryAppService).enterBattle(userId, battleId, "bob", 80001L, null);
+        verify(battleEntryAppService).enterBattle(userId, battleId, "bob", 80001L, null, commandAccess);
     }
 }
