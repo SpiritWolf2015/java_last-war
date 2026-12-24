@@ -15,7 +15,7 @@
 
 **Goals:**
 
-- 把 `BattleService` 16 处 + `BattleEntryAppService` 1 处 + 解析链 1 处对 `BattleSessionRegistry` 的直接 / 间接反查收敛为调用方传入的本场上下文，删除仅测试存活的解析链死代码。
+- 删除仅测试存活的解析链死代码与 `BattleMessageParser` 的进程级管理器字段 / 构造参数，同步调整装配点与定向测试。
 - 保持第 13 步 / 第 3 步门禁判据、两份基线（8 / 85 条）与 `check_all.py` 步骤数不变；`cross_scope_dependency_allowlist.txt` 只经只减不增下调。
 - 用语义锁把「恢复直接反查」「恢复解析链死代码」「追加基线 / 改空判据」三类回退变成真红。
 
@@ -32,14 +32,14 @@
 | 簇 | 实测 | 处置 |
 |---|---|---|
 | C1 解析链死代码 | `extractBattleIdFromMessage` 生产零调用点、4 处测试调用；`battleIdResolvers` / `UserBattleIdResolver` / `CreateBattleBattleIdResolver` / `resolveBattleIdByUser` | 删除生产死代码与 `BattleMessageParser` 的管理器字段 / 构造参数，同步调整装配点与 `BattleMessageParserTest` |
-| C2 `BattleService` 上下文参数化 | 16 处直接反查，1460 行 service，十余调用点 | 方法签名增加本场上下文参数（`BattleCapabilityBundle` / `BattleInfo` / `BattleSession` / 能力域窄接口），由 `@BattleScope` 调用方传入；删除 `EnhancedBattleSessionManager` 反查字段 |
-| C3 重连快照读点 | `BattleEntryAppService:109` 1 处 | 由 `BattleEntryMessageService`（battle 线程）传入本场上下文，或经能力域窄接口发快照 |
+| C2 `BattleService` 上下文参数化（后续批次，本 change 未实施） | 16 处直接反查，1460 行 service，十余调用点 | 心跳入口 `BattleHeartbeatTickSystem` 早于 `BattleSession` 创建，需改 `BattleSeed` / `BattleGraphInitializer` 装配链，另开 change |
+| C3 重连快照读点（后续批次，本 change 未实施） | `BattleEntryAppService:109` 1 处 | 随 C2 一并收口 |
 
 - 备选「把 `BattleService` 整体改为 `@BattleScope` per-battle 实例」：**否决**：1460 行、`ProcessService` 且由 `SceneServiceConfiguration` 显式装配，牵动 `ProcessSingletonModule` / `BattleGraphInitializer` 与 `battle-single-track-di` 目标态，远超本批。
 - 备选「全部读点改成投递全局命令并等待结果」：**否决**：`ProcessGlobalCommand` 是 fire-and-forget，同步返回查表结果需 Future 请求-响应，与 `cross-thread-dispatch-only` 的「SHALL NOT 提供内联执行能力」相悖。
 - 备选「放宽第 13 步基线口径」：**否决**：`CrossThreadDispatchContractTest` 与 `cross-thread-dispatch-only` spec 把「只减不增」锁为硬判据；本 change 用「不移动投递点所在文件」满足门禁。
 
-### D2 `BattleService` 只接收本场上下文参数，保持进程级单例
+### D2 `BattleService` 只接收本场上下文参数，保持进程级单例（后续批次）
 
 `BattleService` 仍是 `ProcessService`、仍由显式装配入口构造；变化只在方法参数：battle 内调用方（`BattlePhaseAppService` / `BattlePlayerStateMessageService` / `BattleCombatAppService` / `BattleEntryMessageService` 等）用已有的 `capabilityBundle` / `runtimeState` 传入本场 `BattleInfo` 或能力域窄接口，`BattleCommand` 子类可用 `execute(BattleSession session)` 已有的 session。SHALL NOT 让 `BattleService` 持有任何 per-battle 字段（否则违反 A1 / `battle-state-datasource` 的跨战斗隔离）。方法内原有业务逻辑、参数校验与日志键 SHALL 逐字保留，只替换取数来源。
 
@@ -55,7 +55,7 @@
 
 预期**不新增生产类**：C2 主要改方法签名与调用面，C1 是删除，C3 复用 `BattleEntryMessageService` 的既有本场上下文。若实施中发现确需一个承载者，SHALL 落在 `sceneserver/process/`（进程级窄接口 / 具名 `ProcessGlobalCommand`，继承 `ProcessPojo`）或 `sceneserver/battle/world/`（`InBattleDao` / `InBattleService` 承载者），并在 tasks 里显式命名文件、声明恰好一个层次契约；SHALL NOT 落在 `battle/manager/` 以免新增契约作用域错位。新文件各一顶层类型、无嵌套 / 匿名 / lambda / 方法引用 / switch（A10）。
 
-批次：批 A（已归档）→ 批 B 簇 A+B（已归档）→ **簇 C（本 change）** → 批 C `BattleSessionRegistry` 降级 + 销 1 条 `thread_ownership_allowlist.txt`（85 → 84）→ 批 D `UserNetRegistry` → 批 E `GateServerManager` → 批 F+ 其它模块。每批独立验证、独立本地 commit、各批另开 change；本 change 内部按 C1 / C2 / C3 分 3 个子阶段。
+批次：批 A（已归档）→ 批 B 簇 A+B（已归档）→ **簇 C 子阶段 C1（本 change，已交付）** → 簇 C 子阶段 C2/C3（含图装配链改造，另开 change）→ 批 C `BattleSessionRegistry` 降级 + 销 1 条 `thread_ownership_allowlist.txt`（85 → 84）→ 批 D `UserNetRegistry` → 批 E `GateServerManager` → 批 F+ 其它模块。每批独立验证、独立本地 commit、各批另开 change。
 
 ### D6 不改门禁、不扩基线
 
@@ -74,10 +74,9 @@ SHALL NOT 修改任何 `scripts/ci/*.py` 判据，SHALL NOT 向 `cross_thread_di
 ## Migration Plan
 
 1. **子阶段 C1 解析链死代码**：删除 C1 清单的生产死代码与 `BattleMessageParser` 管理器字段 / 构造参数，调整 `SceneRuntimeConfiguration` 与 `BattleMessageParserTest`；验证第 13 步 / 第 3 步门禁与定向测试。
-2. **子阶段 C2 上下文参数化（两组）**：先改 6 个已带 `BattleInfo` 参数的方法，再改其余方法；每组同步改调用点与测试桩，验证定向测试与全量门禁。
-3. **子阶段 C3 重连快照读点**：`BattleEntryAppService:109` 收口；验证 `CreateBattleThreadStartOrderTest` / `BattleServiceSelectRunePhaseTest` 等。
-4. **语义锁与最终验证**：`BattleServiceContextOwnershipContractTest` 三个方法 + 真红验证；`check_all.py` 14/14、`openspec validate --strict`。
-5. **回滚**：任何子阶段失败即回滚该子阶段本地 commit（不 push），保留前序成果；各子阶段独立 commit 便于定点回退。全程不涉及远端 / 数据库 / 配置变更，无数据迁移。
+2. **语义锁与最终验证**（已完成）：`BattleServiceContextOwnershipContractTest` 的 S1/S2 两个方法 + 真红验证；`check_all.py` 14/14、`openspec validate --strict`。
+3. **后续批次 C2/C3**（本 change 未实施）：`BattleService` 16 处直接反查与 `BattleEntryAppService` 重连读点，需先按心跳入口装配时序重新设计，另开 change。
+4. **回滚**：任何子阶段失败即回滚该子阶段本地 commit（不 push），保留前序成果；各子阶段独立 commit 便于定点回退。全程不涉及远端 / 数据库 / 配置变更，无数据迁移。
 
 ## Architecture Principles Compliance
 
