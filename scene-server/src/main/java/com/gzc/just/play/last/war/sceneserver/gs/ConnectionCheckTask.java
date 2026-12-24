@@ -18,6 +18,6 @@ public class ConnectionCheckTask implements Runnable {
 
     @Override
     public void run() {
-        manager.checkConnections();
+        manager.submitGateCommand(new CheckGateConnectionsCommand(manager));
     }
 }

@@ -112,6 +112,7 @@ public class ProcessGraphEntry implements HandlerCollectionContribution, Deseria
         globalActor = component.globalActor();
         handlers = component.handlers();
         enhancedBattleSessionManager.setGlobalActor(globalActor);
+        gateServerManager.setGlobalActor(globalActor);
         globalActor.start();
 
         LOGGER.info("Process graph initialized: miniBattleObjNum={}, globalActor={}", config.getMiniBattleObjNum(),

@@ -45,13 +45,8 @@ public class AskEnterBattleHandler implements SimpleMessageHandler, AskEnterBatt
         }
 
         long battleId = msg.getBattleid();
-        Integer gsid = null;
-        if (gateServerManager != null) {
-            var gsInfo = gateServerManager.getGateServerByChannel(ctx.channel());
-            gsid = gsInfo != null ? gsInfo.getServerId() : null;
-        }
         enhancedBattleSessionManager.submitGlobalCommand(new AskEnterBattleCommand(this,
-            battleId, gsid, gcNetId, msg.toByteArray(), ctx));
+            gateServerManager, battleId, gcNetId, msg.toByteArray(), ctx));
     }
 
     /** 在进程全局 actor 线程内按 (gsid,gcNetId) 反查 guid 并完成 AskEnterBattle 分发。 */

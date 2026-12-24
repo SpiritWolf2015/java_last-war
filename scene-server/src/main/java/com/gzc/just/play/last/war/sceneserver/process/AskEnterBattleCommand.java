@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.process;
 import io.netty.channel.ChannelHandlerContext;
 
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalCommand;
+import com.gzc.just.play.last.war.sceneserver.gs.GateRegistryOwnerSink;
 
 /**
  * AskEnterBattle 入站命令：把 guid 反查与消息分发投递到进程全局 actor 线程执行。
@@ -15,8 +16,8 @@ public class AskEnterBattleCommand implements ProcessGlobalCommand {
     /** 战斗 ID。 */
     private final long battleId;
 
-    /** Gate 服务器 ID。 */
-    private final Integer gsid;
+    /** 承载 GS 连接索引读的窄接口。 */
+    private final GateRegistryOwnerSink gateSink;
 
     /** 客户端网络 ID。 */
     private final int gcNetId;
@@ -27,11 +28,12 @@ public class AskEnterBattleCommand implements ProcessGlobalCommand {
     /** Netty 连接上下文。 */
     private final ChannelHandlerContext ctx;
 
-    public AskEnterBattleCommand(AskEnterBattleOwnerSink sink, long battleId, Integer gsid, int gcNetId,
+    public AskEnterBattleCommand(AskEnterBattleOwnerSink sink, GateRegistryOwnerSink gateSink,
+        long battleId, int gcNetId,
         byte[] messageBytes, ChannelHandlerContext ctx) {
         this.sink = sink;
         this.battleId = battleId;
-        this.gsid = gsid;
+        this.gateSink = gateSink;
         this.gcNetId = gcNetId;
         this.messageBytes = messageBytes;
         this.ctx = ctx;
@@ -39,6 +41,9 @@ public class AskEnterBattleCommand implements ProcessGlobalCommand {
 
     @Override
     public void execute() {
+        var gsInfo = gateSink != null && ctx != null && ctx.channel() != null
+            ? gateSink.getGateServerByChannelInOwnerThread(ctx.channel()) : null;
+        Integer gsid = gsInfo != null ? gsInfo.getServerId() : null;
         sink.handleAskEnterBattleInOwnerThread(battleId, gsid, gcNetId, messageBytes, ctx);
     }
 }

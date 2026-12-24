@@ -52,14 +52,8 @@ public class GateServerHandler implements SimpleMessageHandler {
         int gsid = reg.getGsid();
         String pwd = reg.getPwd();
 
-        boolean ok = gateServerManager.registerGateServer(ctx.channel(), gsid, pwd);
-        if (!ok) {
-            LOGGER.warn("GateServer register rejected: gsid={}, remote={}", gsid, ctx.channel().remoteAddress());
-            ctx.channel().close();
-            return;
-        }
-
-        LOGGER.info("GateServer registered: gsid={}, remote={}", gsid, ctx.channel().remoteAddress());
+        gateServerManager.submitGateCommand(
+            new RegisterGateServerCommand(gateServerManager, ctx.channel(), gsid, pwd));
     }
 
     @Override

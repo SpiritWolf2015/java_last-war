@@ -51,19 +51,9 @@ public class GSUserOfflineHandler implements SimpleMessageHandler, UserNetOfflin
         }
 
         int nsid = msg.getUsernetid();
-        Integer gsid = null;
-        if (ctx != null && ctx.channel() != null) {
-            var info = gateServerManager.getGateServerByChannel(ctx.channel());
-            gsid = info != null ? info.getServerId() : null;
-        }
-
-        if (gsid == null || nsid <= 0) {
-            LOGGER.warn("GSUserOffline missing gsid/nsid: gsid={} nsid={}", gsid, nsid);
-            return;
-        }
-
-        enhancedBattleSessionManager.submitGlobalCommand(
-            new GsUserOfflineCommand(enhancedBattleSessionManager, this, gsid, nsid));
+        io.netty.channel.Channel channel = ctx != null ? ctx.channel() : null;
+        enhancedBattleSessionManager.submitGlobalCommand(new GsUserOfflineCommand(
+            enhancedBattleSessionManager, this, gateServerManager, channel, nsid));
     }
 
     /** 在进程全局 actor 线程内把离线标记投递给目标战斗线程。 */

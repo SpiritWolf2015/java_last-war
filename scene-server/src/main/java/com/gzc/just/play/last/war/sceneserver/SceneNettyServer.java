@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.sceneserver.gs.RemoveGateServerCommand;
 
 /**
  * Scene Server 的 Netty 服务器实现，使用虚拟线程处理场景相关请求。
@@ -49,8 +50,9 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
     @Override
     protected void onConnectionInactive(ChannelHandlerContext ctx) {
         // 如果是 GateServer 的 server-to-server 连接，断开时需要清理路由表
-        if (gateServerManager != null && gateServerManager.getGateServerByChannel(ctx.channel()) != null) {
-            gateServerManager.removeGateServer(ctx.channel());
+        if (gateServerManager != null) {
+            gateServerManager.submitGateCommand(new RemoveGateServerCommand(
+                gateServerManager, ctx.channel()));
         }
 
         super.onConnectionInactive(ctx);

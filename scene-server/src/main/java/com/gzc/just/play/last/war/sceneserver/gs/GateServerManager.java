@@ -10,12 +10,17 @@ import io.netty.channel.Channel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.actor.ProcessGlobalCommand;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
+import com.gzc.just.play.last.war.sceneserver.process.GlobalActorCommandSink;
 
-public class GateServerManager implements ProcessService {
+public class GateServerManager implements ProcessService, GateRegistryOwnerSink {
     private static final Logger LOGGER = LoggerFactory.getLogger(GateServerManager.class);
+
+    /** 进程全局 actor 的命令投递窄接口（由图入口显式接线）。 */
+    private GlobalActorCommandSink globalActor;
 
     private int sceneServerPort;
 
@@ -49,6 +54,49 @@ public class GateServerManager implements ProcessService {
     public void destroy() {
         LOGGER.info("Shutting down GateServer manager");
         scheduler.shutdownNow();
+    }
+
+    /** 由图入口显式接线进程全局 actor。 */
+    public void setGlobalActor(GlobalActorCommandSink globalActor) {
+        this.globalActor = globalActor;
+    }
+
+    /** 投递全局命令：进程级状态唯一的跨线程写入口，SHALL NOT 提供内联执行分支。 */
+    public boolean submitGateCommand(ProcessGlobalCommand command) {
+        if (globalActor == null) {
+            LOGGER.warn("Global actor not wired, gate command rejected: command={}",
+                command.getClass().getSimpleName());
+            return false;
+        }
+        boolean accepted = globalActor.submit(command);
+        if (!accepted) {
+            LOGGER.error("Global actor rejected command: command={}", command.getClass().getSimpleName());
+        }
+        return accepted;
+    }
+
+    /** 在 owner 线程内完成 Gate 注册，返回是否成功。 */
+    @Override
+    public boolean registerGateServerInOwnerThread(Channel channel, int gsid, String pwd) {
+        return registerGateServer(channel, gsid, pwd);
+    }
+
+    /** 在 owner 线程内按 channel 清理 Gate 路由。 */
+    @Override
+    public void removeGateServerInOwnerThread(Channel channel) {
+        removeGateServer(channel);
+    }
+
+    /** 在 owner 线程内执行连接巡检。 */
+    @Override
+    public void checkConnectionsInOwnerThread() {
+        checkConnections();
+    }
+
+    /** 在 owner 线程内按 channel 反查 Gate 连接信息。 */
+    @Override
+    public GateServerInfo getGateServerByChannelInOwnerThread(Channel channel) {
+        return getGateServerByChannel(channel);
     }
 
     public void addGateServer(Channel channel, GateServerInfo serverInfo) {
