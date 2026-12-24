@@ -2,16 +2,12 @@ package com.gzc.just.play.last.war.sceneserver.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
 @DisplayName("入站消息解析契约：表驱动替代 switch")
 class BattleMessageParserTest {
@@ -43,53 +39,37 @@ class BattleMessageParserTest {
         GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAutoAttack_VALUE,
     };
 
-    private BattleMessageParser parser(EnhancedBattleSessionManager manager) {
-        return new BattleMessageParser(manager);
+    private BattleMessageParser parser() {
+        return new BattleMessageParser();
     }
 
     @Test
-    @DisplayName("CreateBattle 应真实解析 userId 与 battleId")
+    @DisplayName("CreateBattle 应真实解析 userId")
     void createBattleShouldResolveIds() {
         CSToSS.CreateBattle msg = CSToSS.CreateBattle.newBuilder()
             .setBattleid(778L)
             .addUserinfo(CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder().setGuid(9001L).build())
             .build();
-        BattleMessageParser parser = parser(mock(EnhancedBattleSessionManager.class));
+        BattleMessageParser parser = parser();
 
         assertEquals(Long.valueOf(9001L), parser.extractUserIdFromMessage(CREATE_BATTLE, msg.toByteArray(), null));
-        assertEquals(Long.valueOf(778L), parser.extractBattleIdFromMessage(CREATE_BATTLE, msg.toByteArray(), null));
     }
 
     @Test
-    @DisplayName("22 个战斗内 GC 消息全部登记：载荷不含 ID，返回 null 而非报错")
+    @DisplayName("22 个战斗内 GC 消息全部登记：载荷不含 userId，返回 null 而非报错")
     void allGcBattleMsgIdsShouldBeRegistered() {
-        BattleMessageParser parser = parser(mock(EnhancedBattleSessionManager.class));
+        BattleMessageParser parser = parser();
 
         for (int msgId : GC_BATTLE_MSG_IDS) {
             assertNull(parser.extractUserIdFromMessage(msgId, new byte[0], null));
-            assertNull(parser.extractBattleIdFromMessage(msgId, new byte[0], null));
         }
-    }
-
-    @Test
-    @DisplayName("GC 消息的 battleId 应按 userId 从 manager 反查")
-    void gcBattleIdShouldResolveViaManager() {
-        EnhancedBattleSessionManager manager = mock(EnhancedBattleSessionManager.class);
-        BattleInfo info = new BattleInfo();
-        info.setBattleId(555L);
-        when(manager.getUserBattleInfo(1L)).thenReturn(info);
-        BattleMessageParser parser = parser(manager);
-
-        assertEquals(Long.valueOf(555L), parser.extractBattleIdFromMessage(
-            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE, new byte[0], 1L));
     }
 
     @Test
     @DisplayName("未登记 msgId 返回 null 且不抛异常")
     void unknownMsgIdShouldReturnNull() {
-        BattleMessageParser parser = parser(mock(EnhancedBattleSessionManager.class));
+        BattleMessageParser parser = parser();
 
         assertNull(parser.extractUserIdFromMessage(999999, new byte[0], null));
-        assertNull(parser.extractBattleIdFromMessage(999999, new byte[0], null));
     }
 }

@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.util;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.BiFunction;
 import java.util.function.Function;
 import javax.inject.Inject;
 
@@ -14,7 +13,6 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
 /**
  * 入站消息解析契约（进程级入口）：按 msgId 表驱动提取 userId / battleId。
@@ -22,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManag
  * <p>原实现用两个 switch 只登记了 CreateBattle 与 3 个 GC 消息，其余一律
  * {@code LOGGER.error + null}，且 GC 分支是「读载荷前 8 字节」的占位实现。本类改为表驱动：
  * CreateBattle 走真实 protobuf 解析；22 个战斗内 GC 消息统一登记为「载荷不含 userId，
- * 由 Netty ctx 或路由层提供」，battleId 按 userId 反查；未登记消息只记 debug 不刷 error。
+ * 由 Netty ctx 或路由层提供」；未登记消息只记 debug 不刷 error。
  * 全部已登记 msgId 均可解析，新增消息只需增加一个绑定（OCP）。
  */
 public class BattleMessageParser implements ProcessService {
@@ -60,18 +58,11 @@ public class BattleMessageParser implements ProcessService {
 
     private final Map<Integer, Function<byte[], Long>> userIdResolvers = new HashMap<>();
 
-    private final Map<Integer, BiFunction<byte[], Long, Long>> battleIdResolvers = new HashMap<>();
-
-    private final EnhancedBattleSessionManager enhancedBattleSessionManager;
-
     @Inject
-    public BattleMessageParser(EnhancedBattleSessionManager enhancedBattleSessionManager) {
-        this.enhancedBattleSessionManager = enhancedBattleSessionManager;
+    public BattleMessageParser() {
         userIdResolvers.put(BattleMessageParserConsts.CREATE_BATTLE, new CreateBattleUserIdResolver(this));
-        battleIdResolvers.put(BattleMessageParserConsts.CREATE_BATTLE, new CreateBattleBattleIdResolver(this));
         for (int msgId : GC_BATTLE_MSG_IDS) {
             userIdResolvers.put(msgId, NO_PAYLOAD_USER_ID);
-            battleIdResolvers.put(msgId, new UserBattleIdResolver(this));
         }
     }
 
@@ -99,23 +90,6 @@ public class BattleMessageParser implements ProcessService {
         return resolver.apply(messageData);
     }
 
-    /**
-     * 从消息中提取战斗 ID：按 msgId 查解析表。
-     *
-     * @param messageId   消息 ID
-     * @param messageData 消息数据
-     * @param userId      已知用户 ID，可为 null
-     * @return 战斗 ID；无法解析时返回 null
-     */
-    public Long extractBattleIdFromMessage(int messageId, byte[] messageData, Long userId) {
-        BiFunction<byte[], Long, Long> resolver = battleIdResolvers.get(messageId);
-        if (resolver == null) {
-            LOGGER.debug("No battleId resolver registered for msgId={}", messageId);
-            return null;
-        }
-        return resolver.apply(messageData, userId);
-    }
-
     Long extractUserIdFromCreateBattle(byte[] messageData) {
         try {
             CSToSS.CreateBattle msg = CSToSS.CreateBattle.parseFrom(messageData);
@@ -136,23 +110,4 @@ public class BattleMessageParser implements ProcessService {
         return null;
     }
 
-    Long extractBattleIdFromCreateBattle(byte[] messageData) {
-        try {
-            CSToSS.CreateBattle msg = CSToSS.CreateBattle.parseFrom(messageData);
-            if (msg.hasBattleid()) {
-                return msg.getBattleid();
-            }
-        } catch (Exception e) {
-            LOGGER.error("Failed to extract battle ID from BattleMessageParserConsts.CREATE_BATTLE message", e);
-        }
-        return null;
-    }
-
-    Long resolveBattleIdByUser(Long userId) {
-        if (userId == null || enhancedBattleSessionManager == null) {
-            return null;
-        }
-        var battleInfo = enhancedBattleSessionManager.getUserBattleInfo(userId);
-        return battleInfo != null ? battleInfo.getBattleId() : null;
-    }
 }

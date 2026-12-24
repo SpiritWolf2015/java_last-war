@@ -57,10 +57,9 @@ public class SceneRuntimeConfiguration {
         return new NavMapManager();
     }
 
-    /** 构造战斗消息解析器，注入增强会话管理器。 */
-    public BattleMessageParser battleMessageParser(
-        EnhancedBattleSessionManager enhancedBattleSessionManager) {
-        return new BattleMessageParser(enhancedBattleSessionManager);
+    /** 构造战斗消息解析器：表驱动提取 userId，SHALL NOT 持有进程级会话管理器。 */
+    public BattleMessageParser battleMessageParser() {
+        return new BattleMessageParser();
     }
 
     /** 构造 GS 连接管理器（端口/密码由装配入口经 {@code configure(...)} 显式注入）。 */
