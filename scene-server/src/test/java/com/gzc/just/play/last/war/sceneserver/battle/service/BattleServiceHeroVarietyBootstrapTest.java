@@ -47,6 +47,7 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.ImmediateCommandAnswer;
 
 /**
  * battle-hero-variety 接入点的回归（change: add-bootstrap-hero-variety-tests）。
@@ -210,6 +211,8 @@ class BattleServiceHeroVarietyBootstrapTest {
         BattleHeroTypeAssigner assigner, BattleSession session) {
         BattleService svc = new BattleService();
         setField(svc, "enhancedBattleSessionManager", mgr);
+        lenient().when(mgr.submitGlobalCommand(any()))
+            .thenAnswer(new ImmediateCommandAnswer());
         setField(svc, "gateServerManager", gateServerManager);
         // 无容器场景：进程级单例由用例显式构造后注入（禁止手写单例/字段兜底）
         setField(svc, "heroBirthConfig", new HeroBirthConfigManager());
@@ -219,12 +222,21 @@ class BattleServiceHeroVarietyBootstrapTest {
 
         when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
         when(mgr.getUserNetInfo(anyLong())).thenReturn(null);
+        when(mgr.getUserNetInfoInOwnerThread(anyLong())).thenReturn(null);
         when(mgr.getUserNetInfo(eq(REAL_USER_ID))).thenReturn(new UserNetInfo(1, 1001));
+        when(mgr.getUserNetInfoInOwnerThread(eq(REAL_USER_ID))).thenReturn(new UserNetInfo(1, 1001));
 
         GateServerInfo gsInfo = mock(GateServerInfo.class);
         Channel channel = mock(Channel.class);
         when(channel.isActive()).thenReturn(true);
         when(gsInfo.getChannel()).thenReturn(channel);
+        lenient().when(mgr.getGateServerInOwnerThread(anyInt())).thenAnswer(
+            inv -> gateServerManager.getGateServer(inv.getArgument(0)));
+        org.mockito.Mockito.doAnswer(inv -> {
+            gateServerManager.sendToGateServer(inv.getArgument(0), inv.getArgument(1), inv.getArgument(2));
+            return null;
+        }).when(mgr).sendToGateServerInOwnerThread(any(io.netty.channel.Channel.class), anyInt(),
+            any(byte[].class));
         when(gateServerManager.getGateServer(1)).thenReturn(gsInfo);
 
         return svc;

@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.UpdateUserNetInfoCommand;
 
 /**
  * CS -> SS: OneUserOnline（对齐 C++：通知 SS 更新 guid -> (gsid,gcnid)）。
@@ -53,7 +54,8 @@ public class NotifyUserOnlineHandler implements SimpleMessageHandler {
             return;
         }
 
-        enhancedBattleSessionManager.updateUserNetInfo(guid, net.getN32GSID(), net.getN32GCNSID());
+        enhancedBattleSessionManager.submitGlobalCommand(new UpdateUserNetInfoCommand(
+            enhancedBattleSessionManager, guid, net.getN32GSID(), net.getN32GCNSID()));
         LOGGER.info("[NETINFO] OneUserOnline: guid={} battleId={} netInfo=({}, {})",
             guid,
             msg.hasBattleid() ? msg.getBattleid() : -1,

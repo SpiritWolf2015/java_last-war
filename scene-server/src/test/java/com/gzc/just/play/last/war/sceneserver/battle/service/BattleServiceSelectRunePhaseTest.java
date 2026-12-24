@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.ImmediateCommandAnswer;
 
 @DisplayName("BattleService：SelectRune 阶段对齐测试")
 class BattleServiceSelectRunePhaseTest {
@@ -194,6 +195,7 @@ class BattleServiceSelectRunePhaseTest {
 
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", gateServerManager);
+        when(mgr.submitGlobalCommand(any())).thenAnswer(new ImmediateCommandAnswer());
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(654L);
@@ -212,7 +214,7 @@ class BattleServiceSelectRunePhaseTest {
         assertTrue(new BattleUserInfoService().getOffline(userInfo));
         assertFalse(new BattleUserInfoService().getReconnected(userInfo));
         assertNotNull(userInfo.getOfflineTime());
-        verify(mgr).clearUserNetInfo(userId);
+        verify(mgr).clearUserNetInfoInOwnerThread(userId);
         verify(mgr, never()).removePlayerFromBattle(userId);
         verify(context).notifyPlayerDisconnected(userId);
     }

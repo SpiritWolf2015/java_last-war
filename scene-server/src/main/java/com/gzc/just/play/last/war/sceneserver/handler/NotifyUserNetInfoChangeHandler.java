@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.UpdateUserNetInfoCommand;
 
 /**
  * CS -> SS: NotifyUsetNetInfoChange（对齐 C++：netinfo 变更/重连后迁移）。
@@ -53,7 +54,8 @@ public class NotifyUserNetInfoChangeHandler implements SimpleMessageHandler {
             return;
         }
 
-        enhancedBattleSessionManager.updateUserNetInfo(guid, net.getN32GSID(), net.getN32GCNSID());
+        enhancedBattleSessionManager.submitGlobalCommand(new UpdateUserNetInfoCommand(
+            enhancedBattleSessionManager, guid, net.getN32GSID(), net.getN32GCNSID()));
         LOGGER.info("[NETINFO] NetInfoChange: guid={} netInfo=({}, {})", guid, net.getN32GSID(), net.getN32GCNSID());
     }
 

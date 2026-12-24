@@ -11,13 +11,15 @@ import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
+import com.gzc.just.play.last.war.sceneserver.process.AskEnterBattleCommand;
+import com.gzc.just.play.last.war.sceneserver.process.AskEnterBattleOwnerSink;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
 /**
  * 处理 GC->SS 进入战斗请求 (16386)。
  * 对应 C++ CSSBattleMgr::OnMsgFromGC_AskEnterBattle。
  */
-public class AskEnterBattleHandler implements SimpleMessageHandler {
+public class AskEnterBattleHandler implements SimpleMessageHandler, AskEnterBattleOwnerSink {
     private static final Logger LOGGER = LoggerFactory.getLogger(AskEnterBattleHandler.class);
 
     private final EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -42,12 +44,20 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
             return;
         }
 
-        final long battleId = msg.getBattleid();
+        long battleId = msg.getBattleid();
         Integer gsid = null;
         if (gateServerManager != null) {
             var gsInfo = gateServerManager.getGateServerByChannel(ctx.channel());
             gsid = gsInfo != null ? gsInfo.getServerId() : null;
         }
+        enhancedBattleSessionManager.submitGlobalCommand(new AskEnterBattleCommand(this,
+            battleId, gsid, gcNetId, msg.toByteArray(), ctx));
+    }
+
+    /** 在进程全局 actor 线程内按 (gsid,gcNetId) 反查 guid 并完成 AskEnterBattle 分发。 */
+    @Override
+    public void handleAskEnterBattleInOwnerThread(long battleId, Integer gsid, int gcNetId,
+        byte[] messageBytes, ChannelHandlerContext ctx) {
         Long guid = (gsid != null) ? enhancedBattleSessionManager.resolveGuidByNetInfo(gsid, gcNetId) : null;
         if (guid == null) {
             LOGGER.warn("Cannot handle AskEnterBattle: cannot resolve guid by netinfo: gsid={}, nsid={}", gsid,
@@ -60,7 +70,7 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
             battleId,
             guid,
             GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
-            msg.toByteArray(),
+            messageBytes,
             ctx);
 
         if (!accepted) {

@@ -16,13 +16,15 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.ReportGCMsgCommand;
+import com.gzc.just.play.last.war.sceneserver.process.ReportGCMsgOwnerSink;
 
 /**
  * 处理 Gate 转发来的客户端战斗消息
  */
 @MessageHandler(name = "SceneReportGCMsgHandler", serverTypes = ServerType.SCENE_SERVER,
     peer = MessagePeer.GS)
-public class ReportGCMsgHandler implements SimpleMessageHandler {
+public class ReportGCMsgHandler implements SimpleMessageHandler, ReportGCMsgOwnerSink {
     private static final Logger LOGGER = LoggerFactory.getLogger(ReportGCMsgHandler.class);
 
     private static final int MSG_ID_ASK_ENTER_BATTLE = 16386;
@@ -105,7 +107,14 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         String otherMsgStr = reportMsg.getOthermsg();
         // proto 中 othermsg 是 string，使用 ISO_8859_1 保持字节不变
         byte[] otherMsgBytes = otherMsgStr != null ? otherMsgStr.getBytes(StandardCharsets.ISO_8859_1) : new byte[0];
+        enhancedBattleSessionManager.submitGlobalCommand(new ReportGCMsgCommand(this,
+            nsid, otherMsgId, otherMsgBytes, ctx));
+    }
 
+    /** 在进程全局 actor 线程内完成 ReportGCMsg 整条分发链。 */
+    @Override
+    public void handleReportGCMsgInOwnerThread(int nsid, int otherMsgId,
+        byte[] otherMsgBytes, ChannelHandlerContext ctx) {
         if (otherMsgId == MSG_ID_ASK_ENTER_BATTLE || otherMsgId == MSG_ID_ASK_TRY_SELECT_HERO
             || otherMsgId == MSG_ID_ASK_SELECT_HERO) {
             LOGGER.info("[BATTLE_FLOW] ReportGCMsg received: nsid={}, otherMsgId={}, payloadLen={}", nsid, otherMsgId,

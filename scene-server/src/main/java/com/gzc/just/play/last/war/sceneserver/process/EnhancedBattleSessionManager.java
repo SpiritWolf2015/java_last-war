@@ -40,7 +40,8 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
  * 对应C++的SSBattleMgr
  */
 public class EnhancedBattleSessionManager implements ProcessService,
-    InboundMessageRouteSink, BattleMappingsClearSink {
+    InboundMessageRouteSink, BattleMappingsClearSink, UserNetInfoOwnerSink,
+    BattleOutboundOwnerSink {
 
                 private static final Logger LOGGER = LoggerFactory.getLogger(EnhancedBattleSessionManager.class);
 
@@ -662,4 +663,44 @@ public class EnhancedBattleSessionManager implements ProcessService,
 
         return stats;
     }
+    /** 在进程全局 actor 线程内登记网络索引。 */
+    @Override
+    public void updateUserNetInfoInOwnerThread(long guid, int gateServerId, int gameClientNetId) {
+        updateUserNetInfo(guid, gateServerId, gameClientNetId);
+    }
+
+    /** 在进程全局 actor 线程内清理网络索引。 */
+    @Override
+    public void clearUserNetInfoInOwnerThread(long guid) {
+        clearUserNetInfo(guid);
+    }
+
+    /** 在进程全局 actor 线程内按 (gsid,nsid) 反查 guid，未登记时记 WARN 并返回 null。 */
+    @Override
+    public Long resolveGuidByNetInfoInOwnerThread(int gsid, int nsid) {
+        Long guid = resolveGuidByNetInfo(gsid, nsid);
+        if (guid == null) {
+            LOGGER.warn("GSUserOffline cannot resolve guid by netinfo: gsid={}, nsid={}", gsid, nsid);
+        }
+        return guid;
+    }
+
+    /** 在进程全局 actor 线程内读取 guid 的网络索引。 */
+    @Override
+    public UserNetInfo getUserNetInfoInOwnerThread(long guid) {
+        return getUserNetInfo(guid);
+    }
+
+    /** 在进程全局 actor 线程内按 gsid 取 Gate 连接信息。 */
+    @Override
+    public com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo getGateServerInOwnerThread(int gsid) {
+        return gateServerManager.getGateServer(gsid);
+    }
+
+    /** 在进程全局 actor 线程内向 Gate channel 下发回包。 */
+    @Override
+    public void sendToGateServerInOwnerThread(io.netty.channel.Channel channel, int msgId, byte[] payload) {
+        gateServerManager.sendToGateServer(channel, msgId, payload);
+    }
+
 }

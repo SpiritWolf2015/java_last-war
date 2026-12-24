@@ -9,13 +9,15 @@ import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.process.ClearUserNetInfoCommand;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.UserNetOfflineMarkSink;
 
 /**
  * CS -> SS: OneUserOffline（对齐 C++：通知 SS 清理 guid 的 netinfo，并标记战斗内离线状态）。
  */
 @MessageHandler(serverTypes = ServerType.SCENE_SERVER, peer = MessagePeer.CS)
-public class NotifyUserOfflineHandler implements SimpleMessageHandler {
+public class NotifyUserOfflineHandler implements SimpleMessageHandler, UserNetOfflineMarkSink {
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifyUserOfflineHandler.class);
 
     EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -47,25 +49,24 @@ public class NotifyUserOfflineHandler implements SimpleMessageHandler {
             return;
         }
 
-        enhancedBattleSessionManager.clearUserNetInfo(guid);
-        markBattleUserOffline(guid);
+        enhancedBattleSessionManager.submitGlobalCommand(
+            new ClearUserNetInfoCommand(enhancedBattleSessionManager, this, guid));
 
         LOGGER.info("[NETINFO] OneUserOffline: guid={} battleId={}",
             guid,
             msg.hasBattleid() ? msg.getBattleid() : -1);
     }
 
-    private void markBattleUserOffline(long guid) {
+    /** 在进程全局 actor 线程内把离线标记投递给目标战斗线程。 */
+    @Override
+    public void markBattleUserOfflineInOwnerThread(long guid) {
         var session = enhancedBattleSessionManager.getUserBattleSession(guid);
         if (session == null) {
             return;
         }
-
         long now = System.currentTimeMillis();
-
         // 强 A 形态：离线标记也收口到 battle 线程（避免并发改 BattleUserInfo）。
         session.offerCommand(new MarkBattleUserOfflineCommand(enhancedBattleSessionManager, guid, now));
-
     }
 
     @Override

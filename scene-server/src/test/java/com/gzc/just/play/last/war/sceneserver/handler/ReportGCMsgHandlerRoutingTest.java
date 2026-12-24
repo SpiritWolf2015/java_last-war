@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.ImmediateCommandAnswer;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("ReportGCMsgHandler Gate 转发路由")
@@ -55,6 +56,8 @@ class ReportGCMsgHandlerRoutingTest {
         handler = reportHandler;
         ReflectionTestUtils.setField(reportHandler, "enhancedBattleSessionManager", enhancedBattleSessionManager);
         ReflectionTestUtils.setField(reportHandler, "gateServerManager", gateServerManager);
+        when(enhancedBattleSessionManager.submitGlobalCommand(
+            org.mockito.ArgumentMatchers.any())).thenAnswer(new ImmediateCommandAnswer());
 
         GateServerInfo gateServerInfo = new GateServerInfo();
         gateServerInfo.setServerId(GSID);

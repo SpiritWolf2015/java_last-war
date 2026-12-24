@@ -10,9 +10,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
-import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
@@ -25,7 +23,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -212,7 +209,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             return;
         }
 
-        enhancedBattleSessionManager.clearUserNetInfo(userId);
+        enhancedBattleSessionManager.submitGlobalCommand(
+            new ClearUserNetInfoCommand(enhancedBattleSessionManager, null, userId));
 
         BattleInfo battle = enhancedBattleSessionManager.getUserBattleInfo(userId);
         if (battle == null) {
@@ -705,30 +703,9 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         if (battle == null || userId <= 0) {
             return;
         }
-        var netInfo = enhancedBattleSessionManager.getUserNetInfo(userId);
-        if (!UserNetInfoService.isValid(netInfo)) {
-            return;
-        }
-        int gateServerId = netInfo.getGateServerId();
-        var gsInfo = gateServerManager.getGateServer(gateServerId);
-        if (gsInfo == null || gsInfo.getChannel() == null || !gsInfo.getChannel().isActive()) {
-            return;
-        }
-        String msgStr = new String(msg.toByteArray(), java.nio.charset.StandardCharsets.ISO_8859_1);
-        var order = com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.newBuilder()
-            .setMsgid(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
-            .addUsernetinfo(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                .setGsid(gateServerId)
-                .setGcnid(netInfo.getGameClientNetId())
-                .build())
-            .setOthermsgid(otherMsgId)
-            .setOthermsg(msgStr)
-            .build();
-        gateServerManager.sendToGateServer(gsInfo.getChannel(),
-            com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE,
-            order.toByteArray());
+        enhancedBattleSessionManager.submitGlobalCommand(new SendToSingleUserCommand(
+            enhancedBattleSessionManager, userId, msg, otherMsgId));
     }
-
     private void reportFinishBattleToCentral(BattleInfo battle, long now, String reason,
         BattlePhaseContextAccess context) {
         if (battle == null || battle.getBattleId() <= 0) {
@@ -1347,78 +1324,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         if (battle == null) {
             return;
         }
-
-        String msgStr = new String(msg.toByteArray(), java.nio.charset.StandardCharsets.ISO_8859_1);
-
-        // 对齐 C++：回推只依赖 guid -> (gsid,gcnid) + GateServerManager(gsid->channel)
-        java.util.Map<Integer, java.util.List<SSToGS.OrderPostToGC.UserNetInfo>> byGsid =
-            new java.util.HashMap<>();
-        int missingNetInfo = 0;
-
-        for (BattleUserInfo u : battle.getPlayerInfos().values()) {
-            if (u == null) {
-                continue;
-            }
-            long guid = u.getUserId();
-
-            var netInfo = enhancedBattleSessionManager.getUserNetInfo(guid);
-            if (!UserNetInfoService.isValid(netInfo)) {
-                missingNetInfo++;
-                continue;
-            }
-
-            int gateServerId = netInfo.getGateServerId();
-            int gameClientNetId = netInfo.getGameClientNetId();
-
-            var infos = byGsid.get(gateServerId);
-            if (infos == null) {
-                infos = new java.util.ArrayList<>();
-                byGsid.put(gateServerId, infos);
-            }
-            infos.add(
-                com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                    .setGsid(gateServerId)
-                    .setGcnid(gameClientNetId)
-                    .build());
-        }
-
-        int sentGsCount = 0;
-        int sentGsUsers = 0;
-
-        for (var entry : byGsid.entrySet()) {
-            int gsid = entry.getKey();
-            var users = entry.getValue();
-            if (users == null || users.isEmpty()) {
-                continue;
-            }
-
-            var gsInfo = gateServerManager.getGateServer(gsid);
-            if (gsInfo == null || gsInfo.getChannel() == null || !gsInfo.getChannel().isActive()) {
-                continue;
-            }
-
-            var order = com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.newBuilder()
-                .setMsgid(com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
-                .addAllUsernetinfo(users)
-                .setOthermsgid(otherMsgId)
-                .setOthermsg(msgStr)
-                .build();
-
-            gateServerManager.sendToGateServer(gsInfo.getChannel(),
-                com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE,
-                order.toByteArray());
-            sentGsCount++;
-            sentGsUsers += users.size();
-        }
-
-        if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE
-            || otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE
-            || otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE) {
-            LOGGER.info(
-                "[BATTLE_FLOW] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={}, missingNetInfo={}",
-                battle.getBattleId(), otherMsgId, battle.getPlayerInfos().size(), sentGsCount, sentGsUsers,
-                missingNetInfo);
-        }
+        enhancedBattleSessionManager.submitGlobalCommand(new BroadcastToBattleCommand(
+            enhancedBattleSessionManager, battle, msg, otherMsgId));
     }
-
 }
