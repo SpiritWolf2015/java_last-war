@@ -6,7 +6,6 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
-import com.gzc.just.play.last.war.sceneserver.battle.entry.DisconnectPlayerCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
@@ -115,25 +114,6 @@ public class BattleEntryAppService implements ProcessService {
 
         result.setErrorCode(BattleEntryConsts.ERR_OK);
         return result;
-    }
-
-    public void handlePlayerDisconnect(Long userId) {
-        if (userId == null || userId <= 0) {
-            return;
-        }
-
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle != null && battle.getBattleId() > 0) {
-            BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-            if (session != null) {
-                final long uid = userId;
-                session.offerCommand(new DisconnectPlayerCommand(battleService, uid));
-                return;
-            }
-        }
-
-        // 无会话即无战斗可写；netinfo 清理由离线消息入口承担，SHALL NOT 在此就地写战斗状态
-        LOGGER.warn("Player disconnect without battle session, ignored: userId={}", userId);
     }
 
     private void autoAdvanceWaitingBattleIfNeeded(BattleInfo battle) {

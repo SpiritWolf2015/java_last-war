@@ -4,7 +4,6 @@
 #         in-battle=同线程投递存量缺口，已于批 2 销项至 0，SHALL NOT 再登记。
 # calls=该文件实测投递调用点数，只减不增；减少时 SHALL 同步下调并销项。
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/effect/BattleEffectChainFacade.java|cross-thread|2|shouldEnqueueToBattleThread 守卫后才投递，仅非 battle 线程生效|效果链跨线程收口，守卫失败时直接调 effectChainService
-scene-server/com/gzc/just/play/last/war/sceneserver/process/BattleEntryAppService.java|cross-thread|1|断线处理由进程级入口 / 全局 actor 线程发起|handlePlayerDisconnect 在连接线程定位 session 后投递 DisconnectPlayerCommand
 scene-server/com/gzc/just/play/last/war/sceneserver/process/EnhancedBattleSessionManager.java|cross-thread|1|endBattle 由连接线程 / 生命周期管理线程发起|按 battleId 定位 session 后投递 FinishBattleCommand，属跨战斗生命周期入口
 scene-server/com/gzc/just/play/last/war/sceneserver/handler/GSUserOfflineHandler.java|cross-thread|1|GS 到 SS 的连接虚拟线程|离线消息入站后投递 MarkBattleUserOfflineCommand
 scene-server/com/gzc/just/play/last/war/sceneserver/handler/NotifyOBUserHandler.java|cross-thread|1|GS 到 SS 的连接虚拟线程|观战名单刷新入站后投递 RefreshOBPlayersCommand
