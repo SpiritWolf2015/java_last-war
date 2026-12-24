@@ -32,8 +32,8 @@
 
 ## 3. 子阶段 3：容器降级、语义锁与归档（S2 / S3）
 
-- [ ] 3.1 `GateServerManager.java` 三字段降为 `HashMap`、`import` 收敛，13 个对外 API 与方法体逐字不动；从 `thread_ownership_allowlist.txt` 销 1 条（83 → 82），第 3 步 STALE 判据自然满足；同步适配既有语义锁基线计数断言为 82。
-- [ ] 3.2 新增 `GateServerRegistryDemotionContractTest`（S1/S2/S3 源码语义锁、一文件一主体、A10 合规）：`#s1_readWriteShallBeConfinedToGlobalActor` 断言巡检 / 注册 / 断线与两个 handler 零就地读写且命令类在位；`#s2_containersShallBePlainHashMapsAndBaselineShrunk` 断言三字段 `HashMap`、文件零 `ConcurrentHashMap`、基线 82 条且不含 `GateServerManager.java|`；`#s3_gatesAndBaselinesShallStayIntact` 断言第 3 步判据字符串、投递基线 8 条、`BattleService|6|0|`。
+- [x] 3.1 `GateServerManager.java` 三字段降为 `HashMap`、`import` 收敛，13 个对外 API 与方法体逐字不动；从 `thread_ownership_allowlist.txt` 销 1 条（83 → 82），第 3 步 STALE 判据自然满足；同步适配既有语义锁基线计数断言为 82。
+- [x] 3.2 新增 `GateServerRegistryDemotionContractTest`（S1/S2/S3 源码语义锁、一文件一主体、A10 合规）：`#s1_readWriteShallBeConfinedToGlobalActor` 断言巡检 / 注册 / 断线与两个 handler 零就地读写且命令类在位；`#s2_containersShallBePlainHashMapsAndBaselineShrunk` 断言三字段 `HashMap`、文件零 `ConcurrentHashMap`、基线 82 条且不含 `GateServerManager.java|`；`#s3_gatesAndBaselinesShallStayIntact` 断言第 3 步判据字符串、投递基线 8 条、`BattleService|6|0|`。
 - [ ] 3.3 真红验证（记录每处 exit）：`BASELINE_GREEN exit=0`；恢复任一就地读写 → `S1_TRUE_RED exit=1`；把任一字段改回 `ConcurrentHashMap` 或回添基线条目 → `S2_TRUE_RED exit=1`；往投递基线追加条目 → `S3_TRUE_RED exit=1`；字节级恢复后 `RESTORED_GREEN exit=0`。恢复用 `git checkout -- <file>`，SHALL NOT 残留探针。
 - [ ] 3.4 补证：`openspec validate confine-gate-server-registry-and-demote --strict` exit=0；`git status --short` 确认未触碰其余登记文件与任何门禁脚本判据。
 - [ ] 3.5 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（含第 3 步 82 条、第 4 步 283 点、第 13 步 8 条、第 14 步 `refs=155`）；`scene-server` 全量测试 exit=0 并记录用例数；按 `openspec-sync-specs` 把 `gate-server-registry-global-actor-demotion` 同步到主 spec，`openspec validate --specs` 通过；归档说明注明「纯 Java 命令化收口与容器销项，无 C++ 语义变更，不同步对应服务器知识库」；change 目录移至 `openspec/changes/archive/<date>-confine-gate-server-registry-and-demote/`，本地 commit 后报告 hash（未 push）。

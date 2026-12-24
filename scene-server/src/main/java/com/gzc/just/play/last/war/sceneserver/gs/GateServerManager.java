@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.gs;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
@@ -26,11 +25,11 @@ public class GateServerManager implements ProcessService, GateRegistryOwnerSink 
 
     private String sceneServerPassword;
 
-    private final Map<Integer, GateServerInfo> gateServers = new ConcurrentHashMap<>();
+    private final Map<Integer, GateServerInfo> gateServers = new HashMap<>();
 
-    private final Map<String, GateServerInfo> channelIdToServerMap = new ConcurrentHashMap<>();
+    private final Map<String, GateServerInfo> channelIdToServerMap = new HashMap<>();
 
-    private final Map<Channel, GateServerInfo> channelToServerMap = new ConcurrentHashMap<>();
+    private final Map<Channel, GateServerInfo> channelToServerMap = new HashMap<>();
 
     private final ScheduledExecutorService scheduler =
         VirtualExecutors.newVirtualScheduledExecutor("scene-gate-server-manager");
