@@ -3,8 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -19,13 +19,13 @@ import org.mockito.ArgumentCaptor;
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
@@ -64,7 +64,7 @@ class BattleServiceFinishBattleReportTest {
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
         GateServerManager gateServerManager = mock(GateServerManager.class);
         ServerConnectionManager serverConnectionManager = mock(ServerConnectionManager.class);
-        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
+        BattlePhaseContextAccess context = mock(BattlePhaseContextAccess.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", gateServerManager);
@@ -103,9 +103,8 @@ class BattleServiceFinishBattleReportTest {
             HeroConsts.FIRST_BUY_REBORN_COST);
 
         when(mgr.getUserNetInfo(userId)).thenReturn(null);
-        when(mgr.getBattleSession(battleId)).thenReturn(session);
-        when(session.getCapabilityBundle().getPlayerHeroObjGuid(userId)).thenReturn(heroObjGuid);
-        when(session.getCapabilityBundle().getUnit(heroObjGuid)).thenReturn(hero);
+        when(context.resolveHeroObjGuid(any(BattleUserInfo.class))).thenReturn(heroObjGuid);
+        when(context.getUnit(heroObjGuid)).thenReturn(hero);
 
         ArgumentCaptor<Object> payloadCaptor = ArgumentCaptor.forClass(Object.class);
         when(serverConnectionManager.trySendMsg(
@@ -113,8 +112,8 @@ class BattleServiceFinishBattleReportTest {
             eq(SSToCS.MsgID.eMsgToCSFromSS_FinishBattle_VALUE),
             payloadCaptor.capture())).thenReturn(true);
 
-        invoke(svc, "finishBattle", new Class<?>[]{BattleInfo.class, long.class, int.class, String.class},
-            battle, now, 2, "unitTest");
+        invoke(svc, "finishBattle", new Class<?>[]{BattleInfo.class, long.class, int.class,
+            String.class, BattlePhaseContextAccess.class}, battle, now, 2, "unitTest", context);
 
         verify(mgr).endBattle(battleId);
         Object payload = payloadCaptor.getValue();

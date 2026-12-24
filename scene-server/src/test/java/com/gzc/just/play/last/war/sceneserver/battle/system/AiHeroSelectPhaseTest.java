@@ -96,7 +96,7 @@ class AiHeroSelectPhaseTest {
                 user.setCharacterTypeId(inv.getArgument(1));
             }
             return true;
-        }).when(service).trySelectHero(anyLong(), anyInt());
+        }).when(service).trySelectHero(anyLong(), anyInt(), any());
         doAnswer(inv -> {
             BattleUserInfo user = battle.getPlayerInfos().get(inv.getArgument(0));
             if (user != null) {
@@ -117,16 +117,16 @@ class AiHeroSelectPhaseTest {
         AiHeroSelectTickSystem system = new AiHeroSelectTickSystem(service, new StubUnitConfigManager());
 
         long now = 1_000_000L;
-        system.tick(battle, now);
-        verify(service, never()).trySelectHero(anyLong(), anyInt());
+        system.tick(battle, now, null);
+        verify(service, never()).trySelectHero(anyLong(), anyInt(), any());
         verify(service, never()).selectHero(anyLong(), anyInt());
         assertEquals(5, battle.getAiHeroSelectStates().size(), "首轮 SHALL 为 5 个 AI 生成计时状态");
 
         for (int round = 1; round <= 12; round++) {
-            system.tick(battle, now + round * 3000L);
+            system.tick(battle, now + round * 3000L, null);
         }
 
-        verify(service, atLeast(1)).trySelectHero(anyLong(), anyInt());
+        verify(service, atLeast(1)).trySelectHero(anyLong(), anyInt(), any());
         ArgumentCaptor<Integer> heroIds = ArgumentCaptor.forClass(Integer.class);
         verify(service, org.mockito.Mockito.times(5)).selectHero(anyLong(), heroIds.capture());
         Set<Integer> distinct = new HashSet<>(heroIds.getAllValues());
@@ -151,9 +151,9 @@ class AiHeroSelectPhaseTest {
         BattleService service = service(battle);
         AiHeroSelectTickSystem system = new AiHeroSelectTickSystem(service, new StubUnitConfigManager());
 
-        system.tick(battle, now);
-        system.tick(battle, now + 1);
-        verify(service, never()).trySelectHero(anyLong(), anyInt());
+        system.tick(battle, now, null);
+        system.tick(battle, now + 1, null);
+        verify(service, never()).trySelectHero(anyLong(), anyInt(), any());
         verify(service, org.mockito.Mockito.times(5)).selectHero(anyLong(), anyInt());
     }
 

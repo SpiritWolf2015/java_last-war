@@ -58,7 +58,9 @@ class ResidualBusinessMigrationTest {
     void sightRegistration_rootDelegatesAndCarrierHoldsBody() throws IOException {
         String session = read(SESSION_REL);
         String carrier = read(SIGHT_REL);
-        assertTrue(session.contains("sightRegistrationService.addAllPlayersToSight();"));
+        String coordinator = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/"
+            + "battle/manager/BattleLifecycleCoordinator.java");
+        assertTrue(coordinator.contains("sightRegistrationService.addAllPlayersToSight();"));
         String commandAccess = read(COMMAND_ACCESS_REL);
         assertTrue(commandAccess.contains("sightRegistrationService.addUserToSightForReconnect(playerGuid);"));
         assertTrue(session.contains("public BattleSightRegistrationService sightRegistrationService() {"));

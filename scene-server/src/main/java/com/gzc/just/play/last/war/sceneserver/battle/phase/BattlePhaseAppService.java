@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 
 /**
@@ -36,16 +37,20 @@ public class BattlePhaseAppService implements InBattleService {
     /** 战斗运行态共享容器。 */
     private final BattleRuntimeState runtimeState;
 
+    /** 本场战斗阶段上下文。 */
+    private final BattlePhaseContextAccess context;
+
     /** 由每场战斗对象图构造注入进程级服务与本场窄接口。 */
     @Inject
     public BattlePhaseAppService(BattleService battleService, BattleCommandAccess commandAccess,
-        BattleRuntimeState runtimeState,
+        BattleRuntimeState runtimeState, BattlePhaseContextAccess context,
         BattleInfoService battleInfoService, BattleUserInfoService battleUserInfoService) {
         this.battleInfoService = battleInfoService;
         this.battleUserInfoService = battleUserInfoService;
         this.battleService = battleService;
         this.commandAccess = commandAccess;
         this.runtimeState = runtimeState;
+        this.context = context;
     }
 
     public void selectCharacter(Long userId, Long characterId, Integer heroTypeId) {
@@ -103,7 +108,7 @@ public class BattlePhaseAppService implements InBattleService {
             BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
             boolean shouldReplayReconnectWorld = userInfo != null && battleUserInfoService.getReconnected(userInfo);
 
-            battleService.markPlayerLoadComplete(uid);
+            battleService.markPlayerLoadComplete(uid, context);
 
             BattleInfo currentBattle = runtimeState.getBattleInfo();
             boolean battleAlreadyPlaying = runtimeState.getBattleState() == BattleState.IN_PROGRESS
@@ -140,7 +145,7 @@ public class BattlePhaseAppService implements InBattleService {
 
     private void runTrySelectHero(long uid, int hid) {
         try {
-            boolean success = battleService.trySelectHero(uid, hid);
+            boolean success = battleService.trySelectHero(uid, hid, context);
             if (!success) {
                 LOGGER.warn(
                     "handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid,

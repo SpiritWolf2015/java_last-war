@@ -96,7 +96,7 @@ class BattleHeroInfoBroadcastTest {
     void bootstrapShouldBroadcastBattleHeroInfo() throws IOException {
         String service = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/"
             + "process/BattleService.java");
-        assertTrue(service.contains("getReconnectSnapshotService().broadcastBattleHeroInfoSnapshot()"),
+        assertTrue(service.contains("context.reconnectSnapshotService().broadcastBattleHeroInfoSnapshot()"),
             "SHALL 对齐 C++ SSBattle.cpp:413-420 开局广播 55，否则客户端 CpDic 无条目");
         String snapshot = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/"
             + "battle/system/BattleReconnectSnapshotService.java");

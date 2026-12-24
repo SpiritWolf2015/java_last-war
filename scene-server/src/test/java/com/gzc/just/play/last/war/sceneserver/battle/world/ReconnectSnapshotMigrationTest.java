@@ -71,7 +71,9 @@ class ReconnectSnapshotMigrationTest {
     @DisplayName("reconnectSnapshotMigrated：根对象改单行委托给承载者")
     void reconnectSnapshotMigrated_rootDelegates() throws IOException {
         String source = read(SESSION_REL);
-        assertTrue(source.contains("reconnectSnapshotService.initializeRushTiming("));
+        String coordinator = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/"
+            + "battle/manager/BattleLifecycleCoordinator.java");
+        assertTrue(coordinator.contains("reconnectSnapshotService.initializeRushTiming("));
         assertFalse(source.contains("reconnectSnapshotService.setBattleRushDelayMillis("),
             "B3：能力委托壳 SHALL 随真正瘦身删除");
         String carrier = read(COMMAND_ACCESS_REL);

@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
@@ -52,11 +53,15 @@ class PhaseBridgeTest {
     /** 批 7 迁出的玩家状态消息服务。 */
     private BattlePlayerStateMessageService playerStateHandler;
 
+    /** 本场战斗阶段上下文。 */
+    @Mock
+    private BattlePhaseContextAccess context;
+
     @BeforeEach
     void setUp() {
         playerStateHandler = new BattlePlayerStateMessageService(battleService, capabilityBundle,
             runtimeState, spawnSystem, guideEventService,
-            new BattleInfoService(), new BattleUserInfoService());
+            new BattleInfoService(), new BattleUserInfoService(), context);
 
         when(battleInfo.getBattleId()).thenReturn(101L);
         when(capabilityBundle.getBattleInfo()).thenReturn(battleInfo);
@@ -77,7 +82,7 @@ class PhaseBridgeTest {
 
         playerStateHandler.handleLoadBattleComplete(1L);
 
-        verify(battleService).markPlayerLoadComplete(1L);
+        verify(battleService).markPlayerLoadComplete(1L, context);
     }
 
     @Test
@@ -90,7 +95,7 @@ class PhaseBridgeTest {
 
         playerStateHandler.handleLoadBattleComplete(1L);
 
-        verify(battleService).markPlayerLoadComplete(1L);
+        verify(battleService).markPlayerLoadComplete(1L, context);
         verify(capabilityBundle).sendReconnectWorldSnapshots(1L);
         assertFalse(new BattleUserInfoService().getReconnected(userInfo));
     }

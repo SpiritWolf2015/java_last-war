@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 
@@ -54,6 +55,9 @@ public class BattlePlayerStateMessageService implements InBattleService {
     /** 引导 battle 事件服务：承接引导步骤消息。 */
     private final BattleGuideEventService guideEventService;
 
+    /** 本场战斗阶段上下文。 */
+    private final BattlePhaseContextAccess context;
+
     /**
      * 由 Dagger 战斗对象图构造。
      *
@@ -67,7 +71,8 @@ public class BattlePlayerStateMessageService implements InBattleService {
     public BattlePlayerStateMessageService(BattleService battleService,
         BattleCapabilityBundle capabilityBundle, BattleRuntimeState runtimeState,
         BattleSpawnSystem spawnSystem, BattleGuideEventService guideEventService,
-        BattleInfoService battleInfoService, BattleUserInfoService battleUserInfoService) {
+        BattleInfoService battleInfoService, BattleUserInfoService battleUserInfoService,
+        BattlePhaseContextAccess context) {
         this.battleInfoService = battleInfoService;
         this.battleUserInfoService = battleUserInfoService;
         this.battleService = battleService;
@@ -75,6 +80,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         this.runtimeState = runtimeState;
         this.spawnSystem = spawnSystem;
         this.guideEventService = guideEventService;
+        this.context = context;
     }
 
     /** 选角：入口层校验后写入角色与英雄类型。 */
@@ -214,7 +220,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         if (battle != null && battle.getBattleId() > 0) {
             final long uid = userId;
 
-            battleService.handlePlayerDisconnection(uid);
+            battleService.handlePlayerDisconnection(uid, context);
             return;
         }
 
@@ -250,7 +256,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         final long battleId = battle.getBattleId();
         final int camp = winnerCamp;
         final long uid = userId;
-        battleService.finishBattleById(battleId, camp, "quickBattleEnd:userId=" + uid);
+        battleService.finishBattleById(battleId, camp, "quickBattleEnd:userId=" + uid, context);
     }
 
     private int resolveHeroCamp(long battleId, long userId) {
@@ -270,7 +276,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
             BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
             boolean shouldReplayReconnectWorld = userInfo != null && battleUserInfoService.getReconnected(userInfo);
 
-            battleService.markPlayerLoadComplete(uid);
+            battleService.markPlayerLoadComplete(uid, context);
 
             BattleInfo currentBattle = capabilityBundle.getBattleInfo();
             boolean battleAlreadyPlaying = runtimeState.getBattleState() == BattleState.IN_PROGRESS
@@ -311,7 +317,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
 
     private void runTrySelectHero(long uid, int hid) {
         try {
-            boolean success = battleService.trySelectHero(uid, hid);
+            boolean success = battleService.trySelectHero(uid, hid, context);
             if (!success) {
                 LOGGER.warn(
                     "handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid,

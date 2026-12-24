@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.AiHeroSelectState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 
@@ -40,7 +41,7 @@ public class AiHeroSelectTickSystem {
     }
 
     /** 由 owner 线程在选英雄阶段的 100ms 心跳节拍调用。 */
-    public void tick(BattleInfo battle, long nowMillis) {
+    public void tick(BattleInfo battle, long nowMillis, BattlePhaseContextAccess context) {
         if (battle == null || BattleInfoService.getStatus(battle) != BattleState.SELECTING_HERO) {
             return;
         }
@@ -76,7 +77,7 @@ public class AiHeroSelectTickSystem {
                 battleService.selectHero(guid, heroId);
             } else {
                 state.setChooseTimes(state.getChooseTimes() + 1);
-                battleService.trySelectHero(guid, heroId);
+                battleService.trySelectHero(guid, heroId, context);
                 state.setNextSelectTimeMillis(nowMillis + AiHeroSelectConsts.RETRY_MIN_DELAY
                     + random.nextInt(AiHeroSelectConsts.RETRY_RANGE));
             }

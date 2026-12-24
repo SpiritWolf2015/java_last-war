@@ -80,7 +80,7 @@ class BattleThreadGateNoDuplicationTest {
         "implements BattleCommand ", "Command(", "threadContext", "ActorCommandSink"};
 
     @Test
-    @DisplayName("threadGateNotDuplicated：17 个 L0 载体与 14 个 world 实现类均存在")
+    @DisplayName("threadGateNotDuplicated：17 个 L0 载体与 15 个 world 实现类均存在")
     void threadGateNotDuplicated_allL0CarriersExist() throws IOException {
         Path root = repoRoot();
         for (String rel : L0_CARRIERS) {
@@ -93,7 +93,7 @@ class BattleThreadGateNoDuplicationTest {
                 implCount++;
             }
         }
-        assertEquals(14, implCount, "14 个 *Impl.java L0 承载者 SHALL 全部在位（含 B4 的命令入口承载者）");
+        assertEquals(15, implCount, "15 个 *Impl.java L0 承载者 SHALL 全部在位（含本场上下文承载者）");
     }
 
     @Test

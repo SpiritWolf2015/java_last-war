@@ -28,7 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
@@ -190,8 +190,7 @@ class BattleServiceSelectRunePhaseTest {
 
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
         GateServerManager gateServerManager = mock(GateServerManager.class);
-        BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
-        SightSystem sightSystem = mock(SightSystem.class);
+        BattlePhaseContextAccess context = mock(BattlePhaseContextAccess.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", gateServerManager);
@@ -207,10 +206,7 @@ class BattleServiceSelectRunePhaseTest {
         battle.getPlayerInfos().put(userId, userInfo);
 
         when(mgr.getUserBattleInfo(userId)).thenReturn(battle);
-        when(mgr.getBattleSession(654L)).thenReturn(session);
-        when(session.getCapabilityBundle().getSightSystem()).thenReturn(sightSystem);
-
-        svc.handlePlayerDisconnection(userId);
+        svc.handlePlayerDisconnection(userId, context);
 
         assertSame(userInfo, battle.getPlayerInfos().get(userId), "断线后不应移除 battle 成员关系");
         assertTrue(new BattleUserInfoService().getOffline(userInfo));
@@ -218,7 +214,7 @@ class BattleServiceSelectRunePhaseTest {
         assertNotNull(userInfo.getOfflineTime());
         verify(mgr).clearUserNetInfo(userId);
         verify(mgr, never()).removePlayerFromBattle(userId);
-        verify(sightSystem).onPlayerDisconnected(userId);
+        verify(context).notifyPlayerDisconnected(userId);
     }
 
     @Test
@@ -258,7 +254,7 @@ class BattleServiceSelectRunePhaseTest {
         when(mgr.getUserNetInfo(player)).thenReturn(null);
         when(mgr.getUserNetInfo(observer)).thenReturn(null);
 
-        svc.markPlayerLoadComplete(player);
+        svc.markPlayerLoadComplete(player, null);
 
         assertTrue(new BattleUserInfoService().getLoadComplete(playerInfo));
         assertEquals(BattleState.IN_PROGRESS, new BattleInfoService().getStatus(battle), "observer 不应阻塞加载阶段推进");

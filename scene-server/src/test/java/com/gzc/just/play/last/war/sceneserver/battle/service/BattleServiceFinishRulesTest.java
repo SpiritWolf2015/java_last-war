@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -87,7 +88,6 @@ class BattleServiceFinishRulesTest {
     @DisplayName("打满 30 秒（或任意时长）且无人推基地、无人离线：不应自动结束")
     void inProgressLongEnough_shouldNotAutoFinish() {
         BattleInfo battle = battleInProgress(60_000L, false);
-        when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
 
         svc.advanceBattlePhase(battle, System.currentTimeMillis(), null);
 
@@ -103,7 +103,6 @@ class BattleServiceFinishRulesTest {
             u.setCurrentHealth(0);
             u.setAlive(false);
         }
-        when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
 
         svc.advanceBattlePhase(battle, System.currentTimeMillis(), null);
 
@@ -115,15 +114,15 @@ class BattleServiceFinishRulesTest {
     @DisplayName("bootstrap：应按 MapObjCfg 创建静态建筑（对齐 C++ LoadMapConfigNpc）")
     void bootstrap_shouldCreateStaticBuildings() throws Exception {
         BattleInfo battle = battleInProgress(1_000L, false);
-        when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
-        when(session.getMapNpcManager()).thenReturn(mapNpcManager);
+        BattlePhaseContextAccess context = mock(BattlePhaseContextAccess.class);
 
         java.lang.reflect.Method bootstrap = BattleService.class.getDeclaredMethod(
-            "bootstrapBattleWorldIfNeeded", BattleInfo.class, String.class);
+            "bootstrapBattleWorldIfNeeded", BattleInfo.class, String.class,
+            BattlePhaseContextAccess.class);
         bootstrap.setAccessible(true);
-        bootstrap.invoke(svc, battle, "unitTest");
+        bootstrap.invoke(svc, battle, "unitTest", context);
 
-        verify(mapNpcManager).loadMapConfigNpc();
+        verify(context).loadMapConfigNpc();
     }
 
     @Test
@@ -139,17 +138,15 @@ class BattleServiceFinishRulesTest {
     @DisplayName("结束时 BattleFinish.bulidguid 应为败方基地的 objIdx（不是 battleId）")
     void finishBattle_shouldBroadcastLoserBaseObjIdx() {
         BattleInfo battle = battleInProgress(5_000L, false);
+        BattlePhaseContextAccess context = mock(BattlePhaseContextAccess.class);
         when(mgr.getBattleInfo(BATTLE_ID)).thenReturn(battle);
-        when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
-        when(session.getMapNpcManager()).thenReturn(mapNpcManager);
-        // 内部 GUID 带 battleId 高位；对外下发剥成裸 objIdx（客户端建筑实体以 objIdx 为键）
-        when(mapNpcManager.findLoserBaseObjGuid(2)).thenReturn(6L);
+        when(context.resolveLoserBaseObjGuid(2)).thenReturn(6L);
 
-        svc.finishBattleById(BATTLE_ID, 2, "baseDestroyed:camp=2");
+        svc.finishBattleById(BATTLE_ID, 2, "baseDestroyed:camp=2", context);
 
         ArgumentCaptor<com.google.protobuf.Message> captor =
             ArgumentCaptor.forClass(com.google.protobuf.Message.class);
-        verify(session.getCapabilityBundle()).sendMsgToOB(captor.capture(), anyInt());
+        verify(context).sendMsgToOB(captor.capture(), anyInt());
         Object captured = captor.getValue();
         assertTrue(captured instanceof GSToGC.BattleFinish, "captured=" + captured);
         GSToGC.BattleFinish finish = (GSToGC.BattleFinish) captured;

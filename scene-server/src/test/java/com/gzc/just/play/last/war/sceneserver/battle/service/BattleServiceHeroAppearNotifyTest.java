@@ -43,6 +43,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -84,15 +85,32 @@ class BattleServiceHeroAppearNotifyTest {
         }
     }
 
-    private static void invokeBootstrap(BattleService svc, BattleInfo battle) {
+    private static BattlePhaseContextAccess contextFor(EnhancedBattleSessionManager mgr) {
+        BattlePhaseContextAccess context = mock(BattlePhaseContextAccess.class);
+        BattleSession session = mgr.getBattleSession(BATTLE_ID);
+        if (session != null) {
+            var bundle = session.getCapabilityBundle();
+            var snapshot = session.getReconnectSnapshotService();
+            var npcManager = session.getMapNpcManager();
+            lenient().when(context.capabilityBundle()).thenReturn(bundle);
+            lenient().when(context.reconnectSnapshotService()).thenReturn(snapshot);
+            lenient().when(context.mapNpcManager()).thenReturn(npcManager);
+        }
+        return context;
+    }
+
+    private static BattlePhaseContextAccess invokeBootstrap(BattleService svc, BattleInfo battle,
+        EnhancedBattleSessionManager mgr) {
+        BattlePhaseContextAccess context = contextFor(mgr);
         try {
             Method m = BattleService.class.getDeclaredMethod("bootstrapBattleWorldIfNeeded",
-                BattleInfo.class, String.class);
+                BattleInfo.class, String.class, BattlePhaseContextAccess.class);
             m.setAccessible(true);
-            m.invoke(svc, battle, "test");
+            m.invoke(svc, battle, "test", context);
         } catch (Exception e) {
             throw new RuntimeException("Failed to invoke bootstrapBattleWorldIfNeeded", e);
         }
+        return context;
     }
 
     /** 构造 6 人战斗：真人占 1 号座位，其余 5 个 AI 补位。 */
@@ -177,7 +195,7 @@ class BattleServiceHeroAppearNotifyTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
         BattleService svc = buildService(battle, mgr, gateServerManager);
 
-        invokeBootstrap(svc, battle);
+        invokeBootstrap(svc, battle, mgr);
 
         GSToGC.GOAppear appear = captureGoAppear(gateServerManager);
         assertNotNull(appear, "bootstrap SHALL 下发 GOAppear");
@@ -207,7 +225,7 @@ class BattleServiceHeroAppearNotifyTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
         BattleService svc = buildService(battle, mgr, gateServerManager);
 
-        invokeBootstrap(svc, battle);
+        invokeBootstrap(svc, battle, mgr);
 
         GSToGC.GOAppear appear = captureGoAppear(gateServerManager);
         assertNotNull(appear);
@@ -226,11 +244,9 @@ class BattleServiceHeroAppearNotifyTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
         BattleService svc = buildService(battle, mgr, gateServerManager);
 
-        invokeBootstrap(svc, battle);
-
-        BattleSession session = mgr.getBattleSession(BATTLE_ID);
+        BattlePhaseContextAccess context = invokeBootstrap(svc, battle, mgr);
         ArgumentCaptor<GameUnit> unit = ArgumentCaptor.forClass(GameUnit.class);
-        verify(session.getCapabilityBundle(), atLeastOnce()).registerUnit(unit.capture());
+        verify(context.capabilityBundle(), atLeastOnce()).registerUnit(unit.capture());
 
         assertEquals(6, unit.getAllValues().size(), "6 个英雄 SHALL 注册进战斗世界");
         for (GameUnit u : unit.getAllValues()) {
@@ -247,7 +263,7 @@ class BattleServiceHeroAppearNotifyTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
         BattleService svc = buildService(battle, mgr, gateServerManager);
 
-        invokeBootstrap(svc, battle);
+        invokeBootstrap(svc, battle, mgr);
 
         GSToGC.GOAppear appear = captureGoAppear(gateServerManager);
         assertNotNull(appear);
@@ -298,7 +314,7 @@ class BattleServiceHeroAppearNotifyTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
         BattleService svc = buildService(battle, mgr, gateServerManager);
 
-        invokeBootstrap(svc, battle);
+        invokeBootstrap(svc, battle, mgr);
 
         GSToGC.GOAppear appear = captureGoAppear(gateServerManager);
         assertNotNull(appear);
@@ -342,7 +358,7 @@ class BattleServiceHeroAppearNotifyTest {
         GateServerManager gate = mock(GateServerManager.class);
         BattleService svc = buildServiceWithAssigner(battle, mgr, gate, assigned);
 
-        invokeBootstrap(svc, battle);
+        invokeBootstrap(svc, battle, mgr);
 
         assertEquals(Integer.valueOf(12345), findUser(battle, REAL_USER_ID).getCharacterTypeId(),
             "真人自选 12345 SHALL NOT 被自动分配结果覆盖");
@@ -362,7 +378,7 @@ class BattleServiceHeroAppearNotifyTest {
         GateServerManager gate = mock(GateServerManager.class);
         BattleService svc = buildServiceWithAssigner(battle, mgr, gate, assigned);
 
-        invokeBootstrap(svc, battle);
+        invokeBootstrap(svc, battle, mgr);
 
         assertNull(findUser(battle, AI_GUID_BASE + 2).getCharacterTypeId(),
             "分配结果为 0 的座位 SHALL 保持原值不被写入");
@@ -380,7 +396,7 @@ class BattleServiceHeroAppearNotifyTest {
         GateServerManager gate = mock(GateServerManager.class);
         BattleService svc = buildServiceWithAssigner(battle, mgr, gate, assigned);
 
-        invokeBootstrap(svc, battle);
+        invokeBootstrap(svc, battle, mgr);
         new BattleInfoService().setStatus(battle, BattleState.IN_PROGRESS);
 
         GSToGC.GOAppear appear = captureGoAppear(gate);
@@ -412,7 +428,7 @@ class BattleServiceHeroAppearNotifyTest {
         GateServerManager gate = mock(GateServerManager.class);
         BattleService svc = buildServiceWithAssigner(battle, mgr, gate, assigned);
 
-        invokeBootstrap(svc, battle);
+        invokeBootstrap(svc, battle, mgr);
         new BattleInfoService().setStatus(battle, BattleState.IN_PROGRESS);
 
         GSToGC.NotifyReconnectInfo reconnect = new BattleReconnectAssembler()
@@ -424,12 +440,14 @@ class BattleServiceHeroAppearNotifyTest {
         }
     }
 
-    private static void invokeEnterInProgress(BattleService svc, BattleInfo battle) {
+    private static void invokeEnterInProgress(BattleService svc, BattleInfo battle,
+        EnhancedBattleSessionManager mgr) {
+        BattlePhaseContextAccess context = contextFor(mgr);
         try {
             Method m = BattleService.class.getDeclaredMethod("enterInProgress",
-                BattleInfo.class, long.class, String.class);
+                BattleInfo.class, long.class, String.class, BattlePhaseContextAccess.class);
             m.setAccessible(true);
-            m.invoke(svc, battle, System.currentTimeMillis(), "test");
+            m.invoke(svc, battle, System.currentTimeMillis(), "test", context);
         } catch (Exception e) {
             throw new RuntimeException("Failed to invoke enterInProgress", e);
         }
@@ -443,7 +461,7 @@ class BattleServiceHeroAppearNotifyTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
         BattleService svc = buildService(battle, mgr, gateServerManager);
 
-        invokeEnterInProgress(svc, battle);
+        invokeEnterInProgress(svc, battle, mgr);
 
         ArgumentCaptor<byte[]> payload = ArgumentCaptor.forClass(byte[].class);
         verify(gateServerManager, atLeastOnce()).sendToGateServer(any(Channel.class), anyInt(),

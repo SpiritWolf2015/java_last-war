@@ -39,6 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
@@ -133,12 +134,30 @@ class BattleServiceHeroVarietyBootstrapTest {
         }
     }
 
-    private static void invokeBootstrap(BattleService svc, BattleInfo battle) {
+    private static BattlePhaseContextAccess contextFor(EnhancedBattleSessionManager mgr) {
+        BattlePhaseContextAccess context = mock(BattlePhaseContextAccess.class);
+        BattleSession session = mgr.getBattleSession(BATTLE_ID);
+        if (session != null) {
+            var bundle = session.getCapabilityBundle();
+            long seed = session.getRandomSeed();
+            var snapshot = session.getReconnectSnapshotService();
+            var npcManager = session.getMapNpcManager();
+            lenient().when(context.capabilityBundle()).thenReturn(bundle);
+            lenient().when(context.getRandomSeed()).thenReturn(seed);
+            lenient().when(context.reconnectSnapshotService()).thenReturn(snapshot);
+            lenient().when(context.mapNpcManager()).thenReturn(npcManager);
+        }
+        return context;
+    }
+
+    private static void invokeBootstrap(BattleService svc, BattleInfo battle,
+        EnhancedBattleSessionManager mgr) {
+        BattlePhaseContextAccess context = contextFor(mgr);
         try {
             Method m = BattleService.class.getDeclaredMethod("bootstrapBattleWorldIfNeeded",
-                BattleInfo.class, String.class);
+                BattleInfo.class, String.class, BattlePhaseContextAccess.class);
             m.setAccessible(true);
-            m.invoke(svc, battle, "test");
+            m.invoke(svc, battle, "test", context);
         } catch (Exception e) {
             throw new RuntimeException("Failed to invoke bootstrapBattleWorldIfNeeded", e);
         }
@@ -269,7 +288,7 @@ class BattleServiceHeroVarietyBootstrapTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
         BattleService svc = buildService(battle, mgr, gateServerManager, assigner(), mockSession());
 
-        invokeBootstrap(svc, battle);
+        invokeBootstrap(svc, battle, mgr);
 
         GSToGC.GOAppear appear = captureGoAppear(gateServerManager);
         assertNotNull(appear, "bootstrap SHALL 下发 GOAppear");
@@ -285,7 +304,7 @@ class BattleServiceHeroVarietyBootstrapTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
         BattleService svc = buildService(battle, mgr, gateServerManager, null, mockSession());
 
-        invokeBootstrap(svc, battle);
+        invokeBootstrap(svc, battle, mgr);
 
         GSToGC.GOAppear appear = captureGoAppear(gateServerManager);
         assertNotNull(appear, "assigner 缺失时 SHALL 仍然下发开局的 GOAppear");
@@ -306,7 +325,7 @@ class BattleServiceHeroVarietyBootstrapTest {
         BattleSession session = mockSession();
         BattleService svc = buildService(battle, mgr, gateServerManager, assigner, session);
 
-        invokeBootstrap(svc, battle);
+        invokeBootstrap(svc, battle, mgr);
 
         assertEquals(SESSION_SEED, assigner.capturedSeed,
             "seed SHALL 取 session 的随机种子，否则同场战斗不可复现");
@@ -328,7 +347,7 @@ class BattleServiceHeroVarietyBootstrapTest {
         BattleSession session = mockSession();
         BattleService svc = buildService(battle, mgr, gateServerManager, assigner, session);
 
-        invokeBootstrap(svc, battle);
+        invokeBootstrap(svc, battle, mgr);
 
         // sortedUsers 按座位号升序，OB 在最后一个下标；分配器 SHALL 给它填 0（调用方 continue 跳过）
         assertEquals(0, assigner.lastResult[observerSeat - 1],

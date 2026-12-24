@@ -22,15 +22,15 @@
 
 落地目录 `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/`，新增 2 个生产类。
 
-- [ ] 1.1 新增 `BattlePhaseContextAccess.java` 窄接口与 `BattlePhaseContextAccessImpl.java`（`@BattleScope` / `InBattleService`，`@Inject` 构造器注入 `BattleLifecycleCoordinator` / `BattleCapabilityBundle` / `BattleFinishRulesService` / `BattleMapNpcManager` / `BattleReconnectSnapshotService` / `BattleLifecycleAccessImpl`），暴露 design D1 的具名能力；验证 `python scripts/ci/check_di_contract_coverage.py`（282 点、新增构造点零违规）、`check_cross_scope_dependency.py`（`refs=155` 零违规）、`check_layer_hygiene.py --all`（J9 纯全量）、`check_hotswap_shape.py --all`、`check_java_size.py --all` 通过。
-- [ ] 1.2 改 `BattlePhaseTickSink.advanceBattlePhase` 加本场上下文参数、`BattleHeartbeatTickSystem` 注入承载者并传入；`mvn -q -pl scene-server -DskipTests compile` exit=0（Dagger 图无环）；适配 `BattleHeartbeatTickSystemTest` 的 verify。
-- [ ] 1.3 子阶段 1 验收：`python scripts/ci/check_all.py` 全 14 步 exit=0；`git diff` 复核未触碰三份基线与门禁脚本；本地 commit（未 push）并记录 hash。
+- [x] 1.1 新增 `BattlePhaseContextAccess.java` 窄接口与 `BattlePhaseContextAccessImpl.java`（`@BattleScope` / `InBattleService`，`@Inject` 构造器注入 `BattleLifecycleCoordinator` / `BattleCapabilityBundle` / `BattleFinishRulesService` / `BattleMapNpcManager` / `BattleReconnectSnapshotService` / `BattleLifecycleAccessImpl`），暴露 design D1 的具名能力；验证 `python scripts/ci/check_di_contract_coverage.py`（282 点、新增构造点零违规）、`check_cross_scope_dependency.py`（`refs=155` 零违规）、`check_layer_hygiene.py --all`（J9 纯全量）、`check_hotswap_shape.py --all`、`check_java_size.py --all` 通过。
+- [x] 1.2 改 `BattlePhaseTickSink.advanceBattlePhase` 加本场上下文参数、`BattleHeartbeatTickSystem` 注入承载者并传入；`mvn -q -pl scene-server -DskipTests compile` exit=0（Dagger 图无环）；适配 `BattleHeartbeatTickSystemTest` 的 verify。
+- [x] 1.3 子阶段 1 验收：`python scripts/ci/check_all.py` 全 14 步 exit=0；`git diff` 复核未触碰三份基线与门禁脚本；本地 commit（未 push）并记录 hash。
 
 ## 2. 子阶段 2：`BattleService` 10 处反查与调用面收口（S1 / S2）
 
-- [ ] 2.1 `BattleService` 的 `advanceBattlePhase` 与 phase 链、`finishBattle` / `broadcastBattleResult` / `buildFinishBattleReport` / `enterInProgress` / `bootstrapBattleWorldIfNeeded` / `handlePlayerDisconnection` / `trySelectHero` 新增 `BattlePhaseContextAccess` 参数；10 处 `getBattleSession` 与 `session.*` 取数改为承载者具名入口，业务逻辑、参数校验、日志键与空值兜底逐字保留；`BattleService` SHALL 零 `getBattleSession`、SHALL NOT 持有 per-battle 字段。
-- [ ] 2.2 适配调用面与测试桩：`BattlePhaseAppService` / `BattlePlayerStateMessageService` / `BattleCombatAppService` / `DisconnectPlayerCommand` / `BattleServiceFinishSink` 经图内注入的承载者传参；`BattleServiceFinishRulesTest` / `BattleServiceSelectRunePhaseTest` / `BattleHeartbeatTickSystemTest` 与其余相关定向测试适配；跑启动 / 阶段 / 结束 / 入场相关定向测试 exit=0 并记录用例数。
-- [ ] 2.3 子阶段 2 验收：`python scripts/ci/check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
+- [x] 2.1 `BattleService` 的 `advanceBattlePhase` 与 phase 链、`finishBattle` / `broadcastBattleResult` / `buildFinishBattleReport` / `enterInProgress` / `bootstrapBattleWorldIfNeeded` / `handlePlayerDisconnection` / `trySelectHero` 新增 `BattlePhaseContextAccess` 参数；10 处 `getBattleSession` 与 `session.*` 取数改为承载者具名入口，业务逻辑、参数校验、日志键与空值兜底逐字保留；`BattleService` SHALL 零 `getBattleSession`、SHALL NOT 持有 per-battle 字段。
+- [x] 2.2 适配调用面与测试桩：`BattlePhaseAppService` / `BattlePlayerStateMessageService` / `BattleCombatAppService` / `DisconnectPlayerCommand` / `BattleServiceFinishSink` 经图内注入的承载者传参；`BattleServiceFinishRulesTest` / `BattleServiceSelectRunePhaseTest` / `BattleHeartbeatTickSystemTest` 与其余相关定向测试适配；跑启动 / 阶段 / 结束 / 入场相关定向测试 exit=0 并记录用例数。
+- [x] 2.3 子阶段 2 验收：`python scripts/ci/check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
 
 ## 3. 子阶段 3：C3 重连读点、语义锁与归档（S1 / S2 / S3）
 

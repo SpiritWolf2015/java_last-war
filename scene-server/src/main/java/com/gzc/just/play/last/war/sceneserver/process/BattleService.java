@@ -14,8 +14,6 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -208,7 +206,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
     /**
      * 处理玩家断开连接
      */
-    public void handlePlayerDisconnection(Long userId) {
+    public void handlePlayerDisconnection(Long userId,
+        BattlePhaseContextAccess context) {
         if (userId == null || userId <= 0) {
             return;
         }
@@ -230,9 +229,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         userInfo.setReconnected(false);
         userInfo.setOfflineTime(now);
 
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session != null && session.getCapabilityBundle().getSightSystem() != null) {
-            session.getCapabilityBundle().getSightSystem().onPlayerDisconnected(userId);
+        if (context != null) {
+            context.notifyPlayerDisconnected(userId);
         }
 
         LOGGER.info(
@@ -244,7 +242,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
     /**
      * 玩家尝试选择英雄 (广播给其他人但不锁定)
      */
-    public boolean trySelectHero(Long userId, int heroId) {
+    public boolean trySelectHero(Long userId, int heroId,
+        BattlePhaseContextAccess context) {
         BattleUserInfo userInfo = getPlayerBattleStats(userId);
         if (userInfo == null) {
             LOGGER.warn("[BATTLE_FLOW] trySelectHero failed: userInfo is null for userId={} heroId={}", userId, heroId);
@@ -285,9 +284,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
 
         // 单独通知 OB 观众（对齐 C++ BroadMsgToGC_TrySelectHero -> SendMsgToOB）
-        BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session != null) {
-            session.getCapabilityBundle().sendMsgToOB(msg,
+        if (context != null) {
+            context.sendMsgToOB(msg,
                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE);
         }
 
@@ -412,13 +410,13 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         }
         BattleState battleStatus = BattleInfoService.getStatus(battle);
         if (battleStatus == BattleState.SELECTING_HERO) {
-            handleSelectHeroPhase(battle, now);
+            handleSelectHeroPhase(battle, now, context);
         } else if (battleStatus == BattleState.SELECTING_RUNE) {
-            handleSelectRunePhase(battle, now);
+            handleSelectRunePhase(battle, now, context);
         } else if (battleStatus == BattleState.LOADING) {
-            handleLoadingPhase(battle, now);
+            handleLoadingPhase(battle, now, context);
         } else if (battleStatus == BattleState.IN_PROGRESS) {
-            handleInProgressPhase(battle, now);
+            handleInProgressPhase(battle, now, context);
         }
     }
 
@@ -485,10 +483,11 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         return true;
     }
 
-    private void handleSelectHeroPhase(BattleInfo battle, long now) {
+    private void handleSelectHeroPhase(BattleInfo battle, long now,
+        BattlePhaseContextAccess context) {
         // 对齐 C++ CSSBattle::CheckSelectHeroTimeout：先驱动 AI 试选/最终选定，再判定全选或超时
         if (aiHeroSelectSystem != null) {
-            aiHeroSelectSystem.tick(battle, now);
+            aiHeroSelectSystem.tick(battle, now, context);
         }
         Long deadline = battle.getSelectHeroDeadline();
         boolean allChosen = true;
@@ -508,7 +507,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         }
     }
 
-    private void handleSelectRunePhase(BattleInfo battle, long now) {
+    private void handleSelectRunePhase(BattleInfo battle, long now,
+        BattlePhaseContextAccess context) {
         long deadline = battle.getSelectRuneDeadline();
         boolean timeout = deadline > 0 && now >= deadline;
 
@@ -533,7 +533,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         }
     }
 
-    private void handleLoadingPhase(BattleInfo battle, long now) {
+    private void handleLoadingPhase(BattleInfo battle, long now,
+        BattlePhaseContextAccess context) {
         boolean allLoaded = true;
         for (BattleUserInfo u : battle.getPlayerInfos().values()) {
             if (u == null || Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(u))) {
@@ -547,11 +548,12 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         long loadingDeadline = battle.getLoadingDeadline();
         boolean timeout = loadingDeadline > 0 && now >= loadingDeadline;
         if (allLoaded || timeout) {
-            enterInProgress(battle, now, allLoaded ? "allLoaded" : "timeout");
+            enterInProgress(battle, now, allLoaded ? "allLoaded" : "timeout", context);
         }
     }
 
-    private void handleInProgressPhase(BattleInfo battle, long now) {
+    private void handleInProgressPhase(BattleInfo battle, long now,
+        BattlePhaseContextAccess context) {
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
@@ -563,12 +565,11 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
         // 对齐 C++ CSSBattle::CheckPlayTimeout（SSBattle.cpp:442-491）：全员离线超过保护窗则结束，
         // 胜者固定为 0。C++ 没有“全灭即结束”，也没有任何固定时长超时，因此这里不做其它判定。
-        BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session == null || session.getFinishRules() == null) {
+        if (context == null || !context.hasFinishRules()) {
             return;
         }
-        if (session.getFinishRules().checkAllOfflineTimeout(battle, now)) {
-            finishBattle(battle, now, 0, "allOffline");
+        if (context.checkAllOfflineTimeout(battle, now)) {
+            finishBattle(battle, now, 0, "allOffline", context);
         }
     }
 
@@ -577,7 +578,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
      *
      * @param winnerCamp 胜方阵营（0 表示无胜者，对齐 C++ 全员离线结束传 0）
      */
-    public void finishBattleById(long battleId, int winnerCamp, String reason) {
+    public void finishBattleById(long battleId, int winnerCamp, String reason,
+        BattlePhaseContextAccess context) {
         if (battleId <= 0) {
             return;
         }
@@ -586,10 +588,11 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             LOGGER.warn("[BATTLE_FINISH] battle not found: battleId={}, reason={}", battleId, reason);
             return;
         }
-        finishBattle(battle, System.currentTimeMillis(), winnerCamp, reason);
+        finishBattle(battle, System.currentTimeMillis(), winnerCamp, reason, context);
     }
 
-    private void finishBattle(BattleInfo battle, long now, int winnerCamp, String reason) {
+    private void finishBattle(BattleInfo battle, long now, int winnerCamp, String reason,
+        BattlePhaseContextAccess context) {
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
@@ -606,13 +609,11 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             // 1) 广播结束状态（协议值 finish=4，与客户端 eBS_Finished 一致）
             broadcastBattleStateChange(battle, BattleState.FINISHED, 0);
 
-            BattleSession session = enhancedBattleSessionManager.getBattleSession(battleId);
-
             // 2) 广播 BattleFinish：bulidguid 对齐 C++ PostMsgToGC_BattleResult（SSBattle_MsgPoster.cpp:81-95）
             //    ——填败方基地的 objGUID，不是 battleId。客户端按该 GUID 查实体播基地爆炸表现
             //    （PlayState.cs:203-227），且客户端建筑实体的 GUID 恒等于配置 objIdx，
             //    因此这里要剥掉内部 GUID 的 battleId 高位。
-            long loserBaseObjGuid = resolveLoserBaseObjGuid(session, winnerCamp);
+            long loserBaseObjGuid = context != null ? context.resolveLoserBaseObjGuid(winnerCamp) : 0L;
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleFinish finish =
                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleFinish.newBuilder()
                     .setMsgid(
@@ -623,11 +624,11 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
 
             // 3) 广播战绩 BroadcastBatteleRes（MsgId 57，对齐 C++ PostMsgToGC_BattleResultHeroInfo）
-            broadcastBattleResult(battle, winnerCamp);
+            broadcastBattleResult(battle, winnerCamp, context);
 
             // 4) 单独通知 OB 观众（对齐 C++ PostMsgToGC_BattleResult -> SendMsgToOB）
-            if (session != null) {
-                session.getCapabilityBundle().sendMsgToOB(finish,
+            if (context != null) {
+                context.sendMsgToOB(finish,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE);
             }
 
@@ -638,11 +639,10 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             LOGGER.error("[BATTLE_FINISH] broadcast failed: battleId={} reason={}", battleId, reason, e);
         }
 
-        reportFinishBattleToCentral(battle, now, reason);
+        reportFinishBattleToCentral(battle, now, reason, context);
 
-        BattleSession finishingSession = enhancedBattleSessionManager.getBattleSession(battleId);
-        if (finishingSession != null && finishingSession.getFinishRules() != null) {
-            finishingSession.getFinishRules().reset();
+        if (context != null && context.hasFinishRules()) {
+            context.resetFinishRules();
         }
 
         // 5) 清理 battle session/映射
@@ -654,33 +654,16 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
     }
 
     /**
-     * 找败方基地的 objGUID（对齐 C++ m_BuildingBaseSet 遍历，SSBattle_MsgPoster.cpp:81-95）。
-     *
-     * <p>返回对外 GUID（裸 objIdx）：客户端建筑实体以 objIdx 为键（JxBlGame.cs:286-289）。
-     */
-    private long resolveLoserBaseObjGuid(BattleSession session, int winnerCamp) {
-        if (session == null || winnerCamp <= 0) {
-            return 0L;
-        }
-        BattleMapNpcManager mapNpcManager = session.getMapNpcManager();
-        if (mapNpcManager == null) {
-            return 0L;
-        }
-        long objGuid = mapNpcManager.findLoserBaseObjGuid(winnerCamp);
-        return objGuid;
-    }
-
-    /**
      * 广播战绩（对齐 C++ PostMsgToGC_BattleResultHeroInfo，SSBattle_MsgPoster.cpp:283-312）。
      *
      * <p>C++ 是在同一条消息上循环覆盖 ifwin 后逐人发送：resinfo 全员相同，ifwin 按各自阵营。
      * 这里同样逐人构造，保证每个人收到的 ifwin 是自己的。
      */
-    private void broadcastBattleResult(BattleInfo battle, int winnerCamp) {
+    private void broadcastBattleResult(BattleInfo battle, int winnerCamp,
+        BattlePhaseContextAccess context) {
         var builder = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BroadcastBatteleRes.newBuilder()
             .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_BroadCurBattleResult);
 
-        BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
         for (BattleUserInfo userInfo : battle.getPlayerInfos().values()) {
             if (userInfo == null || Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(userInfo))) {
                 continue;
@@ -690,8 +673,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             int campId = userInfo.getTeamId() != null ? userInfo.getTeamId() : 0;
             resInfo.setCamgpid(campId);
 
-            GameUnit unit = session != null ? session.getCapabilityBundle().getUnit(resolveHeroObjGuid(session,
-                userInfo)) : null;
+            GameUnit unit = context != null ? context.getUnit(context.resolveHeroObjGuid(userInfo)) : null;
             if (unit instanceof Hero hero) {
                 resInfo.setObjguid(hero.getObjectId())
                     .setHeroid(hero.getHeroTypeId())
@@ -747,12 +729,13 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             order.toByteArray());
     }
 
-    private void reportFinishBattleToCentral(BattleInfo battle, long now, String reason) {
+    private void reportFinishBattleToCentral(BattleInfo battle, long now, String reason,
+        BattlePhaseContextAccess context) {
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
 
-        SSToCS.FinishBattle finishBattle = buildFinishBattleReport(battle, now);
+        SSToCS.FinishBattle finishBattle = buildFinishBattleReport(battle, now, context);
         boolean ok = serverConnectionManager != null && serverConnectionManager.trySendMsg(
             ConnectionServerType.CENTRAL_SERVER,
             SSToCS.MsgID.eMsgToCSFromSS_FinishBattle_VALUE,
@@ -774,13 +757,13 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         }
     }
 
-    private SSToCS.FinishBattle buildFinishBattleReport(BattleInfo battle, long now) {
+    private SSToCS.FinishBattle buildFinishBattleReport(BattleInfo battle, long now,
+        BattlePhaseContextAccess context) {
         SSToCS.FinishBattle.Builder builder = SSToCS.FinishBattle.newBuilder()
             .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_FinishBattle)
             .setBattleid(battle.getBattleId())
             .setWinGrpID(Math.max(0, battle.getWinnerTeamId() != null ? battle.getWinnerTeamId() : 0));
 
-        BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
         long battleDurationSeconds = battle.getStartTime() > 0
             ? Math.max(0L, (now - battle.getStartTime()) / 1000L)
             : 0L;
@@ -794,7 +777,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                 continue;
             }
 
-            long heroObjGuid = resolveHeroObjGuid(session, userInfo);
+            long heroObjGuid = context != null ? context.resolveHeroObjGuid(userInfo) : 0L;
             if (heroObjGuid <= 0) {
                 continue;
             }
@@ -807,8 +790,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             long diamondUsed = 0L;
             long goldUsed = 0L;
 
-            if (session != null) {
-                GameUnit unit = session.getCapabilityBundle().getUnit(heroObjGuid);
+            if (context != null) {
+                GameUnit unit = context.getUnit(heroObjGuid);
                 if (unit instanceof Hero hero) {
                     heroLevel = Math.max(1, hero.getLevel());
                     totalCp = Math.max(0, hero.getPersonalCp());
@@ -843,43 +826,24 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         return builder.build();
     }
 
-    private long resolveHeroObjGuid(BattleSession session, BattleUserInfo userInfo) {
-        if (userInfo == null) {
-            return 0L;
-        }
-        if (userInfo.getHeroId() > 0) {
-            return userInfo.getHeroId();
-        }
-        if (session == null || userInfo.getUserId() <= 0) {
-            return 0L;
-        }
-
-        Long heroObjGuid = session.getCapabilityBundle().getPlayerHeroObjGuid(userInfo.getUserId());
-        if (heroObjGuid == null || heroObjGuid <= 0) {
-            return 0L;
-        }
-        userInfo.setHeroId(heroObjGuid);
-        return heroObjGuid;
-    }
-
     /**
      * 进入 IN_PROGRESS 的统一入口（收敛心跳推进与事件推进），保证：
      * - 状态切换与广播
      * - 一次性 bootstrap（生成与入场）
      * - 启动 BattleSession tick
      */
-    private void enterInProgress(BattleInfo battle, long now, String reason) {
+    private void enterInProgress(BattleInfo battle, long now, String reason,
+        BattlePhaseContextAccess context) {
         if (battle == null) {
             return;
         }
 
         // 幂等保护：避免重复广播，但允许补齐 bootstrap / 启动 tick
         if (BattleInfoService.getStatus(battle) == BattleState.IN_PROGRESS) {
-            bootstrapBattleWorldIfNeeded(battle, "reenter:" + reason);
+            bootstrapBattleWorldIfNeeded(battle, "reenter:" + reason, context);
 
-            var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-            if (session != null) {
-                session.startBattle();
+            if (context != null) {
+                context.startBattle();
             }
             return;
         }
@@ -893,15 +857,14 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         // GOAppear 还在 bootstrap 里没发，VirtualStickUI.SendMove 会因
         // PlayerManager.Instance.LocalPlayer 为 null 抛 NullReferenceException。
         long bootstrapBegin = System.currentTimeMillis();
-        bootstrapBattleWorldIfNeeded(battle, reason);
+        bootstrapBattleWorldIfNeeded(battle, reason, context);
         LOGGER.info("[BATTLE_BOOTSTRAP] enterInProgress bootstrap cost: battleId={}, costMs={}",
             battle.getBattleId(), System.currentTimeMillis() - bootstrapBegin);
         broadcastBattleStateChange(battle, BattleState.IN_PROGRESS, 0);
 
         // 关键：业务状态进入 IN_PROGRESS 后，同步启动 BattleSession 的战斗循环（否则不会 tick）。
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        if (session != null) {
-            session.startBattle();
+        if (context != null) {
+            context.startBattle();
         } else {
             LOGGER.warn("[BATTLE_FLOW] BattleSession missing when starting battle: battleId={}", battle.getBattleId());
         }
@@ -912,7 +875,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
      *
      * 当前阶段目标：先做到客户端可见（GOAppear + 基础 HP/MP/heroInfo），后续阶段再补齐地图刷怪/AI/同步。
      */
-    private void bootstrapBattleWorldIfNeeded(BattleInfo battle, String reason) {
+    private void bootstrapBattleWorldIfNeeded(BattleInfo battle, String reason,
+        BattlePhaseContextAccess context) {
         if (battle == null) {
             return;
         }
@@ -930,18 +894,16 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                 return;
             }
 
-            var session = enhancedBattleSessionManager.getBattleSession(battleId);
-
             // 注册结束出口：battle 线程内判定出结束条件（如基地被摧毁）后回调本服务执行结束
-            if (session != null) {
-                session.setBattleFinishSink(new BattleServiceFinishSink(this));
+            if (context != null) {
+                context.bindBattleFinishSink(new BattleServiceFinishSink(this, context));
             }
 
             // 对齐 C++ LoadMapConfigNpc（SSBattle.cpp:324 / SSBattle_Scene.cpp:21-33）：
             // 全员 loadComplete 后按 MapObjCfg 创建静态建筑（基地 / 箭塔 / 祭坛 / 商店），
             // 先于英雄入场。registerUnit 内部有 battle 线程门禁，这里无需额外投递命令。
-            if (session != null && session.getMapNpcManager() != null) {
-                session.getMapNpcManager().loadMapConfigNpc();
+            if (context != null) {
+                context.loadMapConfigNpc();
             }
 
             // 1) GOAppear（对象出现）
@@ -972,7 +934,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
             // 英雄差异化分配：真人自选优先，未指定英雄的座位从机器人英雄池随机取（同一 seed 结果可复现）
             int[] assignedHeroTypeIds = heroTypeAssigner != null
-                ? heroTypeAssigner.assign(session != null ? session.getRandomSeed() : battleId,
+                ? heroTypeAssigner.assign(context != null ? context.getRandomSeed() : battleId,
                     sortedUsers,
                     battle.getMapId())
                 : null;
@@ -987,14 +949,14 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                 long playerGuid = u.getUserId();
                 // 英雄与 NPC 共用同一个 battle 内计数器（对齐 C++ GenerateObjGUID）；
                 // 计数起点 MiniBattleObjNum 保证动态段不与静态建筑的 objIdx 段相交。
-                long objGuid = session.getCapabilityBundle().nextSummonObjGuid();
+                long objGuid = context.capabilityBundle().nextSummonObjGuid();
 
                 // 对齐 C++：OB/旁观者可以进入 battle，但不一定拥有“可控英雄”。
                 // Java 侧约定：OB 绑定 heroObjGuid=0，仅作为 watcher（上帝视角）。
                 if (Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(u))) {
-                    if (session != null) {
-                        session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, 0L);
-                        session.getCapabilityBundle().setPlayerObserver(playerGuid, true);
+                    if (context != null) {
+                        context.capabilityBundle().bindPlayerHeroObjGuid(playerGuid, 0L);
+                        context.capabilityBundle().setPlayerObserver(playerGuid, true);
                     }
                     continue;
                 }
@@ -1073,10 +1035,10 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                 }
 
                 // 绑定玩家对应的英雄 objguid（供后续 move/skill/tick 使用）
-                if (session != null) {
-                    session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, objGuid);
-                    session.getCapabilityBundle().setPlayerObserver(playerGuid, false);
-                    session.getCapabilityBundle().initHeroRuntime(objGuid, camp, heroTypeId, x, z, angle);
+                if (context != null) {
+                    context.capabilityBundle().bindPlayerHeroObjGuid(playerGuid, objGuid);
+                    context.capabilityBundle().setPlayerObserver(playerGuid, false);
+                    context.capabilityBundle().initHeroRuntime(objGuid, camp, heroTypeId, x, z, angle);
 
                     // 创建战斗世界里的 Hero 对象（正式开打后逻辑基于 GameUnit/伤害计算）
                     // 对齐 C++：teamId == 2 对应 CAMP_2，teamId == 1 对应 CAMP_1
@@ -1086,7 +1048,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                             : com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.CAMP_1;
 
                     com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero heroUnit =
-                        session.getCapabilityBundle().getUnitFactory().createHero(
+                        context.capabilityBundle().getUnitFactory().createHero(
                             objGuid,
                             playerGuid,
                             heroTypeId,
@@ -1112,7 +1074,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                     HeroService.setBornPos(heroUnit, x, y, z, angle);
                     heroUnit.getBattleSession().resetFuryOnEnterBattle(heroUnit);
 
-                    if (!session.getCapabilityBundle().registerUnit(heroUnit)) {
+                    if (!context.capabilityBundle().registerUnit(heroUnit)) {
                         LOGGER.error(
                             "[BATTLE_BOOTSTRAP] register hero failed (duplicate objGuid): battleId={}, objGuid={}, playerGuid={}",
                             battleId, objGuid, playerGuid);
@@ -1121,7 +1083,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                     // 对齐 C++ SSBattle.cpp:404-408：AddHero 后 ChangeCP(400*1000) 与 SyncCpToCl()。
                     // CurCP 未下发时客户端 CP 标签会保留 UI 初始文本，且购买因 personalCp=0 被拒。
                     GameUnitWriteDao.setPersonalCp(heroUnit, BattleServiceConsts.DEFAULT_PERSONAL_CP);
-                    session.notifyCurCp(objGuid, heroUnit.getPersonalCp(), heroUnit.getTeamCp());
+                    context.notifyCurCp(objGuid, heroUnit.getPersonalCp(), heroUnit.getTeamCp());
                     // masterGuid 与出生点直接落日志：客户端建不出 LocalPlayer 时可一眼看出是不是它们
                     LOGGER.info(
                         "[BATTLE_BOOTSTRAP] hero: battleId={}, masterGuid={}, objGuid={}, camp={}, heroTypeId={}, pos=({},{},{}), angle={}",
@@ -1143,15 +1105,15 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
             // 对齐 C++ SSBattle.cpp:410 英雄初始化循环里的 SyncBattleDelayTime(piUser)：
             // 开局下发 15 秒出门装倒计时，此时尚未 startBattle，状态未置 IN_PROGRESS。
-            if (session != null) {
-                session.getReconnectSnapshotService().sendInitialBattleDelayTimeToAll();
+            if (context != null) {
+                context.reconnectSnapshotService().sendInitialBattleDelayTimeToAll();
             }
 
             // 对齐 C++ SSBattle.cpp:413-420：英雄初始化循环后逐座位 PostMsgToGC_BattleHeroInfo。
             // 客户端 BattleingData 靠 BroadcastBattleHeroInfo(55) 的 AddInitPlayer 建立条目，
             // 否则 CpDic 无 key，CPLabel 保留 UI 初始文本且战绩 UI 无数据。
-            if (session != null) {
-                session.getReconnectSnapshotService().broadcastBattleHeroInfoSnapshot();
+            if (context != null) {
+                context.reconnectSnapshotService().broadcastBattleHeroInfoSnapshot();
             }
 
             LOGGER.info("[BATTLE_BOOTSTRAP] done: battleId={}, reason={}, heroes={}, players={} ",
@@ -1260,7 +1222,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
     /**
      * 处理玩家加载完成（事件驱动，避免仅依赖心跳）
      */
-    public void markPlayerLoadComplete(Long userId) {
+    public void markPlayerLoadComplete(Long userId, BattlePhaseContextAccess context) {
         BattleUserInfo userInfo = getPlayerBattleStats(userId);
         if (userInfo == null) {
             LOGGER.warn("Failed to handle load complete: player info not found userId={}", userId);
@@ -1286,7 +1248,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         }
         if (allLoaded && BattleInfoService.getStatus(battle) == BattleState.LOADING) {
             long now = System.currentTimeMillis();
-            enterInProgress(battle, now, "loadComplete");
+            enterInProgress(battle, now, "loadComplete", context);
         }
 
     }
