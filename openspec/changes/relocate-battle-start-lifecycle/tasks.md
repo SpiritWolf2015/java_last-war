@@ -25,13 +25,13 @@
 - [x] 1.1 改 `BattleLifecycleCoordinator.java`：`@Inject` 构造器新增 `BattleReconnectSnapshotService` / `BattleSightRegistrationService` 两个 `final` 字段（同族 `InBattleService`，SHALL NOT 扩 `bindDependencies`、SHALL NOT 持有 `BattleSession`）；验证 `python scripts/ci/check_di_contract_coverage.py`（281 点零违规）、`python scripts/ci/check_cross_scope_dependency.py`（`refs=155` 零违规、J10 计数未抬高）、`python scripts/ci/check_layer_hygiene.py --all`（J9 纯全量硬门禁）通过。
 - [x] 1.2 把 `BattleSession.startBattle()` 的四处编排与幂等守卫整体迁入 `BattleLifecycleCoordinator.startBattle()`，动作顺序与 `System.currentTimeMillis()` 口径、LOGGER 模板、中文注释（含 `CSSBattle::SetBattleState(eSSBS_Playing)` 引用）逐字等价；`BattleSession.startBattle()` 只保留一行委托；验证 `mvn -q -pl scene-server -DskipTests compile` exit=0、`python scripts/ci/check_hotswap_shape.py --all` 与 `python scripts/ci/check_java_size.py --all` 通过。
 - [x] 1.3 适配 `BattleLifecycleCoordinatorTest` 的 3 处 `new BattleLifecycleCoordinator(...)` 夹具（补两个承载者 mock / 真实实例）；跑 `mvn -q -pl scene-server -Dtest=BattleLifecycleCoordinatorTest,BattleStateIntegrationTest,BattleSessionReconnectWorldSnapshotsTest,HeroWantUseSkillChaseTest,CreateBattleThreadStartOrderTest,BattleServiceEnterBattleMissingTest test` exit=0 并记录用例数；`BattleService.enterInProgress` 两处调用面 SHALL 零改动。
-- [ ] 1.4 子阶段 1 验收：`python scripts/ci/check_all.py` 全 14 步 exit=0；`git diff` 复核未触碰 `BattleGraphInitializer` / `BattleComponent` / `BattleSeed` / `BattleService` / `BattleEntryAppService`；本地 commit（未 push）并记录 hash。
+- [x] 1.4 子阶段 1 验收：`python scripts/ci/check_all.py` 全 14 步 exit=0；`git diff` 复核未触碰 `BattleGraphInitializer` / `BattleComponent` / `BattleSeed` / `BattleService` / `BattleEntryAppService`；本地 commit（未 push）并记录 hash。
 
 ## 2. 语义锁与真红验证（S1 / S2 / S3）
 
 - [x] 2.1 新增 `scene-server/src/test/java/.../sceneserver/battle/manager/BattleStartLifecycleOwnershipContractTest.java`（一文件一主体、A10 合规、沿用 `BattlePhaseContextWiringContractTest` 的 `readRepo` / `repoFileExists` 兼容 surefire cwd 形态）：`#s1_startOrchestrationShallLiveInCoordinator` 断言根对象 `startBattle()` 方法体无 `runtimeState.setBattleState` / `initializeRushTiming` / `addAllPlayersToSight`、协调器 `startBattle()` 含五类动作与两个承载者字段；`#s2_startOrderAndIdempotenceShallStayEquivalent` 断言协调器内动作先后与 `enteringInProgress` 守卫；`#s3_gatesAndBaselinesShallStayIntact` 断言第 13 步判据字符串、投递基线 8 条、线程归属基线 85 条、`BattleService|6|0|`。
-- [ ] 2.2 真红验证（记录每处 exit）：`BASELINE_GREEN exit=0`；把任一编排动作改回 `BattleSession.startBattle()` → `S1_TRUE_RED exit=1`；调换协调器内两处动作先后或删 `enteringInProgress` 守卫 → `S2_TRUE_RED exit=1`；往投递基线追加条目或改空判据 → `S3_TRUE_RED exit=1`；字节级恢复后 `RESTORED_GREEN exit=0`。恢复用 `git checkout -- <file>`，SHALL NOT 残留探针。
-- [ ] 2.3 补证：`openspec validate relocate-battle-start-lifecycle --strict` exit=0；`git status --short` 确认未触碰 `BattleSessionRegistry` 三字段、三份基线文件与任何门禁脚本判据。
+- [x] 2.2 真红验证（记录每处 exit）：`BASELINE_GREEN exit=0`；把任一编排动作改回 `BattleSession.startBattle()` → `S1_TRUE_RED exit=1`；调换协调器内两处动作先后或删 `enteringInProgress` 守卫 → `S2_TRUE_RED exit=1`；往投递基线追加条目或改空判据 → `S3_TRUE_RED exit=1`；字节级恢复后 `RESTORED_GREEN exit=0`。恢复用 `git checkout -- <file>`，SHALL NOT 残留探针。
+- [x] 2.3 补证：`openspec validate relocate-battle-start-lifecycle --strict` exit=0；`git status --short` 确认未触碰 `BattleSessionRegistry` 三字段、三份基线文件与任何门禁脚本判据。
 
 ## 3. 最终回归与归档准备
 
