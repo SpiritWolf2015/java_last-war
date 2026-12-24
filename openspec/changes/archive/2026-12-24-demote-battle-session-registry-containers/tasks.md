@@ -28,12 +28,12 @@
 ## 2. 语义锁与真红验证（S1 / S2 / S3）
 
 - [x] 2.1 新增 `scene-server/src/test/java/.../sceneserver/process/BattleSessionRegistryDemotionContractTest.java`（一文件一主体、A10 合规、沿用 `readRepo` 兼容 surefire cwd 形态）：`#s1_containersShallBePlainHashMapsAndBaselineShrunk` 断言三字段为 `HashMap`、文件零 `ConcurrentHashMap`、线程归属基线 84 条且不含 `BattleSessionRegistry.java|`；`#s2_registryApiShallStayEquivalent` 断言 8 类具名入口与既有方法体仍在；`#s3_gatesAndBaselinesShallStayIntact` 断言第 3 步判据字符串（`STALE` / `UNDECLARED_API` / `CONTRACT_SCOPE_CHANGED`）、投递基线 8 条、`BattleService|6|0|`。
-- [ ] 2.2 真红验证（记录每处 exit）：`BASELINE_GREEN exit=0`；把任一字段改回 `ConcurrentHashMap` 或回添基线条目 → `S1_TRUE_RED exit=1`；删注册表任一具名入口 → `S2_TRUE_RED exit=1`；往投递基线追加条目 → `S3_TRUE_RED exit=1`；字节级恢复后 `RESTORED_GREEN exit=0`。恢复用 `git checkout -- <file>`，SHALL NOT 残留探针。
-- [ ] 2.3 补证：`openspec validate demote-battle-session-registry-containers --strict` exit=0；`git status --short` 确认未触碰 `UserNetRegistry` / `GateServerManager` 等其余登记文件与任何门禁脚本判据。
+- [x] 2.2 真红验证（记录每处 exit）：`BASELINE_GREEN exit=0`；把任一字段改回 `ConcurrentHashMap` 或回添基线条目 → `S1_TRUE_RED exit=1`；删注册表任一具名入口 → `S2_TRUE_RED exit=1`；往投递基线追加条目 → `S3_TRUE_RED exit=1`；字节级恢复后 `RESTORED_GREEN exit=0`。恢复用 `git checkout -- <file>`，SHALL NOT 残留探针。
+- [x] 2.3 补证：`openspec validate demote-battle-session-registry-containers --strict` exit=0；`git status --short` 确认未触碰 `UserNetRegistry` / `GateServerManager` 等其余登记文件与任何门禁脚本判据。
 
 ## 3. 最终回归与归档
 
-- [ ] 3.1 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（含第 3 步 84 条、第 4 步 283 点、第 5 步 `--all`、第 11 步 J1~J9、第 12 步规模、第 13 步 8 条、第 14 步 `refs=155`）；全部定向测试 exit=0 并记录用例数；按 `openspec-sync-specs` 把 `battle-session-registry-container-demotion` 同步到主 spec，`openspec validate --specs` 通过；归档说明注明「纯 Java 容器形态与基线销项，无 C++ 语义变更，不同步对应服务器知识库」；change 目录移至 `openspec/changes/archive/<date>-demote-battle-session-registry-containers/`，本地 commit 后报告 hash（未 push）。
+- [x] 3.1 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（含第 3 步 84 条、第 4 步 283 点、第 5 步 `--all`、第 11 步 J1~J9、第 12 步规模、第 13 步 8 条、第 14 步 `refs=155`）；全部定向测试 exit=0 并记录用例数；按 `openspec-sync-specs` 把 `battle-session-registry-container-demotion` 同步到主 spec，`openspec validate --specs` 通过；归档说明注明「纯 Java 容器形态与基线销项，无 C++ 语义变更，不同步对应服务器知识库」；change 目录移至 `openspec/changes/archive/<date>-demote-battle-session-registry-containers/`，本地 commit 后报告 hash（未 push）。
 
 ## Workflow follow-up
 
