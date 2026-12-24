@@ -15,7 +15,7 @@
 
 **Goals:**
 
-- 把 21 处直接读点（`BattleService` 18 + `BattleEntryAppService` 2 + `BattleMessageParser` 1）与 14 处间接 `getUserBattle` 调用面收敛到本场战斗数据源或 owner 线程具名命令，使战斗线程不再反查进程级注册表。
+- 把 13 处 battle 内间接 `getUserBattle` 调用面收敛到本场战斗数据源，删除死代码并销 1 条第 13 步基线；`BattleService` 18 处直接读点留后续批次。
 - 删除死代码并经 `STALE` 销掉 1 条第 13 步基线条目（9 → 8），全程不改门禁判据、不追加 / 抬高任何基线。
 - 用语义锁把「恢复反查」「追加基线 / 改空判据」「恢复死方法 / 基线条目」三类回退变成真红。
 
@@ -33,7 +33,7 @@
 |---|---|---|
 | A 死代码 | `BattleEntryAppService.handlePlayerDisconnect`（1 读点 + 1 投递点，零调用点） | 删除方法，基线经 `STALE` 销项 |
 | B battle 内间接反查 | `battle/*` 14 处 `battleService.getUserBattle(userId)` | 改用本场战斗 `@BattleScope` 数据源只读视图 / `BattleCapabilityBundle` 窄接口（`battle-state-datasource` spec 口径） |
-| C 进程级 service 自身反查 | `BattleService` 18 处、`BattleEntryAppService` 重连 1 处、`BattleMessageParser` 1 处 | 已带 `BattleInfo` 参数的方法由调用方补传战斗内上下文 / 能力域窄接口；确需跨作用域的由 owner 线程具名命令或进程级窄接口完成 |
+| C 进程级 service 自身反查（后续批次，本 change 未实施） | `BattleService` 18 处、`BattleEntryAppService` 重连 1 处、`BattleMessageParser` 1 处 | 需改 1460 行 service 方法签名与十余个调用点及一批测试桩，另开 change |
 
 - 备选「把 `BattleService` 整体改为 `@BattleScope` per-battle 实例」：**否决**：1460 行、`ProcessService` 且被 `ProcessSingletonModule` / `BattleGraphInitializer` 装配，改作用域会牵动 DI 图与 `battle-single-track-di` 目标态，远超本批。
 - 备选「全部读点改成投递全局命令并等待结果」：**否决**：`ProcessGlobalCommand` 是 fire-and-forget，同步返回查表结果需要 Future 请求-响应，与 `cross-thread-dispatch-only` 的「SHALL NOT 提供内联执行能力」相悖。
@@ -47,7 +47,7 @@
 
 簇 B 的 14 处 SHALL 改为使用 `@BattleScope` 编译期图注入的 `BattleInfo` 只读视图或 `BattleCapabilityBundle` 的能力域窄接口，与 `battle-state-datasource` spec「业务侧只持主键 / 只读视图」「SHALL NOT 提供按战斗标识反查其它战斗实例的入口」一致；SHALL NOT 借 `BattleService` 再绕回 `EnhancedBattleSessionManager`。这同时消除 J9（不得持有 `BattleSession` 根对象）与 J10（跨契约族引用须发布后只读）的风险面。
 
-### D4 `BattleMessageParser` / `UserBattleIdResolver` 的收口形态
+### D4 `BattleMessageParser` / `UserBattleIdResolver` 的收口形态（后续批次）
 
 `resolveBattleIdByUser` 的调用方在入站解析链（连接线程）。SHALL 由批 A 已建立的 `RouteInboundBattleMessageCommand` 在 owner 线程解析出 battleId 后，经无层次契约的进程级窄接口提供给 `UserBattleIdResolver`；`BattleMessageParser` SHALL NOT 再持有 `EnhancedBattleSessionManager` 字段。若实施实证该链无生产调用点，则按簇 A 的死代码口径删除，SHALL NOT 保留「暂时不用」的空壳。
 
@@ -55,7 +55,7 @@
 
 预期**不新增生产类**：簇 B/C 主要改方法参数与调用面，复用既有 `@BattleScope` 图与批 A 的窄接口形态。若实施中发现确需一个承载者，SHALL 落在 `sceneserver/process/`（进程级窄接口 / 具名 `ProcessGlobalCommand`，继承 `ProcessPojo`）或 `sceneserver/battle/world/`（`InBattleDao` / `InBattleService` 承载者），并在 tasks 里显式命名文件、声明恰好一个层次契约；SHALL NOT 落在 `battle/manager/` 以免新增契约作用域错位。新文件各一顶层类型、无嵌套 / 匿名 / lambda / 方法引用 / switch（A10）。
 
-批次：批 A（已归档）→ 批 B（本 change，消除反查 + 销 1 条第 13 步基线）→ 批 C `BattleSessionRegistry` 降级 + 销 1 条 `thread_ownership_allowlist.txt`（85 → 84）→ 批 D `UserNetRegistry` → 批 E `GateServerManager` → 批 F+ 其它模块。每批独立验证、独立本地 commit、各批另开 change；本 change 内部按簇 A/B/C 分 3 个子阶段。
+批次：批 A（已归档）→ 批 B 簇 A+B（本 change，已交付）→ 批 B 簇 C（`BattleService` / `BattleMessageParser` 直接读点，另开 change）→ 批 C `BattleSessionRegistry` 降级 + 销 1 条 `thread_ownership_allowlist.txt`（85 → 84）→ 批 D `UserNetRegistry` → 批 E `GateServerManager` → 批 F+ 其它模块。每批独立验证、独立本地 commit、各批另开 change；本 change 内部按簇 A / B 分 2 个子阶段。
 
 ### D6 不改门禁、不扩基线
 
@@ -74,8 +74,8 @@ SHALL NOT 修改任何 `scripts/ci/*.py` 判据，SHALL NOT 向 `cross_thread_di
 
 1. **子阶段 1 簇 A 死代码与基线销项**：删除 `BattleEntryAppService.handlePlayerDisconnect`，销 `cross_thread_dispatch_allowlist.txt` 对应条目（9 → 8）；验证第 13 步门禁 `violations=0 stale=0` 与定向测试。
 2. **子阶段 2 簇 B battle 内调用面**：14 处 `getUserBattle` 改为本场数据源只读视图 / 能力域窄接口；验证 `BattleCombatAppService` / `BattleMovementMessageService` / `BattlePhaseAppService` / `BattlePlayerStateMessageService` 相关定向测试与第 11 / 14 步门禁。
-3. **子阶段 3 簇 C 进程级 service 与解析链**：`BattleService` 18 处、`BattleEntryAppService` 重连 1 处、`BattleMessageParser` 1 处收口；验证 `BattleMessageParserTest` 等定向测试与全量回归。
-4. **语义锁与最终验证**：`BattleContextLookupEliminationContractTest` 三个方法 + 真红验证；`check_all.py` 14/14、`openspec validate --strict`。
+3. **语义锁与最终验证**（已完成）：`BattleContextLookupEliminationContractTest` 三个方法 + 真红验证；`check_all.py` 14/14、`openspec validate --strict`。
+4. **后续批次簇 C**（本 change 未实施）：`BattleService` 18 处、`BattleEntryAppService` 重连 1 处、`BattleMessageParser` 1 处收口，另开 change。
 5. **回滚**：任何子阶段失败即回滚该子阶段本地 commit（不 push），保留前序成果；各子阶段独立 commit 便于定点回退。全程不涉及远端 / 数据库 / 配置变更，无数据迁移。
 
 ## Architecture Principles Compliance

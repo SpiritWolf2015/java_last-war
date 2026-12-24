@@ -1,20 +1,20 @@
-# Spec Delta
+# battle-context-lookup-elimination Specification
 
 ## Purpose
 
-把「战斗内业务代码 SHALL 从本场战斗唯一数据源取得上下文、SHALL NOT 经进程级注册表反查」固化为可判定的行为契约，并锁定跨作用域读的收口形态与基线只减不增销项，为后续把进程级注册表降级为普通集合并销掉线程归属基线条目提供前置条件。
+把「battle 内业务代码 SHALL 从本场战斗唯一数据源取得上下文、SHALL NOT 经进程级 service 间接反查注册表」固化为可判定的行为契约，并锁定跨作用域读的收口形态与基线只减不增销项，为后续把进程级注册表降级为普通集合并销掉线程归属基线条目提供前置条件。
 
-## ADDED Requirements
+## Requirements
 
-### Requirement: 战斗内业务代码 SHALL NOT 经进程级注册表反查本场战斗上下文
+### Requirement: battle 内业务代码 SHALL NOT 经进程级 service 反查本场战斗上下文
 
-battle 作用域的 service / controller 源码 SHALL 以本场战斗 `@BattleScope` 图持有的数据源只读视图或能力域窄接口取得 `BattleInfo` / 战斗上下文，SHALL NOT 出现 `enhancedBattleSessionManager.getBattleSession` / `getBattleInfo` / `getUserBattleInfo` / `getUserBattle` 等经进程级注册表反查的调用；进程级 `BattleService` 中已接收 `BattleInfo battle` 参数的方法 SHALL NOT 再按 `battle.getBattleId()` 反查 `BattleSession`。
+battle 作用域的 service / controller 源码 SHALL 以本场战斗 `@BattleScope` 图持有的数据源只读视图或能力域窄接口取得 `BattleInfo` / 战斗上下文，SHALL NOT 出现 `battleService.getUserBattle(...)` 等经进程级 service 间接反查注册表的调用。
 
-#### Scenario: S1 反查点 SHALL 清零且回归可验证
+#### Scenario: S1 battle 内间接反查 SHALL 清零且回归可验证
 
-- **WHEN** 全库扫描 `battle/*`、`process/BattleService.java`、`util/BattleMessageParser.java` 对注册表读方法的生产调用，并跑 `BattleService` 相关定向测试
-- **THEN** 反查点 SHALL 为零、battle 内调用面 SHALL 改用数据源只读视图或能力域窄接口，定向测试 SHALL 全绿
-- **AND THEN** 把任一 `battle/*` 调用面改回 `battleService.getUserBattle(...)` 或把 `BattleService` 方法改回按 `battleId` 反查 SHALL 令 `BattleContextLookupEliminationContractTest#s1_battleCodeShallNotLookUpProcessRegistry` FAIL，字节级恢复后 GREEN
+- **WHEN** 扫描 `battle/combat/BattleCombatAppService.java`、`battle/move/BattleMovementMessageService.java`、`battle/phase/BattlePhaseAppService.java`、`battle/service/BattlePlayerStateMessageService.java` 对 `battleService.getUserBattle(` 的生产调用，并跑对应的 6 个定向测试类
+- **THEN** 4 个文件 SHALL 零反查点、取值 SHALL 来自本场数据源只读视图或能力域窄接口，定向测试 SHALL 全绿
+- **AND THEN** 把任一调用面改回 `battleService.getUserBattle(...)` SHALL 令 `BattleContextLookupEliminationContractTest#s1_battleCodeShallNotLookUpProcessRegistry` FAIL，字节级恢复后 GREEN
 
 ### Requirement: 跨作用域读 SHALL 由 owner 线程具名命令或窄接口完成且 SHALL NOT 移动已登记投递点
 
