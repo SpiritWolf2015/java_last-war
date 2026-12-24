@@ -35,8 +35,8 @@
 
 ## 3. 最终回归与归档准备
 
-- [ ] 3.1 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（含第 3 步 85 条、第 4 步 281 点、第 5 步 `--all`、第 11 步 J1~J9、第 12 步规模、第 13 步 8 条、第 14 步 `refs=155`）；全部定向测试 exit=0；记录用例数与本地 commit hash。
-- [ ] 3.2 归档准备：按 `openspec-sync-specs` 把 `battle-start-lifecycle-ownership` 同步到主 spec，`openspec validate --specs` 通过；归档说明注明「纯 Java 生命周期编排归位，无 C++ 语义变更，不同步对应服务器知识库」（`移植文档沉淀规则.md` §4）；change 目录移至 `openspec/changes/archive/<date>-relocate-battle-start-lifecycle/`，本地 commit 后报告 hash（未 push）。
+- [x] 3.1 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（含第 3 步 85 条、第 4 步 281 点、第 5 步 `--all`、第 11 步 J1~J9、第 12 步规模、第 13 步 8 条、第 14 步 `refs=155`）；全部定向测试 exit=0；记录用例数与本地 commit hash。
+- [x] 3.2 归档准备：按 `openspec-sync-specs` 把 `battle-start-lifecycle-ownership` 同步到主 spec，`openspec validate --specs` 通过；归档说明注明「纯 Java 生命周期编排归位，无 C++ 语义变更，不同步对应服务器知识库」（`移植文档沉淀规则.md` §4）；change 目录移至 `openspec/changes/archive/<date>-relocate-battle-start-lifecycle/`，本地 commit 后报告 hash（未 push）。
 
 ## Workflow follow-up
 
