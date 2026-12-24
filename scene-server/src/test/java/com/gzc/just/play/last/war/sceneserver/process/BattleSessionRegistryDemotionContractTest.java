@@ -45,7 +45,7 @@ class BattleSessionRegistryDemotionContractTest {
         String allowlist = readRepo(OWNERSHIP_ALLOWLIST);
         assertFalse(allowlist.contains("BattleSessionRegistry.java|"),
             "该文件的基线条目 SHALL 销项（真红：回添条目 SHALL FAIL）");
-        assertEqualsCount(allowlist, 84, "线程归属基线",
+        assertEqualsCount(allowlist, 83, "线程归属基线",
             "|process|", "|battle|", "|tcpsession|");
     }
 
