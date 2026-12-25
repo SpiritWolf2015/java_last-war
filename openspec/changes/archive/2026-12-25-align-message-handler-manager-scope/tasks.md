@@ -17,10 +17,10 @@
 ## 2. 子阶段 2：语义锁、真红、最终回归与归档（S1 / S2 / S3）
 
 - [x] 2.1 新增 `MessageHandlerManagerScopeContractTest`（S1/S2/S3 源码语义锁、一文件一主体、A10 合规）：`#s1_contractShallMatchScopeAndBaselinesShrunk` 断言声明 `ProcessDao`、文件零 `TcpSessionDao` / `ConcurrentHashMap` / `putIfAbsent`、两份基线 58 / 25 条且不含该文件条目；`#s2_crossFamilyRefsShallGoThroughNarrowInterfaces` 断言 4 处引用为窄接口、两个窄接口无契约标记、`getHandlerManager()` 返回类型不变；`#s3_gatesAndBaselinesShallStayIntact` 断言第 3 步判据字符串、投递基线 8 条、`BattleService|6|0|`。
-- [ ] 2.2 真红验证（记录每处 exit）：`BASELINE_GREEN exit=0`；把契约改回 `TcpSessionDao`、字段改回 `ConcurrentHashMap` 或回添任一条目 → `S1_TRUE_RED exit=1`；恢复任一跨族具体类型字段 → `S2_TRUE_RED exit=1`；往投递基线追加条目 → `S3_TRUE_RED exit=1`；字节级恢复后 `RESTORED_GREEN exit=0`。恢复用 `git checkout -- <file>`，SHALL NOT 残留探针。
+- [x] 2.2 真红验证（记录每处 exit）：`BASELINE_GREEN exit=0`；把契约改回 `TcpSessionDao`、字段改回 `ConcurrentHashMap` 或回添任一条目 → `S1_TRUE_RED exit=1`；恢复任一跨族具体类型字段 → `S2_TRUE_RED exit=1`；往投递基线追加条目 → `S3_TRUE_RED exit=1`；字节级恢复后 `RESTORED_GREEN exit=0`。恢复用 `git checkout -- <file>`，SHALL NOT 残留探针。
 - [x] 2.3 补证：`openspec validate align-message-handler-manager-scope --strict` exit=0；`git status --short` 确认未触碰其余登记文件与任何门禁脚本判据。
-- [ ] 2.4 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（含第 3 步 58 条 / 契约作用域 25 条、第 4 步 283 点、第 13 步 8 条、第 14 步 `refs=155`）；全库测试 exit=0 并记录用例数；按 `openspec-sync-specs` 把 `message-handler-manager-scope-alignment` 同步到主 spec，`openspec validate --specs` 通过。
-- [ ] 2.5 归档说明注明「纯 Java 契约声明与基线销项，无 C++ 语义变更，不同步对应服务器知识库」（`移植文档沉淀规则.md` §4）与「implements / 构造器参数类型变更属 P1 结构变更，发布走停服更新」；change 目录移至 `openspec/changes/archive/<date>-align-message-handler-manager-scope/`，本地 commit 后报告 hash（未 push）。
+- [x] 2.4 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（含第 3 步 58 条 / 契约作用域 25 条、第 4 步 283 点、第 13 步 8 条、第 14 步 `refs=155`）；全库测试 exit=0 并记录用例数；按 `openspec-sync-specs` 把 `message-handler-manager-scope-alignment` 同步到主 spec，`openspec validate --specs` 通过。
+- [x] 2.5 归档说明注明「纯 Java 契约声明与基线销项，无 C++ 语义变更，不同步对应服务器知识库」（`移植文档沉淀规则.md` §4）与「implements / 构造器参数类型变更属 P1 结构变更，发布走停服更新」；change 目录移至 `openspec/changes/archive/<date>-align-message-handler-manager-scope/`，本地 commit 后报告 hash（未 push）。
 
 ## Workflow follow-up
 
