@@ -69,7 +69,8 @@ class CommonStartupRegistryDemotionContractTest {
         assertTrue(netty.indexOf("serviceRegistry.register(") > netty.lastIndexOf("serviceInstance.addMetadata("),
             "metadata 写入 SHALL 全部发生在 serviceRegistry.register 之前");
         String instance = readRepo(INSTANCE);
-        assertTrue(instance.contains("public void addMetadata(") && instance.contains("public Map<String, String> getMetadata()"),
+        assertTrue(instance.contains("public void addMetadata(")
+            && instance.contains("public Map<String, String> getMetadata()"),
             "ServiceInstance 对外 API SHALL 逐字保留");
         assertTrue(readRepo(OWNERSHIP_GATE).contains("CONTRACT_SCOPE_CHANGED"),
             "契约作用域变更判据 SHALL 保留");
