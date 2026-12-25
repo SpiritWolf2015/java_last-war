@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.common.serializer;
 
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,10 +20,10 @@ public class MessageDeserializerRegistry implements ProcessDao {
     // 按模块分组的反序列化器映射
     private static final Map<String,
         Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer>> REGISTRY =
-            new ConcurrentHashMap<>();
+            new HashMap<>();
 
     // 全局消息ID到模块的映射
-    private static final Map<Integer, String> MESSAGE_ID_TO_MODULE = new ConcurrentHashMap<>();
+    private static final Map<Integer, String> MESSAGE_ID_TO_MODULE = new HashMap<>();
 
     /**
      * 注册反序列化器
@@ -37,12 +37,8 @@ public class MessageDeserializerRegistry implements ProcessDao {
         Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> moduleDeserializers =
             REGISTRY.get(module);
         if (moduleDeserializers == null) {
-            moduleDeserializers = new ConcurrentHashMap<>();
-            Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> existing =
-                REGISTRY.putIfAbsent(module, moduleDeserializers);
-            if (existing != null) {
-                moduleDeserializers = existing;
-            }
+            moduleDeserializers = new HashMap<>();
+            REGISTRY.put(module, moduleDeserializers);
         }
 
         // 注册反序列化器

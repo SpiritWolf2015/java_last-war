@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.common.handler;
 
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashMap;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -17,7 +17,7 @@ public class ThreadedMessageRouter {
     private static final Logger LOGGER = LoggerFactory.getLogger(ThreadedMessageRouter.class);
 
     // 消息ID到处理器的映射
-    private final ConcurrentHashMap<Integer, SimpleMessageHandler> handlers = new ConcurrentHashMap<>();
+    private final HashMap<Integer, SimpleMessageHandler> handlers = new HashMap<>();
 
     // 消息序列化器
     private final MessageSerializer messageSerializer;

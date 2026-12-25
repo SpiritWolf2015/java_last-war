@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.common.distributed;
 
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 服务实例信息
@@ -31,7 +31,7 @@ public class ServiceInstance {
 
     public ServiceInstance() {
         this.scheme = "http";
-        this.metadata = new ConcurrentHashMap<>();
+        this.metadata = new HashMap<>();
         this.registrationTime = System.currentTimeMillis();
         this.lastAccessTime = System.currentTimeMillis();
         this.requestCount = 0;
@@ -63,7 +63,7 @@ public class ServiceInstance {
             this.scheme = scheme;
         }
         if (metadata != null) {
-            this.metadata = new ConcurrentHashMap<>(metadata);
+            this.metadata = new HashMap<>(metadata);
         }
         this.registrationTime = registrationTime > 0 ? registrationTime : System.currentTimeMillis();
     }
@@ -118,7 +118,7 @@ public class ServiceInstance {
     }
 
     public void setMetadata(Map<String, String> metadata) {
-        this.metadata = metadata != null ? new ConcurrentHashMap<>(metadata) : new ConcurrentHashMap<>();
+        this.metadata = metadata != null ? new HashMap<>(metadata) : new HashMap<>();
     }
 
     public long getRegistrationTime() {

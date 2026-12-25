@@ -89,7 +89,7 @@ class GateServerRegistryDemotionContractTest {
         String allowlist = readRepo(OWNERSHIP_ALLOWLIST);
         assertFalse(allowlist.contains("GateServerManager.java|"),
             "该文件的基线条目 SHALL 销项（真红：回添条目 SHALL FAIL）");
-        assertEqualsCount(allowlist, 62, "线程归属基线",
+        assertEqualsCount(allowlist, 59, "线程归属基线",
             "|process|", "|battle|", "|tcpsession|");
     }
 
@@ -104,7 +104,7 @@ class GateServerRegistryDemotionContractTest {
             "J10 计数 SHALL 保持 6");
         assertEqualsCount(readRepo(DISPATCH_ALLOWLIST), 8, "投递基线",
             "|cross-thread|", "|framework|");
-        assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 62, "线程归属基线",
+        assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 59, "线程归属基线",
             "|process|", "|battle|", "|tcpsession|");
     }
 
