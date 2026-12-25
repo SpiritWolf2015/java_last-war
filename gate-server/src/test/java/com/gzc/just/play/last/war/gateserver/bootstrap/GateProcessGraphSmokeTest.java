@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 import io.netty.channel.EventLoopGroup;
 import org.junit.jupiter.api.DisplayName;
@@ -69,14 +70,16 @@ class GateProcessGraphSmokeTest {
     void tickProbeShallAdvanceOnStart() throws Exception {
         GateGlobalActorRuntime actor = new GateGlobalActorRuntime();
         assertEquals(100L, actor.getTickIntervalMillis());
-        assertEquals(0L, actor.getTickCount());
+        AtomicLong observed = new AtomicLong();
+        assertEquals(0L, observed.get());
         assertTrue(actor.start());
         try {
             long deadline = System.currentTimeMillis() + 2000L;
-            while (actor.getTickCount() < 2 && System.currentTimeMillis() < deadline) {
+            while (observed.get() < 2 && System.currentTimeMillis() < deadline) {
+                assertTrue(actor.submitTickCountQuery(observed::set));
                 Thread.sleep(10L);
             }
-            assertTrue(actor.getTickCount() >= 2);
+            assertTrue(observed.get() >= 2);
         } finally {
             actor.shutdown();
         }

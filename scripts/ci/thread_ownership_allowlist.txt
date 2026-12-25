@@ -10,7 +10,6 @@ balance-server/com/gzc/just/play/last/war/balanceserver/manager/ServerInfo.java|
 balance-server/com/gzc/just/play/last/war/balanceserver/manager/ServerManager.java|process|AtomicLong,ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 central-server/com/gzc/just/play/last/war/centralserver/achievement/AchievementManager.java|process|.lock(),.unlock(),ConcurrentHashMap,CopyOnWriteArrayList,ReadWriteLock|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 central-server/com/gzc/just/play/last/war/centralserver/connection/SceneServerRegistry.java|process|synchronized|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
-central-server/com/gzc/just/play/last/war/centralserver/global/TickState.java|process|AtomicLong,CopyOnWriteArrayList|唯一 ID 序列（待 command 通道收口后评估降级）
 central-server/com/gzc/just/play/last/war/centralserver/guild/GuildManager.java|process|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 central-server/com/gzc/just/play/last/war/centralserver/inventory/InventoryManager.java|process|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 central-server/com/gzc/just/play/last/war/centralserver/leaderboard/LeaderboardManager.java|process|.lock(),.unlock(),Collections.synchronizedSortedSet(,ConcurrentHashMap,CopyOnWriteArrayList,ReadWriteLock|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
@@ -51,8 +50,6 @@ common/com/gzc/just/play/last/war/common/thread/VirtualScheduledExecutor.java|pr
 common/com/gzc/just/play/last/war/common/thread/VirtualThreadMessageProcessor.java|process|AtomicInteger,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/thread/WorkItem.java|process|AtomicBoolean,AtomicInteger|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 gate-server/com/gzc/just/play/last/war/gateserver/GateNettyServer.java|process|ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
-gate-server/com/gzc/just/play/last/war/gateserver/global/GateGlobalActorRuntime.java|process|AtomicLong|存量业务态并发保护（登记基线，留后续逐批销项）
-gate-server/com/gzc/just/play/last/war/gateserver/global/GateGlobalTickProbe.java|process|AtomicLong|唯一 ID 序列（待 command 通道收口后评估降级）
 login-server/com/gzc/just/play/last/war/loginserver/sdk/SDKConnector.java|process|AtomicInteger,ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
 login-server/com/gzc/just/play/last/war/loginserver/service/AuthService.java|process|AtomicLong,ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
 login-server/com/gzc/just/play/last/war/loginserver/service/LoginSession.java|process|volatile|存量业务态并发保护（登记基线，留后续逐批销项）
@@ -64,8 +61,6 @@ robot-client/com/gzc/just/play/last/war/robotclient/RobotClient.java|process|Ato
 robot-client/com/gzc/just/play/last/war/robotclient/RobotClientManager.java|process|AtomicBoolean,ConcurrentHashMap,volatile|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 robot-client/com/gzc/just/play/last/war/robotclient/RobotPlayer.java|process|AtomicLong|存量业务态并发保护（登记基线，留后续逐批销项）
 robot-client/com/gzc/just/play/last/war/robotclient/RobotReconnectTask.java|process|AtomicBoolean|存量业务态并发保护（登记基线，留后续逐批销项）
-robot-client/com/gzc/just/play/last/war/robotclient/global/RobotGlobalActorRuntime.java|process|AtomicLong|存量业务态并发保护（登记基线，留后续逐批销项）
-robot-client/com/gzc/just/play/last/war/robotclient/global/RobotGlobalTickProbe.java|process|AtomicLong|唯一 ID 序列（待 command 通道收口后评估降级）
 robot-client/com/gzc/just/play/last/war/robotclient/statemachine/RobotStateMachine.java|process|volatile|存量业务态并发保护（登记基线，留后续逐批销项）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleActorRuntime.java|battle|AtomicBoolean|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleInbox.java|battle|ConcurrentLinkedQueue|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）

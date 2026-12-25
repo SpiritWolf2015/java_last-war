@@ -1,10 +1,13 @@
 package com.gzc.just.play.last.war.centralserver.global;
 
+import java.util.function.LongConsumer;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalInbox;
+import com.gzc.just.play.last.war.common.actor.TickCountQueryCommand;
 
 /**
  * 中心服务器进程全局 actor：复用 common 通用骨架，线程名为 vt-central-global-actor-。
@@ -57,12 +60,13 @@ public class CentralGlobalActorRuntime extends ProcessGlobalActorRuntime {
     }
 
     /**
-     * 查询驱动时钟探针累计触发次数。
+     * 投递驱动时钟探针累计触发次数查询命令，由 owner 线程发布不可变快照。
      *
-     * @return 自启动以来 tick 触发次数
+     * @param observer 接收 tick 计数的观察者
+     * @return 命令成功入队返回 true
      */
-    public long getTickCount() {
-        return state.getTickCount();
+    public boolean submitTickCountQuery(LongConsumer observer) {
+        return submit(new TickCountQueryCommand(state, observer));
     }
 
     /**

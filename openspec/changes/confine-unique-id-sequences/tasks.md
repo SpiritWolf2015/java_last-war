@@ -15,9 +15,9 @@
 
 ## 2. 子阶段 2：通用计数查询命令与 3 服 tick 计数收口（S1 / S2）
 
-- [ ] 2.1 新增 `common/actor/TickCountQueryCommand`（`LongSupplier` + `LongConsumer`，`ProcessGlobalCommand`）；`GateGlobalTickProbe` / `RobotGlobalTickProbe` 降 `long` 并实现 `LongSupplier`，`TickState` 降 `long` + `ArrayList` 并实现 `LongSupplier`。
-- [ ] 2.2 三个 `*GlobalActorRuntime` 删除自身 `AtomicLong` 字段、持有 probe/state，`getTickCount()` 改 `submitTickCountQuery(LongConsumer)`；3 个 `*ProcessGraphSmokeTest` 改为提交查询命令后轮询不可变快照。
-- [ ] 2.3 销 3 条目标基线 + 2 条 `STALE` 连带条目（69 → 64），同步适配既有语义锁计数为 64；跑 4 个模块定向测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
+- [x] 2.1 新增 `common/actor/TickCountQueryCommand`（`LongSupplier` + `LongConsumer`，`ProcessGlobalCommand`）；`GateGlobalTickProbe` / `RobotGlobalTickProbe` 降 `long` 并实现 `LongSupplier`，`TickState` 降 `long` + `ArrayList` 并实现 `LongSupplier`。
+- [x] 2.2 三个 `*GlobalActorRuntime` 删除自身 `AtomicLong` 字段、持有 probe/state，`getTickCount()` 改 `submitTickCountQuery(LongConsumer)`；3 个 `*ProcessGraphSmokeTest` 改为提交查询命令后轮询不可变快照。
+- [x] 2.3 销 3 条目标基线 + 2 条 `STALE` 连带条目（69 → 64），同步适配既有语义锁计数为 64；跑 4 个模块定向测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
 
 ## 3. 子阶段 3：balance ID 序列命令化（S1 / S2）
 

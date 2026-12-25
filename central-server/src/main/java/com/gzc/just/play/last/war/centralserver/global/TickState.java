@@ -1,26 +1,26 @@
 package com.gzc.just.play.last.war.centralserver.global;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongSupplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * tick 分发状态：构造期与基类 tickAction 绑定，避免 {@code super(...)} 参数引用 this。
- * 只在 actor 线程内被 onTick 读写，注册列表用 CopyOnWriteArrayList 保证启动期注册的可见性。
+ * 只在 actor 线程内被 onTick 读写，注册任务在 start() 之前完成，普通 ArrayList 即可。
  */
-public final class TickState {
+public final class TickState implements LongSupplier {
     private static final Logger LOGGER = LoggerFactory.getLogger(TickState.class);
 
-    final AtomicLong tickCount = new AtomicLong();
+    private long tickCount = 0L;
 
-    final List<PeriodicTask> tasks = new CopyOnWriteArrayList<>();
+    final List<PeriodicTask> tasks = new ArrayList<>();
 
     void onTick(long nowMillis) {
-        tickCount.incrementAndGet();
+        tickCount++;
         for (PeriodicTask task : tasks) {
             if (nowMillis >= task.nextTriggerAt) {
                 task.nextTriggerAt = nowMillis + task.intervalMillis;
@@ -42,8 +42,10 @@ public final class TickState {
         LOGGER.info("Registered central periodic task: intervalMillis={}", intervalMillis);
     }
 
-    long getTickCount() {
-        return tickCount.get();
+    /** 在 owner 线程内读取累计 tick 计数。 */
+    @Override
+    public long getAsLong() {
+        return tickCount;
     }
 
     int getPeriodicTaskCount() {

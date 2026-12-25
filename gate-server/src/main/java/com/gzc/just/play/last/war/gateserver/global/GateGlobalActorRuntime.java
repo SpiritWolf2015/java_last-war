@@ -1,9 +1,10 @@
 package com.gzc.just.play.last.war.gateserver.global;
 
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongConsumer;
 
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalInbox;
+import com.gzc.just.play.last.war.common.actor.TickCountQueryCommand;
 
 /**
  * 网关服务器进程全局 actor：复用 common 通用骨架，线程名为 vt-gate-global-actor-。
@@ -18,25 +19,25 @@ import com.gzc.just.play.last.war.common.actor.ProcessGlobalInbox;
  */
 public class GateGlobalActorRuntime extends ProcessGlobalActorRuntime {
 
-    private final AtomicLong tickCount;
+    private final GateGlobalTickProbe tickProbe;
 
     /** 以默认输入箱与 100ms 全局心跳节拍构造全局 actor。 */
     public GateGlobalActorRuntime() {
-        this(new AtomicLong());
+        this(new GateGlobalTickProbe());
     }
 
-    private GateGlobalActorRuntime(AtomicLong tickCount) {
-        super("gate-global-actor", new ProcessGlobalInbox(), GateActorConsts.TICK_INTERVAL_MILLIS,
-            new GateGlobalTickProbe(tickCount));
-        this.tickCount = tickCount;
+    private GateGlobalActorRuntime(GateGlobalTickProbe tickProbe) {
+        super("gate-global-actor", new ProcessGlobalInbox(), GateActorConsts.TICK_INTERVAL_MILLIS, tickProbe);
+        this.tickProbe = tickProbe;
     }
 
     /**
-     * 查询全局心跳探针累计触发次数。
+     * 投递全局心跳探针累计触发次数查询命令，由 owner 线程发布不可变快照。
      *
-     * @return 自启动以来 tick 触发次数
+     * @param observer 接收 tick 计数的观察者
+     * @return 命令成功入队返回 true
      */
-    public long getTickCount() {
-        return tickCount.get();
+    public boolean submitTickCountQuery(LongConsumer observer) {
+        return submit(new TickCountQueryCommand(tickProbe, observer));
     }
 }
