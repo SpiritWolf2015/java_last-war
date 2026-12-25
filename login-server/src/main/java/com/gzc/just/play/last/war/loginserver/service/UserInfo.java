@@ -14,11 +14,11 @@ public class UserInfo {
 
     private final long createTime;
 
-    /** 最近登录时间：登录请求线程写、会话校验线程读，属跨线程发布，保留 volatile。 */
-    private volatile long lastLoginTime;
+    /** 最近登录时间：登录服命令化后仅由全局 actor 线程读写。 */
+    private long lastLoginTime;
 
-    /** 登录次数：登录请求线程自增、其它线程读，属跨线程发布，保留 volatile。 */
-    private volatile int loginCount;
+    /** 登录次数：登录服命令化后仅由全局 actor 线程自增。 */
+    private int loginCount;
 
     public UserInfo(Long userId, String username, String password, String email) {
         this.userId = userId;

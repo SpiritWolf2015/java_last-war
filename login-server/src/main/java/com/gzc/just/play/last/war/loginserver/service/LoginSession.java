@@ -14,8 +14,8 @@ public class LoginSession {
 
     private final long loginTime;
 
-    /** 最近活跃时间：请求线程写、会话清理/校验线程读，属跨线程发布，保留 volatile。 */
-    private volatile long lastActiveTime;
+    /** 最近活跃时间：登录服命令化后仅由全局 actor 线程读写。 */
+    private long lastActiveTime;
 
     private final String sessionId;
 

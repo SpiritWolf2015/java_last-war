@@ -7,6 +7,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.loginserver.service.AuthService;
 
@@ -14,8 +15,11 @@ import com.gzc.just.play.last.war.loginserver.service.AuthService;
  * 令牌验证处理器
  * 处理令牌验证请求
  */
-public class TokenValidationHandler implements SimpleMessageHandler {
+public class TokenValidationHandler implements SimpleMessageHandler, LoginAuthOwnerSink {
     private static final Logger LOGGER = LoggerFactory.getLogger(TokenValidationHandler.class);
+
+    /** 进程全局 actor 命令投递入口，由图入口在启动后接线。 */
+    private ProcessGlobalActorRuntime globalActor;
 
     @Inject
     AuthService authService;
@@ -31,8 +35,19 @@ public class TokenValidationHandler implements SimpleMessageHandler {
 
     private static final int TOKEN_VALIDATION = 4004;
 
+    /** 由图入口在全局 actor 启动后接线命令投递入口。 */
+    public void setGlobalActor(ProcessGlobalActorRuntime globalActor) {
+        this.globalActor = globalActor;
+    }
+
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        globalActor.submit(new LoginAuthCommand(this, message, ctx));
+    }
+
+    /** 在进程全局 actor 线程内承接原动作链。 */
+    @Override
+    public void handleInOwnerThread(Object message, ChannelHandlerContext ctx) throws Exception {
         // 从消息中解析令牌
         String token = extractToken(message);
 

@@ -106,6 +106,12 @@ public class LoginRuntimeBootstrap implements ProcessController {
             sdkConfig, serviceDiscovery, authService, handlers);
         graphEntry.initializeGraph();
 
+        loginHandler.setGlobalActor(graphEntry.getGlobalActor());
+        logoutHandler.setGlobalActor(graphEntry.getGlobalActor());
+        passwordResetHandler.setGlobalActor(graphEntry.getGlobalActor());
+        registerHandler.setGlobalActor(graphEntry.getGlobalActor());
+        tokenHandler.setGlobalActor(graphEntry.getGlobalActor());
+
         ExplicitHandlerCollection handlerCollection =
             collectionConfig.explicitHandlerCollection(List.of(graphEntry));
         MessageHandlerRegistry registry = collectionConfig.messageHandlerRegistry(handlerCollection);

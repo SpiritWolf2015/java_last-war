@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.loginserver.handler;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -22,6 +23,8 @@ import org.apache.logging.log4j.core.config.Property;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
+import com.gzc.just.play.last.war.common.actor.ProcessGlobalCommand;
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 import com.gzc.just.play.last.war.loginserver.service.AuthService;
@@ -61,6 +64,13 @@ public class LoginMessageHandlerExecutorTest {
         AuthService authService = mock(AuthService.class);
         when(authService.authenticate(anyString(), anyString())).thenReturn(Map.of("success", true, "userId", 1L));
         ReflectionTestUtils.setField(handler, "authService", authService);
+
+        ProcessGlobalActorRuntime actor = mock(ProcessGlobalActorRuntime.class);
+        when(actor.submit(any())).thenAnswer(invocation -> {
+            ((ProcessGlobalCommand) invocation.getArgument(0)).execute();
+            return true;
+        });
+        handler.setGlobalActor(actor);
 
         // 抛 Error 而非 Exception：只有外层 catch(Throwable) 能兜住，用于验证兜底确实生效
         ServiceDiscovery serviceDiscovery = mock(ServiceDiscovery.class);

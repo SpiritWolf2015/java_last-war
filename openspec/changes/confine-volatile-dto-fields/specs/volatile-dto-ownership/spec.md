@@ -15,11 +15,11 @@
 - **AND THEN** 把任一字段改回 `volatile` 或回添基线条目 SHALL 令 `VolatileDtoOwnershipContractTest#s1_dtosShallHaveNoVolatileAndBaselineShrunk` FAIL，字节级恢复后 GREEN
 
 ### Requirement: 登录服跨线程写 SHALL 经具名命令收口
-7 个登录服 handler 的 `handle()` SHALL 只做解析与投递具名 `ProcessGlobalCommand`，`AuthService` 调用、组包与日志键 SHALL 在 owner 线程内执行；`RobotStateMachine` 的 `battleSubState` SHALL 只在机器人消息链 owner 线程读写。SHALL NOT 提供请求-响应同步原语或 owner 线程内联执行分支。
+5 个登录服 handler（7 个 `AuthService` 调用点）的 `handle()` SHALL 只做解析与投递具名 `ProcessGlobalCommand`，`AuthService` 调用、组包与日志键 SHALL 在 owner 线程内执行；`RobotStateMachine` 的 `battleSubState` SHALL 只在机器人消息链 owner 线程读写。SHALL NOT 提供请求-响应同步原语或 owner 线程内联执行分支。
 
 #### Scenario: S2 命令化 SHALL 可判定且回退为真红
-- **WHEN** 扫描登录服 7 个 handler 的 `handle`、新增命令类与 `LoginProcessGraphEntry` 接线，并跑登录服与 robot 定向测试
-- **THEN** 连接线程 SHALL 零就地 `authService` 调用、每个 handler SHALL 投递对应具名命令，`LoginGlobalActorRuntime` SHALL 保持图内单例
+- **WHEN** 扫描登录服 5 个 handler 的 `handle`、新增命令类与 `LoginProcessGraphEntry` 接线，并跑登录服与 robot 定向测试
+- **THEN** 连接线程 SHALL 零就地 `authService` 调用、每个 handler SHALL 投递 `LoginAuthCommand`，`LoginGlobalActorRuntime` SHALL 保持图内单例
 - **AND THEN** 恢复任一就地调用 SHALL 令 `VolatileDtoOwnershipContractTest#s2_crossThreadWritesShallGoThroughCommands` FAIL，字节级恢复后 GREEN
 
 ### Requirement: 门禁判据与其余基线 SHALL 保持只减不增形态

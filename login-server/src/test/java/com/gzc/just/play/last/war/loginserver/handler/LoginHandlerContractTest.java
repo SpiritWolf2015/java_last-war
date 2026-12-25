@@ -13,6 +13,8 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.util.Attribute;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
+import com.gzc.just.play.last.war.common.actor.ProcessGlobalCommand;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 import com.gzc.just.play.last.war.loginserver.service.AuthService;
 
@@ -25,6 +27,16 @@ import com.gzc.just.play.last.war.loginserver.service.AuthService;
 class LoginHandlerContractTest {
 
     private final AuthService authService = new AuthService();
+
+    /** 让命令体在当前测试线程立即执行，保持既有 assertDoesNotThrow 断言可验证。 */
+    private static ProcessGlobalActorRuntime immediateActor() {
+        ProcessGlobalActorRuntime actor = mock(ProcessGlobalActorRuntime.class);
+        when(actor.submit(any())).thenAnswer(invocation -> {
+            ((ProcessGlobalCommand) invocation.getArgument(0)).execute();
+            return true;
+        });
+        return actor;
+    }
 
     /** 五个 handler 的消息 ID / 名称 / 日志器契约。 */
     @Test
@@ -41,6 +53,7 @@ class LoginHandlerContractTest {
     void shouldHandlePasswordReset() {
         PasswordResetHandler handler = new PasswordResetHandler();
         handler.configure(authService);
+        handler.setGlobalActor(immediateActor());
         assertDoesNotThrow(() -> handler.handle(null, context(null)));
     }
 
@@ -49,6 +62,7 @@ class LoginHandlerContractTest {
     void shouldHandleRegister() {
         RegisterMessageHandler handler = new RegisterMessageHandler();
         handler.configure(authService);
+        handler.setGlobalActor(immediateActor());
         assertDoesNotThrow(() -> handler.handle(null, context(null)));
         assertDoesNotThrow(() -> handler.handle(null, context(null)));
     }
@@ -58,6 +72,7 @@ class LoginHandlerContractTest {
     void shouldHandleTokenValidation() {
         TokenValidationHandler handler = new TokenValidationHandler();
         handler.configure(authService);
+        handler.setGlobalActor(immediateActor());
         assertDoesNotThrow(() -> handler.handle(null, context(null)));
         assertDoesNotThrow(() -> handler.handle(null, context(1L)));
     }
@@ -67,6 +82,7 @@ class LoginHandlerContractTest {
     void shouldHandleLogout() {
         LogoutMessageHandler handler = new LogoutMessageHandler();
         handler.configure(authService);
+        handler.setGlobalActor(immediateActor());
         assertDoesNotThrow(() -> handler.handle(null, context(null)));
         assertDoesNotThrow(() -> handler.handle(null, context(1L)));
     }
@@ -76,6 +92,7 @@ class LoginHandlerContractTest {
     void shouldHandleLoginMessageBranches() {
         LoginMessageHandler handler = new LoginMessageHandler();
         handler.configure(authService, mock(ServiceDiscovery.class), 100);
+        handler.setGlobalActor(immediateActor());
         try {
             assertDoesNotThrow(() -> handler.handle(new Object(), context(null)));
 

@@ -8,7 +8,7 @@
 - `AsyncPersistenceManager`（central）：`running` 由 `stop()` 置 false、10 个消费线程读循环条件；`stop()` 已持有 `ExecutorService`，可改用 `shutdownNow()` 中断 + `isInterrupted()` 循环条件，无需共享标志。
 - `RedisCacheService`（common）：`volatile JedisPool pool` 与 `jedisPool()` 懒初始化；`new JedisPool(host, port)` 只创建连接池对象、不发起网络连接，改为构造期 `final` 既去掉 volatile 又保持「构造期不触网」语义，且消除多线程重复创建。
 - `RobotStateMachine`（robot）：`battleSubState` 全库读写点都在 `NettyRobotClient` 的同一虚拟线程消息链（`ResetBattleSubStateAction` 经构造参数由状态机 onEntry 触发，同链），注释中「巡检/统计线程可能读取」无生产调用点支撑。
-- `LoginSession` / `UserInfo`（login）：写点全在 `AuthService`，后者由 7 个 handler 在连接线程调用且自身登记 `AtomicLong,ConcurrentHashMap`。登录服已有 `LoginGlobalActorRuntime`（图内 `@Singleton`），可沿用批 D/E/H 的「具名命令 + 无契约标记窄接口 + InOwnerThread」模式把 7 个 handler 收口到 owner 线程。
+- `LoginSession` / `UserInfo`（login）：写点全在 `AuthService`，后者由 5 个 handler 在连接线程调用且自身登记 `AtomicLong,ConcurrentHashMap`。登录服已有 `LoginGlobalActorRuntime`（图内 `@Singleton`），可沿用批 D/E/H 的「具名命令 + 无契约标记窄接口 + InOwnerThread」模式把 5 个 handler 收口到 owner 线程。
 
 ## Goals / Non-Goals
 
@@ -20,7 +20,7 @@
 
 ### D1 按文件分 3 个子批
 
-① `ServerInfo` + `AsyncPersistenceManager` + `RedisCacheService`（3 条）；② `RobotStateMachine`（1 条）；③ 登录服 7 个 handler 命令化 + `LoginSession` / `UserInfo`（2 条）。每子批独立跑定向测试 + 全 14 步门禁 + 本地 commit。
+① `ServerInfo` + `AsyncPersistenceManager` + `RedisCacheService`（3 条）；② `RobotStateMachine`（1 条）；③ 登录服 5 个 handler 命令化 + `LoginSession` / `UserInfo`（2 条）。每子批独立跑定向测试 + 全 14 步门禁 + 本地 commit。
 
 ### D2 去掉 volatile 的三种合规形态
 
@@ -30,7 +30,7 @@
 
 ### D3 登录服命令化沿用批 H 模式
 
-新增 7 个具名 `ProcessGlobalCommand` 与对应窄接口（各一个 `xxxInOwnerThread` 方法），7 个 handler 的 `handle()` 只做解析 + 投递命令，原 `AuthService` 调用、Map 组包与日志键逐字移入 owner 线程方法。`LoginProcessGraphEntry` 把 `globalActor` 传给 handler 工厂（图入口已持有 `LoginGlobalActorRuntime`）。测试夹具用「立即执行命令体」的 `ProcessGlobalActorRuntime` mock 保持 `assertDoesNotThrow` 可验证。命令只依赖无契约标记窄接口，SHALL NOT 直接持有 `AuthService`（`ProcessService` 实现类）。
+新增 1 个 `LoginAuthCommand` 与 1 个 `LoginAuthOwnerSink`（单个 `handleInOwnerThread` 方法），5 个 handler 的 `handle()` 只做解析 + 投递命令，原 `AuthService` 调用、Map 组包与日志键逐字移入 owner 线程方法。`LoginRuntimeBootstrap` 在 `graphEntry.initializeGraph()` 之后经 `setGlobalActor` 把图内 `LoginGlobalActorRuntime` 逐个接线给 5 个 handler。测试夹具用「立即执行命令体」的 `ProcessGlobalActorRuntime` mock 保持 `assertDoesNotThrow` 可验证。命令只依赖无契约标记窄接口，SHALL NOT 直接持有 `AuthService`（`ProcessService` 实现类）。
 
 ### D4 Risks / Trade-offs
 

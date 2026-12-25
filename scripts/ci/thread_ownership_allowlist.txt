@@ -43,8 +43,6 @@ common/com/gzc/just/play/last/war/common/thread/WorkItem.java|process|AtomicBool
 gate-server/com/gzc/just/play/last/war/gateserver/GateNettyServer.java|process|ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
 login-server/com/gzc/just/play/last/war/loginserver/sdk/SDKConnector.java|process|AtomicInteger,ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
 login-server/com/gzc/just/play/last/war/loginserver/service/AuthService.java|process|AtomicLong,ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
-login-server/com/gzc/just/play/last/war/loginserver/service/LoginSession.java|process|volatile|存量业务态并发保护（登记基线，留后续逐批销项）
-login-server/com/gzc/just/play/last/war/loginserver/service/UserInfo.java|process|volatile|存量业务态并发保护（登记基线，留后续逐批销项）
 robot-client/com/gzc/just/play/last/war/robotclient/NacosServiceWatcher.java|process|.notifyAll(),ConcurrentHashMap,synchronized,volatile|存量业务态并发保护（登记基线，留后续逐批销项）
 robot-client/com/gzc/just/play/last/war/robotclient/NettyRobotClient.java|process|AtomicBoolean,AtomicLong,ConcurrentHashMap,CopyOnWriteArrayList,volatile|存量业务态并发保护（登记基线，留后续逐批销项）
 robot-client/com/gzc/just/play/last/war/robotclient/ReconnectFlagAllocator.java|process|AtomicBoolean|存量业务态并发保护（登记基线，留后续逐批销项）

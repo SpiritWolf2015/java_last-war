@@ -10,6 +10,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.annotation.ServerType;
@@ -28,8 +29,11 @@ import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
  */
 @MessageHandler(name = "LoginMessageHandler", serverTypes = ServerType.LOGIN_SERVER,
     peer = MessagePeer.GC)
-public class LoginMessageHandler implements SimpleMessageHandler {
+public class LoginMessageHandler implements SimpleMessageHandler, LoginAuthOwnerSink {
     private static final Logger LOGGER = LoggerFactory.getLogger(LoginMessageHandler.class);
+
+    /** 进程全局 actor 命令投递入口，由图入口在启动后接线。 */
+    private ProcessGlobalActorRuntime globalActor;
 
     private static final String BALANCE_SERVICE_NAME = "balance-server";
 
@@ -77,8 +81,19 @@ public class LoginMessageHandler implements SimpleMessageHandler {
         this.nacosWaitTimeoutMs = waitTimeoutMs;
     }
 
+    /** 由图入口在全局 actor 启动后接线命令投递入口。 */
+    public void setGlobalActor(ProcessGlobalActorRuntime globalActor) {
+        this.globalActor = globalActor;
+    }
+
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        globalActor.submit(new LoginAuthCommand(this, message, ctx));
+    }
+
+    /** 在进程全局 actor 线程内承接原动作链。 */
+    @Override
+    public void handleInOwnerThread(Object message, ChannelHandlerContext ctx) throws Exception {
         GCToLS.AskLogin askLogin;
 
         // 解析登录请求消息
