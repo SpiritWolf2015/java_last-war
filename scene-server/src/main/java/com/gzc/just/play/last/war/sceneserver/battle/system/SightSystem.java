@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicLong;
 import javax.inject.Inject;
 
 import com.google.protobuf.Message;
@@ -85,12 +84,12 @@ public class SightSystem implements InBattleService {
      * 注意：`CssSightMgr` 当前约束 objGuid 必须为正数，因此这里用一个"高位递减"的分配器，
      * 让 rangeObjGuid 与单位 objGuid（通常较小）自然区分。
      */
-    private final AtomicLong rangeObjGuidSeq = new AtomicLong(Long.MAX_VALUE);
+    private long rangeObjGuidSeq = Long.MAX_VALUE;
 
     private final Map<RangeKey, Long> rangeKeyToObjGuid = new HashMap<>();
 
     /** Link 作为 SightObject（对齐 C++ `CSSSkillEffect_Link`）的注册表。 */
-    private final AtomicLong linkObjGuidSeq = new AtomicLong(Long.MAX_VALUE - 500_000_000L);
+    private long linkObjGuidSeq = Long.MAX_VALUE - 500_000_000L;
 
     private final Map<LinkKey, Long> linkKeyToObjGuid = new HashMap<>();
 
@@ -127,14 +126,14 @@ public class SightSystem implements InBattleService {
      * <p>
      * Range 使用 Long.MAX_VALUE 递减；这里从更低的高位段开始，避免长期运行时发生碰撞。
      */
-    private final AtomicLong virtualObjGuidSeq = new AtomicLong(Long.MAX_VALUE - 1_000_000_000L);
+    private long virtualObjGuidSeq = Long.MAX_VALUE - 1_000_000_000L;
 
     private final Map<VirtualKey, Long> virtualKeyToObjGuid = new HashMap<>();
 
     /** 第五阶段 child 对象化：Buff/Passive 作为显式 child sight object 的 guid 分段与注册表。 */
-    private final AtomicLong buffChildObjGuidSeq = new AtomicLong(Long.MAX_VALUE - 1_500_000_000L);
+    private long buffChildObjGuidSeq = Long.MAX_VALUE - 1_500_000_000L;
 
-    private final AtomicLong passiveChildObjGuidSeq = new AtomicLong(Long.MAX_VALUE - 2_000_000_000L);
+    private long passiveChildObjGuidSeq = Long.MAX_VALUE - 2_000_000_000L;
 
     private final Map<Integer, Long> buffIdToChildObjGuid = new HashMap<>();
 
@@ -329,7 +328,7 @@ public class SightSystem implements InBattleService {
 
         var buffChild = buffIdToChildObjGuid.get(buff.getBuffId());
         if (buffChild == null) {
-            buffChild = buffChildObjGuidSeq.getAndDecrement();
+            buffChild = buffChildObjGuidSeq--;
             buffIdToChildObjGuid.put(buff.getBuffId(), buffChild);
         }
         long childObjGuid = buffChild;
@@ -414,7 +413,7 @@ public class SightSystem implements InBattleService {
         }
         var passiveChild = passiveUniqueIdToChildObjGuid.get(passive.getUniqueId());
         if (passiveChild == null) {
-            passiveChild = passiveChildObjGuidSeq.getAndDecrement();
+            passiveChild = passiveChildObjGuidSeq--;
             passiveUniqueIdToChildObjGuid.put(passive.getUniqueId(), passiveChild);
         }
         long childObjGuid = passiveChild;
@@ -1654,7 +1653,7 @@ public class SightSystem implements InBattleService {
         RangeKey key = new RangeKey(casterGuid, uniqueId, specialGroup);
         var rangeVal = rangeKeyToObjGuid.get(key);
         if (rangeVal == null) {
-            rangeVal = rangeObjGuidSeq.getAndDecrement();
+            rangeVal = rangeObjGuidSeq--;
             rangeKeyToObjGuid.put(key, rangeVal);
         }
         long rangeObjGuid = rangeVal;
@@ -2287,7 +2286,7 @@ public class SightSystem implements InBattleService {
         LinkKey key = new LinkKey(casterGuid, uniqueId);
         var linkVal = linkKeyToObjGuid.get(key);
         if (linkVal == null) {
-            linkVal = linkObjGuidSeq.getAndDecrement();
+            linkVal = linkObjGuidSeq--;
             linkKeyToObjGuid.put(key, linkVal);
         }
         long linkObjGuid = linkVal;
@@ -2478,7 +2477,7 @@ public class SightSystem implements InBattleService {
         VirtualKey key = new VirtualKey(category, ownerObjGuid, uniqueId, scopedGroup);
         var virtualVal = virtualKeyToObjGuid.get(key);
         if (virtualVal == null) {
-            virtualVal = virtualObjGuidSeq.getAndDecrement();
+            virtualVal = virtualObjGuidSeq--;
             virtualKeyToObjGuid.put(key, virtualVal);
         }
         long objGuid = virtualVal;
@@ -2696,11 +2695,11 @@ public class SightSystem implements InBattleService {
         cssSightMgr.cleanup();
 
         // 重置序列号
-        rangeObjGuidSeq.set(Long.MAX_VALUE);
-        linkObjGuidSeq.set(Long.MAX_VALUE - 500_000_000L);
-        virtualObjGuidSeq.set(Long.MAX_VALUE - 1_000_000_000L);
-        buffChildObjGuidSeq.set(Long.MAX_VALUE - 1_500_000_000L);
-        passiveChildObjGuidSeq.set(Long.MAX_VALUE - 2_000_000_000L);
+        rangeObjGuidSeq = Long.MAX_VALUE;
+        linkObjGuidSeq = Long.MAX_VALUE - 500_000_000L;
+        virtualObjGuidSeq = Long.MAX_VALUE - 1_000_000_000L;
+        buffChildObjGuidSeq = Long.MAX_VALUE - 1_500_000_000L;
+        passiveChildObjGuidSeq = Long.MAX_VALUE - 2_000_000_000L;
 
         // 重置时间戳
         lastSightSyncMillis = 0;

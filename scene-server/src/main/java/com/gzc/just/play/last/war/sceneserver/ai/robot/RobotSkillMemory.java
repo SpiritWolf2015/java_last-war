@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashMap;
 import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
@@ -18,7 +18,7 @@ public final class RobotSkillMemory implements InBattleService {
     public RobotSkillMemory() {
     }
 
-    private final ConcurrentHashMap<Long, Memory> mem = new ConcurrentHashMap<>();
+    private final HashMap<Long, Memory> mem = new HashMap<>();
 
     public Memory of(long heroObjGuid) {
         if (heroObjGuid <= 0) {

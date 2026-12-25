@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import java.util.Random;
-import java.util.concurrent.atomic.AtomicLong;
 import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
@@ -43,10 +42,10 @@ public class BattleRuntimeContext implements InBattleDao {
      * 否则动态单位会与静态建筑撞号——C++ 现网取 60 只覆盖了 objIdx <= 26 的图，
      * 1000 图（objIdx 100~111）会撞号并在开战约 1~2 分钟后持续丢兵。
      */
-    private final AtomicLong objectIdSeq;
+    private long objectIdSeq;
 
     /** 对齐 C++ battle->GetUniqueEffectID()：战斗内效果实例 ID 生成器（独立于 objguid）。 */
-    private final AtomicLong uniqueEffectIdSeq = new AtomicLong(0);
+    private long uniqueEffectIdSeq = 0L;
 
     /** 由图按本场入参构造，委托既有构造器以免改动运行期调用点。 */
     @Inject
@@ -56,7 +55,7 @@ public class BattleRuntimeContext implements InBattleDao {
 
     public BattleRuntimeContext(long battleId, long miniBattleObjNum) {
         this.battleId = battleId;
-        this.objectIdSeq = new AtomicLong(miniBattleObjNum);
+        this.objectIdSeq = miniBattleObjNum;
         long seed = System.currentTimeMillis() / 1000L;
         if (seed <= 0L) {
             seed = 1L;
@@ -94,7 +93,7 @@ public class BattleRuntimeContext implements InBattleDao {
      * 首个返回值 = MiniBattleObjNum + 1。
      */
     public long nextSummonObjGuid() {
-        return objectIdSeq.incrementAndGet();
+        return ++objectIdSeq;
     }
 
     /**
@@ -111,9 +110,9 @@ public class BattleRuntimeContext implements InBattleDao {
      * 到 Integer.MAX_VALUE 归零后继续（对齐 C++ GetUniqueEffectID）。
      */
     public int nextUniqueEffectId() {
-        long seq = uniqueEffectIdSeq.incrementAndGet();
+        long seq = ++uniqueEffectIdSeq;
         if (seq >= Integer.MAX_VALUE) {
-            uniqueEffectIdSeq.set(0L);
+            uniqueEffectIdSeq = 0L;
         }
         return (int) seq;
     }
