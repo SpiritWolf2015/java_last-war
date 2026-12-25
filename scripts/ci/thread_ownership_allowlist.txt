@@ -52,7 +52,6 @@ robot-client/com/gzc/just/play/last/war/robotclient/RobotClient.java|process|Ato
 robot-client/com/gzc/just/play/last/war/robotclient/RobotClientManager.java|process|AtomicBoolean,ConcurrentHashMap,volatile|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 robot-client/com/gzc/just/play/last/war/robotclient/RobotPlayer.java|process|AtomicLong|存量业务态并发保护（登记基线，留后续逐批销项）
 robot-client/com/gzc/just/play/last/war/robotclient/RobotReconnectTask.java|process|AtomicBoolean|存量业务态并发保护（登记基线，留后续逐批销项）
-robot-client/com/gzc/just/play/last/war/robotclient/statemachine/RobotStateMachine.java|process|volatile|存量业务态并发保护（登记基线，留后续逐批销项）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleActorRuntime.java|battle|AtomicBoolean|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleInbox.java|battle|ConcurrentLinkedQueue|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleThreadContext.java|battle|AtomicBoolean,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）

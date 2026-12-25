@@ -14,7 +14,7 @@
 
 ## 2. 子阶段 2：RobotStateMachine 单 owner 论证（S1）
 
-- [ ] 2.1 `battleSubState` 降为普通字段、注释改为「仅由机器人消息链 owner 线程读写」；销 1 条基线（55 → 54），语义锁计数适配为 54；跑 robot-client 定向测试与门禁；本地 commit（未 push）并记录 hash。
+- [x] 2.1 `battleSubState` 降为普通字段、注释改为「仅由机器人消息链 owner 线程读写」；销 1 条基线（55 → 54），语义锁计数适配为 54；跑 robot-client 定向测试与门禁；本地 commit（未 push）并记录 hash。
 
 ## 3. 子阶段 3：登录服 2 条命令化收口（S1 / S2）
 
