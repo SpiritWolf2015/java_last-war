@@ -20,9 +20,9 @@
 
 ## 3. 子阶段 3：最终回归、主 spec 同步与归档
 
-- [ ] 3.1 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（含第 3 步 51 条、第 4 步 283 点、第 13 步 8 条、第 14 步 `refs=155`）；全库测试 exit=0 并记录用例数。
-- [ ] 3.2 按 `openspec-sync-specs` 把 `auth-service-container-ownership` 同步到主 spec，`openspec validate --specs` 通过。
-- [ ] 3.3 归档说明注明「纯 Java 容器降级与基线销项，无 C++ 语义变更，不同步对应服务器知识库」（`移植文档沉淀规则.md` §4）与「字段类型变更属 P1 结构变更，发布走停服更新」；change 目录移至 `openspec/changes/archive/<date>-demote-auth-service-containers/`，本地 commit 后报告 hash（未 push）。
+- [x] 3.1 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（含第 3 步 51 条、第 4 步 283 点、第 13 步 8 条、第 14 步 `refs=155`）；全库测试 exit=0 并记录用例数。
+- [x] 3.2 按 `openspec-sync-specs` 把 `auth-service-container-ownership` 同步到主 spec，`openspec validate --specs` 通过。
+- [x] 3.3 归档说明注明「纯 Java 容器降级与基线销项，无 C++ 语义变更，不同步对应服务器知识库」（`移植文档沉淀规则.md` §4）与「字段类型变更属 P1 结构变更，发布走停服更新」；change 目录移至 `openspec/changes/archive/<date>-demote-auth-service-containers/`，本地 commit 后报告 hash（未 push）。
 
 ## Workflow follow-up
 
