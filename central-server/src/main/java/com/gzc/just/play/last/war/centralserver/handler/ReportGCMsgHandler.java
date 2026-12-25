@@ -152,48 +152,22 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleAskLogin(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         try {
             GCToCS.Login login = GCToCS.Login.parseFrom(otherMsg);
-            if (guideLoginService != null
-                && guideLoginService.rejectGuideBattleRelogin(login.getName(), nsid, ctx)) {
-                LOGGER.warn("Guide battle relogin rejected for nsid {}", nsid);
-                return;
-            }
-            userStatusService.handleUserLogin(nsid, login, ctx);
-            if (guideLoginService != null && commandSink != null) {
-                Long userId = userStatusService.resolveUserIdByNsid(nsid);
-                if (userId != null && userId > 0) {
-                    commandSink.accept(new GuideLoginCommand(guideLoginService, userId, nsid, ctx));
-                }
-            }
+            commandSink.accept(new GuideLoginCommand(guideLoginService, userStatusService, login, nsid, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse inner Login message", e);
         }
     }
 
     private void handleCompleteInfo(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
-        try {
-            GCToCS.CompleteInfo completeInfo = GCToCS.CompleteInfo.parseFrom(otherMsg);
-            userStatusService.handleCompleteUserInfo(nsid, completeInfo, ctx);
-        } catch (Exception e) {
-            LOGGER.error("Failed to parse CompleteInfo message", e);
-        }
+        commandSink.accept(new UserStatusCommand(userStatusService, MSG_ID_COMPLETE_INFO, nsid, otherMsg, ctx));
     }
 
     private void handleChangeNickName(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
-        try {
-            GCToCS.ChangeNickName msg = GCToCS.ChangeNickName.parseFrom(otherMsg);
-            userStatusService.handleChangeNickName(nsid, msg, ctx);
-        } catch (Exception e) {
-            LOGGER.error("Failed to parse ChangeNickName message", e);
-        }
+        commandSink.accept(new UserStatusCommand(userStatusService, MSG_ID_CHANGE_NICK_NAME, nsid, otherMsg, ctx));
     }
 
     private void handleChangeHeaderId(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
-        try {
-            GCToCS.AskChangeheaderId msg = GCToCS.AskChangeheaderId.parseFrom(otherMsg);
-            userStatusService.handleChangeHeaderId(nsid, msg, ctx);
-        } catch (Exception e) {
-            LOGGER.error("Failed to parse AskChangeheaderId message", e);
-        }
+        commandSink.accept(new UserStatusCommand(userStatusService, MSG_ID_CHANGE_HEADER_ID, nsid, otherMsg, ctx));
     }
 
     private void handleCreateMatchTeam(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
@@ -241,18 +215,13 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleCompCSGuideStep(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         try {
             GCToCS.GuideCSStepComp msg = GCToCS.GuideCSStepComp.parseFrom(otherMsg);
-            Long userId = userStatusService.resolveUserIdByNsid(nsid);
-            if (userId == null || userId <= 0) {
-                LOGGER.warn("Player nsid {} has no bound userId, reject comp guide step", nsid);
-                return;
-            }
             if (guideStepCompService == null || commandSink == null) {
                 LOGGER.error("Guide step comp not wired, drop request for nsid {}", nsid);
                 return;
             }
             boolean bcomp = msg.hasBcomp() && msg.getBcomp();
-            commandSink.accept(new GuideStepCompCommand(guideStepCompService,
-                userId, nsid, msg.getGuidepart(), bcomp, ctx));
+            commandSink.accept(new GuideStepCompCommand(guideStepCompService, userStatusService,
+                nsid, msg.getGuidepart(), bcomp, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse GuideCSStepComp message", e);
         }
@@ -267,18 +236,13 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleAskGuideBattle(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         try {
             GCToCS.AskCSCreateGuideBattle msg = GCToCS.AskCSCreateGuideBattle.parseFrom(otherMsg);
-            Long userId = userStatusService.resolveUserIdByNsid(nsid);
-            if (userId == null || userId <= 0) {
-                LOGGER.warn("Player nsid {} has no bound userId, reject ask guide battle", nsid);
-                return;
-            }
             if (guideBattleCreationService == null || commandSink == null) {
                 LOGGER.error("Guide battle entry not wired, drop ask guide battle for nsid {}", nsid);
                 return;
             }
             int ntype = msg.hasNtype() ? msg.getNtype().getNumber() : 0;
-            commandSink.accept(new GuideBattleCommand(guideBattleCreationService,
-                userId, nsid, msg.getMapid(), ntype, ctx));
+            commandSink.accept(new GuideBattleCommand(guideBattleCreationService, userStatusService,
+                nsid, msg.getMapid(), ntype, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse AskCSCreateGuideBattle message", e);
         }

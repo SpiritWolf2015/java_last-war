@@ -1,21 +1,25 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
 import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.centralserver.service.GuideBattleCreationService;
+import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 
 /**
  * 把引导战建战收口到全局 actor 线程串行执行的具名命令。
  *
- * <p>照 {@link SyncAllBattleInfoCommand} 形态：{@code ReportGCMsgHandler} 只做反序列化
- * 与身份解析，校验、发号、战斗状态写入与 {@code CreateBattle} 下发 SHALL 全部在本命令的
+ * <p>身份解析、校验、发号、战斗状态写入与 {@code CreateBattle} 下发 SHALL 全部在本命令的
  * {@link #run()} 内完成，避免连接虚拟线程与全局 actor 并发写普通 {@code long} 发号器。</p>
  */
 public class GuideBattleCommand implements Runnable {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(GuideBattleCommand.class);
+
     private final GuideBattleCreationService guideBattleCreationService;
 
-    private final long userId;
+    private final UserStatusService userStatusService;
 
     private final int nsid;
 
@@ -25,20 +29,12 @@ public class GuideBattleCommand implements Runnable {
 
     private final ChannelHandlerContext gateCtx;
 
-    /**
-     * 构造引导战建战命令。
-     *
-     * @param guideBattleCreationService 建战业务服务
-     * @param userId 玩家 id
-     * @param nsid Gate 连接 id，用于客户端下发回包
-     * @param mapId 地图 id
-     * @param ntype 引导战类型（1=First，2=Second）
-     * @param gateCtx Gate 连接上下文
-     */
+    /** 构造引导战建战命令。 */
     public GuideBattleCommand(GuideBattleCreationService guideBattleCreationService,
-        long userId, int nsid, int mapId, int ntype, ChannelHandlerContext gateCtx) {
+        UserStatusService userStatusService, int nsid, int mapId, int ntype,
+        ChannelHandlerContext gateCtx) {
         this.guideBattleCreationService = guideBattleCreationService;
-        this.userId = userId;
+        this.userStatusService = userStatusService;
         this.nsid = nsid;
         this.mapId = mapId;
         this.ntype = ntype;
@@ -47,6 +43,11 @@ public class GuideBattleCommand implements Runnable {
 
     @Override
     public void run() {
+        Long userId = userStatusService.resolveUserIdByNsid(nsid);
+        if (userId == null || userId <= 0) {
+            LOGGER.warn("Player nsid {} has no bound userId, reject ask guide battle", nsid);
+            return;
+        }
         guideBattleCreationService.create(userId, nsid, mapId, ntype, gateCtx);
     }
 }

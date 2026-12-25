@@ -333,9 +333,11 @@ public class CentralRuntimeBootstrap implements ProcessController {
             matchmakingService, battleManager, guildManager, inventoryManager, questManager, handlers);
         graphEntry.initializeGraph();
 
-        // 依赖接线：图初始化后取出命令通道，显式注入给三个 battle handler 与匹配服务；
+        // 依赖接线：图初始化后取出命令通道，显式注入给 battle handler 与入站消息 handler；
         // SHALL NOT 用容器反查 / getInstance() / 反射字段注入。
         Consumer<Runnable> commandSink = graphEntry.getActorCommandSink();
+        rankingHandler.configureCommandSink(commandSink);
+        userHandler.configureCommandSink(commandSink);
         createBattleHandler.configure(battleManager, commandSink);
         finishBattleHandler.configure(battleManager, commandSink);
         syncBattleHandler.configure(battleReconciliationService, commandSink);

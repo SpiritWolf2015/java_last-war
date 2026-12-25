@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
 import java.util.Map;
+import java.util.function.Consumer;
 import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
@@ -17,12 +18,14 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 处理用户相关的消息，如获取用户信息、更新用户状态等
 
  */
-public class UserMessageHandler implements SimpleMessageHandler {
+public class UserMessageHandler implements SimpleMessageHandler, UserMessageOwnerSink {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserMessageHandler.class);
 
     @Inject
     UserStatusService userService;
+
+    private Consumer<Runnable> commandSink;
 
     /**
      * 显式注入用户状态服务，替代容器对字段的隐式注入。
@@ -31,6 +34,15 @@ public class UserMessageHandler implements SimpleMessageHandler {
      */
     public void configure(UserStatusService userService) {
         this.userService = userService;
+    }
+
+    /**
+     * 注入全局 actor 命令通道，由图初始化后显式调用。
+     *
+     * @param commandSink 把命令送入全局 actor 队列的窄回调
+     */
+    public void configureCommandSink(Consumer<Runnable> commandSink) {
+        this.commandSink = commandSink;
     }
 
     private static final int USER_MESSAGE = 3002;
@@ -53,8 +65,13 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
         }
 
-        // 从消息中解析操作类型
+        // 连接线程只取玩家ID并投递具名命令，用户状态读写 SHALL 在全局 actor 线程发生
+        commandSink.accept(new UserMessageCommand(this, playerId, message, ctx));
+    }
 
+    @Override
+    public void handleInOwnerThread(Long playerId, Object message, ChannelHandlerContext ctx) {
+        // 从消息中解析操作类型
         String operation = extractOperation(message);
 
         if ("getUserInfo".equals(operation)) {
@@ -66,7 +83,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
         } else {
             LOGGER.warn("Unknown user operation: {}", operation);
         }
-
     }
 
     /**

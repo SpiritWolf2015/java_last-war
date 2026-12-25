@@ -56,6 +56,10 @@ class CentralHandlerTest {
         userHandler.configure(mock(UserStatusService.class));
         RankingHandler rankingHandler = new RankingHandler();
         rankingHandler.configure(new RankingService());
+        // 测试夹具：命令体在当前线程立即执行，模拟全局 actor 消费命令
+        java.util.function.Consumer<Runnable> immediateCommandSink = command -> command.run();
+        userHandler.configureCommandSink(immediateCommandSink);
+        rankingHandler.configureCommandSink(immediateCommandSink);
 
         for (Long playerId : new Long[] {null, 1L}) {
             assertDoesNotThrow(() -> userHandler.handle(null, context(playerId)));

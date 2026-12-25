@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.centralserver.handler;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
@@ -15,11 +16,13 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 排行榜处理器
  * 处理排行榜相关的消息，如获取排行榜列表、获取个人排名等
  */
-public class RankingHandler implements SimpleMessageHandler {
+public class RankingHandler implements SimpleMessageHandler, RankingOwnerSink {
     private static final Logger LOGGER = LoggerFactory.getLogger(RankingHandler.class);
 
     @Inject
     RankingService rankingService;
+
+    private Consumer<Runnable> commandSink;
 
     /**
      * 显式注入排行榜服务，替代容器对字段的隐式注入。
@@ -30,14 +33,27 @@ public class RankingHandler implements SimpleMessageHandler {
         this.rankingService = rankingService;
     }
 
+    /**
+     * 注入全局 actor 命令通道，由图初始化后显式调用。
+     *
+     * @param commandSink 把命令送入全局 actor 队列的窄回调
+     */
+    public void configureCommandSink(Consumer<Runnable> commandSink) {
+        this.commandSink = commandSink;
+    }
+
     private static final int RANKING = 3004;
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-        // 从上下文中获取玩家ID
+        // 连接线程只取玩家ID并投递具名命令，排行榜状态读写 SHALL 在全局 actor 线程发生
         io.netty.util.AttributeKey<Long> playerIdKey = io.netty.util.AttributeKey.valueOf("playerId");
         Long playerId = ctx.channel().attr(playerIdKey).get();
+        commandSink.accept(new RankingCommand(this, playerId, message, ctx));
+    }
 
+    @Override
+    public void handleInOwnerThread(Long playerId, Object message, ChannelHandlerContext ctx) {
         // 从消息中解析操作类型
         String operation = extractOperation(message);
 

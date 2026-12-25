@@ -1,20 +1,25 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
 import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.centralserver.service.GuideStepCompService;
+import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 
 /**
  * 把引导步骤完成收口到全局 actor 线程串行执行的具名命令。
  *
- * <p>照 {@link GuideLoginCommand} 形态：{@code ReportGCMsgHandler} 只做反序列化、
- * 身份解析与投递，进度追加与失败回包 SHALL 全部在本命令的 {@link #run()} 内完成。</p>
+ * <p>身份解析与进度追加 SHALL 全部在本命令的 {@link #run()} 内完成，SHALL NOT 在连接线程读用户状态注册表，
+ * SHALL NOT 在 owner 线程内绕行第二层命令。</p>
  */
 public class GuideStepCompCommand implements Runnable {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(GuideStepCompCommand.class);
+
     private final GuideStepCompService guideStepCompService;
 
-    private final long userId;
+    private final UserStatusService userStatusService;
 
     private final int nsid;
 
@@ -24,20 +29,12 @@ public class GuideStepCompCommand implements Runnable {
 
     private final ChannelHandlerContext gateCtx;
 
-    /**
-     * 构造步骤完成命令。
-     *
-     * @param guideStepCompService 步骤完成服务
-     * @param userId 玩家 id
-     * @param nsid Gate 连接 id
-     * @param guidepart 已完成的任务 id
-     * @param bcomp 是否追加结束标记
-     * @param gateCtx Gate 连接上下文
-     */
-    public GuideStepCompCommand(GuideStepCompService guideStepCompService, long userId, int nsid,
-        int guidepart, boolean bcomp, ChannelHandlerContext gateCtx) {
+    /** 构造步骤完成命令。 */
+    public GuideStepCompCommand(GuideStepCompService guideStepCompService,
+        UserStatusService userStatusService, int nsid, int guidepart, boolean bcomp,
+        ChannelHandlerContext gateCtx) {
         this.guideStepCompService = guideStepCompService;
-        this.userId = userId;
+        this.userStatusService = userStatusService;
         this.nsid = nsid;
         this.guidepart = guidepart;
         this.bcomp = bcomp;
@@ -46,6 +43,11 @@ public class GuideStepCompCommand implements Runnable {
 
     @Override
     public void run() {
+        Long userId = userStatusService.resolveUserIdByNsid(nsid);
+        if (userId == null || userId <= 0) {
+            LOGGER.warn("Player nsid {} has no bound userId, reject comp guide step", nsid);
+            return;
+        }
         guideStepCompService.completeStep(userId, nsid, guidepart, bcomp, gateCtx);
     }
 }
