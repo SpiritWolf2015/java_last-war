@@ -3,8 +3,6 @@ package com.gzc.just.play.last.war.loginserver.service;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,20 +16,20 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 public class AuthService implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(AuthService.class);
 
-    // 用户信息缓存（用户名 -> 用户信息）
-    private final Map<String, UserInfo> userCache = new ConcurrentHashMap<>();
+    // 用户信息缓存（用户名 -> 用户信息），仅由登录服全局 actor 线程读写
+    private final Map<String, UserInfo> userCache = new HashMap<>();
 
-    // 邮箱到用户名的映射
-    private final Map<String, String> emailToUsername = new ConcurrentHashMap<>();
+    // 邮箱到用户名的映射，仅由登录服全局 actor 线程读写
+    private final Map<String, String> emailToUsername = new HashMap<>();
 
-    // 在线用户（用户ID -> 登录信息）
-    private final Map<Long, LoginSession> loginSessions = new ConcurrentHashMap<>();
+    // 在线用户（用户ID -> 登录信息），仅由登录服全局 actor 线程读写
+    private final Map<Long, LoginSession> loginSessions = new HashMap<>();
 
-    // 密码重置请求（邮箱 -> 重置信息）
-    private final Map<String, PasswordResetInfo> resetRequests = new ConcurrentHashMap<>();
+    // 密码重置请求（邮箱 -> 重置信息），仅由登录服全局 actor 线程读写
+    private final Map<String, PasswordResetInfo> resetRequests = new HashMap<>();
 
-    // 用户ID生成器
-    private final AtomicLong userIdGenerator = new AtomicLong(100000);
+    // 用户ID生成器（起点 100000，仅由登录服全局 actor 线程递增）
+    private long userIdGenerator = 100000;
 
     /** 初始化示例用户，由启动壳显式调用。 */
     public void init() {
@@ -56,7 +54,7 @@ public class AuthService implements ProcessService {
      * 创建用户
      */
     private UserInfo createUser(String username, String password, String email) {
-        Long userId = userIdGenerator.incrementAndGet();
+        Long userId = ++userIdGenerator;
         UserInfo userInfo = new UserInfo(userId, username, password, email);
         userCache.put(username, userInfo);
         emailToUsername.put(email, username);
@@ -151,7 +149,7 @@ public class AuthService implements ProcessService {
         }
 
         // 创建用户
-        Long userId = userIdGenerator.incrementAndGet();
+        Long userId = ++userIdGenerator;
         UserInfo userInfo = new UserInfo(userId, username, password, email);
         userCache.put(username, userInfo);
         emailToUsername.put(email, username);
