@@ -113,7 +113,8 @@ class CentralRegistryContainerDemotionContractTest {
         assertTrue(bootstrap.contains("rankingHandler.configureCommandSink(commandSink)")
             && bootstrap.contains("userHandler.configureCommandSink(commandSink)"),
             "启动壳 SHALL 把 commandSink 注入两个消息 handler");
-        assertTrue(readRepo(CENTRAL + "global/CentralActorExecutor.java").contains("implements Executor, ProcessService"),
+        assertTrue(readRepo(CENTRAL + "global/CentralActorExecutor.java")
+            .contains("implements Executor, ProcessService"),
             "全局 actor 执行器骨架 SHALL 零改动");
     }
 
