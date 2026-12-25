@@ -27,7 +27,7 @@ public class VirtualThreadServerFramework implements TcpSessionController {
     private final AtomicLong sessionIdGenerator = new AtomicLong(1000);
 
     // 消息处理器管理器
-    private final MessageHandlerManager handlerManager;
+    private final InboundHandlerRegistry handlerManager;
 
     // 服务器类型
     private final FrameworkServerType serverType;
@@ -175,7 +175,8 @@ public class VirtualThreadServerFramework implements TcpSessionController {
      * 获取消息处理器管理器
      */
     public MessageHandlerManager getHandlerManager() {
-        return handlerManager;
+        // 该字段由本类构造且恒为 MessageHandlerManager，向下转型只为保持对外返回类型不变。
+        return (MessageHandlerManager) handlerManager;
     }
 
     /**

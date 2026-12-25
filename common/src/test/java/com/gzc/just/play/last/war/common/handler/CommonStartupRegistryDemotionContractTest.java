@@ -50,9 +50,9 @@ class CommonStartupRegistryDemotionContractTest {
             assertFalse(allowlist.contains("/" + keys[i]),
                 keys[i] + " 的基线条目 SHALL 销项（真红：回添条目 SHALL FAIL）");
         }
-        assertTrue(allowlist.contains("/MessageHandlerManager.java|"),
-            "MessageHandlerManager 留后续批次，其基线条目 SHALL 保持登记");
-        assertEqualsCount(allowlist, 59, "线程归属基线",
+        assertFalse(allowlist.contains("/MessageHandlerManager.java|"),
+            "MessageHandlerManager 基线条目 SHALL 由契约作用域对齐批次销项");
+        assertEqualsCount(allowlist, 58, "线程归属基线",
             "|process|", "|battle|", "|tcpsession|");
     }
 
@@ -86,7 +86,7 @@ class CommonStartupRegistryDemotionContractTest {
             "J10 计数 SHALL 保持 6");
         assertEqualsCount(readRepo(DISPATCH_ALLOWLIST), 8, "投递基线",
             "|cross-thread|", "|framework|");
-        assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 59, "线程归属基线",
+        assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 58, "线程归属基线",
             "|process|", "|battle|", "|tcpsession|");
     }
 

@@ -2,8 +2,7 @@
 # 每行一个 rel_key（<模块>/<相对 src/main/java 的路径>）；# 之后是理由。
 # 仅登记存量「契约族作用域与包路径判定作用域错位」；条目只减不增，STALE 强制销项。
 # 相对 origin/main 有变更的文件一律 CHANGED 阻断，SHALL 对齐契约声明后销项。
-common/com/gzc/just/play/last/war/common/handler/MessageHandlerManager.java # declared=tcpsession measured=process
-common/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java # declared=tcpsession measured=process
+common/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java # declared=tcpsession measured=process | adapter: 3.1 调用方适配期，字段适配到窄接口，后续批次销项时一并移除标记
 scene-server/com/gzc/just/play/last/war/sceneserver/ai/AIManager.java # declared=process measured=battle
 scene-server/com/gzc/just/play/last/war/sceneserver/attribute/AttributeModifier.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/attribute/AttributeType.java # declared=battle measured=process

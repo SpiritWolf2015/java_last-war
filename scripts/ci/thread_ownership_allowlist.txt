@@ -28,7 +28,6 @@ common/com/gzc/just/play/last/war/common/connection/ConnectionPool.java|process|
 common/com/gzc/just/play/last/war/common/connection/NacosAwareConnector.java|process|AtomicBoolean,ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 common/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java|process|AtomicBoolean,AtomicLong,ConcurrentHashMap,CopyOnWriteArrayList,volatile|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 common/com/gzc/just/play/last/war/common/handler/ClientSession.java|tcpsession|AtomicBoolean,ConcurrentHashMap,ConcurrentLinkedQueue|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
-common/com/gzc/just/play/last/war/common/handler/MessageHandlerManager.java|process|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 common/com/gzc/just/play/last/war/common/handler/ServerSession.java|tcpsession|AtomicBoolean,ConcurrentLinkedQueue|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/handler/VirtualThreadNettyServer.java|process|AtomicLong,ConcurrentHashMap,synchronized|存量业务态并发保护（登记基线，留后续逐批销项）
 common/com/gzc/just/play/last/war/common/handler/VirtualThreadPerClientHandler.java|tcpsession|ConcurrentHashMap|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）

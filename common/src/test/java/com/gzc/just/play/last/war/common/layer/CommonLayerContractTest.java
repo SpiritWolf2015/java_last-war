@@ -24,7 +24,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.handler.ClientSession;
-import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
 import com.gzc.just.play.last.war.common.handler.ServerSession;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadPerClientHandler;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
@@ -185,13 +184,13 @@ class CommonLayerContractTest {
         }
     }
 
-    /** TCP 会话链类清单（D8）：每连接虚拟线程上的会话、协议适配、会话状态与注册表。 */
+    /** TCP 会话链类清单（D8）：每连接虚拟线程上的会话、协议适配与会话状态。 */
     private static final List<Class<?>> TCP_SESSION_CHAIN_CLASSES = List.of(
         ServerSession.class, ClientSession.class, VirtualThreadPerClientHandler.class,
-        VirtualThreadServerFramework.class, MessageHandlerManager.class);
+        VirtualThreadServerFramework.class);
 
     /**
-     * 【Scenario: 五个会话链类各声明恰好一个 TcpSession* 契约】
+     * 【Scenario: 四个会话链类各声明恰好一个 TcpSession* 契约】
      * 【Scenario: 契约覆盖断言常态化生效】
      *
      * <p>原为 8.2d-4a 探针暴露违规后的 @Disabled 待办，add-tcpsession-layer-contracts 补齐契约后启用。

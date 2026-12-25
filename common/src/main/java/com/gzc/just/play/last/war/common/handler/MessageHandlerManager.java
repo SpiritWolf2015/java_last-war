@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -12,7 +11,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
-import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionDao;
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 
 /**
  * 消息处理器管理器
@@ -22,16 +21,16 @@ import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionDao;
  * 的 msgId 数值段是重叠的（如 16387 同时是 GSToSS.ReportGCMsg 与 GCToSS.AskMoveDir），
  * 必须分表存放，否则后注册者会静默覆盖先注册者。
  */
-public class MessageHandlerManager implements TcpSessionDao {
+public class MessageHandlerManager implements ProcessDao, InboundHandlerRegistry {
     private static final Logger LOGGER = LoggerFactory.getLogger(MessageHandlerManager.class);
 
     // 服务器类型
     private final FrameworkServerType serverType;
 
     // 消息处理器映射表：namespace -> (msgId -> handler)
-    private final ConcurrentHashMap<MessagePeer,
-        ConcurrentHashMap<Integer, SimpleMessageHandler>> handlersByPeer =
-            new ConcurrentHashMap<>();
+    private final HashMap<MessagePeer,
+        HashMap<Integer, SimpleMessageHandler>> handlersByPeer =
+            new HashMap<>();
 
     /**
      * 构造函数
@@ -113,7 +112,7 @@ public class MessageHandlerManager implements TcpSessionDao {
      * 同一 handler 对同一 (namespace, msgId) 的重复注册视为幂等，不报错（@GcForward 转发器可能被多次初始化）。
      */
     private void checkNoConflict(int messageId, MessagePeer namespace, SimpleMessageHandler handler) {
-        ConcurrentHashMap<Integer, SimpleMessageHandler> table = handlersByPeer.get(namespace);
+        HashMap<Integer, SimpleMessageHandler> table = handlersByPeer.get(namespace);
         SimpleMessageHandler existing = table == null ? null : table.get(messageId);
         if (existing != null && existing != handler) {
             throw new IllegalStateException(String.format(
@@ -126,15 +125,11 @@ public class MessageHandlerManager implements TcpSessionDao {
         }
     }
 
-    private ConcurrentHashMap<Integer, SimpleMessageHandler> table(MessagePeer namespace) {
-        ConcurrentHashMap<Integer, SimpleMessageHandler> result = handlersByPeer.get(namespace);
+    private HashMap<Integer, SimpleMessageHandler> table(MessagePeer namespace) {
+        HashMap<Integer, SimpleMessageHandler> result = handlersByPeer.get(namespace);
         if (result == null) {
-            result = new ConcurrentHashMap<>();
-            ConcurrentHashMap<Integer, SimpleMessageHandler> existing =
-                handlersByPeer.putIfAbsent(namespace, result);
-            if (existing != null) {
-                result = existing;
-            }
+            result = new HashMap<>();
+            handlersByPeer.put(namespace, result);
         }
         return result;
     }
@@ -155,7 +150,7 @@ public class MessageHandlerManager implements TcpSessionDao {
      * @return 消息处理器，如果没有找到则返回null
      */
     public SimpleMessageHandler getHandler(int messageId, MessagePeer namespace) {
-        ConcurrentHashMap<Integer, SimpleMessageHandler> table = handlersByPeer.get(namespace);
+        HashMap<Integer, SimpleMessageHandler> table = handlersByPeer.get(namespace);
         return table == null ? null : table.get(messageId);
     }
 
@@ -206,7 +201,7 @@ public class MessageHandlerManager implements TcpSessionDao {
      */
     public int getHandlerCount() {
         int total = 0;
-        for (ConcurrentHashMap<Integer, SimpleMessageHandler> table : handlersByPeer.values()) {
+        for (HashMap<Integer, SimpleMessageHandler> table : handlersByPeer.values()) {
             total += table.size();
         }
         return total;
@@ -261,7 +256,7 @@ public class MessageHandlerManager implements TcpSessionDao {
      */
     public void auditPeerOverlaps() {
         Map<Integer, List<String>> byMsgId = new HashMap<>();
-        for (Map.Entry<MessagePeer, ConcurrentHashMap<Integer, SimpleMessageHandler>> peerEntry
+        for (Map.Entry<MessagePeer, HashMap<Integer, SimpleMessageHandler>> peerEntry
             : handlersByPeer.entrySet()) {
             MessagePeer peer = peerEntry.getKey();
             for (Map.Entry<Integer, SimpleMessageHandler> handlerEntry : peerEntry.getValue().entrySet()) {
@@ -288,7 +283,7 @@ public class MessageHandlerManager implements TcpSessionDao {
      */
     public List<Registration> listRegistrations(MessagePeer namespace) {
         List<Registration> result = new ArrayList<>();
-        ConcurrentHashMap<Integer, SimpleMessageHandler> table = handlersByPeer.get(namespace);
+        HashMap<Integer, SimpleMessageHandler> table = handlersByPeer.get(namespace);
         if (table != null) {
             for (Map.Entry<Integer, SimpleMessageHandler> entry : table.entrySet()) {
                 result.add(new Registration(entry.getKey(), namespace, entry.getValue()));
@@ -312,7 +307,7 @@ public class MessageHandlerManager implements TcpSessionDao {
         }
 
         List<String> missing = new ArrayList<>();
-        for (Map.Entry<MessagePeer, ConcurrentHashMap<Integer, SimpleMessageHandler>> nsEntry
+        for (Map.Entry<MessagePeer, HashMap<Integer, SimpleMessageHandler>> nsEntry
             : handlersByPeer.entrySet()) {
             MessagePeer ns = nsEntry.getKey();
             for (Map.Entry<Integer, SimpleMessageHandler> handlerEntry : nsEntry.getValue().entrySet()) {

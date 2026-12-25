@@ -47,7 +47,7 @@ public class ServerSession implements TcpSessionDao {
 
     private final FrameworkServerType serverType;
 
-    private final MessageHandlerManager handlerManager;
+    private final InboundHandlerLookup handlerManager;
 
     /** 反序列化器只读注册表，由框架在构造期传入。 */
     private final MessageDeserializerScanner deserializerScanner;
@@ -139,7 +139,7 @@ public class ServerSession implements TcpSessionDao {
 
     public ServerSession(long sessionId, ChannelHandlerContext ctx,
         FrameworkServerType serverType,
-        MessageHandlerManager handlerManager,
+        InboundHandlerLookup handlerManager,
         MessageDeserializerScanner deserializerScanner) {
         this(sessionId, ctx, serverType, handlerManager, null, deserializerScanner);
     }
@@ -151,7 +151,7 @@ public class ServerSession implements TcpSessionDao {
      */
     public ServerSession(long sessionId, ChannelHandlerContext ctx,
         FrameworkServerType serverType,
-        MessageHandlerManager handlerManager,
+        InboundHandlerLookup handlerManager,
         MessagePeer fixedInboundPeer,
         MessageDeserializerScanner deserializerScanner) {
         this.sessionId = sessionId;
