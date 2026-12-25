@@ -84,7 +84,8 @@ class VolatileDtoOwnershipContractTest {
             "LoginAuthCommand SHALL 为具名全局命令");
         assertTrue(readRepo(LOGIN + "handler/LoginAuthOwnerSink.java").contains("public interface"),
             "LoginAuthOwnerSink SHALL 为无契约标记窄接口");
-        assertTrue(readRepo(LOGIN + "bootstrap/LoginRuntimeBootstrap.java").contains("setGlobalActor(graphEntry.getGlobalActor())"),
+        assertTrue(readRepo(LOGIN + "bootstrap/LoginRuntimeBootstrap.java")
+            .contains("setGlobalActor(graphEntry.getGlobalActor())"),
             "启动壳 SHALL 把图内全局 actor 接线给 handler");
     }
 
