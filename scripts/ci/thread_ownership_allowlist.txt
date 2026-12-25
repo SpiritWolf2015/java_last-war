@@ -6,7 +6,6 @@
 all-in-one/com/gzc/just/play/last/war/allinone/orchestration/ServerHealthChecker.java|process|ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
 all-in-one/com/gzc/just/play/last/war/allinone/orchestration/ServerStateManager.java|process|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 balance-server/com/gzc/just/play/last/war/balanceserver/manager/ServerInfo.java|process|volatile|存量业务态并发保护（登记基线，留后续逐批销项）
-balance-server/com/gzc/just/play/last/war/balanceserver/manager/ServerManager.java|process|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 central-server/com/gzc/just/play/last/war/centralserver/achievement/AchievementManager.java|process|.lock(),.unlock(),ConcurrentHashMap,CopyOnWriteArrayList,ReadWriteLock|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 central-server/com/gzc/just/play/last/war/centralserver/connection/SceneServerRegistry.java|process|synchronized|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 central-server/com/gzc/just/play/last/war/centralserver/guild/GuildManager.java|process|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）

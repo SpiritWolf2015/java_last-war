@@ -16,8 +16,8 @@
 
 ## 2. 子阶段 2：两字段降级与基线销项（S1 / S2）
 
-- [ ] 2.1 `ServerManager` 两字段由 `ConcurrentHashMap` 改为普通 `HashMap`（`final` 保留），`import` 收敛，对外 API 与方法体逐字不动。
-- [ ] 2.2 从 `scripts/ci/thread_ownership_allowlist.txt` 销 1 条（63 → 62），第 3 步 `STALE` 判据自然满足；同步适配 8 个既有语义锁基线计数断言为 62；跑 `balance-server` 全量测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
+- [x] 2.1 `ServerManager` 两字段由 `ConcurrentHashMap` 改为普通 `HashMap`（`final` 保留），`import` 收敛，对外 API 与方法体逐字不动。
+- [x] 2.2 从 `scripts/ci/thread_ownership_allowlist.txt` 销 1 条（63 → 62），第 3 步 `STALE` 判据自然满足；同步适配 8 个既有语义锁基线计数断言为 62；跑 `balance-server` 全量测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
 
 ## 3. 子阶段 3：语义锁、真红、最终回归与归档（S1 / S2 / S3）
 

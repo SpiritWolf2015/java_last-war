@@ -6,7 +6,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,12 +28,12 @@ public class ServerManager implements ProcessService, ServerIdSequence, ServerVi
     /**
      * 对外暴露的“服务器 ID -> 服务器信息”映射（供 handler 查询）
      */
-    private final ConcurrentHashMap<Long, ServerInfo> servers = new ConcurrentHashMap<>();
+    private final HashMap<Long, ServerInfo> servers = new HashMap<>();
 
     /**
      * 映射关系：instanceKey（service@host:port） -> serverId
      */
-    private final ConcurrentHashMap<String, Long> instanceKeyToId = new ConcurrentHashMap<>();
+    private final HashMap<String, Long> instanceKeyToId = new HashMap<>();
 
     private long serverIdGenerator = 10000L;
 
