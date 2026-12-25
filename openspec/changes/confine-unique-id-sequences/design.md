@@ -25,7 +25,7 @@
 
 ### D2 balance：Nacos 刷新经 `RefreshServersCommand` 收口
 
-`ServiceRefreshListener.accept()` 由就地 `serverManager.refreshService(...)` 改为 `commandSink.submit(new RefreshServersCommand(sink, serviceName, instances))`；命令与监听器只依赖无契约标记窄接口，SHALL NOT 直接持有 `ProcessService` / `ProcessController` 实现类，命令体在 owner 线程内调用 `refreshService`；`ServerManager.init()` 的初次拉取属装配期就地初始化（在全局 actor 启动后、单线程执行，不存在跨线程写入缺口），只有运行期订阅回调经命令通道。`BalanceProcessGraphEntry.initializeGraph()` 调整为「先 `globalActor.start()`、再 `serverManager.init()`」，否则命令提交时 actor 未运行会被 `submit()` 丢弃。`ServerManager.serverIdGenerator` 降为普通 `long` 并提供 `nextServerId()`；新增 `ServerIdSequence` 窄接口（`long nextId()`）由 `ServerManager` 实现，`ServerIdAllocator` 改持有该窄接口，`apply()` 在 owner 线程内递增。这样 `ServerIdAllocator` 文件零并发保护 API，可销项。
+`ServiceRefreshListener.accept()` 由就地 `serverManager.refreshService(...)` 改为 `commandSink.submit(new RefreshServersCommand(sink, serviceName, instances))`；命令与监听器只依赖无契约标记窄接口，SHALL NOT 直接持有 `ProcessService` / `ProcessController` 实现类，命令体在 owner 线程内调用 `refreshService`；`ServerManager.init()` 的初次拉取属装配期就地初始化（在全局 actor 启动后、单线程执行，不存在跨线程写入缺口），只有运行期订阅回调经命令通道。`BalanceProcessGraphEntry.initializeGraph()` 调整为「先 `globalActor.start()`、再 `serverManager.init(globalActor)`」，否则命令提交时 actor 未运行会被 `submit()` 丢弃。`ServerManager.serverIdGenerator` 降为普通 `long` 并提供 `nextId()`；新增 `ServerIdSequence` 窄接口（`long nextId()`）由 `ServerManager` 实现，`ServerIdAllocator` 改持有该窄接口，`apply()` 在 owner 线程内递增。这样 `ServerIdAllocator` 文件零并发保护 API，可销项。
 
 ### D3 battle 内机械降级
 
@@ -42,7 +42,7 @@
 ## Risks / Trade-offs
 
 - **smoke test 的轮询语义**：改为提交查询命令后，`observer` 在 owner 线程内回调，测试用 `AtomicLong` 收集快照；等待逻辑（2s deadline、10ms sleep）与断言「tick 累计 ≥ 2」逐字保留，只把读路径换成命令通道。
-- **balance 启动时序**：`BalanceProcessGraphEntry` 原顺序是 `serverManager.init()` → `globalActor.start()`；改成先 start 后 init，SHALL 保证 `init()` 内的初次拉取命令能被消费。`shutdownGraph()` 顺序（先 actor 后 manager）不变。
+- **balance 启动时序**：`BalanceProcessGraphEntry` 原顺序是 `serverManager.init()` → `globalActor.start()`；改成先 start 后 init，SHALL 保证运行期订阅回调的命令能被消费（初次拉取仍是装配期就地初始化）。`shutdownGraph()` 顺序（先 actor 后 manager）不变。
 - **`CopyOnWriteArrayList` 的可见性论证**：`TickState.register` 只在 `start()` 之前由图入口调用，`VirtualExecutors.newVirtualPerTaskExecutor` 启动虚拟线程构成 happens-before；actor 线程内遍历 `ArrayList` 期间无并发写，降级安全。
 - **battle 内序列的原子性**：`BattleRuntimeContext` / `SightSystem` 的调用点全部在 battle actor 线程（`@BattleScope` 单虚拟线程，`TICK_INTERVAL_MS=50`），去掉 `AtomicLong` 不会产生重复 objGuid；`RobotSkillMemory` 同理。
 - **未收口项**：`ServerManager` 的两个 `ConcurrentHashMap`、`GateGlobalActorRuntime` 等其余 63 条基线，以及 `SceneCfgSyncService` / `DamageService` 的 `AtomicBoolean` once-flag，SHALL 在 follow-up 如实登记为后续批次。
