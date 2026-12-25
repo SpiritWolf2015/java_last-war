@@ -25,7 +25,7 @@
 
 ### D2 balance：Nacos 刷新经 `RefreshServersCommand` 收口
 
-`ServiceRefreshListener.accept()` 由就地 `serverManager.refreshService(...)` 改为 `globalActor.submit(new RefreshServersCommand(serverManager, serviceName, instances))`，命令体在 owner 线程内调用 `refreshService`；`ServerManager.init()` 的初次拉取也走同一命令体。`BalanceProcessGraphEntry.initializeGraph()` 调整为「先 `globalActor.start()`、再 `serverManager.init()`」，否则命令提交时 actor 未运行会被 `submit()` 丢弃。`ServerManager.serverIdGenerator` 降为普通 `long` 并提供 `nextServerId()`；新增 `ServerIdSequence` 窄接口（`long nextId()`）由 `ServerManager` 实现，`ServerIdAllocator` 改持有该窄接口，`apply()` 在 owner 线程内递增。这样 `ServerIdAllocator` 文件零并发保护 API，可销项。
+`ServiceRefreshListener.accept()` 由就地 `serverManager.refreshService(...)` 改为 `commandSink.submit(new RefreshServersCommand(sink, serviceName, instances))`；命令与监听器只依赖无契约标记窄接口，SHALL NOT 直接持有 `ProcessService` / `ProcessController` 实现类，命令体在 owner 线程内调用 `refreshService`；`ServerManager.init()` 的初次拉取属装配期就地初始化（在全局 actor 启动后、单线程执行，不存在跨线程写入缺口），只有运行期订阅回调经命令通道。`BalanceProcessGraphEntry.initializeGraph()` 调整为「先 `globalActor.start()`、再 `serverManager.init()`」，否则命令提交时 actor 未运行会被 `submit()` 丢弃。`ServerManager.serverIdGenerator` 降为普通 `long` 并提供 `nextServerId()`；新增 `ServerIdSequence` 窄接口（`long nextId()`）由 `ServerManager` 实现，`ServerIdAllocator` 改持有该窄接口，`apply()` 在 owner 线程内递增。这样 `ServerIdAllocator` 文件零并发保护 API，可销项。
 
 ### D3 battle 内机械降级
 

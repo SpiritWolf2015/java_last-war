@@ -13,7 +13,7 @@ class ServerIdAllocatorTest {
     @Test
     void shouldAllocateIncreasingIds() {
         AtomicLong generator = new AtomicLong(10000);
-        ServerIdAllocator allocator = new ServerIdAllocator(generator);
+        ServerIdAllocator allocator = new ServerIdAllocator(generator::incrementAndGet);
 
         assertEquals(10001L, allocator.apply("scene-server@h1:50001"));
         assertEquals(10002L, allocator.apply("scene-server@h2:50002"));

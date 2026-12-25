@@ -21,8 +21,8 @@
 
 ## 3. 子阶段 3：balance ID 序列命令化（S1 / S2）
 
-- [ ] 3.1 新增 `RefreshServersCommand` 与 `ServerIdSequence` 窄接口；`ServiceRefreshListener` 改投递命令，`ServerManager.init()` 初次拉取走命令体，`serverIdGenerator` 降 `long` 并实现窄接口，`ServerIdAllocator` 改持有窄接口；`BalanceProcessGraphEntry` 调整为先 `globalActor.start()` 再 `serverManager.init()`。
-- [ ] 3.2 销 `ServerIdAllocator` 条目（64 → 63），`ServerManager` 条目 `allowed_apis` 收紧为 `ConcurrentHashMap`，同步适配既有语义锁计数为 63；跑 balance 定向测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
+- [x] 3.1 新增 `RefreshServersCommand` 与 `ServerIdSequence` / `ServerViewRefreshSink` / `GlobalActorCommandSink` 窄接口；`ServiceRefreshListener` 改投递命令，`ServerManager.init()` 初次拉取走命令体，`serverIdGenerator` 降 `long` 并实现窄接口，`ServerIdAllocator` 改持有窄接口；`BalanceProcessGraphEntry` 调整为先 `globalActor.start()` 再 `serverManager.init()`。
+- [x] 3.2 销 `ServerIdAllocator` 条目（64 → 63），`ServerManager` 条目 `allowed_apis` 收紧为 `ConcurrentHashMap`，同步适配既有语义锁计数为 63；跑 balance 定向测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
 
 ## 4. 子阶段 4：语义锁、真红、最终回归与归档（S1 / S2 / S3）
 

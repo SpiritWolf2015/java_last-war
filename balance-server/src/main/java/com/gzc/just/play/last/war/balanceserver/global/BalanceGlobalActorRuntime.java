@@ -10,7 +10,8 @@ import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
  * 继承基类的 {@code ProcessController} 层次契约；本类由图入口构造并持有，
  * SHALL NOT 交给 Spring 容器扫描，SHALL NOT 引入 actor 池。
  */
-public class BalanceGlobalActorRuntime extends ProcessGlobalActorRuntime {
+public class BalanceGlobalActorRuntime extends ProcessGlobalActorRuntime
+    implements GlobalActorCommandSink {
 
     /** 以平衡服语义名构造全局 actor（无 tick 节拍）。 */
     public BalanceGlobalActorRuntime() {

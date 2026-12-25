@@ -7,11 +7,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.balanceserver.global.GlobalActorCommandSink;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
  * 旧实现是启动时写入一组 127.0.0.1 的默认服务器（静态配置残留）。
  * 现在改为：以 Nacos(ServiceDiscovery) 为唯一数据源，维护 tcpReady=true 的服务实例视图。
  */
-public class ServerManager implements ProcessService {
+public class ServerManager implements ProcessService, ServerIdSequence, ServerViewRefreshSink {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerManager.class);
 
@@ -36,7 +36,7 @@ public class ServerManager implements ProcessService {
      */
     private final ConcurrentHashMap<String, Long> instanceKeyToId = new ConcurrentHashMap<>();
 
-    private final AtomicLong serverIdGenerator = new AtomicLong(10000);
+    private long serverIdGenerator = 10000L;
 
     // BalanceServer 启动时间
     private final long startTime = System.currentTimeMillis();
@@ -65,14 +65,14 @@ public class ServerManager implements ProcessService {
     /**
      * 订阅 Nacos 服务视图，由图入口在装配完成后显式调用，不再由容器回调。
      */
-    public void init() {
+    public void init(GlobalActorCommandSink commandSink) {
         for (String serviceName : watchServices) {
             try {
                 // 初次拉取
                 refreshService(serviceName, safeGetHealthy(serviceName));
 
                 // 订阅变更
-                serviceDiscovery.subscribe(serviceName, new ServiceRefreshListener(this, serviceName));
+                serviceDiscovery.subscribe(serviceName, new ServiceRefreshListener(this, serviceName, commandSink));
                 LOGGER.info("ServerManager subscribed service: {}", serviceName);
             } catch (Exception e) {
                 LOGGER.error("ServerManager failed to subscribe service: {}", serviceName, e);
@@ -81,6 +81,18 @@ public class ServerManager implements ProcessService {
 
         LOGGER.info("ServerManager initialized. watchedServices={}, currentServers={}", watchServices.size(),
             servers.size());
+    }
+
+    /** 在全局 actor 线程内分配下一个服务器 ID。 */
+    @Override
+    public long nextId() {
+        return ++serverIdGenerator;
+    }
+
+    /** 在全局 actor 线程内刷新指定服务的实例视图。 */
+    @Override
+    public void refreshServers(String serviceName, List<ServiceInstance> instances) {
+        refreshService(serviceName, instances);
     }
 
     /** 取消 Nacos 订阅，由图入口在进程关闭时显式调用。 */
@@ -118,7 +130,7 @@ public class ServerManager implements ProcessService {
             String key = instanceKey(serviceName, ins);
             newKeys.add(key);
 
-            long serverId = instanceKeyToId.computeIfAbsent(key, new ServerIdAllocator(serverIdGenerator));
+            long serverId = instanceKeyToId.computeIfAbsent(key, new ServerIdAllocator(this));
 
             ServerInfo info = new ServerInfo(
                 serverId,

@@ -20,6 +20,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.balanceserver.global.GlobalActorCommandSink;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 
@@ -109,7 +110,7 @@ class ServerManagerTest {
         when(discovery.getHealthyInstances(anyString()))
             .thenReturn(List.of(instance("10.0.0.1", 50001, "true", null, null)));
 
-        manager.init();
+        manager.init(mock(GlobalActorCommandSink.class));
 
         assertEquals(4, manager.getTotalServerCount());
         verify(discovery, times(4)).subscribe(anyString(), any());
@@ -121,7 +122,7 @@ class ServerManagerTest {
         when(discovery.getHealthyInstances(anyString())).thenThrow(new RuntimeException("discovery down"));
         doThrow(new RuntimeException("subscribe failed")).when(discovery).subscribe(anyString(), any());
 
-        assertDoesNotThrow(() -> manager.init());
+        assertDoesNotThrow(() -> manager.init(mock(GlobalActorCommandSink.class)));
         assertEquals(0, manager.getTotalServerCount());
     }
 

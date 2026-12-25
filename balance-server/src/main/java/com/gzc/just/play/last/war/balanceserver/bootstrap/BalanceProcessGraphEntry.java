@@ -59,10 +59,10 @@ public class BalanceProcessGraphEntry implements HandlerCollectionContribution, 
             .springHandlers(springHandlers)
             .build();
         serverManager = component.serverManager();
-        serverManager.init();
         globalActor = component.globalActor();
         handlers = component.handlers();
         globalActor.start();
+        serverManager.init(globalActor);
         LOGGER.info("Balance process graph initialized: serverManager={}, globalActor={}",
             serverManager.getClass().getSimpleName(), globalActor.getClass().getSimpleName());
     }
