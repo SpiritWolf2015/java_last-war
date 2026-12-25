@@ -75,7 +75,8 @@ class UniqueIdSequenceOwnershipContractTest {
             CENTRAL + "global/CentralGlobalActorRuntime.java"};
         for (int i = 0; i < runtimes.length; i++) {
             String runtime = readRepo(runtimes[i]);
-            assertTrue(runtime.contains("submitTickCountQuery(LongConsumer") && runtime.contains("TickCountQueryCommand"),
+            assertTrue(runtime.contains("submitTickCountQuery(LongConsumer")
+                && runtime.contains("TickCountQueryCommand"),
                 runtimes[i] + " SHALL 只经命令通道查询计数");
             assertFalse(runtime.contains("getTickCount()"),
                 runtimes[i] + " SHALL NOT 提供跨线程直接读计数（真红：恢复就地读 SHALL FAIL）");
