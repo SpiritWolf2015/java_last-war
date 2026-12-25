@@ -2,11 +2,11 @@ package com.gzc.just.play.last.war.centralserver.quest;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 
 import lombok.RequiredArgsConstructor;
@@ -35,9 +35,9 @@ public class QuestManager implements ProcessService {
 
     private final StatusCache statusCache;
 
-    private final Map<Long, Quest> questCache = new ConcurrentHashMap<>();
+    private final Map<Long, Quest> questCache = new HashMap<>();
 
-    private final Map<Long, List<QuestProgress>> playerQuestCache = new ConcurrentHashMap<>();
+    private final Map<Long, List<QuestProgress>> playerQuestCache = new HashMap<>();
 
     /**
      * 异步执行器：默认同步串行（C++ 主线程语义）。

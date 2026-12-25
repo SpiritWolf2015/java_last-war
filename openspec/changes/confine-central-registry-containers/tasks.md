@@ -15,8 +15,8 @@
 
 ## 2. 子阶段 2：5 个容器降级与销 5 条基线（S1）
 
-- [ ] 2.1 5 个注册表文件的 `ConcurrentHashMap` → `HashMap`、`ConcurrentHashMap.newKeySet()` → `new HashSet<>()`，删对应 import，字段注释补「仅由中心服全局 actor 线程读写」；方法体、日志键与对外 API 零改动。
-- [ ] 2.2 销 5 条基线（51 → 46），适配 14 个既有语义锁共 24 处计数断言为 46；跑 central-server 定向测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
+- [x] 2.1 5 个注册表文件的 `ConcurrentHashMap` → `HashMap`、`ConcurrentHashMap.newKeySet()` → `new HashSet<>()`，删对应 import，字段注释补「仅由中心服全局 actor 线程读写」；方法体、日志键与对外 API 零改动。
+- [x] 2.2 销 5 条基线（51 → 46），适配 14 个既有语义锁共 24 处计数断言为 46；跑 central-server 定向测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
 
 ## 3. 子阶段 3：语义锁、真红、最终回归与归档（S1 / S2 / S3）
 

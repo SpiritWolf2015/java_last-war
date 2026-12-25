@@ -101,7 +101,7 @@ class BattleStartLifecycleOwnershipContractTest {
             "J10 计数 SHALL 保持 6");
         assertEqualsCount(readRepo(DISPATCH_ALLOWLIST), 8, "投递基线",
             "|cross-thread|", "|framework|");
-        assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 51, "线程归属基线",
+        assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 46, "线程归属基线",
             "|process|", "|battle|", "|tcpsession|");
     }
 

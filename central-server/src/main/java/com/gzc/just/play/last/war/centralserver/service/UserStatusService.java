@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -51,22 +50,22 @@ public class UserStatusService implements ProcessService {
 
     // 用户名索引 (Name -> UserID)
     // 分布式部署下这里同样应放入 Redis
-    private final Map<String, Long> nameIndex = new ConcurrentHashMap<>();
+    private final Map<String, Long> nameIndex = new HashMap<>();
 
     // 用户好友关系（用户ID -> 好友ID集合）
     // TODO: 迁移到 FriendRepository/FriendService 并做持久化
-    private final Map<Long, Set<Long>> userFriends = new ConcurrentHashMap<>();
+    private final Map<Long, Set<Long>> userFriends = new HashMap<>();
 
     // 在线用户（用户ID -> 登录时间）
-    private final Map<Long, Long> onlineUsers = new ConcurrentHashMap<>();
+    private final Map<Long, Long> onlineUsers = new HashMap<>();
 
     // Gate 会话身份链：nsid <-> userId
-    private final Map<Integer, Long> nsidToUserId = new ConcurrentHashMap<>();
+    private final Map<Integer, Long> nsidToUserId = new HashMap<>();
 
-    private final Map<Long, Integer> userIdToNsid = new ConcurrentHashMap<>();
+    private final Map<Long, Integer> userIdToNsid = new HashMap<>();
 
     /** C++ m_AllNickNameSet：启动时从 DB 加载全部账号昵称，用于昵称冲突校验。 */
-    private final Set<String> allNickNames = ConcurrentHashMap.newKeySet();
+    private final Set<String> allNickNames = new HashSet<>();
 
     private final AiRobotNameCfgManager aiRobotNameCfgManager;
 

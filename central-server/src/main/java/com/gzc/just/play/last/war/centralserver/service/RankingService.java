@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,8 +17,8 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 public class RankingService implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(RankingService.class);
 
-    // 玩家排名数据（playerId -> 排名）
-    private final Map<Long, Integer> playerRanks = new ConcurrentHashMap<>();
+    // 玩家排名数据（playerId -> 排名），仅由中心服全局 actor 线程读写
+    private final Map<Long, Integer> playerRanks = new HashMap<>();
 
     /**
      * 将玩家加入排名系统

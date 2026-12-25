@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.centralserver.guild;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 
 import lombok.RequiredArgsConstructor;
@@ -31,7 +31,7 @@ public class GuildManager implements ProcessService {
 
     private final CentralPlayerRepository playerRepository;
 
-    private final Map<Long, Guild> guildCache = new ConcurrentHashMap<>();
+    private final Map<Long, Guild> guildCache = new HashMap<>();
 
     /**
      * 异步执行器：默认同步串行（C++ 主线程语义）。

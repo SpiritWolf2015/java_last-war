@@ -1,11 +1,11 @@
 package com.gzc.just.play.last.war.centralserver.inventory;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 
 import lombok.RequiredArgsConstructor;
@@ -32,9 +32,9 @@ public class InventoryManager implements ProcessService {
 
     private final ItemRepository itemRepository;
 
-    private final Map<Long, Item> itemCache = new ConcurrentHashMap<>();
+    private final Map<Long, Item> itemCache = new HashMap<>();
 
-    private final Map<Long, Inventory> inventoryCache = new ConcurrentHashMap<>();
+    private final Map<Long, Inventory> inventoryCache = new HashMap<>();
 
     /**
      * 异步执行器：默认同步串行（C++ 主线程语义）。
