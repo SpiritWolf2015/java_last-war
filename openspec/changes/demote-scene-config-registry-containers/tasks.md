@@ -22,8 +22,8 @@
 
 ## 3. 子阶段 3：SkillConfigManager 快照替换（S1 / S2）
 
-- [ ] 3.1 三字段去 `final` 改 `HashMap`；`loadNewSkillCfgList` 改局部三 Map + 末尾整体替换；11 个 `loadSkillModel*CfgList` 改局部 effects 快照 + 末尾整体替换；`addSkillConfig` / `registerEffectConfig` / `indexEffectConfigList` 改以局部快照写入；`getAllSkillConfigs()` 返回 `new HashMap<>(...)`；`reload()` 改字段整体替换。
-- [ ] 3.2 销最后 1 条基线（73 → 72），同步适配全部既有语义锁基线计数断言为 72；跑 `scene-server` 全量测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
+- [x] 3.1 三字段去 `final` 改 `HashMap`；`loadNewSkillCfgList` 改局部三 Map + 末尾整体替换；11 个 `loadSkillModel*CfgList` 改局部 effects 快照 + 末尾整体替换；`addSkillConfig` / `registerEffectConfig` / `indexEffectConfigList` 改以局部快照写入；`getAllSkillConfigs()` 返回 `new HashMap<>(...)`；`reload()` 改字段整体替换。
+- [x] 3.2 销最后 1 条基线（73 → 72），同步适配全部既有语义锁基线计数断言为 72；跑 `scene-server` 全量测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
 
 ## 4. 子阶段 4：语义锁、真红、最终回归与归档（S1 / S2 / S3）
 

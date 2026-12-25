@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,15 +46,15 @@ public class SkillConfigManager implements ProcessDao {
     private static final Logger LOGGER = LoggerFactory.getLogger(SkillConfigManager.class);
 
     // 技能配置缓存
-    private final Map<Integer, SkillConfig> skillConfigs = new ConcurrentHashMap<>();
+    private Map<Integer, SkillConfig> skillConfigs = new HashMap<>();
 
     /**
      * effectId -> EffectConfig 索引（对齐 C++ 侧“通过 effectId 创建效果/展开链”的使用方式）。
      */
-    private final Map<Integer, EffectConfig> effectConfigs = new ConcurrentHashMap<>();
+    private Map<Integer, EffectConfig> effectConfigs = new HashMap<>();
 
     // 按类型分组的技能配置
-    private final Map<SkillType, List<SkillConfig>> skillsByType = new ConcurrentHashMap<>();
+    private Map<SkillType, List<SkillConfig>> skillsByType = new HashMap<>();
 
     public SkillConfigManager() {
         initializeDefaultConfigs();
@@ -264,14 +264,28 @@ public class SkillConfigManager implements ProcessDao {
         if (config == null) {
             return;
         }
+        Map<Integer, SkillConfig> nextSkills = new HashMap<>(skillConfigs);
+        Map<SkillType, List<SkillConfig>> nextByType = new HashMap<>();
+        for (var entry : skillsByType.entrySet()) {
+            nextByType.put(entry.getKey(), new ArrayList<>(entry.getValue()));
+        }
+        Map<Integer, EffectConfig> nextEffects = new HashMap<>(effectConfigs);
+        addSkillConfigTo(config, nextSkills, nextByType, nextEffects);
+        skillConfigs = nextSkills;
+        skillsByType = nextByType;
+        effectConfigs = nextEffects;
+    }
 
-        skillConfigs.put(config.getSkillId(), config);
+    /** 把技能配置写入本批局部快照，索引与日志键与公开注册入口逐字一致。 */
+    private void addSkillConfigTo(SkillConfig config, Map<Integer, SkillConfig> skills,
+        Map<SkillType, List<SkillConfig>> byType, Map<Integer, EffectConfig> effects) {
+        skills.put(config.getSkillId(), config);
 
         // 建立 effectId -> EffectConfig 索引（用于 AddEffectsFromCfg）。
-        indexEffectConfigs(config);
+        indexEffectConfigsTo(config, effects);
 
         // 按类型分组；若同 skillId 被重新加载，先移除旧索引，避免重复。
-        for (List<SkillConfig> configs : skillsByType.values()) {
+        for (List<SkillConfig> configs : byType.values()) {
             java.util.Iterator<SkillConfig> iterator = configs.iterator();
             while (iterator.hasNext()) {
                 SkillConfig existing = iterator.next();
@@ -281,10 +295,10 @@ public class SkillConfigManager implements ProcessDao {
             }
         }
         SkillType type = config.getSkillType();
-        List<SkillConfig> bucket = skillsByType.get(type);
+        List<SkillConfig> bucket = byType.get(type);
         if (bucket == null) {
             bucket = new ArrayList<>();
-            skillsByType.put(type, bucket);
+            byType.put(type, bucket);
         }
         bucket.add(config);
 
@@ -318,7 +332,7 @@ public class SkillConfigManager implements ProcessDao {
         for (SkillConfig cfg : skillConfigs.values()) {
             hydrateSkillConfigEffects(cfg);
         }
-        return new ConcurrentHashMap<>(skillConfigs);
+        return new HashMap<>(skillConfigs);
     }
 
     /**
@@ -346,7 +360,14 @@ public class SkillConfigManager implements ProcessDao {
         if (id <= 0) {
             return;
         }
-        effectConfigs.put(id, cfg);
+        Map<Integer, EffectConfig> next = new HashMap<>(effectConfigs);
+        registerEffectConfigTo(cfg, next);
+        effectConfigs = next;
+    }
+
+    /** 把独立效果配置写入本批局部快照。 */
+    private void registerEffectConfigTo(EffectConfig cfg, Map<Integer, EffectConfig> effects) {
+        effects.put(cfg.getEffectId(), cfg);
     }
 
     /**
@@ -360,8 +381,9 @@ public class SkillConfigManager implements ProcessDao {
             return;
         }
 
-        skillConfigs.clear();
-        skillsByType.clear();
+        Map<Integer, SkillConfig> nextSkills = new HashMap<>();
+        Map<SkillType, List<SkillConfig>> nextByType = new HashMap<>();
+        Map<Integer, EffectConfig> nextEffects = new HashMap<>(effectConfigs);
 
         int ok = 0;
         int bad = 0;
@@ -379,9 +401,13 @@ public class SkillConfigManager implements ProcessDao {
                 bad++;
                 continue;
             }
-            addSkillConfig(parsed);
+            addSkillConfigTo(parsed, nextSkills, nextByType, nextEffects);
             ok++;
         }
+
+        skillConfigs = nextSkills;
+        skillsByType = nextByType;
+        effectConfigs = nextEffects;
 
         LOGGER.info("Load NewSkillCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
@@ -485,6 +511,7 @@ public class SkillConfigManager implements ProcessDao {
 
         int ok = 0;
         int bad = 0;
+        Map<Integer, EffectConfig> nextEffects = new HashMap<>(effectConfigs);
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
             SSkillModelAccountCfg src;
@@ -501,9 +528,11 @@ public class SkillConfigManager implements ProcessDao {
                 bad++;
                 continue;
             }
-            registerEffectConfig(parsed);
+            registerEffectConfigTo(parsed, nextEffects);
             ok++;
         }
+
+        effectConfigs = nextEffects;
 
         LOGGER.info("Load SkillModelAccountCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
@@ -524,6 +553,7 @@ public class SkillConfigManager implements ProcessDao {
 
         int ok = 0;
         int bad = 0;
+        Map<Integer, EffectConfig> nextEffects = new HashMap<>(effectConfigs);
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
             SSkillModelMoveCfg src;
@@ -539,9 +569,11 @@ public class SkillConfigManager implements ProcessDao {
                 bad++;
                 continue;
             }
-            registerEffectConfig(parsed);
+            registerEffectConfigTo(parsed, nextEffects);
             ok++;
         }
+
+        effectConfigs = nextEffects;
 
         LOGGER.info("Load SkillModelMoveCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
@@ -558,6 +590,7 @@ public class SkillConfigManager implements ProcessDao {
 
         int ok = 0;
         int bad = 0;
+        Map<Integer, EffectConfig> nextEffects = new HashMap<>(effectConfigs);
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
             SSkillModelEmitCfg src;
@@ -573,9 +606,11 @@ public class SkillConfigManager implements ProcessDao {
                 bad++;
                 continue;
             }
-            registerEffectConfig(parsed);
+            registerEffectConfigTo(parsed, nextEffects);
             ok++;
         }
+
+        effectConfigs = nextEffects;
 
         LOGGER.info("Load SkillModelEmitCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
@@ -592,6 +627,7 @@ public class SkillConfigManager implements ProcessDao {
 
         int ok = 0;
         int bad = 0;
+        Map<Integer, EffectConfig> nextEffects = new HashMap<>(effectConfigs);
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
             SSkillModelRangeCfg src;
@@ -607,9 +643,11 @@ public class SkillConfigManager implements ProcessDao {
                 bad++;
                 continue;
             }
-            registerEffectConfig(parsed);
+            registerEffectConfigTo(parsed, nextEffects);
             ok++;
         }
+
+        effectConfigs = nextEffects;
 
         LOGGER.info("Load SkillModelRangeCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
@@ -626,6 +664,7 @@ public class SkillConfigManager implements ProcessDao {
 
         int ok = 0;
         int bad = 0;
+        Map<Integer, EffectConfig> nextEffects = new HashMap<>(effectConfigs);
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
             SSkillModelLeadingCfg src;
@@ -642,9 +681,11 @@ public class SkillConfigManager implements ProcessDao {
                 bad++;
                 continue;
             }
-            registerEffectConfig(parsed);
+            registerEffectConfigTo(parsed, nextEffects);
             ok++;
         }
+
+        effectConfigs = nextEffects;
 
         LOGGER.info("Load SkillModelLeadingCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
@@ -661,6 +702,7 @@ public class SkillConfigManager implements ProcessDao {
 
         int ok = 0;
         int bad = 0;
+        Map<Integer, EffectConfig> nextEffects = new HashMap<>(effectConfigs);
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
             SSkillModelBufCfg src;
@@ -676,9 +718,11 @@ public class SkillConfigManager implements ProcessDao {
                 bad++;
                 continue;
             }
-            registerEffectConfig(parsed);
+            registerEffectConfigTo(parsed, nextEffects);
             ok++;
         }
+
+        effectConfigs = nextEffects;
 
         LOGGER.info("Load SkillModelBufCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
@@ -695,6 +739,7 @@ public class SkillConfigManager implements ProcessDao {
 
         int ok = 0;
         int bad = 0;
+        Map<Integer, EffectConfig> nextEffects = new HashMap<>(effectConfigs);
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
             SSkillModuleSummonCfg src;
@@ -711,9 +756,11 @@ public class SkillConfigManager implements ProcessDao {
                 bad++;
                 continue;
             }
-            registerEffectConfig(parsed);
+            registerEffectConfigTo(parsed, nextEffects);
             ok++;
         }
+
+        effectConfigs = nextEffects;
 
         LOGGER.info("Load SkillModelSummonCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
@@ -730,6 +777,7 @@ public class SkillConfigManager implements ProcessDao {
 
         int ok = 0;
         int bad = 0;
+        Map<Integer, EffectConfig> nextEffects = new HashMap<>(effectConfigs);
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
             SSkillModelSwitchCfg src;
@@ -746,9 +794,11 @@ public class SkillConfigManager implements ProcessDao {
                 bad++;
                 continue;
             }
-            registerEffectConfig(parsed);
+            registerEffectConfigTo(parsed, nextEffects);
             ok++;
         }
+
+        effectConfigs = nextEffects;
 
         LOGGER.info("Load SkillModelSwitchCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
@@ -765,6 +815,7 @@ public class SkillConfigManager implements ProcessDao {
 
         int ok = 0;
         int bad = 0;
+        Map<Integer, EffectConfig> nextEffects = new HashMap<>(effectConfigs);
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
             SSkillModelPurificationCfg src;
@@ -781,9 +832,11 @@ public class SkillConfigManager implements ProcessDao {
                 bad++;
                 continue;
             }
-            registerEffectConfig(parsed);
+            registerEffectConfigTo(parsed, nextEffects);
             ok++;
         }
+
+        effectConfigs = nextEffects;
 
         LOGGER.info("Load SkillModelPurificationCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
@@ -800,6 +853,7 @@ public class SkillConfigManager implements ProcessDao {
 
         int ok = 0;
         int bad = 0;
+        Map<Integer, EffectConfig> nextEffects = new HashMap<>(effectConfigs);
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
             SSkillModelLinkCfg src;
@@ -815,9 +869,11 @@ public class SkillConfigManager implements ProcessDao {
                 bad++;
                 continue;
             }
-            registerEffectConfig(parsed);
+            registerEffectConfigTo(parsed, nextEffects);
             ok++;
         }
+
+        effectConfigs = nextEffects;
 
         LOGGER.info("Load SkillModelLinkCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
@@ -1387,21 +1443,20 @@ public class SkillConfigManager implements ProcessDao {
         }
     }
 
-    private void indexEffectConfigs(SkillConfig skillConfig) {
-
+    /** 把技能配置内嵌效果写入本批局部快照。 */
+    private void indexEffectConfigsTo(SkillConfig skillConfig, Map<Integer, EffectConfig> effects) {
         if (skillConfig == null) {
             return;
         }
-
-        indexEffectConfigList(skillConfig.getEffects());
-        indexEffectConfigList(skillConfig.getIntervalEffects());
+        indexEffectConfigListTo(skillConfig.getEffects(), effects);
+        indexEffectConfigListTo(skillConfig.getIntervalEffects(), effects);
     }
 
-    private void indexEffectConfigList(List<EffectConfig> list) {
+    /** 把效果配置列表写入本批局部快照。 */
+    private void indexEffectConfigListTo(List<EffectConfig> list, Map<Integer, EffectConfig> effects) {
         if (list == null || list.isEmpty()) {
             return;
         }
-
         for (EffectConfig ec : list) {
             if (ec == null) {
                 continue;
@@ -1410,7 +1465,7 @@ public class SkillConfigManager implements ProcessDao {
             if (id <= 0) {
                 continue;
             }
-            effectConfigs.put(id, ec);
+            effects.put(id, ec);
         }
     }
 
@@ -1432,9 +1487,9 @@ public class SkillConfigManager implements ProcessDao {
      * 重新加载配置
      */
     public void reload() {
-        skillConfigs.clear();
-        effectConfigs.clear();
-        skillsByType.clear();
+        skillConfigs = new HashMap<>();
+        effectConfigs = new HashMap<>();
+        skillsByType = new HashMap<>();
         initializeDefaultConfigs();
         LOGGER.info("Reloaded skill configs");
     }
