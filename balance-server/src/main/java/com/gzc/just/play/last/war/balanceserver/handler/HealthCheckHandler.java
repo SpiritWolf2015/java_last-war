@@ -7,6 +7,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.balanceserver.global.GlobalActorCommandSink;
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
@@ -17,26 +18,36 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 处理服务器健康检查相关的消息
 
  */
-public class HealthCheckHandler implements SimpleMessageHandler {
+public class HealthCheckHandler implements SimpleMessageHandler, HealthCheckOwnerSink {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(HealthCheckHandler.class);
 
     private final ServerManager serverManager;
 
+    /** 进程全局 actor 命令投递窄接口。 */
+    private final GlobalActorCommandSink commandSink;
+
     /**
      * 构造健康检查处理器。
      *
      * @param serverManager 平衡服服务器视图管理器
+     * @param commandSink 进程全局 actor 命令投递窄接口
      */
-    public HealthCheckHandler(ServerManager serverManager) {
+    public HealthCheckHandler(ServerManager serverManager, GlobalActorCommandSink commandSink) {
         this.serverManager = serverManager;
+        this.commandSink = commandSink;
     }
 
     private static final int HEALTH_CHECK = 2004;
 
     @Override
-
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        commandSink.submit(new HealthCheckCommand(this, message, ctx));
+    }
+
+    /** 在进程全局 actor 线程内承接原动作链。 */
+    @Override
+    public void handleHealthCheckInOwnerThread(Object message, ChannelHandlerContext ctx) throws Exception {
 
         // 从上下文中获取服务器ID（如果是服务器自身发送的心跳）
 

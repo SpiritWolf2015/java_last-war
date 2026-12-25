@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.balanceserver.config;
 
 import com.gzc.just.play.last.war.balanceserver.BalanceNettyServer;
 import com.gzc.just.play.last.war.balanceserver.bootstrap.BalanceProcessGraphEntry;
+import com.gzc.just.play.last.war.balanceserver.global.GlobalActorCommandSink;
 import com.gzc.just.play.last.war.balanceserver.handler.BalanceLoginHandler;
 import com.gzc.just.play.last.war.balanceserver.handler.HealthCheckHandler;
 import com.gzc.just.play.last.war.balanceserver.handler.LoadBalanceHandler;
@@ -60,39 +61,43 @@ public class BalanceServerConfiguration {
      * 构造健康检查处理器。
      *
      * @param serverManager 服务器管理器
+     * @param commandSink 进程全局 actor 命令投递窄接口
      * @return 健康检查处理器
      */
-    public HealthCheckHandler healthCheckHandler( ServerManager serverManager) {
-        return new HealthCheckHandler(serverManager);
+    public HealthCheckHandler healthCheckHandler( ServerManager serverManager, GlobalActorCommandSink commandSink) {
+        return new HealthCheckHandler(serverManager, commandSink);
     }
 
     /**
      * 构造负载均衡处理器。
      *
      * @param serverManager 服务器管理器
+     * @param commandSink 进程全局 actor 命令投递窄接口
      * @return 负载均衡处理器
      */
-    public LoadBalanceHandler loadBalanceHandler( ServerManager serverManager) {
-        return new LoadBalanceHandler(serverManager);
+    public LoadBalanceHandler loadBalanceHandler( ServerManager serverManager, GlobalActorCommandSink commandSink) {
+        return new LoadBalanceHandler(serverManager, commandSink);
     }
 
     /**
      * 构造服务器列表处理器。
      *
      * @param serverManager 服务器管理器
+     * @param commandSink 进程全局 actor 命令投递窄接口
      * @return 服务器列表处理器
      */
-    public ServerListHandler serverListHandler( ServerManager serverManager) {
-        return new ServerListHandler(serverManager);
+    public ServerListHandler serverListHandler( ServerManager serverManager, GlobalActorCommandSink commandSink) {
+        return new ServerListHandler(serverManager, commandSink);
     }
 
     /**
      * 构造服务器状态处理器。
      *
      * @param serverManager 服务器管理器
+     * @param commandSink 进程全局 actor 命令投递窄接口
      * @return 服务器状态处理器
      */
-    public ServerStatusHandler serverStatusHandler( ServerManager serverManager) {
-        return new ServerStatusHandler(serverManager);
+    public ServerStatusHandler serverStatusHandler( ServerManager serverManager, GlobalActorCommandSink commandSink) {
+        return new ServerStatusHandler(serverManager, commandSink);
     }
 }

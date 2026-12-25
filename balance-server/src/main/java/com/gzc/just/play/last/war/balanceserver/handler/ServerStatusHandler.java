@@ -8,6 +8,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.balanceserver.global.GlobalActorCommandSink;
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
@@ -18,26 +19,36 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 处理获取服务器状态的消息
 
  */
-public class ServerStatusHandler implements SimpleMessageHandler {
+public class ServerStatusHandler implements SimpleMessageHandler, ServerStatusOwnerSink {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerStatusHandler.class);
 
     private final ServerManager serverManager;
 
+    /** 进程全局 actor 命令投递窄接口。 */
+    private final GlobalActorCommandSink commandSink;
+
     /**
      * 构造服务器状态处理器。
      *
      * @param serverManager 平衡服服务器视图管理器
+     * @param commandSink 进程全局 actor 命令投递窄接口
      */
-    public ServerStatusHandler(ServerManager serverManager) {
+    public ServerStatusHandler(ServerManager serverManager, GlobalActorCommandSink commandSink) {
         this.serverManager = serverManager;
+        this.commandSink = commandSink;
     }
 
     private static final int SERVER_STATUS = 2001;
 
     @Override
-
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        commandSink.submit(new ServerStatusCommand(this, message, ctx));
+    }
+
+    /** 在进程全局 actor 线程内承接原动作链。 */
+    @Override
+    public void handleServerStatusInOwnerThread(Object message, ChannelHandlerContext ctx) throws Exception {
 
         // 从消息中解析服务器ID（如果有）
 

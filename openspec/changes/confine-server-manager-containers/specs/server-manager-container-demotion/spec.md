@@ -1,0 +1,31 @@
+# Spec Delta
+
+## Purpose
+
+把「服务器视图两表由普通 HashMap 持有、4 个 handler 读写经具名命令在全局 actor 线程内执行、线程归属基线只减不增销项」固化为可判定的行为契约，并锁定收口后对外 API、handler 契约与门禁判据等价。
+
+## ADDED Requirements
+
+### Requirement: 服务器视图两表 SHALL 由普通 HashMap 持有且零并发保护
+`ServerManager` 的 `servers` / `instanceKeyToId` SHALL 为普通 `HashMap`，字段 SHALL 保持 `final`；文件 SHALL NOT 出现 `ConcurrentHashMap` / 锁 / `volatile` / `Atomic*` 等并发保护 API。对外读 API、状态更新入口与方法体 SHALL 逐字保留。
+
+#### Scenario: S1 容器形态与对外 API SHALL 由定向测试与语义锁共同锁定
+- **WHEN** 扫描 `ServerManager.java` 的两字段声明与 `import`、复核 `ServerManagerTest` / `BalanceHandlerContractTest` 的具名入口，并跑 balance 定向测试
+- **THEN** 两字段 SHALL 为 `HashMap`、文件 SHALL 零 `ConcurrentHashMap`，`addServer` / `removeServer` / `updateServerStatus` / `getAllServers` 等 API 与消息 ID / 名称 / 日志器契约 SHALL 不变
+- **AND THEN** 把任一字段改回 `ConcurrentHashMap` 或回添基线条目 SHALL 令 `ServerManagerContainerDemotionContractTest#s1_containersShallBePlainHashMapsAndBaselineShrunk` FAIL，字节级恢复后 GREEN
+
+### Requirement: 4 个 handler 的读写 SHALL 经具名命令在全局 actor 线程内执行
+`HealthCheckHandler` / `LoadBalanceHandler` / `ServerListHandler` / `ServerStatusHandler` 的 `handle()` SHALL 只做解析与投递具名 `ProcessGlobalCommand`，原分支、容器读写、Map 组包与日志键 SHALL 在 `xxxInOwnerThread` 内执行；命令 SHALL 只依赖无契约标记窄接口，SHALL NOT 提供请求-响应同步原语或 owner 线程内联执行分支。
+
+#### Scenario: S2 读面收口 SHALL 可判定且回退为真红
+- **WHEN** 扫描 4 个 handler 的 `handle` 与 `xxxInOwnerThread`、4 个命令类与 `BalanceServerConfiguration` / `BalanceRuntimeBootstrap` 接线，并跑 handler 相关定向测试
+- **THEN** 连接线程 SHALL 零就地容器读写、每个 handler SHALL 投递对应具名命令、工厂方法 SHALL 接收 `GlobalActorCommandSink`
+- **AND THEN** 恢复任一就地读写 SHALL 令 `ServerManagerContainerDemotionContractTest#s2_readWriteShallBeConfinedToGlobalActor` FAIL，字节级恢复后 GREEN
+
+### Requirement: 门禁判据与其余基线 SHALL 保持只减不增形态
+本次收口 SHALL NOT 改动任何 CI 门禁判据，SHALL NOT 抬高跨线程投递调用点计数、SHALL NOT 抬高跨契约族依赖计数、SHALL NOT 追加或抬高除销项外的基线条目；其余登记文件容器形态 SHALL 保持不变。
+
+#### Scenario: S3 门禁与基线 SHALL 逐项复核为零变化
+- **WHEN** 跑 `python scripts/ci/check_all.py` 全 14 步并复核 `check_thread_ownership_no_lock.py` 判据字符串、`cross_thread_dispatch_allowlist.txt`、`cross_scope_dependency_allowlist.txt`
+- **THEN** 第 3 / 4 / 5 / 11 / 12 / 13 / 14 步 SHALL 全绿，线程归属基线 SHALL 为 62 条、投递基线 SHALL 为 8 条、J10 中 `BattleService|6|0|` SHALL 保持 6、DI 覆盖点 SHALL 保持 283、`refs` SHALL 保持 155
+- **AND THEN** 往任一基线追加条目或改空判据字符串 SHALL 令 `ServerManagerContainerDemotionContractTest#s3_gatesAndBaselinesShallStayIntact` FAIL，字节级恢复后 GREEN；`CrossThreadDispatchContractTest` / `CrossScopeDependencyContractTest` SHALL 保持全绿

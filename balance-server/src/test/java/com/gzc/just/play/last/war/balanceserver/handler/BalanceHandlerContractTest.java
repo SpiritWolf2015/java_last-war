@@ -14,8 +14,10 @@ import io.netty.util.Attribute;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 
+import com.gzc.just.play.last.war.balanceserver.global.GlobalActorCommandSink;
 import com.gzc.just.play.last.war.balanceserver.manager.ServerInfo;
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
+import com.gzc.just.play.last.war.common.actor.ProcessGlobalCommand;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 
 /**
@@ -30,19 +32,31 @@ class BalanceHandlerContractTest {
 
     private final ServerManager manager = new ServerManager(discovery);
 
+    private final GlobalActorCommandSink commandSink = immediateCommandSink();
+
+    /** 让命令体在当前测试线程立即执行，保持既有 assertDoesNotThrow 断言可验证。 */
+    private static GlobalActorCommandSink immediateCommandSink() {
+        GlobalActorCommandSink sink = mock(GlobalActorCommandSink.class);
+        when(sink.submit(any())).thenAnswer(invocation -> {
+            ((ProcessGlobalCommand) invocation.getArgument(0)).execute();
+            return true;
+        });
+        return sink;
+    }
+
     /** 四个 handler 的消息 ID / 名称 / 日志器契约。 */
     @Test
     void shouldExposeHandlerContracts() {
-        assertContract(new ServerListHandler(manager), 2003, "ServerListHandler");
-        assertContract(new HealthCheckHandler(manager), 2004, "HealthCheckHandler");
-        assertContract(new ServerStatusHandler(manager), 2001, "ServerStatusHandler");
-        assertContract(new LoadBalanceHandler(manager), 2002, "LoadBalanceHandler");
+        assertContract(new ServerListHandler(manager, commandSink), 2003, "ServerListHandler");
+        assertContract(new HealthCheckHandler(manager, commandSink), 2004, "HealthCheckHandler");
+        assertContract(new ServerStatusHandler(manager, commandSink), 2001, "ServerStatusHandler");
+        assertContract(new LoadBalanceHandler(manager, commandSink), 2002, "LoadBalanceHandler");
     }
 
     /** 服务器列表请求在空视图与有视图下均不抛异常。 */
     @Test
     void shouldHandleServerListView() {
-        ServerListHandler handler = new ServerListHandler(manager);
+        ServerListHandler handler = new ServerListHandler(manager, commandSink);
         assertDoesNotThrow(() -> handler.handle(null, context(null)));
 
         manager.addServer(serverInfo(1L, "scene"));
@@ -52,7 +66,7 @@ class BalanceHandlerContractTest {
     /** 健康检查覆盖平衡服自身视图、服务器心跳成功与失败三条路径。 */
     @Test
     void shouldHandleClientHealthCheckAndHeartbeat() {
-        HealthCheckHandler handler = new HealthCheckHandler(manager);
+        HealthCheckHandler handler = new HealthCheckHandler(manager, commandSink);
 
         assertDoesNotThrow(() -> handler.handle(null, context(null)));
 
@@ -64,7 +78,7 @@ class BalanceHandlerContractTest {
     /** 服务器状态请求在空视图与有视图下均不抛异常。 */
     @Test
     void shouldHandleServerStatusResponses() {
-        ServerStatusHandler handler = new ServerStatusHandler(manager);
+        ServerStatusHandler handler = new ServerStatusHandler(manager, commandSink);
         assertDoesNotThrow(() -> handler.handle(null, context(null)));
 
         manager.addServer(serverInfo(1L, "scene"));
@@ -74,7 +88,7 @@ class BalanceHandlerContractTest {
     /** 负载均衡请求覆盖选中与无可用服务器两条路径。 */
     @Test
     void shouldHandleLoadBalanceSelection() {
-        LoadBalanceHandler handler = new LoadBalanceHandler(manager);
+        LoadBalanceHandler handler = new LoadBalanceHandler(manager, commandSink);
         assertDoesNotThrow(() -> handler.handle(null, context(null)));
 
         manager.addServer(serverInfo(1L, "scene"));

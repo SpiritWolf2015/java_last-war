@@ -9,6 +9,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.balanceserver.global.GlobalActorCommandSink;
 import com.gzc.just.play.last.war.balanceserver.manager.ServerInfo;
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -20,26 +21,36 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 处理获取服务器列表的消息
 
  */
-public class ServerListHandler implements SimpleMessageHandler {
+public class ServerListHandler implements SimpleMessageHandler, ServerListOwnerSink {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerListHandler.class);
 
     private final ServerManager serverManager;
 
+    /** 进程全局 actor 命令投递窄接口。 */
+    private final GlobalActorCommandSink commandSink;
+
     /**
      * 构造服务器列表处理器。
      *
      * @param serverManager 平衡服服务器视图管理器
+     * @param commandSink 进程全局 actor 命令投递窄接口
      */
-    public ServerListHandler(ServerManager serverManager) {
+    public ServerListHandler(ServerManager serverManager, GlobalActorCommandSink commandSink) {
         this.serverManager = serverManager;
+        this.commandSink = commandSink;
     }
 
     private static final int SERVER_LIST = 2003;
 
     @Override
-
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
+        commandSink.submit(new ServerListCommand(this, message, ctx));
+    }
+
+    /** 在进程全局 actor 线程内承接原动作链。 */
+    @Override
+    public void handleServerListInOwnerThread(Object message, ChannelHandlerContext ctx) throws Exception {
 
         // 从消息中解析服务器类型（可选）
 

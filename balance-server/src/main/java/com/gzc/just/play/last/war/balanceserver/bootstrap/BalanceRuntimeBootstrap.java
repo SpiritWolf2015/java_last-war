@@ -105,10 +105,10 @@ public class BalanceRuntimeBootstrap implements ProcessController {
         graphEntry.initializeGraph();
         ServerManager serverManager = beanFactory.serverManager(graphEntry);
 
-        HealthCheckHandler healthHandler = beanFactory.healthCheckHandler(serverManager);
-        LoadBalanceHandler loadHandler = beanFactory.loadBalanceHandler(serverManager);
-        ServerListHandler listHandler = beanFactory.serverListHandler(serverManager);
-        ServerStatusHandler statusHandler = beanFactory.serverStatusHandler(serverManager);
+        HealthCheckHandler healthHandler = beanFactory.healthCheckHandler(serverManager, graphEntry.getGlobalActor());
+        LoadBalanceHandler loadHandler = beanFactory.loadBalanceHandler(serverManager, graphEntry.getGlobalActor());
+        ServerListHandler listHandler = beanFactory.serverListHandler(serverManager, graphEntry.getGlobalActor());
+        ServerStatusHandler statusHandler = beanFactory.serverStatusHandler(serverManager, graphEntry.getGlobalActor());
         balanceLoginHandler = beanFactory.balanceLoginHandler(
             gateTokenService, serviceDiscovery, ttlSeconds, waitTimeoutMs);
 
