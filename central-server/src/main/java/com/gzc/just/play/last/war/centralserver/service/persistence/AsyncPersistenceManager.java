@@ -28,9 +28,6 @@ public class AsyncPersistenceManager implements ProcessService {
     private final ExecutorService executorService =
         VirtualExecutors.newVirtualPerTaskExecutor("central-async-persistence");
 
-    /** 消费循环标志：关闭回调置 false、10 个消费线程读循环条件，保留 volatile。 */
-    private volatile boolean running = true;
-
     public AsyncPersistenceManager(StatusRepository statusRepository) {
         this.statusRepository = statusRepository;
     }
@@ -46,14 +43,11 @@ public class AsyncPersistenceManager implements ProcessService {
 
     /** 由启动壳关闭时显式调用。 */
     public void stop() {
-        running = false;
-        executorService.shutdown();
+        executorService.shutdownNow();
         try {
-            if (!executorService.awaitTermination(5, TimeUnit.SECONDS)) {
-                executorService.shutdownNow();
-            }
+            executorService.awaitTermination(5, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
-            executorService.shutdownNow();
+            Thread.currentThread().interrupt();
         }
     }
 
@@ -70,7 +64,7 @@ public class AsyncPersistenceManager implements ProcessService {
     }
 
     void processQueue() {
-        while (running && !Thread.currentThread().isInterrupted()) {
+        while (!Thread.currentThread().isInterrupted()) {
             try {
                 User user = userUpdateQueue.poll(1, TimeUnit.SECONDS);
                 if (user != null) {

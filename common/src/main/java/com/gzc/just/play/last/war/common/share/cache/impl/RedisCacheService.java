@@ -28,7 +28,7 @@ import com.gzc.just.play.last.war.common.share.cache.UnifiedCacheService;
  *
  * <p>覆盖 {@link UnifiedCacheService} 全部方法，值序列化沿用 {@link CaffeineCacheService} 的口径
  * （String 直存、其它对象转 JSON）。连接参数在构造期从 {@link ServerConfig} 快照读取，
- * JedisPool SHALL 懒初始化（构造期不触网）；连接失败 SHALL 抛运行时异常，SHALL NOT 静默降级（A4）。
+ * JedisPool SHALL 在构造期创建连接池对象（不发起网络连接）；连接失败 SHALL 抛运行时异常，SHALL NOT 静默降级（A4）。
  */
 public class RedisCacheService implements UnifiedCacheService, ProcessService {
 
@@ -40,7 +40,7 @@ public class RedisCacheService implements UnifiedCacheService, ProcessService {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    private volatile JedisPool pool;
+    private final JedisPool pool;
 
     /** 用默认配置构造，供可控门禁使用（构造期不触网）。 */
     public RedisCacheService() {
@@ -56,6 +56,7 @@ public class RedisCacheService implements UnifiedCacheService, ProcessService {
         ServerConfigXml xml = new ServerConfigXml();
         this.host = xml.textConfig(config, "redis.host", "localhost");
         this.port = xml.intConfig(config, "redis.port", 6379);
+        this.pool = new JedisPool(host, port);
         LOGGER.info("Redis cache service created, host={}, port={}", host, port);
     }
 
@@ -277,14 +278,9 @@ public class RedisCacheService implements UnifiedCacheService, ProcessService {
         return CacheType.REDIS;
     }
 
-    /** 懒初始化 JedisPool，构造期 SHALL NOT 触网。 */
+    /** 取构造期创建的连接池对象。 */
     private JedisPool jedisPool() {
-        JedisPool current = pool;
-        if (current == null) {
-            current = new JedisPool(host, port);
-            pool = current;
-        }
-        return current;
+        return pool;
     }
 
     /** 把值序列化为 Redis 字符串，口径与 CaffeineCacheService 一致。 */

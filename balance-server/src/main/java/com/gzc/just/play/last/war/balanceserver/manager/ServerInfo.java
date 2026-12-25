@@ -12,18 +12,18 @@ public class ServerInfo {
 
     private final int port;
 
-    /** 当前负载：心跳/HTTP 线程写、查询线程读，属跨线程发布，保留 volatile。 */
-    private volatile int currentLoad;
+    /** 当前负载：批 H 命令化后仅由 balance 全局 actor 线程读写。 */
+    private int currentLoad;
 
     private final int maxLoad;
 
-    /** 服务状态：心跳线程写、查询线程读，属跨线程发布，保留 volatile。 */
-    private volatile String status;
+    /** 服务状态：仅由 balance 全局 actor 线程读写。 */
+    private String status;
 
     private final long registerTime;
 
-    /** 最近心跳时间：心跳线程写、巡检线程读，属跨线程发布，保留 volatile。 */
-    private volatile long lastHeartbeatTime;
+    /** 最近心跳时间：仅由 balance 全局 actor 线程读写。 */
+    private long lastHeartbeatTime;
 
     public ServerInfo(long serverId, String serverName, String serverType, String host, int port,
         int currentLoad, int maxLoad, String status, long registerTime) {
