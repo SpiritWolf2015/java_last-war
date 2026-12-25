@@ -2,10 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.config;
 
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
@@ -24,7 +23,7 @@ public class GuideHurtBuildConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideHurtBuildConfigManager.class);
 
-    private final Map<Integer, Map<Integer, List<GuideHurtBuildCfg>>> cfgByMapAndStep = new ConcurrentHashMap<>();
+    private final Map<Integer, Map<Integer, List<GuideHurtBuildCfg>>> cfgByMapAndStep = new HashMap<>();
 
     public GuideHurtBuildConfigManager() {
         loadDefaults();
@@ -48,7 +47,7 @@ public class GuideHurtBuildConfigManager implements ProcessDao {
         }
         Map<Integer, List<GuideHurtBuildCfg>> stepMap = cfgByMapAndStep.get(mapId);
         if (stepMap == null) {
-            stepMap = new ConcurrentHashMap<>();
+            stepMap = new HashMap<>();
             var existing = cfgByMapAndStep.putIfAbsent(mapId, stepMap);
             if (existing != null) {
                 stepMap = existing;
@@ -56,7 +55,7 @@ public class GuideHurtBuildConfigManager implements ProcessDao {
         }
         List<GuideHurtBuildCfg> list = stepMap.get(stepId);
         if (list == null) {
-            list = Collections.synchronizedList(new ArrayList<>());
+            list = new ArrayList<>();
             var existingList = stepMap.putIfAbsent(stepId, list);
             if (existingList != null) {
                 list = existingList;

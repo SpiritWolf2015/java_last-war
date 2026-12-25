@@ -8,7 +8,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
@@ -45,7 +44,7 @@ public class MapObjConfigManager implements ProcessDao {
     private static final Logger LOGGER = LoggerFactory.getLogger(MapObjConfigManager.class);
 
     /** 按 mapId 索引的静态 NPC 配置列表。 */
-    private final Map<Integer, List<MapStaticNpcCfg>> cfgByMap = new ConcurrentHashMap<>();
+    private final Map<Integer, List<MapStaticNpcCfg>> cfgByMap = new HashMap<>();
 
     public MapObjConfigManager() {
         loadDefaults();

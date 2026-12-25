@@ -3,9 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
@@ -29,9 +29,9 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CommonWildMonsterConfigManager.class);
 
-    private final Map<Integer, Map<Integer, CommonWildMonsterSpawnCfg>> spawnCfgByMap = new ConcurrentHashMap<>();
+    private final Map<Integer, Map<Integer, CommonWildMonsterSpawnCfg>> spawnCfgByMap = new HashMap<>();
 
-    private final Map<Integer, WildMonsterDelayCfg> delayCfgByMap = new ConcurrentHashMap<>();
+    private final Map<Integer, WildMonsterDelayCfg> delayCfgByMap = new HashMap<>();
 
     public CommonWildMonsterConfigManager() {
         loadDefaults();
@@ -86,7 +86,7 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
         }
         Map<Integer, CommonWildMonsterSpawnCfg> pointMap = spawnCfgByMap.get(mapId);
         if (pointMap == null) {
-            pointMap = new ConcurrentHashMap<>();
+            pointMap = new HashMap<>();
             var existing = spawnCfgByMap.putIfAbsent(mapId, pointMap);
             if (existing != null) {
                 pointMap = existing;

@@ -2,9 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.config;
 
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
@@ -32,7 +32,7 @@ public class UserHeroConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserHeroConfigManager.class);
 
-    private final Map<Integer, List<Integer>> userHeroByMap = new ConcurrentHashMap<>();
+    private final Map<Integer, List<Integer>> userHeroByMap = new HashMap<>();
 
     public UserHeroConfigManager() {
         loadDefaults();

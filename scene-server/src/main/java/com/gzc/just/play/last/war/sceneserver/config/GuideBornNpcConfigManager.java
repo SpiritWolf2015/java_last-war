@@ -3,9 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
@@ -27,7 +27,7 @@ public class GuideBornNpcConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideBornNpcConfigManager.class);
 
-    private final Map<Integer, Map<Integer, GuideBornNpcCfg>> cfgByMapAndStep = new ConcurrentHashMap<>();
+    private final Map<Integer, Map<Integer, GuideBornNpcCfg>> cfgByMapAndStep = new HashMap<>();
 
     public GuideBornNpcConfigManager() {
         loadDefaults();
@@ -47,7 +47,7 @@ public class GuideBornNpcConfigManager implements ProcessDao {
         }
         Map<Integer, GuideBornNpcCfg> stepMap = cfgByMapAndStep.get(mapId);
         if (stepMap == null) {
-            stepMap = new ConcurrentHashMap<>();
+            stepMap = new HashMap<>();
             var existing = cfgByMapAndStep.putIfAbsent(mapId, stepMap);
             if (existing != null) {
                 stepMap = existing;

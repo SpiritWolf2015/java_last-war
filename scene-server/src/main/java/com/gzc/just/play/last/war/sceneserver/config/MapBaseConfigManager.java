@@ -3,10 +3,10 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
@@ -42,10 +42,10 @@ public class MapBaseConfigManager implements ProcessDao {
     private static final Logger LOGGER = LoggerFactory.getLogger(MapBaseConfigManager.class);
 
     /** mapId -> (pathId -> baseId)，按 pathId 升序（对齐 C++ 的 std::map 有序语义）。 */
-    private final Map<Integer, TreeMap<Integer, Integer>> baseIdByPathByMap = new ConcurrentHashMap<>();
+    private final Map<Integer, TreeMap<Integer, Integer>> baseIdByPathByMap = new HashMap<>();
 
     /** mapId -> (pathId -> 兵线出兵配置)，按 pathId 升序（对齐 C++ 的 std::map 有序语义）。 */
-    private final Map<Integer, TreeMap<Integer, SolderBornCfg>> solderBornCfgByPathByMap = new ConcurrentHashMap<>();
+    private final Map<Integer, TreeMap<Integer, SolderBornCfg>> solderBornCfgByPathByMap = new HashMap<>();
 
     public MapBaseConfigManager() {
         loadDefaults();

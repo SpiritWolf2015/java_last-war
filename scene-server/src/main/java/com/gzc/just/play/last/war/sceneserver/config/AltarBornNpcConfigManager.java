@@ -3,9 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
@@ -29,17 +29,17 @@ public class AltarBornNpcConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AltarBornNpcConfigManager.class);
 
-    private final Map<Integer, Map<Integer, AltarBornNpcCfg>> cfgByMapAndAltar = new ConcurrentHashMap<>();
+    private final Map<Integer, Map<Integer, AltarBornNpcCfg>> cfgByMapAndAltar = new HashMap<>();
 
-    private final Map<Integer, Map<Integer, List<Position>>> pathByMapAndWay = new ConcurrentHashMap<>();
+    private final Map<Integer, Map<Integer, List<Position>>> pathByMapAndWay = new HashMap<>();
 
     /** (mapId, wayId) -> 兵线阵营（对齐 C++ SSolderGoWayPointCfg::camp，源 SS_SoldierWaypoints.xml 的 Camp）。 */
-    private final Map<Integer, Map<Integer, Integer>> campByMapAndWay = new ConcurrentHashMap<>();
+    private final Map<Integer, Map<Integer, Integer>> campByMapAndWay = new HashMap<>();
 
-    private final Map<Integer, AltarDelayCfg> delayCfgByMap = new ConcurrentHashMap<>();
+    private final Map<Integer, AltarDelayCfg> delayCfgByMap = new HashMap<>();
 
     /** mapId -> 兵线首兵延迟（对齐 C++ eDelay_Solder，源 SS_DelayConfig.xml 的 BatmanDelay）。 */
-    private final Map<Integer, Long> solderDelayByMap = new ConcurrentHashMap<>();
+    private final Map<Integer, Long> solderDelayByMap = new HashMap<>();
 
     public AltarBornNpcConfigManager() {
         loadDefaults();
@@ -110,7 +110,7 @@ public class AltarBornNpcConfigManager implements ProcessDao {
         }
         var byWay = campByMapAndWay.get(mapId);
         if (byWay == null) {
-            byWay = new ConcurrentHashMap<>();
+            byWay = new HashMap<>();
             campByMapAndWay.put(mapId, byWay);
         }
         byWay.put(wayId, camp);
@@ -140,7 +140,7 @@ public class AltarBornNpcConfigManager implements ProcessDao {
         }
         var byWay = pathByMapAndWay.get(mapId);
         if (byWay == null) {
-            byWay = new ConcurrentHashMap<>();
+            byWay = new HashMap<>();
             pathByMapAndWay.put(mapId, byWay);
         }
         byWay.put(wayId, Collections.unmodifiableList(copy));
@@ -166,7 +166,7 @@ public class AltarBornNpcConfigManager implements ProcessDao {
             Collections.unmodifiableList(new ArrayList<>(pathPoints)));
         var byAltar = cfgByMapAndAltar.get(mapId);
         if (byAltar == null) {
-            byAltar = new ConcurrentHashMap<>();
+            byAltar = new HashMap<>();
             cfgByMapAndAltar.put(mapId, byAltar);
         }
         byAltar.put(altarId, cfg);
