@@ -28,10 +28,10 @@
 ## 4. 子阶段 4：语义锁、真红、最终回归与归档（S1 / S2 / S3）
 
 - [x] 4.1 新增 `SceneConfigRegistryDemotionContractTest`（S1/S2/S3 源码语义锁、一文件一主体、A10 合规）：`#s1_containersShallBePlainHashMaps` 断言 10 文件零 `ConcurrentHashMap` / `Collections.synchronizedList`、7 个构造期表字段 `final`、3 个 CS 表字段非 `final`；`#s2_loadsShallSwapSnapshotsAndBaselineShrunk` 断言 3 个 CS 表零字段 `clear()`、load 含局部快照与整体替换、基线 72 条且不含这 10 个文件条目；`#s3_gatesAndBaselinesShallStayIntact` 断言第 3 步判据字符串、投递基线 8 条、`BattleService|6|0|`、DI 283 点。
-- [ ] 4.2 真红验证（记录每处 exit）：`BASELINE_GREEN exit=0`；把任一字段改回 `ConcurrentHashMap` → `S1_TRUE_RED exit=1`；恢复任一原地 `clear()` 或回添基线条目 → `S2_TRUE_RED exit=1`；往投递基线追加条目 → `S3_TRUE_RED exit=1`；字节级恢复后 `RESTORED_GREEN exit=0`。恢复用 `git checkout -- <file>`，SHALL NOT 残留探针。
+- [x] 4.2 真红验证（记录每处 exit）：`BASELINE_GREEN exit=0`；把任一字段改回 `ConcurrentHashMap` → `S1_TRUE_RED exit=1`；恢复任一原地 `clear()` 或回添基线条目 → `S2_TRUE_RED exit=1`；往投递基线追加条目 → `S3_TRUE_RED exit=1`；字节级恢复后 `RESTORED_GREEN exit=0`。恢复用 `git checkout -- <file>`，SHALL NOT 残留探针。
 - [x] 4.3 补证：`openspec validate demote-scene-config-registry-containers --strict` exit=0；`git status --short` 确认未触碰其余 72 个登记文件与任何门禁脚本判据。
-- [ ] 4.4 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（含第 3 步 72 条、第 4 步 283 点、第 13 步 8 条、第 14 步 `refs=155`）；`scene-server` 全量测试 exit=0 并记录用例数；按 `openspec-sync-specs` 把 `scene-config-registry-container-demotion` 同步到主 spec，`openspec validate --specs` 通过。
-- [ ] 4.5 归档说明注明「纯 Java 容器形态与基线销项，无 C++ 语义变更，不同步对应服务器知识库」（`移植文档沉淀规则.md` §4）与「字段类型 / final 修饰变更属 P1 结构变更，发布走停服更新」；change 目录移至 `openspec/changes/archive/<date>-demote-scene-config-registry-containers/`，本地 commit 后报告 hash（未 push）。
+- [x] 4.4 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（含第 3 步 72 条、第 4 步 283 点、第 13 步 8 条、第 14 步 `refs=155`）；`scene-server` 全量测试 exit=0 并记录用例数；按 `openspec-sync-specs` 把 `scene-config-registry-container-demotion` 同步到主 spec，`openspec validate --specs` 通过。
+- [x] 4.5 归档说明注明「纯 Java 容器形态与基线销项，无 C++ 语义变更，不同步对应服务器知识库」（`移植文档沉淀规则.md` §4）与「字段类型 / final 修饰变更属 P1 结构变更，发布走停服更新」；change 目录移至 `openspec/changes/archive/<date>-demote-scene-config-registry-containers/`，本地 commit 后报告 hash（未 push）。
 
 ## Workflow follow-up
 
