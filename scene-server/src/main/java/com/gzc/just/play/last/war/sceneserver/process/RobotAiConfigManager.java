@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -101,9 +100,9 @@ public final class RobotAiConfigManager implements ProcessService {
         this.codec = codec;
     }
 
-    private final Map<Integer, List<RobotAICfg>> cfgByAiType = new ConcurrentHashMap<>();
+    private Map<Integer, List<RobotAICfg>> cfgByAiType = new HashMap<>();
 
-    private final Map<Integer, Map<Integer, List<RobotAIPathCfg>>> pathByMapIdAndCamp = new ConcurrentHashMap<>();
+    private Map<Integer, Map<Integer, List<RobotAIPathCfg>>> pathByMapIdAndCamp = new HashMap<>();
 
     /**
      * 获取某张地图/阵营的路径点集合（对齐 C++ `CSSAI_HeroRobot::m_path`）。
@@ -164,8 +163,8 @@ public final class RobotAiConfigManager implements ProcessService {
     }
 
     public void clear() {
-        cfgByAiType.clear();
-        pathByMapIdAndCamp.clear();
+        cfgByAiType = new HashMap<>();
+        pathByMapIdAndCamp = new HashMap<>();
     }
 
     public void loadRobotAICfgList(CSToSS.NotifyRobotAICfgList msg) {
@@ -201,9 +200,8 @@ public final class RobotAiConfigManager implements ProcessService {
             ok++;
         }
 
-        // 使用新配置替换旧配置（避免部分覆盖造成行为树构建不一致）。
-        cfgByAiType.clear();
-        cfgByAiType.putAll(local);
+        // 使用新配置整体替换旧快照（避免部分覆盖造成行为树构建不一致）。
+        cfgByAiType = local;
 
         LOGGER.info("Load RobotAICfg: ok={} bad={} total={} aiTypes={}", ok, bad, msg.getCfgCount(),
             cfgByAiType.keySet());
@@ -247,8 +245,7 @@ public final class RobotAiConfigManager implements ProcessService {
             ok++;
         }
 
-        pathByMapIdAndCamp.clear();
-        pathByMapIdAndCamp.putAll(local);
+        pathByMapIdAndCamp = local;
 
         LOGGER.info("Load RobotAIPathCfg: ok={} bad={} total={} mapIds={}", ok, bad, msg.getCfgCount(),
             pathByMapIdAndCamp.keySet());

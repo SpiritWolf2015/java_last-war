@@ -16,9 +16,9 @@
 
 ## 2. 子阶段 2：RobotAiConfigManager 与 PassiveSkillConfigManager 快照替换（S2）
 
-- [ ] 2.1 `RobotAiConfigManager` 两字段去 `final` 改 `HashMap`；2 个 load 的 `clear()` + `putAll(local)` 改为 `字段 = local` 整体替换；`clear()` 改为字段整体替换为新空 `HashMap`。
-- [ ] 2.2 `PassiveSkillConfigManager` 两字段去 `final` 改 `HashMap`；4 个 `load*CfgList` 改局部快照 + 末尾整体替换；`register` / `unregister` / `registerPassiveEffect` 改 copy-on-write；`clearAll()` 改为字段整体替换。日志键与 `ok/bad` 统计逐字保留。
-- [ ] 2.3 销这 2 条基线（75 → 73），适配既有语义锁基线计数断言；跑 `scene-server` 全量测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
+- [x] 2.1 `RobotAiConfigManager` 两字段去 `final` 改 `HashMap`；2 个 load 的 `clear()` + `putAll(local)` 改为 `字段 = local` 整体替换；`clear()` 改为字段整体替换为新空 `HashMap`。
+- [x] 2.2 `PassiveSkillConfigManager` 两字段去 `final` 改 `HashMap`；4 个 `load*CfgList` 改局部快照 + 末尾整体替换；`register` / `unregister` / `registerPassiveEffect` 改 copy-on-write；`clearAll()` 改为字段整体替换。日志键与 `ok/bad` 统计逐字保留。
+- [x] 2.3 销这 2 条基线（75 → 73），适配既有语义锁基线计数断言；跑 `scene-server` 全量测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
 
 ## 3. 子阶段 3：SkillConfigManager 快照替换（S1 / S2）
 

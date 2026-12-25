@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,10 +39,10 @@ public class PassiveSkillConfigManager implements ProcessService {
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
     ConfigPayloadCodec codec;
 
-    private final Map<Integer, PassiveSkillConfig> configs = new ConcurrentHashMap<>();
+    private Map<Integer, PassiveSkillConfig> configs = new HashMap<>();
 
     /** passiveEffectId -> cfg（由 NotifyPassitiveEffect*CfgList 下发）。 */
-    private final Map<Integer, PassiveEffectConfig> passiveEffectConfigs = new ConcurrentHashMap<>();
+    private Map<Integer, PassiveEffectConfig> passiveEffectConfigs = new HashMap<>();
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public PassiveSkillConfigManager() {
@@ -71,14 +71,23 @@ public class PassiveSkillConfigManager implements ProcessService {
         if (cfg == null || cfg.getPassiveSkillId() <= 0) {
             return;
         }
-        configs.put(cfg.getPassiveSkillId(), cfg);
+        Map<Integer, PassiveSkillConfig> next = new HashMap<>(configs);
+        registerTo(cfg, next);
+        configs = next;
+    }
+
+    /** 把配置写入本批局部快照，日志键与公开注册入口逐字一致。 */
+    private void registerTo(PassiveSkillConfig cfg, Map<Integer, PassiveSkillConfig> target) {
+        target.put(cfg.getPassiveSkillId(), cfg);
         LOGGER.debug("register passiveSkillCfg: id={} triggers={}", cfg.getPassiveSkillId(),
             PassiveSkillConfigService.getTriggerTypes(cfg));
     }
 
     public void unregister(int passiveSkillId) {
         if (passiveSkillId > 0) {
-            configs.remove(passiveSkillId);
+            Map<Integer, PassiveSkillConfig> next = new HashMap<>(configs);
+            next.remove(passiveSkillId);
+            configs = next;
         }
     }
 
@@ -86,7 +95,14 @@ public class PassiveSkillConfigManager implements ProcessService {
         if (cfg == null || cfg.getEffectId() <= 0) {
             return;
         }
-        passiveEffectConfigs.put(cfg.getEffectId(), cfg);
+        Map<Integer, PassiveEffectConfig> next = new HashMap<>(passiveEffectConfigs);
+        registerPassiveEffectTo(cfg, next);
+        passiveEffectConfigs = next;
+    }
+
+    /** 把被动效果配置写入本批局部快照。 */
+    private void registerPassiveEffectTo(PassiveEffectConfig cfg, Map<Integer, PassiveEffectConfig> target) {
+        target.put(cfg.getEffectId(), cfg);
     }
 
     public void loadPassitiveSkillCfgList(CSToSS.NotifyPassitiveSkillCfgList msg) {
@@ -96,6 +112,7 @@ public class PassiveSkillConfigManager implements ProcessService {
 
         int ok = 0;
         int bad = 0;
+        Map<Integer, PassiveSkillConfig> nextConfigs = new HashMap<>(configs);
 
         for (int i = 0; i < msg.getCfgCount(); i++) {
             SPassiveSkillCfg src;
@@ -111,9 +128,11 @@ public class PassiveSkillConfigManager implements ProcessService {
                 bad++;
                 continue;
             }
-            register(parsed);
+            registerTo(parsed, nextConfigs);
             ok++;
         }
+
+        configs = nextConfigs;
 
         LOGGER.info("Load PassiveSkillCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
@@ -125,6 +144,7 @@ public class PassiveSkillConfigManager implements ProcessService {
 
         int ok = 0;
         int bad = 0;
+        Map<Integer, PassiveEffectConfig> nextEffects = new HashMap<>(passiveEffectConfigs);
         for (int i = 0; i < msg.getCfgCount(); i++) {
             SPassiveEffectCfg src;
             try {
@@ -140,9 +160,11 @@ public class PassiveSkillConfigManager implements ProcessService {
                 bad++;
                 continue;
             }
-            registerPassiveEffect(cfg);
+            registerPassiveEffectTo(cfg, nextEffects);
             ok++;
         }
+
+        passiveEffectConfigs = nextEffects;
 
         LOGGER.info("Load PassiveEffectBloodSeekCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
@@ -154,6 +176,7 @@ public class PassiveSkillConfigManager implements ProcessService {
 
         int ok = 0;
         int bad = 0;
+        Map<Integer, PassiveEffectConfig> nextEffects = new HashMap<>(passiveEffectConfigs);
         for (int i = 0; i < msg.getCfgCount(); i++) {
             SPassiveEffectCfg src;
             try {
@@ -169,9 +192,11 @@ public class PassiveSkillConfigManager implements ProcessService {
                 bad++;
                 continue;
             }
-            registerPassiveEffect(cfg);
+            registerPassiveEffectTo(cfg, nextEffects);
             ok++;
         }
+
+        passiveEffectConfigs = nextEffects;
 
         LOGGER.info("Load PassiveEffectReboundCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
@@ -183,6 +208,7 @@ public class PassiveSkillConfigManager implements ProcessService {
 
         int ok = 0;
         int bad = 0;
+        Map<Integer, PassiveEffectConfig> nextEffects = new HashMap<>(passiveEffectConfigs);
         for (int i = 0; i < msg.getCfgCount(); i++) {
             SPassiveEffectCfg src;
             try {
@@ -198,9 +224,11 @@ public class PassiveSkillConfigManager implements ProcessService {
                 bad++;
                 continue;
             }
-            registerPassiveEffect(cfg);
+            registerPassiveEffectTo(cfg, nextEffects);
             ok++;
         }
+
+        passiveEffectConfigs = nextEffects;
 
         LOGGER.info("Load PassiveEffectReliveCfg: ok={} bad={} total={}", ok, bad, msg.getCfgCount());
     }
@@ -331,7 +359,7 @@ public class PassiveSkillConfigManager implements ProcessService {
      * 仅用于单测/离线环境。
      */
     public void clearAll() {
-        configs.clear();
-        passiveEffectConfigs.clear();
+        configs = new HashMap<>();
+        passiveEffectConfigs = new HashMap<>();
     }
 }
