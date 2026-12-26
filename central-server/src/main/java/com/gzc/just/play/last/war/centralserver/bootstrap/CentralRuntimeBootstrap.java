@@ -338,6 +338,8 @@ public class CentralRuntimeBootstrap implements ProcessController {
         Consumer<Runnable> commandSink = graphEntry.getActorCommandSink();
         rankingHandler.configureCommandSink(commandSink);
         userHandler.configureCommandSink(commandSink);
+        registeHandler.configureCommandSink(commandSink);
+        ssHeartbeatHandler.configureCommandSink(commandSink);
         createBattleHandler.configure(battleManager, commandSink);
         finishBattleHandler.configure(battleManager, commandSink);
         syncBattleHandler.configure(battleReconciliationService, commandSink);

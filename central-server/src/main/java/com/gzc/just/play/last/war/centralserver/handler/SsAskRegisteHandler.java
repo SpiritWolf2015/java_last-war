@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
+import java.util.function.Consumer;
+
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,6 +28,8 @@ public class SsAskRegisteHandler implements SimpleMessageHandler {
 
     private SceneServerRegistry sceneServerRegistry;
 
+    private Consumer<Runnable> commandSink;
+
     private static final Logger LOGGER = LoggerFactory.getLogger(SsAskRegisteHandler.class);
 
     private static final int MSG_ID = SSToCS.MsgID.eMsgToCSFromSS_AskRegiste_VALUE;
@@ -44,6 +48,15 @@ public class SsAskRegisteHandler implements SimpleMessageHandler {
     public void configure(SceneServerRegistry sceneServerRegistry, int baseGsId) {
         this.sceneServerRegistry = sceneServerRegistry;
         this.baseGsId = baseGsId;
+    }
+
+    /**
+     * 由启动壳在图初始化后注入全局 actor 命令通道。
+     *
+     * @param commandSink 把具名命令送入全局 actor 命令队列的回调
+     */
+    public void configureCommandSink(Consumer<Runnable> commandSink) {
+        this.commandSink = commandSink;
     }
 
     @Override
@@ -68,8 +81,10 @@ public class SsAskRegisteHandler implements SimpleMessageHandler {
 
         // 对齐 C++ ICSSSInfo::GetSSID()：把 SS 身份记到连接上，供对账做归属过滤
         SceneServerIdentity.writeSsid(ctx != null ? ctx.channel() : null, ssid);
-        // 对齐 C++ CCSKernel::m_pcSSInfoList：登记实例，供建战按实例选路
-        sceneServerRegistry.register(ssid, ctx != null ? ctx.channel() : null);
+        // 对齐 C++ CCSKernel::m_pcSSInfoList：登记实例，供建战按实例选路；
+        // 注册表运行态只由中心服全局 actor 线程读写，连接线程经具名命令投递
+        commandSink.accept(new SceneServerRegisterCommand(sceneServerRegistry, ssid,
+            ctx != null ? ctx.channel() : null));
 
         CSToSS.AskRegisteRet response = CSToSS.AskRegisteRet.newBuilder()
             .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet)

@@ -97,6 +97,7 @@ class CentralHeartbeatHandlersTest {
         Field field = SsToCsHeartbeatHandler.class.getDeclaredField("sceneServerRegistry");
         field.setAccessible(true);
         field.set(handler, registry);
+        handler.configureCommandSink(Runnable::run);
 
         ChannelHandlerContext ctx = mock(ChannelHandlerContext.class);
         when(ctx.channel()).thenReturn(channel);

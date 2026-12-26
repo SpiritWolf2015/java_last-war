@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
+import java.util.function.Consumer;
+
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,6 +42,8 @@ public class SsToCsHeartbeatHandler implements SimpleMessageHandler {
 
     private SceneServerRegistry sceneServerRegistry;
 
+    private Consumer<Runnable> commandSink;
+
     /**
      * 由启动壳显式注入 SS 实例注册表。
      *
@@ -47,6 +51,15 @@ public class SsToCsHeartbeatHandler implements SimpleMessageHandler {
      */
     public void configure(SceneServerRegistry sceneServerRegistry) {
         this.sceneServerRegistry = sceneServerRegistry;
+    }
+
+    /**
+     * 由启动壳在图初始化后注入全局 actor 命令通道。
+     *
+     * @param commandSink 把具名命令送入全局 actor 命令队列的回调
+     */
+    public void configureCommandSink(Consumer<Runnable> commandSink) {
+        this.commandSink = commandSink;
     }
 
     @Override
@@ -63,7 +76,8 @@ public class SsToCsHeartbeatHandler implements SimpleMessageHandler {
         // 刷新该 SS 实例的 ping 新鲜时间，供建战选路过滤假死实例
         Integer ssid = SceneServerIdentity.readSsid(ctx.channel());
         if (ssid != null) {
-            sceneServerRegistry.touchPing(ssid);
+            // 注册表运行态只由中心服全局 actor 线程读写，连接线程经具名命令投递
+            commandSink.accept(new SceneServerPingCommand(sceneServerRegistry, ssid));
         }
 
         NetUtils.sendMsg(ctx.channel(), RESPONSE_ID, pong);
