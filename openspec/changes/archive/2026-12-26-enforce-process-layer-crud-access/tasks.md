@@ -32,12 +32,12 @@
 
 ## 3. 回归、同步主 spec 与归档
 
-- [ ] 3.1 最终回归：全 15 步 exit=0、`./mvnw -q test` 全库测试、
+- [x] 3.1 最终回归：全 15 步 exit=0、`./mvnw -q test` 全库测试、
   `openspec validate enforce-process-layer-crud-access --strict`、
   `git status --short` 确认未触碰 5 个 `.proto` 与只读外部源码；记录证据后本地 commit（未 push）。
-- [ ] 3.2 按 `openspec-sync-specs` 同步 `process-layer-contract` delta 到主 spec，
+- [x] 3.2 按 `openspec-sync-specs` 同步 `process-layer-contract` delta 到主 spec，
   `openspec validate --specs` 通过。
-- [ ] 3.3 归档说明注明「纯 Java 架构门禁与 CI 判据收尾，无 C++ 语义变更，
+- [x] 3.3 归档说明注明「纯 Java 架构门禁与 CI 判据收尾，无 C++ 语义变更，
   不同步对应服务器知识库」与「pojo 方法删除属 P1 结构变更，发布走停服更新、
   不作 hotfix patch」；change 目录移至 `openspec/changes/archive/<date>-enforce-process-layer-crud-access/`，
   本地 commit 后报告 hash（未 push）。

@@ -53,3 +53,11 @@
   SHALL NOT 把装配期构造误判为越层；理由见 design.md D1。
 - 文档：纯 Java 架构门禁与 CI 判据收尾，无 C++ 语义变更，
   按 `.codebuddy/rules/移植文档沉淀规则.md` §4 不适用知识库回写。
+
+## 归档说明（2026-12-26）
+
+- 纯 Java 架构门禁与 CI 判据收尾，无 C++ 语义变更，按 `.codebuddy/rules/移植文档沉淀规则.md` §4 不适用知识库回写。
+- pojo 手写方法删除与零调用点 `getOrCompute` 删除属 `JVM热更友好编码规范` P1 结构变更，发布 SHALL 走停服更新、不作 hotfix patch。
+- 最终回归：`check_all.py` 全 15 步 exit=0（第 4 步 283 点 / 第 13 步 8 条 `<calls>=10` / 第 14 步 `refs=155` / 第 15 步 `mode=full`）、`./mvnw -q test` 全库通过、`openspec validate --strict` 通过、5 个 `.proto` 与只读外部源码零改动。
+- `process-layer-contract` delta 已同步主 spec（新增「进程级四层 SHALL 具备调用级单向与类 DB 增删改查访问模式」Requirement 与 S6 Scenario），`openspec validate --specs` 207 项通过。
+- 存量 4 处违规（3 个 pojo 贫血 / 1 个 dao 函数式入口）逐批销项至零，基线文件删除，判据转纯全量硬门禁；装配期构造/注入与框架命令通道骨架按规则 4.2.1 两个具名例外处理。
