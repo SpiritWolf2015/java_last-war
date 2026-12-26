@@ -187,6 +187,34 @@ How to apply：新增跨族依赖时先判定目标是否发布后只读；进�
 
 ---
 
+### 4.2.1 进程级调用级单向与类 DB 增删改查访问模式（长期执行）
+
+进程级（`ProcessController` / `ProcessService` / `ProcessDao` / `ProcessPojo`）SHALL
+与战斗内同构地满足调用级约束，由 `scripts/ci/check_process_layer_access.py`
+（`check_all.py` 第 15 步）以 P1~P4 四类判据强制：
+
+| 判据 | 规则 |
+|---|---|
+| P1 调用级单向 | controller SHALL NOT 在运行期调用 dao 业务方法；service SHALL NOT 反向调用 controller；dao SHALL NOT 调用 service / controller |
+| P2 pojo 访问收口 | controller / service 源码 SHALL NOT 对 ProcessPojo 类型接收者调用 `setXxx` / `addXxx` / `putXxx` / `clear` / `remove` 等状态变更方法；状态变更 SHALL 走 dao 按主键定位的具名增删改查入口 |
+| P3 pojo 贫血 | ProcessPojo（非 enum）SHALL 用 Lombok `@Getter` / `@Setter` / `@Data` 生成访问器，源码只保留字段、构造器与注解，SHALL NOT 声明手写方法 |
+| P4 具名入口形态 | dao 层方法签名 SHALL NOT 出现 `Consumer` / `Function` / `Supplier` / `Runnable` 等函数式接口参数（A10） |
+
+- **装配期例外（D1）**：手写启动壳在 `start()` 等装配方法里 `new XxxDao(...)` 并把 dao
+  作为参数传给 `configure(...)` 属目标态「读配置 → 显式装配 → 启动 → 关闭」，
+  SHALL 视为合法装配，SHALL NOT 被 P1 误判为越层；判据只统计 `<daoVar>.<method>(`
+  形态的运行期调用。SHALL NOT 通过把启动壳改成非 controller 或加豁免清单绕过。
+- **框架命令通道例外**：`ProcessGlobalActorRuntime` → `ProcessGlobalInbox` 的
+  `offer` / `poll` / `size` 调用是规则 3 第 1 类框架 command 通道骨架（与 `BattleInbox`
+  同构），SHALL 记为唯一具名例外，SHALL NOT 扩成可扩充豁免清单。
+- **只减不增基线**：`scripts/ci/process_layer_access_allowlist.txt` 以
+  `<rel_key>|<judge>|<calls>|<reason>` 登记存量；未登记违规 / 调用数增加 / `STALE`
+  均阻断，SHALL NOT 追加新违规文件放行。销项至零后 SHALL 转纯全量硬门禁
+  （无基线读取、无销项分支），由 `ProcessLayerAccessContractTest` 锁定形态。
+- 执行点六处：`openspec/config.yaml` 的 context / design / tasks rules、
+  `.codebuddy/workflows/change-review.js` 的 `process-layer-access` 维度、
+  四个 agent 检查表、`check_all.py` 第 15 步与 `ProcessLayerAccessContractTest` 源码语义锁。
+
 ### 5. 线程边界规则（强制）
 - battle 逻辑层由每场战斗的单虚拟线程 actor 独占运行态；能力域承载者直接委托 service，
   SHALL NOT 在 `BattleSession` 内复制线程门禁模板或 `shouldEnqueueToBattleThread()` 判定。

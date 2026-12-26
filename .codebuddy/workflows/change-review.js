@@ -191,6 +191,20 @@ const DIMENSIONS = [
       '每条 finding 带真实 文件:行号 证据并在 why 写明违反的规则条目；已核对项写进 checked_and_clean。',
   },
   {
+    key: 'process-layer-access',
+    title: '进程级四层调用级单向与类 DB 访问模式',
+    agentType: 'architecture-reviewer',
+    task: '先读 .codebuddy/rules/BattleSession拆分开发规则.md 4.2.1，再核对本批改动：\n' +
+      'controller SHALL NOT 在运行期调用 dao 业务方法（装配期 new / configure 注入按 D1 合法）；\n' +
+      'service SHALL NOT 反向依赖 controller、dao SHALL NOT 依赖上层；\n' +
+      'pojo SHALL 只允许由 dao 以按主键定位的具名增删改查入口访问，\n' +
+      'controller/service 源码 SHALL NOT 出现 pojo 类型接收者的状态变更调用；\n' +
+      'ProcessPojo SHALL 用 Lombok 且源码只保留字段/构造器/注解；dao 方法签名 SHALL NOT 出现函数式参数；\n' +
+      '核对 scripts/ci/check_process_layer_access.py（check_all.py 第 15 步）P1~P4 与\n' +
+      'process_layer_access_allowlist.txt 只减不增基线的 STALE 销项是否受影响；\n' +
+      '每条 finding 带真实 文件:行号 证据并在 why 写明违反的判据编号；已核对项写进 checked_and_clean。',
+  },
+  {
     key: 'hotswap',
     title: 'JVM 热更友好结构',
     agentType: 'hotswap-reviewer',

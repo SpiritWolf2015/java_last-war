@@ -48,6 +48,8 @@ Java 源文件规模（单类 2000 / 单方法 200 有效行，只剔除注释�
    方向分派 SHALL 用 if-else 或具名顶层类，SHALL NOT 用 switch / lambda 分派表（H2/H3）。
 
 ## 执行流程
+**进程级调用级单向与类 DB 访问模式（change `enforce-process-layer-crud-access`）**：新增/修改 Process* 类 SHALL 满足 P1~P4（`scripts/ci/check_process_layer_access.py`，`check_all.py` 第 15 步）：controller 运行期不调 dao 业务方法（装配期构造/注入按 D1 合法）、service 不反向依赖 controller、dao 不依赖上层；pojo 只允许由 dao 以按主键具名 CRUD 入口访问，controller/service 源码不得出现 pojo 状态变更调用；ProcessPojo 用 Lombok 贫血；dao 方法签名不得带函数式参数。存量基线 `process_layer_access_allowlist.txt` 只减不增。
+
 
 1. **锁定范围**：用户指定文件优先；否则用 `git status --porcelain` 与
    `git diff --name-only origin/main -- '*.java'` 列出变更的 Java 文件。

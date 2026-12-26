@@ -37,11 +37,11 @@ class DiContractCoverageContractTest {
     void scenarioS1_gateIsWiredIntoCheckAll() {
         String entry = read(ENTRY);
         assertTrue(entry.contains("check_di_contract_coverage.py"), "gate script must be referenced");
-        assertTrue(entry.contains("[4/14] di-contract coverage"), "gate must be step 4 of 14");
-        assertTrue(entry.contains("[9/14] layer contract gate tests"), "step count must be 14");
-        assertTrue(entry.contains("[10/14] docs information architecture"),
-            "docs gate must be step 10 of 14");
-        assertTrue(entry.contains("[12/14] java size"), "java size gate must be step 12 of 14");
+        assertTrue(entry.contains("[4/15] di-contract coverage"), "gate must be step 4 of 15");
+        assertTrue(entry.contains("[9/15] layer contract gate tests"), "step count must be 15");
+        assertTrue(entry.contains("[10/15] docs information architecture"),
+            "docs gate must be step 10 of 15");
+        assertTrue(entry.contains("[12/15] java size"), "java size gate must be step 12 of 15");
         assertTrue(entry.contains("--enforce-no-new"),
             "S1 no-new-of-in-battle-layer SHALL be enforced as a hard gate in step 4");
         assertFalse(entry.contains("[9/9]"), "legacy 9-step numbering must be gone");

@@ -162,6 +162,18 @@ context: |
     scripts/ci/check_cross_scope_dependency.py as step 14 of check_all.py with the shrink-only
     cross_scope_dependency_allowlist.txt baseline (REFS_INCREASE / ARRAY_FIELDS_INCREASE /
     STALE / READONLY_TARGET_REGISTERED), --report full inventory and --self-test true-red cases.
+  - Process-level call-level layering (change enforce-process-layer-crud-access):
+    ProcessController/Service/Dao/Pojo dependencies SHALL be one-way at the CALL level,
+    not only in field/signature types. controller SHALL NOT call dao business methods at
+    runtime (assembly-time `new` and `configure(...)` injection by the hand-written startup
+    shell is legal); service SHALL NOT depend back on controller; dao SHALL NOT depend on
+    upper layers. ProcessPojo SHALL be accessible only through dao named CRUD entries keyed
+    by id, SHALL be anemic (Lombok accessors, only fields/constructors/annotations), and
+    dao method signatures SHALL NOT take functional-interface parameters. The one named
+    exception is the framework command-channel pair ProcessGlobalActorRuntime ->
+    ProcessGlobalInbox (offer/poll/size), matching the BattleInbox precedent. Enforced by
+    scripts/ci/check_process_layer_access.py as step 15 of check_all.py (P1-P4) with the
+    shrink-only process_layer_access_allowlist.txt and ProcessLayerAccessContractTest.
   - Never git push; local commits only.
 
 # Per-artifact rules (optional)
@@ -174,6 +186,13 @@ rules:
     - >-
       Do not describe implementation details; those belong in design.md.
   design:
+    - >-
+      A design touching Process* classes SHALL state how the call-level P1-P4 gates in
+      scripts/ci/check_process_layer_access.py (check_all.py step 15) are satisfied: no
+      controller runtime dao calls, no service-to-controller back dependency, pojo access
+      only via dao named CRUD entries, anemic Lombok pojos, and no functional-interface
+      parameters on dao methods. Assembly-time construction/injection SHALL be called out
+      as the D1 exception with a reason.
     - >-
       Include an "Architecture Principles Compliance" section — walk the checklist in
       openspec/architecture-principles.md (items 1-19) and state, per item, whether it is touched,
@@ -258,6 +277,11 @@ rules:
       Specs describe observable behavior (ADDED/MODIFIED/REMOVED requirements), not implementation
       details. Do not encode class names or framework choices unless they are the requirement.
   tasks:
+    - >-
+      Every task editing a Process* implementation class SHALL include
+      python scripts/ci/check_process_layer_access.py --self-test plus the full
+      check_all.py step 15 in verification, and SHALL NOT add entries or raise counts in
+      process_layer_access_allowlist.txt; that baseline only shrinks via STALE eviction.
     - >-
       Each task must name the files it touches and the landing directory required by the design.
     - >-

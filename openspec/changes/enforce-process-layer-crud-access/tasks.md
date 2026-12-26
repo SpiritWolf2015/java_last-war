@@ -9,18 +9,18 @@
 
 ## 1. 建门禁与语义锁
 
-- [ ] 1.1 新增 `scripts/ci/check_process_layer_access.py`（P1 调用级单向 / P2 pojo 状态变更 /
+- [x] 1.1 新增 `scripts/ci/check_process_layer_access.py`（P1 调用级单向 / P2 pojo 状态变更 /
   P3 pojo 贫血 / P4 dao 函数式参数），含 `--self-test` 具名真红；
   新增 `scripts/ci/process_layer_access_allowlist.txt` 只减不增基线。
-- [ ] 1.2 接入 `scripts/ci/check_all.py` 第 15 步（14 步扩为 15 步），
+- [x] 1.2 接入 `scripts/ci/check_all.py` 第 15 步（14 步扩为 15 步），
   记录实测存量违规并登记基线；`git status` 确认未触碰 5 个 `.proto`。
-- [ ] 1.3 新增 `ProcessLayerAccessContractTest` 源码语义锁，逐项锁定判据与基线形态，
+- [x] 1.3 新增 `ProcessLayerAccessContractTest` 源码语义锁，逐项锁定判据与基线形态，
   含「删掉判据 / 回添违规」真红验证。
-- [ ] 1.4 执行点注入：`openspec/config.yaml` context / design / tasks rules、
+- [x] 1.4 执行点注入：`openspec/config.yaml` context / design / tasks rules、
   `.codebuddy/workflows/change-review.js` 维度、四个 agent 检查表、
   `.codebuddy/rules/BattleSession拆分开发规则.md` 4.2、
   `openspec/architecture-principles.md` 检查项；每处 SHALL 有可执行判据对应。
-- [ ] 1.5 验证：`python scripts/ci/check_all.py` 全 15 步 exit=0、
+- [x] 1.5 验证：`python scripts/ci/check_all.py` 全 15 步 exit=0、
   `./mvnw -q -Dtest=ProcessLayerAccessContractTest test`、单独本地 commit（未 push）。
 
 ## 2. 逐批改造存量访问点并销项
