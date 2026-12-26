@@ -103,11 +103,13 @@ class CentralRemainingOwnershipContractTest {
         assertTrue(heartbeatHandle.contains("SceneServerIdentity.readSsid")
             && heartbeatHandle.contains("NetUtils.sendMsg"),
             "会话级身份读取与回包 SHALL 留在连接线程");
-        assertTrue(readRepo(HANDLER + "SceneServerRegisterCommand.java").contains("implements Runnable")
-            && readRepo(HANDLER + "SceneServerRegisterCommand.java").contains("sceneServerRegistry.register(ssid, channel)"),
+        String registerCommand = readRepo(HANDLER + "SceneServerRegisterCommand.java");
+        assertTrue(registerCommand.contains("implements Runnable")
+            && registerCommand.contains("sceneServerRegistry.register(ssid, channel)"),
             "登记命令 SHALL 在 owner 线程内承接 register");
-        assertTrue(readRepo(HANDLER + "SceneServerPingCommand.java").contains("implements Runnable")
-            && readRepo(HANDLER + "SceneServerPingCommand.java").contains("sceneServerRegistry.touchPing(ssid)"),
+        String pingCommand = readRepo(HANDLER + "SceneServerPingCommand.java");
+        assertTrue(pingCommand.contains("implements Runnable")
+            && pingCommand.contains("sceneServerRegistry.touchPing(ssid)"),
             "心跳命令 SHALL 在 owner 线程内承接 touchPing");
         String bootstrap = readRepo(BOOTSTRAP);
         assertTrue(bootstrap.contains("registeHandler.configureCommandSink(commandSink)")
