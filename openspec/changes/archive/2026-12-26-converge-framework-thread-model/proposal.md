@@ -35,3 +35,10 @@
 - 门禁：第 4 步 283 点、第 13 步 8 条 `<calls>=10`、第 14 步 `refs=155` 不变；第 3 步 32 条逐批下降（当前 19）。
 - 架构原则：触及 **A1**（线程归属）、**A3**（异步统一走 VirtualExecutors）、**A6**（不引入 Java 自造并发兜底）、**A10**（一文件一主体、禁 lambda / 匿名类 / 任何 switch）。
 - 文档：纯 Java 框架线程模型收口，无 C++ 语义变更，按 `.codebuddy/rules/移植文档沉淀规则.md` §4 不适用知识库回写。
+
+## 归档说明（2026-12-26）
+
+- 纯 Java 框架线程模型收口，无 C++ 语义变更，按 `.codebuddy/rules/移植文档沉淀规则.md` §4 不适用知识库回写。
+- 同步返回 API 改回调形态、删除框架执行器与字段类型变化属 `JVM热更友好编码规范` P1 / P6 结构变更，发布 SHALL 走停服更新、不作 hotfix patch。
+- 最终回归：`check_all.py` 全 14 步 exit=0、`./mvnw -q test` 全库通过、`openspec validate converge-framework-thread-model --strict` 通过、5 个 `.proto` 与只读外部源码零改动；`thread_ownership_allowlist.txt` 由 32 条逐批销至 16 条（规则 5 保留的框架 command 通道 / 生命周期合法边界），31 处语义锁计数断言同步至 16。
+- `thread-ownership-no-lock` delta 已同步主 spec（新增「框架执行器 SHALL 收敛到单 owner 命令通道」Requirement 与 S5 Scenario），`openspec validate --specs` 207 项通过。

@@ -39,6 +39,6 @@
 
 ## 5. 回归、同步主 spec 与归档
 
-- [ ] 5.1 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0、`./mvnw -q test` 全库测试、`openspec validate converge-framework-thread-model --strict`、`git status --short` 确认未触碰 5 个 `.proto` 与只读外部源码；记录证据后本地 commit（未 push）。
-- [ ] 5.2 按 `openspec-sync-specs` 同步 `thread-ownership-no-lock` delta 到主 spec，`openspec validate --specs` 通过。
-- [ ] 5.3 归档说明注明「纯 Java 框架线程模型收口，无 C++ 语义变更，不同步对应服务器知识库」与「执行器/字段类型变化属 P1 与 P6 结构变更，发布走停服更新、不作 hotfix patch」；change 目录移至 `openspec/changes/archive/<date>-converge-framework-thread-model/`，本地 commit 后报告 hash（未 push）。
+- [x] 5.1 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0、`./mvnw -q test` 全库测试、`openspec validate converge-framework-thread-model --strict`、`git status --short` 确认未触碰 5 个 `.proto` 与只读外部源码；记录证据后本地 commit（未 push）。
+- [x] 5.2 按 `openspec-sync-specs` 同步 `thread-ownership-no-lock` delta 到主 spec，`openspec validate --specs` 通过。
+- [x] 5.3 归档说明注明「纯 Java 框架线程模型收口，无 C++ 语义变更，不同步对应服务器知识库」与「执行器/字段类型变化属 P1 与 P6 结构变更，发布走停服更新、不作 hotfix patch」；change 目录移至 `openspec/changes/archive/<date>-converge-framework-thread-model/`，本地 commit 后报告 hash（未 push）。
