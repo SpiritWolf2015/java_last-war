@@ -5,6 +5,8 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
+
 /**
  * 消息处理器注解
  * 用于标记实现了SimpleMessageHandler接口的类，使其能够被自动扫描和注册
@@ -31,5 +33,13 @@ public @interface MessageHandler {
      * SSToCS.ReportBattleFinished。只按 msgId 单一索引必然互相覆盖，必须按发送方分表。
      */
     MessagePeer peer() default MessagePeer.GS;
+
+    /**
+     * 处理器的跨线程投递方向，可选。
+     *
+     * 方向按作用域对命名，与网络对端 {@link MessagePeer} 语义不同，SHALL NOT 混用；
+     * 默认 TCP_SESSION_TO_PROCESS 与 {@code peer()} 默认 GS 同思路，存量注解零改动即可生效。
+     */
+    ThreadDispatchRoute dispatch() default ThreadDispatchRoute.TCP_SESSION_TO_PROCESS;
 
 }

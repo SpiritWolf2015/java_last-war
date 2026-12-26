@@ -9,6 +9,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
@@ -19,7 +20,8 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  *
  * 注册表按 (namespace, msgId) 两级索引：客户端命名空间（CLIENT）与服务器间命名空间（SERVER）
  * 的 msgId 数值段是重叠的（如 16387 同时是 GSToSS.ReportGCMsg 与 GCToSS.AskMoveDir），
- * 必须分表存放，否则后注册者会静默覆盖先注册者。
+ * 必须分表存放，否则后注册者会静默覆盖先注册者；注册时的唯一归属键还纳入投递方向，
+ * 由 {@link #resolveDispatch} 把方向注解桥接成可判定元数据。
  */
 public class MessageHandlerManager implements ProcessDao, InboundHandlerRegistry {
     private static final Logger LOGGER = LoggerFactory.getLogger(MessageHandlerManager.class);
@@ -80,7 +82,7 @@ public class MessageHandlerManager implements ProcessDao, InboundHandlerRegistry
             return;
         }
 
-        checkNoConflict(messageId, namespace, handler);
+        checkNoConflict(resolveDispatch(handler), messageId, namespace, handler);
         table(namespace).put(messageId, handler);
         LOGGER.info("Registered message handler: {} for target message: {} (ID: {}, ns: {}) in server: {}",
             handler.getName(), handler.getName(), messageId, namespace, serverType.getName());
@@ -103,25 +105,50 @@ public class MessageHandlerManager implements ProcessDao, InboundHandlerRegistry
     }
 
     /**
-     * 注册前校验 (peer, msgId) 未被其他 handler 占用。
+     * 解析 handler 的投递方向：优先取 `MessageHandler(dispatch = ...)` 注解值，取不到时回退到
+     * `SimpleMessageHandler.getDispatchRoute()`。
+     *
+     * 与 {@link #resolvePeer} 同构：注解只是元数据，不在这里桥接就会全部落到接口默认值，
+     * 「按方向判唯一归属」形同虚设。
+     *
+     * @param handler 消息处理器
+     * @return 解析出的投递方向
+     */
+    public ThreadDispatchRoute resolveDispatch(SimpleMessageHandler handler) {
+        MessageHandler annotation = handler.getClass().getAnnotation(MessageHandler.class);
+        if (annotation != null) {
+            return annotation.dispatch();
+        }
+        return handler.getDispatchRoute();
+    }
+
+    /**
+     * 注册前校验 (方向, 命名空间, msgId) 未被其他 handler 占用。
      *
      * 历史行为是 handlers.put 静默覆盖，后注册者无声胜出——这正是 SceneServer 16387 事故的成因：
      * AskMoveDirHandler（GC 语义）覆盖掉 SceneReportGCMsgHandler（GS 语义），全部 Gate→Scene 转发包被丢弃，
-     * 且只能靠翻启动日志的注册顺序才能定位。这里改为 fail-fast。
+     * 且只能靠翻启动日志的注册顺序才能定位。这里改为 fail-fast，且把方向纳入唯一归属键，
+     * SHALL NOT 用首个认领者责任链。
      *
-     * 同一 handler 对同一 (namespace, msgId) 的重复注册视为幂等，不报错（@GcForward 转发器可能被多次初始化）。
+     * 同一 handler 对同一 (方向, namespace, msgId) 的重复注册视为幂等，不报错（@GcForward 转发器可能被多次初始化）。
      */
-    private void checkNoConflict(int messageId, MessagePeer namespace, SimpleMessageHandler handler) {
-        HashMap<Integer, SimpleMessageHandler> table = handlersByPeer.get(namespace);
-        SimpleMessageHandler existing = table == null ? null : table.get(messageId);
-        if (existing != null && existing != handler) {
-            throw new IllegalStateException(String.format(
-                "Message handler conflict in server '%s': (ns=%s, msgId=%d) already bound to '%s' (%s), "
-                    + "cannot rebind to '%s' (%s). Different proto namespaces (GC->X vs GS->X) "
-                    + "share overlapping msgId ranges; register them under distinct namespaces.",
-                serverType.getName(), namespace, messageId,
-                existing.getName(), existing.getClass().getName(),
-                handler.getName(), handler.getClass().getName()));
+    private void checkNoConflict(ThreadDispatchRoute route, int messageId, MessagePeer namespace,
+        SimpleMessageHandler handler) {
+        for (Map.Entry<MessagePeer, HashMap<Integer, SimpleMessageHandler>> peerEntry
+            : handlersByPeer.entrySet()) {
+            for (Map.Entry<Integer, SimpleMessageHandler> handlerEntry : peerEntry.getValue().entrySet()) {
+                SimpleMessageHandler existing = handlerEntry.getValue();
+                if (peerEntry.getKey() == namespace && handlerEntry.getKey() == messageId
+                    && resolveDispatch(existing) == route && existing != handler) {
+                    throw new IllegalStateException(String.format(
+                        "Message handler conflict in server '%s': (route=%s, ns=%s, msgId=%d) "
+                            + "already bound to '%s' (%s), cannot rebind to '%s' (%s). "
+                            + "Direction SHALL be part of the unique ownership key.",
+                        serverType.getName(), route, namespace, messageId,
+                        existing.getName(), existing.getClass().getName(),
+                        handler.getName(), handler.getClass().getName()));
+                }
+            }
         }
     }
 

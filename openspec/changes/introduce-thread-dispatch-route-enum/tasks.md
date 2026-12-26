@@ -29,9 +29,9 @@
 
 ## 4. 子批 4：handler 注解桥接（S3）
 
-- [ ] 4.1 改 `common/annotation/MessageHandler.java` 增加带默认值的 `dispatch()` 元素（默认 `TCP_SESSION_TO_PROCESS`）、`common/handler/SimpleMessageHandler.java` 增加 `default ThreadDispatchRoute getDispatchRoute()`；两文件均声明单一顶层类型、A10 与规模限制合规，82 处存量 import 零改动。
-- [ ] 4.2 改 `common/handler/MessageHandlerManager.java`（落 `common/handler/`）：新增 `resolveDispatch()` 桥接（注解优先、接口回退），`checkNoConflict()` 的键纳入方向使 `(方向, 命名空间, msgId)` 判唯一归属、歧义报错不误投；SHALL NOT 用首个认领者责任链（A5），SHALL NOT 出现注解声明但注册表仍走默认值的脱节。
-- [ ] 4.3 验证 S3：跑 `./mvnw -q -Dsurefire.failIfNoSpecifiedTests=false -Dtest=MessageHandlerManagerScopeContractTest,MessageHandlerManagerTest test` 与 `check_all.py` 第 9 / 11 步；把桥接逻辑移除令语义锁 FAIL 的探针留到 5.2 统一执行；记录证据后本地 commit（未 push）。
+- [x] 4.1 改 `common/annotation/MessageHandler.java` 增加带默认值的 `dispatch()` 元素（默认 `TCP_SESSION_TO_PROCESS`）、`common/handler/SimpleMessageHandler.java` 增加 `default ThreadDispatchRoute getDispatchRoute()`；两文件均声明单一顶层类型、A10 与规模限制合规，82 处存量 import 零改动。
+- [x] 4.2 改 `common/handler/MessageHandlerManager.java`（落 `common/handler/`）：新增 `resolveDispatch()` 桥接（注解优先、接口回退），`checkNoConflict()` 的键纳入方向使 `(方向, 命名空间, msgId)` 判唯一归属、歧义报错不误投；SHALL NOT 用首个认领者责任链（A5），SHALL NOT 出现注解声明但注册表仍走默认值的脱节。
+- [x] 4.3 验证 S3：跑 `./mvnw -q -Dsurefire.failIfNoSpecifiedTests=false -Dtest=MessageHandlerManagerScopeContractTest,MessageHandlerManagerTest test` 与 `check_all.py` 第 9 / 11 步；把桥接逻辑移除令语义锁 FAIL 的探针留到 5.2 统一执行；记录证据后本地 commit（未 push）。
 
 ## 5. 子批 5：执行点注入与语义锁（S1 / S2 / S3 / S4）
 

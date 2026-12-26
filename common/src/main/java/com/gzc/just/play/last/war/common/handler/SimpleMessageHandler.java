@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.common.handler;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 
 /**
@@ -38,6 +39,18 @@ public interface SimpleMessageHandler {
      */
     default MessagePeer getMessagePeer() {
         return MessagePeer.GS;
+    }
+
+    /**
+     * 获取处理器的跨线程投递方向（与 {@code getMessagePeer()} 的网络对端语义分离）。
+     *
+     * 默认 TCP_SESSION_TO_PROCESS：入站消息多数由每连接虚拟线程投递到进程全局 actor，
+     * 漏标时配合 {@code MessageHandlerManager} 的冲突检测更容易被发现。
+     *
+     * @return 投递方向
+     */
+    default ThreadDispatchRoute getDispatchRoute() {
+        return ThreadDispatchRoute.TCP_SESSION_TO_PROCESS;
     }
 
     /**
