@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.process;
 
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalCommand;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 
 /**
  * 测试夹具：同步执行全局命令，供不启动真实 actor 的定向测试接线。
@@ -10,7 +11,7 @@ import com.gzc.just.play.last.war.common.actor.ProcessGlobalCommand;
 public class ImmediateGlobalActorCommandSink implements GlobalActorCommandSink {
 
     @Override
-    public boolean submit(ProcessGlobalCommand command) {
+    public boolean submit(ThreadDispatchRoute route, ProcessGlobalCommand command) {
         try {
             command.execute();
             return true;

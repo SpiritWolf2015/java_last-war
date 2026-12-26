@@ -12,6 +12,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
+
 /**
  * 中心服全局 actor 定时注册表回归：首次立即触发、actor 线程归属、按间隔触发、
  * 单任务异常兜底与注册参数校验。驱动时钟为 50ms，故测试用可分辨的 50 / 200ms 间隔，
@@ -100,7 +102,7 @@ class CentralPeriodicTaskTest {
         assertTrue(actor.start());
         try {
             CountDownLatch done = new CountDownLatch(1);
-            assertTrue(actor.submit(done::countDown));
+            assertTrue(actor.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, done::countDown));
             assertTrue(done.await(2, TimeUnit.SECONDS), "actor loop must stay alive after task exception");
             long deadline = System.currentTimeMillis() + 2000L;
             while (healthy.get() < 2 && System.currentTimeMillis() < deadline) {

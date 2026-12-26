@@ -34,6 +34,7 @@ import com.gzc.just.play.last.war.centralserver.inventory.InventoryManager;
 import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersistenceManager;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 
 /**
@@ -108,7 +109,7 @@ class CentralProcessGraphSmokeTest {
         assertTrue(actor.start());
         try {
             CountDownLatch done = new CountDownLatch(1);
-            assertTrue(actor.submit(done::countDown));
+            assertTrue(actor.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, done::countDown));
             assertTrue(done.await(2, TimeUnit.SECONDS));
         } finally {
             actor.shutdown();

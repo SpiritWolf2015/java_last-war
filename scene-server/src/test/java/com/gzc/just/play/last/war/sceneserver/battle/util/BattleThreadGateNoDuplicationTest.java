@@ -151,7 +151,7 @@ class BattleThreadGateNoDuplicationTest {
 
         String context = Files.readString(root.resolve(CONTEXT_REL), StandardCharsets.UTF_8);
         assertTrue(context.contains("public boolean shouldEnqueueToBattleThread()"));
-        assertTrue(context.contains("public boolean offerCommand(BattleCommand command)"),
+        assertTrue(context.contains("public boolean offerCommand(ThreadDispatchRoute route, BattleCommand command)"),
             "actor 命令通道 SHALL 保留在线程上下文");
 
         String session = Files.readString(root.resolve(SESSION_REL), StandardCharsets.UTF_8);
@@ -162,7 +162,7 @@ class BattleThreadGateNoDuplicationTest {
             assertFalse(session.contains(keyword),
                 "B4：根对象 SHALL NOT 回添门禁模板 " + keyword);
         }
-        assertTrue(session.contains("public boolean offerCommand(BattleCommand cmd)"),
+        assertTrue(session.contains("public boolean offerCommand(ThreadDispatchRoute route, BattleCommand cmd)"),
             "根对象 SHALL 只保留 actor 命令通道入口");
     }
 

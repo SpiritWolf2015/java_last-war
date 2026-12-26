@@ -31,7 +31,7 @@ class ProcessGlobalActorRuntimeTest {
             CountDownLatch done = new CountDownLatch(3);
             for (int i = 0; i < 3; i++) {
                 int index = i;
-                assertTrue(runtime.submit(() -> {
+                assertTrue(runtime.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, () -> {
                     executed.add(index);
                     done.countDown();
                 }));
@@ -61,10 +61,10 @@ class ProcessGlobalActorRuntimeTest {
         assertTrue(runtime.start());
         try {
             CountDownLatch done = new CountDownLatch(1);
-            assertTrue(runtime.submit(() -> {
+            assertTrue(runtime.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, () -> {
                 throw new IllegalStateException("boom");
             }));
-            assertTrue(runtime.submit(done::countDown));
+            assertTrue(runtime.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, done::countDown));
             assertTrue(done.await(2, TimeUnit.SECONDS));
             assertTrue(runtime.isRunning());
         } finally {
@@ -79,7 +79,7 @@ class ProcessGlobalActorRuntimeTest {
         assertTrue(runtime.start());
         runtime.shutdown();
         assertFalse(runtime.isRunning());
-        assertFalse(runtime.submit(() -> {
+        assertFalse(runtime.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, () -> {
         }));
     }
 
@@ -112,7 +112,7 @@ class ProcessGlobalActorRuntimeTest {
         assertTrue(runtime.start());
         try {
             CountDownLatch done = new CountDownLatch(1);
-            assertTrue(runtime.submit(done::countDown));
+            assertTrue(runtime.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, done::countDown));
             assertTrue(done.await(2, TimeUnit.SECONDS));
         } finally {
             runtime.shutdown();

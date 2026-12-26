@@ -72,7 +72,7 @@ class BattleServiceFinishRulesTest {
                 throw new RuntimeException(e);
             }
             return true;
-        }).when(session).offerCommand(any(BattleCommand.class));
+        }).when(session).offerCommand(any(), any(BattleCommand.class));
         mapNpcManager = mock(BattleMapNpcManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);

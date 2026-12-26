@@ -16,9 +16,9 @@
 
 ## 3. 子批 3：common / scene 骨架旧重载退场
 
-- [ ] 3.1 `ProcessGlobalActorRuntime`、两个 `GlobalActorCommandSink`、`BattleThreadContext`、`BattleSession`、`BattleActorRuntime` 删除可删的旧重载，只留带方向签名；`ProcessGlobalActorRuntime.start()` 的框架 `executor.submit` 保持并由方向声明注释覆盖。
-- [ ] 3.2 同步 `ProcessGlobalActorRuntimeTest`、`BattleActorRuntimeTest`、`BattleServiceFinishRulesTest`、`BattleServiceSelectRunePhaseTest` 及其余受影响的桩。
-- [ ] 3.3 验证同 1.4（common / scene 定向测试），单独本地 commit（未 push）。
+- [x] 3.1 `ProcessGlobalActorRuntime`、两个 `GlobalActorCommandSink`、`BattleThreadContext`、`BattleSession`、`BattleActorRuntime` 删除可删的旧重载，只留带方向签名；`ProcessGlobalActorRuntime.start()` 的框架 `executor.submit` 保持并由方向声明注释覆盖。
+- [x] 3.2 同步 `ProcessGlobalActorRuntimeTest`、`BattleActorRuntimeTest`、`BattleServiceFinishRulesTest`、`BattleServiceSelectRunePhaseTest` 及其余受影响的桩。
+- [x] 3.3 验证同 1.4（common / scene 定向测试），单独本地 commit（未 push）。
 
 ## 4. 子批 4：回归、同步主 spec 与归档
 

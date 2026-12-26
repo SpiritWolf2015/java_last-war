@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
@@ -114,7 +115,7 @@ class BattleActorRuntimeTest {
         }
 
         assertFalse(session.isRunning());
-        assertTrue(session.offerCommand(s -> {
+        assertTrue(session.offerCommand(ThreadDispatchRoute.PROCESS_TO_BATTLE, s -> {
         }), "stop 后入队仍由 inbox 接受，但不再被消费");
     }
 

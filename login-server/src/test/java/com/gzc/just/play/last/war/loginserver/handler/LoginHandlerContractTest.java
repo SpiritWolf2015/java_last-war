@@ -31,8 +31,8 @@ class LoginHandlerContractTest {
     /** 让命令体在当前测试线程立即执行，保持既有 assertDoesNotThrow 断言可验证。 */
     private static ProcessGlobalActorRuntime immediateActor() {
         ProcessGlobalActorRuntime actor = mock(ProcessGlobalActorRuntime.class);
-        when(actor.submit(any())).thenAnswer(invocation -> {
-            ((ProcessGlobalCommand) invocation.getArgument(0)).execute();
+        when(actor.submit(any(), any())).thenAnswer(invocation -> {
+            ((ProcessGlobalCommand) invocation.getArgument(1)).execute();
             return true;
         });
         return actor;

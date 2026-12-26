@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalInbox;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.actor.TickCountQueryCommand;
 
 /**
@@ -66,7 +67,8 @@ public class CentralGlobalActorRuntime extends ProcessGlobalActorRuntime {
      * @return 命令成功入队返回 true
      */
     public boolean submitTickCountQuery(LongConsumer observer) {
-        return submit(new TickCountQueryCommand(state, observer));
+        // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_IO)：进程全局 actor → 只读快照查询命令
+        return submit(ThreadDispatchRoute.PROCESS_TO_IO, new TickCountQueryCommand(state, observer));
     }
 
     /**

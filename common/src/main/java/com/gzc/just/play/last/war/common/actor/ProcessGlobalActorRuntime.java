@@ -98,12 +98,19 @@ public class ProcessGlobalActorRuntime implements ProcessController {
     }
 
     /**
-     * 投递一条全局命令。
+     * 跨线程投递唯一入口：声明通信方向后投递一条全局命令。
      *
+     * <p>SHALL NOT 回添无方向重载（change {@code finish-dispatch-route-single-track}）。
+     *
+     * @param route 跨线程投递方向
      * @param command 待执行命令
-     * @return 成功入队返回 true；未运行、命令为空或队列已满返回 false
+     * @return 成功入队返回 true；方向未声明、未运行、命令为空或队列已满返回 false
      */
-    public boolean submit(ProcessGlobalCommand command) {
+    public boolean submit(ThreadDispatchRoute route, ProcessGlobalCommand command) {
+        if (!routeValidator.isDeclared(route)) {
+            LOGGER.warn("Dispatch route is not declared, command rejected: {}", threadName);
+            return false;
+        }
         if (command == null) {
             return false;
         }
@@ -116,21 +123,6 @@ public class ProcessGlobalActorRuntime implements ProcessController {
             LOGGER.error("Global actor command queue is full, command rejected: {}", threadName);
         }
         return accepted;
-    }
-
-    /**
-     * 声明通信方向后投递一条全局命令（旧重载保留至全部投递点迁移完成）。
-     *
-     * @param route 跨线程投递方向
-     * @param command 待执行命令
-     * @return 成功入队返回 true；方向未声明或旧重载拒绝时返回 false
-     */
-    public boolean submit(ThreadDispatchRoute route, ProcessGlobalCommand command) {
-        if (!routeValidator.isDeclared(route)) {
-            LOGGER.warn("Dispatch route is not declared, command rejected: {}", threadName);
-            return false;
-        }
-        return submit(command);
     }
 
     void runLoop() {

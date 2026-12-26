@@ -102,35 +102,18 @@ public class BattleThreadContext implements InBattleDao {
     }
 
     /**
-     * 跨线程入队入口：battle 外线程投递命令到 inbox，由 owner 线程消费执行。
+     * 跨线程入队唯一入口：battle 外线程声明方向后投递命令到 inbox，由 owner 线程消费执行。
      *
      * <p>同线程调用 SHALL 直接调用业务方法，SHALL NOT 经命令通道绕行。
-     *
-     * @param command 待执行命令
-     * @return 成功入队时返回 true
-     */
-    public boolean offerCommand(BattleCommand command) {
-        return enqueue(ThreadDispatchRoute.PROCESS_TO_BATTLE, command);
-    }
-
-    /**
-     * 声明通信方向后跨线程入队（旧重载保留至全部投递点迁移完成）。
+     * SHALL NOT 回添无方向重载（change {@code finish-dispatch-route-single-track}）。
      *
      * @param route 跨线程投递方向
      * @param command 待执行命令
      * @return 成功入队时返回 true
      */
+    // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_BATTLE)：battle 外线程 → 每战斗 actor 线程
     public boolean offerCommand(ThreadDispatchRoute route, BattleCommand command) {
         if (route == null || command == null) {
-            return false;
-        }
-        return enqueue(route, command);
-    }
-
-    /** 统一入队实现，避免新旧重载各复制一份 inbox 调用。 */
-    // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_BATTLE)：battle 外线程 → 每战斗 actor 线程
-    private boolean enqueue(ThreadDispatchRoute route, BattleCommand command) {
-        if (route == null) {
             return false;
         }
         return inbox.offerCommand(command);

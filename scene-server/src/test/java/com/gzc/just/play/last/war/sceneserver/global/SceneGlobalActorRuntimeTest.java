@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalInbox;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 
 /**
  * 进程全局 actor 的命令边界测试：串行执行、队列满显式失败、异常兜底、shutdown 拒收。
@@ -30,7 +31,7 @@ class SceneGlobalActorRuntimeTest {
             CountDownLatch done = new CountDownLatch(3);
             for (int i = 0; i < 3; i++) {
                 int index = i;
-                assertTrue(runtime.submit(() -> {
+                assertTrue(runtime.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, () -> {
                     executed.add(index);
                     done.countDown();
                 }));
@@ -60,10 +61,10 @@ class SceneGlobalActorRuntimeTest {
         assertTrue(runtime.start());
         try {
             CountDownLatch done = new CountDownLatch(1);
-            assertTrue(runtime.submit(() -> {
+            assertTrue(runtime.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, () -> {
                 throw new IllegalStateException("boom");
             }));
-            assertTrue(runtime.submit(done::countDown));
+            assertTrue(runtime.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, done::countDown));
             assertTrue(done.await(2, TimeUnit.SECONDS));
             assertTrue(runtime.isRunning());
         } finally {
@@ -78,7 +79,7 @@ class SceneGlobalActorRuntimeTest {
         assertTrue(runtime.start());
         runtime.shutdown();
         assertFalse(runtime.isRunning());
-        assertFalse(runtime.submit(() -> {
+        assertFalse(runtime.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, () -> {
         }));
     }
 }

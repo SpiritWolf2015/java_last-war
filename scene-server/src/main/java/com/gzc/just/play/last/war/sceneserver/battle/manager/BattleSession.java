@@ -1006,28 +1006,12 @@ public class BattleSession {
     /**
      * 提交战斗内命令（用于 battle 外线程的写入操作）。
      */
-    /** 跨线程入队入口：battle 外线程投递命令，由 owner 线程消费执行。 */
+    /** 跨线程入队唯一入口：battle 外线程声明方向后投递命令，由 owner 线程消费执行。 */
     // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_BATTLE)：battle 外线程 → 每战斗 actor 线程
-    public boolean offerCommand(BattleCommand cmd) {
-        return enqueue(ThreadDispatchRoute.PROCESS_TO_BATTLE, cmd);
-    }
-
-    /**
-     * 声明通信方向后跨线程入队（兼容桥接：仅参数兜底 + 单行委托）。
-     *
-     * @param route 跨线程投递方向
-     * @param cmd 待执行命令
-     * @return 成功入队时返回 true
-     */
     public boolean offerCommand(ThreadDispatchRoute route, BattleCommand cmd) {
         if (route == null) {
             return false;
         }
-        return enqueue(route, cmd);
-    }
-
-    /** 兼容桥接：统一入队实现，避免新旧重载各复制一份 threadContext 调用。 */
-    private boolean enqueue(ThreadDispatchRoute route, BattleCommand cmd) {
         return threadContext.offerCommand(route, cmd);
     }
     public void processHeartbeatTick(long nowMillis) {

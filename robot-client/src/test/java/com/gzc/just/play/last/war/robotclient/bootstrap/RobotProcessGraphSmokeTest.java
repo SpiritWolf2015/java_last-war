@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.robotclient.NacosServiceWatcher;
 import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
 import com.gzc.just.play.last.war.robotclient.RobotClientManager;
@@ -94,7 +95,7 @@ class RobotProcessGraphSmokeTest {
         assertTrue(actor.start());
         try {
             CountDownLatch done = new CountDownLatch(1);
-            assertTrue(actor.submit(done::countDown));
+            assertTrue(actor.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, done::countDown));
             assertTrue(done.await(2, TimeUnit.SECONDS));
         } finally {
             actor.shutdown();

@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.balanceserver.di.BalanceProcessSingletonSeed;
 import com.gzc.just.play.last.war.balanceserver.di.BalanceRootComponent;
 import com.gzc.just.play.last.war.balanceserver.di.DaggerBalanceRootComponent;
 import com.gzc.just.play.last.war.balanceserver.global.BalanceGlobalActorRuntime;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 
 /**
@@ -73,7 +74,7 @@ class BalanceProcessGraphSmokeTest {
         assertTrue(actor.start());
         try {
             CountDownLatch done = new CountDownLatch(1);
-            assertTrue(actor.submit(done::countDown));
+            assertTrue(actor.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, done::countDown));
             assertTrue(done.await(2, TimeUnit.SECONDS));
         } finally {
             actor.shutdown();
