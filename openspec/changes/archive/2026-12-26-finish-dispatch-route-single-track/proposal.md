@@ -24,3 +24,9 @@
 - 门禁计数：第 3 步 32 条、第 4 步 283 点、第 13 步 8 条 `<calls>=10`、第 14 步 `refs=155` 均不变。
 - 架构原则：触及 **A1**（线程归属）、**A10**（一文件一主体、禁 lambda / 匿名类 / 任何 switch）；不触及 A2~A9。
 - 文档：纯 Java 契约与 CI 判据收尾、无 C++ 语义变更，按 `.codebuddy/rules/移植文档沉淀规则.md` §4 不适用知识库回写。
+## 归档说明
+
+本 change 为纯 Java 契约与 CI 判据收尾，无 C++ 语义变更，不同步对应服务器知识库
+（`移植文档沉淀规则.md` §4）。
+删除投递 API 重载属 `JVM热更友好编码规范.md` 的 P1 结构变更，发布 SHALL 走停服更新、
+不作 hotfix patch（`HOTSWAP_PATCH_MODE=1` 下由 `check_hotswap_structural_diff.py` 阻断）。

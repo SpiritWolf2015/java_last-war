@@ -22,6 +22,6 @@
 
 ## 4. 子批 4：回归、同步主 spec 与归档
 
-- [ ] 4.1 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（第 3 步 32 条 / 第 4 步 283 点 / 第 13 步 8 条 `<calls>=10` / 第 14 步 `refs=155`）、`./mvnw -q test` 全库测试、`openspec validate finish-dispatch-route-single-track --strict`、`git status --short` 确认未触碰 5 个 `.proto` 与只读外部源码；记录证据后本地 commit（未 push）。
-- [ ] 4.2 按 `openspec-sync-specs` 把 `thread-dispatch-route` 的 delta 同步到主 spec，`openspec validate --specs` 通过。
-- [ ] 4.3 归档说明注明「纯 Java 契约与 CI 判据收尾，无 C++ 语义变更，不同步对应服务器知识库」与「删除重载属 P1 结构变更，发布走停服更新、不作 hotfix patch」；change 目录移至 `openspec/changes/archive/<date>-finish-dispatch-route-single-track/`，本地 commit 后报告 hash（未 push）。
+- [x] 4.1 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（第 3 步 32 条 / 第 4 步 283 点 / 第 13 步 8 条 `<calls>=10` / 第 14 步 `refs=155`）、`./mvnw -q test` 全库测试、`openspec validate finish-dispatch-route-single-track --strict`、`git status --short` 确认未触碰 5 个 `.proto` 与只读外部源码；记录证据后本地 commit（未 push）。
+- [x] 4.2 按 `openspec-sync-specs` 把 `thread-dispatch-route` 的 delta 同步到主 spec，`openspec validate --specs` 通过。
+- [x] 4.3 归档说明注明「纯 Java 契约与 CI 判据收尾，无 C++ 语义变更，不同步对应服务器知识库」与「删除重载属 P1 结构变更，发布走停服更新、不作 hotfix patch」；change 目录移至 `openspec/changes/archive/<date>-finish-dispatch-route-single-track/`，本地 commit 后报告 hash（未 push）。
