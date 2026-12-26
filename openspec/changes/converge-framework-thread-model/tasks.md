@@ -12,15 +12,16 @@
 
 ## 2. 子批 2：common 小类组（5 文件）
 
-- [x] 2.1 `InMemoryGateTokenService` / `NacosServiceDiscovery` / `CaffeineCacheService` / `SerializerFactory` / `RedisStore` 按 D2/D3 降级或命令化，逐文件论证单 owner 时序。
-- [ ] 2.2 销掉 5 条基线，同步语义锁；验证与单独本地 commit（未 push）。
+- [x] 2.1a `SerializerFactory`：DCL 改类初始化期一次性发布不可变实例，删除零调用点的切换/重置入口，销 1 条基线（27 → 26）。
+- [ ] 2.1b `InMemoryGateTokenService` / `NacosServiceDiscovery` / `CaffeineCacheService` / `RedisStore` 按 D3 命令化或单 owner 论证后降级（需先按 D5 裁定同步 API 改回调形态）。
+- [ ] 2.2 销掉剩余 4 条基线，同步语义锁；验证与单独本地 commit（未 push）。
 
 ## 3. 子批 3：common Netty / 框架组（4 文件）
 
 - [ ] 3.1 `NacosAwareConnector` / `VirtualThreadServerFramework` / `VirtualThreadNettyServer` / `ServerConnectionManager` 的连接/注册/心跳写经具名命令收口，同步返回 API 按 D3 改回调并更新调用方。
 - [ ] 3.2 销掉 4 条基线，同步语义锁；验证与单独本地 commit（未 push）。
 
-## 4. 子批 4：robot 大类组（2 文件 + manager 已在子批 1 收敛）
+## 4. 子批 4：robot 大类组（2 文件；`RobotClientManager` 已在子批 1 收敛）
 
 - [ ] 4.1 `NettyRobotClient` 的 13 个 volatile 字段与 5 类 API、`NacosServiceWatcher` 的等待/唤醒、`RobotClientManager` 的三类执行器收敛到 `RobotGlobalActorRuntime` 单 owner。
 - [ ] 4.2 销掉 3 条基线，同步 31 处语义锁计数与 `ThreadOwnershipBaselineClosureContractTest` 口径；验证与单独本地 commit（未 push）。
