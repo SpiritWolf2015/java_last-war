@@ -130,6 +130,8 @@ public class MessageHandlerManager implements ProcessDao, InboundHandlerRegistry
      * 且只能靠翻启动日志的注册顺序才能定位。这里改为 fail-fast，且把方向纳入唯一归属键，
      * SHALL NOT 用首个认领者责任链。
      *
+     * 查找表仍是 (namespace, msgId) 两级索引，因此方向不同但 (namespace, msgId) 相同也 SHALL
+     * 报歧义，避免后注册者静默覆盖先注册者造成误投；错误信息带上双方方向以便定位。
      * 同一 handler 对同一 (方向, namespace, msgId) 的重复注册视为幂等，不报错（@GcForward 转发器可能被多次初始化）。
      */
     private void checkNoConflict(ThreadDispatchRoute route, int messageId, MessagePeer namespace,
@@ -139,13 +141,13 @@ public class MessageHandlerManager implements ProcessDao, InboundHandlerRegistry
             for (Map.Entry<Integer, SimpleMessageHandler> handlerEntry : peerEntry.getValue().entrySet()) {
                 SimpleMessageHandler existing = handlerEntry.getValue();
                 if (peerEntry.getKey() == namespace && handlerEntry.getKey() == messageId
-                    && resolveDispatch(existing) == route && existing != handler) {
+                    && existing != handler) {
                     throw new IllegalStateException(String.format(
                         "Message handler conflict in server '%s': (route=%s, ns=%s, msgId=%d) "
-                            + "already bound to '%s' (%s), cannot rebind to '%s' (%s). "
+                            + "already bound to '%s' (%s, route=%s), cannot rebind to '%s' (%s). "
                             + "Direction SHALL be part of the unique ownership key.",
                         serverType.getName(), route, namespace, messageId,
-                        existing.getName(), existing.getClass().getName(),
+                        existing.getName(), existing.getClass().getName(), resolveDispatch(existing),
                         handler.getName(), handler.getClass().getName()));
                 }
             }

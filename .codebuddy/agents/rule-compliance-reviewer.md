@@ -58,7 +58,13 @@ tools: Read, Grep, Glob, Bash
    或 `application*.yml`？配置是否只在构造期从 XML 读取、生命周期走显式 `init()` / `close()`？
    战斗内 controller / service / dao 是否由 `@BattleScope` 图构造并注入、未出现 `new` 这三类契约实例
    或手写装配器（`check_di_contract_coverage.py` 第 4 步纯全量硬门禁，按被构造类型契约族判定）？
-8. `Java源文件规模规范.md`：新增 / 修改的手写业务 Java 文件是否超出单类 2000 / 单方法 200
+8. 投递方向契约：新增 / 修改的投递点是否声明 `ThreadDispatchRoute` 作用域对并说明线程来源？
+   `cross_thread_dispatch_allowlist.txt` 第 4 字段是否为枚举值（非自然语言）、方向是否与
+   `scope_of()` 相容、是否出现 `ROUTE_UNDECLARED` / `ROUTE_MISMATCH` / `ROUTE_DUPLICATE` 违规？
+   `@MessageHandler.dispatch()` 是否经 `MessageHandlerManager.resolveDispatch()` 桥接而非只挂注解？
+   核对 `scripts/ci/check_cross_thread_dispatch.py`（`check_all.py` 第 13 步）与
+   `ThreadDispatchRouteContractTest`；方向枚举 SHALL NOT 与 `MessagePeer` 混用。
+9. `Java源文件规模规范.md`：新增 / 修改的手写业务 Java 文件是否超出单类 2000 / 单方法 200
    有效行（只剔除注释与空行）？是否把新违规加进 `scripts/ci/java_size_allowlist.txt` 放行
    （应为否，基线只减不增）？核对 `check_java_size.py`（`check_all.py` 第 12 步）全量硬门禁。
 

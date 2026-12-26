@@ -43,6 +43,9 @@ Java 源文件规模（单类 2000 / 单方法 200 有效行，只剔除注释�
    引用用绝对路径；禁止 Write / Edit 及 Bash 间接写入。
 3. 只评审本批改动范围内的 Java 文件；发现范围外问题写进 `uncertain` 报告，不要越界深挖。
 4. `src/test/java` 暂豁免第一层（测试代码不进线上 JVM），不要报测试里的 Mockito lambda。
+5. 新增 `ThreadDispatchRoute` 枚举值、`@MessageHandler.dispatch()` 注解元素与投递 API 重载
+   属 P1 / P5 结构变更：若本次发布走 hotfix patch SHALL 阻断并改为停服更新；
+   方向分派 SHALL 用 if-else 或具名顶层类，SHALL NOT 用 switch / lambda 分派表（H2/H3）。
 
 ## 执行流程
 

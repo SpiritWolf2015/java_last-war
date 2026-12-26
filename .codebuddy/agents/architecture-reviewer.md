@@ -122,6 +122,7 @@ GUID 与线格式、JVM 热更友好结构）。
     `NEW_IN_BATTLE_ENTRY` 均为违规，基线只减不增且 `MAX_KNOWN_IN_BATTLE_ENTRIES` 不得抬高。
     收口五服务时 SHALL 按 `@BattleScope` 子域 service + 编译期 DI 注入实际依赖，
     SHALL NOT 注入或传递 `BattleSession` 根对象。
+补充检查项（投递方向契约）：每个跨线程投递点 SHALL 声明 `ThreadDispatchRoute` 作用域对，方向 SHALL 与 `scope_of()` 相容、SHALL NOT 与 `MessagePeer` 混用；核对 `check_cross_thread_dispatch.py` 的 `ROUTE_UNDECLARED` / `ROUTE_MISMATCH` / `ROUTE_DUPLICATE` 与 `cross_thread_dispatch_allowlist.txt` 第 4 字段枚举值；`@MessageHandler.dispatch()` SHALL 经 `MessageHandlerManager.resolveDispatch()` 桥接进 `(方向, 命名空间, msgId)` 唯一归属，歧义 SHALL fail-fast，SHALL NOT 用首个认领者责任链。
 
 ## 判定尺度（重要）
 

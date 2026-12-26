@@ -26,7 +26,9 @@ glob 展开；Maven 调用优先走项目根目录的 Maven Wrapper（Windows �
   - Java 源文件规模（单类 <=2000 / 单方法 <=200 有效行，剔除注释与空行，
     只扫 src/main/java，由 scripts/ci/check_java_size.py 全量硬门禁）
   - 跨线程投递仅边界（投递调用点由 scripts/ci/check_cross_thread_dispatch.py 的
-    入口白名单 + 只减不增基线强制，同线程投递 SHALL NOT 经命令通道）
+    入口白名单 + 只减不增基线强制，同线程投递 SHALL NOT 经命令通道；每个投递点 SHALL
+    声明 ThreadDispatchRoute 作用域对，方向由 ROUTE_UNDECLARED / ROUTE_MISMATCH /
+    ROUTE_DUPLICATE 与 scope_of() 交叉校验，基线第 4 字段为枚举值）
   - 跨契约族 DI 依赖（跨族字段 / 构造参数引用由 scripts/ci/check_cross_scope_dependency.py 的
     目标类型只减不增基线强制，跨族共享 SHALL 为发布后只读）
 """
@@ -209,7 +211,10 @@ def main() -> int:
     # 跨线程投递仅边界：静态扫描 submitCommand / offerCommand / executeInBattle 调用点，
     # 只有登记在 cross_thread_dispatch_allowlist.txt 且注明线程归属的文件允许投递；
     # 基线只减不增（STALE 销项 + MAX_KNOWN_IN_BATTLE_ENTRIES 上限），SHALL NOT 靠加基线放行新违规。
-    # 规范见 openspec/specs/cross-thread-dispatch-only/（归档后）与本 change 的 delta spec。
+    # 第 13 步注入：每个投递点 SHALL 声明 ThreadDispatchRoute 作用域对，方向由
+    # ROUTE_UNDECLARED / ROUTE_MISMATCH / ROUTE_DUPLICATE 与 scope_of() 交叉校验；
+    # 基线第 4 字段 SHALL 为枚举值，33 个投递点文件按 (route, 文件) 判定唯一归属。
+    # 规范见 openspec/specs/cross-thread-dispatch-only/ 与 thread-dispatch-route/ 的 delta spec。
     run_step("[13/14] cross-thread dispatch: dispatch only at thread boundary (full)",
              [sys.executable, str(dispatch_script), "--root", str(root)], root, env)
 

@@ -224,6 +224,8 @@ const DIMENSIONS = [
       'SHALL NOT 以 userId 反查本场战斗根对象作为同线程调用的参数获取手段；\n' +
       '新增投递调用点 SHALL 注明线程归属，SHALL NOT 追加进 cross_thread_dispatch_allowlist.txt 放行同线程调用；\n' +
       '核对 scripts/ci/check_cross_thread_dispatch.py（check_all.py 第 13 步）的基线 STALE 销项、CALLS_INCREASE 与 MAX_KNOWN_IN_BATTLE_ENTRIES 上限是否受影响；\n' +
+      '每个投递点 SHALL 声明 ThreadDispatchRoute 作用域对，方向 SHALL 与 scope_of() 交叉校验、SHALL NOT 与 MessagePeer 混用；\n' +
+      '核对 ROUTE_UNDECLARED / ROUTE_MISMATCH / ROUTE_DUPLICATE 判据、基线第 4 字段枚举值，以及 @MessageHandler.dispatch() 经 MessageHandlerManager.resolveDispatch() 桥接成 (方向, 命名空间, msgId) 唯一归属且歧义 fail-fast；\n' +
       '收口五服务时 SHALL 按 @BattleScope 子域 service + 编译期 DI 注入实际依赖，SHALL NOT 注入或传递 BattleSession 根对象。\n' +
       '每条 finding 带真实 文件:行号 证据并在 why 写明违反的规则条目；已核对项写进 checked_and_clean。',
   },

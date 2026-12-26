@@ -82,6 +82,9 @@ SHALL NOT 把 battle/* 目录套到别的模块。
 - 战斗命令入口落在 `battle/world/BattleCommandAccessImpl`，经 `BattleCapabilityBundle`
   的 `BattleCommandAccess` 窄接口发布；禁止回添门禁 helper / 门禁 `*Command` 类 /
   重复线程判定模板，`guardVoid` 的 `shouldSkip` 参数校验须逐字保留。
+- 新增 / 修改跨线程投递点时 SHALL 声明 `ThreadDispatchRoute` 作用域对（可用
+  `@ThreadDispatch` 标注或带方向重载），并逐处论证线程来源；方向 SHALL 与 `scope_of()` 相容，
+  SHALL NOT 与 `MessagePeer` 混用，SHALL NOT 给 `cross_thread_dispatch_allowlist.txt` 追加条目。
 - 异步/并发一律走 `VirtualExecutors`，禁止 `Thread.ofVirtual()` / `startVirtualThread`。
 - 需要进程级单例 -> 由编译期 Dagger 图（`@Singleton` + `@Inject` 构造）注入，**禁止**
   `static getInstance()`，也**禁止** `@Component` / `@Autowired` 等 Spring 容器注解。
