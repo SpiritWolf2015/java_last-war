@@ -23,8 +23,8 @@ class ServiceRefreshListenerTest {
         ServiceDiscovery discovery = mock(ServiceDiscovery.class);
         ServerManager manager = new ServerManager(discovery);
         GlobalActorCommandSink commandSink = mock(GlobalActorCommandSink.class);
-        when(commandSink.submit(any())).thenAnswer(invocation -> {
-            ((ProcessGlobalCommand) invocation.getArgument(0)).execute();
+        when(commandSink.submit(any(), any())).thenAnswer(invocation -> {
+            ((ProcessGlobalCommand) invocation.getArgument(1)).execute();
             return true;
         });
         ServiceRefreshListener listener = new ServiceRefreshListener(manager, "scene-server", commandSink);

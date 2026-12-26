@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import com.gzc.just.play.last.war.balanceserver.global.GlobalActorCommandSink;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 
 /** Nacos 服务变更监听器：把原本的 lambda 改写为具名顶层类，满足 JVM 热更友好规范 H2。 */
@@ -32,6 +33,6 @@ public class ServiceRefreshListener implements Consumer<List<ServiceInstance>> {
     @Override
     public void accept(List<ServiceInstance> instances) {
         // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_IO)：Nacos 订阅回调线程经 I/O 边界刷新服务器列表
-        commandSink.submit(new RefreshServersCommand(sink, serviceName, instances));
+        commandSink.submit(ThreadDispatchRoute.PROCESS_TO_IO, new RefreshServersCommand(sink, serviceName, instances));
     }
 }

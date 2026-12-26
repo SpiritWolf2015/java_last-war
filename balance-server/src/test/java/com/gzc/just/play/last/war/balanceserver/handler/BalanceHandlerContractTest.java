@@ -37,8 +37,8 @@ class BalanceHandlerContractTest {
     /** 让命令体在当前测试线程立即执行，保持既有 assertDoesNotThrow 断言可验证。 */
     private static GlobalActorCommandSink immediateCommandSink() {
         GlobalActorCommandSink sink = mock(GlobalActorCommandSink.class);
-        when(sink.submit(any())).thenAnswer(invocation -> {
-            ((ProcessGlobalCommand) invocation.getArgument(0)).execute();
+        when(sink.submit(any(), any())).thenAnswer(invocation -> {
+            ((ProcessGlobalCommand) invocation.getArgument(1)).execute();
             return true;
         });
         return sink;

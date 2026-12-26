@@ -82,7 +82,8 @@ class UniqueIdSequenceOwnershipContractTest {
                 runtimes[i] + " SHALL NOT 提供跨线程直接读计数（真红：恢复就地读 SHALL FAIL）");
         }
         String listener = readRepo(BALANCE + "manager/ServiceRefreshListener.java");
-        assertTrue(listener.contains("commandSink.submit(new RefreshServersCommand("),
+        assertTrue(listener.contains("commandSink.submit(ThreadDispatchRoute.PROCESS_TO_IO, "
+            + "new RefreshServersCommand("),
             "Nacos 刷新 SHALL 投递 RefreshServersCommand");
         assertFalse(listener.contains("refreshService("),
             "监听器 SHALL NOT 就地刷新服务视图");

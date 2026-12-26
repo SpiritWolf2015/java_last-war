@@ -66,7 +66,8 @@ class ServerManagerContainerDemotionContractTest {
         for (int i = 0; i < CHAINS.length; i++) {
             String source = readRepo(HANDLER + CHAINS[i][0] + ".java");
             String handle = methodBody(source, "public void handle(Object message, ChannelHandlerContext ctx)");
-            assertTrue(handle.contains("commandSink.submit(new " + CHAINS[i][1] + "("),
+            assertTrue(handle.contains("commandSink.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new "
+                + CHAINS[i][1] + "("),
                 CHAINS[i][0] + " SHALL 投递 " + CHAINS[i][1]);
             assertFalse(handle.contains("serverManager."),
                 CHAINS[i][0] + " 的 handle SHALL NOT 就地读写容器（真红：恢复就地读写 SHALL FAIL）");
