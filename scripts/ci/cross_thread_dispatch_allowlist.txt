@@ -1,13 +1,13 @@
 # 跨线程投递入口白名单（只减不增）。
-# 格式: <模块>/<相对 src/main/java 的路径>|<origin>|<calls>|<线程归属说明>|<reason>
+# 格式: <模块>/<相对 src/main/java 的路径>|<origin>|<calls>|<ThreadDispatchRoute 枚举值>|<reason>
 # origin: cross-thread=确属跨线程入口；framework=命令通道基础设施自身；
 #         in-battle=同线程投递存量缺口，已于批 2 销项至 0，SHALL NOT 再登记。
 # calls=该文件实测投递调用点数，只减不增；减少时 SHALL 同步下调并销项。
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/effect/BattleEffectChainFacade.java|cross-thread|2|shouldEnqueueToBattleThread 守卫后才投递，仅非 battle 线程生效|效果链跨线程收口，守卫失败时直接调 effectChainService
-scene-server/com/gzc/just/play/last/war/sceneserver/process/EnhancedBattleSessionManager.java|cross-thread|1|endBattle 由连接线程 / 生命周期管理线程发起|按 battleId 定位 session 后投递 FinishBattleCommand，属跨战斗生命周期入口
-scene-server/com/gzc/just/play/last/war/sceneserver/handler/GSUserOfflineHandler.java|cross-thread|1|GS 到 SS 的连接虚拟线程|离线消息入站后投递 MarkBattleUserOfflineCommand
-scene-server/com/gzc/just/play/last/war/sceneserver/handler/NotifyOBUserHandler.java|cross-thread|1|GS 到 SS 的连接虚拟线程|观战名单刷新入站后投递 RefreshOBPlayersCommand
-scene-server/com/gzc/just/play/last/war/sceneserver/handler/NotifyUserOfflineHandler.java|cross-thread|1|GS 到 SS 的连接虚拟线程|离线通知入站后投递 MarkBattleUserOfflineCommand
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleActorRuntime.java|framework|2|actor 自身线程模型（stop 命令与 context 转发）|声明 offerCommand 并转发 context，属命令通道框架基础设施
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java|framework|1|根对象 facade 转发|BattleSession.offerCommand 转发到 threadContext，仅跨线程入队
-scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleThreadContext.java|framework|1|统一入队入口自身|offerCommand 校验 running 后入 inbox，同线程调用 SHALL 直接调业务方法
+scene-server/com/gzc/just/play/last/war/sceneserver/battle/effect/BattleEffectChainFacade.java|cross-thread|2|PROCESS_TO_BATTLE|效果链跨线程收口，守卫失败时直接调 effectChainService
+scene-server/com/gzc/just/play/last/war/sceneserver/process/EnhancedBattleSessionManager.java|cross-thread|1|PROCESS_TO_BATTLE|按 battleId 定位 session 后投递 FinishBattleCommand，属跨战斗生命周期入口
+scene-server/com/gzc/just/play/last/war/sceneserver/handler/GSUserOfflineHandler.java|cross-thread|1|PROCESS_TO_BATTLE|离线消息入站后投递 MarkBattleUserOfflineCommand
+scene-server/com/gzc/just/play/last/war/sceneserver/handler/NotifyOBUserHandler.java|cross-thread|1|PROCESS_TO_BATTLE|观战名单刷新入站后投递 RefreshOBPlayersCommand
+scene-server/com/gzc/just/play/last/war/sceneserver/handler/NotifyUserOfflineHandler.java|cross-thread|1|PROCESS_TO_BATTLE|离线通知入站后投递 MarkBattleUserOfflineCommand
+scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleActorRuntime.java|framework|2|PROCESS_TO_BATTLE|声明 offerCommand 并转发 context，属命令通道框架基础设施
+scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java|framework|1|PROCESS_TO_BATTLE|BattleSession.offerCommand 转发到 threadContext，仅跨线程入队
+scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleThreadContext.java|framework|1|PROCESS_TO_BATTLE|offerCommand 校验 running 后入 inbox，同线程调用 SHALL 直接调业务方法

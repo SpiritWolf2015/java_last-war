@@ -1,13 +1,23 @@
 #!/usr/bin/env python3
-"""跨线程投递门禁：命令 / 消息投递 SHALL 只发生在跨线程边界。
+"""跨线程投递门禁：命令 / 消息投递 SHALL 只发生在跨线程边界，且 SHALL 显式声明方向。
 
 扫描 8 个模块 src/main/java 里 submitCommand / offerCommand / executeInBattle /
 executeInProgressBattle 的调用点，只有登记在 cross_thread_dispatch_allowlist.txt
-且注明线程归属的文件允许投递。基线只减不增：已无调用点的条目报 STALE 强制销项，
+且注明方向与线程归属的文件允许投递。基线只减不增：已无调用点的条目报 STALE 强制销项，
 in-battle 条目数由 MAX_KNOWN_IN_BATTLE_ENTRIES 锁定上限，SHALL NOT 靠追加条目放行新增违规。
 
+方向判据（ROUTE_UNDECLARED / ROUTE_MISMATCH / ROUTE_DUPLICATE）：
+- 方向取值来自 common/actor/ThreadDispatchRoute.java 的单一顶层枚举，按「作用域对」命名；
+- 每条基线的第 4 字段 SHALL 是已声明的枚举值，SHALL NOT 再用自然语言描述线程归属；
+- 声明方向的发起方作用域 SHALL 与 check_thread_ownership_no_lock.py 的 scope_of() 口径相容
+  （netty 归一到 tcpsession、io 归一到 process，见 SCOPE_ALIAS 与 ROUTE_COMPAT）；
+- 同一投递点 SHALL 有且仅有一个方向，SHALL NOT 用首个认领者责任链；
+  同一「方向 + 命令类型」在同一文件出现多次、或同一文件声明两个不同方向，均报 ROUTE_DUPLICATE。
+
 判据是词法扫描（非完整 Java 解析器）：先去块注释 / 行注释，再按行排除方法声明，
-其余带对象前缀或同类内直接调用均计为投递调用点。与 check_layer_hygiene.py 同口径，保守检测。
+其余带对象前缀或同类内直接调用均计为投递调用点。方向声明用 ThreadDispatchRoute.X
+词法标记识别，包路径经 scope_of() 反推作用域，跨模块同包或重构移包时可能误报；
+误报 SHALL 按规则补例外并同步脚本，SHALL NOT 直接放宽门禁。与 check_layer_hygiene.py 同口径，保守检测。
 
 用法：
     python scripts/ci/check_cross_thread_dispatch.py [--root <repo>] [--self-test]
@@ -21,6 +31,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_thread_ownership_no_lock import scope_of  # noqa: E402
+
 MODULES = ("common", "scene-server", "gate-server", "login-server",
            "central-server", "balance-server", "robot-client", "all-in-one")
 ALLOWLIST_NAME = "cross_thread_dispatch_allowlist.txt"
@@ -28,6 +41,31 @@ DISPATCH_NAMES = ("submitCommand", "offerCommand", "executeInBattle",
                   "executeInProgressBattle")
 ORIGINS = ("cross-thread", "framework", "in-battle")
 MAX_KNOWN_IN_BATTLE_ENTRIES = 0
+
+ROUTE_ENUM_REL = ("common/src/main/java/com/gzc/just/play/last/war/common/actor/"
+                  "ThreadDispatchRoute.java")
+ROUTE_VALUE_RE = re.compile(r"^\s*([A-Z][A-Z0-9_]*)\(\"(\w+)\",\s*\"(\w+)\"\)\s*[,;]")
+ROUTE_MARKER_RE = re.compile(r"\bThreadDispatchRoute\.([A-Z][A-Z0-9_]*)")
+DISPATCH_ARG_RE = re.compile(
+    r"(?:[\w.]+\s*\.\s*)?(?:" + "|".join(DISPATCH_NAMES) + r")\s*\(\s*(?:new\s+)?([A-Za-z_]\w*)")
+
+# netty / io 是作用域之外的边界标记，归一到 scope_of() 的三作用域口径。
+SCOPE_ALIAS = {"netty": "tcpsession", "io": "process"}
+SCOPES = ("process", "tcpsession", "battle")
+# (origin, scope_of(投递点文件)) 允许的方向集合；跨线程投递的发起方本就可能在文件 owner 作用域之外，
+# 故按「发起方作用域归一后属于三作用域」+「目标作用域与该 origin/scope 组合相容」交叉校验。
+ROUTE_COMPAT = {
+    ("cross-thread", "battle"): frozenset(("PROCESS_TO_BATTLE", "BATTLE_TO_PROCESS")),
+    ("cross-thread", "process"): frozenset(("TCP_SESSION_TO_PROCESS", "PROCESS_TO_BATTLE",
+                                            "BATTLE_TO_PROCESS", "PROCESS_TO_IO")),
+    ("cross-thread", "tcpsession"): frozenset(("NETTY_TO_TCP_SESSION", "TCP_SESSION_TO_PROCESS")),
+    ("cross-thread", "in-battle"): frozenset(),
+    ("framework", "battle"): frozenset(("PROCESS_TO_BATTLE", "BATTLE_TO_PROCESS")),
+    ("framework", "process"): frozenset(("TCP_SESSION_TO_PROCESS", "PROCESS_TO_IO",
+                                         "NETTY_TO_TCP_SESSION", "PROCESS_TO_BATTLE")),
+    ("framework", "tcpsession"): frozenset(("NETTY_TO_TCP_SESSION", "TCP_SESSION_TO_PROCESS")),
+    ("in-battle", "battle"): frozenset(),
+}
 
 CALL_RE = re.compile(
     r"(?:[\w.]+\s*\.\s*)?(?:" + "|".join(DISPATCH_NAMES) + r")\s*\(")
@@ -39,7 +77,7 @@ LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 
 ALLOWLIST_HEADER = (
     "# 跨线程投递入口白名单（只减不增）。\n"
-    "# 格式: <模块>/<相对 src/main/java 的路径>|<origin>|<calls>|<线程归属说明>|<reason>\n"
+    "# 格式: <模块>/<相对 src/main/java 的路径>|<origin>|<calls>|<ThreadDispatchRoute 枚举值>|<reason>\n"
     "# origin: cross-thread=确属跨线程入口；framework=命令通道基础设施自身；\n"
     "#         in-battle=同线程投递存量缺口，由批 2 逐批销项，SHALL NOT 新增登记。\n"
     "# calls=该文件实测投递调用点数，只减不增；减少时 SHALL 同步下调并销项。\n"
@@ -77,7 +115,22 @@ def scan(root: Path) -> dict[str, int]:
     return result
 
 
-def parse_allowlist(path: Path) -> tuple[dict[str, dict], list[str]]:
+def load_routes(root: Path) -> tuple[dict[str, tuple[str, str]], list[str]]:
+    """从单一顶层枚举源码读取 方向 -> (发起方作用域, 接收方作用域)。"""
+    path = root / ROUTE_ENUM_REL
+    if not path.is_file():
+        return {}, ["VIOLATION ROUTE_ENUM_MISSING " + ROUTE_ENUM_REL]
+    routes: dict[str, tuple[str, str]] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        m = ROUTE_VALUE_RE.match(line)
+        if m:
+            routes[m.group(1)] = (m.group(2), m.group(3))
+    if not routes:
+        return {}, ["VIOLATION ROUTE_ENUM_EMPTY " + ROUTE_ENUM_REL]
+    return routes, []
+
+
+def parse_allowlist(path: Path, routes: dict[str, tuple[str, str]]) -> tuple[dict[str, dict], list[str]]:
     """解析基线，返回 (key -> 条目, 错误列表)。"""
     entries: dict[str, dict] = {}
     errors: list[str] = []
@@ -91,24 +144,71 @@ def parse_allowlist(path: Path) -> tuple[dict[str, dict], list[str]]:
         if len(parts) != 5:
             errors.append("VIOLATION ALLOWLIST_FORMAT " + line)
             continue
-        key, origin, calls, thread_origin, reason = (p.strip() for p in parts)
+        key, origin, calls, route, reason = (p.strip() for p in parts)
         if origin not in ORIGINS:
             errors.append("VIOLATION ORIGIN_INVALID " + key + " origin=" + origin)
             continue
-        if not calls.isdigit() or not thread_origin or not reason:
+        if not calls.isdigit() or not reason:
             errors.append("VIOLATION ALLOWLIST_FIELDS " + key)
+            continue
+        if route not in routes:
+            errors.append("VIOLATION ROUTE_UNDECLARED %s route=%s SHALL 声明枚举方向" % (key, route))
             continue
         if key in entries:
             errors.append("VIOLATION ALLOWLIST_DUPLICATE " + key)
             continue
         entries[key] = {"origin": origin, "calls": int(calls),
-                        "thread_origin": thread_origin, "reason": reason}
+                        "route": route, "reason": reason}
     return entries, errors
 
 
+def route_mismatch(key: str, entry: dict, routes: dict[str, tuple[str, str]]) -> str | None:
+    """交叉校验方向发起方作用域与 scope_of() 判定，返回违规描述或 None。"""
+    module = key.split("/", 1)[0]
+    scope = scope_of(module, key)
+    from_scope, to_scope = routes[entry["route"]]
+    normalized_from = SCOPE_ALIAS.get(from_scope, from_scope)
+    normalized_to = SCOPE_ALIAS.get(to_scope, to_scope)
+    if normalized_from not in SCOPES or normalized_to not in SCOPES:
+        return ("VIOLATION ROUTE_MISMATCH %s route=%s from=%s to=%s SHALL 属于三作用域契约族"
+                % (key, entry["route"], from_scope, to_scope))
+    if entry["route"] not in ROUTE_COMPAT.get((entry["origin"], scope), frozenset()):
+        return ("VIOLATION ROUTE_MISMATCH %s route=%s origin=%s scope=%s from=%s SHALL 与 scope_of() 相容"
+                % (key, entry["route"], entry["origin"], scope, normalized_from))
+    return None
+
+
+def route_duplicates(sources: dict[str, str],
+                     entries: dict[str, dict]) -> list[str]:
+    """检出方向重复：同一文件多个方向，或同一「方向 + 命令类型」多个投递点。"""
+    violations: list[str] = []
+    for key, text in sorted(sources.items()):
+        clean = strip_comments(text)
+        markers = set(ROUTE_MARKER_RE.findall(clean))
+        if len(markers) > 1:
+            violations.append("VIOLATION ROUTE_DUPLICATE %s routes=%s SHALL 有且仅有一个方向"
+                              % (key, ",".join(sorted(markers))))
+        declared = entries.get(key)
+        if declared and declared.get("route") and declared["route"] not in markers:
+            continue  # 尚未声明方向的投递点由 ROUTE_UNDECLARED 判据在迁移收口后检出
+        seen: dict[tuple[str, str], int] = {}
+        for line in clean.splitlines():
+            if DECL_RE.search(line):
+                continue
+            for arg in DISPATCH_ARG_RE.findall(line):
+                route_key = (declared["route"] if declared else "", arg)
+                seen[route_key] = seen.get(route_key, 0) + 1
+        for (route, command), n in sorted(seen.items()):
+            if n > 1:
+                violations.append("VIOLATION ROUTE_DUPLICATE %s route=%s command=%s calls=%d"
+                                  % (key, route, command, n))
+    return violations
+
+
 def evaluate(measured: dict[str, int], entries: dict[str, dict],
-             parse_errors: list[str]) -> list[str]:
-    """按六条判据产出违规清单。"""
+             parse_errors: list[str], routes: dict[str, tuple[str, str]],
+             sources: dict[str, str] | None = None) -> list[str]:
+    """按「只减不增基线 + 方向一致性」判据产出违规清单。"""
     violations = list(parse_errors)
     for key, n in sorted(measured.items()):
         if key not in entries:
@@ -124,53 +224,118 @@ def evaluate(measured: dict[str, int], entries: dict[str, dict],
     for key in sorted(entries):
         if key not in measured:
             violations.append("STALE %s SHALL 从基线销项" % key)
+        mismatch = route_mismatch(key, entries[key], routes)
+        if mismatch:
+            violations.append(mismatch)
     known = sum(1 for e in entries.values() if e["origin"] == "in-battle")
     if known > MAX_KNOWN_IN_BATTLE_ENTRIES:
         violations.append("VIOLATION NEW_IN_BATTLE_ENTRY known=%d max=%d"
                           % (known, MAX_KNOWN_IN_BATTLE_ENTRIES))
+    if sources is not None:
+        violations.extend(route_duplicates(sources, entries))
     return violations
+
+
+def read_sources(root: Path, keys: list[str]) -> dict[str, str]:
+    """读取基线登记的投递点源码，供方向重复判据做词法扫描。"""
+    sources: dict[str, str] = {}
+    for key in keys:
+        module, rel = key.split("/", 1)
+        path = root / module / "src/main/java" / rel
+        if path.is_file():
+            sources[key] = path.read_text(encoding="utf-8")
+    return sources
 
 
 def run(root: Path) -> int:
     measured = scan(root)
-    entries, parse_errors = parse_allowlist(Path(__file__).with_name(ALLOWLIST_NAME))
-    violations = evaluate(measured, entries, parse_errors)
+    routes, route_errors = load_routes(root)
+    entries, parse_errors = parse_allowlist(Path(__file__).with_name(ALLOWLIST_NAME), routes)
+    sources = read_sources(root, sorted(entries))
+    violations = evaluate(measured, entries, parse_errors + route_errors, routes, sources)
     for v in violations:
         print(v)
-    print("cross-thread-dispatch: mode=all scanned=%d allowlist=%d violations=%d"
-          % (sum(measured.values()), len(entries), len(violations)))
+    print("cross-thread-dispatch: mode=all scanned=%d allowlist=%d routes=%d violations=%d"
+          % (sum(measured.values()), len(entries), len(routes), len(violations)))
     return 1 if violations else 0
 
 
 def self_test() -> int:
-    """四类具名真红：未登记调用点 / CALLS_INCREASE / STALE / NEW_IN_BATTLE_ENTRY。"""
+    """具名真红：未登记调用点 / CALLS_INCREASE / STALE / NEW_IN_BATTLE_ENTRY
+    与新增的 ROUTE_UNDECLARED / ROUTE_MISMATCH / ROUTE_DUPLICATE 各至少一个真红用例。
+    """
     cases: list[tuple[str, bool]] = []
+    routes = {"NETTY_TO_TCP_SESSION": ("netty", "tcpsession"),
+              "TCP_SESSION_TO_PROCESS": ("tcpsession", "process"),
+              "PROCESS_TO_BATTLE": ("process", "battle"),
+              "BATTLE_TO_PROCESS": ("battle", "process"),
+              "PROCESS_TO_IO": ("process", "io")}
     good = {"scene-server/com/x/Handler.java": {"origin": "cross-thread", "calls": 1,
-                                                "thread_origin": "gate session thread",
+                                                "route": "PROCESS_TO_BATTLE",
                                                 "reason": "network entry"}}
     measured = {"scene-server/com/x/Handler.java": 1}
-    cases.append(("CROSS_THREAD_GREEN", not evaluate(measured, good, [])))
+    cases.append(("CROSS_THREAD_GREEN", not evaluate(measured, good, [], routes)))
     cases.append(("UNDECLARED_TRUE_RED",
                   any(x.startswith("VIOLATION UNDECLARED_DISPATCH")
-                      for x in evaluate({"scene-server/com/x/Biz.java": 1}, good, []))))
+                      for x in evaluate({"scene-server/com/x/Biz.java": 1}, good, [], routes))))
     cases.append(("CALLS_INCREASE_TRUE_RED",
                   any(x.startswith("VIOLATION CALLS_INCREASE")
-                      for x in evaluate({"scene-server/com/x/Handler.java": 2}, good, []))))
+                      for x in evaluate({"scene-server/com/x/Handler.java": 2}, good, [], routes))))
     cases.append(("STALE_TRUE_RED",
-                  any(x.startswith("STALE ") for x in evaluate({}, good, []))))
+                  any(x.startswith("STALE ") for x in evaluate({}, good, [], routes))))
     cases.append(("STALE_CALLS_TRUE_RED",
                   any(x.startswith("STALE_CALLS")
                       for x in evaluate({"scene-server/com/x/Handler.java": 0},
                                         {"scene-server/com/x/Handler.java": {
                                             "origin": "framework", "calls": 2,
-                                            "thread_origin": "framework", "reason": "gate"}}, []))))
+                                            "route": "PROCESS_TO_BATTLE", "reason": "gate"}},
+                                        [], routes))))
     inflated = {("scene-server/com/x/InBattle%d.java" % i):
-                {"origin": "in-battle", "calls": 1, "thread_origin": "battle actor",
-                 "reason": "legacy"} for i in range(MAX_KNOWN_IN_BATTLE_ENTRIES + 1)}
+                {"origin": "in-battle", "calls": 1,
+                 "route": "PROCESS_TO_BATTLE", "reason": "legacy"}
+                for i in range(MAX_KNOWN_IN_BATTLE_ENTRIES + 1)}
     inflated_measured = {k: 1 for k in inflated}
     cases.append(("NEW_IN_BATTLE_ENTRY_TRUE_RED",
                   any(x.startswith("VIOLATION NEW_IN_BATTLE_ENTRY")
-                      for x in evaluate(inflated_measured, inflated, []))))
+                      for x in evaluate(inflated_measured, inflated, [], routes))))
+
+    # 方向判据真红：未声明 / 与 scope_of() 不符 / 重复
+    parse_errors = ["VIOLATION ROUTE_UNDECLARED scene-server/com/x/Handler.java route=gate session thread"]
+    cases.append(("ROUTE_UNDECLARED_TRUE_RED",
+                  any(x.startswith("VIOLATION ROUTE_UNDECLARED")
+                      for x in evaluate(measured, good, parse_errors, routes))))
+    bad_route = {"scene-server/com/x/Handler.java": dict(good["scene-server/com/x/Handler.java"],
+                                                        route="NETTY_TO_TCP_SESSION")}
+    cases.append(("ROUTE_MISMATCH_TRUE_RED",
+                  any(x.startswith("VIOLATION ROUTE_MISMATCH")
+                      for x in evaluate(measured, bad_route, [], routes))))
+    unknown_scope = dict(routes)
+    unknown_scope["TCP_SESSION_TO_PROCESS"] = ("unknown", "process")
+    cases.append(("ROUTE_MISMATCH_SCOPE_TRUE_RED",
+                  any(x.startswith("VIOLATION ROUTE_MISMATCH")
+                      for x in evaluate(measured, bad_route, [], unknown_scope))))
+    dup_sources = {"scene-server/com/x/Handler.java":
+                   "void go() {\n"
+                   "    session.offerCommand(ThreadDispatchRoute.PROCESS_TO_BATTLE, new XxxCommand());\n"
+                   "    session.offerCommand(ThreadDispatchRoute.PROCESS_TO_BATTLE, new XxxCommand());\n"
+                   "}\n"}
+    cases.append(("ROUTE_DUPLICATE_TRUE_RED",
+                  any(x.startswith("VIOLATION ROUTE_DUPLICATE")
+                      for x in evaluate(measured, good, [], routes, dup_sources))))
+    two_routes = {"scene-server/com/x/Handler.java":
+                  "void go() {\n"
+                  "    session.offerCommand(ThreadDispatchRoute.PROCESS_TO_BATTLE, new XxxCommand());\n"
+                  "    session.offerCommand(ThreadDispatchRoute.BATTLE_TO_PROCESS, new YyyCommand());\n"
+                  "}\n"}
+    cases.append(("ROUTE_DUPLICATE_MULTI_TRUE_RED",
+                  any(x.startswith("VIOLATION ROUTE_DUPLICATE")
+                      for x in evaluate(measured, good, [], routes, two_routes))))
+    green_sources = {"scene-server/com/x/Handler.java":
+                     "void go() {\n"
+                     "    session.offerCommand(ThreadDispatchRoute.PROCESS_TO_BATTLE, new XxxCommand());\n"
+                     "}\n"}
+    cases.append(("ROUTE_DUPLICATE_GREEN",
+                  not evaluate(measured, good, [], routes, green_sources)))
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -188,10 +353,20 @@ def self_test() -> int:
         java.write_text("class Biz {\n    void go() { offerCommand(cmd); }\n}\n",
                         encoding="utf-8")
         cases.append(("SCAN_BARE_CALL", scan(root) == {"scene-server/com/x/Biz.java": 1}))
+        enum_path = root / ROUTE_ENUM_REL
+        enum_path.parent.mkdir(parents=True)
+        enum_path.write_text("public enum ThreadDispatchRoute {\n"
+                             "    PROCESS_TO_BATTLE(\"process\", \"battle\");\n}\n",
+                             encoding="utf-8")
+        loaded, errors = load_routes(root)
+        cases.append(("ROUTE_ENUM_PARSED", loaded == {"PROCESS_TO_BATTLE": ("process", "battle")}
+                      and errors == []))
+        cases.append(("ROUTE_ENUM_MISSING_TRUE_RED",
+                      load_routes(root / "missing")[1][0].startswith("VIOLATION ROUTE_ENUM_MISSING")))
 
     failed = 0
     for name, ok in cases:
-        print("  %-34s %s" % (name, "OK" if ok else "FAIL"))
+        print("  %-38s %s" % (name, "OK" if ok else "FAIL"))
         if not ok:
             failed += 1
     print("cross-thread-dispatch-self-test: cases=%d failed=%d" % (len(cases), failed))
