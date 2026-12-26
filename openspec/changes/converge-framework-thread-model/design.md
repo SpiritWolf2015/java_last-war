@@ -44,6 +44,128 @@ robot 小类组 → common 小类组 → common Netty/框架组 → robot 大类
 - **时序**：Netty 连接建立回调由就地写改为命令体写，连接可用时点多一次命令队列往返；`owns()` 判定与消息 ID 不变。
 - **不是「全库已零锁」**：其余 16 条框架 command 通道 / 生命周期条目仍合法登记，规则 5 禁令继续有效。
 
+### D6 `ServerConnectionManager` 回调链论证（2026-12-26 实证）
+
+#### D6.1 精确调用面（按 receiver 类型实证，非粗粒度方法名 grep）
+
+`ServerConnectionManager` 的 24 个对外 API 中，**零生产调用点**的有 10 个
+（`connectToServer` / `getChannels` / `getConnectionStatus` / `hasActiveConnection` / `isConnected` /
+`establishConnection` / `removeClientConnection` / `registerWithCentralServer` /
+`unregisterFromCentralServer` / `handleDisconnection` 的外部形式），其中 `getServerMessageHandlerCount`
+仅 2 个测试调用。真正需要裁定的只有 10 个生产调用点：
+
+| API | 生产调用点（文件:行） | 结果消费 | 所在 owner 线程 |
+|---|---|---|---|
+| `trySendMsg` | central `GuideBattleSettlementService:189`、`AskUserGoHallService:80` | 仅 `LOGGER.warn` | central 全局 actor（handler 命令体） |
+| `trySendMsg` | central `GuideBattleCreationService:291` | `legacyOk` 决定 `battleInfo.clear(1)` / `sendAskRet` / 登记战斗快照 | central 全局 actor |
+| `trySendMsg` | central `MatchmakingService:548` | `legacyOk` 决定 `rollbackPlayersToLobby` / `registerBattleSnapshot` | central 全局 actor（periodicTask） |
+| `trySendMsg` | scene `BattleService:716`、`BattleSyncAllBattleInfoService:69`、`BattleMessageService:210` | 日志；后两者另有 `boolean` 返回值 | battle actor / 连接器 owner / 入站连接线程 |
+| `hasServerConfig` | central `MatchmakingService:334` | `false` → 限频 warn + `return false`；`true` → 后续整段 `createBattle` | central 全局 actor |
+| `hasServerConfig` | scene `SceneCfgSyncService:121` | `false` → 不发 AskRegiste；`true` → 构造并 `sendMsg` | scene 全局 actor |
+| `getConnection` | central `MatchmakingService:614` | `SceneServerIdentity.readSsid(channel)` → `ssId` | central 全局 actor |
+| `sendMsg` | gate 5 处 / scene 2 处（void） | 无返回值 | 会话虚拟线程 / 入站连接线程 |
+| `registerServerConfig` / `startHeartbeat` / `stopHeartbeat` / `shutdownAll` / `destroy` | `NacosAwareConnector` 与 3 个 bootstrap（void） | 无返回值 | 订阅回调 / 关闭线程 |
+
+`registerServerMessageHandler`（gate / scene 共 2 处）只在**装配期**写入 `serverMessageHandlers`，
+运行期只读 → 按 D2 直接降级为 `HashMap`，`getServerMessageHandlerCount` 保持同步，
+`ServerConnectionManagerIsolationTest` / `ServerMessageRoutingTest` 零改动。这是本论证减少回归面的关键判定。
+
+#### D6.2 否决方案 A：以「所属模块的全局 actor」作为状态 owner
+
+直觉上每个连接管理器实例按角色由模块工厂创建（`*ConnectionManagerConfig`），可把状态挂到
+central / scene / gate 各自的全局 actor，从而让 `MatchmakingService` 等调用方与状态同 owner、
+同步 API 全部保留、无需回调。**实证否决**：调用面并不集中在模块全局 actor 上——
+scene 侧 `BattleService` 在每场战斗的 `BattleActorRuntime`，`BattleSyncAllBattleInfoService.reportToCentral()`
+经 `SceneServerConnector.onConnected` → 子批 3a 的 `ConnectedHookCommand` 落在
+`vt-nacos-connector-state-` owner，`BattleMessageService` 在入站连接线程；
+gate 侧 5 处 `sendMsg` 在会话虚拟线程 / 入站连接线程。
+按规则 5「同一 owner 线程内的调用 SHALL 直接调用业务方法，SHALL NOT 经命令通道绕行」，
+若把状态挂模块全局 actor，这些点反而全部变成新的跨线程读写，须逐个改命令，回归面不减反增。
+故**唯一可行路径**是 D6.3 的独立 owner + 回调 + 回投。
+
+#### D6.3 采纳方案 B：独立 owner + 「命令 → 回调 → 命令回投」
+
+**owner**：每实例一个 `ProcessStateChannel`（`vt-<role>-conn-state-`，复用子批 2b 的窄接口与
+`ProcessGlobalActorRuntime` 骨架，SHALL NOT 新建并发结构）。状态全部降为普通 `HashMap` /
+`boolean` / `long`；`startHeartbeat` 的 `ScheduledFuture`、`heartbeatStarted` 亦在 owner 线程内读写。
+跨线程写来源（Netty 连接回调 / 心跳调度 / Nacos 订阅回调）经具名 `*Command` 投递，
+命令体在 owner 线程内逐字执行原逻辑（D1）。
+
+**回调**：同步返回 API 按 D3 改为 `Consumer<Boolean>` / `Consumer<Channel>` /
+`Consumer<Map<...>>` 回调；命令体在 owner 线程内读状态后发布**不可变值或快照**
+（`List.copyOf` / `Map.copyOf`），SHALL NOT 用 `CompletableFuture` / `CountDownLatch` 等待。
+
+**回投（本论证的核心结论）**：回调在**连接状态 owner 线程**上执行，而决策型分支要写
+central / scene 的业务状态（`battleManager`、`battleInfo`、`matchPlayers`、`registered`）。
+回调 SHALL NOT 就地写这些状态（会形成新的越界写）；SHALL 把后续动作包成具名命令，
+经**现成的进程级窄接口**回投到原 owner actor：
+
+| 回投目标 | 现成骨架 | 方向 | 先例 |
+|---|---|---|---|
+| central 全局 actor | `DispatchCommandSink` + `ActorCommandSink` + `RunnableCommand`（`CentralRuntimeBootstrap` 已注入 10+ handler） | `TCP_SESSION_TO_PROCESS` | `CentralActorExecutor.execute`、`AskUserGoHallHandler` |
+| scene 全局 actor | `GlobalActorCommandSink`（`SceneGlobalActorRuntime` 实现） | `TCP_SESSION_TO_PROCESS` | `SceneCfgSyncService.setGlobalActor` / `submitTryRegister` |
+| process 作用域内 actor→actor | `PROCESS_TO_IO`（`io` 归一为 `process`） | `PROCESS_TO_IO` | balance `ServiceRefreshListener`：Nacos 回调线程经 `commandSink.submit(PROCESS_TO_IO, new RefreshServersCommand(...))` 把结果动作回投到业务 actor |
+
+`ServiceRefreshListener` 已实证「回调 → 具名命令 → 业务 actor」是本仓库既有范式，
+本轮 SHALL 复用而非新造全局结构。`ThreadDispatchRoute` **不新增 `PROCESS_TO_PROCESS`**：
+`ThreadDispatchRouteContractTest` 锁定 5 个作用域对（`assertEquals(5, values().length)`），
+新增枚举值属 P5 结构变更且会破坏方向语义锁；process→process 回投按 `PROCESS_TO_IO` 的
+`io`→`process` 别名归一表达，与 `check_cross_thread_dispatch.py` 的 `ROUTE_COMPAT` 相容。
+
+#### D6.4 三条链逐条裁定
+
+1. **A 类·纯日志（6 处 `trySendMsg`）**：统一用 `SendResultLogCallback implements Consumer<Boolean>`
+   （持 `Logger` + 成功/失败模板 + 参数），**零回投**；日志框架本身线程安全。
+   `BattleSyncAllBattleInfoService.reportToCentral()` 由 `boolean` 改 `void`（调用方
+   `SceneServerConnector.onConnected` 忽略返回值），2 个测试改 `doAnswer` 触发回调。
+2. **B 类·决策型（2 处 `trySendMsg`）**：回调持有 `DispatchCommandSink`，
+   把「`legacyOk` 之后的整段成功/失败分支」拆成具名 `XxxCreateBattleResultCommand` 回投
+   central 全局 actor；`MatchmakingService` / `GuideBattleCreationService` 由
+   `CentralRuntimeBootstrap` 在 `configure` 阶段显式注入 `DispatchCommandSink`
+   （与 handler 注入同一处，SHALL NOT 用静态反查）。
+   失败分支的 `rollbackPlayersToLobby` / `battleInfo.clear(1)` / `sendAskRet` 全部回到原 owner 执行。
+3. **C 类·查询（3 处）**：
+   - `MatchmakingService.createBattle` 的 `hasServerConfig`：`createBattle` 后半段拆成具名
+     `CreateBattleReadyCommand` 回投 central actor，`false` 分支的限频 `lastSceneNotReadyLogMs`
+     也在该 actor 上写。
+   - `MatchmakingService.selectedSceneSsId` 的 `getConnection`：改为
+     `queryConnection(..., Consumer<Channel>)`，回调把 `readSsid` 结果作为不可变 `Integer`
+     经回投命令交给 `registerBattleSnapshot`，SHALL NOT 把 `Channel` 跨作用域长期持有。
+   - `SceneCfgSyncService.tryRegisterInOwnerThread` 的 `hasServerConfig`：改为
+     `queryServerConfig(..., Consumer<Boolean>)`，回调经 `GlobalActorCommandSink` 回投
+     `SceneCfgSyncRegisterCommand` 到 scene actor，在 `registered` 判定后构造并 `sendMsg` AskRegiste
+     （与子批 3b 回退前已验证的形态一致）。
+
+**时序等价性**：原同步调用立即返回，命令化后多一次队列往返（D5 已登记）；
+回滚/错误码由「同步立即」变为「回投后稍后」，但两条队列都是有界 `ArrayBlockingQueue`
+（`ProcessGlobalInbox`）且无阻塞等待，顺序由各自 owner 串行保证，与 C++ 单主线程语义一致，
+不构成死锁或循环依赖。`submit` 返回 false（队列满 / 未运行）时 SHALL 记录业务日志，
+SHALL NOT 静默丢弃。
+
+#### D6.5 回归面与验收判据
+
+- **测试**：10 个测试文件用 `when(connectionManager.trySendMsg(...)).thenReturn(...)`，
+  改 void + 回调后统一用 `doAnswer` 触发 `Consumer<Boolean>`、`verify` 增加 `any()`；
+  `hasServerConfig` 3 个测试文件同样改 `doAnswer`；`SceneCfgSyncServiceTest` 的
+  `invokeTryRegister` 需注入即时执行回投命令的 `GlobalActorCommandSink` mock。
+  `ServerConnectionManagerIsolationTest` / `ServerMessageRoutingTest` 因 D6.1 的装配期判定零改动。
+- **门禁/语义锁**：销 1 条基线（19 → 18），同步 18 个文件共 31 处 `19, "线程归属基线"` 断言、
+  `ThreadOwnershipBaselineClosureContractTest` 的 `assertEquals(19, entries, ...)` 与
+  `@DisplayName("S1 19 条基线 ...")`；第 13 步新增的 `commandSink.submit` / `commandSink.accept`
+  投递点 SHALL 声明单一 `ThreadDispatchRoute` 且方向相容（否则 `ROUTE_UNDECLARED` /
+  `ROUTE_DUPLICATE` 阻断）。
+- **源码语义锁**：`HealthCheckLogLevelContractTest`、`NoContainerLifecycleAnnotationsTest`、
+  `MinorModuleOwnershipDemotionContractTest`、`CommonStartupRegistryDemotionContractTest` 等
+  对 `VirtualThreadNettyServer` / `GateNettyServer` / `SceneCfgSyncService` 的字符串断言需在
+  实施后逐条核对，SHALL NOT 为过门禁而放宽断言。
+- **验收**：`check_all.py` 14 步 exit=0、`./mvnw -q test` 全库通过、
+  第 3 步 `allowlist=18 used=18 stale=0`、第 13 步 `violations=0`；
+  逐链跑 `-Dtest=` 定向测试（central 建战链、scene 配置握手链、gate 转发链）后再合并本地 commit。
+
+`NacosServiceWatcher.awaitTcpReady` 的 tick 驱动化与 `NettyRobotClient` 的 13 volatile 收敛
+属同类「回调链 + 启动时序」论证，但回投目标分别是 robot 全局 actor 与每机器人心跳 owner，
+SHALL 在子批 4 单独论证，SHALL NOT 与 D6 混在同一批。
+
 ### 逐文件收口方案表（任务 0.2 实证）
 
 | 文件 | 越界写来源 | 同步 API 需改回调 | 收口方案 |
@@ -64,17 +186,8 @@ robot 小类组 → common 小类组 → common Netty/框架组 → robot 大类
 其余同步返回 API 按逐文件实测决定：仅状态确实位于单 owner 通道时才按 D3 改回调，
 装配期写完、运行期只读的状态按 D2 直接降级并写明时序边界。
 
-**后续实证（子批 3b 尝试后回退，SHALL 作为下一批设计输入）**：`ServerConnectionManager` 的全量
-命令化需要把 `trySendMsg` / `hasServerConfig` / `getConnection` 改为回调形态，实证波及
-`MatchmakingService.createBattle` / `sendCreateBattleToScene`、`GuideBattleCreationService.sendCreateBattleToScene`
-的**同步 boolean 决策链**（失败时 `rollbackPlayersToLobby` / `battleInfo.clear(1)` / `sendAskRet`），
-以及 `SceneCfgSyncService.tryRegisterInOwnerThread` 的配置就绪判定；这些失败分支写在 central 进程
-全局 actor 的状态上，回调若直接在连接状态 owner 线程执行会形成新的越界写，必须再经一层
-命令回投，属比 D5 预估更大的「跨模块决策链回调化」。本轮已把该尝试完整回退（工作树干净、
-门禁与全库测试保持绿），留待后续子批按「命令→回调→命令回投」逐链论证，SHALL NOT 用
-降级容器或扩基线绕过。robot 大类组的 `NacosServiceWatcher.awaitTcpReady` 同理是启动线程的
-阻塞等待 + Nacos 回调线程 notify，收敛为 tick 驱动 + 回调会改动 `RobotClientManager.initialize()`
-的启动时序，亦需单独论证。
+**子批 3b 尝试已回退**：工作树干净、门禁与全库测试保持绿；完整回调链论证见 D6，
+SHALL 按 D6.4 的链分类与 D6.5 的验收判据实施，SHALL NOT 用降级容器或扩基线绕过。
 
 **设计冲突（已实证，SHALL 在实施前裁定）**：`RobotProcessGraphEntry` 类注释明确「长期 `Thread.sleep` 循环 SHALL NOT 直接塞进单线程命令队列（会停摆整条线程）」，而 `RobotClientManager.runReconnect` 正含 `Thread.sleep`；`ServerConnectionManager` 有 62 个引用方且多为同步返回。按 D3 全量改回调会波及 8 个模块、31 处语义锁计数断言，属**对外契约级重构**，超出「逐文件降级并发保护」的口径。因此子批 3/4 需先确认是否接受同步 API 改回调形态（见 D5）。
 

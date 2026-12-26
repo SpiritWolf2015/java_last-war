@@ -25,7 +25,13 @@
 
 ## Impact
 
-- 代码：16 个 `src/main` 文件、机器人类命令类、约 19 个测试文件的计数断言；`scripts/ci/thread_ownership_allowlist.txt`。
-- 门禁：第 4 步 283 点、第 13 步 8 条 `<calls>=10`、第 14 步 `refs=155` 不变；第 3 步 32 条逐批下降。
+- 代码：16 个 `src/main` 文件、机器人类/框架类具名命令与窄回调、约 19 个测试文件的计数断言；`scripts/ci/thread_ownership_allowlist.txt`。
+- **对外契约（D6 论证后补齐）**：`ServerConnectionManager` 的 `trySendMsg` / `hasServerConfig` /
+  `getConnection` 按 D3 改为 `Consumer` 回调形态；`BattleSyncAllBattleInfoService.reportToCentral()`
+  由 `boolean` 改 `void`；`sendMsg` / `registerServerConfig` / `startHeartbeat` / `stopHeartbeat` /
+  `shutdown*` / `destroy` 等 void API 签名不变、语义改为投递具名命令。决策型结果经
+  `DispatchCommandSink`（central）/ `GlobalActorCommandSink`（scene）以具名命令回投原 owner actor，
+  SHALL NOT 在连接状态 owner 线程就地写业务状态。完整论证见 `design.md` D6。
+- 门禁：第 4 步 283 点、第 13 步 8 条 `<calls>=10`、第 14 步 `refs=155` 不变；第 3 步 32 条逐批下降（当前 19）。
 - 架构原则：触及 **A1**（线程归属）、**A3**（异步统一走 VirtualExecutors）、**A6**（不引入 Java 自造并发兜底）、**A10**（一文件一主体、禁 lambda / 匿名类 / 任何 switch）。
 - 文档：纯 Java 框架线程模型收口，无 C++ 语义变更，按 `.codebuddy/rules/移植文档沉淀规则.md` §4 不适用知识库回写。
