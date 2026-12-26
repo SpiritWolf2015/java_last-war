@@ -59,7 +59,7 @@ class BattleServiceContextOwnershipContractTest {
         assertFalse(dispatch.contains("BattleEntryAppService.java|"),
             "簇 A 已销项条目 SHALL NOT 回添");
         assertEqualsCount(dispatch, 8, "投递基线");
-        assertEqualsCount(ownership, 32, "线程归属基线");
+        assertEqualsCount(ownership, 27, "线程归属基线");
     }
 
     private static void assertEqualsCount(String allowlist, int expected, String label) {

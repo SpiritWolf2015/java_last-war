@@ -1,13 +1,9 @@
 package com.gzc.just.play.last.war.robotclient;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import javax.inject.Inject;
 
 import org.slf4j.Logger;
@@ -16,7 +12,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
-import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
+import com.gzc.just.play.last.war.robotclient.global.RobotCommandSink;
 
 /**
  * 机器人客户端管理器
@@ -38,23 +34,22 @@ public class RobotClientManager implements ProcessService {
     NacosServiceWatcher nacosServiceWatcher;
 
     // 状态
-    private final AtomicBoolean running = new AtomicBoolean(false);
+    /** 运行状态：只由全局 actor 线程独占读写。 */
+    private boolean running = false;
 
-    /** 启动时间：管理线程写、统计任务线程读，属跨线程发布，保留 volatile。 */
-    private volatile long startTime = 0;
+    /** 启动时间：只由全局 actor 线程独占读写。 */
+    private long startTime = 0L;
 
     // 机器人客户端列表
-    private final Map<Long, RobotClient> robotClients = new ConcurrentHashMap<>();
+    private final Map<Long, RobotClient> robotClients = new HashMap<>();
 
-    private final Map<Long, RobotClientConfig> robotConfigs = new ConcurrentHashMap<>();
+    private final Map<Long, RobotClientConfig> robotConfigs = new HashMap<>();
 
-    private final Map<Long, AtomicBoolean> reconnectingRobots = new ConcurrentHashMap<>();
+    /** 重连就绪时间戳：只由全局 actor 线程独占读写。 */
+    private final Map<Long, Long> pendingReconnects = new HashMap<>();
 
-    // 线程池（虚拟线程版，禁止创建传统平台线程池）
-    private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("robot-client");
-
-    private final ScheduledExecutorService scheduledExecutor =
-        VirtualExecutors.newVirtualScheduledExecutor("robot-client-scheduler");
+    /** 单 owner 命令通道：由图入口在 start() 之前注入。 */
+    private RobotCommandSink globalActor;
 
     /**
      * 初始化
@@ -69,6 +64,11 @@ public class RobotClientManager implements ProcessService {
         this.messageDeserializerScanner = messageDeserializerScanner;
     }
 
+    /** 由图入口在全局 actor 启动前注入单 owner 命令通道。 */
+    public void setGlobalActor(RobotCommandSink globalActor) {
+        this.globalActor = globalActor;
+    }
+
     public void initialize() {
         if (!properties.isEnabled()) {
             LOGGER.info("Robot client is disabled, skipping initialization");
@@ -77,7 +77,7 @@ public class RobotClientManager implements ProcessService {
 
         LOGGER.info("Initializing robot client manager...");
 
-        running.set(true);
+        running = true;
         startTime = System.currentTimeMillis();
 
         // 初始化 Nacos 服务发现（强制）
@@ -95,14 +95,11 @@ public class RobotClientManager implements ProcessService {
                 "Robot client requires Nacos tcpReady instances, but service discovery is not ready.", e);
         }
 
-        // 启动心跳检查任务
-        scheduledExecutor.scheduleAtFixedRate(new HeartbeatCheckTask(this), 30, 30, TimeUnit.SECONDS);
-
-        // 启动统计报告任务
-        scheduledExecutor.scheduleAtFixedRate(new StatisticsReportTask(this), 60, 60, TimeUnit.SECONDS);
-
-        // 启动服务器地址更新任务
-        scheduledExecutor.scheduleAtFixedRate(new ServerAddressUpdateTask(this), 0, 30, TimeUnit.SECONDS);
+        // 三类原执行器收敛为全局 actor 的 tick 驱动（去掉 sleep 循环，任务体只在 owner 线程内执行）
+        globalActor.registerPeriodicTask(30_000L, new HeartbeatCheckTask(this));
+        globalActor.registerPeriodicTask(60_000L, new StatisticsReportTask(this));
+        globalActor.registerPeriodicTask(30_000L, new ServerAddressUpdateTask(this));
+        globalActor.registerPeriodicTask(1_000L, new RobotReconnectTask(this));
 
         LOGGER.info("Robot client manager initialized successfully");
     }
@@ -123,7 +120,7 @@ public class RobotClientManager implements ProcessService {
         if (robot.connect(runtimeConfig)) {
             robotClients.put(config.getRobotId(), robot);
             robotConfigs.put(config.getRobotId(), runtimeConfig.copy());
-            reconnectingRobots.remove(config.getRobotId());
+            pendingReconnects.remove(config.getRobotId());
             LOGGER.info("Robot {} created and connected", config.getRobotId());
         } else {
             LOGGER.error("Failed to create robot {}", config.getRobotId());
@@ -183,7 +180,7 @@ public class RobotClientManager implements ProcessService {
             robot.disconnect();
             robotClients.remove(robotId);
             robotConfigs.remove(robotId);
-            reconnectingRobots.remove(robotId);
+            pendingReconnects.remove(robotId);
             LOGGER.info("Robot {} disconnected and removed", robotId);
         }
 
@@ -202,7 +199,7 @@ public class RobotClientManager implements ProcessService {
 
         robotClients.clear();
         robotConfigs.clear();
-        reconnectingRobots.clear();
+        pendingReconnects.clear();
         LOGGER.info("All robots disconnected");
     }
 
@@ -231,7 +228,7 @@ public class RobotClientManager implements ProcessService {
      * 检查心跳
      */
     void checkHeartbeats() {
-        if (!running.get()) {
+        if (!running) {
             return;
         }
 
@@ -263,7 +260,7 @@ public class RobotClientManager implements ProcessService {
      * 报告统计信息
      */
     void reportStatistics() {
-        if (!running.get()) {
+        if (!running) {
             return;
         }
 
@@ -284,23 +281,41 @@ public class RobotClientManager implements ProcessService {
             robotClients.size(), connectedCount, totalMessages, totalSent, totalRecv);
     }
 
-    private void scheduleReconnect(long robotId, RobotClient robot) {
-        AtomicBoolean inProgress = reconnectingRobots.computeIfAbsent(robotId, new ReconnectFlagAllocator());
-        if (!inProgress.compareAndSet(false, true)) {
+    /** 标记重连就绪时间，由 tick 驱动任务在 owner 线程内执行，SHALL NOT 用 Thread.sleep 阻塞单线程队列。 */
+    void scheduleReconnect(long robotId, RobotClient robot) {
+        if (pendingReconnects.containsKey(robotId)) {
             LOGGER.debug("Robot {} reconnect already in progress", robotId);
             return;
         }
-        executorService.submit(new RobotReconnectTask(this, robotId, robot, inProgress));
+        long delay = Math.max(500L, properties.getReconnectInterval());
+        pendingReconnects.put(robotId, System.currentTimeMillis() + delay);
+    }
+
+    /** 按时间判断执行到期重连（替代原 Thread.sleep 异步任务）。 */
+    void runDueReconnects(long nowMillis) {
+        List<Long> due = new ArrayList<>();
+        for (Map.Entry<Long, Long> entry : pendingReconnects.entrySet()) {
+            if (nowMillis >= entry.getValue()) {
+                due.add(entry.getKey());
+            }
+        }
+        for (Long robotId : due) {
+            pendingReconnects.remove(robotId);
+            RobotClient robot = robotClients.get(robotId);
+            if (robot == null) {
+                continue;
+            }
+            runReconnect(robotId, robot);
+        }
     }
 
     /**
-     * 执行重连（对齐原 submit lambda 逻辑）。
+     * 执行重连（原主体逐字保留，去掉 Thread.sleep 与原子标记）。
      *
      * @param robotId 机器人编号
      * @param robot 机器人客户端
-     * @param inProgress 重连进行标记
      */
-    void runReconnect(long robotId, RobotClient robot, AtomicBoolean inProgress) {
+    void runReconnect(long robotId, RobotClient robot) {
         try {
             RobotClientConfig baseConfig = robotConfigs.get(robotId);
             if (baseConfig == null) {
@@ -308,7 +323,6 @@ public class RobotClientManager implements ProcessService {
                 return;
             }
             robot.disconnect();
-            Thread.sleep(Math.max(500L, properties.getReconnectInterval()));
             RobotClientConfig runtimeConfig = prepareConfigForRobot(baseConfig);
             if (robot.connect(runtimeConfig)) {
                 robotConfigs.put(robotId, runtimeConfig.copy());
@@ -316,16 +330,10 @@ public class RobotClientManager implements ProcessService {
             } else {
                 LOGGER.warn("Robot {} failed to reconnect", robotId);
             }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            LOGGER.error("Robot {} reconnect interrupted", robotId, e);
         } catch (Exception e) {
             LOGGER.error("Robot {} failed to reconnect: {}", robotId, e.getMessage(), e);
-        } finally {
-            inProgress.set(false);
         }
     }
-
     /**
      * 更新服务器地址
      */
@@ -359,7 +367,7 @@ public class RobotClientManager implements ProcessService {
      * 清理资源
      */
     public void cleanup() {
-        running.set(false);
+        running = false;
 
         disconnectAllRobots();
 
@@ -371,28 +379,14 @@ public class RobotClientManager implements ProcessService {
             LOGGER.error("Failed to stop Nacos service watcher", e);
         }
 
-        executorService.shutdown();
-        scheduledExecutor.shutdown();
-
-        try {
-            if (!executorService.awaitTermination(10, TimeUnit.SECONDS)) {
-                executorService.shutdownNow();
-            }
-
-            if (!scheduledExecutor.awaitTermination(10, TimeUnit.SECONDS)) {
-                scheduledExecutor.shutdownNow();
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            LOGGER.error("Interrupted while waiting for shutdown", e);
-        }
+        pendingReconnects.clear();
 
         LOGGER.info("Robot client manager shutdown completed");
     }
 
     // Getter 方法
     public boolean isRunning() {
-        return running.get();
+        return running;
     }
 
     public long getStartTime() {
@@ -400,6 +394,6 @@ public class RobotClientManager implements ProcessService {
     }
 
     public long getUptime() {
-        return running.get() ? System.currentTimeMillis() - startTime : 0;
+        return running ? System.currentTimeMillis() - startTime : 0;
     }
 }

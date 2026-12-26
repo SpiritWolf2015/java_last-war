@@ -103,14 +103,17 @@ class RobotProcessGraphSmokeTest {
     }
 
     @Test
-    @DisplayName("裁定：三类执行器本轮 SHALL 零改动、图入口 SHALL NOT 持有 ExecutorService")
-    void executorsShallRemainUnchangedPerRuling() throws Exception {
+    @DisplayName("收敛：管理侧两类执行器 SHALL 退场，图入口 SHALL NOT 持有 ExecutorService")
+    void managerExecutorsShallBeConvergedToGlobalActor() throws Exception {
         for (Field field : RobotProcessGraphEntry.class.getDeclaredFields()) {
             assertFalse(ExecutorService.class.isAssignableFrom(field.getType()),
                 "RobotProcessGraphEntry must not own an executor: " + field.getName());
         }
-        assertNotNull(RobotClientManager.class.getDeclaredField("executorService"));
-        assertNotNull(RobotClientManager.class.getDeclaredField("scheduledExecutor"));
+        for (Field field : RobotClientManager.class.getDeclaredFields()) {
+            assertFalse(ExecutorService.class.isAssignableFrom(field.getType()),
+                "RobotClientManager must not own an executor: " + field.getName());
+        }
+        assertNotNull(RobotClientManager.class.getDeclaredField("globalActor"));
         assertNotNull(NettyRobotClient.class.getDeclaredField("asyncExecutor"));
     }
 }

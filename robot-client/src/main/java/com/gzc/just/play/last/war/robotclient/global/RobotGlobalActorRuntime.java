@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.common.actor.TickCountQueryCommand;
  * 继承基类的 {@code ProcessController} 层次契约；本类由图入口构造并持有，
  * SHALL NOT 交给 Spring 容器扫描，SHALL NOT 引入 actor 池。
  */
-public class RobotGlobalActorRuntime extends ProcessGlobalActorRuntime {
+public class RobotGlobalActorRuntime extends ProcessGlobalActorRuntime implements RobotCommandSink {
 
     private final RobotGlobalTickProbe tickProbe;
 
@@ -41,5 +41,23 @@ public class RobotGlobalActorRuntime extends ProcessGlobalActorRuntime {
     public boolean submitTickCountQuery(LongConsumer observer) {
         // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_IO)：进程全局 actor → 只读快照查询命令
         return submit(ThreadDispatchRoute.PROCESS_TO_IO, new TickCountQueryCommand(tickProbe, observer));
+    }
+
+    /**
+     * 注册一个按固定间隔触发的定时任务，由全局 actor 的 tick 在 owner 线程内按时间判断触发。
+     *
+     * @param intervalMillis 触发间隔（毫秒），必须大于 0
+     * @param task 在 actor 线程内执行的具名任务
+     */
+    @Override
+    public void registerPeriodicTask(long intervalMillis, Runnable task) {
+        // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_IO)：启动线程 → 进程全局 actor
+        submit(ThreadDispatchRoute.PROCESS_TO_IO,
+            new RegisterPeriodicTaskCommand(tickProbe, intervalMillis, task));
+    }
+
+    /** 查询已注册的定时任务数量。 */
+    public int getPeriodicTaskCount() {
+        return tickProbe.getPeriodicTaskCount();
     }
 }

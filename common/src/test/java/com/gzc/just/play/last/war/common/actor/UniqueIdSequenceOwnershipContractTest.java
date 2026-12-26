@@ -93,7 +93,7 @@ class UniqueIdSequenceOwnershipContractTest {
         String allowlist = readRepo(OWNERSHIP_ALLOWLIST);
         assertFalse(allowlist.contains("/ServerIdAllocator.java|"),
             "ServerIdAllocator 基线条目 SHALL 销项（真红：回添条目 SHALL FAIL）");
-        assertEqualsCount(allowlist, 32, "线程归属基线",
+        assertEqualsCount(allowlist, 27, "线程归属基线",
             "|process|", "|battle|", "|tcpsession|");
     }
 
@@ -108,7 +108,7 @@ class UniqueIdSequenceOwnershipContractTest {
             "J10 计数 SHALL 保持 6");
         assertEqualsCount(readRepo(DISPATCH_ALLOWLIST), 8, "投递基线",
             "|cross-thread|", "|framework|");
-        assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 32, "线程归属基线",
+        assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 27, "线程归属基线",
             "|process|", "|battle|", "|tcpsession|");
     }
 

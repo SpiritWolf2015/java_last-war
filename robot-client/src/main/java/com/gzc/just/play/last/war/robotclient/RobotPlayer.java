@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicLong;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,13 +47,17 @@ public class RobotPlayer {
     private PlayerState currentState = PlayerState.IDLE;
 
     // 统计信息
-    private final AtomicLong lastStateChangeTime = new AtomicLong(0);
+    /** lastStateChangeTime：只由全局 actor 线程独占读写。 */
+    private long lastStateChangeTime = 0L;
 
-    private final AtomicLong deathCount = new AtomicLong(0);
+    /** deathCount：只由全局 actor 线程独占读写。 */
+    private long deathCount = 0L;
 
-    private final AtomicLong killCount = new AtomicLong(0);
+    /** killCount：只由全局 actor 线程独占读写。 */
+    private long killCount = 0L;
 
-    private final AtomicLong assistCount = new AtomicLong(0);
+    /** assistCount：只由全局 actor 线程独占读写。 */
+    private long assistCount = 0L;
 
     // 背包与装备
     private final List<Integer> purchasedGoods = new ArrayList<>();
@@ -76,7 +79,7 @@ public class RobotPlayer {
     public void updateState(PlayerState newState, double x, double y, double z) {
         if (currentState != newState) {
             currentState = newState;
-            lastStateChangeTime.set(System.currentTimeMillis());
+            lastStateChangeTime = System.currentTimeMillis();
         }
         this.posX = x;
         this.posY = y;
@@ -90,7 +93,7 @@ public class RobotPlayer {
         this.hp = Math.max(0, Math.min(hp, maxHp));
         if (this.hp <= 0) {
             updateState(PlayerState.DEAD, posX, posY, posZ);
-            deathCount.incrementAndGet();
+            deathCount++;
         }
     }
 
@@ -155,14 +158,14 @@ public class RobotPlayer {
      * 累加击杀数
      */
     public void addKill() {
-        killCount.incrementAndGet();
+        killCount++;
     }
 
     /**
      * 累加助攻数
      */
     public void addAssist() {
-        assistCount.incrementAndGet();
+        assistCount++;
     }
 
     // Getter 与 Setter
@@ -255,19 +258,19 @@ public class RobotPlayer {
     }
 
     public long getLastStateChangeTime() {
-        return lastStateChangeTime.get();
+        return lastStateChangeTime;
     }
 
     public long getDeathCount() {
-        return deathCount.get();
+        return deathCount;
     }
 
     public long getKillCount() {
-        return killCount.get();
+        return killCount;
     }
 
     public long getAssistCount() {
-        return assistCount.get();
+        return assistCount;
     }
 
     public List<Integer> getPurchasedGoods() {

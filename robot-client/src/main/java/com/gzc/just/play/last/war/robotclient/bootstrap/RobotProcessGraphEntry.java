@@ -32,7 +32,8 @@ import com.gzc.just.play.last.war.robotclient.global.RobotGlobalActorRuntime;
  * 每机器人 {@code asyncExecutor}（5s {@code Thread.sleep} 心跳循环）都是该主循环的分散版，
  * 按 D7.3 判定 3 SHALL 收敛为全局 actor 的 tick 驱动（去掉 sleep 循环、定时任务改按时间判断）。
  * 但长期 {@code Thread.sleep} 循环 SHALL NOT 直接塞进单线程命令队列（会停摆整条线程）。
- * 本轮按「试点收窄」只建带 50ms tick 的骨架，三类执行器代码零改动，收敛改写顺延后续子批；
+ * change {@code converge-framework-thread-model} 起三类执行器已收敛为全局 actor 的 tick 驱动
+ * （定时任务改按时间判断、重连改 tick 驱动状态机、去掉 Thread.sleep 循环），
  * 本类 SHALL NOT 持有 {@code ExecutorService}。
  *
  * <p><b>8.2b-2b</b>：实现 {@link HandlerCollectionContribution}，把图构造的 21 个 handler
@@ -79,6 +80,8 @@ public class RobotProcessGraphEntry implements HandlerCollectionContribution, De
             .build();
         globalActor = component.globalActor();
         handlers = component.handlers();
+        // 单 owner 命令通道 SHALL 在 start() 之前注入，manager.initialize() 经命令注册定时任务
+        robotClientManager.setGlobalActor(globalActor);
         globalActor.start();
         LOGGER.info("Robot process graph initialized: tickIntervalMillis={}, globalActor={}, handlers={}",
             RobotActorConsts.TICK_INTERVAL_MILLIS, globalActor.getClass().getSimpleName(),

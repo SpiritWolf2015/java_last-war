@@ -1,8 +1,5 @@
 package com.gzc.just.play.last.war.robotclient;
 
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,18 +27,24 @@ public class RobotClient {
     private NettyRobotClient nettyClient;
 
     // 状态
-    private final AtomicBoolean connected = new AtomicBoolean(false);
+    /** 连接状态：只由全局 actor 线程独占读写。 */
+    private boolean connected = false;
 
-    private final AtomicLong lastHeartbeatTime = new AtomicLong(0);
+    /** lastHeartbeatTime：只由全局 actor 线程独占读写。 */
+    private long lastHeartbeatTime = 0L;
 
-    private final AtomicLong loginTime = new AtomicLong(0);
+    /** loginTime：只由全局 actor 线程独占读写。 */
+    private long loginTime = 0L;
 
     // 统计信息
-    private final AtomicLong messageCount = new AtomicLong(0);
+    /** messageCount：只由全局 actor 线程独占读写。 */
+    private long messageCount = 0L;
 
-    private final AtomicLong sendCount = new AtomicLong(0);
+    /** sendCount：只由全局 actor 线程独占读写。 */
+    private long sendCount = 0L;
 
-    private final AtomicLong recvCount = new AtomicLong(0);
+    /** recvCount：只由全局 actor 线程独占读写。 */
+    private long recvCount = 0L;
 
     private final MessageHandlerScanner messageHandlerScanner;
 
@@ -79,19 +82,19 @@ public class RobotClient {
                 runtimeConfig.getLoginServerPort()).get();
 
             if (success) {
-                connected.set(true);
-                loginTime.set(System.currentTimeMillis());
-                lastHeartbeatTime.set(System.currentTimeMillis());
+                connected = true;
+                loginTime = System.currentTimeMillis();
+                lastHeartbeatTime = System.currentTimeMillis();
 
                 LOGGER.info("Robot {} connected successfully", robotId);
                 return true;
             } else {
-                connected.set(false);
+                connected = false;
                 LOGGER.error("Robot {} failed to connect", robotId);
                 return false;
             }
         } catch (Exception e) {
-            connected.set(false);
+            connected = false;
             LOGGER.error("Robot {} failed to connect: {}", robotId, e.getMessage(), e);
             return false;
         }
@@ -104,7 +107,7 @@ public class RobotClient {
         try {
             LOGGER.info("Robot {} disconnecting", robotId);
 
-            connected.set(false);
+            connected = false;
 
             if (nettyClient != null) {
                 // shutdown 会连带关闭该机器人的命名 executor 与 workerGroup（重连时 connect 会重建）
@@ -136,7 +139,7 @@ public class RobotClient {
     }
 
     public boolean isConnected() {
-        return connected.get();
+        return connected;
     }
 
     public long getLastHeartbeatTime() {
@@ -144,11 +147,11 @@ public class RobotClient {
         if (nettyClient != null) {
             return nettyClient.getLastHeartbeatTime();
         }
-        return lastHeartbeatTime.get();
+        return lastHeartbeatTime;
     }
 
     public long getLoginTime() {
-        return loginTime.get();
+        return loginTime;
     }
 
     public long getMessageCount() {
@@ -156,7 +159,7 @@ public class RobotClient {
         if (nettyClient != null) {
             return nettyClient.getMessageCount();
         }
-        return messageCount.get();
+        return messageCount;
     }
 
     public long getSendCount() {
@@ -164,7 +167,7 @@ public class RobotClient {
         if (nettyClient != null) {
             return nettyClient.getSendCount();
         }
-        return sendCount.get();
+        return sendCount;
     }
 
     public long getRecvCount() {
@@ -172,6 +175,6 @@ public class RobotClient {
         if (nettyClient != null) {
             return nettyClient.getRecvCount();
         }
-        return recvCount.get();
+        return recvCount;
     }
 }
