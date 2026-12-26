@@ -11,7 +11,7 @@
 
 - [x] 1.1 新增 `scripts/ci/check_process_layer_access.py`（P1 调用级单向 / P2 pojo 状态变更 /
   P3 pojo 贫血 / P4 dao 函数式参数），含 `--self-test` 具名真红；
-  新增 `scripts/ci/process_layer_access_allowlist.txt` 只减不增基线。
+  新增 `scripts/ci/process_layer_access_allowlist.txt` 只减不增基线（存量销项至零后删除）。
 - [x] 1.2 接入 `scripts/ci/check_all.py` 第 15 步（14 步扩为 15 步），
   记录实测存量违规并登记基线；`git status` 确认未触碰 5 个 `.proto`。
 - [x] 1.3 新增 `ProcessLayerAccessContractTest` 源码语义锁，逐项锁定判据与基线形态，
@@ -25,9 +25,9 @@
 
 ## 2. 逐批改造存量访问点并销项
 
-- [ ] 2.1 按模块分批把 controller/service 直接 POJO 状态变更收口到 dao 具名 CRUD 入口，
+- [x] 2.1 按模块分批把 controller/service 直接 POJO 状态变更收口到 dao 具名 CRUD 入口，
   pojo Lombok 化贫血；每批同步销基线、跑第 15 步与定向测试、单独本地 commit（未 push）。
-- [ ] 2.2 基线清零后把判据转为纯全量硬门禁（无基线读取 / 无销项分支），
+- [x] 2.2 基线清零后把判据转为纯全量硬门禁（无基线读取 / 无销项分支），
   删除基线文件并由语义锁锁定新形态。
 
 ## 3. 回归、同步主 spec 与归档

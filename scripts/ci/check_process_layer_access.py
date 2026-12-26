@@ -9,8 +9,7 @@
   P3 ProcessPojo（非 enum）SHALL 用 Lombok 生成访问器且源码只保留字段 / 构造器 / 注解；
   P4 dao 层方法签名 SHALL NOT 出现函数式接口参数。
 
-存量由 process_layer_access_allowlist.txt 以只减不增方式登记
-（<rel_key>|<judge>|<calls>|<reason>）：未登记违规 / 调用数增加 / STALE 均阻断。
+本判据现为纯全量硬门禁：无基线文件、无基线读取、无销项分支，任何违规直接阻断。
 用法：
     python scripts/ci/check_process_layer_access.py [--root <repo>] [--report] [--self-test]
 """
@@ -26,7 +25,6 @@ from pathlib import Path
 
 MODULES = ("common", "scene-server", "gate-server", "login-server",
            "central-server", "balance-server", "robot-client", "all-in-one")
-ALLOWLIST_NAME = "process_layer_access_allowlist.txt"
 LAYERS = ("ProcessController", "ProcessService", "ProcessDao", "ProcessPojo")
 RANK = {"ProcessController": 0, "ProcessService": 1, "ProcessDao": 2, "ProcessPojo": 3}
 
@@ -186,67 +184,31 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
     return result
 
 
-def load_allowlist(path: Path) -> tuple[dict[str, dict], list[str]]:
-    entries: dict[str, dict] = {}
-    errors: list[str] = []
-    if not path.is_file():
-        return entries, []
-    for raw in io.open(path, encoding="utf-8", errors="replace").read().splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        parts = line.split("|")
-        if len(parts) != 4:
-            errors.append("VIOLATION ALLOWLIST_FORMAT " + line)
-            continue
-        key, judge, calls, reason = (p.strip() for p in parts)
-        if judge not in ("P1", "P2", "P3", "P4") or not calls.isdigit() or not reason:
-            errors.append("VIOLATION ALLOWLIST_FIELDS " + key)
-            continue
-        if key in entries:
-            errors.append("VIOLATION ALLOWLIST_DUPLICATE " + key)
-            continue
-        entries[key] = {"judge": judge, "calls": int(calls), "reason": reason}
-    return entries, errors
-
-
-def evaluate(measured: dict[str, dict[str, int]], entries: dict[str, dict],
-             parse_errors: list[str] | None = None) -> list[str]:
-    violations = list(parse_errors or [])
+def evaluate(measured: dict[str, dict[str, int]]) -> list[str]:
+    """纯全量硬门禁：任何违规直接报 VIOLATION，无基线 / 无销项分支。"""
+    violations: list[str] = []
     for key, judges in sorted(measured.items()):
         for judge, n in sorted(judges.items()):
-            entry = entries.get(key)
-            if entry is None or entry["judge"] != judge:
-                violations.append("VIOLATION UNDECLARED %s %s calls=%d" % (key, judge, n))
-            elif n > entry["calls"]:
-                violations.append("VIOLATION CALLS_INCREASE %s %s declared=%d measured=%d"
-                                  % (key, judge, entry["calls"], n))
-            elif n < entry["calls"]:
-                violations.append("STALE_CALLS %s %s declared=%d measured=%d"
-                                  % (key, judge, entry["calls"], n))
-    for key in sorted(entries):
-        if key not in measured or entries[key]["judge"] not in measured[key]:
-            violations.append("STALE %s SHALL 从基线销项" % key)
+            violations.append("VIOLATION %s %s calls=%d" % (key, judge, n))
     return violations
 
 
 def run(root: Path, report: bool = False) -> int:
     sources = read_sources(root)
     measured = analyze(sources)
-    entries, parse_errors = load_allowlist(Path(__file__).with_name(ALLOWLIST_NAME))
-    violations = evaluate(measured, entries, parse_errors)
+    violations = evaluate(measured)
     if report:
         for key, judges in sorted(measured.items()):
             print("  %s %s" % (key, judges))
     for v in violations:
         print(v)
-    print("process-layer-access: scanned=%d violations=%d allowlist=%d"
-          % (len(sources), len(violations), len(entries)))
+    print("process-layer-access: scanned=%d violations=%d mode=full"
+          % (len(sources), len(violations)))
     return 1 if violations else 0
 
 
 def self_test() -> int:
-    """具名真红：四类判据各至少一个真红 + 绿色对照 + 基线一致性。"""
+    """具名真红：四类判据各至少一个真红 + 绿色对照 + 纯全量硬门禁形态。"""
     cases: list[tuple[str, bool]] = []
 
     def check(sources: dict[str, str], judge: str, expect: bool) -> None:
@@ -280,19 +242,12 @@ def self_test() -> int:
            "    public void update(long id, java.util.function.Consumer<Object> body) { }\n}\n"}, "P4", True)
     check({dao: "package a;\npublic class ConfigDao implements ProcessDao {\n"
            "    public void update(long id, Object value) { }\n}\n"}, "P4", False)
-    good = {"a/BizService.java": {"P2": 1}}
-    entry = {"a/BizService.java": {"judge": "P2", "calls": 1, "reason": "stock"}}
-    cases.append(("ALLOWLIST_GREEN", evaluate(good, entry) == []))
-    cases.append(("UNDECLARED_TRUE_RED", any(x.startswith("VIOLATION UNDECLARED")
-                                            for x in evaluate({"a/Other.java": {"P1": 1}}, entry))))
-    cases.append(("CALLS_INCREASE_TRUE_RED", any(x.startswith("VIOLATION CALLS_INCREASE")
-                                                for x in evaluate({"a/BizService.java": {"P2": 2}}, entry))))
-    cases.append(("STALE_TRUE_RED", any(x.startswith("STALE ")
-                                       for x in evaluate({}, entry))))
-    bad = dict(entry)
-    bad["a/BizService.java"] = {"judge": "P3", "calls": 1, "reason": "stock"}
-    cases.append(("JUDGE_MISMATCH_TRUE_RED", any(x.startswith("VIOLATION UNDECLARED")
-                                                for x in evaluate(good, bad))))
+    cases.append(("PURE_GATE_TRUE_RED", len(evaluate({"a/Other.java": {"P1": 1}})) == 1))
+    cases.append(("PURE_GATE_GREEN", evaluate({}) == []))
+    cases.append(("EVALUATE_HAS_NO_BASELINE_PARAM", "entries" not in evaluate.__code__.co_varnames))
+    cases.append(("GATE_HAS_NO_BASELINE_LOAD", "load_allowlist" not in globals()))
+    cases.append(("ALLOWLIST_FILE_GONE",
+                  not (Path(__file__).with_name("process_layer_access_allowlist.txt")).is_file()))
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
         print("SELFTEST %-30s %s" % (name, "OK" if ok else "FAIL"))

@@ -18,7 +18,7 @@
 
 ## What Changes
 
-- **建立进程级调用级单向与 pojo 访问收口的 CI 硬门禁**：新增静态判据脚本与只减不增基线，
+- **建立进程级调用级单向与 pojo 访问收口的 CI 硬门禁**：新增静态判据脚本（存量销项后转纯全量硬门禁），
   接入 `check_all.py` 新步骤，配源码语义锁与具名真红自测。
 - **pojo 只允许由 dao 访问，状态变更经具名 CRUD 入口**：controller/service 源码
   SHALL NOT 对 ProcessPojo 类型接收者调用 setter / 状态变更方法；dao 提供按主键的

@@ -172,8 +172,8 @@ context: |
     dao method signatures SHALL NOT take functional-interface parameters. The one named
     exception is the framework command-channel pair ProcessGlobalActorRuntime ->
     ProcessGlobalInbox (offer/poll/size), matching the BattleInbox precedent. Enforced by
-    scripts/ci/check_process_layer_access.py as step 15 of check_all.py (P1-P4) with the
-    shrink-only process_layer_access_allowlist.txt and ProcessLayerAccessContractTest.
+    scripts/ci/check_process_layer_access.py as step 15 of check_all.py (P1-P4) as a pure
+    full-scan hard gate with no baseline file and ProcessLayerAccessContractTest.
   - Never git push; local commits only.
 
 # Per-artifact rules (optional)
@@ -280,8 +280,8 @@ rules:
     - >-
       Every task editing a Process* implementation class SHALL include
       python scripts/ci/check_process_layer_access.py --self-test plus the full
-      check_all.py step 15 in verification, and SHALL NOT add entries or raise counts in
-      process_layer_access_allowlist.txt; that baseline only shrinks via STALE eviction.
+      check_all.py step 15 in verification; the gate is a pure full-scan hard gate with no
+      baseline file or eviction branch, so any new violation SHALL be blocked directly.
     - >-
       Each task must name the files it touches and the landing directory required by the design.
     - >-

@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.common.share.cache;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Supplier;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -104,25 +103,6 @@ public class CacheManager implements ProcessDao {
     public <T> T get(String key, Class<T> clazz, T defaultValue) {
         T value = get(key, clazz);
         return value != null ? value : defaultValue;
-    }
-
-    /**
-     * 获取缓存（不存在时计算并回填）
-     *
-     * @param key 缓存键
-     * @param clazz 目标类型
-     * @param supplier 缓存缺失时的取值供给器
-     * @return 缓存值
-     */
-    public <T> T getOrCompute(String key, Class<T> clazz, Supplier<T> supplier) {
-        T value = get(key, clazz);
-
-        if (value == null) {
-            value = supplier.get();
-            set(key, value);
-        }
-
-        return value;
     }
 
     /**

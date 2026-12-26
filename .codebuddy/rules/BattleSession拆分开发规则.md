@@ -207,10 +207,9 @@ How to apply：新增跨族依赖时先判定目标是否发布后只读；进�
 - **框架命令通道例外**：`ProcessGlobalActorRuntime` → `ProcessGlobalInbox` 的
   `offer` / `poll` / `size` 调用是规则 3 第 1 类框架 command 通道骨架（与 `BattleInbox`
   同构），SHALL 记为唯一具名例外，SHALL NOT 扩成可扩充豁免清单。
-- **只减不增基线**：`scripts/ci/process_layer_access_allowlist.txt` 以
-  `<rel_key>|<judge>|<calls>|<reason>` 登记存量；未登记违规 / 调用数增加 / `STALE`
-  均阻断，SHALL NOT 追加新违规文件放行。销项至零后 SHALL 转纯全量硬门禁
-  （无基线读取、无销项分支），由 `ProcessLayerAccessContractTest` 锁定形态。
+- **纯全量硬门禁**：存量曾由 `process_layer_access_allowlist.txt` 只减不增逐批销项，
+  清零后基线文件已删除，脚本无基线读取 / 无销项分支，任何违规直接报 `VIOLATION` 阻断；
+  该形态由 `ProcessLayerAccessContractTest` 与 `--self-test` 具名真红共同锁定。
 - 执行点六处：`openspec/config.yaml` 的 context / design / tasks rules、
   `.codebuddy/workflows/change-review.js` 的 `process-layer-access` 维度、
   四个 agent 检查表、`check_all.py` 第 15 步与 `ProcessLayerAccessContractTest` 源码语义锁。

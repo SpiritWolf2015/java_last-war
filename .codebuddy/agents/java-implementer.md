@@ -65,7 +65,7 @@ skills: scene-server-cpp-java-migration
 - 发现别人已经改了同一文件 -> 立即停止并报告冲突。
 
 ## 落点规则（见 .codebuddy/rules/BattleSession拆分开发规则.md）
-**进程级调用级单向与类 DB 访问模式（change `enforce-process-layer-crud-access`）**：新增/修改 Process* 类 SHALL 满足 P1~P4（`scripts/ci/check_process_layer_access.py`，`check_all.py` 第 15 步）：controller 运行期不调 dao 业务方法（装配期构造/注入按 D1 合法）、service 不反向依赖 controller、dao 不依赖上层；pojo 只允许由 dao 以按主键具名 CRUD 入口访问，controller/service 源码不得出现 pojo 状态变更调用；ProcessPojo 用 Lombok 贫血；dao 方法签名不得带函数式参数。存量基线 `process_layer_access_allowlist.txt` 只减不增。
+**进程级调用级单向与类 DB 访问模式（change `enforce-process-layer-crud-access`）**：新增/修改 Process* 类 SHALL 满足 P1~P4（`scripts/ci/check_process_layer_access.py`，`check_all.py` 第 15 步）：controller 运行期不调 dao 业务方法（装配期构造/注入按 D1 合法）、service 不反向依赖 controller、dao 不依赖上层；pojo 只允许由 dao 以按主键具名 CRUD 入口访问，controller/service 源码不得出现 pojo 状态变更调用；ProcessPojo 用 Lombok 贫血；dao 方法签名不得带函数式参数。现为纯全量硬门禁（无基线文件、无销项分支），新增违规即阻断。
 
 
 本节为 `ss` 场景服战斗内的落点规则；其它 server token 按各自模块的分层契约执行，

@@ -32,7 +32,7 @@ glob 展开；Maven 调用优先走项目根目录的 Maven Wrapper（Windows �
   - 跨契约族 DI 依赖（跨族字段 / 构造参数引用由 scripts/ci/check_cross_scope_dependency.py 的
     目标类型只减不增基线强制，跨族共享 SHALL 为发布后只读）
   - 进程级四层调用级单向与类 DB 增删改查访问模式（P1~P4 由
-    scripts/ci/check_process_layer_access.py 的只减不增基线强制）
+    scripts/ci/check_process_layer_access.py 的纯全量硬门禁强制）
 """
 
 from __future__ import annotations
@@ -228,7 +228,7 @@ def main() -> int:
              [sys.executable, str(cross_scope_script), "--root", str(root)], root, env)
 
     # 进程级四层调用级单向 / pojo 只允许 dao 访问 / pojo 贫血 / dao 具名入口（P1~P4），
-    # 存量由 process_layer_access_allowlist.txt 只减不增基线逐批销项。
+    # 现为纯全量硬门禁：无基线文件、无基线读取、无销项分支。
     run_step("[15/15] process-layer access: call-level one-way + dao CRUD access (full)",
              [sys.executable, str(access_script), "--root", str(root)], root, env)
 

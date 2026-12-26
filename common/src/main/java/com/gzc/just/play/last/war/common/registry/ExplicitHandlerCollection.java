@@ -4,6 +4,8 @@ import java.util.Collection;
 import java.util.Objects;
 import java.util.Set;
 
+import lombok.Getter;
+
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 
@@ -13,6 +15,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
  * <p>8.2b-2a 起由 {@code ExplicitCollectionConfig} 单点构造；后续子批只需替换该装配点的
  * 元素来源为各模块 {@code RootComponent.handlers()}，SHALL NOT 再改动 registry / scanner。
  */
+@Getter
 public final class ExplicitHandlerCollection implements ProcessPojo {
 
     private final Set<SimpleMessageHandler> handlers;
@@ -27,12 +30,4 @@ public final class ExplicitHandlerCollection implements ProcessPojo {
         this.handlers = Set.copyOf(handlers);
     }
 
-    /**
-     * 获取不可变处理器集合。
-     *
-     * @return 处理器集合
-     */
-    public Set<SimpleMessageHandler> handlers() {
-        return handlers;
-    }
 }

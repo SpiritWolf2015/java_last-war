@@ -75,9 +75,8 @@ service / controller SHALL 只传主键与不可变值，SHALL NOT 接受 `Consu
 - P3：ProcessPojo SHALL 用 Lombok 生成访问器、源码只保留字段 / 构造器 / 注解，
   SHALL NOT 声明手写方法（含 getter / setter / 值查询 / `toString`）。
 - P4：dao 层方法签名 SHALL NOT 出现函数式接口参数。
-- 存量由 `process_layer_access_allowlist.txt` 以只减不增方式登记（每行
-  `<rel_key>|<judge>|<calls>|<reason>`），一致性按 `STALE` 与调用数增加判据强制，
-  SHALL NOT 追加新违规文件放行。
+- 存量曾由 `process_layer_access_allowlist.txt` 以只减不增方式逐批销项至零；
+  现为纯全量硬门禁：无基线文件、无基线读取、无销项分支，任何违规直接阻断。
 
 ### D5 分批顺序
 

@@ -1,7 +1,0 @@
-# 进程级四层调用级门禁存量基线（只减不增）。
-# 每行：<模块>/<相对 src/main/java 的路径>|<judge>|<calls>|<reason>
-# judge: P1 / P2 / P3 / P4；calls 为该判据实测违规点数，只减不增。
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/battle/model/AiRobotIdentity.java|P3|1|存量手写 getter 待 Lombok 化
-common/src/main/java/com/gzc/just/play/last/war/common/registry/ExplicitHandlerCollection.java|P3|1|存量手写方法待 Lombok 化
-common/src/main/java/com/gzc/just/play/last/war/common/serializer/ExplicitDeserializerConfigCollection.java|P3|1|存量手写方法待 Lombok 化
-common/src/main/java/com/gzc/just/play/last/war/common/share/cache/CacheManager.java|P4|1|存量函数式参数待改具名入口

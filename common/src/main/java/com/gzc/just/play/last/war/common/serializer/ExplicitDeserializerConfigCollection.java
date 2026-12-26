@@ -4,6 +4,8 @@ import java.util.Collection;
 import java.util.Objects;
 import java.util.Set;
 
+import lombok.Getter;
+
 import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 
 /**
@@ -11,6 +13,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
  *
  * <p>8.2b-2a 起由 {@code ExplicitCollectionConfig} 单点构造，后续子批只替换该装配点的元素来源。
  */
+@Getter
 public final class ExplicitDeserializerConfigCollection implements ProcessPojo {
 
     private final Set<DeserializerConfigSource> configs;
@@ -25,12 +28,4 @@ public final class ExplicitDeserializerConfigCollection implements ProcessPojo {
         this.configs = Set.copyOf(configs);
     }
 
-    /**
-     * 获取不可变配置集合。
-     *
-     * @return 配置集合
-     */
-    public Set<DeserializerConfigSource> configs() {
-        return configs;
-    }
 }

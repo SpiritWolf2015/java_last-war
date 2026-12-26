@@ -200,8 +200,7 @@ const DIMENSIONS = [
       'pojo SHALL 只允许由 dao 以按主键定位的具名增删改查入口访问，\n' +
       'controller/service 源码 SHALL NOT 出现 pojo 类型接收者的状态变更调用；\n' +
       'ProcessPojo SHALL 用 Lombok 且源码只保留字段/构造器/注解；dao 方法签名 SHALL NOT 出现函数式参数；\n' +
-      '核对 scripts/ci/check_process_layer_access.py（check_all.py 第 15 步）P1~P4 与\n' +
-      'process_layer_access_allowlist.txt 只减不增基线的 STALE 销项是否受影响；\n' +
+      '核对 scripts/ci/check_process_layer_access.py（check_all.py 第 15 步）P1~P4 纯全量硬门禁（无基线文件、无销项分支）是否受影响；\n' +
       '每条 finding 带真实 文件:行号 证据并在 why 写明违反的判据编号；已核对项写进 checked_and_clean。',
   },
   {

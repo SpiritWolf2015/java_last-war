@@ -88,10 +88,10 @@ class ExplicitCollectionConfigTest {
         ExplicitHandlerCollection handlers = new ExplicitHandlerCollection(List.of(new StubHandler()));
         ExplicitDeserializerConfigCollection configs =
             new ExplicitDeserializerConfigCollection(List.of(new StubConfig()));
-        assertEquals(1, handlers.handlers().size());
-        assertEquals(1, configs.configs().size());
-        assertThrows(UnsupportedOperationException.class, () -> handlers.handlers().add(new StubHandler()));
-        assertThrows(UnsupportedOperationException.class, () -> configs.configs().add(new StubConfig()));
+        assertEquals(1, handlers.getHandlers().size());
+        assertEquals(1, configs.getConfigs().size());
+        assertThrows(UnsupportedOperationException.class, () -> handlers.getHandlers().add(new StubHandler()));
+        assertThrows(UnsupportedOperationException.class, () -> configs.getConfigs().add(new StubConfig()));
         assertTrue(ProcessPojo.class.isAssignableFrom(ExplicitHandlerCollection.class));
         assertTrue(ProcessPojo.class.isAssignableFrom(ExplicitDeserializerConfigCollection.class));
     }
@@ -109,8 +109,8 @@ class ExplicitCollectionConfigTest {
         assertEquals(1, registry.registeredCounts().get(ServerType.BALANCE_SERVER));
         assertNotNull(factory.messageDeserializerScanner(configs));
         assertNotNull(factory.messageHandlerScanner(registry));
-        assertEquals(1, handlers.handlers().size());
-        assertEquals(1, configs.configs().size());
+        assertEquals(1, handlers.getHandlers().size());
+        assertEquals(1, configs.getConfigs().size());
     }
 
     @Test
@@ -121,8 +121,8 @@ class ExplicitCollectionConfigTest {
             factory.explicitHandlerCollection(List.of(new StubContribution()));
         ExplicitDeserializerConfigCollection configs =
             factory.explicitDeserializerConfigCollection(List.of(new StubConfigContribution()));
-        assertEquals(1, handlers.handlers().size());
-        assertEquals(1, configs.configs().size());
+        assertEquals(1, handlers.getHandlers().size());
+        assertEquals(1, configs.getConfigs().size());
     }
 
     @Test

@@ -28,7 +28,7 @@ GUID 与线格式、JVM 热更友好结构）。
 7. **只做自己那份工作**：发现别维度的问题 -> 写进 findings 并标明类别，不要越界深挖、不要动手改。
 
 ## 必查清单（对应 architecture-principles.md 检查表 1-18）
-**进程级调用级单向与类 DB 访问模式（change `enforce-process-layer-crud-access`）**：新增/修改 Process* 类 SHALL 满足 P1~P4（`scripts/ci/check_process_layer_access.py`，`check_all.py` 第 15 步）：controller 运行期不调 dao 业务方法（装配期构造/注入按 D1 合法）、service 不反向依赖 controller、dao 不依赖上层；pojo 只允许由 dao 以按主键具名 CRUD 入口访问，controller/service 源码不得出现 pojo 状态变更调用；ProcessPojo 用 Lombok 贫血；dao 方法签名不得带函数式参数。存量基线 `process_layer_access_allowlist.txt` 只减不增。
+**进程级调用级单向与类 DB 访问模式（change `enforce-process-layer-crud-access`）**：新增/修改 Process* 类 SHALL 满足 P1~P4（`scripts/ci/check_process_layer_access.py`，`check_all.py` 第 15 步）：controller 运行期不调 dao 业务方法（装配期构造/注入按 D1 合法）、service 不反向依赖 controller、dao 不依赖上层；pojo 只允许由 dao 以按主键具名 CRUD 入口访问，controller/service 源码不得出现 pojo 状态变更调用；ProcessPojo 用 Lombok 贫血；dao 方法签名不得带函数式参数。现为纯全量硬门禁（无基线文件、无销项分支），新增违规即阻断。
 
 
 先读 openspec/architecture-principles.md，再逐项核对。
