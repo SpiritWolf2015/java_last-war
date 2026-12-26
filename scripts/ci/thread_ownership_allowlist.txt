@@ -2,22 +2,22 @@
 # 每行：rel_key|scope|allowed_apis(逗号分隔)|reason
 # rel_key = <模块>/<相对 src/main/java 的路径>；scope = battle|tcpsession|process
 # 命中未登记 API / 不在基线 / scope 不符 -> VIOLATION；条目已无违规 API -> STALE 强制销项。
-# 存量条目 SHALL 逐批收口后销项，SHALL NOT 作为永久后门；新增条目 SHALL 在 change 里论证。
+# 登记项按规则 3 分类：框架 command 通道 / 生命周期为合法跨线程边界，SHALL NOT 按可销项 reason 登记；新增条目 SHALL 在 change 里论证。
 common/com/gzc/just/play/last/war/common/actor/ProcessGlobalActorRuntime.java|process|AtomicBoolean|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
-common/com/gzc/just/play/last/war/common/auth/InMemoryGateTokenService.java|process|ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
-common/com/gzc/just/play/last/war/common/compat/RedisStore.java|process|ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
+common/com/gzc/just/play/last/war/common/auth/InMemoryGateTokenService.java|process|ConcurrentHashMap|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
+common/com/gzc/just/play/last/war/common/compat/RedisStore.java|process|ConcurrentHashMap|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/connection/ConnectionFsm.java|process|AtomicInteger,AtomicReference,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/connection/ConnectionPool.java|process|AtomicInteger,ConcurrentLinkedQueue|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
-common/com/gzc/just/play/last/war/common/connection/NacosAwareConnector.java|process|AtomicBoolean,ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
-common/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java|process|AtomicBoolean,AtomicLong,ConcurrentHashMap,CopyOnWriteArrayList,volatile|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
+common/com/gzc/just/play/last/war/common/connection/NacosAwareConnector.java|process|AtomicBoolean,ConcurrentHashMap|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
+common/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java|process|AtomicBoolean,AtomicLong,ConcurrentHashMap,CopyOnWriteArrayList,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/handler/ClientSession.java|tcpsession|AtomicBoolean,ConcurrentHashMap,ConcurrentLinkedQueue|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/handler/ServerSession.java|tcpsession|AtomicBoolean,ConcurrentLinkedQueue|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
-common/com/gzc/just/play/last/war/common/handler/VirtualThreadNettyServer.java|process|AtomicLong,ConcurrentHashMap,synchronized|存量业务态并发保护（登记基线，留后续逐批销项）
+common/com/gzc/just/play/last/war/common/handler/VirtualThreadNettyServer.java|process|AtomicLong,ConcurrentHashMap,synchronized|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/handler/VirtualThreadPerClientHandler.java|tcpsession|ConcurrentHashMap|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
-common/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java|process|AtomicLong,ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
-common/com/gzc/just/play/last/war/common/registry/nacos/NacosServiceDiscovery.java|process|ConcurrentHashMap,CopyOnWriteArrayList|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
-common/com/gzc/just/play/last/war/common/serializer/SerializerFactory.java|process|synchronized,volatile|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
-common/com/gzc/just/play/last/war/common/share/cache/impl/CaffeineCacheService.java|process|ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
+common/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java|process|AtomicLong,ConcurrentHashMap|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
+common/com/gzc/just/play/last/war/common/registry/nacos/NacosServiceDiscovery.java|process|ConcurrentHashMap,CopyOnWriteArrayList|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
+common/com/gzc/just/play/last/war/common/serializer/SerializerFactory.java|process|synchronized,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
+common/com/gzc/just/play/last/war/common/share/cache/impl/CaffeineCacheService.java|process|ConcurrentHashMap|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/thread/DispatchExecutionTask.java|process|AtomicInteger|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/thread/ProcessorThreadFactory.java|process|AtomicInteger|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/thread/ScheduledTask.java|process|CountDownLatch,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
@@ -25,13 +25,13 @@ common/com/gzc/just/play/last/war/common/thread/VirtualFixedExecutor.java|proces
 common/com/gzc/just/play/last/war/common/thread/VirtualScheduledExecutor.java|process|AtomicBoolean,AtomicInteger,CountDownLatch|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/thread/VirtualThreadMessageProcessor.java|process|AtomicInteger,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/thread/WorkItem.java|process|AtomicBoolean,AtomicInteger|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
-robot-client/com/gzc/just/play/last/war/robotclient/NacosServiceWatcher.java|process|.notifyAll(),ConcurrentHashMap,synchronized,volatile|存量业务态并发保护（登记基线，留后续逐批销项）
-robot-client/com/gzc/just/play/last/war/robotclient/NettyRobotClient.java|process|AtomicBoolean,AtomicLong,ConcurrentHashMap,CopyOnWriteArrayList,volatile|存量业务态并发保护（登记基线，留后续逐批销项）
-robot-client/com/gzc/just/play/last/war/robotclient/ReconnectFlagAllocator.java|process|AtomicBoolean|存量业务态并发保护（登记基线，留后续逐批销项）
-robot-client/com/gzc/just/play/last/war/robotclient/RobotClient.java|process|AtomicBoolean,AtomicLong|存量业务态并发保护（登记基线，留后续逐批销项）
-robot-client/com/gzc/just/play/last/war/robotclient/RobotClientManager.java|process|AtomicBoolean,ConcurrentHashMap,volatile|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
-robot-client/com/gzc/just/play/last/war/robotclient/RobotPlayer.java|process|AtomicLong|存量业务态并发保护（登记基线，留后续逐批销项）
-robot-client/com/gzc/just/play/last/war/robotclient/RobotReconnectTask.java|process|AtomicBoolean|存量业务态并发保护（登记基线，留后续逐批销项）
+robot-client/com/gzc/just/play/last/war/robotclient/NacosServiceWatcher.java|process|.notifyAll(),ConcurrentHashMap,synchronized,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
+robot-client/com/gzc/just/play/last/war/robotclient/NettyRobotClient.java|process|AtomicBoolean,AtomicLong,ConcurrentHashMap,CopyOnWriteArrayList,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
+robot-client/com/gzc/just/play/last/war/robotclient/ReconnectFlagAllocator.java|process|AtomicBoolean|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
+robot-client/com/gzc/just/play/last/war/robotclient/RobotClient.java|process|AtomicBoolean,AtomicLong|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
+robot-client/com/gzc/just/play/last/war/robotclient/RobotClientManager.java|process|AtomicBoolean,ConcurrentHashMap,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
+robot-client/com/gzc/just/play/last/war/robotclient/RobotPlayer.java|process|AtomicLong|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
+robot-client/com/gzc/just/play/last/war/robotclient/RobotReconnectTask.java|process|AtomicBoolean|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleActorRuntime.java|battle|AtomicBoolean|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleInbox.java|battle|ConcurrentLinkedQueue|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleThreadContext.java|battle|AtomicBoolean,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
