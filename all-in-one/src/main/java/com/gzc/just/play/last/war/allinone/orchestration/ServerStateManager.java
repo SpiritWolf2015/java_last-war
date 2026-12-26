@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.allinone.orchestration;
 
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,11 +16,14 @@ public class ServerStateManager implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerStateManager.class);
 
-    private final Map<ServerType, ServerState> serverStates = new ConcurrentHashMap<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final Map<ServerType, ServerState> serverStates = new HashMap<>();
 
-    private final Map<ServerType, Object> serverBeans = new ConcurrentHashMap<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final Map<ServerType, Object> serverBeans = new HashMap<>();
 
-    private final Map<ServerType, Long> stateChangeTimestamps = new ConcurrentHashMap<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final Map<ServerType, Long> stateChangeTimestamps = new HashMap<>();
 
     private StateChangeListener stateChangeListener;
 
@@ -71,7 +74,7 @@ public class ServerStateManager implements ProcessService {
      * @return 服务器状态映射
      */
     public Map<String, ServerState> getAllServerStates() {
-        Map<String, ServerState> result = new ConcurrentHashMap<>();
+        Map<String, ServerState> result = new HashMap<>();
         for (Map.Entry<ServerType, ServerState> entry : serverStates.entrySet()) {
             result.put(entry.getKey().getName(), entry.getValue());
         }

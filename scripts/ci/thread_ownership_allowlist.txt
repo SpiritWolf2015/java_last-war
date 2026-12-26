@@ -3,8 +3,6 @@
 # rel_key = <模块>/<相对 src/main/java 的路径>；scope = battle|tcpsession|process
 # 命中未登记 API / 不在基线 / scope 不符 -> VIOLATION；条目已无违规 API -> STALE 强制销项。
 # 存量条目 SHALL 逐批收口后销项，SHALL NOT 作为永久后门；新增条目 SHALL 在 change 里论证。
-all-in-one/com/gzc/just/play/last/war/allinone/orchestration/ServerHealthChecker.java|process|ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
-all-in-one/com/gzc/just/play/last/war/allinone/orchestration/ServerStateManager.java|process|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
 common/com/gzc/just/play/last/war/common/actor/ProcessGlobalActorRuntime.java|process|AtomicBoolean|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/auth/InMemoryGateTokenService.java|process|ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
 common/com/gzc/just/play/last/war/common/compat/RedisStore.java|process|ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
@@ -27,8 +25,6 @@ common/com/gzc/just/play/last/war/common/thread/VirtualFixedExecutor.java|proces
 common/com/gzc/just/play/last/war/common/thread/VirtualScheduledExecutor.java|process|AtomicBoolean,AtomicInteger,CountDownLatch|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/thread/VirtualThreadMessageProcessor.java|process|AtomicInteger,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/thread/WorkItem.java|process|AtomicBoolean,AtomicInteger|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
-gate-server/com/gzc/just/play/last/war/gateserver/GateNettyServer.java|process|ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
-login-server/com/gzc/just/play/last/war/loginserver/sdk/SDKConnector.java|process|AtomicInteger,ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
 robot-client/com/gzc/just/play/last/war/robotclient/NacosServiceWatcher.java|process|.notifyAll(),ConcurrentHashMap,synchronized,volatile|存量业务态并发保护（登记基线，留后续逐批销项）
 robot-client/com/gzc/just/play/last/war/robotclient/NettyRobotClient.java|process|AtomicBoolean,AtomicLong,ConcurrentHashMap,CopyOnWriteArrayList,volatile|存量业务态并发保护（登记基线，留后续逐批销项）
 robot-client/com/gzc/just/play/last/war/robotclient/ReconnectFlagAllocator.java|process|AtomicBoolean|存量业务态并发保护（登记基线，留后续逐批销项）
@@ -39,5 +35,3 @@ robot-client/com/gzc/just/play/last/war/robotclient/RobotReconnectTask.java|proc
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleActorRuntime.java|battle|AtomicBoolean|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleInbox.java|battle|ConcurrentLinkedQueue|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleThreadContext.java|battle|AtomicBoolean,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
-scene-server/com/gzc/just/play/last/war/sceneserver/connection/SceneCfgSyncService.java|process|AtomicBoolean|进程级配置表（多 actor 线程读、运行期刷新，待逐批销项）
-scene-server/com/gzc/just/play/last/war/sceneserver/process/DamageService.java|process|AtomicBoolean|存量业务态并发保护（登记基线，留后续逐批销项）

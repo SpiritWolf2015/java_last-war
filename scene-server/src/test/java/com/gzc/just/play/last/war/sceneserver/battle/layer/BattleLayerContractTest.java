@@ -110,7 +110,6 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
-import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -183,8 +182,7 @@ class BattleLayerContractTest {
      * <p>唯一项为告警节流开关；确属跨战斗共享状态的静态字段 SHALL NOT 登记在此。
      * 每项 SHALL 在目标类确有声明，由 fourLayerClassesHoldNoCrossBattleState 校验。
      */
-    private static final Map<Class<?>, Set<String>> ALLOWED_STATIC_STATE = Map.of(
-        DamageService.class, Set.of("LEGACY_DAMAGE_API_WARNED"));
+    private static final Map<Class<?>, Set<String>> ALLOWED_STATIC_STATE = Map.of();
 
     /**
      * 已知违规的跨战斗共享状态：SHALL 由后续 change 修复并从本清单移除，SHALL NOT 新增登记项。

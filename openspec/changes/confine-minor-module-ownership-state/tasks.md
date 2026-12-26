@@ -5,7 +5,7 @@
 - [x] 0.1 实证基线 38 条 = 16 条框架合法边界 + 22 条可销项；用户裁定本轮做「小模块合并 6 条」（all-in-one 2 / scene-server 2 / gate 1 / login 1），6 个条目均为 `|process|`，未登记契约作用域基线。
 - [x] 0.2 实证 2 个跨线程入口（`TryRegisterTask` 调度线程读 `registered`、`SceneCfgSyncMessageHandler` 入站连接线程写两个 flag）；`ServerStateManager` / `ServerHealthChecker` 为装配期单线程 + 运行期健康检查任务单 owner；`GateNettyServer` 的 `ConcurrentHashMap` 只在返回类型；`DamageService.calculateDamage` 与 `SDKConnector.checkLoginAsync/checkLogin` 生产零调用。
 - [x] 0.3 实证 scene-server 命令化骨架（`SceneGlobalActorRuntime` / `GlobalActorCommandSink` / `ProcessGlobalCommand`、`ProcessGraphEntry.getGlobalActor()` 包级可见、`cfgSyncService.init()` 在图初始化之后）；`check_cross_thread_dispatch.py` 的 `DISPATCH_NAMES` 不含 `submit`。
-- [x] 0.4 基线门禁值来自批 N 最终回归：第 3 步 38 条、第 4 步 DI 283 点、第 13 步投递 8 条、第 14 步 `refs=155`；既有语义锁断言「线程归属基线 38 条」共 15 文件 / 26 处。
+- [x] 0.4 基线门禁值来自批 N 最终回归：第 3 步 38 条、第 4 步 DI 283 点、第 13 步投递 8 条、第 14 步 `refs=155`；既有语义锁断言「线程归属基线 38 条」共 16 文件 / 28 处。
 
 ## 1. 子阶段 1：2 个配置握手入口命令化（S2）
 
@@ -14,8 +14,8 @@
 
 ## 2. 子阶段 2：6 个文件降级与销 6 条基线（S1）
 
-- [ ] 2.1 6 个文件 `ConcurrentHashMap` → `HashMap`、`AtomicBoolean` → `boolean`、`AtomicInteger` → `int` + `++field`、`getActiveConnections()` 返回类型 → `Map`；删对应 import，字段注释补 owner 线程；方法体业务逻辑、日志键与对外 API 零改动。
-- [ ] 2.2 销 6 条基线（38 → 32），适配 15 个既有语义锁共 26 处计数断言为 32；跑定向测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
+- [x] 2.1 6 个文件 `ConcurrentHashMap` → `HashMap`、`AtomicBoolean` → `boolean`、`AtomicInteger` → `int` + `++field`、`getActiveConnections()` 返回类型 → `Map`；删对应 import，字段注释补 owner 线程；方法体业务逻辑、日志键与对外 API 零改动。
+- [x] 2.2 销 6 条基线（38 → 32），适配 16 个既有语义锁共 28 处计数断言为 32；跑定向测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
 
 ## 3. 子阶段 3：语义锁、真红、最终回归与归档（S1 / S2 / S3）
 

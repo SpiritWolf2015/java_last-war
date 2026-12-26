@@ -12,7 +12,7 @@
 
 #### Scenario: S1 形态与语义 SHALL 由定向测试与语义锁共同锁定
 
-- **WHEN** 扫描 6 个文件的字段声明、`import` 与方法体，复核相关模块定向测试与 15 个既有语义锁
+- **WHEN** 扫描 6 个文件的字段声明、`import` 与方法体，复核相关模块定向测试与 16 个既有语义锁
 - **THEN** `ServerHealthChecker` / `ServerStateManager` / `SceneCfgSyncService` / `DamageService` / `GateNettyServer` / `SDKConnector` SHALL 零 `ConcurrentHashMap` / `AtomicBoolean` / `AtomicInteger` / `volatile`，容器 SHALL 为普通 `HashMap`，ID 序列 SHALL 为 `int` + `++field`，once-flag SHALL 为普通 `boolean`
 - **AND THEN** `GateNettyServer.getActiveConnections()` SHALL 返回 `Map`，`++requestIdGenerator` 首次取值 SHALL 与原 `incrementAndGet()` 等价，字段声明类型与日志键 SHALL 逐字保留，装配期单线程与运行期单 owner 的时序 SHALL NOT 被打破
 - **AND THEN** 把任一字段改回并发容器 / 原子类或回添基线条目 SHALL 令 `MinorModuleOwnershipDemotionContractTest#s1_sixFilesShallHoldNoConcurrentProtectionAndBaselineShrunk` FAIL，字节级恢复后 GREEN

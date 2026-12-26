@@ -3,9 +3,9 @@ package com.gzc.just.play.last.war.allinone.orchestration;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -34,7 +34,8 @@ public class ServerHealthChecker {
 
     private ScheduledFuture<?> healthCheckTask;
 
-    private final Map<ServerType, Long> lastHealthCheckTime = new ConcurrentHashMap<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final Map<ServerType, Long> lastHealthCheckTime = new HashMap<>();
 
     private boolean isRunning = false;
 

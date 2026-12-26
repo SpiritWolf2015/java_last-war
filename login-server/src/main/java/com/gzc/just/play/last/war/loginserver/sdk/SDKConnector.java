@@ -1,10 +1,9 @@
 package com.gzc.just.play.last.war.loginserver.sdk;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.atomic.AtomicInteger;
 import javax.inject.Inject;
 
 import org.slf4j.Logger;
@@ -27,16 +26,19 @@ public class SDKConnector {
     SDKConfig sdkConfig;
 
     // SDK平台连接器映射
-    private final Map<UserPlatform, PlatformConnector> platformConnectors = new ConcurrentHashMap<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final Map<UserPlatform, PlatformConnector> platformConnectors = new HashMap<>();
 
     // 异步任务执行器，使用虚拟线程
     private ExecutorService virtualThreadExecutor;
 
     // 请求ID生成器
-    private final AtomicInteger requestIdGenerator = new AtomicInteger(1000);
+    /** ID 序列由唯一 owner 线程独占，SHALL NOT 回添原子类。 */
+    private int requestIdGenerator = 1000;
 
     // 请求状态映射
-    private final Map<Integer, CompletableFuture<LoginResponse>> pendingRequests = new ConcurrentHashMap<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final Map<Integer, CompletableFuture<LoginResponse>> pendingRequests = new HashMap<>();
 
     /**
      * 显式注入 SDK 平台配置，替代容器对字段的隐式注入。
@@ -110,7 +112,7 @@ public class SDKConnector {
      * 异步检查登录
      */
     public CompletableFuture<LoginResponse> checkLoginAsync(LoginRequest request) {
-        int requestId = requestIdGenerator.incrementAndGet();
+        int requestId = ++requestIdGenerator;
 
         LOGGER.info("Checking login for platform: {}, username: {}, requestId: {}",
             request.getPlatform(), request.getUsername(), requestId);

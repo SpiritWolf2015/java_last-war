@@ -42,7 +42,7 @@ scene-server 命令化骨架（实测）：`ProcessGraphEntry.initializeGraph()`
 
 ### D4 遗留/未接线实现按「示例实现」口径降级
 
-`DamageService.LEGACY_DAMAGE_API_WARNED` 改 `static boolean`，`compareAndSet(false, true)` 改 `if (!warned) { warned = true; ... }`；该入口零生产调用，仅 1 个测试，告警限流的原子性在单测试线程内无意义。`SDKConnector` 的 `platformConnectors` / `pendingRequests` 改 `HashMap`，`AtomicInteger requestIdGenerator` 改 `int` + `++requestIdGenerator`（初值 1000、首次 1001 等价）；`SdkLoginCheckTask` 里的 `pendingRequests.remove(requestId)` 属潜在越界写，SHALL 在 follow-up 登记「后续接线时先把任务完成回调经命令通道收口」，本批 SHALL NOT 为其新增生产入口。
+`DamageService.LEGACY_DAMAGE_API_WARNED` 改实例字段 `boolean`，`compareAndSet(false, true)` 改 `if (!warned) { warned = true; ... }`，并同步销掉 `BattleLayerContractTest.ALLOWED_STATIC_STATE` 的静态状态登记；该入口零生产调用，仅 1 个测试，告警限流的原子性在单测试线程内无意义。`SDKConnector` 的 `platformConnectors` / `pendingRequests` 改 `HashMap`，`AtomicInteger requestIdGenerator` 改 `int` + `++requestIdGenerator`（初值 1000、首次 1001 等价）；`SdkLoginCheckTask` 里的 `pendingRequests.remove(requestId)` 属潜在越界写，SHALL 在 follow-up 登记「后续接线时先把任务完成回调经命令通道收口」，本批 SHALL NOT 为其新增生产入口。
 
 ### D5 Risks / Trade-offs
 

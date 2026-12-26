@@ -25,7 +25,7 @@
 - **调用面命令化（2 个就地入口）**：新增 `SceneCfgSyncTryRegisterCommand` / `SceneCfgSyncServerMessageCommand` 两个具名 `ProcessGlobalCommand`；`TryRegisterTask.run()` 与 `SceneCfgSyncMessageHandler` 的入口改为 `globalActor.submit(new XxxCommand(...))`，命令体在全局 actor 线程内承接 `tryRegister` / `onServerMessage` 原主体；`SceneRuntimeBootstrap` 在图初始化后经 `setGlobalActor(graphEntry.getGlobalActor())` 接线。SHALL NOT 改动 `TryRegisterTask` 的 3s 调度周期、`SceneCfgSyncConsts` 消息 ID 与 `owns()` 归属判定。
 - **6 个文件降级**：`ConcurrentHashMap` → `HashMap`、`AtomicBoolean` → `boolean`、`AtomicInteger` → `int` + `++field`（`requestIdGenerator` 初值 1000、首次 `++` 得 1001，与 `incrementAndGet()` 等价）；`getActiveConnections()` 返回类型 `ConcurrentHashMap` → `Map`；字段声明类型仍为 `Map`，方法体业务逻辑、日志键与对外 API 零改动（除返回类型窄化）。
 - **基线销 6 条**：从 `scripts/ci/thread_ownership_allowlist.txt` 删除这 6 个文件的登记条目，38 → 32；SHALL NOT 改判据、SHALL NOT 追加或抬高其它条目。
-- **语义锁与测试桩**：同步适配既有 15 个源码语义锁中「线程归属基线 38 条」共 26 处断言为 32；新增 `MinorModuleOwnershipDemotionContractTest`，把「回添并发保护 / 回添基线条目」「恢复连接线程就地写」「改空门禁判据 / 抬高基线」三类回退变成真红。
+- **语义锁与测试桩**：同步适配既有 16 个源码语义锁中「线程归属基线 38 条」共 28 处断言为 32；新增 `MinorModuleOwnershipDemotionContractTest`，把「回添并发保护 / 回添基线条目」「恢复连接线程就地写」「改空门禁判据 / 抬高基线」三类回退变成真红。
 - **本 change 不做**：不动其余 32 条基线与 16 条框架合法边界、不动 common 9 条框架耦合项；不改 `check_all.py` 任何一步判据、不改 `cross_thread_dispatch_allowlist.txt` 8 条、`cross_scope_dependency_allowlist.txt`（`BattleService|6|0|`、`refs=155`）与 DI 覆盖 283 点；不改消息 ID、协议线格式、5 个 `.proto` 与 C++ 对齐结论；不给 `SDKConnector` / `DamageService` 遗留入口新增生产调用点，也不删除它们。
 
 ## Capabilities
@@ -40,7 +40,7 @@
 
 ## Impact
 
-- 代码：`SceneCfgSyncService` + 2 个新增命令类 + `TryRegisterTask` / `SceneCfgSyncMessageHandler` / `SceneRuntimeBootstrap` 接线、5 个降级文件、`scripts/ci/thread_ownership_allowlist.txt`（销 6 条）、既有 15 个语义锁的计数断言适配、新增 `MinorModuleOwnershipDemotionContractTest`。
+- 代码：`SceneCfgSyncService` + 2 个新增命令类 + `TryRegisterTask` / `SceneCfgSyncMessageHandler` / `SceneRuntimeBootstrap` 接线、5 个降级文件、`scripts/ci/thread_ownership_allowlist.txt`（销 6 条）、既有 16 个语义锁的计数断言适配、新增 `MinorModuleOwnershipDemotionContractTest`。
 - 门禁：第 3 步线程归属 `allowlist=32 used=32 violations=0 stale=0`；第 4 步 DI 覆盖率 283 点、第 5 步热更形态、第 11 步四层卫生（含 J9/J10）、第 12 步源码规模、第 13 步跨线程投递 8 条、第 14 步跨作用域依赖 `refs=155` 判据与计数均不变。
 - **BREAKING**：无外部 API / 协议变化；`getActiveConnections()` 返回类型由 `ConcurrentHashMap` 窄化为 `Map`（源码兼容 `size()` / `entrySet()` 调用方），字段类型与静态字段形态变更属 `JVM热更友好编码规范` 的 P1 结构变更，本次发布 SHALL 走停服更新，SHALL NOT 作为 hotfix patch。
 - 架构原则与项目约束：触及 **A1**（线程归属与职责边界）、**A6**（不引入 Java 自造并发兜底）、**A10**（一文件一主体、J1~J10、源文件规模）。不触及 A2/A3/A4/A5/A7/A8/A9。刻意偏离：无。

@@ -65,7 +65,7 @@ class CentralRegistryContainerDemotionContractTest {
             assertFalse(containsRetired(allowlist, RETIRED_KEYS[i]),
                 RETIRED_KEYS[i] + " 的基线条目 SHALL 销项（真红：回添条目 SHALL FAIL）");
         }
-        assertEqualsCount(allowlist, 38, "线程归属基线", "|process|", "|battle|", "|tcpsession|");
+        assertEqualsCount(allowlist, 32, "线程归属基线", "|process|", "|battle|", "|tcpsession|");
         assertTrue(allowlist.contains("框架自身线程模型 / 跨线程命令队列"),
             "16 条框架合法边界 SHALL 保持登记");
     }
@@ -133,7 +133,7 @@ class CentralRegistryContainerDemotionContractTest {
             "J10 计数 SHALL 保持 6");
         assertEqualsCount(readRepo(DISPATCH_ALLOWLIST), 8, "投递基线",
             "|cross-thread|", "|framework|");
-        assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 38, "线程归属基线",
+        assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 32, "线程归属基线",
             "|process|", "|battle|", "|tcpsession|");
     }
 

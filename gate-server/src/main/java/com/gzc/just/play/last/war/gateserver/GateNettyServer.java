@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.gateserver;
 
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import javax.inject.Inject;
 import javax.inject.Named;
 
@@ -241,7 +240,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     /**
      * 获取所有活动连接（用于调试）
      */
-    public ConcurrentHashMap<Long, ChannelHandlerContext> getActiveConnections() {
+    public Map<Long, ChannelHandlerContext> getActiveConnections() {
         return activeConnections;
     }
 

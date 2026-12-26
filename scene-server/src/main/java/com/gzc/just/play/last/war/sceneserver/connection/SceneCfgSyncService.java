@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.connection;
 
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import javax.inject.Named;
 
 import io.netty.channel.ChannelHandlerContext;
@@ -47,9 +46,11 @@ public class SceneCfgSyncService implements ProcessService,
 
     private final String userpwd;
 
-    private final AtomicBoolean registered = new AtomicBoolean(false);
+    /** 握手状态仅由进程全局 actor 线程读写，SHALL NOT 回添原子类。 */
+    private boolean registered;
 
-    private final AtomicBoolean cfgRequested = new AtomicBoolean(false);
+    /** 握手状态仅由进程全局 actor 线程读写，SHALL NOT 回添原子类。 */
+    private boolean cfgRequested;
 
     private final ScheduledExecutorService scheduler =
         VirtualExecutors.newVirtualScheduledExecutor("scene-cfg-sync");
@@ -109,7 +110,7 @@ public class SceneCfgSyncService implements ProcessService,
     /** 连接就绪后发送一次 AskRegiste（对应 C++ CentralSession::SendInitData），仅在 owner 线程内执行。 */
     @Override
     public void tryRegisterInOwnerThread() {
-        if (registered.get()) {
+        if (registered) {
             return;
         }
         try {
@@ -153,7 +154,7 @@ public class SceneCfgSyncService implements ProcessService,
         byte[] messageData, ChannelHandlerContext ctx) {
         if (sourceType == ConnectionServerType.CENTRAL_SERVER
             && messageId == SceneCfgSyncConsts.MSG_ASK_REGISTE_RET) {
-            registered.set(true);
+            registered = true;
             LOGGER.info("[SceneCfgSync] AskRegisteRet received, scene registered to CentralServer");
             requestAllCfgOnce();
             return;
@@ -169,9 +170,10 @@ public class SceneCfgSyncService implements ProcessService,
 
     /** IfInitAll 语义：只在首次建立后请求一次全量配置 */
     private void requestAllCfgOnce() {
-        if (!cfgRequested.compareAndSet(false, true)) {
+        if (cfgRequested) {
             return;
         }
+        cfgRequested = true;
         try {
             SSToCS.AskAllCfgList request = SSToCS.AskAllCfgList.newBuilder()
                 .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_AskAllCfgList)
@@ -181,7 +183,7 @@ public class SceneCfgSyncService implements ProcessService,
             LOGGER.info("[SceneCfgSync] sent AskAllCfgList to CentralServer");
         } catch (Exception e) {
             LOGGER.error("[SceneCfgSync] send AskAllCfgList failed", e);
-            cfgRequested.set(false);
+            cfgRequested = false;
         }
     }
 

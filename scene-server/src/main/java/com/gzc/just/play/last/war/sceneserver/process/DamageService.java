@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,7 +39,7 @@ public class DamageService implements ProcessService {
 
     /** 静态工具类：不持有实例状态，禁止实例化。 */
     /** 历史遗留入口仅告警一次，避免日志刷屏。 */
-    private static final AtomicBoolean LEGACY_DAMAGE_API_WARNED = new AtomicBoolean(false);
+    private boolean legacyDamageApiWarned;
 
     /**
      * 计算最终伤害。
@@ -56,7 +55,8 @@ public class DamageService implements ProcessService {
     @Deprecated(forRemoval = true, since = "2026-03")
     public DamageResult calculateDamage(GameUnit attacker, GameUnit defender,
         int baseDamage, DamageType damageType) {
-        if (LEGACY_DAMAGE_API_WARNED.compareAndSet(false, true)) {
+        if (!legacyDamageApiWarned) {
+            legacyDamageApiWarned = true;
             LOGGER.warn(
                 "DamageService.calculateDamage(...) is legacy and scheduled for removal; please migrate to calculateEffectDamage(...)");
         }
