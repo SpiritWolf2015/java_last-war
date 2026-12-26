@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
-import java.util.Map;
 import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
@@ -17,7 +16,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 
 @MessageHandler(name = "OrderPostToGCHandler", serverTypes = ServerType.GATE_SERVER,
     peer = MessagePeer.CS)
-public class OrderPostToGCHandler implements SimpleMessageHandler {
+public class OrderPostToGCHandler implements SimpleMessageHandler, ClientForwardSink {
     private static final Logger LOGGER = LoggerFactory.getLogger(OrderPostToGCHandler.class);
 
     @Inject
@@ -54,34 +53,26 @@ public class OrderPostToGCHandler implements SimpleMessageHandler {
         int otherMsgId = orderFromCS.getOthermsgid();
         byte[] payload = orderFromCS.getOthermsg().toByteArray();
 
-        // 转发消息给客户端：仅使用 msgId + 原始二进制 payload
+        // 转发消息给客户端：仅使用 msgId + 原始二进制 payload，连接经具名命令查询
         for (CSToGS.OrderPostToGC.UserNetInfo csInfo : orderFromCS.getUsernetinfoList()) {
             int clientNetId = csInfo.getGcnid();
-
-            ChannelHandlerContext clientCtx = gateNettyServer.getClientConnection(clientNetId);
-            if (clientCtx != null && clientCtx.channel().isActive()) {
-                NetUtils.sendForwardMsg(clientCtx, otherMsgId, payload);
-                LOGGER.info("Forwarded message {} to client {} (channel: {})",
-                    otherMsgId, clientNetId, clientCtx.channel().id().asShortText());
-            } else {
-                // 记录所有可用的连接以便调试
-                LOGGER.error("Client {} not found or disconnected, cannot forward message {}", clientNetId, otherMsgId);
-
-                if (gateNettyServer.getActiveConnections().size() > 0) {
-                    LOGGER.info("Active connections:");
-                    for (Map.Entry<Long, ChannelHandlerContext> entry
-                        : gateNettyServer.getActiveConnections().entrySet()) {
-                        LOGGER.info("  Session ID: {}, Channel: {}, Remote: {}",
-                            entry.getKey(), entry.getValue().channel().id().asShortText(),
-                            entry.getValue().channel().remoteAddress());
-                    }
-
-                } else {
-                    LOGGER.warn("No active connections in Gate server");
-                }
-            }
+            gateNettyServer.queryClientConnection(clientNetId,
+                new ClientForwardCallback(this, clientNetId, otherMsgId, payload));
         }
 
+    }
+
+    @Override
+    public void forward(long clientNetId, ChannelHandlerContext clientCtx, int otherMsgId, byte[] payload) {
+        if (clientCtx != null && clientCtx.channel().isActive()) {
+            NetUtils.sendForwardMsg(clientCtx, otherMsgId, payload);
+            LOGGER.info("Forwarded message {} to client {} (channel: {})",
+                otherMsgId, clientNetId, clientCtx.channel().id().asShortText());
+        } else {
+            // 记录所有可用的连接以便调试
+            LOGGER.error("Client {} not found or disconnected, cannot forward message {}", clientNetId, otherMsgId);
+            gateNettyServer.queryActiveConnections(new ActiveConnectionsLogCallback(false));
+        }
     }
 
     @Override

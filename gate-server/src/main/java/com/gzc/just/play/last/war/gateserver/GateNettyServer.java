@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.gateserver;
 
 import java.util.Map;
+import java.util.function.Consumer;
 import javax.inject.Inject;
 import javax.inject.Named;
 
@@ -19,6 +20,7 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
 import com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig;
+import com.gzc.just.play.last.war.gateserver.handler.ActiveConnectionsLogCallback;
 import com.gzc.just.play.last.war.gateserver.handler.ClientAttributes;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 
@@ -180,16 +182,16 @@ public class GateNettyServer extends VirtualThreadNettyServer {
 
     @Override
     protected void onConnectionActive(ChannelHandlerContext ctx) {
-
         super.onConnectionActive(ctx);
-        Long sessionId = ctx.channel().attr(ServerAttributes.SESSION_ID).get();
-        if (sessionId != null) {
-            ctx.channel().attr(ClientAttributes.SESSION_ID).set(sessionId);
-            LOGGER.info("New gate connection from: {} (session={})", ctx.channel().remoteAddress(), sessionId);
+    }
 
-            // 记录所有活动连接以便调试
-            LOGGER.info("Total active connections: {}", activeConnections.size());
-        }
+    @Override
+    protected void onSessionStartedHook(ChannelHandlerContext ctx, long sessionId) {
+        ctx.channel().attr(ClientAttributes.SESSION_ID).set(sessionId);
+        LOGGER.info("New gate connection from: {} (session={})", ctx.channel().remoteAddress(), sessionId);
+
+        // 记录所有活动连接以便调试
+        queryActiveConnectionCount(new GateConnectionCountCallback());
     }
 
     @Override
@@ -231,33 +233,24 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     }
 
     /**
-     * 获取客户端连接
+     * 查询客户端连接，结果由框架状态 owner 线程经回调发布。
+     * @param sessionId 会话 ID
+     * @param observer 连接上下文回调
      */
-    public ChannelHandlerContext getClientConnection(long sessionId) {
-        return activeConnections.get(sessionId);
+    public void queryClientConnection(long sessionId, Consumer<ChannelHandlerContext> observer) {
+        framework.queryClientConnection(sessionId, observer);
     }
 
     /**
-     * 获取所有活动连接（用于调试）
+     * 查询所有活动连接快照（用于调试）。
+     * @param observer 连接表快照回调
      */
-    public Map<Long, ChannelHandlerContext> getActiveConnections() {
-        return activeConnections;
+    public void queryActiveConnections(Consumer<Map<Long, ChannelHandlerContext>> observer) {
+        framework.queryActiveConnections(observer);
     }
 
-    /**
-     * 记录连接活动（用于调试）
-     */
+    /** 记录连接活动（用于调试），由快照回调打印。 */
     public void logConnectionActivity() {
-        LOGGER.info("=== Connection Activity Report ===");
-        LOGGER.info("Total active connections: {}", activeConnections.size());
-        for (Map.Entry<Long, ChannelHandlerContext> entry : activeConnections.entrySet()) {
-            Long id = entry.getKey();
-            ChannelHandlerContext ctx = entry.getValue();
-            String username = ctx.channel().attr(ClientAttributes.USERNAME).get();
-            LOGGER.info("Session {}: User: {}, Channel: {}, Active: {}",
-                id, username != null ? username : "N/A", ctx.channel().id().asShortText(), ctx.channel().isActive());
-        }
-
-        LOGGER.info("=== End Connection Activity Report ===");
+        queryActiveConnections(new ActiveConnectionsLogCallback(true));
     }
 }

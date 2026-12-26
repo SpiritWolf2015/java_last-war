@@ -835,7 +835,12 @@ public class NettyRobotClient {
     /** 连接建立回调（对齐原 channelActive 逻辑）。 */
     void onChannelActive(ChannelHandlerContext ctx) {
         ctx.channel().attr(CLIENT_KEY).set(this);
-        sessionId = virtualThreadFramework.startSession(ctx);
+        virtualThreadFramework.startSession(ctx, new RobotSessionCallback(this));
+    }
+
+    /** 会话 ID 回调入口：由框架状态 owner 线程在生成会话后调用。 */
+    void onSessionStarted(long newSessionId) {
+        sessionId = newSessionId;
         LOGGER.info("Robot {} connected with session ID: {}", robotId, sessionId);
         executeStateAction(stateMachine.getCurrentState());
     }

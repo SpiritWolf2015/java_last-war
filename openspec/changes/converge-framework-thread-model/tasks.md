@@ -18,8 +18,9 @@
 
 ## 3. 子批 3：common Netty / 框架组（4 文件）
 
-- [ ] 3.1 `NacosAwareConnector` / `VirtualThreadServerFramework` / `VirtualThreadNettyServer` / `ServerConnectionManager` 的连接/注册/心跳写经具名命令收口，同步返回 API 按 D3 改回调并更新调用方。
-- [ ] 3.2 销掉 4 条基线，同步语义锁；验证与单独本地 commit（未 push）。
+- [x] 3.1a `NacosAwareConnector` / `VirtualThreadServerFramework` / `VirtualThreadNettyServer` 收口：新增 `ProcessStateChannel` 派生的具名命令与窄 sink；`startSession` / `getActiveConnections` / `getClientConnection` / `getActiveConnectionCount` 按 D3 改回调并更新 `GateNettyServer`、两个 `OrderPostToGC*` handler 与 `NettyRobotClient` 调用方，同步 `MinorModuleOwnershipDemotionContractTest` 口径；销 3 条基线（22 → 19），验证与单独本地 commit（未 push）。
+- [ ] 3.1b `ServerConnectionManager` 的连接/注册/心跳写经具名命令收口，同步返回 API 按 D3 改回调并更新调用方。
+- [ ] 3.2 销掉剩余 1 条基线，同步语义锁；验证与单独本地 commit（未 push）。
 
 ## 4. 子批 4：robot 大类组（2 文件；`RobotClientManager` 已在子批 1 收敛）
 

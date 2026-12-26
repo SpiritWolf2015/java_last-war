@@ -1,7 +1,8 @@
 package com.gzc.just.play.last.war.common.handler;
 
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import javax.inject.Inject;
 
 import io.netty.bootstrap.ServerBootstrap;
@@ -66,21 +67,14 @@ public abstract class VirtualThreadNettyServer {
 
     protected Channel serverChannel;
 
-    // 虚拟线程处理框架
+    // 虚拟线程处理框架：会话与活跃连接状态由框架的唯一 owner 命令通道持有
     protected VirtualThreadServerFramework framework;
-
-    // 会话管理
-    protected final ConcurrentHashMap<Long, ChannelHandlerContext> activeConnections = new ConcurrentHashMap<>();
-
-    protected final AtomicLong sessionIdGenerator = new AtomicLong(1000);
 
     // 服务实例信息
     protected ServiceInstance serviceInstance;
 
-    // 防止重复启动标志（读写均在 startLock 同步块内，锁已保证可见性，无需 volatile）
+    /** 防止重复启动：start() 只由启动壳在装配期调用一次，运行期无越界写。 */
     private boolean started = false;
-
-    private final Object startLock = new Object();
 
     /**
      * 显式注入启动配置与进程级依赖，替代容器对字段的隐式注入。
@@ -177,12 +171,22 @@ public abstract class VirtualThreadNettyServer {
      * 处理连接建立事件，由子类可重写
      */
     protected void onConnectionActive(ChannelHandlerContext ctx) {
-        long sessionId = framework.startSession(ctx);
+        framework.startSession(ctx, new ConnectionActiveCallback(this, ctx));
+    }
+
+    /** 会话 ID 回调入口：由框架状态 owner 线程在生成会话后调用。 */
+    public void onSessionStarted(ChannelHandlerContext ctx, long sessionId) {
         ctx.channel().attr(ServerAttributes.SESSION_ID).set(sessionId);
-        activeConnections.put(sessionId, ctx);
+        framework.registerConnection(sessionId, ctx);
 
         LOGGER.debug("Connection established: {} with session ID: {} for server: {}",
             ctx.channel().remoteAddress(), sessionId, getServerType().getName());
+        onSessionStartedHook(ctx, sessionId);
+    }
+
+    /** 会话建立后的子类钩子，在框架状态 owner 线程内执行。 */
+    protected void onSessionStartedHook(ChannelHandlerContext ctx, long sessionId) {
+        // 默认空实现，由子类按需覆写
     }
 
     /**
@@ -192,7 +196,6 @@ public abstract class VirtualThreadNettyServer {
         Long sessionId = ctx.channel().attr(ServerAttributes.SESSION_ID).get();
         if (sessionId != null) {
             framework.stopSession(sessionId);
-            activeConnections.remove(sessionId);
 
             LOGGER.debug("Connection closed: {} with session ID: {} for server: {}",
                 ctx.channel().remoteAddress(), sessionId, getServerType().getName());
@@ -246,14 +249,12 @@ public abstract class VirtualThreadNettyServer {
             return;
         }
 
-        // 防止重复启动
-        synchronized (startLock) {
-            if (started) {
-                LOGGER.warn("{} is already started, skipping duplicate start", getServerType().getName());
-                return;
-            }
-            started = true;
+        // 防止重复启动：仅由启动壳装配期调用，无需加锁
+        if (started) {
+            LOGGER.warn("{} is already started, skipping duplicate start", getServerType().getName());
+            return;
         }
+        started = true;
 
         int port = getNettyPort();
         LOGGER.info("Starting {} on port: {}", getServerType().getName(), port);
@@ -386,10 +387,28 @@ public abstract class VirtualThreadNettyServer {
     }
 
     /**
-     * 获取当前活跃连接数
+     * 查询当前活跃连接数，结果由框架状态 owner 线程经回调发布。
+     * @param observer 数量回调
      */
-    public int getActiveConnectionCount() {
-        return activeConnections.size();
+    public void queryActiveConnectionCount(IntConsumer observer) {
+        framework.queryActiveConnectionCount(observer);
+    }
+
+    /**
+     * 查询指定会话的连接上下文。
+     * @param sessionId 会话 ID
+     * @param observer 连接上下文回调
+     */
+    public void queryClientConnection(long sessionId, Consumer<ChannelHandlerContext> observer) {
+        framework.queryClientConnection(sessionId, observer);
+    }
+
+    /**
+     * 查询全部活跃连接快照。
+     * @param observer 连接表快照回调
+     */
+    public void queryActiveConnections(Consumer<Map<Long, ChannelHandlerContext>> observer) {
+        framework.queryActiveConnections(observer);
     }
 
 }

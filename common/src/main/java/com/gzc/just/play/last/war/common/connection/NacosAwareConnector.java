@@ -1,24 +1,29 @@
 package com.gzc.just.play.last.war.common.connection;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 import javax.inject.Inject;
 
 import io.netty.channel.Channel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
+import com.gzc.just.play.last.war.common.actor.ProcessStateChannel;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 
 /**
  * Nacos感知的连接器基类
- * 订阅Nacos服务发现，等待依赖服务TCP就绪后再建立连接
+ * 订阅Nacos服务发现，等待依赖服务TCP就绪后再建立连接。
+ *
+ * <p>实例缓存、目标实例、连接钩子标记与限频表由唯一 owner 命令通道串行读写：
+ * 启动线程、Nacos 订阅回调线程、Netty 连接回调线程与关闭线程只投递具名命令。
  */
-public abstract class NacosAwareConnector {
+public abstract class NacosAwareConnector implements NacosConnectorStateSink {
 
     protected static final Logger LOGGER = LoggerFactory.getLogger(NacosAwareConnector.class);
 
@@ -33,23 +38,27 @@ public abstract class NacosAwareConnector {
      */
     protected final ServerConnectionManager connectionManager;
 
+    /** 连接器状态的唯一 owner 命令通道。 */
+    private final ProcessStateChannel stateChannel = new ProcessGlobalActorRuntime("nacos-connector-state");
+
     protected NacosAwareConnector(ServerConnectionManager connectionManager) {
         this.connectionManager = connectionManager;
+        stateChannel.start();
     }
 
     protected boolean nacosEnabled;
 
-    // 已连接的服务实例缓存
-    protected final Map<String, ServiceInstance> connectedInstances = new ConcurrentHashMap<>();
+    // 已连接的服务实例缓存，仅在 owner 线程内读写
+    protected final Map<String, ServiceInstance> connectedInstances = new HashMap<>();
 
     // 期望连接的实例（由订阅回调更新）；用于 onConnected 时拿到“最新目标实例”
-    protected final Map<String, ServiceInstance> desiredInstances = new ConcurrentHashMap<>();
+    protected final Map<String, ServiceInstance> desiredInstances = new HashMap<>();
 
     // 避免重复注册 onConnected 回调导致多次触发
-    private final Map<String, AtomicBoolean> onConnectedHookInstalled = new ConcurrentHashMap<>();
+    private final Map<String, Boolean> onConnectedHookInstalled = new HashMap<>();
 
     // 限频：避免依赖服务未 tcpReady 时刷屏
-    private final Map<String, Long> lastNoReadyLogMs = new ConcurrentHashMap<>();
+    private final Map<String, Long> lastNoReadyLogMs = new HashMap<>();
 
     /**
      * 初始化连接（强制 Nacos）
@@ -125,6 +134,15 @@ public abstract class NacosAwareConnector {
      * 处理服务实例变更
      */
     protected void handleServiceInstancesChange(String serviceName,
+        ConnectionServerType serverType,
+        List<ServiceInstance> instances) {
+        // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_IO)：Nacos 订阅回调线程 → 连接器状态 owner 线程
+        stateChannel.submit(ThreadDispatchRoute.PROCESS_TO_IO,
+            new ServiceInstancesChangeCommand(this, serviceName, serverType, List.copyOf(instances)));
+    }
+
+    @Override
+    public void onServiceInstancesChangeInOwnerThread(String serviceName,
         ConnectionServerType serverType,
         List<ServiceInstance> instances) {
         LOGGER.debug("Service {} instances changed, count={}", serviceName, instances.size());
@@ -220,15 +238,10 @@ public abstract class NacosAwareConnector {
         // 记录最新目标实例（可能随 Nacos 变更而变化）
         desiredInstances.put(serviceName, instance);
 
-        AtomicBoolean hookFlag = onConnectedHookInstalled.get(serviceName);
-        if (hookFlag == null) {
-            hookFlag = new AtomicBoolean(false);
-            AtomicBoolean existing = onConnectedHookInstalled.putIfAbsent(serviceName, hookFlag);
-            if (existing != null) {
-                hookFlag = existing;
-            }
+        boolean firstHook = !onConnectedHookInstalled.containsKey(serviceName);
+        if (firstHook) {
+            onConnectedHookInstalled.put(serviceName, Boolean.TRUE);
         }
-        boolean firstHook = hookFlag.compareAndSet(false, true);
 
         // 注册服务器配置（连接建立由 ServerConnectionManager 的状态机驱动）
         connectionManager.registerServerConfig(
@@ -247,8 +260,17 @@ public abstract class NacosAwareConnector {
         // 默认空实现，由子类按需覆写
     }
 
-    /** 连接建立回调的实际处理：由 OnConnectedHook 转发。 */
+    /** 连接建立回调的实际处理：由 OnConnectedHook 转发，只投递具名命令。 */
     void handleConnected(String serviceName,
+        ConnectionServerType serverType,
+        ServiceInstance instance,
+        Channel channel) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new ConnectedHookCommand(this, serviceName, serverType, instance, channel));
+    }
+
+    @Override
+    public void onConnectedInOwnerThread(String serviceName,
         ConnectionServerType serverType,
         ServiceInstance instance,
         Channel channel) {
@@ -266,6 +288,12 @@ public abstract class NacosAwareConnector {
      * 关闭连接
      */
     protected void shutdownConnections() {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new ShutdownConnectorCommand(this));
+        stateChannel.shutdown();
+    }
+
+    @Override
+    public void shutdownInOwnerThread() {
         LOGGER.info("Shutting down connections...");
 
         if (serviceDiscovery != null) {

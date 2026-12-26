@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
@@ -22,7 +21,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
  */
 @MessageHandler(name = "OrderPostToGCFromSSHandler", serverTypes = ServerType.GATE_SERVER,
     peer = MessagePeer.SS)
-public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
+public class OrderPostToGCFromSSHandler implements SimpleMessageHandler, ClientForwardSink {
     private static final Logger LOGGER = LoggerFactory.getLogger(OrderPostToGCFromSSHandler.class);
 
     @Inject
@@ -66,24 +65,20 @@ public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
 
         for (SSToGS.OrderPostToGC.UserNetInfo info : order.getUsernetinfoList()) {
             int clientNetId = info.getGcnid();
-            ChannelHandlerContext clientCtx = gateNettyServer.getClientConnection(clientNetId);
-            if (clientCtx != null && clientCtx.channel().isActive()) {
-                NetUtils.sendForwardMsg(clientCtx, otherMsgId, payload);
-                LOGGER.info("Forwarded message {} to client {} (channel: {})",
-                    otherMsgId, clientNetId, clientCtx.channel().id().asShortText());
-            } else {
-                LOGGER.error("Client {} not found or disconnected, cannot forward message {}", clientNetId, otherMsgId);
-                if (gateNettyServer.getActiveConnections().size() > 0) {
-                    for (Map.Entry<Long, ChannelHandlerContext> entry
-                        : gateNettyServer.getActiveConnections().entrySet()) {
-                        LOGGER.info("  Session ID: {}, Channel: {}, Remote: {}",
-                            entry.getKey(), entry.getValue().channel().id().asShortText(),
-                            entry.getValue().channel().remoteAddress());
-                    }
-                } else {
-                    LOGGER.warn("No active connections in Gate server");
-                }
-            }
+            gateNettyServer.queryClientConnection(clientNetId,
+                new ClientForwardCallback(this, clientNetId, otherMsgId, payload));
+        }
+    }
+
+    @Override
+    public void forward(long clientNetId, ChannelHandlerContext clientCtx, int otherMsgId, byte[] payload) {
+        if (clientCtx != null && clientCtx.channel().isActive()) {
+            NetUtils.sendForwardMsg(clientCtx, otherMsgId, payload);
+            LOGGER.info("Forwarded message {} to client {} (channel: {})",
+                otherMsgId, clientNetId, clientCtx.channel().id().asShortText());
+        } else {
+            LOGGER.error("Client {} not found or disconnected, cannot forward message {}", clientNetId, otherMsgId);
+            gateNettyServer.queryActiveConnections(new ActiveConnectionsLogCallback(false));
         }
     }
 

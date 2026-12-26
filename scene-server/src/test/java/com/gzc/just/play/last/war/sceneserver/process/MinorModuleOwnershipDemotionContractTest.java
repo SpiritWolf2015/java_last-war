@@ -70,8 +70,8 @@ class MinorModuleOwnershipDemotionContractTest {
             "两个握手 flag SHALL 为普通 boolean");
         assertTrue(readRepo(DEMOTED[3]).contains("private boolean legacyDamageApiWarned"),
             "遗留入口告警位 SHALL 为实例 boolean");
-        assertTrue(readRepo(DEMOTED[4]).contains("public Map<Long, ChannelHandlerContext> getActiveConnections()"),
-            "活跃连接访问器 SHALL 返回 Map");
+        assertTrue(readRepo(DEMOTED[4]).contains("public void queryActiveConnections(Consumer<Map<Long, ChannelHandlerContext>> observer)"),
+            "活跃连接访问器 SHALL 经回调发布 Map 快照");
         String sdk = readRepo(DEMOTED[5]);
         assertTrue(sdk.contains("new HashMap<>()") && sdk.contains("++requestIdGenerator"),
             "SDK 容器 SHALL 为 HashMap，ID 序列 SHALL 为 ++field");
@@ -83,7 +83,7 @@ class MinorModuleOwnershipDemotionContractTest {
             assertFalse(containsRetired(allowlist, RETIRED_KEYS[i]),
                 RETIRED_KEYS[i] + " 的基线条目 SHALL 销项（真红：回添条目 SHALL FAIL）");
         }
-        assertEqualsCount(allowlist, 22, "线程归属基线", "|process|", "|battle|", "|tcpsession|");
+        assertEqualsCount(allowlist, 19, "线程归属基线", "|process|", "|battle|", "|tcpsession|");
         assertTrue(allowlist.contains("框架自身线程模型 / 跨线程命令队列"),
             "16 条框架合法边界 SHALL 保持登记");
     }
@@ -142,7 +142,7 @@ class MinorModuleOwnershipDemotionContractTest {
             "J10 计数 SHALL 保持 6");
         assertEqualsCount(readRepo(DISPATCH_ALLOWLIST), 8, "投递基线",
             "|cross-thread|", "|framework|");
-        assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 22, "线程归属基线",
+        assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 19, "线程归属基线",
             "|process|", "|battle|", "|tcpsession|");
     }
 
