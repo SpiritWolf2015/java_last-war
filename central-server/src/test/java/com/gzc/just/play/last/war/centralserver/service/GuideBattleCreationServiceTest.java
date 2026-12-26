@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
+import static com.gzc.just.play.last.war.centralserver.ConnectionCallbackTestSupport.answerTrySendMsg;
+import static com.gzc.just.play.last.war.centralserver.ConnectionCallbackTestSupport.immediateDispatchSink;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -159,7 +161,7 @@ class GuideBattleCreationServiceTest {
         service.create(USER_ID, NSID, MAP_ID, 3, gateCtx);
         assertEquals(0L, generator.current(), "非法 ntype SHALL NOT 发号");
 
-        verify(connectionManager, never()).trySendMsg(any(), anyInt(), any());
+        verify(connectionManager, never()).trySendMsg(any(), anyInt(), any(), any());
         verify(battleManager, never()).registerSceneBattle(anyLong(), any(), anyInt(), anyInt(), any(), any());
 
         ArgumentCaptor<Object> orders = ArgumentCaptor.forClass(Object.class);
@@ -180,8 +182,7 @@ class GuideBattleCreationServiceTest {
         GuideBattleCreationService service = buildService();
         when(mapLogicCfgManager.getMapLogicCfg(anyInt())).thenReturn(newCfg());
         when(sceneServerRegistry.selectLeastLoadedSsid()).thenReturn(SSID);
-        when(connectionManager.trySendMsg(eq(ConnectionServerType.SCENE_SERVER), anyInt(), any()))
-            .thenReturn(true);
+        answerTrySendMsg(connectionManager, true);
 
         when(userStatusService.getUserInfoObject(anyLong())).thenReturn(newUser());
         service.create(USER_ID, NSID, MAP_ID, 1, gateCtx);
@@ -192,7 +193,7 @@ class GuideBattleCreationServiceTest {
         verify(connectionManager, times(2)).trySendMsg(
             eq(ConnectionServerType.SCENE_SERVER),
             eq(CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE),
-            captor.capture());
+            captor.capture(), any());
         CSToSS.CreateBattle first = (CSToSS.CreateBattle) captor.getAllValues().get(0);
         CSToSS.CreateBattle second = (CSToSS.CreateBattle) captor.getAllValues().get(1);
 
@@ -223,8 +224,7 @@ class GuideBattleCreationServiceTest {
         when(mapLogicCfgManager.getMapLogicCfg(anyInt())).thenReturn(newCfg());
         when(sceneServerRegistry.selectLeastLoadedSsid()).thenReturn(SSID);
         when(userStatusService.getUserInfoObject(anyLong())).thenReturn(newUser());
-        when(connectionManager.trySendMsg(eq(ConnectionServerType.SCENE_SERVER), anyInt(), any()))
-            .thenReturn(true);
+        answerTrySendMsg(connectionManager, true);
 
         service.create(USER_ID, NSID, MAP_ID, 1, gateCtx);
 
@@ -232,7 +232,7 @@ class GuideBattleCreationServiceTest {
         verify(connectionManager, atLeastOnce()).trySendMsg(
             eq(ConnectionServerType.SCENE_SERVER),
             eq(CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE),
-            captor.capture());
+            captor.capture(), any());
         CSToSS.CreateBattle createBattle = (CSToSS.CreateBattle) captor.getValue();
         assertEquals(1L, createBattle.getBattleid());
         assertEquals(MAP_ID, createBattle.getMapid());
@@ -276,6 +276,7 @@ class GuideBattleCreationServiceTest {
         service.configure(battleManager, generator, userStatusService, mapLogicCfgManager,
             new AiRobotIdentityService(aiRobotNameCfgManager), sceneServerRegistry, connector,
             heroOwnershipService, 1);
+        service.configureCommandSink(immediateDispatchSink());
         return service;
     }
 

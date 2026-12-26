@@ -22,6 +22,7 @@ public class ConnectFailureFunction implements Function<Throwable, Void> {
 
     @Override
     public Void apply(Throwable throwable) {
-        return host.onConnectFailure(serverType, fsm, config);
+        host.onConnectFailure(serverType, fsm, config);
+        return null;
     }
 }

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -15,11 +16,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.gzc.just.play.last.war.common.actor.ProcessGlobalCommand;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
+import com.gzc.just.play.last.war.sceneserver.process.GlobalActorCommandSink;
 
 /**
  * 配置同步握手时序回归测试（对应 C++ AskRegiste → AskRegisteRet → AskAllCfgList）。
@@ -32,8 +36,7 @@ class SceneCfgSyncServiceTest {
     void sendsAskRegisteWhenCentralReady() throws Exception {
         ServerConnectionManager connectionManager = mock(ServerConnectionManager.class);
         SceneNettyServer nettyServer = mock(SceneNettyServer.class);
-        when(connectionManager.hasServerConfig(ConnectionServerType.CENTRAL_SERVER))
-            .thenReturn(true);
+        answerServerConfig(connectionManager, true);
 
         SceneCfgSyncService service = newService(connectionManager, nettyServer);
         invokeTryRegister(service);
@@ -66,8 +69,7 @@ class SceneCfgSyncServiceTest {
     void skipsWhenCentralNotReady() throws Exception {
         ServerConnectionManager connectionManager = mock(ServerConnectionManager.class);
         SceneNettyServer nettyServer = mock(SceneNettyServer.class);
-        when(connectionManager.hasServerConfig(ConnectionServerType.CENTRAL_SERVER))
-            .thenReturn(false);
+        answerServerConfig(connectionManager, false);
 
         SceneCfgSyncService service = newService(connectionManager, nettyServer);
         invokeTryRegister(service);
@@ -124,7 +126,25 @@ class SceneCfgSyncServiceTest {
 
     private static SceneCfgSyncService newService(ServerConnectionManager connectionManager,
         SceneNettyServer nettyServer) {
-        return new SceneCfgSyncService(connectionManager, nettyServer, 1, "127.0.0.1", 51001, "pwd");
+        SceneCfgSyncService service = new SceneCfgSyncService(connectionManager, nettyServer, 1,
+            "127.0.0.1", 51001, "pwd");
+        GlobalActorCommandSink sink = mock(GlobalActorCommandSink.class);
+        doAnswer(inv -> {
+            ((ProcessGlobalCommand) inv.getArgument(1)).execute();
+            return true;
+        }).when(sink).submit(org.mockito.ArgumentMatchers.eq(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS),
+            org.mockito.ArgumentMatchers.any());
+        service.setGlobalActor(sink);
+        return service;
+    }
+
+    private static void answerServerConfig(ServerConnectionManager connectionManager, boolean ready) {
+        doAnswer(inv -> {
+            java.util.function.Consumer<Boolean> cb = inv.getArgument(1);
+            cb.accept(ready);
+            return null;
+        }).when(connectionManager).queryServerConfig(eq(ConnectionServerType.CENTRAL_SERVER),
+            org.mockito.ArgumentMatchers.any());
     }
 
     private static void invokeTryRegister(SceneCfgSyncService service) throws Exception {

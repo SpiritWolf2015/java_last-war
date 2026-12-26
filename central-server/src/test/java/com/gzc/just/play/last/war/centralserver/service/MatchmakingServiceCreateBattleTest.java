@@ -1,10 +1,13 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static com.gzc.just.play.last.war.centralserver.ConnectionCallbackTestSupport.answerServerConfig;
+import static com.gzc.just.play.last.war.centralserver.ConnectionCallbackTestSupport.answerTrySendMsg;
+import static com.gzc.just.play.last.war.centralserver.ConnectionCallbackTestSupport.immediateDispatchSink;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Method;
@@ -60,9 +63,8 @@ class MatchmakingServiceCreateBattleTest {
     void singlePlayerWithAiRobotsCreatesBattle() throws Exception {
         MatchmakingService service = new MatchmakingService();
         when(connector.getConnectionManager()).thenReturn(connectionManager);
-        when(connectionManager.hasServerConfig(ConnectionServerType.SCENE_SERVER)).thenReturn(true);
-        when(connectionManager.trySendMsg(eq(ConnectionServerType.SCENE_SERVER), anyInt(), any()))
-            .thenReturn(true);
+        answerServerConfig(connectionManager, true);
+        answerTrySendMsg(connectionManager, true);
         when(heroOwnershipService.ownedHeroIds(anyLong())).thenReturn(List.of());
 
         // 由启动壳显式注入全部进程级依赖（activate-battle-full-chain 接线后不再允许 null 短路）。
@@ -71,6 +73,7 @@ class MatchmakingServiceCreateBattleTest {
         service.configure(battleManager, new BattleIdGenerator(), userStatusService, mapLogicCfgManager,
             new AiRobotIdentityService(aiRobotNameCfgManager), matchMgr, connector,
             new SceneServerRegistry(), heroOwnershipService, 1);
+        service.configureCommandSink(immediateDispatchSink());
 
         List<PlayerQueueInfo> players = new ArrayList<>();
         PlayerQueueInfo player = new PlayerQueueInfo();
@@ -91,8 +94,8 @@ class MatchmakingServiceCreateBattleTest {
             "createBattle", List.class, int.class, Map.class);
         createBattle.setAccessible(true);
 
-        boolean ok = (boolean) createBattle.invoke(service, players, 1001, aiRobots);
+        createBattle.invoke(service, players, 1001, aiRobots);
 
-        assertTrue(ok, "1 名真人 + 5 个 AI 补位应照常建战");
+        verify(connectionManager).trySendMsg(eq(ConnectionServerType.SCENE_SERVER), anyInt(), any(), any());
     }
 }

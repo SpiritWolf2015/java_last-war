@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
+import com.gzc.just.play.last.war.common.connection.SendResultLogCallback;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
@@ -713,25 +714,19 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         }
 
         SSToCS.FinishBattle finishBattle = buildFinishBattleReport(battle, now, context);
-        boolean ok = serverConnectionManager != null && serverConnectionManager.trySendMsg(
+        if (serverConnectionManager == null) {
+            return;
+        }
+        int winGrpId = finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0;
+        int userResults = finishBattle.getBattelUserDataListCount();
+        serverConnectionManager.trySendMsg(
             ConnectionServerType.CENTRAL_SERVER,
             SSToCS.MsgID.eMsgToCSFromSS_FinishBattle_VALUE,
-            finishBattle);
-
-        if (ok) {
-            LOGGER.info("[BATTLE_FINISH] reported to Central: battleId={}, winGrpId={}, userResults={}, reason={}",
-                battle.getBattleId(),
-                finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0,
-                finishBattle.getBattelUserDataListCount(),
-                reason);
-        } else {
-            LOGGER.warn(
+            finishBattle,
+            new SendResultLogCallback(LOGGER,
+                "[BATTLE_FINISH] reported to Central: battleId={}, winGrpId={}, userResults={}, reason={}",
                 "[BATTLE_FINISH] failed to report to Central: battleId={}, winGrpId={}, userResults={}, reason={}",
-                battle.getBattleId(),
-                finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0,
-                finishBattle.getBattelUserDataListCount(),
-                reason);
-        }
+                battle.getBattleId(), winGrpId, userResults, reason));
     }
 
     private SSToCS.FinishBattle buildFinishBattleReport(BattleInfo battle, long now,

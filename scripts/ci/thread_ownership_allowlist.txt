@@ -6,7 +6,6 @@
 common/com/gzc/just/play/last/war/common/actor/ProcessGlobalActorRuntime.java|process|AtomicBoolean|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/connection/ConnectionFsm.java|process|AtomicInteger,AtomicReference,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/connection/ConnectionPool.java|process|AtomicInteger,ConcurrentLinkedQueue|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
-common/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java|process|AtomicBoolean,AtomicLong,ConcurrentHashMap,CopyOnWriteArrayList,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/handler/ClientSession.java|tcpsession|AtomicBoolean,ConcurrentHashMap,ConcurrentLinkedQueue|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/handler/ServerSession.java|tcpsession|AtomicBoolean,ConcurrentLinkedQueue|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/handler/VirtualThreadPerClientHandler.java|tcpsession|ConcurrentHashMap|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）

@@ -1,10 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.battle.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -54,16 +54,19 @@ class BattleSyncAllBattleInfoServiceTest {
         BattleInfo finished = battle(42L, BattleState.FINISHED);
         BattleInfo selecting = battle(9L, BattleState.SELECTING_HERO);
         when(enhancedBattleSessionManager.getAllBattleInfos()).thenReturn(List.of(playing, finished, selecting));
-        when(connectionManager.trySendMsg(eq(ConnectionServerType.CENTRAL_SERVER), anyInt(), any()))
-            .thenReturn(true);
+        doAnswer(inv -> {
+            java.util.function.Consumer<Boolean> cb = inv.getArgument(3);
+            cb.accept(true);
+            return null;
+        }).when(connectionManager).trySendMsg(eq(ConnectionServerType.CENTRAL_SERVER), anyInt(), any(), any());
 
-        assertTrue(service.reportToCentral());
+        service.reportToCentral();
 
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
         verify(connectionManager).trySendMsg(
             eq(ConnectionServerType.CENTRAL_SERVER),
             eq(SSToCS.MsgID.eMsgToCSFromSS_AllBattleInfo_VALUE),
-            captor.capture());
+            captor.capture(), any());
 
         SSToCS.SyncAllBattleInfo msg = (SSToCS.SyncAllBattleInfo) captor.getValue();
         assertEquals(List.of(7L), msg.getPlaybattleList(), "只上报进行中的战斗");
@@ -74,16 +77,19 @@ class BattleSyncAllBattleInfoServiceTest {
     @DisplayName("无战斗时 maxbattleid 为 0 且仍上报")
     void emptyBattleTableStillReports() {
         when(enhancedBattleSessionManager.getAllBattleInfos()).thenReturn(List.of());
-        when(connectionManager.trySendMsg(eq(ConnectionServerType.CENTRAL_SERVER), anyInt(), any()))
-                .thenReturn(true);
+        doAnswer(inv -> {
+            java.util.function.Consumer<Boolean> cb = inv.getArgument(3);
+            cb.accept(true);
+            return null;
+        }).when(connectionManager).trySendMsg(eq(ConnectionServerType.CENTRAL_SERVER), anyInt(), any(), any());
 
-        assertTrue(service.reportToCentral());
+        service.reportToCentral();
 
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
         verify(connectionManager).trySendMsg(
                 eq(ConnectionServerType.CENTRAL_SERVER),
                 eq(SSToCS.MsgID.eMsgToCSFromSS_AllBattleInfo_VALUE),
-                captor.capture());
+                captor.capture(), any());
 
         SSToCS.SyncAllBattleInfo msg = (SSToCS.SyncAllBattleInfo) captor.getValue();
         assertEquals(0, msg.getPlaybattleCount());

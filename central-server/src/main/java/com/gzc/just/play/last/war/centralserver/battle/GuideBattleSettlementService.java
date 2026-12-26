@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.centralserver.user.guide.GuideStepDao;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
+import com.gzc.just.play.last.war.common.connection.SendResultLogCallback;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
@@ -186,12 +187,11 @@ public class GuideBattleSettlementService implements ProcessService {
                 .setOthermsgid(otherMsgId)
                 .setOthermsg(message.toByteString())
                 .build();
-            boolean sent = centralServerConnector.getConnectionManager().trySendMsg(
-                ConnectionServerType.GATE_SERVER, GuideProgressConsts.MSG_ID_ORDER_POST_TO_GC, order);
-            if (!sent) {
-                LOGGER.warn("[GUIDE_AWARD] Failed to send client message, otherMsgId={}, nsid={}",
-                    otherMsgId, nsid);
-            }
+            centralServerConnector.getConnectionManager().trySendMsg(
+                ConnectionServerType.GATE_SERVER, GuideProgressConsts.MSG_ID_ORDER_POST_TO_GC, order,
+                new SendResultLogCallback(LOGGER, null,
+                    "[GUIDE_AWARD] Failed to send client message, otherMsgId={}, nsid={}",
+                    otherMsgId, nsid));
         } catch (Exception e) {
             LOGGER.error("[GUIDE_AWARD] Failed to send client message, otherMsgId={}, nsid={}",
                 otherMsgId, nsid, e);

@@ -1,10 +1,11 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
+import static com.gzc.just.play.last.war.centralserver.ConnectionCallbackTestSupport.answerTrySendMsg;
+import static com.gzc.just.play.last.war.centralserver.ConnectionCallbackTestSupport.immediateDispatchSink;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -127,8 +128,7 @@ class MatchmakingServiceBattleSeatPosInfoTest {
     void seatMatchesCreateBattle() throws Exception {
         MatchmakingService service = new MatchmakingService();
         when(connector.getConnectionManager()).thenReturn(connectionManager);
-        when(connectionManager.trySendMsg(eq(ConnectionServerType.SCENE_SERVER), anyInt(), any()))
-            .thenReturn(true);
+        answerTrySendMsg(connectionManager, true);
         when(heroOwnershipService.ownedHeroIds(anyLong())).thenReturn(List.of());
 
         // 由启动壳显式注入全部进程级依赖（activate-battle-full-chain 接线后不再允许 null 短路）。
@@ -137,6 +137,7 @@ class MatchmakingServiceBattleSeatPosInfoTest {
         service.configure(battleManager, new BattleIdGenerator(), userStatusService, mapLogicCfgManager,
             new AiRobotIdentityService(aiRobotNameCfgManager), matchMgr, connector,
             new SceneServerRegistry(), heroOwnershipService, 1);
+        service.configureCommandSink(immediateDispatchSink());
 
         List<PlayerQueueInfo> players = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
@@ -161,15 +162,17 @@ class MatchmakingServiceBattleSeatPosInfoTest {
             (GSToGC.BattleSeatPosInfo) build.invoke(service, players, aiRobots, aiIdentities);
 
         Method createBattle = MatchmakingService.class.getDeclaredMethod(
-            "sendCreateBattleToScene", long.class, int.class, List.class, Map.class, Map.class);
+            "sendCreateBattleToScene", long.class, int.class, List.class, Map.class, Map.class,
+            java.util.function.Consumer.class);
         createBattle.setAccessible(true);
-        createBattle.invoke(service, 1L, 1001, players, aiRobots, aiIdentities);
+        createBattle.invoke(service, 1L, 1001, players, aiRobots, aiIdentities,
+            (java.util.function.Consumer<Boolean>) ok -> { });
 
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
         org.mockito.Mockito.verify(connectionManager).trySendMsg(
             eq(ConnectionServerType.SCENE_SERVER),
             eq(CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE),
-            captor.capture());
+            captor.capture(), any());
         CSToSS.CreateBattle createBattleMsg = (CSToSS.CreateBattle) captor.getValue();
 
         assertEquals(createBattleMsg.getUserinfoCount(), seatInfo.getPosinfoCount(),

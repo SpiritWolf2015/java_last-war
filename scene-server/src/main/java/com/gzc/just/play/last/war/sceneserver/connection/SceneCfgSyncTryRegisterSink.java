@@ -8,4 +8,7 @@ public interface SceneCfgSyncTryRegisterSink {
 
     /** 在 owner 线程内承接原 tryRegister 主体（含连接管理器调用与日志）。 */
     void tryRegisterInOwnerThread();
+
+    /** 在 owner 线程内承接配置就绪后的 AskRegiste 发送主体。 */
+    void registerInOwnerThread();
 }

@@ -10,11 +10,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
+import com.gzc.just.play.last.war.common.connection.SendResultLogCallback;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
@@ -197,9 +199,9 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
     // 发送响应消息
     private void sendCreateBattleResponse(ChannelHandlerContext ctx, long battleId, boolean success, String message) {
         try {
-            var rsp = com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.CreateBattleResponse.newBuilder()
+            var rsp = SSToCS.CreateBattleResponse.newBuilder()
                 .setMgsid(
-                    com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse)
+                    SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse)
                 .setBattleid(battleId)
                 .setRst(success)
                 .build();
@@ -207,14 +209,14 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
 
             // 注意：8300 是 SS->CS 协议（SSToCS.CreateBattleResponse），不应该发到 Gate。
             // all-in-one 下我们通过 Scene->Central 的 server-to-server 连接直接发送给 Central。
-            boolean ok = serverConnectionManager != null && serverConnectionManager.trySendMsg(
-                ConnectionServerType.CENTRAL_SERVER,
-                com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse_VALUE,
-                rsp);
-            if (!ok) {
-                LOGGER.warn(
-                    "CreateBattleResponse not sent to CentralServer (not connected yet?): battleId={}, success={}",
-                    battleId, success);
+            if (serverConnectionManager != null) {
+                serverConnectionManager.trySendMsg(
+                    ConnectionServerType.CENTRAL_SERVER,
+                    SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse_VALUE,
+                    rsp,
+                    new SendResultLogCallback(LOGGER, null,
+                        "CreateBattleResponse not sent to CentralServer (not connected yet?): battleId={}, success={}",
+                        battleId, success));
             }
         } catch (Exception e) {
             LOGGER.error("Failed to send CreateBattleResponse: battleId={}, success={}, msg={} ", battleId, success,

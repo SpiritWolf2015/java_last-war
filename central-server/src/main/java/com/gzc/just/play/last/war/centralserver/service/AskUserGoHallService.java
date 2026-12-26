@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
+import com.gzc.just.play.last.war.common.connection.SendResultLogCallback;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
@@ -77,11 +78,10 @@ public class AskUserGoHallService implements ProcessService {
                 .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE)
                 .setOthermsg(message.toByteString())
                 .build();
-            boolean sent = centralServerConnector.getConnectionManager().trySendMsg(
-                ConnectionServerType.GATE_SERVER, GuideProgressConsts.MSG_ID_ORDER_POST_TO_GC, order);
-            if (!sent) {
-                LOGGER.warn("[GUIDE_GO_HALL] Failed to send client message, nsid={}", nsid);
-            }
+            centralServerConnector.getConnectionManager().trySendMsg(
+                ConnectionServerType.GATE_SERVER, GuideProgressConsts.MSG_ID_ORDER_POST_TO_GC, order,
+                new SendResultLogCallback(LOGGER, null,
+                    "[GUIDE_GO_HALL] Failed to send client message, nsid={}", nsid));
         } catch (Exception e) {
             LOGGER.error("[GUIDE_GO_HALL] Failed to send client message, nsid={}", nsid, e);
         }

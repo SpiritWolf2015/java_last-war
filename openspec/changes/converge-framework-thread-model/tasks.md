@@ -22,12 +22,12 @@
 - [x] 3.1a `NacosAwareConnector` / `VirtualThreadServerFramework` / `VirtualThreadNettyServer` 收口：新增 `ProcessStateChannel` 派生的具名命令与窄 sink；`startSession` / `getActiveConnections` / `getClientConnection` / `getActiveConnectionCount` 按 D3 改回调并更新 `GateNettyServer`、两个 `OrderPostToGC*` handler 与 `NettyRobotClient` 调用方，同步 `MinorModuleOwnershipDemotionContractTest` 口径；销 3 条基线（22 → 19），验证与单独本地 commit（未 push）。
 按 design.md D6 逐链实施，每条链独立验证后再合并：
 
-- [ ] 3.1b-1 建独立 `vt-<role>-conn-state-` owner 通道与窄 sink，状态降为普通 `HashMap` / `boolean` / `long`；Netty 连接回调、心跳调度、Nacos 订阅回调的写经具名命令收口；装配期写入的 `serverMessageHandlers` 按 D2 保持 `HashMap` 与同步 `getServerMessageHandlerCount`（D6.1）。
-- [ ] 3.1b-2 A 类纯日志链（6 处 `trySendMsg`）：统一 `SendResultLogCallback`，`BattleSyncAllBattleInfoService.reportToCentral()` 改 `void`，2 个测试改 `doAnswer`（D6.4 第 1 条）。
-- [ ] 3.1b-3 B 类决策链（central 2 处 `trySendMsg`）：`DispatchCommandSink` 经 `CentralRuntimeBootstrap` 显式注入 `MatchmakingService` / `GuideBattleCreationService`；`legacyOk` 后续整段分支拆成具名 `XxxCreateBattleResultCommand` 回投 central 全局 actor，失败分支 `rollbackPlayersToLobby` / `battleInfo.clear(1)` / `sendAskRet` 回原 owner 执行（D6.4 第 2 条）。
-- [ ] 3.1b-4 C 类查询链（3 处）：`MatchmakingService.createBattle` 的 `hasServerConfig` 后半段拆 `CreateBattleReadyCommand` 回投；`selectedSceneSsId` 的 `getConnection` 改 `queryConnection` 回调且只回投不可变 `Integer`；`SceneCfgSyncService` 的 `hasServerConfig` 改 `queryServerConfig` 回调并经 `GlobalActorCommandSink` 回投 `SceneCfgSyncRegisterCommand`（D6.4 第 3 条）。
-- [ ] 3.1b-5 方向声明统一按 D6.3 表：process→process 回投用 `PROCESS_TO_IO` 别名归一，SHALL NOT 新增 `ThreadDispatchRoute` 枚举值、SHALL NOT 破坏 `ThreadDispatchRouteContractTest` 的 5 值锁；逐文件核对第 13 步 `ROUTE_UNDECLARED` / `ROUTE_DUPLICATE`。
-- [ ] 3.2 销掉剩余 1 条基线（19 → 18），同步 18 个文件共 31 处语义锁计数与 `ThreadOwnershipBaselineClosureContractTest` 口径；逐链定向测试 + `check_all.py` 14 步 + 全库测试通过，单独本地 commit（未 push）。
+- [x] 3.1b-1 建独立 `vt-<role>-conn-state-` owner 通道与窄 sink，状态降为普通 `HashMap` / `boolean` / `long`；Netty 连接回调、心跳调度、Nacos 订阅回调的写经具名命令收口；装配期写入的 `serverMessageHandlers` 按 D2 保持 `HashMap` 与同步 `getServerMessageHandlerCount`（D6.1）。
+- [x] 3.1b-2 A 类纯日志链（6 处 `trySendMsg`）：统一 `SendResultLogCallback`，`BattleSyncAllBattleInfoService.reportToCentral()` 改 `void`，2 个测试改 `doAnswer`（D6.4 第 1 条）。
+- [x] 3.1b-3 B 类决策链（central 2 处 `trySendMsg`）：`DispatchCommandSink` 经 `CentralRuntimeBootstrap` 显式注入 `MatchmakingService` / `GuideBattleCreationService`；`legacyOk` 后续整段分支拆成具名 `XxxCreateBattleResultCommand` 回投 central 全局 actor，失败分支 `rollbackPlayersToLobby` / `battleInfo.clear(1)` / `sendAskRet` 回原 owner 执行（D6.4 第 2 条）。
+- [x] 3.1b-4 C 类查询链（3 处）：`MatchmakingService.createBattle` 的 `hasServerConfig` 后半段拆 `CreateBattleReadyCommand` 回投；`selectedSceneSsId` 的 `getConnection` 改 `queryConnection` 回调且只回投不可变 `Integer`；`SceneCfgSyncService` 的 `hasServerConfig` 改 `queryServerConfig` 回调并经 `GlobalActorCommandSink` 回投 `SceneCfgSyncRegisterCommand`（D6.4 第 3 条）。
+- [x] 3.1b-5 方向声明统一按 D6.3 表：process→process 回投用 `PROCESS_TO_IO` 别名归一，SHALL NOT 新增 `ThreadDispatchRoute` 枚举值、SHALL NOT 破坏 `ThreadDispatchRouteContractTest` 的 5 值锁；逐文件核对第 13 步 `ROUTE_UNDECLARED` / `ROUTE_DUPLICATE`。
+- [x] 3.2 销掉剩余 1 条基线（19 → 18），同步 18 个文件共 31 处语义锁计数与 `ThreadOwnershipBaselineClosureContractTest` 口径；逐链定向测试 + `check_all.py` 14 步 + 全库测试通过，单独本地 commit（未 push）。
 
 ## 4. 子批 4：robot 大类组（2 文件；`RobotClientManager` 已在子批 1 收敛）
 

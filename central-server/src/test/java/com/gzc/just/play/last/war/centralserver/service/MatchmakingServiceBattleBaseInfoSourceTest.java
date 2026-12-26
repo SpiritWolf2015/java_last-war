@@ -1,9 +1,11 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
+import static com.gzc.just.play.last.war.centralserver.ConnectionCallbackTestSupport.answerServerConfig;
+import static com.gzc.just.play.last.war.centralserver.ConnectionCallbackTestSupport.answerTrySendMsg;
+import static com.gzc.just.play.last.war.centralserver.ConnectionCallbackTestSupport.immediateDispatchSink;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
@@ -38,7 +40,6 @@ import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnecto
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
 import com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService;
 import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
-import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
@@ -94,9 +95,8 @@ class MatchmakingServiceBattleBaseInfoSourceTest {
         when(gateCtx.channel()).thenReturn(channel);
         when(channel.isActive()).thenReturn(true);
         when(connector.getConnectionManager()).thenReturn(connectionManager);
-        when(connectionManager.hasServerConfig(ConnectionServerType.SCENE_SERVER)).thenReturn(true);
-        when(connectionManager.trySendMsg(eq(ConnectionServerType.SCENE_SERVER), anyInt(), any()))
-            .thenReturn(true);
+        answerServerConfig(connectionManager, true);
+        answerTrySendMsg(connectionManager, true);
         when(heroOwnershipService.ownedHeroIds(anyLong())).thenReturn(List.of());
     }
 
@@ -114,6 +114,7 @@ class MatchmakingServiceBattleBaseInfoSourceTest {
         service.configure(battleManager, new BattleIdGenerator(), userStatusService, mapLogicCfgManager,
             new AiRobotIdentityService(aiRobotNameCfgManager), matchMgr, connector,
             new SceneServerRegistry(), heroOwnershipService, 1);
+        service.configureCommandSink(immediateDispatchSink());
 
         List<PlayerQueueInfo> players = new ArrayList<>();
         PlayerQueueInfo player = new PlayerQueueInfo();
@@ -134,7 +135,7 @@ class MatchmakingServiceBattleBaseInfoSourceTest {
         Method createBattle = MatchmakingService.class.getDeclaredMethod(
             "createBattle", List.class, int.class, Map.class);
         createBattle.setAccessible(true);
-        assertTrue((boolean) createBattle.invoke(service, players, 1001, aiRobots));
+        createBattle.invoke(service, players, 1001, aiRobots);
 
         ArgumentCaptor<Object> orders = ArgumentCaptor.forClass(Object.class);
         netUtils.verify(() -> NetUtils.sendMsg(any(Channel.class), eq(MSG_ID_ORDER_POST_TO_GC),

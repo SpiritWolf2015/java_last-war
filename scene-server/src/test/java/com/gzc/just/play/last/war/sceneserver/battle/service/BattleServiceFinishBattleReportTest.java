@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -106,16 +107,24 @@ class BattleServiceFinishBattleReportTest {
         when(context.resolveHeroObjGuid(any(BattleUserInfo.class))).thenReturn(heroObjGuid);
         when(context.getUnit(heroObjGuid)).thenReturn(hero);
 
-        ArgumentCaptor<Object> payloadCaptor = ArgumentCaptor.forClass(Object.class);
-        when(serverConnectionManager.trySendMsg(
+        doAnswer(inv -> {
+            java.util.function.Consumer<Boolean> cb = inv.getArgument(3);
+            cb.accept(true);
+            return null;
+        }).when(serverConnectionManager).trySendMsg(
             eq(ConnectionServerType.CENTRAL_SERVER),
             eq(SSToCS.MsgID.eMsgToCSFromSS_FinishBattle_VALUE),
-            payloadCaptor.capture())).thenReturn(true);
+            any(), any());
 
         invoke(svc, "finishBattle", new Class<?>[]{BattleInfo.class, long.class, int.class,
             String.class, BattlePhaseContextAccess.class}, battle, now, 2, "unitTest", context);
 
         verify(mgr).endBattle(battleId);
+        ArgumentCaptor<Object> payloadCaptor = ArgumentCaptor.forClass(Object.class);
+        verify(serverConnectionManager).trySendMsg(
+            eq(ConnectionServerType.CENTRAL_SERVER),
+            eq(SSToCS.MsgID.eMsgToCSFromSS_FinishBattle_VALUE),
+            payloadCaptor.capture(), any());
         Object payload = payloadCaptor.getValue();
         assertInstanceOf(SSToCS.FinishBattle.class, payload);
 

@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
+import static com.gzc.just.play.last.war.centralserver.ConnectionCallbackTestSupport.answerTrySendMsg;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -89,8 +90,7 @@ class GuideBattleSettlementServiceTest {
         when(userStatusService.resolveNsidByUserId(USER_ID)).thenReturn(NSID);
         userHeroRepository = mock(UserHeroRepository.class);
         connectionManager = mock(ServerConnectionManager.class);
-        when(connectionManager.trySendMsg(eq(ConnectionServerType.GATE_SERVER), anyInt(), any()))
-            .thenReturn(true);
+        answerTrySendMsg(connectionManager, true);
         CentralServerConnector connector = mock(CentralServerConnector.class);
         when(connector.getConnectionManager()).thenReturn(connectionManager);
         devUnlockCfgManager = mock(DevUnlockCfgManager.class);
@@ -142,7 +142,7 @@ class GuideBattleSettlementServiceTest {
         loadSteps(",1001");
         service.settleGuideBattle(battle(BattleType.Guide1), finishBattle());
         assertEquals(0L, user.getGold());
-        verify(connectionManager, never()).trySendMsg(any(), anyInt(), any());
+        verify(connectionManager, never()).trySendMsg(any(), anyInt(), any(), any());
 
         loadSteps(",1001,ok");
         service.settleGuideBattle(battle(BattleType.Guide1), finishBattle());
@@ -248,7 +248,7 @@ class GuideBattleSettlementServiceTest {
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
         verify(connectionManager, org.mockito.Mockito.atLeastOnce()).trySendMsg(
             eq(ConnectionServerType.GATE_SERVER), eq(GuideProgressConsts.MSG_ID_ORDER_POST_TO_GC),
-            captor.capture());
+            captor.capture(), any());
         List<CSToGS.OrderPostToGC> result = new ArrayList<>();
         for (Object value : captor.getAllValues()) {
             result.add((CSToGS.OrderPostToGC) value);

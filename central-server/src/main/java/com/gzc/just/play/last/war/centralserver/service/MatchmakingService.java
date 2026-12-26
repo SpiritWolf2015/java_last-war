@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
@@ -15,8 +16,8 @@ import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.centralserver.battle.model.AiRobotIdentity;
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
-import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
 import com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService;
 import com.gzc.just.play.last.war.centralserver.match.list.BattleMatchedHandler;
 import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
@@ -46,6 +47,9 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
      * Scene 才能用 (gsid, nsid) 解析 guid 并接受 EnterBattle。
      */
     private int defaultGateServerId;
+
+    /** 结果动作回投到 central 全局 actor 的命令通道，由启动壳显式注入。 */
+    private DispatchCommandSink commandSink;
 
     // 战斗 ID 由全局唯一发号器分配（对齐 C++ CCSBattleMgr::GenerateBattleID()），本类不再自带计数器
 
@@ -98,6 +102,11 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
         this.sceneServerRegistry = sceneServerRegistry;
         this.heroOwnershipService = heroOwnershipService;
         this.defaultGateServerId = defaultGateServerId;
+    }
+
+    /** 由图入口显式注入命令通道（与 handler 注入同一处），SHALL NOT 用静态反查。 */
+    public void configureCommandSink(DispatchCommandSink commandSink) {
+        this.commandSink = commandSink;
     }
 
     /** 由启动壳在 configure 之后显式调用。 */
@@ -326,13 +335,22 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
     /**
      * 创建战斗
      */
-    private boolean createBattle(List<PlayerQueueInfo> players, int mapId, Map<Integer, Integer> aiRobots) {
+    private void createBattle(List<PlayerQueueInfo> players, int mapId, Map<Integer, Integer> aiRobots) {
         // 移植说明：C++ CCSBattleMgr::OnBattleMached（CSBattleMgr_AskHandler.cpp:30-48）只判断
         // SceneServer 是否可用，没有「真人数量」门槛——AI 补位（aiRobots）同样是参战单位。
         // 这里曾以 players.size() < 2 拦下建战，导致单人 + AI 的场景永远进不了战斗。
+        // 连接配置状态位于独立的连接状态 owner，结果经具名命令回投本 actor 后继续（D6.4 C 类）。
         var cm = centralServerConnector.getConnectionManager();
-        if (!cm.hasServerConfig(
-            com.gzc.just.play.last.war.common.connection.ConnectionServerType.SCENE_SERVER)) {
+        cm.queryServerConfig(
+            com.gzc.just.play.last.war.common.connection.ConnectionServerType.SCENE_SERVER,
+            new CentralResultCallback(commandSink,
+                new SceneConfigReadyAction(this, players, mapId, aiRobots)));
+    }
+
+    /** SceneServer 配置就绪结果回投入口，仅在 central 全局 actor 内执行。 */
+    public void onSceneConfigReady(boolean ready, List<PlayerQueueInfo> players, int mapId,
+        Map<Integer, Integer> aiRobots) {
+        if (!ready) {
             long now = System.currentTimeMillis();
             if (now - lastSceneNotReadyLogMs > 5000) {
                 lastSceneNotReadyLogMs = now;
@@ -340,7 +358,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
                     "SceneServer not ready (no Nacos tcpReady instance yet), postpone createBattle, mapId={}, players={}",
                     mapId, collectNsids(players));
             }
-            return false;
+            return;
         }
 
         long battleId = battleIdGenerator.next();
@@ -352,13 +370,25 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
         // 座位表与建战请求必须取同一批中文名，否则客户端显示与 SS 单位不一致。
         Map<Integer, AiRobotIdentity> aiIdentities = aiRobotIdentityService.assign(aiRobots);
 
-        // 1. 发送 CreateBattle 到 SceneServer
-        boolean sent = sendCreateBattleToScene(battleId, mapId, players, aiRobots, aiIdentities);
-        if (!sent) {
-            return false;
-        }
+        // 1. 发送 CreateBattle 到 SceneServer；结果动作回投本 actor 后继续
+        sendCreateBattleToScene(battleId, mapId, players, aiRobots, aiIdentities,
+            new CreateBattleSentAction(this, battleId, mapId, players, aiRobots, aiIdentities));
+    }
 
-        registerBattleSnapshot(battleId, mapId, players, selectedSceneSsId());
+    /** CreateBattle 下发结果回投入口，仅在 central 全局 actor 内执行。 */
+    public void onCreateBattleSent(boolean ok, long battleId, int mapId, List<PlayerQueueInfo> players,
+        Map<Integer, Integer> aiRobots, Map<Integer, AiRobotIdentity> aiIdentities) {
+        if (!ok) {
+            rollbackPlayersToLobby(battleId);
+            return;
+        }
+        submitSelectedSceneSsId(new BattleSnapshotAction(this, battleId, mapId, players, aiRobots, aiIdentities));
+    }
+
+    /** ssId 快照回投入口，仅在 central 全局 actor 内执行。 */
+    public void onSceneSsidReady(Integer ssid, long battleId, int mapId, List<PlayerQueueInfo> players,
+        Map<Integer, Integer> aiRobots, Map<Integer, AiRobotIdentity> aiIdentities) {
+        registerBattleSnapshot(battleId, mapId, players, ssid);
         // 对齐 C++ CCSBattle::m_Type：匹配战在建战入口写入类型，供孤儿清除时做玩家状态回收
         battleManager.setBattleType(battleId, com.gzc.just.play.last.war.centralserver.user.BattleType.Match);
         // 对齐 C++ CCSBattle::Start()（CSBattle.cpp:121-130）：战斗登记进表后把玩家置为异步中。
@@ -381,7 +411,6 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
                 sendBattleSeatPosInfo(gateCtx, player.getNsid(), seatInfo);
             }
         }
-        return true;
     }
 
     /**
@@ -463,8 +492,9 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
         return user != null && user.getGold() != null ? user.getGold() : 0L;
     }
 
-    private boolean sendCreateBattleToScene(long battleId, int mapId, List<PlayerQueueInfo> players,
-        Map<Integer, Integer> aiRobots, Map<Integer, AiRobotIdentity> aiIdentities) {
+    private void sendCreateBattleToScene(long battleId, int mapId, List<PlayerQueueInfo> players,
+        Map<Integer, Integer> aiRobots, Map<Integer, AiRobotIdentity> aiIdentities,
+        Consumer<Boolean> onResult) {
         try {
             CSToSS.CreateBattle.Builder builder = CSToSS.CreateBattle.newBuilder()
                 .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_CreateBattle)
@@ -540,23 +570,19 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
                 targetChannel = sceneServerRegistry.findChannel(targetSsid);
             if (targetChannel == null) {
                 LOGGER.warn("Send CreateBattle failed: no usable SceneServer instance, battleId={}", battleId);
-                rollbackPlayersToLobby(battleId);
-                return false;
+                onResult.accept(false);
+                return;
             }
             }
             if (targetChannel == null) {
-                boolean legacyOk = centralServerConnector.getConnectionManager().trySendMsg(
+                // legacy 通道结果在连接状态 owner 线程发布，经具名命令回投本 actor 后继续
+                centralServerConnector.getConnectionManager().trySendMsg(
                     com.gzc.just.play.last.war.common.connection.ConnectionServerType.SCENE_SERVER,
                     CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE,
-                    builder.build());
-                if (legacyOk) {
-                    LOGGER.info("Sent CreateBattle to SceneServer (no instance registry yet): battleId={}", battleId);
-                } else {
-                    LOGGER.warn("Send CreateBattle to SceneServer failed (scene not connected yet): battleId={}",
-                        battleId);
-                    rollbackPlayersToLobby(battleId);
-                }
-                return legacyOk;
+                    builder.build(),
+                    new CentralResultCallback(commandSink,
+                        new CreateBattleSendLogAction(LOGGER, battleId, onResult)));
+                return;
             }
 
             boolean ok;
@@ -571,20 +597,15 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
                 ok = false;
             }
 
-            if (!ok) {
-                rollbackPlayersToLobby(battleId);
-            }
-
             if (ok) {
                 sceneServerRegistry.addBattleNum(targetSsid, 1);
                 LOGGER.info("Sent CreateBattle to SceneServer: battleId={}, ssId={}", battleId, targetSsid);
             }
-
-            return ok;
+            onResult.accept(ok);
 
         } catch (Exception e) {
             LOGGER.error("Failed to send CreateBattle to SceneServer", e);
-            return false;
+            onResult.accept(false);
         }
     }
 
@@ -602,18 +623,21 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
      *
      * @return 选中的 ssid；无可用实例时返回 null
      */
-    private Integer selectedSceneSsId() {
+    private void submitSelectedSceneSsId(Consumer<Integer> action) {
         Integer selected = sceneServerRegistry.selectLeastLoadedSsid();
         if (selected != null) {
-            return selected;
+            // 同一 owner 线程内的调用 SHALL 直接调用业务方法，SHALL NOT 经命令通道绕行
+            action.accept(selected);
+            return;
         }
-        // 注册表不可用时退回「当前连接上的 SS 身份」，保证单实例部署行为不变
+        // 注册表不可用时退回「当前连接上的 SS 身份」，结果经回调与具名命令回投本 actor
         if (centralServerConnector.getConnectionManager() == null) {
-            return null;
+            action.accept(null);
+            return;
         }
-        return SceneServerIdentity.readSsid(centralServerConnector.getConnectionManager()
-            .getConnection(
-                com.gzc.just.play.last.war.common.connection.ConnectionServerType.SCENE_SERVER));
+        centralServerConnector.getConnectionManager().queryConnection(
+            com.gzc.just.play.last.war.common.connection.ConnectionServerType.SCENE_SERVER,
+            new SceneSsidCallback(commandSink, action));
     }
 
     private void registerBattleSnapshot(long battleId, int mapId, List<PlayerQueueInfo> players, Integer ssId) {

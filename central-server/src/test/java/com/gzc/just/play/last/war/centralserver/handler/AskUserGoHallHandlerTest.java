@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
+import static com.gzc.just.play.last.war.centralserver.ConnectionCallbackTestSupport.answerTrySendMsg;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -47,8 +48,7 @@ class AskUserGoHallHandlerTest {
         when(userStatusService.resolveNsidByUserId(USER_ID)).thenReturn(NSID);
         when(userStatusService.resolveNsidByUserId(99999L)).thenReturn(null);
         connectionManager = mock(ServerConnectionManager.class);
-        when(connectionManager.trySendMsg(eq(ConnectionServerType.GATE_SERVER), anyInt(), any()))
-            .thenReturn(true);
+        answerTrySendMsg(connectionManager, true);
         CentralServerConnector connector = mock(CentralServerConnector.class);
         when(connector.getConnectionManager()).thenReturn(connectionManager);
         AskUserGoHallService service = new AskUserGoHallService();
@@ -65,7 +65,7 @@ class AskUserGoHallHandlerTest {
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
         verify(connectionManager, times(2))
             .trySendMsg(eq(ConnectionServerType.GATE_SERVER),
-                eq(GuideProgressConsts.MSG_ID_ORDER_POST_TO_GC), captor.capture());
+                eq(GuideProgressConsts.MSG_ID_ORDER_POST_TO_GC), captor.capture(), any());
         CSToGS.OrderPostToGC first = (CSToGS.OrderPostToGC) captor.getAllValues().get(0);
         CSToGS.OrderPostToGC second = (CSToGS.OrderPostToGC) captor.getAllValues().get(1);
         assertEquals(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE, first.getOthermsgid());
@@ -88,6 +88,6 @@ class AskUserGoHallHandlerTest {
         handler.handle("unexpected", null);
 
         verify(connectionManager, never())
-            .trySendMsg(eq(ConnectionServerType.GATE_SERVER), anyInt(), any());
+            .trySendMsg(eq(ConnectionServerType.GATE_SERVER), anyInt(), any(), any());
     }
 }

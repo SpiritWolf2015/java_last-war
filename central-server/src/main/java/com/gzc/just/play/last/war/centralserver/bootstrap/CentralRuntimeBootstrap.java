@@ -336,6 +336,9 @@ public class CentralRuntimeBootstrap implements ProcessController {
         // 依赖接线：图初始化后取出命令通道，显式注入给 battle handler 与入站消息 handler；
         // SHALL NOT 用容器反查 / getInstance() / 反射字段注入。
         DispatchCommandSink commandSink = graphEntry.getActorCommandSink();
+        // 连接状态 owner 的回调结果动作经同一命令通道回投 central 全局 actor（design D6.4）
+        matchmakingService.configureCommandSink(commandSink);
+        guideBattleCreationService.configureCommandSink(commandSink);
         rankingHandler.configureCommandSink(commandSink);
         userHandler.configureCommandSink(commandSink);
         registeHandler.configureCommandSink(commandSink);

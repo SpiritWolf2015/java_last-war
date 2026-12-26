@@ -1,17 +1,14 @@
 package com.gzc.just.play.last.war.common.connection;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 import com.google.protobuf.InvalidProtocolBufferException;
@@ -26,6 +23,9 @@ import io.netty.channel.socket.nio.NioSocketChannel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
+import com.gzc.just.play.last.war.common.actor.ProcessStateChannel;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
@@ -47,8 +47,14 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
  * 资源约束：{@code NioEventLoopGroup} 默认是 {@code 2 × CPU} 线程，多实例会成倍膨胀；
  * 因此构造时优先复用进程级共享组 {@link SharedServerConnectionEventLoopGroup}，
  * 拿不到共享组时才自建，且自建固定 1 个线程。共享组不由本实例关闭。
+ *
+ * <p>连接池、配置表、状态机、回调表、限频表与心跳调度状态由唯一
+ * {@code vt-<role>-conn-state-} 命令通道串行读写：Nacos 订阅回调 / Netty 连接回调 /
+ * 心跳调度线程 / 业务消息线程只投递具名命令；装配期写入的服务器间消息处理器表按 D2
+ * 保持普通 HashMap、运行期只读。同步返回值按 D3 经窄回调发布，结果动作经进程级
+ * 窄接口以具名命令回投原 owner actor，SHALL NOT 在连接状态 owner 线程就地写业务状态。
  */
-public class ServerConnectionManager implements ProcessService {
+public class ServerConnectionManager implements ProcessService, ServerConnectionStateSink {
 
     /**
      * 服务器间消息处理器表：本地服务器身份 -> 处理器。
@@ -60,8 +66,9 @@ public class ServerConnectionManager implements ProcessService {
      * 因此路由方式与客户端消息分发保持一致：以 (发送方 namespace, msgId) 为键，
      * 询问每个已注册的本地服务器“你有没有这个 handler”，唯一归属者消费；
      * 0 个归属 -> ERROR 丢弃；多个归属 -> ERROR 拒绝投递（不静默挑一个，避免误投）。
+     * 本表仅在装配期写入，运行期只读（D2）。
      */
-    private final Map<ConnectionServerType, ServerMessageHandler> serverMessageHandlers = new ConcurrentHashMap<>();
+    private final Map<ConnectionServerType, ServerMessageHandler> serverMessageHandlers = new HashMap<>();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerConnectionManager.class);
 
@@ -111,8 +118,11 @@ public class ServerConnectionManager implements ProcessService {
         return ServerConnectionConsts.HEARTBEAT_RESPONSE_MSG_ID;                          // 24577
     }
 
-    // 连接池管理
-    private final ConcurrentHashMap<ConnectionServerType, ConnectionPool> connectionPools = new ConcurrentHashMap<>();
+    /** 唯一的连接状态 owner 命令通道。 */
+    private final ProcessStateChannel stateChannel;
+
+    // 连接池管理，仅在 owner 线程内读写
+    private final Map<ConnectionServerType, ConnectionPool> connectionPools = new HashMap<>();
 
     // 心跳/退避调度（使用虚拟线程调度器，不占用专用平台线程）
     /** 本实例归属的服务器角色（gate / scene / central），用于日志与线程命名 */
@@ -123,23 +133,25 @@ public class ServerConnectionManager implements ProcessService {
 
     private final ScheduledExecutorService scheduler;
 
-    private final AtomicBoolean heartbeatStarted = new AtomicBoolean(false);
+    private boolean heartbeatStarted;
 
-    /** 心跳任务句柄：启动线程写、关闭线程取消，属跨线程发布，保留 volatile。 */
-    private volatile ScheduledFuture<?> heartbeatTask;
+    /** 心跳任务句柄，仅在 owner 线程内读写。 */
+    private ScheduledFuture<?> heartbeatTask;
 
     // 连接状态监控
-    private final ConcurrentHashMap<ConnectionServerType, AtomicBoolean> connectionStatus = new ConcurrentHashMap<>();
+    private final Map<ConnectionServerType, Boolean> connectionStatus = new HashMap<>();
 
     // 服务器连接配置
-    private final Map<ConnectionServerType, ServerConfig> serverConfigs = new ConcurrentHashMap<>();
+    private final Map<ConnectionServerType, ServerConfig> serverConfigs = new HashMap<>();
 
     // 每个对端服务器一个连接状态机
-    private final ConcurrentHashMap<ConnectionServerType, ConnectionFsm> fsms = new ConcurrentHashMap<>();
+    private final Map<ConnectionServerType, ConnectionFsm> fsms = new HashMap<>();
 
     // 每个对端服务器的 onConnected 回调（例如 Gate->Scene 的 AskRegiste）
-    private final ConcurrentHashMap<ConnectionServerType, CopyOnWriteArrayList<Consumer<Channel>>>
-        onConnectedCallbacks = new ConcurrentHashMap<>();
+    private final Map<ConnectionServerType, List<Consumer<Channel>>> onConnectedCallbacks = new HashMap<>();
+
+    // 限频：避免在高频业务链路里刷屏（例如 Gate->Scene 的 ReportGCMsg）
+    private final Map<String, Long> lastWarnAtMs = new HashMap<>();
 
     // Netty event loop group（共享组，或自建的单线程组）
     private final EventLoopGroup workerGroup;
@@ -158,6 +170,8 @@ public class ServerConnectionManager implements ProcessService {
         // 自建时固定 1 线程：连接上只有 30s 一次心跳 + 少量业务包，默认 2×CPU 太浪费
         this.workerGroup = ownsWorkerGroup ? new NioEventLoopGroup(1) : sharedWorkerGroup;
         this.scheduler = VirtualExecutors.newVirtualScheduledExecutor(this.roleName + "-server-conn-scheduler");
+        this.stateChannel = new ProcessGlobalActorRuntime(this.roleName + "-conn-state");
+        stateChannel.start();
     }
 
     public String getRoleName() {
@@ -181,28 +195,31 @@ public class ServerConnectionManager implements ProcessService {
     /**
      * 注册服务器连接配置，并可选择性地附加 onConnected 回调。
      *
-     * <p>该方法由状态机驱动：配置一旦注册，连接管理器会切换到 DISCOVERED，
-     * 并在内部驱动 CONNECTING / CONNECTED / BACKOFF 的状态流转。</p>
+     * <p>只投递具名命令，命令体在 owner 线程内驱动状态机。</p>
      */
     public void registerServerConfig(ConnectionServerType serverType, ServerConfig config,
+        Consumer<Channel> onConnected) {
+        // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_IO)：Nacos 订阅回调线程 → 连接状态 owner 线程
+        stateChannel.submit(ThreadDispatchRoute.PROCESS_TO_IO,
+            new RegisterServerConfigCommand(this, serverType, config, onConnected));
+    }
+
+    @Override
+    public void registerConfigInOwnerThread(ConnectionServerType serverType, ServerConfig config,
         Consumer<Channel> onConnected) {
         if (serverType == null || config == null) {
             return;
         }
 
         // 连接池与状态只在首次注册时初始化
-        connectionStatus.putIfAbsent(serverType, new AtomicBoolean(false));
+        connectionStatus.putIfAbsent(serverType, Boolean.FALSE);
         connectionPools.putIfAbsent(serverType, new ConnectionPool(10));
 
         if (onConnected != null) {
-            CopyOnWriteArrayList<Consumer<Channel>> callbacks = onConnectedCallbacks.get(serverType);
+            List<Consumer<Channel>> callbacks = onConnectedCallbacks.get(serverType);
             if (callbacks == null) {
-                callbacks = new CopyOnWriteArrayList<>();
-                CopyOnWriteArrayList<Consumer<Channel>> existing =
-                    onConnectedCallbacks.putIfAbsent(serverType, callbacks);
-                if (existing != null) {
-                    callbacks = existing;
-                }
+                callbacks = new ArrayList<>();
+                onConnectedCallbacks.put(serverType, callbacks);
             }
             callbacks.add(onConnected);
         }
@@ -212,10 +229,7 @@ public class ServerConnectionManager implements ProcessService {
         ConnectionFsm fsm = fsms.get(serverType);
         if (fsm == null) {
             fsm = new ConnectionFsm();
-            ConnectionFsm existing = fsms.putIfAbsent(serverType, fsm);
-            if (existing != null) {
-                fsm = existing;
-            }
+            fsms.put(serverType, fsm);
         }
         boolean configChanged = oldConfig == null
             || !Objects.equals(oldConfig.getHost(), config.getHost())
@@ -229,7 +243,7 @@ public class ServerConnectionManager implements ProcessService {
             if (pool != null) {
                 pool.closeAll();
             }
-            connectionStatus.get(serverType).set(false);
+            connectionStatus.put(serverType, Boolean.FALSE);
             transition(serverType, fsm, ConnectionState.DISCOVERED, "configChanged");
         } else {
             // 保持状态不变，但确保至少处于 DISCOVERED
@@ -238,20 +252,11 @@ public class ServerConnectionManager implements ProcessService {
             }
         }
 
-        driveState(serverType, fsm);
+        driveStateInOwnerThread(serverType, fsm);
     }
 
     /**
-     * 连接到服务器
-     * @param serverType 服务器类型
-     * @return 连接结果 Future
-     */
-    public CompletableFuture<Channel> connectToServer(ConnectionServerType serverType) {
-        return connectToServer(serverType, serverConfigs.get(serverType));
-    }
-
-    /**
-     * 连接到指定的服务器
+     * 连接到指定的服务器，仅由 owner 线程调用（发起的是 I/O，不读 owner 状态）。
      * @param serverType 服务器类型
      * @param config 服务器连接配置
      * @return 连接结果 Future
@@ -309,7 +314,7 @@ public class ServerConnectionManager implements ProcessService {
     }
 
     private void fireOnConnected(ConnectionServerType serverType, Channel channel) {
-        var callbacks = onConnectedCallbacks.get(serverType);
+        List<Consumer<Channel>> callbacks = onConnectedCallbacks.get(serverType);
         if (callbacks == null || callbacks.isEmpty()) {
             return;
         }
@@ -323,7 +328,14 @@ public class ServerConnectionManager implements ProcessService {
         }
     }
 
+    /** 调度线程只投递具名命令，SHALL NOT 就地读写状态机。 */
     void driveState(ConnectionServerType serverType, ConnectionFsm fsm) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new DriveStateCommand(this, serverType, fsm));
+    }
+
+    @Override
+    public void driveStateInOwnerThread(ConnectionServerType serverType, ConnectionFsm fsm) {
         if (fsm == null) {
             return;
         }
@@ -355,25 +367,36 @@ public class ServerConnectionManager implements ProcessService {
     }
 
     /**
-     * 获取服务器连接
-     * @param serverType 服务器类型
-     * @return 服务器连接
-     */
-    /**
-     * 取指定服务类型下的全部当前连接（供按实例选路使用）。
-     *
+     * 取指定服务类型下的全部当前连接（供按实例选路使用），结果经回调发布。
      * @param serverType 目标服务类型
-     * @return 连接快照；无连接池或无连接时返回空列表
+     * @param observer 连接快照回调
      */
-    public List<Channel> getChannels(ConnectionServerType serverType) {
+    public void queryChannels(ConnectionServerType serverType, Consumer<List<Channel>> observer) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new ChannelsQueryCommand(this, serverType, observer));
+    }
+
+    @Override
+    public List<Channel> channelsInOwnerThread(ConnectionServerType serverType) {
         ConnectionPool pool = connectionPools.get(serverType);
         if (pool == null) {
             return List.of();
         }
-        return pool.getConnections();
+        return List.copyOf(pool.getConnections());
     }
 
-    public Channel getConnection(ConnectionServerType serverType) {
+    /**
+     * 查询指定服务类型下的当前连接。
+     * @param serverType 目标服务类型
+     * @param observer 连接回调
+     */
+    public void queryConnection(ConnectionServerType serverType, Consumer<Channel> observer) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new ConnectionQueryCommand(this, serverType, observer));
+    }
+
+    @Override
+    public Channel connectionInOwnerThread(ConnectionServerType serverType) {
         ConnectionPool pool = connectionPools.get(serverType);
         if (pool == null) {
             return null;
@@ -387,44 +410,44 @@ public class ServerConnectionManager implements ProcessService {
         return channel;
     }
 
-    /**
-     * 向指定类型的服务器发送消息
-     * @param serverType 目标服务器类型
-     * @param msgId 消息ID
-     * @param msg 消息体
-     */
-    // 限频：避免在高频业务链路里刷屏（例如 Gate->Scene 的 ReportGCMsg）
-    private final ConcurrentHashMap<String, AtomicLong> lastWarnAtMs = new ConcurrentHashMap<>();
-
     private boolean shouldWarn(String key, long intervalMs) {
         long now = System.currentTimeMillis();
-        AtomicLong last = lastWarnAtMs.get(key);
-        if (last == null) {
-            last = new AtomicLong(0L);
-            AtomicLong existing = lastWarnAtMs.putIfAbsent(key, last);
-            if (existing != null) {
-                last = existing;
-            }
+        Long last = lastWarnAtMs.get(key);
+        if (last == null || (now - last) >= intervalMs) {
+            lastWarnAtMs.put(key, now);
+            return true;
         }
-        long prev = last.get();
-        return (now - prev) >= intervalMs && last.compareAndSet(prev, now);
+        return false;
     }
 
     public void sendMsg(ConnectionServerType serverType, int msgId, Object msg) {
-        trySendMsg(serverType, msgId, msg);
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new SendMsgCommand(this, serverType, msgId, msg, null));
     }
 
     /**
-     * 尝试发送消息，并返回是否真正发送成功。
+     * 尝试发送消息，结果按 D3 经窄回调发布。
      *
      * <p>重要：该方法被设计为非阻塞。连接的建立由 Nacos 订阅回调与后台重连/心跳负责，
      * 不要在热路径（例如每个玩家会话所在的线程）上阻塞等待连接。</p>
+     *
+     * @param serverType 目标服务器类型
+     * @param msgId 消息 ID
+     * @param msg 消息体
+     * @param observer 发送结果回调
      */
-    public boolean trySendMsg(ConnectionServerType serverType, int msgId, Object msg) {
-        Channel channel = getConnection(serverType);
+    public void trySendMsg(ConnectionServerType serverType, int msgId, Object msg,
+        Consumer<Boolean> observer) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new SendMsgCommand(this, serverType, msgId, msg, observer));
+    }
+
+    @Override
+    public boolean trySendMsgInOwnerThread(ConnectionServerType serverType, int msgId, Object msg) {
+        Channel channel = connectionInOwnerThread(serverType);
         if (channel == null || !channel.isActive()) {
             // 1) 配置未就绪：通常是 Nacos 还没回调到 tcpReady 实例（all-in-one 启动期很常见）
-            if (!hasServerConfig(serverType)) {
+            if (!serverConfigs.containsKey(serverType)) {
                 if (shouldWarn("noConfig:" + serverType.name(), 5000)) {
                     LOGGER.warn(
                         "Cannot send message {} to server {}: no server config yet (waiting for Nacos tcpReady instance)",
@@ -455,26 +478,37 @@ public class ServerConnectionManager implements ProcessService {
         }
     }
 
-    public boolean hasServerConfig(ConnectionServerType serverType) {
-        return serverConfigs.containsKey(serverType);
+    /** 查询连接配置是否就绪，结果经回调发布。 */
+    public void queryServerConfig(ConnectionServerType serverType, Consumer<Boolean> observer) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new BooleanStateQueryCommand(this, serverType, 1, observer));
     }
 
-    public boolean hasActiveConnection(ConnectionServerType serverType) {
-        ConnectionPool pool = connectionPools.get(serverType);
-        if (pool == null) {
-            return false;
-        }
-        Channel channel = pool.getConnection();
-        return channel != null && channel.isActive();
+    /** 查询是否已连接，结果经回调发布。 */
+    public void queryConnected(ConnectionServerType serverType, Consumer<Boolean> observer) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new BooleanStateQueryCommand(this, serverType, 2, observer));
+    }
+
+    /** 查询是否存在活跃连接，结果经回调发布。 */
+    public void queryActiveConnection(ConnectionServerType serverType, Consumer<Boolean> observer) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new BooleanStateQueryCommand(this, serverType, 3, observer));
     }
 
     /**
-     * 启动心跳检测
+     * 启动心跳检测，只投递具名命令。
      */
     public void startHeartbeat() {
-        if (!heartbeatStarted.compareAndSet(false, true)) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new StartHeartbeatCommand(this));
+    }
+
+    @Override
+    public void startHeartbeatInOwnerThread() {
+        if (heartbeatStarted) {
             return;
         }
+        heartbeatStarted = true;
 
         // 确保只有一个调度任务
         if (heartbeatTask != null) {
@@ -482,32 +516,43 @@ public class ServerConnectionManager implements ProcessService {
         }
 
         heartbeatTask = scheduler.scheduleAtFixedRate(new HeartbeatTickTask(this), 5, 30, TimeUnit.SECONDS);
-
     }
 
+    /** 调度线程只投递具名命令，SHALL NOT 就地读写连接状态。 */
     void heartbeatTick() {
-        for (Map.Entry<ConnectionServerType, AtomicBoolean> entry : connectionStatus.entrySet()) {
-            ConnectionServerType serverType = entry.getKey();
-            AtomicBoolean isConnected = entry.getValue();
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new HeartbeatTickCommand(this));
+    }
 
-            if (isConnected.get()) {
+    @Override
+    public void heartbeatTickInOwnerThread() {
+        for (Map.Entry<ConnectionServerType, Boolean> entry : connectionStatus.entrySet()) {
+            ConnectionServerType serverType = entry.getKey();
+            boolean isConnected = entry.getValue();
+
+            if (isConnected) {
                 sendHeartbeat(serverType);
             } else {
                 ConnectionFsm fsm = fsms.get(serverType);
                 if (fsm != null) {
-                    driveState(serverType, fsm);
+                    driveStateInOwnerThread(serverType, fsm);
                 }
             }
         }
     }
 
     /**
-     * 停止心跳检测
+     * 停止心跳检测，只投递具名命令。
      */
     public void stopHeartbeat() {
-        if (!heartbeatStarted.getAndSet(false)) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new StopHeartbeatCommand(this));
+    }
+
+    @Override
+    public void stopHeartbeatInOwnerThread() {
+        if (!heartbeatStarted) {
             return;
         }
+        heartbeatStarted = false;
         if (heartbeatTask != null) {
             heartbeatTask.cancel(false);
             heartbeatTask = null;
@@ -515,7 +560,7 @@ public class ServerConnectionManager implements ProcessService {
     }
 
     /**
-     * 发送心跳
+     * 发送心跳，仅在 owner 线程内执行
      * @param serverType 服务器类型
      */
     private void sendHeartbeat(ConnectionServerType serverType) {
@@ -524,7 +569,7 @@ public class ServerConnectionManager implements ProcessService {
             // login / balance 不参与服务器间心跳：发了也没有 handler，只会每 30s 刷一条 ERROR
             return;
         }
-        Channel channel = getConnection(serverType);
+        Channel channel = connectionInOwnerThread(serverType);
         if (channel == null || !channel.isActive()) {
             return;
         }
@@ -559,7 +604,15 @@ public class ServerConnectionManager implements ProcessService {
             .toByteArray();
     }
 
+    /** Netty 入站线程只投递具名命令，SHALL NOT 就地分发。 */
     void handleServerMessage(ChannelHandlerContext ctx, ConnectionServerType serverType,
+        ServerMessage serverMessage) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new ServerMessageCommand(this, ctx, serverType, serverMessage));
+    }
+
+    @Override
+    public void handleServerMessageInOwnerThread(ChannelHandlerContext ctx, ConnectionServerType serverType,
         ServerMessage serverMessage) {
         int messageId = serverMessage.getMessageId();
         if (messageId == heartbeatResponseMsgId(serverType)) {
@@ -590,10 +643,7 @@ public class ServerConnectionManager implements ProcessService {
                 CSToGS.AskPing pong = CSToGS.AskPing.parseFrom(data);
                 remoteTime = pong.hasTime() ? pong.getTime() : -1L;
             }
-            AtomicBoolean status = connectionStatus.get(serverType);
-            if (status != null) {
-                status.set(true);
-            }
+            connectionStatus.put(serverType, Boolean.TRUE);
             LOGGER.debug("Received heartbeat pong from {} server (time={})", serverType.getName(), remoteTime);
         } catch (InvalidProtocolBufferException e) {
             LOGGER.error("Failed to parse heartbeat response from {} server", serverType.getName(), e);
@@ -619,11 +669,17 @@ public class ServerConnectionManager implements ProcessService {
     }
 
     /**
-     * 处理断连
+     * 处理断连，只投递具名命令
      * @param serverType 服务器类型
      * @param channel 断连的连接 Channel
      */
     public void handleDisconnection(ConnectionServerType serverType, Channel channel) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new DisconnectionCommand(this, serverType, channel));
+    }
+
+    @Override
+    public void handleDisconnectionInOwnerThread(ConnectionServerType serverType, Channel channel) {
         ConnectionPool pool = connectionPools.get(serverType);
         if (pool != null) {
             pool.removeConnection(channel);
@@ -631,10 +687,7 @@ public class ServerConnectionManager implements ProcessService {
 
         // 若已无活跃连接，则更新连接状态
         if (pool != null && pool.getActiveConnections() == 0) {
-            AtomicBoolean status = connectionStatus.get(serverType);
-            if (status != null) {
-                status.set(false);
-            }
+            connectionStatus.put(serverType, Boolean.FALSE);
 
             ConnectionFsm fsm = fsms.get(serverType);
             ServerConfig config = serverConfigs.get(serverType);
@@ -649,17 +702,7 @@ public class ServerConnectionManager implements ProcessService {
     }
 
     /**
-     * 检查服务器连接状态
-     * @param serverType 服务器类型
-     * @return 是否已连接
-     */
-    public boolean isConnected(ConnectionServerType serverType) {
-        AtomicBoolean status = connectionStatus.get(serverType);
-        return status != null && status.get();
-    }
-
-    /**
-     * 以本地服务器身份注册服务器间消息处理器。
+     * 以本地服务器身份注册服务器间消息处理器（装配期写入，D2）。
      *
      * @param self   本服务器的身份（GATE_SERVER / SCENE_SERVER ...）。同一身份重复注册视为幂等替换，
      *               避免 all-in-one 下同一服务器被多次初始化时产生伪“多归属”冲突。
@@ -683,7 +726,7 @@ public class ServerConnectionManager implements ProcessService {
     }
 
     /**
-     * 按 (发送方 namespace, msgId) 归属路由一条服务器间消息。
+     * 按 (发送方 namespace, msgId) 归属路由一条服务器间消息，仅在 owner 线程内执行。
      *
      * 与客户端消息分发同一思路：归属由各服务器自己的 {@link com.gzc.just.play.last.war.common.handler.MessageHandlerManager} 注册表判定，
      * 而不是按注册顺序猜。唯一归属者消费；无归属或多归属均记 ERROR 且不投递——
@@ -720,26 +763,50 @@ public class ServerConnectionManager implements ProcessService {
         serverMessageHandlers.get(owner).handle(sourceType, messageId, messageData, ctx);
     }
 
-    /**
-     * 获取连接状态
-     * @return 服务器连接状态映射
-     */
-    public Map<ConnectionServerType, Boolean> getConnectionStatus() {
-        Map<ConnectionServerType, Boolean> status = new ConcurrentHashMap<>();
-        for (Map.Entry<ConnectionServerType, AtomicBoolean> entry : connectionStatus.entrySet()) {
-            status.put(entry.getKey(), entry.getValue().get());
+    /** 查询连接状态，owner 线程内构造不可变快照后经回调发布。 */
+    public void queryConnectionStatus(Consumer<Map<ConnectionServerType, Boolean>> observer) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new StatusQueryCommand(this, observer));
+    }
+
+    @Override
+    public Map<ConnectionServerType, Boolean> statusSnapshotInOwnerThread() {
+        return Map.copyOf(connectionStatus);
+    }
+
+    @Override
+    public boolean booleanStateInOwnerThread(ConnectionServerType serverType, int kind) {
+        if (kind == 1) {
+            return serverConfigs.containsKey(serverType);
         }
-        return status;
+        if (kind == 2) {
+            return Boolean.TRUE.equals(connectionStatus.get(serverType));
+        }
+        return hasActiveConnectionInOwnerThread(serverType);
+    }
+
+    private boolean hasActiveConnectionInOwnerThread(ConnectionServerType serverType) {
+        ConnectionPool pool = connectionPools.get(serverType);
+        if (pool == null) {
+            return false;
+        }
+        Channel channel = pool.getConnection();
+        return channel != null && channel.isActive();
     }
 
     /**
-     * 关闭所有连接
+     * 关闭所有连接，只投递具名命令。
      */
     public void shutdown() {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new ShutdownConnectionCommand(this));
+        stateChannel.shutdown();
+    }
+
+    @Override
+    public void shutdownInOwnerThread() {
         LOGGER.info("Shutting down server connection manager (role={})...", roleName);
 
         // 停止调度任务
-        stopHeartbeat();
+        stopHeartbeatInOwnerThread();
         scheduler.shutdownNow();
 
         // 取消每个对端服务器已排期的重试
@@ -758,15 +825,6 @@ public class ServerConnectionManager implements ProcessService {
             workerGroup.shutdownGracefully();
         }
         LOGGER.info("Server connection manager shutdown completed (role={})", roleName);
-    }
-
-    /**
-     * 建立到服务器的连接
-     * @param serverType 服务器类型
-     * @return CompletableFuture<Channel>
-     */
-    public CompletableFuture<Channel> establishConnection(ConnectionServerType serverType) {
-        return connectToServer(serverType);
     }
 
     /**
@@ -805,14 +863,21 @@ public class ServerConnectionManager implements ProcessService {
         // 从 CentralServer 注销的具体实现
     }
 
-    /** 连接结果回调：成功入池并完成 future，失败回传异常。 */
+    /** 连接结果回调：只投递具名命令，SHALL NOT 就地写连接状态。 */
     void handleConnectResult(ChannelFuture connectFuture, ConnectionServerType serverType,
+        ServerConfig config, CompletableFuture<Channel> future) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new ConnectResultCommand(this, connectFuture, serverType, config, future));
+    }
+
+    @Override
+    public void handleConnectResultInOwnerThread(ChannelFuture connectFuture, ConnectionServerType serverType,
         ServerConfig config, CompletableFuture<Channel> future) {
         if (connectFuture.isSuccess()) {
             Channel channel = connectFuture.channel();
             ConnectionPool pool = connectionPools.get(serverType);
             if (pool.addConnection(channel)) {
-                connectionStatus.get(serverType).set(true);
+                connectionStatus.put(serverType, Boolean.TRUE);
                 future.complete(channel);
                 LOGGER.info("Successfully connected to {} server at {}:{}",
                     serverType.getName(), config.getHost(), config.getPort());
@@ -821,26 +886,38 @@ public class ServerConnectionManager implements ProcessService {
                 future.completeExceptionally(new RuntimeException("Connection pool is full"));
             }
         } else {
-            connectionStatus.get(serverType).set(false);
+            connectionStatus.put(serverType, Boolean.FALSE);
             future.completeExceptionally(connectFuture.cause());
             LOGGER.error("Failed to connect to {} server at {}:{}, cause: {}",
                 serverType.getName(), config.getHost(), config.getPort(), connectFuture.cause().getMessage());
         }
     }
 
-    /** 连接成功：复位失败计数并触发 onConnected 回调。 */
+    /** 连接成功：只投递具名命令。 */
     void onConnectSuccess(ConnectionServerType serverType, ConnectionFsm fsm, Channel channel) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new ConnectSuccessCommand(this, serverType, fsm, channel));
+    }
+
+    @Override
+    public void onConnectSuccessInOwnerThread(ConnectionServerType serverType, ConnectionFsm fsm, Channel channel) {
         fsm.failures.set(0);
         transition(serverType, fsm, ConnectionState.CONNECTED, "connectSuccess");
         fireOnConnected(serverType, channel);
     }
 
-    /** 连接失败：进入 BACKOFF 并排期重试。 */
-    Void onConnectFailure(ConnectionServerType serverType, ConnectionFsm fsm, ServerConfig config) {
+    /** 连接失败：只投递具名命令。 */
+    void onConnectFailure(ConnectionServerType serverType, ConnectionFsm fsm, ServerConfig config) {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new ConnectFailureCommand(this, serverType, fsm, config));
+    }
+
+    @Override
+    public void onConnectFailureInOwnerThread(ConnectionServerType serverType, ConnectionFsm fsm,
+        ServerConfig config) {
         int failures = fsm.failures.incrementAndGet();
         transition(serverType, fsm, ConnectionState.BACKOFF, "connectFail");
         long delayMs = computeBackoffMs(config, failures);
         scheduleDrive(serverType, fsm, delayMs, "backoff");
-        return null;
     }
 }

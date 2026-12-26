@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
@@ -17,6 +18,7 @@ import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
 import com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService;
 import com.gzc.just.play.last.war.centralserver.user.BattleState;
 import com.gzc.just.play.last.war.centralserver.user.BattleType;
@@ -47,6 +49,9 @@ public class GuideBattleCreationService implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideBattleCreationService.class);
 
     private BattleManager battleManager;
+
+    /** 结果动作回投到 central 全局 actor 的命令通道，由启动壳显式注入。 */
+    private DispatchCommandSink commandSink;
 
     private BattleIdGenerator battleIdGenerator;
 
@@ -91,6 +96,11 @@ public class GuideBattleCreationService implements ProcessService {
         this.centralServerConnector = centralServerConnector;
         this.heroOwnershipService = heroOwnershipService;
         this.defaultGateServerId = defaultGateServerId;
+    }
+
+    /** 由图入口显式注入命令通道（与 handler 注入同一处），SHALL NOT 用静态反查。 */
+    public void configureCommandSink(DispatchCommandSink commandSink) {
+        this.commandSink = commandSink;
     }
 
     /**
@@ -174,8 +184,18 @@ public class GuideBattleCreationService implements ProcessService {
         // C++ CCSBattle::Start()（CSBattle.cpp:158-167）：下发之前置 Async + 写入 battleId。
         battleManager.markPlayersAsync(battleId, Collections.singletonList(userId));
 
-        boolean sent = sendCreateBattleToScene(battleId, mapId, protoBattleType, userId, nsid,
-            user, aiRobots, aiIdentities, ssid);
+        // 连接状态位于独立 owner，结果经具名命令回投本 actor 后继续（D6.4 B 类）。
+        sendCreateBattleToScene(battleId, mapId, protoBattleType, userId, nsid,
+            user, aiRobots, aiIdentities, ssid,
+            new GuideBattleSentAction(this, battleId, mapId, userId, nsid, gateCtx, userBattleType,
+                ssid, battleInfo, user, aiRobots, aiIdentities));
+    }
+
+    /** CreateBattle 下发结果回投入口，仅在 central 全局 actor 内执行。 */
+    public void onGuideBattleSent(boolean sent, long battleId, int mapId, long userId, int nsid,
+        ChannelHandlerContext gateCtx, BattleType userBattleType, Integer ssid,
+        UserBattleInfo battleInfo, User user, Map<Integer, Integer> aiRobots,
+        Map<Integer, AiRobotIdentity> aiIdentities) {
         if (!sent) {
             // 对齐 C++ CCSBattle::Abort() 的 Clear(1)：下发失败把玩家回滚空闲，
             // SHALL NOT 发 AskRet 之外的成功表现，也 SHALL NOT 登记战斗快照。
@@ -227,12 +247,12 @@ public class GuideBattleCreationService implements ProcessService {
     /**
      * 组 {@code CSToSS.CreateBattle} 并下发给选中的 SceneServer。
      *
-     * @return 是否成功下发；失败时调用方 SHALL 回滚玩家状态且 SHALL NOT 登记战斗
+     * @param onResult 下发结果动作（同 owner 线程直接调用，legacy 通道经具名命令回投）
      */
-    private boolean sendCreateBattleToScene(long battleId, int mapId,
+    private void sendCreateBattleToScene(long battleId, int mapId,
         CSToSS.CreateBattle.BattleType battleType, long userId, int nsid,
         User user, Map<Integer, Integer> aiRobots, Map<Integer, AiRobotIdentity> aiIdentities,
-        Integer ssid) {
+        Integer ssid, Consumer<Boolean> onResult) {
         try {
             CSToSS.CreateBattle.Builder builder = CSToSS.CreateBattle.newBuilder()
                 .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_CreateBattle)
@@ -285,20 +305,19 @@ public class GuideBattleCreationService implements ProcessService {
                     builder.build());
                 LOGGER.info("Sent CreateBattle to SceneServer: battleId={}, ssId={}, seats={}",
                     battleId, ssid, 1 + aiRobots.size());
-                return true;
+                onResult.accept(true);
+                return;
             }
-            // 注册表尚未登记实例时沿用既有按服务类型下发通道，与 MatchmakingService 一致。
-            boolean legacyOk = centralServerConnector.getConnectionManager().trySendMsg(
+            // 注册表尚未登记实例时沿用既有按服务类型下发通道，结果经具名命令回投本 actor。
+            centralServerConnector.getConnectionManager().trySendMsg(
                 ConnectionServerType.SCENE_SERVER,
                 CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE,
-                builder.build());
-            if (!legacyOk) {
-                LOGGER.warn("Send CreateBattle failed: no SceneServer channel, battleId={}", battleId);
-            }
-            return legacyOk;
+                builder.build(),
+                new CentralResultCallback(commandSink,
+                    new GuideBattleSendLogAction(LOGGER, battleId, onResult)));
         } catch (Exception e) {
             LOGGER.error("Failed to send CreateBattle for guide battle: battleId={}", battleId, e);
-            return false;
+            onResult.accept(false);
         }
     }
 

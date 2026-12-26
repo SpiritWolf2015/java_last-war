@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
+import com.gzc.just.play.last.war.common.connection.SendResultLogCallback;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
@@ -39,9 +40,8 @@ public class BattleSyncAllBattleInfoService implements ProcessService {
     /**
      * 组装并上报一次对账信息。
      *
-     * @return 是否发送成功
      */
-    public boolean reportToCentral() {
+    public void reportToCentral() {
         List<BattleInfo> battles = enhancedBattleSessionManager == null
             ? List.of()
             : enhancedBattleSessionManager.getAllBattleInfos();
@@ -66,18 +66,16 @@ public class BattleSyncAllBattleInfoService implements ProcessService {
         }
         builder.setMaxbattleid(maxBattleId);
 
-        boolean ok = serverConnectionManager != null && serverConnectionManager.trySendMsg(
+        if (serverConnectionManager == null) {
+            return;
+        }
+        serverConnectionManager.trySendMsg(
             ConnectionServerType.CENTRAL_SERVER,
             SSToCS.MsgID.eMsgToCSFromSS_AllBattleInfo_VALUE,
-            builder.build());
-
-        if (ok) {
-            LOGGER.info("[BATTLE_SYNC] reported SyncAllBattleInfo to Central: playing={}, maxBattleId={}",
-                playing, maxBattleId);
-        } else {
-            LOGGER.warn("[BATTLE_SYNC] failed to report SyncAllBattleInfo to Central: playing={}, maxBattleId={}",
-                playing, maxBattleId);
-        }
-        return ok;
+            builder.build(),
+            new SendResultLogCallback(LOGGER,
+                "[BATTLE_SYNC] reported SyncAllBattleInfo to Central: playing={}, maxBattleId={}",
+                "[BATTLE_SYNC] failed to report SyncAllBattleInfo to Central: playing={}, maxBattleId={}",
+                playing, maxBattleId));
     }
 }

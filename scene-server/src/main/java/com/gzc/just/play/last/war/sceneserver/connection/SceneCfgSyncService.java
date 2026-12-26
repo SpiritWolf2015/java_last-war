@@ -117,10 +117,24 @@ public class SceneCfgSyncService implements ProcessService,
         if (registered) {
             return;
         }
+        connectionManager.queryServerConfig(ConnectionServerType.CENTRAL_SERVER,
+            new SceneCfgConfigReadyCallback(this));
+    }
+
+    /** 配置就绪回调入口：只投递具名命令把发送动作收回场景服进程全局 actor。 */
+    public void submitRegisterIfConfigReady(boolean ready) {
+        if (ready) {
+            globalActor.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+                new SceneCfgSyncRegisterCommand(this));
+        }
+    }
+
+    @Override
+    public void registerInOwnerThread() {
+        if (registered) {
+            return;
+        }
         try {
-            if (!connectionManager.hasServerConfig(ConnectionServerType.CENTRAL_SERVER)) {
-                return;
-            }
             SSToCS.AskRegiste request = SSToCS.AskRegiste.newBuilder()
                 .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_AskRegiste)
                 .setSsid(ssid)
