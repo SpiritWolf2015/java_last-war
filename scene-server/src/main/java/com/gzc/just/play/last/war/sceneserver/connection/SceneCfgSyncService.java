@@ -107,7 +107,8 @@ public class SceneCfgSyncService implements ProcessService,
     void submitServerMessage(ConnectionServerType sourceType, int messageId,
         byte[] messageData, ChannelHandlerContext ctx) {
         // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：GS/CS 入站连接线程 → 进程全局 actor
-        globalActor.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new SceneCfgSyncServerMessageCommand(this, sourceType, messageId, messageData, ctx));
+        globalActor.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new SceneCfgSyncServerMessageCommand(this, sourceType, messageId, messageData, ctx));
     }
 
     /** 连接就绪后发送一次 AskRegiste（对应 C++ CentralSession::SendInitData），仅在 owner 线程内执行。 */

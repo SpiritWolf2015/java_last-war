@@ -21,11 +21,11 @@
 
 ## 3. 子批 3：投递点按模块分批标方向（S1 / S2）
 
-- [ ] 3.1 改 `central-server` 的 20+ 处 `commandSink.accept(new XxxCommand(...))` 投递点（`handler/` 目录）与 `global/CentralActorExecutor.java`：声明 `TCP_SESSION_TO_PROCESS`（SS/GS/GC 入站连接线程 → 进程全局 actor）；每个投递点 SHALL 说明线程来源，SHALL NOT 追加 `cross_thread_dispatch_allowlist.txt` 条目、SHALL NOT 抬高 `MAX_KNOWN_IN_BATTLE_ENTRIES`。
-- [ ] 3.2 改 `balance-server` 的 5 处 `commandSink.submit(...)` 与 `manager/ServiceRefreshListener.java`（`handler/` / `manager/` 目录）：声明 `TCP_SESSION_TO_PROCESS` / `PROCESS_TO_IO`（订阅回调线程）并逐处论证线程来源。
-- [ ] 3.3 改 `login-server` 的 `handler/LoginMessageHandler.java` 等 5 处 `globalActor.submit(...)` 与 `scene-server` 的 `connection/SceneCfgSyncService.java`、`gs/GateServerManager.java`、`process/EnhancedBattleSessionManager.java`：分别声明 `TCP_SESSION_TO_PROCESS` / `PROCESS_TO_BATTLE`。
-- [ ] 3.4 改 `scene-server` 的 8 条第 13 步基线内投递点（`battle/effect/BattleEffectChainFacade.java`、`handler/GSUserOfflineHandler.java`、`handler/NotifyOBUserHandler.java`、`handler/NotifyUserOfflineHandler.java`、`battle/manager/*`、`process/EnhancedBattleSessionManager.java`）：声明 `PROCESS_TO_BATTLE` / `BATTLE_TO_PROCESS`，保持 `<calls>` 计数不变；`BattleSession` 只保留门禁与单行委托，SHALL NOT 加业务逻辑（A1）。
-- [ ] 3.5 每个子批独立验证：`python scripts/ci/check_cross_thread_dispatch.py`（含 `--self-test`）、`check_all.py` 第 13 步、`python scripts/ci/check_hotswap_shape.py`、`python scripts/ci/check_java_size.py --all`、相关模块定向 `./mvnw -q -Dsurefire.failIfNoSpecifiedTests=false -Dtest=XxxTest test`（JDK 25 前置）；记录命令、exit code、用例数、commit hash 后本地 commit（未 push），SHALL NOT 一次性全模块提交。
+- [x] 3.1 改 `central-server` 的 20+ 处 `commandSink.accept(new XxxCommand(...))` 投递点（`handler/` 目录）与 `global/CentralActorExecutor.java`：声明 `TCP_SESSION_TO_PROCESS`（SS/GS/GC 入站连接线程 → 进程全局 actor）；每个投递点 SHALL 说明线程来源，SHALL NOT 追加 `cross_thread_dispatch_allowlist.txt` 条目、SHALL NOT 抬高 `MAX_KNOWN_IN_BATTLE_ENTRIES`。
+- [x] 3.2 改 `balance-server` 的 5 处 `commandSink.submit(...)` 与 `manager/ServiceRefreshListener.java`（`handler/` / `manager/` 目录）：声明 `TCP_SESSION_TO_PROCESS` / `PROCESS_TO_IO`（订阅回调线程）并逐处论证线程来源。
+- [x] 3.3 改 `login-server` 的 `handler/LoginMessageHandler.java` 等 5 处 `globalActor.submit(...)` 与 `scene-server` 的 `connection/SceneCfgSyncService.java`、`gs/GateServerManager.java`、`process/EnhancedBattleSessionManager.java`：分别声明 `TCP_SESSION_TO_PROCESS` / `PROCESS_TO_BATTLE`。
+- [x] 3.4 改 `scene-server` 的 8 条第 13 步基线内投递点（`battle/effect/BattleEffectChainFacade.java`、`handler/GSUserOfflineHandler.java`、`handler/NotifyOBUserHandler.java`、`handler/NotifyUserOfflineHandler.java`、`battle/manager/*`、`process/EnhancedBattleSessionManager.java`）：声明 `PROCESS_TO_BATTLE` / `BATTLE_TO_PROCESS`，保持 `<calls>` 计数不变；`BattleSession` 只保留门禁与单行委托，SHALL NOT 加业务逻辑（A1）。
+- [x] 3.5 每个子批独立验证：`python scripts/ci/check_cross_thread_dispatch.py`（含 `--self-test`）、`check_all.py` 第 13 步、`python scripts/ci/check_hotswap_shape.py`、`python scripts/ci/check_java_size.py --all`、相关模块定向 `./mvnw -q -Dsurefire.failIfNoSpecifiedTests=false -Dtest=XxxTest test`（JDK 25 前置）；记录命令、exit code、用例数、commit hash 后本地 commit（未 push），SHALL NOT 一次性全模块提交。
 
 ## 4. 子批 4：handler 注解桥接（S3）
 

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
@@ -76,8 +77,10 @@ public class BattleEffectChainFacade implements InBattleService {
         }
         if (threadContext.shouldEnqueueToBattleThread()) {
             int nextDepth = depth - 1;
-            threadContext.offerCommand(new AddEffectsFromCfgCommand(this, effectIds, caster, targets, nowMillis,
-                startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
+            // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_BATTLE)：battle 外线程 → 每战斗 actor 线程
+            threadContext.offerCommand(ThreadDispatchRoute.PROCESS_TO_BATTLE,
+                new AddEffectsFromCfgCommand(this, effectIds, caster, targets, nowMillis,
+                    startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
             return;
         }
         effectChainService.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill,
@@ -98,8 +101,10 @@ public class BattleEffectChainFacade implements InBattleService {
         }
         if (threadContext.shouldEnqueueToBattleThread()) {
             int nextDepth = depth - 1;
-            threadContext.offerCommand(new AddEffectsFromNextCfgsCommand(this, nextCfgs, caster, targets,
-                nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
+            // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_BATTLE)：battle 外线程 → 每战斗 actor 线程
+            threadContext.offerCommand(ThreadDispatchRoute.PROCESS_TO_BATTLE,
+                new AddEffectsFromNextCfgsCommand(this, nextCfgs, caster, targets,
+                    nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
             return;
         }
         effectChainService.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill,

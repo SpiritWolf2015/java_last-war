@@ -10,6 +10,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
@@ -60,7 +61,8 @@ public class BattleActorRuntime implements InBattleService {
         Objects.requireNonNull(stopCommand, "stopCommand");
 
         if (shouldEnqueueToBattleThread()) {
-            offerCommand(stopCommand);
+            // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_BATTLE)：battle 外线程 → 每战斗 actor 线程
+            context.offerCommand(ThreadDispatchRoute.PROCESS_TO_BATTLE, stopCommand);
             joinProcessingThread();
             return;
         }
@@ -86,8 +88,10 @@ public class BattleActorRuntime implements InBattleService {
         return context.offerMessage(message);
     }
 
+    /** 声明通信方向后转发到上下文（框架命令通道自身）。 */
+    // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_BATTLE)：battle 外线程 → 每战斗 actor 线程
     public boolean offerCommand(BattleCommand command) {
-        return context.offerCommand(command);
+        return context.offerCommand(ThreadDispatchRoute.PROCESS_TO_BATTLE, command);
     }
 
     public boolean isInBattleThread() {

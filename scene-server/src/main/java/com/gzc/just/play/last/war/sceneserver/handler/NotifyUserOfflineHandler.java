@@ -4,6 +4,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.annotation.ServerType;
@@ -66,7 +67,9 @@ public class NotifyUserOfflineHandler implements SimpleMessageHandler, UserNetOf
         }
         long now = System.currentTimeMillis();
         // 强 A 形态：离线标记也收口到 battle 线程（避免并发改 BattleUserInfo）。
-        session.offerCommand(new MarkBattleUserOfflineCommand(enhancedBattleSessionManager, guid, now));
+        // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_BATTLE)：离线通知入站连接虚拟线程 → 每战斗 actor 线程
+        session.offerCommand(ThreadDispatchRoute.PROCESS_TO_BATTLE,
+            new MarkBattleUserOfflineCommand(enhancedBattleSessionManager, guid, now));
     }
 
     @Override

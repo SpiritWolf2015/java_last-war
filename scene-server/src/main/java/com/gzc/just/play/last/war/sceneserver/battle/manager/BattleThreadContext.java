@@ -110,7 +110,7 @@ public class BattleThreadContext implements InBattleDao {
      * @return 成功入队时返回 true
      */
     public boolean offerCommand(BattleCommand command) {
-        return enqueue(command);
+        return enqueue(ThreadDispatchRoute.PROCESS_TO_BATTLE, command);
     }
 
     /**
@@ -124,11 +124,15 @@ public class BattleThreadContext implements InBattleDao {
         if (route == null || command == null) {
             return false;
         }
-        return enqueue(command);
+        return enqueue(route, command);
     }
 
     /** 统一入队实现，避免新旧重载各复制一份 inbox 调用。 */
-    private boolean enqueue(BattleCommand command) {
+    // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_BATTLE)：battle 外线程 → 每战斗 actor 线程
+    private boolean enqueue(ThreadDispatchRoute route, BattleCommand command) {
+        if (route == null) {
+            return false;
+        }
         return inbox.offerCommand(command);
     }
 

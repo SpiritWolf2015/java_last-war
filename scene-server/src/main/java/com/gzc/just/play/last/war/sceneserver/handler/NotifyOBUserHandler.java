@@ -6,6 +6,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.annotation.ServerType;
@@ -69,7 +70,8 @@ public class NotifyOBUserHandler implements SimpleMessageHandler {
             }
         }
 
-        session.offerCommand(new RefreshOBPlayersCommand(obPlayers));
+        // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_BATTLE)：观战名单刷新入站连接虚拟线程 → 每战斗 actor 线程
+        session.offerCommand(ThreadDispatchRoute.PROCESS_TO_BATTLE, new RefreshOBPlayersCommand(obPlayers));
 
         if (LOGGER.isInfoEnabled()) {
             LOGGER.info("NotifyOBUser applied: battleId={}, obCount={}", battleId, obPlayers.size());

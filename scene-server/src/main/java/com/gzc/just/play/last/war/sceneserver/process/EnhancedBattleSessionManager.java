@@ -437,7 +437,8 @@ public class EnhancedBattleSessionManager implements ProcessService,
             return;
         }
         if (session != null) {
-            session.offerCommand(new FinishBattleCommand(this, battleId));
+            // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_BATTLE)：连接线程 / 生命周期管理线程 → 每战斗 actor 线程
+            session.offerCommand(ThreadDispatchRoute.PROCESS_TO_BATTLE, new FinishBattleCommand(this, battleId));
         } else {
             LOGGER.warn("End battle without session, only unregister: battleId={}", battleId);
             submitBattleUnregister(battleId);

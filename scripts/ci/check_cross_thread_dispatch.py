@@ -42,12 +42,18 @@ DISPATCH_NAMES = ("submitCommand", "offerCommand", "executeInBattle",
 ORIGINS = ("cross-thread", "framework", "in-battle")
 MAX_KNOWN_IN_BATTLE_ENTRIES = 0
 
+DISPATCH_FORMS = ("commandSink.accept", "commandSink.submit", "globalActor.submit",
+                  "session.offerCommand", "threadContext.offerCommand", "executor.submit")
 ROUTE_ENUM_REL = ("common/src/main/java/com/gzc/just/play/last/war/common/actor/"
                   "ThreadDispatchRoute.java")
 ROUTE_VALUE_RE = re.compile(r"^\s*([A-Z][A-Z0-9_]*)\(\"(\w+)\",\s*\"(\w+)\"\)\s*[,;]")
 ROUTE_MARKER_RE = re.compile(r"\bThreadDispatchRoute\.([A-Z][A-Z0-9_]*)")
+SITE_RE = re.compile(
+    r"(?:[\w.]+\s*\.\s*)?(?:"
+    + "|".join(re.escape(n) for n in DISPATCH_NAMES + DISPATCH_FORMS) + r")\s*\(")
 DISPATCH_ARG_RE = re.compile(
-    r"(?:[\w.]+\s*\.\s*)?(?:" + "|".join(DISPATCH_NAMES) + r")\s*\(\s*(?:new\s+)?([A-Za-z_]\w*)")
+    r"(?:[\w.]+\s*\.\s*)?(?:" + "|".join(DISPATCH_NAMES) + r")\s*\(\s*"
+    r"(?:ThreadDispatchRoute\.\w+\s*,\s*)?(?:new\s+)?([A-Za-z_]\w*)")
 
 # netty / io 是作用域之外的边界标记，归一到 scope_of() 的三作用域口径。
 SCOPE_ALIAS = {"netty": "tcpsession", "io": "process"}
@@ -59,7 +65,6 @@ ROUTE_COMPAT = {
     ("cross-thread", "process"): frozenset(("TCP_SESSION_TO_PROCESS", "PROCESS_TO_BATTLE",
                                             "BATTLE_TO_PROCESS", "PROCESS_TO_IO")),
     ("cross-thread", "tcpsession"): frozenset(("NETTY_TO_TCP_SESSION", "TCP_SESSION_TO_PROCESS")),
-    ("cross-thread", "in-battle"): frozenset(),
     ("framework", "battle"): frozenset(("PROCESS_TO_BATTLE", "BATTLE_TO_PROCESS")),
     ("framework", "process"): frozenset(("TCP_SESSION_TO_PROCESS", "PROCESS_TO_IO",
                                          "NETTY_TO_TCP_SESSION", "PROCESS_TO_BATTLE")),
@@ -180,28 +185,62 @@ def route_mismatch(key: str, entry: dict, routes: dict[str, tuple[str, str]]) ->
 
 def route_duplicates(sources: dict[str, str],
                      entries: dict[str, dict]) -> list[str]:
-    """检出方向重复：同一文件多个方向，或同一「方向 + 命令类型」多个投递点。"""
+    """检出方向重复：未登记文件多个不同方向，或同一「方向 + 命令类型」多个投递点。"""
     violations: list[str] = []
     for key, text in sorted(sources.items()):
         clean = strip_comments(text)
         markers = set(ROUTE_MARKER_RE.findall(clean))
-        if len(markers) > 1:
+        declared = entries.get(key)
+        # 已登记文件可能同时承载多个投递通道（如 globalActor.submit 与 session.offerCommand），
+        # 只按基线登记的方向判重复，其它通道的方向由 source_route_violations 逐值交叉校验。
+        if not declared and len(markers) > 1:
             violations.append("VIOLATION ROUTE_DUPLICATE %s routes=%s SHALL 有且仅有一个方向"
                               % (key, ",".join(sorted(markers))))
-        declared = entries.get(key)
-        if declared and declared.get("route") and declared["route"] not in markers:
-            continue  # 尚未声明方向的投递点由 ROUTE_UNDECLARED 判据在迁移收口后检出
         seen: dict[tuple[str, str], int] = {}
-        for line in clean.splitlines():
+        lines = clean.splitlines()
+        for index, line in enumerate(lines):
             if DECL_RE.search(line):
                 continue
             for arg in DISPATCH_ARG_RE.findall(line):
+                if arg == "ThreadDispatchRoute":
+                    # 方向实参单独占一行时，命令类型在下一行的 new XxxCommand(...) 上。
+                    following = lines[index + 1] if index + 1 < len(lines) else ""
+                    match = re.search(r"new\s+([A-Za-z_]\w*)", following)
+                    arg = match.group(1) if match else arg
                 route_key = (declared["route"] if declared else "", arg)
                 seen[route_key] = seen.get(route_key, 0) + 1
         for (route, command), n in sorted(seen.items()):
             if n > 1:
                 violations.append("VIOLATION ROUTE_DUPLICATE %s route=%s command=%s calls=%d"
                                   % (key, route, command, n))
+    return violations
+
+
+def source_route_violations(sources: dict[str, str], entries: dict[str, dict],
+                            routes: dict[str, tuple[str, str]]) -> list[str]:
+    """按 (route, 文件) 校验方向声明：未声明、取值未登记、与 scope_of() 不相容、重复。"""
+    violations: list[str] = []
+    for key, text in sorted(sources.items()):
+        # 方向声明允许是 @ThreadDispatch 标注注释或投递点实参，故按原始文本识别标记；
+        # 重复判据另用去注释后的代码，避免注释里的示例调用被误计为投递点。
+        markers = set(ROUTE_MARKER_RE.findall(text))
+        if not markers:
+            violations.append("VIOLATION ROUTE_UNDECLARED %s SHALL 在投递点声明方向" % key)
+            continue
+        entry = entries.get(key)
+        origin = entry["origin"] if entry else "cross-thread"
+        scope = scope_of(key.split("/", 1)[0], key)
+        compat = ROUTE_COMPAT.get((origin, scope), frozenset())
+        for route in sorted(markers):
+            if route not in routes:
+                violations.append("VIOLATION ROUTE_UNDECLARED %s route=%s SHALL 取枚举值" % (key, route))
+            elif route not in compat:
+                violations.append("VIOLATION ROUTE_MISMATCH %s route=%s origin=%s scope=%s SHALL 与 scope_of() 相容"
+                                  % (key, route, origin, scope))
+        if entry and entry["route"] not in markers:
+            violations.append("VIOLATION ROUTE_UNDECLARED %s route=%s SHALL 在投递点声明方向"
+                              % (key, entry["route"]))
+    violations.extend(route_duplicates(sources, entries))
     return violations
 
 
@@ -232,18 +271,23 @@ def evaluate(measured: dict[str, int], entries: dict[str, dict],
         violations.append("VIOLATION NEW_IN_BATTLE_ENTRY known=%d max=%d"
                           % (known, MAX_KNOWN_IN_BATTLE_ENTRIES))
     if sources is not None:
-        violations.extend(route_duplicates(sources, entries))
+        violations.extend(source_route_violations(sources, entries, routes))
     return violations
 
 
-def read_sources(root: Path, keys: list[str]) -> dict[str, str]:
-    """读取基线登记的投递点源码，供方向重复判据做词法扫描。"""
+def read_sources(root: Path) -> dict[str, str]:
+    """扫描 8 个模块，读取所有含投递调用点的源码（含注释，供方向声明词法识别）。"""
     sources: dict[str, str] = {}
-    for key in keys:
-        module, rel = key.split("/", 1)
-        path = root / module / "src/main/java" / rel
-        if path.is_file():
-            sources[key] = path.read_text(encoding="utf-8")
+    for module in MODULES:
+        src = root / module / "src/main/java"
+        if not src.is_dir():
+            continue
+        for path in sorted(src.rglob("*.java")):
+            text = path.read_text(encoding="utf-8")
+            if any(SITE_RE.search(line) for line in strip_comments(text).splitlines()
+                   if not DECL_RE.search(line)):
+                rel = path.relative_to(root / module / "src/main/java").as_posix()
+                sources[module + "/" + rel] = text
     return sources
 
 
@@ -251,7 +295,7 @@ def run(root: Path) -> int:
     measured = scan(root)
     routes, route_errors = load_routes(root)
     entries, parse_errors = parse_allowlist(Path(__file__).with_name(ALLOWLIST_NAME), routes)
-    sources = read_sources(root, sorted(entries))
+    sources = read_sources(root)
     violations = evaluate(measured, entries, parse_errors + route_errors, routes, sources)
     for v in violations:
         print(v)
@@ -322,7 +366,7 @@ def self_test() -> int:
     cases.append(("ROUTE_DUPLICATE_TRUE_RED",
                   any(x.startswith("VIOLATION ROUTE_DUPLICATE")
                       for x in evaluate(measured, good, [], routes, dup_sources))))
-    two_routes = {"scene-server/com/x/Handler.java":
+    two_routes = {"scene-server/com/x/Other.java":
                   "void go() {\n"
                   "    session.offerCommand(ThreadDispatchRoute.PROCESS_TO_BATTLE, new XxxCommand());\n"
                   "    session.offerCommand(ThreadDispatchRoute.BATTLE_TO_PROCESS, new YyyCommand());\n"
@@ -336,6 +380,28 @@ def self_test() -> int:
                      "}\n"}
     cases.append(("ROUTE_DUPLICATE_GREEN",
                   not evaluate(measured, good, [], routes, green_sources)))
+    no_marker = {"scene-server/com/x/Other.java":
+                 "void go() { session.offerCommand(new XxxCommand()); }\n"}
+    cases.append(("ROUTE_UNDECLARED_MARKER_TRUE_RED",
+                  any(x.startswith("VIOLATION ROUTE_UNDECLARED")
+                      for x in evaluate(measured, good, [], routes, no_marker))))
+    bad_marker = {"scene-server/com/x/Other.java":
+                  "void go() { session.offerCommand(ThreadDispatchRoute.BOGUS, new XxxCommand()); }\n"}
+    cases.append(("ROUTE_UNDECLARED_ENUM_TRUE_RED",
+                  any(x.startswith("VIOLATION ROUTE_UNDECLARED")
+                      for x in evaluate(measured, good, [], routes, bad_marker))))
+    mismatch_marker = {"scene-server/com/x/Other.java":
+                       "void go() {\n"
+                       "    session.offerCommand(ThreadDispatchRoute.NETTY_TO_TCP_SESSION, new XxxCommand());\n"
+                       "}\n"}
+    cases.append(("ROUTE_MISMATCH_MARKER_TRUE_RED",
+                  any(x.startswith("VIOLATION ROUTE_MISMATCH")
+                      for x in evaluate(measured, good, [], routes, mismatch_marker))))
+    no_allowlist_marker = {"scene-server/com/x/Handler.java":
+                           "void go() { session.offerCommand(new XxxCommand()); }\n"}
+    cases.append(("ROUTE_UNDECLARED_ALLOWLIST_TRUE_RED",
+                  any(x.startswith("VIOLATION ROUTE_UNDECLARED")
+                      for x in evaluate(measured, good, [], routes, no_allowlist_marker))))
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)

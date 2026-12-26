@@ -91,6 +91,7 @@ public class ProcessGlobalActorRuntime implements ProcessController {
         }
         executor = VirtualExecutors.newVirtualPerTaskExecutor(threadName);
         running.set(true);
+        // @ThreadDispatch(ThreadDispatchRoute.PROCESS_TO_IO)：进程全局 actor → 虚拟线程执行器（I/O 边界）
         executor.submit(new GlobalActorLoopTask(this));
         LOGGER.info("Started global actor loop, thread name prefix: vt-{}-", threadName);
         return true;
