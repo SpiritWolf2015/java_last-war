@@ -192,6 +192,42 @@ class ThreadDispatchRouteContractTest {
             "S2 新增违规与方向不符 SHALL 被门禁阻断");
     }
 
+    /** S5：投递 API SHALL 单轨，旧无方向重载 SHALL 退场。 */
+    @Test
+    @DisplayName("S5 双轨退场 SHALL 可回归")
+    void s5_dispatchApiShallBeSingleTrack() {
+        String runtime = read("common/src/main/java/com/gzc/just/play/last/war/common/actor/"
+            + "ProcessGlobalActorRuntime.java");
+        assertTrue(runtime.contains("public boolean submit(ThreadDispatchRoute route, ProcessGlobalCommand command)"),
+            "S5 全局 actor 投递 SHALL 只有带方向签名");
+        assertFalse(runtime.contains("public boolean submit(ProcessGlobalCommand command)"),
+            "S5 旧无方向重载 SHALL 退场");
+
+        String[] sinks = {
+            "balance-server/src/main/java/com/gzc/just/play/last/war/balanceserver/global/GlobalActorCommandSink.java",
+            "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/GlobalActorCommandSink.java",
+        };
+        for (String sink : sinks) {
+            String source = read(sink);
+            assertTrue(source.contains("boolean submit(ThreadDispatchRoute route, ProcessGlobalCommand command);"),
+                "S5 命令投递窄接口 SHALL 只有带方向签名：" + sink);
+            assertFalse(source.contains("boolean submit(ProcessGlobalCommand command);"),
+                "S5 旧无方向重载 SHALL 退场：" + sink);
+        }
+
+        String context = read(MAIN + "actor/ThreadRouteValidator.java");
+        assertTrue(context.contains("implements ProcessService"), "S5 校验器契约 SHALL 保持");
+        String session = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/"
+            + "battle/manager/BattleSession.java");
+        assertFalse(session.contains("public boolean offerCommand(BattleCommand cmd)"),
+            "S5 根对象旧无方向重载 SHALL 退场");
+        assertTrue(session.contains("public boolean offerCommand(ThreadDispatchRoute route, BattleCommand cmd)"),
+            "S5 根对象 SHALL 保留带方向单行委托");
+        assertEquals(8, nonCommentLines(read(ALLOWLIST)).size(), "S5 投递基线 SHALL 保持 8 条");
+        assertTrue(runGate(GATE, "--root").contains("violations=0"),
+            "S5 第 13 步门禁 SHALL 保持绿");
+    }
+
     /** 取非注释非空行。 */
     private static List<String> nonCommentLines(String text) {
         List<String> result = new ArrayList<>();
