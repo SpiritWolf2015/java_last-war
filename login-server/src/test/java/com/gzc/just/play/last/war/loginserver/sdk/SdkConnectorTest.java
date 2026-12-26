@@ -68,15 +68,16 @@ class SdkConnectorTest {
         assertFalse(connector.checkLogin(emptyPc).isSuccess());
     }
 
-    /** null 平台经 checkLogin 的异常兜底返回失败响应。 */
+    /** null 平台走显式不支持分支返回失败响应，且 SHALL NOT 残留待处理请求。 */
     @Test
-    void shouldHandleNullPlatformThroughExceptionFallback() {
+    void shouldRejectNullPlatformWithoutLeakingPendingRequest() {
         LoginRequest request = new LoginRequest("neo", "pass", null);
         LoginResponse response = connector.checkLogin(request);
         assertFalse(response.isSuccess());
-        assertTrue(response.getMessage().contains("Login check exception"));
-        // 异常发生在 future 入队之后、清理之前，既有实现会残留一个待处理请求。
-        assertEquals(1, connector.getPendingRequestCount());
+        assertTrue(response.getMessage().contains("Unsupported platform"));
+        // 普通 HashMap 允许 null key，不再由 ConcurrentHashMap.get(null) 触发异常兜底，
+        // 请求在不支持分支内即被清理。
+        assertEquals(0, connector.getPendingRequestCount());
     }
 
     /** 异步入口返回可完成的 future，待处理请求最终清零。 */

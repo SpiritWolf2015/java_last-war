@@ -48,6 +48,7 @@ scene-server 命令化骨架（实测）：`ProcessGraphEntry.initializeGraph()`
 
 - **配置握手写时序**：`onServerMessage` 由连接线程就地写改为全局 actor 命令体写，`AskRegisteRet` 到 `AskAllCfgList` 之间多一次命令队列往返；`owns()` 判定与消息 ID 不变，且 `cfgSyncService.init()` 仍在 `nettyServer.start()` 之后，C++ `IfInitAll` 语义（只请求一次）由 owner 线程内的 `cfgRequested` 保证。
 - **all-in-one 编排时序依赖**：容器降级依赖「装配期写完、任务线程才启动」这一实测时序；SHALL 在语义锁里锁定 `ServerHealthChecker.start()` 在 `init()` 中被装配入口显式调用，SHALL NOT 后续把状态更新改到其它线程而回添并发容器。
+- **HashMap 允许 null key 的语义差异**：`SDKConnector.platformConnectors` 由 `ConcurrentHashMap` 改为 `HashMap` 后，空平台请求不再由 `ConcurrentHashMap.get(null)` 触发 NPE 兜底，改为走显式的 `connector == null` 分支返回 `Unsupported platform` 失败响应，并在分支内清理 `pendingRequests`（原先会残留 1 个待处理请求）。`SdkConnectorTest` 的断言与注释同步适配；失败响应契约与 ID 序列不变。
 - **未收口项**：common 9 条框架耦合项、robot-client 7 条、其余 32 条基线（含 16 条框架合法边界）与 `SDKConnector` 接线后的命令化，SHALL 在 follow-up 如实登记。
 
 ## Architecture Principles Compliance
