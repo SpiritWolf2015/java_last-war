@@ -20,8 +20,8 @@
 ## 3. 最终回归、同步主 spec 与归档（S1 / S2 / S3）
 
 - [x] 3.1 `git status --short` 确认未触碰 `src/main` 任何 Java 文件、其它基线文件、5 个 `.proto` 与任何门禁脚本判据；本地 commit（未 push）并记录 hash。
-- [ ] 3.2 按 `openspec-sync-specs` 把 `thread-ownership-baseline-closure` 同步到主 spec，`openspec validate --specs` 通过。
-- [ ] 3.3 归档说明注明「纯分类口径与规范文档收口，无 C++ 语义变更，不同步对应服务器知识库」（`移植文档沉淀规则.md` §4）与「`src/main` 零改动，不触发 P1 结构变更」；change 目录移至 `openspec/changes/archive/<date>-close-thread-ownership-baseline-governance/`，本地 commit 后报告 hash（未 push）。
+- [x] 3.2 按 `openspec-sync-specs` 把 `thread-ownership-baseline-closure` 同步到主 spec，`openspec validate --specs` 通过。
+- [x] 3.3 归档说明注明「纯分类口径与规范文档收口，无 C++ 语义变更，不同步对应服务器知识库」（`移植文档沉淀规则.md` §4）与「`src/main` 零改动，不触发 P1 结构变更」；change 目录移至 `openspec/changes/archive/<date>-close-thread-ownership-baseline-governance/`，本地 commit 后报告 hash（未 push）。
 
 ## Workflow follow-up
 
