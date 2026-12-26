@@ -16,7 +16,6 @@ common/com/gzc/just/play/last/war/common/handler/VirtualThreadNettyServer.java|p
 common/com/gzc/just/play/last/war/common/handler/VirtualThreadPerClientHandler.java|tcpsession|ConcurrentHashMap|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java|process|AtomicLong,ConcurrentHashMap|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/registry/nacos/NacosServiceDiscovery.java|process|ConcurrentHashMap,CopyOnWriteArrayList|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
-common/com/gzc/just/play/last/war/common/serializer/SerializerFactory.java|process|synchronized,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/share/cache/impl/CaffeineCacheService.java|process|ConcurrentHashMap|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/thread/DispatchExecutionTask.java|process|AtomicInteger|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/thread/ProcessorThreadFactory.java|process|AtomicInteger|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）

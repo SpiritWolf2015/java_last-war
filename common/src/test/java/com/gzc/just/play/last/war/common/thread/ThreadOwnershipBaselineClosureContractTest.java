@@ -34,7 +34,7 @@ class ThreadOwnershipBaselineClosureContractTest {
     private static final String LEGACY_REGISTRY_REASON = "进程级注册表 / 全局单例（跨线程共享，待逐批销项）";
 
     @Test
-    @DisplayName("S1 27 条基线 SHALL 全部按框架合法边界登记")
+    @DisplayName("S1 26 条基线 SHALL 全部按框架合法边界登记")
     void s1_allBaselineEntriesShallBeFrameworkBoundaries() throws IOException {
         String allowlist = readRepo(OWNERSHIP_ALLOWLIST);
         assertFalse(allowlist.contains(LEGACY_BUSINESS_REASON),
@@ -57,7 +57,7 @@ class ThreadOwnershipBaselineClosureContractTest {
             assertFalse(parts[2].isEmpty(), "allowed_apis SHALL NOT 为空：" + parts[0]);
             entries++;
         }
-        assertEquals(27, entries, "线程归属基线 SHALL 为 27 条");
+        assertEquals(26, entries, "线程归属基线 SHALL 为 26 条");
         assertTrue(readRepo(RULE_DOC).contains("现状收口（2026-12-26"),
             "规则 §7 SHALL 追加现状小节");
     }
@@ -77,7 +77,7 @@ class ThreadOwnershipBaselineClosureContractTest {
             "J10 计数 SHALL 保持 6");
         assertEqualsCount(readRepo(DISPATCH_ALLOWLIST), 8, "投递基线",
             "|cross-thread|", "|framework|");
-        assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 27, "线程归属基线",
+        assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 26, "线程归属基线",
             "|process|", "|battle|", "|tcpsession|");
     }
 

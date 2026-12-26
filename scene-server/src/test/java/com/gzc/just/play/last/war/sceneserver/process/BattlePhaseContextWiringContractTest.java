@@ -67,7 +67,7 @@ class BattlePhaseContextWiringContractTest {
         assertTrue(scope.contains("BattleService|6|0|"), "J10 计数 SHALL 保持 6");
         assertEqualsCount(dispatch, 8, "投递基线",
             "|cross-thread|", "|framework|");
-        assertEqualsCount(ownership, 27, "线程归属基线",
+        assertEqualsCount(ownership, 26, "线程归属基线",
             "|process|", "|battle|", "|tcpsession|");
     }
 

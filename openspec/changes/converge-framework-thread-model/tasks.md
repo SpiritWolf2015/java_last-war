@@ -12,7 +12,7 @@
 
 ## 2. 子批 2：common 小类组（5 文件）
 
-- [ ] 2.1 `InMemoryGateTokenService` / `NacosServiceDiscovery` / `CaffeineCacheService` / `SerializerFactory` / `RedisStore` 按 D2/D3 降级或命令化，逐文件论证单 owner 时序。
+- [x] 2.1 `InMemoryGateTokenService` / `NacosServiceDiscovery` / `CaffeineCacheService` / `SerializerFactory` / `RedisStore` 按 D2/D3 降级或命令化，逐文件论证单 owner 时序。
 - [ ] 2.2 销掉 5 条基线，同步语义锁；验证与单独本地 commit（未 push）。
 
 ## 3. 子批 3：common Netty / 框架组（4 文件）
