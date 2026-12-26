@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.balanceserver.global.GlobalActorCommandSink;
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
 /**
@@ -42,7 +43,8 @@ public class HealthCheckHandler implements SimpleMessageHandler, HealthCheckOwne
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-        commandSink.submit(new HealthCheckCommand(this, message, ctx));
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：健康检查入站连接虚拟线程 → 进程全局 actor
+        commandSink.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new HealthCheckCommand(this, message, ctx));
     }
 
     /** 在进程全局 actor 线程内承接原动作链。 */

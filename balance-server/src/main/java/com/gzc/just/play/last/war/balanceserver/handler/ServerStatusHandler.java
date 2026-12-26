@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.balanceserver.global.GlobalActorCommandSink;
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
 /**
@@ -43,7 +44,8 @@ public class ServerStatusHandler implements SimpleMessageHandler, ServerStatusOw
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-        commandSink.submit(new ServerStatusCommand(this, message, ctx));
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：服务器状态入站连接虚拟线程 → 进程全局 actor
+        commandSink.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new ServerStatusCommand(this, message, ctx));
     }
 
     /** 在进程全局 actor 线程内承接原动作链。 */
