@@ -22,6 +22,6 @@ public class SceneCfgSyncMessageHandler implements ServerMessageHandler {
     @Override
     public void handle(ConnectionServerType sourceType, int messageId,
         byte[] messageData, ChannelHandlerContext ctx) {
-        owner.onServerMessage(sourceType, messageId, messageData, ctx);
+        owner.submitServerMessage(sourceType, messageId, messageData, ctx);
     }
 }

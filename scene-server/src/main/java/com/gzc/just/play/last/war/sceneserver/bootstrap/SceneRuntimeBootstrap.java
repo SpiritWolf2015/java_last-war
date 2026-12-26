@@ -256,6 +256,7 @@ public class SceneRuntimeBootstrap implements ProcessController {
 
         // 配置握手必须在 handler 注册表就绪后发起：CS 收到 AskAllCfgList 会立即回推
         // 22 条配置，若早于 nettyServer.start() 则 owns() 查不到归属而全部丢弃。
+        cfgSyncService.setGlobalActor(graphEntry.getGlobalActor());
         cfgSyncService.init();
 
         LOGGER.info("SceneServer runtime assembly completed, port={}, host={}, ssid={}", port, host, ssid);

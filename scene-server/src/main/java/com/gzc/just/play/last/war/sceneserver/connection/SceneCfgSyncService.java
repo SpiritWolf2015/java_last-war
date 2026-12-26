@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
+import com.gzc.just.play.last.war.sceneserver.process.GlobalActorCommandSink;
 
 /**
  * SceneServer 与 CentralServer 的配置同步握手。
@@ -29,7 +30,8 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfi
  * 同时承接 CS 通过这条连接下发的配置消息，按发送方 CS 分发到对应的
  * Notify*CfgList handler。
  */
-public class SceneCfgSyncService implements ProcessService {
+public class SceneCfgSyncService implements ProcessService,
+    SceneCfgSyncTryRegisterSink, SceneCfgSyncServerMessageSink {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneCfgSyncService.class);
 
@@ -51,6 +53,9 @@ public class SceneCfgSyncService implements ProcessService {
 
     private final ScheduledExecutorService scheduler =
         VirtualExecutors.newVirtualScheduledExecutor("scene-cfg-sync");
+
+    /** 进程全局 actor 命令通道，由图入口在初始化后显式注入。 */
+    private GlobalActorCommandSink globalActor;
 
     public SceneCfgSyncService(
         @Named(SceneConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager,
@@ -81,8 +86,29 @@ public class SceneCfgSyncService implements ProcessService {
         scheduler.shutdownNow();
     }
 
-    /** 连接就绪后发送一次 AskRegiste（对应 C++ CentralSession::SendInitData） */
-    void tryRegister() {
+    /**
+     * 由图入口注入进程全局 actor 命令通道。
+     *
+     * @param globalActor 全局 actor 命令投递窄接口
+     */
+    public void setGlobalActor(GlobalActorCommandSink globalActor) {
+        this.globalActor = globalActor;
+    }
+
+    /** 调度线程只投递具名命令，SHALL NOT 就地读 registered。 */
+    void submitTryRegister() {
+        globalActor.submit(new SceneCfgSyncTryRegisterCommand(this));
+    }
+
+    /** 入站连接线程只投递具名命令，SHALL NOT 就地写 registered / cfgRequested。 */
+    void submitServerMessage(ConnectionServerType sourceType, int messageId,
+        byte[] messageData, ChannelHandlerContext ctx) {
+        globalActor.submit(new SceneCfgSyncServerMessageCommand(this, sourceType, messageId, messageData, ctx));
+    }
+
+    /** 连接就绪后发送一次 AskRegiste（对应 C++ CentralSession::SendInitData），仅在 owner 线程内执行。 */
+    @Override
+    public void tryRegisterInOwnerThread() {
         if (registered.get()) {
             return;
         }
@@ -121,8 +147,9 @@ public class SceneCfgSyncService implements ProcessService {
             && handlerManager.getHandler(messageId, toPeer(sourceType)) != null;
     }
 
-    /** CS 侧通过本连接下发消息的入口（仅在 owns() 判定归属 SceneServer 后被调用） */
-    void onServerMessage(ConnectionServerType sourceType, int messageId,
+    /** CS 侧通过本连接下发消息的入口，仅在 owns() 判定归属后在 owner 线程内执行。 */
+    @Override
+    public void onServerMessageInOwnerThread(ConnectionServerType sourceType, int messageId,
         byte[] messageData, ChannelHandlerContext ctx) {
         if (sourceType == ConnectionServerType.CENTRAL_SERVER
             && messageId == SceneCfgSyncConsts.MSG_ASK_REGISTE_RET) {

@@ -51,9 +51,9 @@ class SceneCfgSyncServiceTest {
         SceneNettyServer nettyServer = mock(SceneNettyServer.class);
 
         SceneCfgSyncService service = newService(connectionManager, nettyServer);
-        service.onServerMessage(ConnectionServerType.CENTRAL_SERVER,
+        service.onServerMessageInOwnerThread(ConnectionServerType.CENTRAL_SERVER,
             CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet_VALUE, new byte[0], null);
-        service.onServerMessage(ConnectionServerType.CENTRAL_SERVER,
+        service.onServerMessageInOwnerThread(ConnectionServerType.CENTRAL_SERVER,
             CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet_VALUE, new byte[0], null);
 
         verify(connectionManager).sendMsg(eq(ConnectionServerType.CENTRAL_SERVER),
@@ -92,7 +92,7 @@ class SceneCfgSyncServiceTest {
         SceneCfgSyncService service = newService(connectionManager, nettyServer);
         assertTrue(service.owns(ConnectionServerType.CENTRAL_SERVER,
             CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE), "SceneServer 拥有自己注册过的 CS 消息");
-        service.onServerMessage(ConnectionServerType.CENTRAL_SERVER,
+        service.onServerMessageInOwnerThread(ConnectionServerType.CENTRAL_SERVER,
             CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE, new byte[]{1, 2}, null);
 
         ArgumentCaptor<com.gzc.just.play.last.war.common.annotation.MessagePeer> peer =
@@ -128,7 +128,7 @@ class SceneCfgSyncServiceTest {
     }
 
     private static void invokeTryRegister(SceneCfgSyncService service) throws Exception {
-        java.lang.reflect.Method method = SceneCfgSyncService.class.getDeclaredMethod("tryRegister");
+        java.lang.reflect.Method method = SceneCfgSyncService.class.getDeclaredMethod("tryRegisterInOwnerThread");
         method.setAccessible(true);
         method.invoke(service);
     }

@@ -11,6 +11,6 @@ public class TryRegisterTask implements Runnable {
 
     @Override
     public void run() {
-        owner.tryRegister();
+        owner.submitTryRegister();
     }
 }
