@@ -37,6 +37,8 @@ public class ProcessGlobalActorRuntime implements ProcessController {
 
     private final AtomicBoolean started = new AtomicBoolean(false);
 
+    private final ThreadRouteValidator routeValidator = new ThreadRouteValidator();
+
     private ExecutorService executor;
 
     /**
@@ -113,6 +115,21 @@ public class ProcessGlobalActorRuntime implements ProcessController {
             LOGGER.error("Global actor command queue is full, command rejected: {}", threadName);
         }
         return accepted;
+    }
+
+    /**
+     * 声明通信方向后投递一条全局命令（旧重载保留至全部投递点迁移完成）。
+     *
+     * @param route 跨线程投递方向
+     * @param command 待执行命令
+     * @return 成功入队返回 true；方向未声明或旧重载拒绝时返回 false
+     */
+    public boolean submit(ThreadDispatchRoute route, ProcessGlobalCommand command) {
+        if (!routeValidator.isDeclared(route)) {
+            LOGGER.warn("Dispatch route is not declared, command rejected: {}", threadName);
+            return false;
+        }
+        return submit(command);
     }
 
     void runLoop() {

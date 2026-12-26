@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
@@ -109,6 +110,25 @@ public class BattleThreadContext implements InBattleDao {
      * @return 成功入队时返回 true
      */
     public boolean offerCommand(BattleCommand command) {
+        return enqueue(command);
+    }
+
+    /**
+     * 声明通信方向后跨线程入队（旧重载保留至全部投递点迁移完成）。
+     *
+     * @param route 跨线程投递方向
+     * @param command 待执行命令
+     * @return 成功入队时返回 true
+     */
+    public boolean offerCommand(ThreadDispatchRoute route, BattleCommand command) {
+        if (route == null || command == null) {
+            return false;
+        }
+        return enqueue(command);
+    }
+
+    /** 统一入队实现，避免新旧重载各复制一份 inbox 调用。 */
+    private boolean enqueue(BattleCommand command) {
         return inbox.offerCommand(command);
     }
 
