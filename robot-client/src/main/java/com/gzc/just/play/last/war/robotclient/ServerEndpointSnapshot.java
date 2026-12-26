@@ -1,9 +1,6 @@
 package com.gzc.just.play.last.war.robotclient;
 
-import lombok.Getter;
-
 /** 服务器地址不可变快照，仅在 robot 全局 actor 线程内构造与读取。 */
-@Getter
 public class ServerEndpointSnapshot {
 
     private final String loginHost;
@@ -25,5 +22,25 @@ public class ServerEndpointSnapshot {
         this.loginPort = loginPort;
         this.gateHost = gateHost;
         this.gatePort = gatePort;
+    }
+
+    /** @return 登录服地址 */
+    public String getLoginHost() {
+        return loginHost;
+    }
+
+    /** @return 登录服端口 */
+    public int getLoginPort() {
+        return loginPort;
+    }
+
+    /** @return 网关服地址 */
+    public String getGateHost() {
+        return gateHost;
+    }
+
+    /** @return 网关服端口 */
+    public int getGatePort() {
+        return gatePort;
     }
 }

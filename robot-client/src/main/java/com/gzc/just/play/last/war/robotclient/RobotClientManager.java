@@ -9,6 +9,7 @@ import javax.inject.Inject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.actor.ProcessStateChannel;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
@@ -51,6 +52,12 @@ public class RobotClientManager implements ProcessService {
     /** 单 owner 命令通道：由图入口在 start() 之前注入。 */
     private RobotCommandSink globalActor;
 
+    /** 机器人客户端状态的唯一 owner 命令通道，由图入口显式注入。 */
+    private ProcessStateChannel stateChannel;
+
+    /** tick 驱动注册通道，由图入口显式注入。 */
+    private RobotCommandSink tickSink;
+
     /**
      * 初始化
      */
@@ -67,6 +74,12 @@ public class RobotClientManager implements ProcessService {
     /** 由图入口在全局 actor 启动前注入单 owner 命令通道。 */
     public void setGlobalActor(RobotCommandSink globalActor) {
         this.globalActor = globalActor;
+    }
+
+    /** 由图入口注入机器人客户端状态通道与 tick 驱动通道。 */
+    public void configureStateChannel(ProcessStateChannel stateChannel, RobotCommandSink tickSink) {
+        this.stateChannel = stateChannel;
+        this.tickSink = tickSink;
     }
 
     public void initialize() {
@@ -105,18 +118,11 @@ public class RobotClientManager implements ProcessService {
             config.getPassword(),
             config.getNickname(),
             messageHandlerScanner,
-            messageDeserializerScanner);
-
+            messageDeserializerScanner,
+            stateChannel,
+            tickSink);
         RobotClientConfig runtimeConfig = prepareConfigForRobot(config);
-        if (robot.connect(runtimeConfig)) {
-            robotClients.put(config.getRobotId(), robot);
-            robotConfigs.put(config.getRobotId(), runtimeConfig.copy());
-            pendingReconnects.remove(config.getRobotId());
-            LOGGER.info("Robot {} created and connected", config.getRobotId());
-        } else {
-            LOGGER.error("Failed to create robot {}", config.getRobotId());
-        }
-
+        robot.connect(runtimeConfig, new RobotConnectDoneCallback(this, robot, runtimeConfig, false));
         return robot;
 
     }
@@ -315,16 +321,32 @@ public class RobotClientManager implements ProcessService {
             }
             robot.disconnect();
             RobotClientConfig runtimeConfig = prepareConfigForRobot(baseConfig);
-            if (robot.connect(runtimeConfig)) {
-                robotConfigs.put(robotId, runtimeConfig.copy());
-                LOGGER.info("Robot {} reconnected successfully", robotId);
-            } else {
-                LOGGER.warn("Robot {} failed to reconnect", robotId);
-            }
+            robot.connect(runtimeConfig, new RobotConnectDoneCallback(this, robot, runtimeConfig, true));
         } catch (Exception e) {
             LOGGER.error("Robot {} failed to reconnect: {}", robotId, e.getMessage(), e);
         }
     }
+    /** 机器人连接结果回投入口，仅在 robot 全局 actor 内执行。 */
+    public void onRobotConnectDone(RobotClient robot, RobotClientConfig runtimeConfig, boolean reconnect,
+        boolean ok) {
+        if (!ok) {
+            if (reconnect) {
+                LOGGER.warn("Robot {} failed to reconnect", robot.getRobotId());
+            } else {
+                LOGGER.error("Failed to create robot {}", robot.getRobotId());
+            }
+            return;
+        }
+        robotClients.put(robot.getRobotId(), robot);
+        robotConfigs.put(robot.getRobotId(), runtimeConfig.copy());
+        pendingReconnects.remove(robot.getRobotId());
+        if (reconnect) {
+            LOGGER.info("Robot {} reconnected successfully", robot.getRobotId());
+        } else {
+            LOGGER.info("Robot {} created and connected", robot.getRobotId());
+        }
+    }
+
     /** login-server 就绪回调入口，仅在 robot 全局 actor 内执行。 */
     public void onLoginServerReady(com.gzc.just.play.last.war.common.distributed.ServiceInstance instance) {
         if (instance == null) {

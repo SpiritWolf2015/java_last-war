@@ -3,8 +3,10 @@ package com.gzc.just.play.last.war.robotclient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.actor.ProcessStateChannel;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
+import com.gzc.just.play.last.war.robotclient.global.RobotCommandSink;
 
 /**
  * 机器人客户端
@@ -50,15 +52,24 @@ public class RobotClient {
 
     private final MessageDeserializerScanner messageDeserializerScanner;
 
+    /** 状态唯一 owner 命令通道，由管理器显式注入。 */
+    private final ProcessStateChannel stateChannel;
+
+    /** tick 驱动注册通道，由管理器显式注入。 */
+    private final RobotCommandSink tickSink;
+
     public RobotClient(long robotId, String username, String password, String nickname,
         MessageHandlerScanner messageHandlerScanner,
-        MessageDeserializerScanner messageDeserializerScanner) {
+        MessageDeserializerScanner messageDeserializerScanner,
+        ProcessStateChannel stateChannel, RobotCommandSink tickSink) {
         this.robotId = robotId;
         this.username = username;
         this.password = password;
         this.nickname = nickname;
         this.messageHandlerScanner = messageHandlerScanner;
         this.messageDeserializerScanner = messageDeserializerScanner;
+        this.stateChannel = stateChannel;
+        this.tickSink = tickSink;
 
         LOGGER.info("Robot client created: id={}, username={}", robotId, username);
     }
@@ -66,7 +77,7 @@ public class RobotClient {
     /**
      * 连接到服务器
      */
-    public boolean connect(RobotClientConfig config) {
+    public void connect(RobotClientConfig config, java.util.function.Consumer<Boolean> observer) {
         try {
             if (config == null) {
                 throw new IllegalArgumentException("RobotClientConfig must not be null");
@@ -76,28 +87,30 @@ public class RobotClient {
                 runtimeConfig.getLoginServerPort());
 
             nettyClient = new NettyRobotClient(runtimeConfig, messageHandlerScanner, messageDeserializerScanner);
+            nettyClient.configureStateChannel(stateChannel, tickSink);
 
-            boolean success = nettyClient.connectToLoginServer(
+            nettyClient.connectToLoginServer(
                 runtimeConfig.getLoginServerHost(),
-                runtimeConfig.getLoginServerPort()).get();
-
-            if (success) {
-                connected = true;
-                loginTime = System.currentTimeMillis();
-                lastHeartbeatTime = System.currentTimeMillis();
-
-                LOGGER.info("Robot {} connected successfully", robotId);
-                return true;
-            } else {
-                connected = false;
-                LOGGER.error("Robot {} failed to connect", robotId);
-                return false;
-            }
+                runtimeConfig.getLoginServerPort()).whenComplete(new RobotConnectResultCallback(this, observer));
         } catch (Exception e) {
             connected = false;
             LOGGER.error("Robot {} failed to connect: {}", robotId, e.getMessage(), e);
-            return false;
+            observer.accept(false);
         }
+    }
+
+    /** 连接结果回投入口：由连接命令完成 Future 后在 robot 全局 actor 内执行。 */
+    public void onConnectResult(boolean success, java.util.function.Consumer<Boolean> observer) {
+        if (success) {
+            connected = true;
+            loginTime = System.currentTimeMillis();
+            lastHeartbeatTime = System.currentTimeMillis();
+            LOGGER.info("Robot {} connected successfully", robotId);
+        } else {
+            connected = false;
+            LOGGER.error("Robot {} failed to connect", robotId);
+        }
+        observer.accept(success);
     }
 
     /**

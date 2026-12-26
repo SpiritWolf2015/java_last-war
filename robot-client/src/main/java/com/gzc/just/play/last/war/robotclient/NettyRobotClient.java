@@ -1,14 +1,14 @@
 package com.gzc.just.play.last.war.robotclient;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
 
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.Channel;
@@ -24,6 +24,8 @@ import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.actor.ProcessStateChannel;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.common.net.NetUtils;
@@ -35,6 +37,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.robotclient.global.RobotCommandSink;
 import com.gzc.just.play.last.war.robotclient.statemachine.BattleSubState;
 import com.gzc.just.play.last.war.robotclient.statemachine.RobotState;
 import com.gzc.just.play.last.war.robotclient.statemachine.RobotStateMachine;
@@ -81,30 +84,30 @@ public class NettyRobotClient {
 
     private final long robotId;
 
-    private final AtomicBoolean connected = new AtomicBoolean(false);
+    private boolean connected = false;
 
-    /** 连接建立时间：连接线程写、机器人业务线程读，属跨线程发布，保留 volatile。 */
-    private volatile long connectionTime = 0;
+        /** 仅由 robot 全局 actor 线程独占读写。 */
+    private long connectionTime = 0;
 
     // 网络组件
     private final EventLoopGroup workerGroup;
 
     private final Bootstrap bootstrap;
 
-    /** 当前连接通道：连接线程写、发送线程读，属跨线程发布，保留 volatile。 */
-    private volatile Channel channel;
+        /** 仅由 robot 全局 actor 线程独占读写。 */
+    private Channel channel;
 
-    /** 连接中标志：连接/重连线程写、业务线程读，属跨线程发布，保留 volatile。 */
-    private volatile boolean connecting = false;
+        /** 仅由 robot 全局 actor 线程独占读写。 */
+    private boolean connecting = false;
 
-    /** 运行标志：启停线程写、业务线程读，属跨线程发布，保留 volatile。 */
-    private volatile boolean running = false;
+        /** 仅由 robot 全局 actor 线程独占读写。 */
+    private boolean running = false;
 
     // 虚拟线程框架
     private final VirtualThreadServerFramework virtualThreadFramework;
 
-    /** 会话 ID：连接线程写、业务线程读，属跨线程发布，保留 volatile。 */
-    private volatile long sessionId = -1;
+        /** 仅由 robot 全局 actor 线程独占读写。 */
+    private long sessionId = -1;
 
     // 状态机
     private final RobotStateMachine stateMachine;
@@ -112,66 +115,71 @@ public class NettyRobotClient {
     private final EnumMap<RobotState, Runnable> stateActions;
 
     // 使用状态机管理的战斗子状态，不再需要单独的battleState字段
-    private final List<Integer> heroCandidates = new CopyOnWriteArrayList<>();
+    private final List<Integer> heroCandidates = new ArrayList<>();
 
-    private final AtomicBoolean matchFlowStarted = new AtomicBoolean(false);
+    private boolean matchFlowStarted = false;
 
-    private final AtomicBoolean battlePrepStarted = new AtomicBoolean(false);
+    private boolean battlePrepStarted = false;
 
-    private final AtomicBoolean loadReported = new AtomicBoolean(false);
+    private boolean loadReported = false;
 
-    private final AtomicBoolean battleSceneStarted = new AtomicBoolean(false);
+    private boolean battleSceneStarted = false;
 
     /** 是否已收到 EnterBattle 的服务端回包（HeroList / BattleStateChange 任一即可认为 EnterBattle 已被 Scene 线程处理） */
-    private final AtomicBoolean enterBattleAcked = new AtomicBoolean(false);
+    private boolean enterBattleAcked = false;
 
-    /** 最近 EnterBattle 发送时间：业务线程写、巡检线程读，属跨线程发布，保留 volatile。 */
-    private volatile long lastEnterBattleSendTime = 0;
+        /** 仅由 robot 全局 actor 线程独占读写。 */
+    private long lastEnterBattleSendTime = 0;
 
-    /** Gate 令牌：登录线程写、业务线程读，属跨线程发布，保留 volatile。 */
-    private volatile String gateToken = "token_placeholder";
+        /** 仅由 robot 全局 actor 线程独占读写。 */
+    private String gateToken = "token_placeholder";
 
-    /** 当前战斗 ID：业务线程写、巡检/统计线程读，属跨线程发布，保留 volatile。 */
-    private volatile long currentBattleId = -1L;
+        /** 仅由 robot 全局 actor 线程独占读写。 */
+    private long currentBattleId = -1L;
 
-    /** 当前地图 ID：业务线程写、巡检/统计线程读，属跨线程发布，保留 volatile。 */
-    private volatile int currentMapId = DEFAULT_MATCH_MAP;
+        /** 仅由 robot 全局 actor 线程独占读写。 */
+    private int currentMapId = DEFAULT_MATCH_MAP;
 
-    /** 玩家 GUID：登录线程写、业务线程读，属跨线程发布，保留 volatile。 */
-    private volatile long userGuid = -1L;
+        /** 仅由 robot 全局 actor 线程独占读写。 */
+    private long userGuid = -1L;
 
-    /** 玩家信息补全标志：登录线程写、业务线程读，属跨线程发布，保留 volatile。 */
-    private volatile boolean userInfoCompleted;
+        /** 仅由 robot 全局 actor 线程独占读写。 */
+    private boolean userInfoCompleted;
 
-    /** 已选英雄 ID：业务线程写、巡检/统计线程读，属跨线程发布，保留 volatile。 */
-    private volatile int selectedHeroId = -1;
+        /** 仅由 robot 全局 actor 线程独占读写。 */
+    private int selectedHeroId = -1;
 
-    /** 尝试选择英雄 ID：业务线程写、巡检/统计线程读，属跨线程发布，保留 volatile。 */
-    private volatile int tryHeroId = -1;
+        /** 仅由 robot 全局 actor 线程独占读写。 */
+    private int tryHeroId = -1;
 
     /** Battle 场景内已知对象（用于后续 AI/目标选择）。 */
-    private final java.util.concurrent.ConcurrentHashMap<Long, GSToGC.GOAppear.AppearInfo> knownObjects =
-        new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<Long, GSToGC.GOAppear.AppearInfo> knownObjects = new HashMap<>();
 
     // 统计信息
-    private final AtomicLong messageCount = new AtomicLong(0);
+    private long messageCount = 0L;
 
-    private final AtomicLong sendCount = new AtomicLong(0);
+    private long sendCount = 0L;
 
-    private final AtomicLong recvCount = new AtomicLong(0);
+    private long recvCount = 0L;
 
-    /** 最近心跳发送时间：心跳线程写、业务线程读，属跨线程发布，保留 volatile。 */
-    private volatile long lastHeartbeatSentTime = 0;
+        /** 仅由 robot 全局 actor 线程独占读写。 */
+    private long lastHeartbeatSentTime = 0;
 
-    /** 最近心跳时间：心跳线程写、业务线程读，属跨线程发布，保留 volatile。 */
-    private volatile long lastHeartbeatTime = 0;
+        /** 仅由 robot 全局 actor 线程独占读写。 */
+    private long lastHeartbeatTime = 0;
 
     private final MessageHandlerScanner messageHandlerScanner;
 
     private final MessageDeserializerScanner messageDeserializerScanner;
 
-    /** 本机器人专用异步 executor：线程名为 vt-robot-<robotId>-N，可在线程 dump 中归因。 */
+    /** 本机器人专用异步 executor 字段 SHALL 保留（形态锁），运行期不再提交任务。 */
     private final ExecutorService asyncExecutor;
+
+    /** 状态唯一 owner 命令通道，由 RobotClient 在构造后显式注入。 */
+    private ProcessStateChannel stateChannel;
+
+    /** tick 驱动注册通道，由 RobotClient 在构造后显式注入。 */
+    private RobotCommandSink tickSink;
 
     public NettyRobotClient(RobotClientConfig config, MessageHandlerScanner messageHandlerScanner,
         MessageDeserializerScanner messageDeserializerScanner) {
@@ -192,6 +200,12 @@ public class NettyRobotClient {
 
         initMessageHandlers();
         initBootstrap();
+    }
+
+    /** 由 RobotClient 在构造后显式注入唯一 owner 命令通道与 tick 驱动通道。 */
+    public void configureStateChannel(ProcessStateChannel stateChannel, RobotCommandSink tickSink) {
+        this.stateChannel = stateChannel;
+        this.tickSink = tickSink;
     }
 
     private EnumMap<RobotState, Runnable> initStateActions() {
@@ -225,11 +239,11 @@ public class NettyRobotClient {
     }
 
     public boolean isConnected() {
-        return connected.get();
+        return connected;
     }
 
-    public void setConnected(boolean isConnected) {
-        this.connected.set(isConnected);
+    void setConnectedInOwnerThread(boolean isConnected) {
+        this.connected = isConnected;
         if (isConnected) {
             this.connectionTime = System.currentTimeMillis();
         }
@@ -313,46 +327,41 @@ public class NettyRobotClient {
         }
     }
 
-    public CompletableFuture<Boolean> connectToLoginServer() {
+    public CompletableFuture<Boolean> connectToLoginServerInOwnerThread() {
         return connectToLoginServer(config.getLoginServerHost(), config.getLoginServerPort());
     }
 
-    public CompletableFuture<Boolean> connectToLoginServer(String host, int port) {
+    void connectToLoginServerInOwnerThread(String host, int port, CompletableFuture<Boolean> future) {
         transitionToState(RobotState.LOGIN_SERVER, false);
-        return connect(host, port);
+        connectInOwnerThread(host, port, future);
     }
 
-    public CompletableFuture<Boolean> connectToBalanceServer(String host, int port) {
+    void connectToBalanceServerInOwnerThread(String host, int port, CompletableFuture<Boolean> future) {
         transitionToState(RobotState.BALANCE_SERVER, false);
-        return connect(host, port);
+        connectInOwnerThread(host, port, future);
     }
 
-    public CompletableFuture<Boolean> connectToGateServer(String host, int port, String token) {
+    void connectToGateServerInOwnerThread(String host, int port, String token,
+        CompletableFuture<Boolean> future) {
         if (token != null && !token.isEmpty()) {
             this.gateToken = token;
         }
         transitionToState(RobotState.GATE_SERVER, false);
-        return connect(host, port);
+        connectInOwnerThread(host, port, future);
     }
 
-    public CompletableFuture<Boolean> connect(String host, int port) {
-        if (connected.get() || connecting) {
-            disconnect();
+    void connectInOwnerThread(String host, int port, CompletableFuture<Boolean> future) {
+        if (connected || connecting) {
+            disconnectInOwnerThread();
         }
         connecting = true;
-        CompletableFuture<Boolean> future = new CompletableFuture<>();
         bootstrap.connect(host, port).addListener(new RobotConnectListener(this, host, port, future));
-        return future;
     }
 
-    public CompletableFuture<Boolean> connect() {
-        return connectToLoginServer();
-    }
-
-    public void disconnect() {
-        if (connected.get()) {
-            connected.set(false);
-            stopHeartbeat();
+    public void disconnectInOwnerThread() {
+        if (connected) {
+            connected = false;
+            stopHeartbeatInOwnerThread();
             if (sessionId != -1) {
                 virtualThreadFramework.stopSession(sessionId);
                 sessionId = -1;
@@ -364,20 +373,20 @@ public class NettyRobotClient {
         }
     }
 
-    public void shutdown() {
-        disconnect();
+    public void shutdownInOwnerThread() {
+        disconnectInOwnerThread();
         asyncExecutor.shutdownNow();
         workerGroup.shutdownGracefully();
     }
 
     public CompletableFuture<Void> sendMessage(int messageId, Object data) {
-        if (!connected.get() || channel == null) {
+        if (!connected || channel == null) {
             return CompletableFuture.failedFuture(new IllegalStateException("Not connected"));
         }
         CompletableFuture<Void> future = new CompletableFuture<>();
         try {
             NetUtils.sendMsg(channel, messageId, data);
-            sendCount.incrementAndGet();
+            sendCount++;
             future.complete(null);
         } catch (Exception e) {
             LOGGER.error("Robot {} failed to send message: {}", robotId, e.getMessage());
@@ -386,14 +395,14 @@ public class NettyRobotClient {
         return future;
     }
 
-    public void startHeartbeat() {
+    public void startHeartbeatInOwnerThread() {
         if (running) {
             return;
         }
         running = true;
         lastHeartbeatSentTime = 0;
         LOGGER.info("Robot {} heartbeat loop started", robotId);
-        asyncExecutor.submit(new RobotHeartbeatTask(this));
+        tickSink.registerPeriodicTask(5000L, new RobotHeartbeatTickTask(this));
     }
 
     private void sendHeartbeat() throws Exception {
@@ -407,7 +416,7 @@ public class NettyRobotClient {
         LOGGER.debug("Robot {} sent heartbeat request", robotId);
     }
 
-    public void stopHeartbeat() {
+    public void stopHeartbeatInOwnerThread() {
         if (!running) {
             return;
         }
@@ -416,10 +425,10 @@ public class NettyRobotClient {
         LOGGER.info("Robot {} heartbeat loop stopped", robotId);
     }
 
-    public void onHeartbeatReceived() {
+    public void onHeartbeatReceivedInOwnerThread() {
         long receiveTime = System.currentTimeMillis();
         lastHeartbeatTime = receiveTime;
-        recvCount.incrementAndGet();
+        recvCount++;
         long roundTripMs = lastHeartbeatSentTime > 0 ? Math.max(0, receiveTime - lastHeartbeatSentTime) : -1;
         if (roundTripMs >= 0) {
             LOGGER.debug("Robot {} heartbeat acknowledged in {} ms", robotId, roundTripMs);
@@ -429,15 +438,15 @@ public class NettyRobotClient {
     }
 
     public long getMessageCount() {
-        return messageCount.get();
+        return messageCount;
     }
 
     public long getSendCount() {
-        return sendCount.get();
+        return sendCount;
     }
 
     public long getRecvCount() {
-        return recvCount.get();
+        return recvCount;
     }
 
     public long getLastHeartbeatTime() {
@@ -448,21 +457,21 @@ public class NettyRobotClient {
         return lastHeartbeatSentTime;
     }
 
-    public void onUserBaseInfo(GSToGC.UserBaseInfo userInfo) {
+    public void onUserBaseInfoInOwnerThread(GSToGC.UserBaseInfo userInfo) {
         this.userGuid = userInfo.getGuid();
         this.userInfoCompleted = userInfo.hasNickname() && !userInfo.getNickname().isBlank();
         LOGGER.info("Robot {} Gate login success. GUID={} nickname={} level={} ",
             robotId, userGuid, userInfo.getName(), userInfo.getLevel());
-        startHeartbeat();
-        matchFlowStarted.set(false);
+        startHeartbeatInOwnerThread();
+        matchFlowStarted = false;
         transitionToState(RobotState.MATCHMAKING, true);
     }
 
-    public void updateHeroList(List<Integer> heroIds) {
+    public void updateHeroListInOwnerThread(List<Integer> heroIds) {
         heroCandidates.clear();
         heroCandidates.addAll(heroIds);
         // 收到 HeroList 视为 EnterBattle 已被 Scene 线程处理并返回
-        enterBattleAcked.set(true);
+        enterBattleAcked = true;
         LOGGER.info("Robot {} received {} hero candidates (enterBattleAcked=true)", robotId, heroIds.size());
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("Robot {} hero candidates sample: {}", robotId,
@@ -470,23 +479,23 @@ public class NettyRobotClient {
         }
     }
 
-    public void onBattleBaseInfo(GSToGC.BattleBaseInfo info) {
+    public void onBattleBaseInfoInOwnerThread(GSToGC.BattleBaseInfo info) {
         this.currentBattleId = info.getBattleid();
         this.currentMapId = info.getMapid();
-        this.battlePrepStarted.set(false);
-        this.loadReported.set(false);
-        this.battleSceneStarted.set(false);
-        this.enterBattleAcked.set(false);
+        this.battlePrepStarted = false;
+        this.loadReported = false;
+        this.battleSceneStarted = false;
+        this.enterBattleAcked = false;
         LOGGER.info("Robot {} assigned battle id {} map {} reconnect={} ",
             robotId, currentBattleId, currentMapId, info.getIfReconnect());
         transitionToState(RobotState.BATTLE_PREPARATION, true);
     }
 
-    public void onBattleSeatInfo(GSToGC.BattleSeatPosInfo seatInfo) {
+    public void onBattleSeatInfoInOwnerThread(GSToGC.BattleSeatPosInfo seatInfo) {
         LOGGER.debug("Robot {} seat info update: {} entries", robotId, seatInfo.getPosinfoCount());
     }
 
-    public void onGoAppear(GSToGC.GOAppear appear) {
+    public void onGoAppearInOwnerThread(GSToGC.GOAppear appear) {
         if (appear == null) {
             return;
         }
@@ -503,25 +512,28 @@ public class NettyRobotClient {
         LOGGER.info("Robot {} received GOAppear: added={}, totalKnown={} ", robotId, added, knownObjects.size());
     }
 
-    public void onBattleStateChanged(GSToGC.BattleStateChange stateChange) {
+    public void onBattleStateChangedInOwnerThread(GSToGC.BattleStateChange stateChange) {
         int state = stateChange.getState();
         // 收到 BattleStateChange 同样视为 EnterBattle 已完成
-        if (enterBattleAcked.compareAndSet(false, true)) {
+        if (!enterBattleAcked) {
+            enterBattleAcked = true;
             LOGGER.info("Robot {} enter battle acked by BattleStateChange: state={}, timeLeft={}s", robotId, state,
                 stateChange.hasStatetimeleft() ? stateChange.getStatetimeleft() : -1);
         } else {
             LOGGER.debug("Robot {} battle state -> {}", robotId, state);
         }
 
-        if (state >= 4 && loadReported.compareAndSet(false, true)) {
+        if (state >= 4 && !loadReported) {
+            loadReported = true;
             sendLoadBattleComplete();
         }
-        if (state >= 5 && battleSceneStarted.compareAndSet(false, true)) {
+        if (state >= 5 && !battleSceneStarted) {
+            battleSceneStarted = true;
             transitionToState(RobotState.BATTLE_SCENE, true);
         }
     }
 
-    public void onTryChooseHero(GSToGC.TryToChooseHero chooseHero) {
+    public void onTryChooseHeroInOwnerThread(GSToGC.TryToChooseHero chooseHero) {
         LOGGER.info("Robot {} seat {} should try hero {}", robotId, chooseHero.getPos(), chooseHero.getHeroid());
 
         // 更新尝试选择的英雄ID
@@ -543,7 +555,7 @@ public class NettyRobotClient {
             robotId, stateMachine.getBattleSubState());
     }
 
-    public void onHeroInfo(GSToGC.HeroInfo info) {
+    public void onHeroInfoInOwnerThread(GSToGC.HeroInfo info) {
         if (info.hasHeroposinfo()) {
             selectedHeroId = info.getHeroposinfo().getHeroid();
             LOGGER.info("Robot {} hero confirmed: {}", robotId, selectedHeroId);
@@ -565,10 +577,10 @@ public class NettyRobotClient {
         }
     }
 
-    public void onBattleFinished(GSToGC.BattleFinish finish) {
+    public void onBattleFinishedInOwnerThread(GSToGC.BattleFinish finish) {
         LOGGER.info("Robot {} battle {} finished", robotId, currentBattleId);
         resetRuntimeFlags();
-        matchFlowStarted.set(false);
+        matchFlowStarted = false;
         transitionToState(RobotState.MATCHMAKING, true);
     }
 
@@ -576,19 +588,19 @@ public class NettyRobotClient {
         return currentBattleId;
     }
 
-    public void onHpChanged(GSToGC.HPChange change) {
+    public void onHpChangedInOwnerThread(GSToGC.HPChange change) {
         if (change.getGuid() == userGuid) {
             LOGGER.debug("Robot {} HP -> {}", robotId, change.getHp());
         }
     }
 
-    public void onMpChanged(GSToGC.MpChange change) {
+    public void onMpChangedInOwnerThread(GSToGC.MpChange change) {
         if (change.getGuid() == userGuid) {
             LOGGER.debug("Robot {} MP -> {}", robotId, change.getMp());
         }
     }
 
-    public void handleAskRet(GSToGC.AskRet askRet) {
+    public void handleAskRetInOwnerThread(GSToGC.AskRet askRet) {
         int askId = askRet.getAskid();
         int error = askRet.getErrorcode();
         if (error == 0) {
@@ -599,22 +611,24 @@ public class NettyRobotClient {
     }
 
     private void startMatchmakingFlow() {
-        if (!matchFlowStarted.compareAndSet(false, true)) {
+        if (matchFlowStarted) {
             LOGGER.debug("Robot {} matchmaking flow already started", robotId);
             return;
         }
-        runAsync("matchmaking", new MatchmakingFlowTask(this));
+        matchFlowStarted = true;
+        runAsyncInOwnerThread("matchmaking");
     }
 
     private void prepareBattleFlow() {
-        if (!battlePrepStarted.compareAndSet(false, true)) {
+        if (battlePrepStarted) {
             return;
         }
-        runAsync("battle-prep", new BattlePrepFlowTask(this));
+        battlePrepStarted = true;
+        runAsyncInOwnerThread("battle-prep");
     }
 
     private void startBattleSceneFlow() {
-        runAsync("battle-scene", new BattleSceneFlowTask(this));
+        runAsyncInOwnerThread("battle-scene");
     }
 
     private void sendCompleteUserInfo() {
@@ -788,23 +802,11 @@ public class NettyRobotClient {
         return heroCandidates.get(index);
     }
 
-    private void runAsync(String taskName, Runnable task) {
-        asyncExecutor.submit(new AsyncTaskRunner(this, taskName, task));
-    }
-
-    private void sleepSilently(long millis) {
-        try {
-            Thread.sleep(millis);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-    }
-
     private void resetRuntimeFlags() {
-        matchFlowStarted.set(false);
-        battlePrepStarted.set(false);
-        loadReported.set(false);
-        battleSceneStarted.set(false);
+        matchFlowStarted = false;
+        battlePrepStarted = false;
+        loadReported = false;
+        battleSceneStarted = false;
     }
 
     /** 按状态分派动作（对齐原方法引用表，替代 lambda / enum-switch）。 */
@@ -833,19 +835,19 @@ public class NettyRobotClient {
     }
 
     /** 连接建立回调（对齐原 channelActive 逻辑）。 */
-    void onChannelActive(ChannelHandlerContext ctx) {
+    void onChannelActiveInOwnerThread(ChannelHandlerContext ctx) {
         ctx.channel().attr(CLIENT_KEY).set(this);
         virtualThreadFramework.startSession(ctx, new RobotSessionCallback(this));
     }
 
     /** 会话 ID 回调入口：由框架状态 owner 线程在生成会话后调用。 */
-    void onSessionStarted(long newSessionId) {
+    void onSessionStartedInOwnerThread(long newSessionId) {
         sessionId = newSessionId;
         LOGGER.info("Robot {} connected with session ID: {}", robotId, sessionId);
         executeStateAction(stateMachine.getCurrentState());
     }
 
-    /** 收到消息的回调（对齐原 channelRead 逻辑）。 */
+    /** 收到消息的回调：Netty 线程内读完 bytes，只投递消息 ID 与字节快照。 */
     void onChannelRead(ChannelHandlerContext ctx, Object msg) {
         if (msg instanceof io.netty.buffer.ByteBuf byteBuf) {
             try {
@@ -856,8 +858,7 @@ public class NettyRobotClient {
                 int messageId = byteBuf.readIntLE();
                 byte[] messageContent = new byte[readableBytes - 4];
                 byteBuf.readBytes(messageContent);
-                messageCount.incrementAndGet();
-                virtualThreadFramework.submitMessage(sessionId, messageId, messageContent);
+                submitAction(ACTION_ON_CHANNEL_READ, messageId, messageContent);
             } finally {
                 byteBuf.release();
             }
@@ -866,31 +867,36 @@ public class NettyRobotClient {
         }
     }
 
+    void onChannelReadInOwnerThread(int messageId, byte[] messageContent) {
+        messageCount++;
+        virtualThreadFramework.submitMessage(sessionId, messageId, messageContent);
+    }
+
     /** 连接断开回调（对齐原 channelInactive 逻辑）。 */
-    void onChannelInactive(ChannelHandlerContext ctx) {
+    void onChannelInactiveInOwnerThread(ChannelHandlerContext ctx) {
         if (sessionId != -1) {
             virtualThreadFramework.stopSession(sessionId);
             LOGGER.info("Robot {} disconnected with session ID: {}", robotId, sessionId);
             sessionId = -1;
         }
-        setConnected(false);
+        setConnectedInOwnerThread(false);
         resetRuntimeFlags();
     }
 
     /** 连接异常回调（对齐原 exceptionCaught 逻辑）。 */
-    void onChannelException(ChannelHandlerContext ctx, Throwable cause) {
+    void onChannelExceptionInOwnerThread(ChannelHandlerContext ctx, Throwable cause) {
         LOGGER.error("Robot {} connection error", robotId, cause);
-        setConnected(false);
+        setConnectedInOwnerThread(false);
         ctx.close();
     }
 
     /** 连接结果回调（对齐原 addListener lambda 逻辑）。 */
-    void onConnectComplete(ChannelFuture channelFuture, String host, int port,
+    void onConnectCompleteInOwnerThread(ChannelFuture channelFuture, String host, int port,
         CompletableFuture<Boolean> future) {
         connecting = false;
         if (channelFuture.isSuccess()) {
             channel = channelFuture.channel();
-            connected.set(true);
+            connected = true;
             setConnectionTime(System.currentTimeMillis());
             LOGGER.info("Robot {} connected to server {}:{}", robotId, host, port);
             future.complete(true);
@@ -901,106 +907,324 @@ public class NettyRobotClient {
         }
     }
 
-    /** 心跳循环（对齐原 heartbeat lambda 逻辑）。 */
-    void runHeartbeatLoop() {
-        try {
-            while (running && connected.get()) {
-                try {
-                    Thread.sleep(5000);
-                    sendHeartbeat();
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    break;
-                } catch (Exception e) {
-                    LOGGER.error("Robot {} heartbeat error", robotId, e);
-                }
-            }
-        } catch (Throwable t) {
-            LOGGER.error("Robot {} heartbeat loop stopped unexpectedly", robotId, t);
+    // 动作编号：命令体按编号分派，SHALL NOT 用 lambda / 方法引用 / 匿名类
+    private static final int ACTION_ON_CHANNEL_ACTIVE = 1;
+    private static final int ACTION_ON_CHANNEL_READ = 2;
+    private static final int ACTION_ON_CHANNEL_INACTIVE = 3;
+    private static final int ACTION_ON_CHANNEL_EXCEPTION = 4;
+    private static final int ACTION_ON_CONNECT_COMPLETE = 5;
+    private static final int ACTION_ON_SESSION_STARTED = 6;
+    private static final int ACTION_ON_HEARTBEAT_RECEIVED = 7;
+    private static final int ACTION_ON_USER_BASE_INFO = 8;
+    private static final int ACTION_UPDATE_HERO_LIST = 9;
+    private static final int ACTION_ON_BATTLE_BASE_INFO = 10;
+    private static final int ACTION_ON_BATTLE_SEAT_INFO = 11;
+    private static final int ACTION_ON_GO_APPEAR = 12;
+    private static final int ACTION_ON_BATTLE_STATE_CHANGED = 13;
+    private static final int ACTION_ON_TRY_CHOOSE_HERO = 14;
+    private static final int ACTION_ON_HERO_INFO = 15;
+    private static final int ACTION_ON_BATTLE_FINISHED = 16;
+    private static final int ACTION_ON_HP_CHANGED = 17;
+    private static final int ACTION_ON_MP_CHANGED = 18;
+    private static final int ACTION_HANDLE_ASK_RET = 19;
+    private static final int ACTION_START_HEARTBEAT = 20;
+    private static final int ACTION_STOP_HEARTBEAT = 21;
+    private static final int ACTION_DISCONNECT = 22;
+    private static final int ACTION_SHUTDOWN = 23;
+    private static final int ACTION_CONNECT_LOGIN = 24;
+    private static final int ACTION_CONNECT_BALANCE = 25;
+    private static final int ACTION_CONNECT_GATE = 26;
+    private static final int ACTION_CONNECT = 27;
+    private static final int ACTION_RUN_ASYNC = 28;
+    private static final int ACTION_SET_CONNECTED = 29;
+
+    /** 跨线程入口统一投递具名命令到 robot 全局 actor。 */
+    private void submitAction(int action, Object... args) {
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：Netty/会话/启动线程 → robot 全局 actor
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new RobotClientCommand(this, action, args));
+    }
+
+    /** 命令体分派：仅由 robot 全局 actor 线程执行，SHALL NOT 经命令通道绕行。 */
+    void executeInOwnerThread(int action, Object[] args) {
+        if (action == ACTION_ON_CHANNEL_ACTIVE) {
+            onChannelActiveInOwnerThread((ChannelHandlerContext) args[0]);
+        } else if (action == ACTION_ON_CHANNEL_READ) {
+            onChannelReadInOwnerThread((Integer) args[0], (byte[]) args[1]);
+        } else if (action == ACTION_ON_CHANNEL_INACTIVE) {
+            onChannelInactiveInOwnerThread((ChannelHandlerContext) args[0]);
+        } else if (action == ACTION_ON_CHANNEL_EXCEPTION) {
+            onChannelExceptionInOwnerThread((ChannelHandlerContext) args[0], (Throwable) args[1]);
+        } else if (action == ACTION_ON_CONNECT_COMPLETE) {
+            onConnectCompleteInOwnerThread((ChannelFuture) args[0], (String) args[1], (Integer) args[2],
+                castBooleanFuture(args[3]));
+        } else if (action == ACTION_ON_SESSION_STARTED) {
+            onSessionStartedInOwnerThread((Long) args[0]);
+        } else if (action == ACTION_ON_HEARTBEAT_RECEIVED) {
+            onHeartbeatReceivedInOwnerThread();
+        } else if (action == ACTION_ON_USER_BASE_INFO) {
+            onUserBaseInfoInOwnerThread((GSToGC.UserBaseInfo) args[0]);
+        } else if (action == ACTION_UPDATE_HERO_LIST) {
+            updateHeroListInOwnerThread(castIntegerList(args[0]));
+        } else if (action == ACTION_ON_BATTLE_BASE_INFO) {
+            onBattleBaseInfoInOwnerThread((GSToGC.BattleBaseInfo) args[0]);
+        } else if (action == ACTION_ON_BATTLE_SEAT_INFO) {
+            onBattleSeatInfoInOwnerThread((GSToGC.BattleSeatPosInfo) args[0]);
+        } else if (action == ACTION_ON_GO_APPEAR) {
+            onGoAppearInOwnerThread((GSToGC.GOAppear) args[0]);
+        } else if (action == ACTION_ON_BATTLE_STATE_CHANGED) {
+            onBattleStateChangedInOwnerThread((GSToGC.BattleStateChange) args[0]);
+        } else if (action == ACTION_ON_TRY_CHOOSE_HERO) {
+            onTryChooseHeroInOwnerThread((GSToGC.TryToChooseHero) args[0]);
+        } else if (action == ACTION_ON_HERO_INFO) {
+            onHeroInfoInOwnerThread((GSToGC.HeroInfo) args[0]);
+        } else if (action == ACTION_ON_BATTLE_FINISHED) {
+            onBattleFinishedInOwnerThread((GSToGC.BattleFinish) args[0]);
+        } else if (action == ACTION_ON_HP_CHANGED) {
+            onHpChangedInOwnerThread((GSToGC.HPChange) args[0]);
+        } else if (action == ACTION_ON_MP_CHANGED) {
+            onMpChangedInOwnerThread((GSToGC.MpChange) args[0]);
+        } else if (action == ACTION_HANDLE_ASK_RET) {
+            handleAskRetInOwnerThread((GSToGC.AskRet) args[0]);
+        } else if (action == ACTION_START_HEARTBEAT) {
+            startHeartbeatInOwnerThread();
+        } else if (action == ACTION_STOP_HEARTBEAT) {
+            stopHeartbeatInOwnerThread();
+        } else if (action == ACTION_DISCONNECT) {
+            disconnectInOwnerThread();
+        } else if (action == ACTION_SHUTDOWN) {
+            shutdownInOwnerThread();
+        } else if (action == ACTION_CONNECT_LOGIN) {
+            connectToLoginServerInOwnerThread((String) args[0], (Integer) args[1], castBooleanFuture(args[2]));
+        } else if (action == ACTION_CONNECT_BALANCE) {
+            connectToBalanceServerInOwnerThread((String) args[0], (Integer) args[1], castBooleanFuture(args[2]));
+        } else if (action == ACTION_CONNECT_GATE) {
+            connectToGateServerInOwnerThread((String) args[0], (Integer) args[1], (String) args[2],
+                castBooleanFuture(args[3]));
+        } else if (action == ACTION_CONNECT) {
+            connectInOwnerThread((String) args[0], (Integer) args[1], castBooleanFuture(args[2]));
+        } else if (action == ACTION_RUN_ASYNC) {
+            runAsyncInOwnerThread((String) args[0]);
+        } else if (action == ACTION_SET_CONNECTED) {
+            setConnectedInOwnerThread((Boolean) args[0]);
         }
     }
 
-    /** 匹配流程（对齐原 matchmaking lambda 逻辑）。 */
-    void runMatchmakingFlow() {
-        try {
-            if (!userInfoCompleted) {
-                sendCompleteUserInfo();
-                sleepSilently(300);
-            }
-            sendCreateMatchTeamRequest();
-            sleepSilently(300);
-            sendStartMatchRequest();
-        } catch (Exception e) {
-            LOGGER.error("Robot {} matchmaking flow failed", robotId, e);
+    @SuppressWarnings("unchecked")
+    private static CompletableFuture<Boolean> castBooleanFuture(Object value) {
+        return (CompletableFuture<Boolean>) value;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Integer> castIntegerList(Object value) {
+        return (List<Integer>) value;
+    }
+
+    /** 异步流程入口：按任务名注册 tick 驱动任务，SHALL NOT 保留 sleep 循环。 */
+    void runAsyncInOwnerThread(String taskName) {
+        if ("matchmaking".equals(taskName)) {
+            tickSink.registerPeriodicTask(300L, new MatchmakingFlowTickTask(this));
+        } else if ("battle-prep".equals(taskName)) {
+            tickSink.registerPeriodicTask(50L, new BattlePrepFlowTickTask(this));
+        } else if ("battle-scene".equals(taskName)) {
+            tickSink.registerPeriodicTask(500L, new BattleSceneFlowTickTask(this));
         }
     }
 
-    /** 战斗准备流程（对齐原 battle-prep lambda 逻辑）。 */
-    void runBattlePrepFlow() {
-        try {
-            sendEnterBattleRequest();
-            long enterAckDeadline = System.currentTimeMillis() + 5000;
-            while (System.currentTimeMillis() < enterAckDeadline) {
-                if (enterBattleAcked.get()) {
-                    break;
-                }
-                sleepSilently(50);
-            }
-            if (!enterBattleAcked.get()) {
-                LOGGER.warn(
-                    "Robot {} enter battle ack timeout ({}ms). Will retry EnterBattle once before trySelect.",
-                    robotId, 5000);
-                sendEnterBattleRequest();
-                long retryDeadline = System.currentTimeMillis() + 3000;
-                while (System.currentTimeMillis() < retryDeadline) {
-                    if (enterBattleAcked.get()) {
-                        break;
-                    }
-                    sleepSilently(50);
-                }
-            }
-            if (!enterBattleAcked.get()) {
-                LOGGER.warn("Robot {} enter battle still not acked. Skip try/select hero to avoid false timeouts.",
-                    robotId);
-                return;
-            }
+    void matchmakingStepZeroInOwnerThread() {
+        if (!userInfoCompleted) {
+            sendCompleteUserInfo();
+        }
+    }
+
+    void matchmakingStepOneInOwnerThread() {
+        sendCreateMatchTeamRequest();
+    }
+
+    void matchmakingStepTwoInOwnerThread() {
+        sendStartMatchRequest();
+    }
+
+    void battleSceneStepZeroInOwnerThread() {
+        sendMoveCommand();
+    }
+
+    void battleSceneStepOneInOwnerThread() {
+        sendUseSkillCommand();
+    }
+
+    void battlePrepStartInOwnerThread() {
+        sendEnterBattleRequest();
+    }
+
+    boolean battlePrepAckedInOwnerThread() {
+        return enterBattleAcked;
+    }
+
+    void battlePrepRetryInOwnerThread() {
+        LOGGER.warn("Robot {} enter battle ack timeout ({}ms). Will retry EnterBattle once before trySelect.",
+            robotId, 5000);
+        sendEnterBattleRequest();
+    }
+
+    void battlePrepGiveUpInOwnerThread() {
+        LOGGER.warn("Robot {} enter battle still not acked. Skip try/select hero to avoid false timeouts.", robotId);
+    }
+
+    boolean battlePrepTrySelectReadyInOwnerThread() {
+        if (stateMachine.getBattleSubState() == BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
+            return true;
+        }
+        if (stateMachine.getBattleSubState() == BattleSubState.NONE) {
             sendTrySelectHero();
-            long trySelectDeadline = System.currentTimeMillis() + 3000;
-            while (System.currentTimeMillis() < trySelectDeadline) {
-                if (stateMachine.getBattleSubState() == BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
-                    break;
-                }
-                sleepSilently(100);
-            }
-            BattleSubState currentSubState = stateMachine.getBattleSubState();
-            if (currentSubState == BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
-                sendSelectHero();
-            } else {
-                LOGGER.warn("Robot {} skip select hero due to try select failed or timeout, subState: {}", robotId,
-                    currentSubState);
-            }
+        }
+        return false;
+    }
+
+    void battlePrepSelectHeroInOwnerThread() {
+        sendSelectHero();
+    }
+
+    void battlePrepSelectTimeoutInOwnerThread() {
+        LOGGER.warn("Robot {} skip select hero due to try select failed or timeout, subState: {}", robotId,
+            stateMachine.getBattleSubState());
+    }
+
+    void heartbeatTickInOwnerThread() {
+        if (!running || !connected) {
+            return;
+        }
+        try {
+            sendHeartbeat();
         } catch (Exception e) {
-            LOGGER.error("Robot {} battle preparation failed", robotId, e);
+            LOGGER.error("Robot {} heartbeat error", robotId, e);
         }
     }
 
-    /** 战斗场景动作（对齐原 battle-scene lambda 逻辑）。 */
-    void runBattleSceneFlow() {
-        try {
-            sendMoveCommand();
-            sleepSilently(500);
-            sendUseSkillCommand();
-        } catch (Exception e) {
-            LOGGER.error("Robot {} battle scene action failed", robotId, e);
-        }
+    // ---------- 跨线程薄入口：只投递具名命令，SHALL NOT 就地读写状态 ----------
+    public void onChannelActive(ChannelHandlerContext ctx) {
+        ctx.channel().attr(CLIENT_KEY).set(this);
+        submitAction(ACTION_ON_CHANNEL_ACTIVE, ctx);
     }
 
-    /** 异步任务执行体（对齐原 runAsync 内部 lambda 逻辑）。 */
-    void runAsyncBody(String taskName, Runnable task) {
-        try {
-            task.run();
-        } catch (Throwable t) {
-            LOGGER.error("Robot {} async task {} failed", robotId, taskName, t);
-        }
+    public void onChannelInactive(ChannelHandlerContext ctx) {
+        submitAction(ACTION_ON_CHANNEL_INACTIVE, ctx);
+    }
+
+    public void onChannelException(ChannelHandlerContext ctx, Throwable cause) {
+        submitAction(ACTION_ON_CHANNEL_EXCEPTION, ctx, cause);
+    }
+
+    public void onConnectComplete(ChannelFuture channelFuture, String host, int port,
+        CompletableFuture<Boolean> future) {
+        submitAction(ACTION_ON_CONNECT_COMPLETE, channelFuture, host, port, future);
+    }
+
+    public void onSessionStarted(long newSessionId) {
+        submitAction(ACTION_ON_SESSION_STARTED, newSessionId);
+    }
+
+    public void onHeartbeatReceived() {
+        submitAction(ACTION_ON_HEARTBEAT_RECEIVED);
+    }
+
+    public void onUserBaseInfo(GSToGC.UserBaseInfo userInfo) {
+        submitAction(ACTION_ON_USER_BASE_INFO, userInfo);
+    }
+
+    public void updateHeroList(List<Integer> heroIds) {
+        submitAction(ACTION_UPDATE_HERO_LIST, heroIds);
+    }
+
+    public void onBattleBaseInfo(GSToGC.BattleBaseInfo info) {
+        submitAction(ACTION_ON_BATTLE_BASE_INFO, info);
+    }
+
+    public void onBattleSeatInfo(GSToGC.BattleSeatPosInfo seatInfo) {
+        submitAction(ACTION_ON_BATTLE_SEAT_INFO, seatInfo);
+    }
+
+    public void onGoAppear(GSToGC.GOAppear appear) {
+        submitAction(ACTION_ON_GO_APPEAR, appear);
+    }
+
+    public void onBattleStateChanged(GSToGC.BattleStateChange stateChange) {
+        submitAction(ACTION_ON_BATTLE_STATE_CHANGED, stateChange);
+    }
+
+    public void onTryChooseHero(GSToGC.TryToChooseHero chooseHero) {
+        submitAction(ACTION_ON_TRY_CHOOSE_HERO, chooseHero);
+    }
+
+    public void onHeroInfo(GSToGC.HeroInfo info) {
+        submitAction(ACTION_ON_HERO_INFO, info);
+    }
+
+    public void onBattleFinished(GSToGC.BattleFinish finish) {
+        submitAction(ACTION_ON_BATTLE_FINISHED, finish);
+    }
+
+    public void onHpChanged(GSToGC.HPChange change) {
+        submitAction(ACTION_ON_HP_CHANGED, change);
+    }
+
+    public void onMpChanged(GSToGC.MpChange change) {
+        submitAction(ACTION_ON_MP_CHANGED, change);
+    }
+
+    public void handleAskRet(GSToGC.AskRet askRet) {
+        submitAction(ACTION_HANDLE_ASK_RET, askRet);
+    }
+
+    public void startHeartbeat() {
+        submitAction(ACTION_START_HEARTBEAT);
+    }
+
+    public void stopHeartbeat() {
+        submitAction(ACTION_STOP_HEARTBEAT);
+    }
+
+    public void disconnect() {
+        submitAction(ACTION_DISCONNECT);
+    }
+
+    public void shutdown() {
+        submitAction(ACTION_SHUTDOWN);
+    }
+
+    public void setConnected(boolean isConnected) {
+        submitAction(ACTION_SET_CONNECTED, isConnected);
+    }
+
+    public CompletableFuture<Boolean> connectToLoginServer() {
+        return connectToLoginServer(config.getLoginServerHost(), config.getLoginServerPort());
+    }
+
+    public CompletableFuture<Boolean> connectToLoginServer(String host, int port) {
+        CompletableFuture<Boolean> future = new CompletableFuture<>();
+        submitAction(ACTION_CONNECT_LOGIN, host, port, future);
+        return future;
+    }
+
+    public CompletableFuture<Boolean> connectToBalanceServer(String host, int port) {
+        CompletableFuture<Boolean> future = new CompletableFuture<>();
+        submitAction(ACTION_CONNECT_BALANCE, host, port, future);
+        return future;
+    }
+
+    public CompletableFuture<Boolean> connectToGateServer(String host, int port, String token) {
+        CompletableFuture<Boolean> future = new CompletableFuture<>();
+        submitAction(ACTION_CONNECT_GATE, host, port, token, future);
+        return future;
+    }
+
+    public CompletableFuture<Boolean> connect(String host, int port) {
+        CompletableFuture<Boolean> future = new CompletableFuture<>();
+        submitAction(ACTION_CONNECT, host, port, future);
+        return future;
+    }
+
+    public CompletableFuture<Boolean> connect() {
+        return connectToLoginServer();
     }
 }

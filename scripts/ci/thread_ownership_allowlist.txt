@@ -16,7 +16,6 @@ common/com/gzc/just/play/last/war/common/thread/VirtualFixedExecutor.java|proces
 common/com/gzc/just/play/last/war/common/thread/VirtualScheduledExecutor.java|process|AtomicBoolean,AtomicInteger,CountDownLatch|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/thread/VirtualThreadMessageProcessor.java|process|AtomicInteger,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 common/com/gzc/just/play/last/war/common/thread/WorkItem.java|process|AtomicBoolean,AtomicInteger|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
-robot-client/com/gzc/just/play/last/war/robotclient/NettyRobotClient.java|process|AtomicBoolean,AtomicLong,ConcurrentHashMap,CopyOnWriteArrayList,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleActorRuntime.java|battle|AtomicBoolean|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleInbox.java|battle|ConcurrentLinkedQueue|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
 scene-server/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleThreadContext.java|battle|AtomicBoolean,volatile|框架自身线程模型 / 跨线程命令队列（合法跨线程边界）
