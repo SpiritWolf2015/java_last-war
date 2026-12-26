@@ -33,9 +33,9 @@
 
 ## 4. 子批 4：robot 大类组（2 文件；`RobotClientManager` 已在子批 1 收敛）
 
-- [ ] 4.1a `NacosServiceWatcher` 收口：注入 `ProcessStateChannel`，`readyInstances`/`serviceLocks`/`started` 降级，`awaitTcpReady` 改 tick 驱动 + 回调，4 个 getter 合并 `queryServerEndpoints` 快照；同步 `RobotClientManager.initialize()` 与 `ServerAddressUpdateTask`（D7.3 第 1、2 条）。
+- [x] 4.1a `NacosServiceWatcher` 收口：注入 `ProcessStateChannel`，`readyInstances`/`serviceLocks`/`started` 降级，`awaitTcpReady` 改 tick 驱动 + 回调，4 个 getter 合并 `queryServerEndpoints` 快照；同步 `RobotClientManager.initialize()` 与 `ServerAddressUpdateTask`（D7.3 第 1、2 条）。
 - [ ] 4.1b `NettyRobotClient` 收口：13 volatile / 9 Atomic / 2 容器降级；`startHeartbeat` / `runAsync` / Netty 回调 / 会话 handler 的写改具名命令投 robot 全局 actor，`runHeartbeatLoop` 改 tick 驱动；保留 `asyncExecutor` 字段形态锁（D7.3 第 3、4 条）。
-- [ ] 4.2 销掉 2 条基线，同步 31 处语义锁计数与 `ThreadOwnershipBaselineClosureContractTest` 口径；验证与单独本地 commit（未 push）。
+- [ ] 4.2 销掉剩余 1 条基线（17 → 16），同步 31 处语义锁计数与 `ThreadOwnershipBaselineClosureContractTest` 口径；验证与单独本地 commit（未 push）。
 
 ## 5. 回归、同步主 spec 与归档
 

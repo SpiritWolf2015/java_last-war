@@ -82,6 +82,8 @@ public class RobotProcessGraphEntry implements HandlerCollectionContribution, De
         handlers = component.handlers();
         // 单 owner 命令通道 SHALL 在 start() 之前注入，manager.initialize() 经命令注册定时任务
         robotClientManager.setGlobalActor(globalActor);
+        // NacosServiceWatcher 的状态同属该全局 actor，注入通道 SHALL 在 start() 之前完成
+        nacosServiceWatcher.configureStateChannel(globalActor, globalActor);
         globalActor.start();
         LOGGER.info("Robot process graph initialized: tickIntervalMillis={}, globalActor={}, handlers={}",
             RobotActorConsts.TICK_INTERVAL_MILLIS, globalActor.getClass().getSimpleName(),

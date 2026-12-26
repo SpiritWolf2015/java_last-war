@@ -80,20 +80,11 @@ public class RobotClientManager implements ProcessService {
         running = true;
         startTime = System.currentTimeMillis();
 
-        // 初始化 Nacos 服务发现（强制）
-        try {
-            nacosServiceWatcher.start();
-            LOGGER.info("Nacos service watcher started");
-
-            // 等待 login-server 在 Nacos 中出现 tcpReady=true 的实例后再启动机器人连接
-            nacosServiceWatcher.awaitTcpReady("login-server", properties.getServiceWaitTimeoutMs());
-
-            // 更新服务器地址配置
-            updateServerAddresses();
-        } catch (Exception e) {
-            throw new IllegalStateException(
-                "Robot client requires Nacos tcpReady instances, but service discovery is not ready.", e);
-        }
+        // 初始化 Nacos 服务发现（强制）：就绪判定改 tick 驱动 + 回调，后续动作在全局 actor 上继续
+        nacosServiceWatcher.start();
+        LOGGER.info("Nacos service watcher started");
+        nacosServiceWatcher.awaitTcpReady("login-server", properties.getServiceWaitTimeoutMs(),
+            new LoginServerReadyCallback(this));
 
         // 三类原执行器收敛为全局 actor 的 tick 驱动（去掉 sleep 循环，任务体只在 owner 线程内执行）
         globalActor.registerPeriodicTask(30_000L, new HeartbeatCheckTask(this));
@@ -334,32 +325,37 @@ public class RobotClientManager implements ProcessService {
             LOGGER.error("Robot {} failed to reconnect: {}", robotId, e.getMessage(), e);
         }
     }
+    /** login-server 就绪回调入口，仅在 robot 全局 actor 内执行。 */
+    public void onLoginServerReady(com.gzc.just.play.last.war.common.distributed.ServiceInstance instance) {
+        if (instance == null) {
+            LOGGER.error("Robot client requires Nacos tcpReady instances, but service discovery is not ready.");
+            return;
+        }
+        updateServerAddresses();
+    }
+
     /**
-     * 更新服务器地址
+     * 更新服务器地址：结果快照经具名回调在全局 actor 上发布。
      */
     void updateServerAddresses() {
         try {
-            // 获取最新的登录服务器地址
-            String loginHost = nacosServiceWatcher.getLoginServerHost();
-            int loginPort = nacosServiceWatcher.getLoginServerPort();
-
-            // 获取最新的网关服务器地址
-            String gateHost = nacosServiceWatcher.getGateServerHost();
-            int gatePort = nacosServiceWatcher.getGateServerPort();
-
-            // 更新配置
-            properties.getLoginServer().setHost(loginHost);
-            properties.getLoginServer().setPort(loginPort);
-            properties.getGateServer().setHost(gateHost);
-            properties.getGateServer().setPort(gatePort);
-
-            if (LOGGER.isDebugEnabled()) {
-                LOGGER.debug("Updated server addresses from Nacos: login={}:{}, gate={}:{}",
-                    loginHost, loginPort, gateHost, gatePort);
-            }
+            nacosServiceWatcher.queryServerEndpoints(new ServerEndpointsCallback(this));
         } catch (Exception e) {
-            // 运行中服务可能暂时下线/切换，允许短暂失败；初始化阶段已做 fail-fast
+            // 运行中服务可能暂时下线/切换，允许短暂失败
             LOGGER.debug("Failed to update server addresses from Nacos: {}", e.getMessage());
+        }
+    }
+
+    /** 地址快照回调入口，仅在 robot 全局 actor 内执行。 */
+    public void applyServerAddresses(ServerEndpointSnapshot snapshot) {
+        properties.getLoginServer().setHost(snapshot.getLoginHost());
+        properties.getLoginServer().setPort(snapshot.getLoginPort());
+        properties.getGateServer().setHost(snapshot.getGateHost());
+        properties.getGateServer().setPort(snapshot.getGatePort());
+
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("Updated server addresses from Nacos: login={}:{}, gate={}:{}",
+                snapshot.getLoginHost(), snapshot.getLoginPort(), snapshot.getGateHost(), snapshot.getGatePort());
         }
     }
 
