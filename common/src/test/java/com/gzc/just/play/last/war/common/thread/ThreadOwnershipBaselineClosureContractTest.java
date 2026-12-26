@@ -60,6 +60,8 @@ class ThreadOwnershipBaselineClosureContractTest {
         assertEquals(16, entries, "线程归属基线 SHALL 为 16 条");
         assertTrue(readRepo(RULE_DOC).contains("现状收口（2026-12-26"),
             "规则 §7 SHALL 追加现状小节");
+        assertTrue(readRepo(RULE_DOC).contains("框架线程模型收敛收口"),
+            "规则 §7 SHALL 登记 16 条框架边界收敛收口结论（真红：删掉新小节 SHALL FAIL）");
     }
 
     @Test
