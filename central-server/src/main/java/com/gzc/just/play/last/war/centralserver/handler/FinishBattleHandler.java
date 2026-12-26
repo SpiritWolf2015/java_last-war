@@ -54,6 +54,7 @@ public class FinishBattleHandler implements SimpleMessageHandler {
         }
 
         // 写入与响应 SHALL 在 owner 线程内完成，保持协议时序
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
         commandSink.accept(new FinishBattleCommand(battleManager, finishBattle, ctx));
     }
 

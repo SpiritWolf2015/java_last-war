@@ -66,6 +66,7 @@ public class UserMessageHandler implements SimpleMessageHandler, UserMessageOwne
         }
 
         // 连接线程只取玩家ID并投递具名命令，用户状态读写 SHALL 在全局 actor 线程发生
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
         commandSink.accept(new UserMessageCommand(this, playerId, message, ctx));
     }
 

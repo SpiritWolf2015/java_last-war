@@ -62,6 +62,7 @@ public class CreateBattleResponseHandler implements SimpleMessageHandler {
         // 成功 → OnCreate() 逐玩家置 Play（CSBattle.cpp:230-231）；
         // 失败 → Abort() + 从战斗表移除（CSBattleMgr_SSMsg.cpp:66-71）。
         // 写入 SHALL 在 owner 线程内完成，SHALL NOT 在连接虚拟线程上就地修改进程级状态。
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
         commandSink.accept(new CreateBattleResponseCommand(battleManager, battleId, ok));
     }
 

@@ -152,6 +152,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleAskLogin(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         try {
             GCToCS.Login login = GCToCS.Login.parseFrom(otherMsg);
+            // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
             commandSink.accept(new GuideLoginCommand(guideLoginService, userStatusService, login, nsid, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse inner Login message", e);
@@ -159,20 +160,24 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     }
 
     private void handleCompleteInfo(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
         commandSink.accept(new UserStatusCommand(userStatusService, MSG_ID_COMPLETE_INFO, nsid, otherMsg, ctx));
     }
 
     private void handleChangeNickName(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
         commandSink.accept(new UserStatusCommand(userStatusService, MSG_ID_CHANGE_NICK_NAME, nsid, otherMsg, ctx));
     }
 
     private void handleChangeHeaderId(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
         commandSink.accept(new UserStatusCommand(userStatusService, MSG_ID_CHANGE_HEADER_ID, nsid, otherMsg, ctx));
     }
 
     private void handleCreateMatchTeam(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         try {
             GCToCS.AskCreateMatchTeam createMatch = GCToCS.AskCreateMatchTeam.parseFrom(otherMsg);
+            // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
             commandSink.accept(new CreateMatchTeamCommand(matchmakingService, nsid, createMatch, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse AskCreateMatchTeam message", e);
@@ -182,6 +187,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleStartMatch(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         try {
             GCToCS.AskStartMatch startMatch = GCToCS.AskStartMatch.parseFrom(otherMsg);
+            // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
             commandSink.accept(new StartMatchCommand(matchmakingService, nsid, startMatch, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse AskStartMatch message", e);
@@ -191,6 +197,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleStopMatch(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         try {
             GCToCS.AskStopMatch stopMatch = GCToCS.AskStopMatch.parseFrom(otherMsg);
+            // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
             commandSink.accept(new StopMatchCommand(matchmakingService, nsid, stopMatch, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse AskStopMatch message", e);
@@ -200,6 +207,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleRequestMatchTeamList(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         try {
             GCToCS.RequestMatchTeamList request = GCToCS.RequestMatchTeamList.parseFrom(otherMsg);
+            // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
             commandSink.accept(new RequestMatchTeamListCommand(matchmakingService, nsid, request, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse RequestMatchTeamList message", e);
@@ -220,6 +228,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 return;
             }
             boolean bcomp = msg.hasBcomp() && msg.getBcomp();
+            // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
             commandSink.accept(new GuideStepCompCommand(guideStepCompService, userStatusService,
                 nsid, msg.getGuidepart(), bcomp, ctx));
         } catch (Exception e) {
@@ -241,6 +250,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 return;
             }
             int ntype = msg.hasNtype() ? msg.getNtype().getNumber() : 0;
+            // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
             commandSink.accept(new GuideBattleCommand(guideBattleCreationService, userStatusService,
                 nsid, msg.getMapid(), ntype, ctx));
         } catch (Exception e) {

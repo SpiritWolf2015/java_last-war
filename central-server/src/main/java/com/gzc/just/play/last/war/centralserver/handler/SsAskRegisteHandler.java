@@ -83,6 +83,7 @@ public class SsAskRegisteHandler implements SimpleMessageHandler {
         SceneServerIdentity.writeSsid(ctx != null ? ctx.channel() : null, ssid);
         // 对齐 C++ CCSKernel::m_pcSSInfoList：登记实例，供建战按实例选路；
         // 注册表运行态只由中心服全局 actor 线程读写，连接线程经具名命令投递
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
         commandSink.accept(new SceneServerRegisterCommand(sceneServerRegistry, ssid,
             ctx != null ? ctx.channel() : null));
 

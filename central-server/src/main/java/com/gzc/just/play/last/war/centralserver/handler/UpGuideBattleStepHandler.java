@@ -54,6 +54,7 @@ public class UpGuideBattleStepHandler implements SimpleMessageHandler {
             LOGGER.warn("UpGuideBattleStep got wrong guid={}", msg.hasGuid() ? msg.getGuid() : 0L);
             return;
         }
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
         commandSink.accept(new UpGuideBattleStepCommand(guideStepDao, msg.getGuid()));
     }
 

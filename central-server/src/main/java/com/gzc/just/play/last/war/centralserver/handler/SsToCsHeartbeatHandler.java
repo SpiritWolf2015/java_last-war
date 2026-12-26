@@ -77,6 +77,7 @@ public class SsToCsHeartbeatHandler implements SimpleMessageHandler {
         Integer ssid = SceneServerIdentity.readSsid(ctx.channel());
         if (ssid != null) {
             // 注册表运行态只由中心服全局 actor 线程读写，连接线程经具名命令投递
+            // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
             commandSink.accept(new SceneServerPingCommand(sceneServerRegistry, ssid));
         }
 

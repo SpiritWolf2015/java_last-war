@@ -49,6 +49,7 @@ public class RankingHandler implements SimpleMessageHandler, RankingOwnerSink {
         // 连接线程只取玩家ID并投递具名命令，排行榜状态读写 SHALL 在全局 actor 线程发生
         io.netty.util.AttributeKey<Long> playerIdKey = io.netty.util.AttributeKey.valueOf("playerId");
         Long playerId = ctx.channel().attr(playerIdKey).get();
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
         commandSink.accept(new RankingCommand(this, playerId, message, ctx));
     }
 

@@ -4,6 +4,8 @@ import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
+import com.gzc.just.play.last.war.common.actor.ThreadRouteValidator;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
 /**
@@ -18,6 +20,8 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 public class CentralActorExecutor implements Executor, ProcessService {
 
     private final Consumer<Runnable> commandSink;
+
+    private final ThreadRouteValidator routeValidator = new ThreadRouteValidator();
 
     /**
      * 构造桥接执行器。
@@ -35,6 +39,21 @@ public class CentralActorExecutor implements Executor, ProcessService {
      */
     @Override
     public void execute(Runnable command) {
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：异步任务由入站线程投递到全局 actor
+        execute(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, command);
+    }
+
+    /**
+     * 声明通信方向后把任务投递到全局 actor 命令队列。
+     *
+     * @param route 跨线程投递方向
+     * @param command 待执行任务
+     */
+    public void execute(ThreadDispatchRoute route, Runnable command) {
+        if (!routeValidator.isDeclared(route)) {
+            throw new IllegalStateException("Dispatch route is not declared");
+        }
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：异步任务由入站线程投递到全局 actor
         commandSink.accept(Objects.requireNonNull(command, "command"));
     }
 }

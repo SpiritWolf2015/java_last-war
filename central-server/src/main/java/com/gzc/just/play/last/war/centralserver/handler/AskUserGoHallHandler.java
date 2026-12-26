@@ -54,6 +54,7 @@ public class AskUserGoHallHandler implements SimpleMessageHandler {
             LOGGER.warn("AskUserGoHall got wrong guid={}", msg.hasGuid() ? msg.getGuid() : 0L);
             return;
         }
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
         commandSink.accept(new AskUserGoHallCommand(askUserGoHallService, msg.getGuid()));
     }
 

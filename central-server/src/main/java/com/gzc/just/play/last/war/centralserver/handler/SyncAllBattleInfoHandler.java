@@ -65,6 +65,7 @@ public class SyncAllBattleInfoHandler implements SimpleMessageHandler {
             ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
 
         // 续号与孤儿清理 SHALL 在 owner 线程内完成
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
         commandSink.accept(new SyncAllBattleInfoCommand(battleReconciliationService,
             msg.getPlaybattleList(), maxBattleId, reporterSsid));
     }
