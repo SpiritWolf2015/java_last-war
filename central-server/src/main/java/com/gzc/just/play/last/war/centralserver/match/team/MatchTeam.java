@@ -1,10 +1,9 @@
 package com.gzc.just.play.last.war.centralserver.match.team;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,7 +28,7 @@ public class MatchTeam {
     private static final Logger LOGGER = LoggerFactory.getLogger(MatchTeam.class);
 
     /** 对应 C++ `CCSMatchTeam` 构造函数里的 `static UINT32 sTeamId` */
-    private static final AtomicInteger TEAM_ID_SEQ = new AtomicInteger(0);
+    private static int teamIdSeq = 0;
 
     private final SMapLogicCfg mapLogicCfg;
 
@@ -43,7 +42,8 @@ public class MatchTeam {
 
     private boolean inMatch;
 
-    private final Map<Long, Boolean> stoppedPlayers = new ConcurrentHashMap<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final Map<Long, Boolean> stoppedPlayers = new HashMap<>();
 
     private long startTime;
 
@@ -54,7 +54,7 @@ public class MatchTeam {
         if (matchType == null || matchType == EBattleMatchType.None || matchType == EBattleMatchType.Total) {
             throw new IllegalArgumentException("Invalid match type: " + matchType);
         }
-        this.teamId = TEAM_ID_SEQ.incrementAndGet();
+        this.teamId = ++teamIdSeq;
         this.matchType = matchType;
         this.mapId = mapId;
         this.mapLogicCfg = mapLogicCfg;

@@ -5,17 +5,17 @@
 - [x] 0.1 实证基线 46 条 = 16 条框架合法边界 + 30 条可销项；8 个目标条目均为 `|process|`，未登记契约作用域基线；`java_size_allowlist.txt` 的 1 条 central 登记与本批无关。
 - [x] 0.2 实证 2 个连接线程就地写入点（`SsAskRegisteHandler.register`、`SsToCsHeartbeatHandler.touchPing`），其余 14 处注册表读写均在既有命令 / 周期任务内；`AchievementManager` 10 个调用点在结算命令体与启动期；`MatchRoomNomal` / `MatchTeam` 构造与 `stoppedPlayers` 读写全在 `MatchMgr.update()` tick 与匹配命令内；4 个示例实现只有 `src/test` 引用。
 - [x] 0.3 实证中心服命令化骨架与 `CentralRuntimeBootstrap` 的 `configureCommandSink` 接线形态；`RankingCommand` / `RankingOwnerSink` 语义锁模板；`check_cross_thread_dispatch.py` 的 `DISPATCH_NAMES` 不含 `commandSink.accept`。
-- [x] 0.4 跑 `python scripts/ci/check_all.py` 全 14 步 exit=0 作基线：第 3 步 46 条、第 4 步 DI 283 点、第 13 步投递 8 条、第 14 步 `refs=155`；既有语义锁断言「线程归属基线 46 条」共 14 文件 / 24 处。
+- [x] 0.4 跑 `python scripts/ci/check_all.py` 全 14 步 exit=0 作基线：第 3 步 46 条、第 4 步 DI 283 点、第 13 步投递 8 条、第 14 步 `refs=155`；既有语义锁断言「线程归属基线 46 条」共 15 文件 / 26 处。
 
 ## 1. 子阶段 1：2 个 SS handler 注册表写入命令化（S2）
 
-- [ ] 1.1 新增 `SceneServerRegisterCommand` / `SceneServerPingCommand`；`SsAskRegisteHandler` / `SsToCsHeartbeatHandler` 各加 `configureCommandSink(Consumer<Runnable>)`，把 `sceneServerRegistry.register` / `touchPing` 改为 `commandSink.accept(new XxxCommand(...))`；`CentralRuntimeBootstrap` 在图初始化后接线；会话级 `SceneServerIdentity` 与回包保持在连接线程。
-- [ ] 1.2 跑 central-server 定向测试（含既有引导语义锁）与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
+- [x] 1.1 新增 `SceneServerRegisterCommand` / `SceneServerPingCommand`；`SsAskRegisteHandler` / `SsToCsHeartbeatHandler` 各加 `configureCommandSink(Consumer<Runnable>)`，把 `sceneServerRegistry.register` / `touchPing` 改为 `commandSink.accept(new XxxCommand(...))`；`CentralRuntimeBootstrap` 在图初始化后接线；会话级 `SceneServerIdentity` 与回包保持在连接线程。
+- [x] 1.2 跑 central-server 定向测试（含既有引导语义锁）与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
 
 ## 2. 子阶段 2：8 个文件并发保护降级与销 8 条基线（S1）
 
-- [ ] 2.1 8 个文件去除 `ReadWriteLock` / `.lock()` / `.unlock()` / `synchronized` 块、`ConcurrentHashMap` → `HashMap`、`CopyOnWriteArrayList` → `ArrayList`、`Collections.synchronizedSortedSet` → `TreeSet`、`AtomicLong` / `static AtomicInteger` → 普通 `long` / `static int`；删对应 import，字段注释补「仅由中心服全局 actor 线程读写」；方法体业务逻辑、日志键与对外 API 零改动。
-- [ ] 2.2 销 8 条基线（46 → 38），适配 14 个既有语义锁共 24 处计数断言为 38；跑 central-server 定向测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
+- [x] 2.1 8 个文件去除 `ReadWriteLock` / `.lock()` / `.unlock()` / `synchronized` 块、`ConcurrentHashMap` → `HashMap`、`CopyOnWriteArrayList` → `ArrayList`、`Collections.synchronizedSortedSet` → `TreeSet`、`AtomicLong` / `static AtomicInteger` → 普通 `long` / `static int`；删对应 import，字段注释补「仅由中心服全局 actor 线程读写」；方法体业务逻辑、日志键与对外 API 零改动。
+- [x] 2.2 销 8 条基线（46 → 38），适配 15 个既有语义锁共 26 处计数断言为 38；跑 central-server 定向测试与 `check_all.py` 全 14 步 exit=0；本地 commit（未 push）并记录 hash。
 
 ## 3. 子阶段 3：语义锁、真红、最终回归与归档（S1 / S2 / S3）
 

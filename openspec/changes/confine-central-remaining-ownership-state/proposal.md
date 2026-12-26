@@ -28,7 +28,7 @@
 - **调用面命令化（2 个就地写入点）**：新增 `SceneServerRegisterCommand` / `SceneServerPingCommand` 两个具名 `Runnable` 命令；`SsAskRegisteHandler` 与 `SsToCsHeartbeatHandler` 各加 `configureCommandSink(Consumer<Runnable>)`，把 `sceneServerRegistry.register` / `touchPing` 改为 `commandSink.accept(new XxxCommand(...))`；`CentralRuntimeBootstrap` 在图初始化后接线。连接上的 `SceneServerIdentity.writeSsid` 与 `NetUtils.sendMsg` 回包属会话级动作，SHALL 留在连接线程，SHALL NOT 拖进命令体。
 - **8 个文件并发保护降级**：`ReadWriteLock` / `.lock()` / `.unlock()` / `synchronized` 块全部去除；`ConcurrentHashMap` → `HashMap`、`CopyOnWriteArrayList` → `ArrayList`、`Collections.synchronizedSortedSet(new TreeSet<>())` → `new TreeSet<>()`；`AtomicLong` 两个 ID 序列 → 普通 `long` 字段（`++field` 保持首次取值等价）；`static final AtomicInteger` 两个静态 ID 序列 → `static int` + `++field`（对齐 C++ 原件的 `static UINT32` 计数器）；字段声明类型仍为 `Map` / `List` / `SortedSet` / `Set`，方法体业务逻辑、日志键与对外 API 零改动。
 - **基线销 8 条**：从 `scripts/ci/thread_ownership_allowlist.txt` 删除这 8 个文件的登记条目，46 → 38；SHALL NOT 改判据、SHALL NOT 追加或抬高其它条目。
-- **语义锁与测试桩**：同步适配既有 14 个源码语义锁中「线程归属基线 46 条」共 24 处断言为 38；新增 `CentralRemainingOwnershipContractTest`，把「回添并发保护 / 回添基线条目」「恢复连接线程就地写入」「改空门禁判据 / 抬高基线」三类回退变成真红。
+- **语义锁与测试桩**：同步适配既有 15 个源码语义锁中「线程归属基线 46 条」共 26 处断言为 38；新增 `CentralRemainingOwnershipContractTest`，把「回添并发保护 / 回添基线条目」「恢复连接线程就地写入」「改空门禁判据 / 抬高基线」三类回退变成真红。
 - **本 change 不做**：不动其余 38 条基线与 16 条框架合法边界；不改 `check_all.py` 任何一步判据、不改 `cross_thread_dispatch_allowlist.txt` 8 条、`cross_scope_dependency_allowlist.txt`（`BattleService|6|0|`、`refs=155`）与 DI 覆盖 283 点；不改消息 ID、协议线格式、5 个 `.proto` 与 C++ 对齐结论；不给 4 个未接线示例实现新增生产入口；不删除未接线示例实现（销项以容器降级为准，删除另开批次）。
 
 ## Capabilities
@@ -43,7 +43,7 @@
 
 ## Impact
 
-- 代码：2 个 handler + 2 个新增命令类 + `CentralRuntimeBootstrap` 接线、8 个降级文件、`scripts/ci/thread_ownership_allowlist.txt`（销 8 条）、既有 14 个语义锁的计数断言适配、新增 `CentralRemainingOwnershipContractTest`。
+- 代码：2 个 handler + 2 个新增命令类 + `CentralRuntimeBootstrap` 接线、8 个降级文件、`scripts/ci/thread_ownership_allowlist.txt`（销 8 条）、既有 15 个语义锁的计数断言适配、新增 `CentralRemainingOwnershipContractTest`。
 - 门禁：第 3 步线程归属 `allowlist=38 used=38 violations=0 stale=0`；第 4 步 DI 覆盖率 283 点、第 5 步热更形态、第 11 步四层卫生（含 J9/J10）、第 12 步源码规模、第 13 步跨线程投递 8 条、第 14 步跨作用域依赖 `refs=155` 判据与计数均不变。
 - **BREAKING**：无外部 API / 协议变化；字段类型、静态字段形态与构造器方法体变更属 `JVM热更友好编码规范` 的 P1 结构变更，本次发布 SHALL 走停服更新，SHALL NOT 作为 hotfix patch。
 - 架构原则与项目约束：触及 **A1**（线程归属与职责边界）、**A6**（不引入 Java 自造并发兜底）、**A10**（一文件一主体、J1~J10、源文件规模）。不触及 A2/A3/A4/A5/A7/A8/A9。刻意偏离：无。

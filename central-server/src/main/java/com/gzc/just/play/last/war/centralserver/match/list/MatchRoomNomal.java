@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongSupplier;
 
 import org.slf4j.Logger;
@@ -33,7 +32,8 @@ public class MatchRoomNomal {
     private static final int BATTLE_MATCHER_COUNT_MSG_ID =
         GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleMatherCount_VALUE;
 
-    private static final AtomicInteger ROOM_ID_SEQ = new AtomicInteger(0);
+    /** ID 序列由唯一 owner 线程独占，SHALL NOT 回添原子类。 */
+    private static int roomIdSeq = 0;
 
     private final SMapLogicCfg mapLogicCfg;
 
@@ -88,7 +88,7 @@ public class MatchRoomNomal {
             throw new IllegalArgumentException("MapLogicCfg with PlayerModel is required");
         }
         this.mapLogicCfg = mapLogicCfg;
-        this.roomId = ROOM_ID_SEQ.incrementAndGet();
+        this.roomId = ++roomIdSeq;
         this.random = random;
         this.clock = clock;
         this.aiFillWaitMinSeconds = aiFillWaitMinSeconds;

@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.centralserver.team;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * 队伍 - 表示一个游戏队伍
@@ -18,7 +17,8 @@ public class Team {
 
     private long leaderId;
 
-    private List<TeamMember> members = new CopyOnWriteArrayList<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private List<TeamMember> members = new ArrayList<>();
 
     private int maxMembers = 5; // 默认最大5个成员
 

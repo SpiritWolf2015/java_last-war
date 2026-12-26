@@ -1,15 +1,11 @@
 package com.gzc.just.play.last.war.centralserver.leaderboard;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedSet;
 import java.util.TreeSet;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.locks.ReadWriteLock;
-import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
@@ -21,13 +17,14 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  */
 public class LeaderboardManager implements ProcessService {
 
-    private final Map<LeaderboardType, SortedSet<LeaderboardEntry>> leaderboards = new ConcurrentHashMap<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final Map<LeaderboardType, SortedSet<LeaderboardEntry>> leaderboards = new HashMap<>();
 
-    private final Map<Long, LeaderboardEntry> playerEntries = new ConcurrentHashMap<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final Map<Long, LeaderboardEntry> playerEntries = new HashMap<>();
 
-    private final ReadWriteLock lock = new ReentrantReadWriteLock();
-
-    private final List<LeaderboardListener> listeners = new CopyOnWriteArrayList<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final List<LeaderboardListener> listeners = new ArrayList<>();
 
     private long lastUpdateTime = 0;
 
@@ -37,7 +34,7 @@ public class LeaderboardManager implements ProcessService {
     public LeaderboardManager() {
         // 初始化所有排行榜
         for (LeaderboardType type : LeaderboardType.values()) {
-            leaderboards.put(type, Collections.synchronizedSortedSet(new TreeSet<>()));
+            leaderboards.put(type, new TreeSet<>());
         }
     }
 
@@ -49,31 +46,26 @@ public class LeaderboardManager implements ProcessService {
      * @param scoreIncrease 分数增加量
      */
     public void updatePlayerScore(long playerId, String playerName, long scoreIncrease) {
-        lock.writeLock().lock();
-        try {
-            LeaderboardEntry entry = playerEntries.get(playerId);
+        LeaderboardEntry entry = playerEntries.get(playerId);
 
-            if (entry == null) {
-                // 创建新条目
-                entry = new LeaderboardEntry(playerId, playerName, scoreIncrease);
-                playerEntries.put(playerId, entry);
-                leaderboards.get(LeaderboardType.SCORE_RANKING).add(entry);
-            } else {
-                // 更新分数
-                long oldScore = entry.getScore();
-                entry.addScore(scoreIncrease);
+        if (entry == null) {
+            // 创建新条目
+            entry = new LeaderboardEntry(playerId, playerName, scoreIncrease);
+            playerEntries.put(playerId, entry);
+            leaderboards.get(LeaderboardType.SCORE_RANKING).add(entry);
+        } else {
+            // 更新分数
+            long oldScore = entry.getScore();
+            entry.addScore(scoreIncrease);
 
-                // 重新排序
-                SortedSet<LeaderboardEntry> scoreRanking = leaderboards.get(LeaderboardType.SCORE_RANKING);
-                scoreRanking.remove(entry);
-                scoreRanking.add(entry);
-            }
-
-            updateRankings();
-            notifyPlayerScoreUpdated(playerId, entry.getScore());
-        } finally {
-            lock.writeLock().unlock();
+            // 重新排序
+            SortedSet<LeaderboardEntry> scoreRanking = leaderboards.get(LeaderboardType.SCORE_RANKING);
+            scoreRanking.remove(entry);
+            scoreRanking.add(entry);
         }
+
+        updateRankings();
+        notifyPlayerScoreUpdated(playerId, entry.getScore());
     }
 
     /**
@@ -88,46 +80,41 @@ public class LeaderboardManager implements ProcessService {
      */
     public void updateBattleResult(long playerId, String playerName, boolean win, int kills, int deaths,
         long scoreGain) {
-        lock.writeLock().lock();
-        try {
-            LeaderboardEntry entry = playerEntries.get(playerId);
+        LeaderboardEntry entry = playerEntries.get(playerId);
 
-            if (entry == null) {
-                entry = new LeaderboardEntry(playerId, playerName, scoreGain);
-                playerEntries.put(playerId, entry);
-                for (LeaderboardType type : LeaderboardType.values()) {
-                    leaderboards.get(type).add(entry);
-                }
-            } else {
-                entry.addScore(scoreGain);
-            }
-
-            // 更新战斗统计
-            if (win) {
-                entry.addWin();
-            } else {
-                entry.addLoss();
-            }
-
-            if (kills > 0) {
-                entry.addKills(kills);
-            }
-            if (deaths > 0) {
-                entry.addDeaths(deaths);
-            }
-
-            // 重新排序所有排行榜
+        if (entry == null) {
+            entry = new LeaderboardEntry(playerId, playerName, scoreGain);
+            playerEntries.put(playerId, entry);
             for (LeaderboardType type : LeaderboardType.values()) {
-                SortedSet<LeaderboardEntry> ranking = leaderboards.get(type);
-                ranking.remove(entry);
-                ranking.add(entry);
+                leaderboards.get(type).add(entry);
             }
-
-            updateRankings();
-            notifyBattleResultUpdated(playerId, win, kills, deaths, scoreGain);
-        } finally {
-            lock.writeLock().unlock();
+        } else {
+            entry.addScore(scoreGain);
         }
+
+        // 更新战斗统计
+        if (win) {
+            entry.addWin();
+        } else {
+            entry.addLoss();
+        }
+
+        if (kills > 0) {
+            entry.addKills(kills);
+        }
+        if (deaths > 0) {
+            entry.addDeaths(deaths);
+        }
+
+        // 重新排序所有排行榜
+        for (LeaderboardType type : LeaderboardType.values()) {
+            SortedSet<LeaderboardEntry> ranking = leaderboards.get(type);
+            ranking.remove(entry);
+            ranking.add(entry);
+        }
+
+        updateRankings();
+        notifyBattleResultUpdated(playerId, win, kills, deaths, scoreGain);
     }
 
     /**
@@ -138,26 +125,21 @@ public class LeaderboardManager implements ProcessService {
      * @return 排行榜条目列表
      */
     public List<LeaderboardEntry> getTopEntries(LeaderboardType type, int topCount) {
-        lock.readLock().lock();
-        try {
-            SortedSet<LeaderboardEntry> ranking = leaderboards.get(type);
-            if (ranking == null) {
-                return new ArrayList<>();
-            }
-
-            List<LeaderboardEntry> result = new ArrayList<>();
-            int count = 0;
-            for (LeaderboardEntry entry : ranking) {
-                if (count >= topCount) {
-                    break;
-                }
-                result.add(entry);
-                count++;
-            }
-            return result;
-        } finally {
-            lock.readLock().unlock();
+        SortedSet<LeaderboardEntry> ranking = leaderboards.get(type);
+        if (ranking == null) {
+            return new ArrayList<>();
         }
+
+        List<LeaderboardEntry> result = new ArrayList<>();
+        int count = 0;
+        for (LeaderboardEntry entry : ranking) {
+            if (count >= topCount) {
+                break;
+            }
+            result.add(entry);
+            count++;
+        }
+        return result;
     }
 
     /**
@@ -168,16 +150,11 @@ public class LeaderboardManager implements ProcessService {
      * @return 排名（从1开始，0表示未在排行榜上）
      */
     public int getPlayerRank(LeaderboardType type, long playerId) {
-        lock.readLock().lock();
-        try {
-            LeaderboardEntry entry = playerEntries.get(playerId);
-            if (entry == null) {
-                return 0;
-            }
-            return entry.getRank();
-        } finally {
-            lock.readLock().unlock();
+        LeaderboardEntry entry = playerEntries.get(playerId);
+        if (entry == null) {
+            return 0;
         }
+        return entry.getRank();
     }
 
     /**
@@ -187,12 +164,7 @@ public class LeaderboardManager implements ProcessService {
      * @return 排行榜条目
      */
     public LeaderboardEntry getPlayerEntry(long playerId) {
-        lock.readLock().lock();
-        try {
-            return playerEntries.get(playerId);
-        } finally {
-            lock.readLock().unlock();
-        }
+        return playerEntries.get(playerId);
     }
 
     /**
@@ -202,13 +174,8 @@ public class LeaderboardManager implements ProcessService {
      * @return 条目数
      */
     public int getLeaderboardSize(LeaderboardType type) {
-        lock.readLock().lock();
-        try {
-            SortedSet<LeaderboardEntry> ranking = leaderboards.get(type);
-            return ranking != null ? ranking.size() : 0;
-        } finally {
-            lock.readLock().unlock();
-        }
+        SortedSet<LeaderboardEntry> ranking = leaderboards.get(type);
+        return ranking != null ? ranking.size() : 0;
     }
 
     /**

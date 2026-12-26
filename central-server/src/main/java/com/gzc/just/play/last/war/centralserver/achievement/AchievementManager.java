@@ -1,12 +1,9 @@
 package com.gzc.just.play.last.war.centralserver.achievement;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.locks.ReadWriteLock;
-import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
@@ -18,13 +15,14 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  */
 public class AchievementManager implements ProcessService {
 
-    private final Map<Integer, AchievementConfig> achievementConfigs = new ConcurrentHashMap<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final Map<Integer, AchievementConfig> achievementConfigs = new HashMap<>();
 
-    private final Map<Long, Map<Integer, PlayerAchievement>> playerAchievements = new ConcurrentHashMap<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final Map<Long, Map<Integer, PlayerAchievement>> playerAchievements = new HashMap<>();
 
-    private final ReadWriteLock lock = new ReentrantReadWriteLock();
-
-    private final List<AchievementListener> listeners = new CopyOnWriteArrayList<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final List<AchievementListener> listeners = new ArrayList<>();
 
     /**
      * 注册成就配置
@@ -55,16 +53,11 @@ public class AchievementManager implements ProcessService {
      * @return 玩家成就
      */
     public PlayerAchievement getPlayerAchievement(long playerId, int achievementId) {
-        lock.readLock().lock();
-        try {
-            Map<Integer, PlayerAchievement> playerAchs = playerAchievements.get(playerId);
-            if (playerAchs != null) {
-                return playerAchs.get(achievementId);
-            }
-            return null;
-        } finally {
-            lock.readLock().unlock();
+        Map<Integer, PlayerAchievement> playerAchs = playerAchievements.get(playerId);
+        if (playerAchs != null) {
+            return playerAchs.get(achievementId);
         }
+        return null;
     }
 
     /**
@@ -74,16 +67,11 @@ public class AchievementManager implements ProcessService {
      * @return 成就列表
      */
     public List<PlayerAchievement> getPlayerAchievements(long playerId) {
-        lock.readLock().lock();
-        try {
-            Map<Integer, PlayerAchievement> playerAchs = playerAchievements.get(playerId);
-            if (playerAchs != null) {
-                return new ArrayList<>(playerAchs.values());
-            }
-            return new ArrayList<>();
-        } finally {
-            lock.readLock().unlock();
+        Map<Integer, PlayerAchievement> playerAchs = playerAchievements.get(playerId);
+        if (playerAchs != null) {
+            return new ArrayList<>(playerAchs.values());
         }
+        return new ArrayList<>();
     }
 
     /**
@@ -92,22 +80,17 @@ public class AchievementManager implements ProcessService {
      * @param playerId 玩家ID
      */
     public void initializePlayerAchievements(long playerId) {
-        lock.writeLock().lock();
-        try {
-            if (!playerAchievements.containsKey(playerId)) {
-                Map<Integer, PlayerAchievement> playerAchs = new ConcurrentHashMap<>();
+        if (!playerAchievements.containsKey(playerId)) {
+            Map<Integer, PlayerAchievement> playerAchs = new HashMap<>();
 
-                // 为所有成就创建玩家成就记录
-                for (AchievementConfig config : achievementConfigs.values()) {
-                    PlayerAchievement pa = new PlayerAchievement(playerId, config.getAchievementId(), config);
-                    playerAchs.put(config.getAchievementId(), pa);
-                }
-
-                playerAchievements.put(playerId, playerAchs);
-                notifyAchievementsInitialized(playerId);
+            // 为所有成就创建玩家成就记录
+            for (AchievementConfig config : achievementConfigs.values()) {
+                PlayerAchievement pa = new PlayerAchievement(playerId, config.getAchievementId(), config);
+                playerAchs.put(config.getAchievementId(), pa);
             }
-        } finally {
-            lock.writeLock().unlock();
+
+            playerAchievements.put(playerId, playerAchs);
+            notifyAchievementsInitialized(playerId);
         }
     }
 
@@ -120,34 +103,29 @@ public class AchievementManager implements ProcessService {
      * @return 是否完成了成就
      */
     public boolean updateAchievementProgress(long playerId, int achievementId, int delta) {
-        lock.writeLock().lock();
-        try {
-            PlayerAchievement pa = getPlayerAchievement(playerId, achievementId);
-            if (pa == null) {
-                // 如果成就不存在，先初始化
-                AchievementConfig config = achievementConfigs.get(achievementId);
-                if (config != null) {
-                    Map<Integer, PlayerAchievement> playerAchs = playerAchievements.get(playerId);
-                    if (playerAchs != null) {
-                        pa = new PlayerAchievement(playerId, achievementId, config);
-                        playerAchs.put(achievementId, pa);
-                    }
+        PlayerAchievement pa = getPlayerAchievement(playerId, achievementId);
+        if (pa == null) {
+            // 如果成就不存在，先初始化
+            AchievementConfig config = achievementConfigs.get(achievementId);
+            if (config != null) {
+                Map<Integer, PlayerAchievement> playerAchs = playerAchievements.get(playerId);
+                if (playerAchs != null) {
+                    pa = new PlayerAchievement(playerId, achievementId, config);
+                    playerAchs.put(achievementId, pa);
                 }
             }
-
-            if (pa != null) {
-                boolean completed = pa.addProgress(delta);
-                if (completed) {
-                    notifyAchievementCompleted(playerId, achievementId);
-                } else {
-                    notifyAchievementProgress(playerId, achievementId, pa.getCurrentProgress());
-                }
-                return completed;
-            }
-            return false;
-        } finally {
-            lock.writeLock().unlock();
         }
+
+        if (pa != null) {
+            boolean completed = pa.addProgress(delta);
+            if (completed) {
+                notifyAchievementCompleted(playerId, achievementId);
+            } else {
+                notifyAchievementProgress(playerId, achievementId, pa.getCurrentProgress());
+            }
+            return completed;
+        }
+        return false;
     }
 
     /**
@@ -158,19 +136,14 @@ public class AchievementManager implements ProcessService {
      * @return 是否成功领取
      */
     public boolean claimAchievementReward(long playerId, int achievementId) {
-        lock.writeLock().lock();
-        try {
-            PlayerAchievement pa = getPlayerAchievement(playerId, achievementId);
-            if (pa != null && pa.claimReward()) {
-                notifyAchievementRewardClaimed(playerId, achievementId,
-                    pa.getConfig().getRewardPoints(),
-                    pa.getConfig().getRewardGold());
-                return true;
-            }
-            return false;
-        } finally {
-            lock.writeLock().unlock();
+        PlayerAchievement pa = getPlayerAchievement(playerId, achievementId);
+        if (pa != null && pa.claimReward()) {
+            notifyAchievementRewardClaimed(playerId, achievementId,
+                pa.getConfig().getRewardPoints(),
+                pa.getConfig().getRewardGold());
+            return true;
         }
+        return false;
     }
 
     /**
@@ -180,21 +153,16 @@ public class AchievementManager implements ProcessService {
      * @return 已完成的成就列表
      */
     public List<PlayerAchievement> getCompletedAchievements(long playerId) {
-        lock.readLock().lock();
-        try {
-            List<PlayerAchievement> completed = new ArrayList<>();
-            Map<Integer, PlayerAchievement> playerAchs = playerAchievements.get(playerId);
-            if (playerAchs != null) {
-                for (PlayerAchievement pa : playerAchs.values()) {
-                    if (pa.isCompleted()) {
-                        completed.add(pa);
-                    }
+        List<PlayerAchievement> completed = new ArrayList<>();
+        Map<Integer, PlayerAchievement> playerAchs = playerAchievements.get(playerId);
+        if (playerAchs != null) {
+            for (PlayerAchievement pa : playerAchs.values()) {
+                if (pa.isCompleted()) {
+                    completed.add(pa);
                 }
             }
-            return completed;
-        } finally {
-            lock.readLock().unlock();
         }
+        return completed;
     }
 
     /**
@@ -204,21 +172,16 @@ public class AchievementManager implements ProcessService {
      * @return 未领取奖励的成就列表
      */
     public List<PlayerAchievement> getUnclaimedAchievements(long playerId) {
-        lock.readLock().lock();
-        try {
-            List<PlayerAchievement> unclaimed = new ArrayList<>();
-            Map<Integer, PlayerAchievement> playerAchs = playerAchievements.get(playerId);
-            if (playerAchs != null) {
-                for (PlayerAchievement pa : playerAchs.values()) {
-                    if (pa.canClaimReward()) {
-                        unclaimed.add(pa);
-                    }
+        List<PlayerAchievement> unclaimed = new ArrayList<>();
+        Map<Integer, PlayerAchievement> playerAchs = playerAchievements.get(playerId);
+        if (playerAchs != null) {
+            for (PlayerAchievement pa : playerAchs.values()) {
+                if (pa.canClaimReward()) {
+                    unclaimed.add(pa);
                 }
             }
-            return unclaimed;
-        } finally {
-            lock.readLock().unlock();
         }
+        return unclaimed;
     }
 
     /**
@@ -228,24 +191,19 @@ public class AchievementManager implements ProcessService {
      * @return 完成度（0-100）
      */
     public int getAchievementCompletionPercentage(long playerId) {
-        lock.readLock().lock();
-        try {
-            Map<Integer, PlayerAchievement> playerAchs = playerAchievements.get(playerId);
-            if (playerAchs == null || playerAchs.isEmpty()) {
-                return 0;
-            }
-
-            int completed = 0;
-            for (PlayerAchievement pa : playerAchs.values()) {
-                if (pa.isCompleted()) {
-                    completed++;
-                }
-            }
-
-            return (completed * 100) / playerAchs.size();
-        } finally {
-            lock.readLock().unlock();
+        Map<Integer, PlayerAchievement> playerAchs = playerAchievements.get(playerId);
+        if (playerAchs == null || playerAchs.isEmpty()) {
+            return 0;
         }
+
+        int completed = 0;
+        for (PlayerAchievement pa : playerAchs.values()) {
+            if (pa.isCompleted()) {
+                completed++;
+            }
+        }
+
+        return (completed * 100) / playerAchs.size();
     }
 
     /**

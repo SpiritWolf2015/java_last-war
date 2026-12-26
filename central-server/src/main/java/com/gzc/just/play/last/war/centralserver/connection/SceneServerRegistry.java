@@ -29,8 +29,6 @@ public class SceneServerRegistry implements ProcessDao {
     /** 按注册顺序保存，保证平局时选择结果确定（取先注册者）。 */
     private final Map<Integer, Entry> instances = new LinkedHashMap<>();
 
-    private final Object lock = new Object();
-
     private final LongSupplier clock;
 
     /** 以系统时钟构造注册表（生产路径）。 */
@@ -61,25 +59,23 @@ public class SceneServerRegistry implements ProcessDao {
         if (channel == null) {
             return;
         }
-        synchronized (lock) {
-            long now = clock.getAsLong();
-            Entry old = instances.get(ssid);
-            if (old != null && old.channel == channel) {
-                return;
-            }
-            // A5：同一 ssid 被另一条仍活跃的连接认领时归属歧义，SHALL 报错并拒绝覆盖，
-            // SHALL NOT 静默误投到新连接；原连接已失效时才允许作为重连替换。
-            if (old != null && old.channel != null && old.channel.isActive()) {
-                LOGGER.error("SceneServer ssid={} route ownership conflict: keep active channel={}, reject incoming={}",
-                    ssid, old.channel, channel);
-                return;
-            }
-            Entry entry = new Entry(channel, now);
-            if (old != null) {
-                entry.battleNum = old.battleNum;
-            }
-            instances.put(ssid, entry);
+        long now = clock.getAsLong();
+        Entry old = instances.get(ssid);
+        if (old != null && old.channel == channel) {
+            return;
         }
+        // A5：同一 ssid 被另一条仍活跃的连接认领时归属歧义，SHALL 报错并拒绝覆盖，
+        // SHALL NOT 静默误投到新连接；原连接已失效时才允许作为重连替换。
+        if (old != null && old.channel != null && old.channel.isActive()) {
+            LOGGER.error("SceneServer ssid={} route ownership conflict: keep active channel={}, reject incoming={}",
+                ssid, old.channel, channel);
+            return;
+        }
+        Entry entry = new Entry(channel, now);
+        if (old != null) {
+            entry.battleNum = old.battleNum;
+        }
+        instances.put(ssid, entry);
     }
 
     /**
@@ -91,11 +87,9 @@ public class SceneServerRegistry implements ProcessDao {
      * @param ssid 实例 ID；未登记时不做任何事
      */
     public void touchPing(int ssid) {
-        synchronized (lock) {
-            Entry entry = instances.get(ssid);
-            if (entry != null) {
-                entry.lastPingTimeMillis = clock.getAsLong();
-            }
+        Entry entry = instances.get(ssid);
+        if (entry != null) {
+            entry.lastPingTimeMillis = clock.getAsLong();
         }
     }
 
@@ -105,9 +99,7 @@ public class SceneServerRegistry implements ProcessDao {
      * @param ssid 实例 ID
      */
     public void unregister(int ssid) {
-        synchronized (lock) {
-            instances.remove(ssid);
-        }
+        instances.remove(ssid);
     }
 
     /**
@@ -116,25 +108,23 @@ public class SceneServerRegistry implements ProcessDao {
      * @return 选中的 ssid；无可用实例时返回 null
      */
     public Integer selectLeastLoadedSsid() {
-        synchronized (lock) {
-            long now = clock.getAsLong();
-            Integer selected = null;
-            int minBattleNum = Integer.MAX_VALUE;
-            for (Map.Entry<Integer, Entry> item : instances.entrySet()) {
-                if (!isUsable(item.getValue())) {
-                    continue;
-                }
-                if (item.getValue().lastPingTimeMillis
-                    + SceneServerRegistryConsts.SS_PING_STALE_THRESHOLD_MILLIS < now) {
-                    continue;
-                }
-                if (selected == null || item.getValue().battleNum < minBattleNum) {
-                    selected = item.getKey();
-                    minBattleNum = item.getValue().battleNum;
-                }
+        long now = clock.getAsLong();
+        Integer selected = null;
+        int minBattleNum = Integer.MAX_VALUE;
+        for (Map.Entry<Integer, Entry> item : instances.entrySet()) {
+            if (!isUsable(item.getValue())) {
+                continue;
             }
-            return selected;
+            if (item.getValue().lastPingTimeMillis
+                + SceneServerRegistryConsts.SS_PING_STALE_THRESHOLD_MILLIS < now) {
+                continue;
+            }
+            if (selected == null || item.getValue().battleNum < minBattleNum) {
+                selected = item.getKey();
+                minBattleNum = item.getValue().battleNum;
+            }
         }
+        return selected;
     }
 
     /**
@@ -150,10 +140,8 @@ public class SceneServerRegistry implements ProcessDao {
         if (ssid == null) {
             return null;
         }
-        synchronized (lock) {
-            Entry entry = instances.get(ssid);
-            return isUsable(entry) ? entry.channel : null;
-        }
+        Entry entry = instances.get(ssid);
+        return isUsable(entry) ? entry.channel : null;
     }
 
     /**
@@ -166,14 +154,12 @@ public class SceneServerRegistry implements ProcessDao {
         if (ssid == null) {
             return;
         }
-        synchronized (lock) {
-            Entry entry = instances.get(ssid);
-            if (entry == null) {
-                return;
-            }
-            int updated = entry.battleNum + delta;
-            entry.battleNum = Math.max(0, updated);
+        Entry entry = instances.get(ssid);
+        if (entry == null) {
+            return;
         }
+        int updated = entry.battleNum + delta;
+        entry.battleNum = Math.max(0, updated);
     }
 
     /**
@@ -182,9 +168,7 @@ public class SceneServerRegistry implements ProcessDao {
      * @return 注册表非空返回 true
      */
     public boolean hasInstances() {
-        synchronized (lock) {
-            return !instances.isEmpty();
-        }
+        return !instances.isEmpty();
     }
 
     /**
@@ -194,10 +178,8 @@ public class SceneServerRegistry implements ProcessDao {
      * @return 承载战斗数；未登记返回 0
      */
     public int getBattleNum(int ssid) {
-        synchronized (lock) {
-            Entry entry = instances.get(ssid);
-            return entry == null ? 0 : entry.battleNum;
-        }
+        Entry entry = instances.get(ssid);
+        return entry == null ? 0 : entry.battleNum;
     }
 
     private static boolean isUsable(Entry entry) {

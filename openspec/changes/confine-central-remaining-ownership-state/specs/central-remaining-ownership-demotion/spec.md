@@ -12,7 +12,7 @@
 
 #### Scenario: S1 形态与语义 SHALL 由定向测试与语义锁共同锁定
 
-- **WHEN** 扫描 8 个文件的字段声明、`import` 与方法体，复核 central-server 定向测试与 14 个既有语义锁
+- **WHEN** 扫描 8 个文件的字段声明、`import` 与方法体，复核 central-server 定向测试与 15 个既有语义锁
 - **THEN** `AchievementManager` / `SceneServerRegistry` / `LeaderboardManager` / `MatchRoomNomal` / `MatchTeam` / `BattleMatchmaker` / `Team` / `TeamManager` SHALL 零 `ReadWriteLock` / `.lock()` / `.unlock()` / `synchronized` / `Collections.synchronizedSortedSet` / `ConcurrentHashMap` / `CopyOnWriteArrayList` / `AtomicInteger` / `AtomicLong` / `volatile`，容器 SHALL 为普通 `HashMap` / `ArrayList` / `TreeSet`，ID 序列 SHALL 为普通 `long` / `static int`
 - **AND THEN** 字段声明类型 SHALL 仍为 `Map` / `List` / `SortedSet`，对外 API、日志键与业务分支 SHALL 逐字保留，`++field` 的首次取值 SHALL 与原 `incrementAndGet()` 等价，读写 SHALL 只在全局 actor 线程、既有具名命令体、周期任务或启动期单线程发生
 - **AND THEN** 把任一字段改回并发容器 / 锁或回添基线条目 SHALL 令 `CentralRemainingOwnershipContractTest#s1_eightFilesShallHoldNoConcurrentProtectionAndBaselineShrunk` FAIL，字节级恢复后 GREEN

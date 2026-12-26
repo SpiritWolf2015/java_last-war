@@ -1,13 +1,9 @@
 package com.gzc.just.play.last.war.centralserver.team;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.locks.ReadWriteLock;
-import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
@@ -19,19 +15,23 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  */
 public class TeamManager implements ProcessService {
 
-    private final Map<Long, Team> teams = new ConcurrentHashMap<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final Map<Long, Team> teams = new HashMap<>();
 
-    private final Map<Long, Long> playerTeams = new ConcurrentHashMap<>(); // playerId -> teamId
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final Map<Long, Long> playerTeams = new HashMap<>(); // playerId -> teamId
 
-    private final Map<Long, List<TeamInvitation>> pendingInvitations = new ConcurrentHashMap<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final Map<Long, List<TeamInvitation>> pendingInvitations = new HashMap<>();
 
-    private final ReadWriteLock lock = new ReentrantReadWriteLock();
+    /** ID 序列由唯一 owner 线程独占，SHALL NOT 回添原子类。 */
+    private long teamIdGenerator = 1000;
 
-    private final AtomicLong teamIdGenerator = new AtomicLong(1000);
+    /** ID 序列由唯一 owner 线程独占，SHALL NOT 回添原子类。 */
+    private long invitationIdGenerator = 1;
 
-    private final AtomicLong invitationIdGenerator = new AtomicLong(1);
-
-    private final List<TeamListener> listeners = new CopyOnWriteArrayList<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final List<TeamListener> listeners = new ArrayList<>();
 
     /**
      * 创建新队伍
@@ -42,24 +42,19 @@ public class TeamManager implements ProcessService {
      * @return 新创建的队伍
      */
     public Team createTeam(String teamName, long leaderId, String leaderName) {
-        lock.writeLock().lock();
-        try {
-            // 检查玩家是否已有队伍
-            if (playerTeams.containsKey(leaderId)) {
-                return null;
-            }
-
-            long teamId = teamIdGenerator.incrementAndGet();
-            Team team = new Team(teamId, teamName, leaderId, leaderName);
-
-            teams.put(teamId, team);
-            playerTeams.put(leaderId, teamId);
-
-            notifyTeamCreated(team);
-            return team;
-        } finally {
-            lock.writeLock().unlock();
+        // 检查玩家是否已有队伍
+        if (playerTeams.containsKey(leaderId)) {
+            return null;
         }
+
+        long teamId = ++teamIdGenerator;
+        Team team = new Team(teamId, teamName, leaderId, leaderName);
+
+        teams.put(teamId, team);
+        playerTeams.put(leaderId, teamId);
+
+        notifyTeamCreated(team);
+        return team;
     }
 
     /**
@@ -69,12 +64,7 @@ public class TeamManager implements ProcessService {
      * @return 队伍对象
      */
     public Team getTeam(long teamId) {
-        lock.readLock().lock();
-        try {
-            return teams.get(teamId);
-        } finally {
-            lock.readLock().unlock();
-        }
+        return teams.get(teamId);
     }
 
     /**
@@ -100,28 +90,23 @@ public class TeamManager implements ProcessService {
      * @return 邀请对象
      */
     public TeamInvitation invitePlayer(long teamId, long inviterId, long inviteeId) {
-        lock.writeLock().lock();
-        try {
-            Team team = teams.get(teamId);
-            if (team == null || team.isFull() || playerTeams.containsKey(inviteeId)) {
-                return null;
-            }
-
-            long invitationId = invitationIdGenerator.incrementAndGet();
-            TeamInvitation invitation = new TeamInvitation(invitationId, teamId, inviterId, inviteeId);
-
-            List<TeamInvitation> invitations = pendingInvitations.get(inviteeId);
-            if (invitations == null) {
-                invitations = new CopyOnWriteArrayList<>();
-                pendingInvitations.put(inviteeId, invitations);
-            }
-            invitations.add(invitation);
-
-            notifyInvitationSent(invitation);
-            return invitation;
-        } finally {
-            lock.writeLock().unlock();
+        Team team = teams.get(teamId);
+        if (team == null || team.isFull() || playerTeams.containsKey(inviteeId)) {
+            return null;
         }
+
+        long invitationId = ++invitationIdGenerator;
+        TeamInvitation invitation = new TeamInvitation(invitationId, teamId, inviterId, inviteeId);
+
+        List<TeamInvitation> invitations = pendingInvitations.get(inviteeId);
+        if (invitations == null) {
+            invitations = new ArrayList<>();
+            pendingInvitations.put(inviteeId, invitations);
+        }
+        invitations.add(invitation);
+
+        notifyInvitationSent(invitation);
+        return invitation;
     }
 
     /**
@@ -131,16 +116,11 @@ public class TeamManager implements ProcessService {
      * @return 邀请列表
      */
     public List<TeamInvitation> getPendingInvitations(long playerId) {
-        lock.readLock().lock();
-        try {
-            List<TeamInvitation> invitations = pendingInvitations.get(playerId);
-            if (invitations != null) {
-                return new ArrayList<>(invitations);
-            }
-            return new ArrayList<>();
-        } finally {
-            lock.readLock().unlock();
+        List<TeamInvitation> invitations = pendingInvitations.get(playerId);
+        if (invitations != null) {
+            return new ArrayList<>(invitations);
         }
+        return new ArrayList<>();
     }
 
     /**
@@ -151,37 +131,32 @@ public class TeamManager implements ProcessService {
      * @return 是否成功接受
      */
     public boolean acceptInvitation(long invitationId, long playerId) {
-        lock.writeLock().lock();
-        try {
-            List<TeamInvitation> invitations = pendingInvitations.get(playerId);
-            if (invitations == null) {
-                return false;
-            }
-
-            TeamInvitation invitation = null;
-            for (TeamInvitation inv : invitations) {
-                if (inv.getInvitationId() == invitationId) {
-                    invitation = inv;
-                    break;
-                }
-            }
-
-            if (invitation == null || !invitation.accept()) {
-                return false;
-            }
-
-            Team team = teams.get(invitation.getTeamId());
-            if (team != null && team.addMember(playerId, "Player" + playerId, TeamRole.MEMBER)) {
-                playerTeams.put(playerId, team.getTeamId());
-                invitations.remove(invitation);
-                notifyPlayerJoinedTeam(team, playerId);
-                return true;
-            }
-
+        List<TeamInvitation> invitations = pendingInvitations.get(playerId);
+        if (invitations == null) {
             return false;
-        } finally {
-            lock.writeLock().unlock();
         }
+
+        TeamInvitation invitation = null;
+        for (TeamInvitation inv : invitations) {
+            if (inv.getInvitationId() == invitationId) {
+                invitation = inv;
+                break;
+            }
+        }
+
+        if (invitation == null || !invitation.accept()) {
+            return false;
+        }
+
+        Team team = teams.get(invitation.getTeamId());
+        if (team != null && team.addMember(playerId, "Player" + playerId, TeamRole.MEMBER)) {
+            playerTeams.put(playerId, team.getTeamId());
+            invitations.remove(invitation);
+            notifyPlayerJoinedTeam(team, playerId);
+            return true;
+        }
+
+        return false;
     }
 
     /**
@@ -192,23 +167,18 @@ public class TeamManager implements ProcessService {
      * @return 是否成功拒绝
      */
     public boolean rejectInvitation(long invitationId, long playerId) {
-        lock.writeLock().lock();
-        try {
-            List<TeamInvitation> invitations = pendingInvitations.get(playerId);
-            if (invitations == null) {
-                return false;
-            }
-
-            for (TeamInvitation invitation : invitations) {
-                if (invitation.getInvitationId() == invitationId && invitation.reject()) {
-                    invitations.remove(invitation);
-                    return true;
-                }
-            }
+        List<TeamInvitation> invitations = pendingInvitations.get(playerId);
+        if (invitations == null) {
             return false;
-        } finally {
-            lock.writeLock().unlock();
         }
+
+        for (TeamInvitation invitation : invitations) {
+            if (invitation.getInvitationId() == invitationId && invitation.reject()) {
+                invitations.remove(invitation);
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -218,31 +188,26 @@ public class TeamManager implements ProcessService {
      * @return 是否成功离开
      */
     public boolean leaveTeam(long playerId) {
-        lock.writeLock().lock();
-        try {
-            Long teamId = playerTeams.remove(playerId);
-            if (teamId != null) {
-                Team team = teams.get(teamId);
-                if (team != null) {
-                    // 如果是队长离开，解散队伍或转移权限
-                    if (team.getLeaderId() == playerId) {
-                        // 简单处理：队长离开则解散队伍
-                        teams.remove(teamId);
-                        for (TeamMember member : team.getMembers()) {
-                            playerTeams.remove(member.playerId);
-                        }
-                        notifyTeamDisbanded(team);
-                    } else {
-                        team.removeMember(playerId);
-                        notifyPlayerLeftTeam(team, playerId);
+        Long teamId = playerTeams.remove(playerId);
+        if (teamId != null) {
+            Team team = teams.get(teamId);
+            if (team != null) {
+                // 如果是队长离开，解散队伍或转移权限
+                if (team.getLeaderId() == playerId) {
+                    // 简单处理：队长离开则解散队伍
+                    teams.remove(teamId);
+                    for (TeamMember member : team.getMembers()) {
+                        playerTeams.remove(member.playerId);
                     }
-                    return true;
+                    notifyTeamDisbanded(team);
+                } else {
+                    team.removeMember(playerId);
+                    notifyPlayerLeftTeam(team, playerId);
                 }
+                return true;
             }
-            return false;
-        } finally {
-            lock.writeLock().unlock();
         }
+        return false;
     }
 
     /**
@@ -251,18 +216,13 @@ public class TeamManager implements ProcessService {
      * @return 队伍列表
      */
     public List<Team> getOpenTeams() {
-        lock.readLock().lock();
-        try {
-            List<Team> openTeams = new ArrayList<>();
-            for (Team team : teams.values()) {
-                if (team.isOpen() && !team.isFull()) {
-                    openTeams.add(team);
-                }
+        List<Team> openTeams = new ArrayList<>();
+        for (Team team : teams.values()) {
+            if (team.isOpen() && !team.isFull()) {
+                openTeams.add(team);
             }
-            return openTeams;
-        } finally {
-            lock.readLock().unlock();
         }
+        return openTeams;
     }
 
     /**

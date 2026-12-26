@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * 战斗匹配器 - 负责匹配玩家进行战斗
@@ -14,11 +13,14 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public class BattleMatchmaker {
 
-    private final List<MatchmakingRequest> waitingQueue = new CopyOnWriteArrayList<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final List<MatchmakingRequest> waitingQueue = new ArrayList<>();
 
-    private final List<MatchResult> matchResults = new CopyOnWriteArrayList<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final List<MatchResult> matchResults = new ArrayList<>();
 
-    private final List<MatchmakerListener> listeners = new CopyOnWriteArrayList<>();
+    /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
+    private final List<MatchmakerListener> listeners = new ArrayList<>();
 
     private static final int BATCH_SIZE = 100; // 每次匹配最多处理100个请求
 
