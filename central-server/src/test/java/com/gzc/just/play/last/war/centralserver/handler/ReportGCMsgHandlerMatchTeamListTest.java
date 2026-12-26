@@ -8,7 +8,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.lang.reflect.Field;
-import java.util.function.Consumer;
 
 import com.google.protobuf.ByteString;
 import org.junit.jupiter.api.DisplayName;
@@ -18,6 +17,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
@@ -30,7 +30,7 @@ class ReportGCMsgHandlerMatchTeamListTest {
     private MatchmakingService matchmakingService;
 
     @Mock
-    private Consumer<Runnable> commandSink;
+    private DispatchCommandSink commandSink;
 
     private static void inject(Object target, String fieldName, Object value) {
         try {
@@ -56,7 +56,7 @@ class ReportGCMsgHandlerMatchTeamListTest {
         handler.handle(envelope, null);
 
         ArgumentCaptor<Runnable> captor = ArgumentCaptor.forClass(Runnable.class);
-        verify(commandSink).accept(captor.capture());
+        verify(commandSink).accept(any(), captor.capture());
         return captor.getValue();
     }
 

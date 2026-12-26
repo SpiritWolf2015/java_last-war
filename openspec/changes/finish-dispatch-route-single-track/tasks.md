@@ -9,10 +9,10 @@
 
 ## 2. 子批 2：central-server 单轨
 
-- [ ] 2.1 19 处 `commandSink.accept(new XxxCommand(...))` 改为带方向实参；handler 的命令通道依赖收敛为方向感知签名，测试桩同步构造。
-- [ ] 2.2 `ActorCommandSink.accept(Runnable)` 与 `CentralActorExecutor.execute(Runnable)` 保留为注明「兼容桥接」的框架接口单行委托，删除自造的重复重载；业务代码 SHALL NOT 直接调用旧签名。
-- [ ] 2.3 同步 6 个源码语义锁断言与 `ReportGCMsgHandlerMatchTeamListTest` 行为捕获。
-- [ ] 2.4 验证同 1.4（central 定向测试），单独本地 commit（未 push）。
+- [x] 2.1 19 处 `commandSink.accept(new XxxCommand(...))` 改为带方向实参；handler 的命令通道依赖收敛为方向感知签名，测试桩同步构造。
+- [x] 2.2 `ActorCommandSink.accept(Runnable)` 与 `CentralActorExecutor.execute(Runnable)` 保留为注明「兼容桥接」的框架接口单行委托，删除自造的重复重载；业务代码 SHALL NOT 直接调用旧签名。
+- [x] 2.3 同步 6 个源码语义锁断言与 `ReportGCMsgHandlerMatchTeamListTest` 行为捕获。
+- [x] 2.4 验证同 1.4（central 定向测试），单独本地 commit（未 push）。
 
 ## 3. 子批 3：common / scene 骨架旧重载退场
 

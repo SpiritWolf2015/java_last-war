@@ -1,12 +1,12 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
-import java.util.function.Consumer;
-
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.annotation.ServerType;
@@ -30,7 +30,7 @@ public class CreateBattleResponseHandler implements SimpleMessageHandler {
 
     private BattleManager battleManager;
 
-    private Consumer<Runnable> commandSink;
+    private DispatchCommandSink commandSink;
 
     /**
      * 由启动壳在图初始化后显式注入依赖。
@@ -38,7 +38,7 @@ public class CreateBattleResponseHandler implements SimpleMessageHandler {
      * @param battleManager 进程级战斗状态中心
      * @param commandSink 把命令送入全局 actor 队列的窄回调
      */
-    public void configure(BattleManager battleManager, Consumer<Runnable> commandSink) {
+    public void configure(BattleManager battleManager, DispatchCommandSink commandSink) {
         this.battleManager = battleManager;
         this.commandSink = commandSink;
     }
@@ -63,7 +63,8 @@ public class CreateBattleResponseHandler implements SimpleMessageHandler {
         // 失败 → Abort() + 从战斗表移除（CSBattleMgr_SSMsg.cpp:66-71）。
         // 写入 SHALL 在 owner 线程内完成，SHALL NOT 在连接虚拟线程上就地修改进程级状态。
         // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-        commandSink.accept(new CreateBattleResponseCommand(battleManager, battleId, ok));
+        commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new CreateBattleResponseCommand(battleManager, battleId, ok));
     }
 
     @Override

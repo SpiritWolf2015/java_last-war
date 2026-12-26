@@ -41,7 +41,9 @@ class GuideLoginContractTest {
         assertFalse(handler.contains("appendTask("), "连接线程 SHALL NOT 直接读写进度状态");
         assertFalse(handler.contains("flushChanged("), "连接线程 SHALL NOT 直接读写进度状态");
         assertFalse(handler.contains("postCurrentGuideSteps("), "下发 SHALL NOT 在连接线程执行");
-        assertTrue(handler.contains("commandSink.accept(new GuideLoginCommand("),
+        assertTrue(handler.contains("commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,"),
+            "登录分支 SHALL 经具名命令投递全局 actor");
+        assertTrue(handler.contains("new GuideLoginCommand("),
             "登录分支 SHALL 经具名命令投递全局 actor");
         assertTrue(command.contains("postCurrentGuideSteps("), "命令体 SHALL 承接下发");
         assertTrue(service.contains("guideStepDao.loadSteps("), "进度加载 SHALL 落在 service 内");

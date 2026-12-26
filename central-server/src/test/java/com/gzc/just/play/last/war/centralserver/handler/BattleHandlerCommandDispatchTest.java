@@ -8,13 +8,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.centralserver.battle.BattleReconciliationService;
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
 /**
@@ -25,12 +26,12 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 class BattleHandlerCommandDispatchTest {
 
     /** 收集型命令通道：只记录不执行，用于在调用线程上验证「未就地写入」。 */
-    private static final class RecordingSink implements Consumer<Runnable> {
+    private static final class RecordingSink implements DispatchCommandSink {
 
         private final List<Runnable> commands = new ArrayList<>();
 
         @Override
-        public void accept(Runnable command) {
+        public void accept(ThreadDispatchRoute route, Runnable command) {
             commands.add(command);
         }
     }

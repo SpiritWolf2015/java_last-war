@@ -1,13 +1,13 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
-import java.util.function.Consumer;
-
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.annotation.ServerType;
@@ -28,7 +28,7 @@ public class SsAskRegisteHandler implements SimpleMessageHandler {
 
     private SceneServerRegistry sceneServerRegistry;
 
-    private Consumer<Runnable> commandSink;
+    private DispatchCommandSink commandSink;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SsAskRegisteHandler.class);
 
@@ -55,7 +55,7 @@ public class SsAskRegisteHandler implements SimpleMessageHandler {
      *
      * @param commandSink 把具名命令送入全局 actor 命令队列的回调
      */
-    public void configureCommandSink(Consumer<Runnable> commandSink) {
+    public void configureCommandSink(DispatchCommandSink commandSink) {
         this.commandSink = commandSink;
     }
 
@@ -84,7 +84,8 @@ public class SsAskRegisteHandler implements SimpleMessageHandler {
         // 对齐 C++ CCSKernel::m_pcSSInfoList：登记实例，供建战按实例选路；
         // 注册表运行态只由中心服全局 actor 线程读写，连接线程经具名命令投递
         // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-        commandSink.accept(new SceneServerRegisterCommand(sceneServerRegistry, ssid,
+        commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new SceneServerRegisterCommand(sceneServerRegistry, ssid,
             ctx != null ? ctx.channel() : null));
 
         CSToSS.AskRegisteRet response = CSToSS.AskRegisteRet.newBuilder()

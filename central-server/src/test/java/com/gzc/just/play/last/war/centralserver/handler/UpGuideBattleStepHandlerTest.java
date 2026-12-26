@@ -52,7 +52,7 @@ class UpGuideBattleStepHandlerTest {
 
         List<Runnable> commands = new ArrayList<>();
         UpGuideBattleStepHandler handler = new UpGuideBattleStepHandler();
-        handler.configure(dao, commands::add);
+        handler.configure(dao, (route, command) -> commands.add(command));
 
         handler.handle(message(USER_ID), null);
         assertEquals(1, commands.size(), "handler SHALL 投递一个具名命令");

@@ -25,7 +25,7 @@ class CentralActorExecutorTest {
     @DisplayName("构造与 execute SHALL 校验非空参数")
     void shallValidateArguments() {
         assertThrows(NullPointerException.class, () -> new CentralActorExecutor(null));
-        CentralActorExecutor executor = new CentralActorExecutor(command -> { });
+        CentralActorExecutor executor = new CentralActorExecutor((route, command) -> { });
         assertThrows(NullPointerException.class, () -> executor.execute(null));
     }
 
@@ -33,7 +33,7 @@ class CentralActorExecutorTest {
     @DisplayName("execute SHALL 把任务原样委托给 commandSink")
     void executeShallDelegateToSink() {
         List<Runnable> captured = new ArrayList<>();
-        CentralActorExecutor executor = new CentralActorExecutor(captured::add);
+        CentralActorExecutor executor = new CentralActorExecutor((route, command) -> captured.add(command));
         Runnable task = () -> { };
         executor.execute(task);
         assertEquals(1, captured.size());
@@ -47,7 +47,7 @@ class CentralActorExecutorTest {
         assertTrue(actor.start());
         try {
             CentralActorExecutor executor = new CentralActorExecutor(
-                command -> actor.submit(command::run));
+                (route, command) -> actor.submit(route, command::run));
             AtomicReference<String> result = new AtomicReference<>();
             CountDownLatch done = new CountDownLatch(1);
             CompletableFuture<String> future = CompletableFuture.supplyAsync(
@@ -71,7 +71,7 @@ class CentralActorExecutorTest {
         assertTrue(actor.start());
         try {
             CentralActorExecutor executor = new CentralActorExecutor(
-                command -> actor.submit(command::run));
+                (route, command) -> actor.submit(route, command::run));
             List<Integer> order = new ArrayList<>();
             CountDownLatch done = new CountDownLatch(3);
             for (int i = 0; i < 3; i++) {

@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.bootstrap;
 
 import java.util.List;
-import java.util.function.Consumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +33,7 @@ import com.gzc.just.play.last.war.centralserver.config.cs.DevUnlockCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.cs.GuideAwardCfgManager;
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
 import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
 import com.gzc.just.play.last.war.centralserver.guild.repository.GuildMemberRepository;
 import com.gzc.just.play.last.war.centralserver.guild.repository.GuildRepository;
@@ -335,7 +335,7 @@ public class CentralRuntimeBootstrap implements ProcessController {
 
         // 依赖接线：图初始化后取出命令通道，显式注入给 battle handler 与入站消息 handler；
         // SHALL NOT 用容器反查 / getInstance() / 反射字段注入。
-        Consumer<Runnable> commandSink = graphEntry.getActorCommandSink();
+        DispatchCommandSink commandSink = graphEntry.getActorCommandSink();
         rankingHandler.configureCommandSink(commandSink);
         userHandler.configureCommandSink(commandSink);
         registeHandler.configureCommandSink(commandSink);

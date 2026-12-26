@@ -46,7 +46,9 @@ class GuideBattleEntryContractTest {
             "CS SHALL 识别 8240 这个 othermsgid（真红：删掉本分支 SHALL FAIL）");
         assertTrue(handler.contains("handleAskGuideBattle(nsid, otherMsg, ctx)"),
             "CS SHALL 有 8240 分发分支");
-        assertTrue(handler.contains("commandSink.accept(new GuideBattleCommand"),
+        assertTrue(handler.contains("commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,"),
+            "CS SHALL 只投递具名命令，SHALL NOT 直接建战");
+        assertTrue(handler.contains("new GuideBattleCommand("),
             "CS SHALL 只投递具名命令，SHALL NOT 直接建战");
         assertTrue(handler.contains("return 8195"),
             "CS 外层 msgId SHALL 恒为 ReportGCMsg(8195)");

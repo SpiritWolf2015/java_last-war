@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.centralserver.bootstrap;
 
 import java.util.List;
 import java.util.Set;
-import java.util.function.Consumer;
 import javax.inject.Named;
 
 import org.slf4j.Logger;
@@ -18,6 +17,7 @@ import com.gzc.just.play.last.war.centralserver.di.DaggerCentralRootComponent;
 import com.gzc.just.play.last.war.centralserver.global.CentralActorConsts;
 import com.gzc.just.play.last.war.centralserver.global.CentralActorExecutor;
 import com.gzc.just.play.last.war.centralserver.global.CentralGlobalActorRuntime;
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
 import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
 import com.gzc.just.play.last.war.centralserver.inventory.InventoryManager;
 import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
@@ -90,7 +90,7 @@ public class CentralProcessGraphEntry implements HandlerCollectionContribution, 
     private CentralGlobalActorRuntime globalActor;
 
     /** 全局 actor 命令通道：图初始化后由启动壳取出，显式注入给需要收口的消息处理器。 */
-    private Consumer<Runnable> commandSink;
+    private DispatchCommandSink commandSink;
 
     /**
      * 构造图入口。
@@ -166,7 +166,7 @@ public class CentralProcessGraphEntry implements HandlerCollectionContribution, 
      *
      * @return 命令通道，图未初始化时返回 null
      */
-    Consumer<Runnable> getActorCommandSink() {
+    DispatchCommandSink getActorCommandSink() {
         return commandSink;
     }
 

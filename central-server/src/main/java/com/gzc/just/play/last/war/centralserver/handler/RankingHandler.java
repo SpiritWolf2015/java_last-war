@@ -2,14 +2,15 @@ package com.gzc.just.play.last.war.centralserver.handler;
 
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
 import com.gzc.just.play.last.war.centralserver.service.RankingService;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
 /**
@@ -22,7 +23,7 @@ public class RankingHandler implements SimpleMessageHandler, RankingOwnerSink {
     @Inject
     RankingService rankingService;
 
-    private Consumer<Runnable> commandSink;
+    private DispatchCommandSink commandSink;
 
     /**
      * 显式注入排行榜服务，替代容器对字段的隐式注入。
@@ -38,7 +39,7 @@ public class RankingHandler implements SimpleMessageHandler, RankingOwnerSink {
      *
      * @param commandSink 把命令送入全局 actor 队列的窄回调
      */
-    public void configureCommandSink(Consumer<Runnable> commandSink) {
+    public void configureCommandSink(DispatchCommandSink commandSink) {
         this.commandSink = commandSink;
     }
 
@@ -50,7 +51,8 @@ public class RankingHandler implements SimpleMessageHandler, RankingOwnerSink {
         io.netty.util.AttributeKey<Long> playerIdKey = io.netty.util.AttributeKey.valueOf("playerId");
         Long playerId = ctx.channel().attr(playerIdKey).get();
         // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-        commandSink.accept(new RankingCommand(this, playerId, message, ctx));
+        commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new RankingCommand(this, playerId, message, ctx));
     }
 
     @Override

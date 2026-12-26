@@ -90,9 +90,13 @@ class CentralRegistryContainerDemotionContractTest {
             "ReportGCMsgHandler SHALL 零就地 userStatusService 调用");
         assertFalse(reportGc.contains("resolveUserIdByNsid"),
             "ReportGCMsgHandler SHALL NOT 在连接线程读身份索引");
-        assertTrue(reportGc.contains("commandSink.accept(new GuideLoginCommand("),
+        assertTrue(reportGc.contains("commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,"),
             "8193 SHALL 经具名命令投递");
-        assertTrue(reportGc.contains("commandSink.accept(new GuideBattleCommand"),
+        assertTrue(reportGc.contains("new GuideLoginCommand("),
+            "8193 SHALL 经具名命令投递");
+        assertTrue(reportGc.contains("commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,"),
+            "8240 SHALL 经具名命令投递");
+        assertTrue(reportGc.contains("new GuideBattleCommand("),
             "8240 SHALL 经具名命令投递");
         for (int i = 0; i < COMMANDS.length; i++) {
             assertTrue(readRepo(HANDLER + COMMANDS[i]).contains("implements Runnable"),

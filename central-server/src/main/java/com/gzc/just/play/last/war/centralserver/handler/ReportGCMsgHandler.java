@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
-import java.util.function.Consumer;
 import javax.inject.Inject;
 
 import com.google.protobuf.ByteString;
@@ -8,11 +7,13 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
 import com.gzc.just.play.last.war.centralserver.service.GuideBattleCreationService;
 import com.gzc.just.play.last.war.centralserver.service.GuideLoginService;
 import com.gzc.just.play.last.war.centralserver.service.GuideStepCompService;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.annotation.ServerType;
@@ -57,7 +58,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
 
     private GuideStepCompService guideStepCompService;
 
-    private Consumer<Runnable> commandSink;
+    private DispatchCommandSink commandSink;
 
     /**
      * 显式注入业务依赖，替代容器对字段的隐式注入。
@@ -101,7 +102,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
      * @param commandSink 把命令送入全局 actor 队列的窄回调
      */
     public void configureGuideBattle(GuideBattleCreationService guideBattleCreationService,
-        Consumer<Runnable> commandSink) {
+        DispatchCommandSink commandSink) {
         this.guideBattleCreationService = guideBattleCreationService;
         this.commandSink = commandSink;
     }
@@ -153,7 +154,8 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         try {
             GCToCS.Login login = GCToCS.Login.parseFrom(otherMsg);
             // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-            commandSink.accept(new GuideLoginCommand(guideLoginService, userStatusService, login, nsid, ctx));
+            commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+                new GuideLoginCommand(guideLoginService, userStatusService, login, nsid, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse inner Login message", e);
         }
@@ -161,24 +163,28 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
 
     private void handleCompleteInfo(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-        commandSink.accept(new UserStatusCommand(userStatusService, MSG_ID_COMPLETE_INFO, nsid, otherMsg, ctx));
+        commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new UserStatusCommand(userStatusService, MSG_ID_COMPLETE_INFO, nsid, otherMsg, ctx));
     }
 
     private void handleChangeNickName(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-        commandSink.accept(new UserStatusCommand(userStatusService, MSG_ID_CHANGE_NICK_NAME, nsid, otherMsg, ctx));
+        commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new UserStatusCommand(userStatusService, MSG_ID_CHANGE_NICK_NAME, nsid, otherMsg, ctx));
     }
 
     private void handleChangeHeaderId(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-        commandSink.accept(new UserStatusCommand(userStatusService, MSG_ID_CHANGE_HEADER_ID, nsid, otherMsg, ctx));
+        commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new UserStatusCommand(userStatusService, MSG_ID_CHANGE_HEADER_ID, nsid, otherMsg, ctx));
     }
 
     private void handleCreateMatchTeam(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         try {
             GCToCS.AskCreateMatchTeam createMatch = GCToCS.AskCreateMatchTeam.parseFrom(otherMsg);
             // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-            commandSink.accept(new CreateMatchTeamCommand(matchmakingService, nsid, createMatch, ctx));
+            commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+                new CreateMatchTeamCommand(matchmakingService, nsid, createMatch, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse AskCreateMatchTeam message", e);
         }
@@ -188,7 +194,8 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         try {
             GCToCS.AskStartMatch startMatch = GCToCS.AskStartMatch.parseFrom(otherMsg);
             // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-            commandSink.accept(new StartMatchCommand(matchmakingService, nsid, startMatch, ctx));
+            commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+                new StartMatchCommand(matchmakingService, nsid, startMatch, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse AskStartMatch message", e);
         }
@@ -198,7 +205,8 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         try {
             GCToCS.AskStopMatch stopMatch = GCToCS.AskStopMatch.parseFrom(otherMsg);
             // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-            commandSink.accept(new StopMatchCommand(matchmakingService, nsid, stopMatch, ctx));
+            commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+                new StopMatchCommand(matchmakingService, nsid, stopMatch, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse AskStopMatch message", e);
         }
@@ -208,7 +216,8 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         try {
             GCToCS.RequestMatchTeamList request = GCToCS.RequestMatchTeamList.parseFrom(otherMsg);
             // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-            commandSink.accept(new RequestMatchTeamListCommand(matchmakingService, nsid, request, ctx));
+            commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+                new RequestMatchTeamListCommand(matchmakingService, nsid, request, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse RequestMatchTeamList message", e);
         }
@@ -229,7 +238,8 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             }
             boolean bcomp = msg.hasBcomp() && msg.getBcomp();
             // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-            commandSink.accept(new GuideStepCompCommand(guideStepCompService, userStatusService,
+            commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+                new GuideStepCompCommand(guideStepCompService, userStatusService,
                 nsid, msg.getGuidepart(), bcomp, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse GuideCSStepComp message", e);
@@ -251,7 +261,8 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             }
             int ntype = msg.hasNtype() ? msg.getNtype().getNumber() : 0;
             // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-            commandSink.accept(new GuideBattleCommand(guideBattleCreationService, userStatusService,
+            commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+                new GuideBattleCommand(guideBattleCreationService, userStatusService,
                 nsid, msg.getMapid(), ntype, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse AskCSCreateGuideBattle message", e);

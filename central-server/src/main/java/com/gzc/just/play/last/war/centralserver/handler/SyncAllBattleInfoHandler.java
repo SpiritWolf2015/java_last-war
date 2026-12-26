@@ -1,13 +1,13 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
-import java.util.function.Consumer;
-
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleReconciliationService;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.annotation.ServerType;
@@ -33,7 +33,7 @@ public class SyncAllBattleInfoHandler implements SimpleMessageHandler {
 
     private BattleReconciliationService battleReconciliationService;
 
-    private Consumer<Runnable> commandSink;
+    private DispatchCommandSink commandSink;
 
     /**
      * 由启动壳在图初始化后显式注入依赖。
@@ -42,7 +42,7 @@ public class SyncAllBattleInfoHandler implements SimpleMessageHandler {
      * @param commandSink 把命令送入全局 actor 队列的窄回调
      */
     public void configure(BattleReconciliationService battleReconciliationService,
-        Consumer<Runnable> commandSink) {
+        DispatchCommandSink commandSink) {
         this.battleReconciliationService = battleReconciliationService;
         this.commandSink = commandSink;
     }
@@ -66,7 +66,8 @@ public class SyncAllBattleInfoHandler implements SimpleMessageHandler {
 
         // 续号与孤儿清理 SHALL 在 owner 线程内完成
         // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-        commandSink.accept(new SyncAllBattleInfoCommand(battleReconciliationService,
+        commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new SyncAllBattleInfoCommand(battleReconciliationService,
             msg.getPlaybattleList(), maxBattleId, reporterSsid));
     }
 

@@ -62,13 +62,21 @@ class ThreadOwnershipContractTest {
     @DisplayName("S4 四个匹配分支 SHALL 经具名命令投递，SHALL NOT 在连接线程直接写匹配态")
     void s4_matchShallBeDispatchedViaCommands() throws IOException {
         String handler = readRepo(CENTRAL_HANDLER + "ReportGCMsgHandler.java");
-        assertTrue(handler.contains("commandSink.accept(new CreateMatchTeamCommand"),
+        assertTrue(handler.contains("commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,"),
             "S4 8280 SHALL 投递命令");
-        assertTrue(handler.contains("commandSink.accept(new StartMatchCommand"),
+        assertTrue(handler.contains("new CreateMatchTeamCommand("),
+            "S4 8280 SHALL 投递命令");
+        assertTrue(handler.contains("commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,"),
             "S4 8284 SHALL 投递命令");
-        assertTrue(handler.contains("commandSink.accept(new StopMatchCommand"),
+        assertTrue(handler.contains("new StartMatchCommand("),
+            "S4 8284 SHALL 投递命令");
+        assertTrue(handler.contains("commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,"),
             "S4 8285 SHALL 投递命令");
-        assertTrue(handler.contains("commandSink.accept(new RequestMatchTeamListCommand"),
+        assertTrue(handler.contains("new StopMatchCommand("),
+            "S4 8285 SHALL 投递命令");
+        assertTrue(handler.contains("commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,"),
+            "S4 8287 SHALL 投递命令");
+        assertTrue(handler.contains("new RequestMatchTeamListCommand("),
             "S4 8287 SHALL 投递命令");
         assertFalse(handler.contains("matchmakingService.handleCreateMatchTeam("),
             "S4 SHALL NOT 直接写匹配态（真红：改回直接调用 SHALL FAIL）");

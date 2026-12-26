@@ -54,7 +54,7 @@ class SsHeartbeatRegistryWiringTest {
 
             SsToCsHeartbeatHandler handler = new SsToCsHeartbeatHandler();
             handler.configure(registry);
-            handler.configureCommandSink(Runnable::run);
+            handler.configureCommandSink((route, command) -> command.run());
             ChannelHandlerContext ctx = mock(ChannelHandlerContext.class);
             when(ctx.channel()).thenReturn(channel);
             handler.handle(SSToCS.AskPing.newBuilder().build(), ctx);

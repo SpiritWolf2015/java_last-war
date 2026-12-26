@@ -1,14 +1,15 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
 import java.util.Map;
-import java.util.function.Consumer;
 import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
 /**
@@ -25,7 +26,7 @@ public class UserMessageHandler implements SimpleMessageHandler, UserMessageOwne
     @Inject
     UserStatusService userService;
 
-    private Consumer<Runnable> commandSink;
+    private DispatchCommandSink commandSink;
 
     /**
      * 显式注入用户状态服务，替代容器对字段的隐式注入。
@@ -41,7 +42,7 @@ public class UserMessageHandler implements SimpleMessageHandler, UserMessageOwne
      *
      * @param commandSink 把命令送入全局 actor 队列的窄回调
      */
-    public void configureCommandSink(Consumer<Runnable> commandSink) {
+    public void configureCommandSink(DispatchCommandSink commandSink) {
         this.commandSink = commandSink;
     }
 
@@ -67,7 +68,8 @@ public class UserMessageHandler implements SimpleMessageHandler, UserMessageOwne
 
         // 连接线程只取玩家ID并投递具名命令，用户状态读写 SHALL 在全局 actor 线程发生
         // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-        commandSink.accept(new UserMessageCommand(this, playerId, message, ctx));
+        commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new UserMessageCommand(this, playerId, message, ctx));
     }
 
     @Override

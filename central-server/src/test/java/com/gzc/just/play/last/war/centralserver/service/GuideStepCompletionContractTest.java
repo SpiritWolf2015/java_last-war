@@ -70,9 +70,13 @@ class GuideStepCompletionContractTest {
         assertFalse(reportHandler.contains("appendTask("), "连接线程 SHALL NOT 直接写进度状态");
         assertFalse(reportHandler.contains("flushChanged("), "连接线程 SHALL NOT 直接落库");
         assertFalse(ssHandler.contains("flushChanged("), "handler SHALL NOT 直接落库");
-        assertTrue(reportHandler.contains("commandSink.accept(new GuideStepCompCommand("),
+        assertTrue(reportHandler.contains("commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,"),
             "8242 SHALL 经具名命令投递全局 actor");
-        assertTrue(ssHandler.contains("commandSink.accept(new UpGuideBattleStepCommand("),
+        assertTrue(reportHandler.contains("new GuideStepCompCommand("),
+            "8242 SHALL 经具名命令投递全局 actor");
+        assertTrue(ssHandler.contains("commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,"),
+            "8231 SHALL 经具名命令投递全局 actor");
+        assertTrue(ssHandler.contains("new UpGuideBattleStepCommand("),
             "8231 SHALL 经具名命令投递全局 actor");
         assertTrue(compCommand.contains("completeStep("), "命令体 SHALL 承接步骤完成");
         assertTrue(flushCommand.contains("flushChanged("), "命令体 SHALL 承接落库");

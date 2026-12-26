@@ -54,7 +54,7 @@ class AskUserGoHallHandlerTest {
         AskUserGoHallService service = new AskUserGoHallService();
         service.configure(userStatusService, connector);
         handler = new AskUserGoHallHandler();
-        handler.configure(service, Runnable::run);
+        handler.configure(service, (route, command) -> command.run());
     }
 
     @Test

@@ -1,12 +1,12 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
-import java.util.function.Consumer;
-
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
 import com.gzc.just.play.last.war.centralserver.user.guide.GuideStepDao;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.annotation.ServerType;
@@ -30,7 +30,7 @@ public class UpGuideBattleStepHandler implements SimpleMessageHandler {
 
     private GuideStepDao guideStepDao;
 
-    private Consumer<Runnable> commandSink;
+    private DispatchCommandSink commandSink;
 
     /**
      * 由启动壳在图初始化后显式注入依赖。
@@ -38,7 +38,7 @@ public class UpGuideBattleStepHandler implements SimpleMessageHandler {
      * @param guideStepDao 教学进度仓储
      * @param commandSink 把命令送入全局 actor 队列的窄回调
      */
-    public void configure(GuideStepDao guideStepDao, Consumer<Runnable> commandSink) {
+    public void configure(GuideStepDao guideStepDao, DispatchCommandSink commandSink) {
         this.guideStepDao = guideStepDao;
         this.commandSink = commandSink;
     }
@@ -55,7 +55,8 @@ public class UpGuideBattleStepHandler implements SimpleMessageHandler {
             return;
         }
         // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：SS/GS/GC 入站连接虚拟线程 → 进程全局 actor
-        commandSink.accept(new UpGuideBattleStepCommand(guideStepDao, msg.getGuid()));
+        commandSink.accept(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new UpGuideBattleStepCommand(guideStepDao, msg.getGuid()));
     }
 
     @Override

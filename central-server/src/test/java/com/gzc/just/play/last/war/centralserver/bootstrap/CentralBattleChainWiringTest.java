@@ -119,7 +119,7 @@ class CentralBattleChainWiringTest {
         SsAskRegisteHandler registeHandler = findHandler(SsAskRegisteHandler.class);
         SceneServerRegistry registry = (SceneServerRegistry) field(registeHandler, "sceneServerRegistry");
         // 装配门禁把命令通道替换为同线程执行，使「注册写入注册表」断言确定成立
-        registeHandler.configureCommandSink(Runnable::run);
+        registeHandler.configureCommandSink((route, command) -> command.run());
         EmbeddedChannel channel = new EmbeddedChannel();
         try {
             ChannelHandlerContext ctx = mock(ChannelHandlerContext.class);

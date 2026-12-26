@@ -19,6 +19,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.util.Attribute;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
 import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
 import com.gzc.just.play.last.war.centralserver.message.handler.GuildHandler;
 import com.gzc.just.play.last.war.centralserver.service.RankingService;
@@ -57,7 +58,7 @@ class CentralHandlerTest {
         RankingHandler rankingHandler = new RankingHandler();
         rankingHandler.configure(new RankingService());
         // 测试夹具：命令体在当前线程立即执行，模拟全局 actor 消费命令
-        java.util.function.Consumer<Runnable> immediateCommandSink = command -> command.run();
+        DispatchCommandSink immediateCommandSink = (route, command) -> command.run();
         userHandler.configureCommandSink(immediateCommandSink);
         rankingHandler.configureCommandSink(immediateCommandSink);
 
