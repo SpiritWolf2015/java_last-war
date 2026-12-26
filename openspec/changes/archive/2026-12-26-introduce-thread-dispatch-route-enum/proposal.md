@@ -30,3 +30,10 @@
 - 架构原则与项目约束：触及 **A1**（线程归属与职责边界）、**A6**（不引入 Java 自造并发兜底）、**A10**（一文件一主体、J1~J10、源文件规模、禁 lambda / 方法引用 / 匿名类 / 任何 switch 语法）。不触及 A2~A9。
 - 刻意偏离：无。方向分派 SHALL 用 `if-else` 或具名顶层策略类，**不**用 `switch`，亦**不**用 `EnumMap` 配 lambda 的分派表——这是对 H2/H3 的遵守而非偏离，SHALL 在 design 中作为决策记录。
 - 文档：本 change 是纯 Java 契约与 CI 判据改造，不改变 C++ 语义结论、不引用 `cpp_lastwar` 源码行号，按 `.codebuddy/rules/移植文档沉淀规则.md` §4 不适用知识库回写。
+
+## 归档说明
+
+本 change 为纯 Java 契约与 CI 判据改造，无 C++ 语义变更，不同步对应服务器知识库（`移植文档沉淀规则.md` §4）。
+投递 API 重载、注解元素与枚举新增属 `JVM热更友好编码规范.md` 的 P1 与 P5 结构变更，
+发布 SHALL 走停服更新、不作 hotfix patch（`HOTSWAP_PATCH_MODE=1` 下由 `check_hotswap_structural_diff.py` 阻断）。
+全部投递点迁移完成后 SHALL 删除旧投递重载，并按 `STALE` 销项或同步下调基线 `<calls>` 计数，SHALL NOT 长期保留双轨 API。
