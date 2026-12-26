@@ -23,7 +23,7 @@
 - [x] 3.2 真红验证（记录每处 exit）：`BASELINE_GREEN exit=0`；把任一字段改回并发容器 / 锁或回添基线条目 → `S1_TRUE_RED exit=1`；恢复任一就地 `sceneServerRegistry.register/touchPing` 调用 → `S2_TRUE_RED exit=1`；往投递基线追加条目 → `S3_TRUE_RED exit=1`；字节级恢复后 `RESTORED_GREEN exit=0`。恢复用 `git checkout -- <file>`，SHALL NOT 残留探针。
 - [x] 3.3 补证：`openspec validate confine-central-remaining-ownership-state --strict` exit=0；`git status --short` 确认未触碰其余登记文件、5 个 `.proto` 与任何门禁脚本判据；本地 commit（未 push）并记录 hash。
 - [x] 3.4 最终回归：`python scripts/ci/check_all.py` 全 14 步 exit=0（含第 3 步 38 条、第 4 步 283 点、第 13 步 8 条、第 14 步 `refs=155`）；全库测试 exit=0 并记录用例数；按 `openspec-sync-specs` 把 `central-remaining-ownership-demotion` 同步到主 spec，`openspec validate --specs` 通过。
-- [ ] 3.5 归档说明注明「纯 Java 命令化收口与容器销项，无 C++ 语义变更，不同步对应服务器知识库」（`移植文档沉淀规则.md` §4）与「字段类型 / 静态字段形态变更属 P1 结构变更，发布走停服更新」；change 目录移至 `openspec/changes/archive/<date>-confine-central-remaining-ownership-state/`，本地 commit 后报告 hash（未 push）。
+- [x] 3.5 归档说明注明「纯 Java 命令化收口与容器销项，无 C++ 语义变更，不同步对应服务器知识库」（`移植文档沉淀规则.md` §4）与「字段类型 / 静态字段形态变更属 P1 结构变更，发布走停服更新」；change 目录移至 `openspec/changes/archive/<date>-confine-central-remaining-ownership-state/`，本地 commit 后报告 hash（未 push）。
 
 ## Workflow follow-up
 
