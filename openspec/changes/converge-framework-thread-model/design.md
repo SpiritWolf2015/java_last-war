@@ -166,6 +166,82 @@ SHALL NOT 静默丢弃。
 属同类「回调链 + 启动时序」论证，但回投目标分别是 robot 全局 actor 与每机器人心跳 owner，
 SHALL 在子批 4 单独论证，SHALL NOT 与 D6 混在同一批。
 
+### D7 robot 大类组回调链论证（2026-12-26 实证）
+
+#### D7.1 精确调用面
+
+`NacosServiceWatcher`（216 行，命中 `ConcurrentHashMap` x2 / `volatile` / `synchronized` /
+`.wait()` / `.notifyAll()`）：
+- `readyInstances` 由 Nacos 订阅回调线程（现为 `NacosServiceDiscovery` 的发现状态 owner 经
+  `DispatchInstancesCommand` → `InstanceUpdateListener`）写，启动线程读。
+- `awaitTcpReady(serviceName, timeoutMs)` 在 `RobotClientManager.initialize()` 的**启动线程**上
+  阻塞等待，`onInstancesUpdate` 用 `synchronized(lock) + notifyAll` 唤醒；`serviceLocks` 是
+  `ConcurrentHashMap<String, Object>`。这是真实的 wait/notify 跨线程边界，不能用降级容器绕过。
+- 4 个同步 getter（`getLoginServerHost/Port`、`getGateServerHost/Port`）只在
+  `RobotClientManager.updateServerAddresses()` 一处被消费，结果写入 `properties` 配置值对象。
+- `start()` / `stop()` 由 `RobotClientManager.initialize()` / 关闭链路调用。
+
+`NettyRobotClient`（1001 行，13 个 `volatile` + 9 个 `Atomic*` + `ConcurrentHashMap` +
+`CopyOnWriteArrayList`，70 个方法）：状态来源实测分四类——
+Netty 连接回调（`onChannelActive/Read/Inactive/Exception`）、`asyncExecutor` 的
+`RobotHeartbeatTask`（5s `Thread.sleep` 循环 `runHeartbeatLoop`）、3 个 flow 任务
+（`MatchmakingFlowTask` / `BattlePrepFlowTask` / `BattleSceneFlowTask`）、
+会话虚拟线程上的消息 handler（`handleAskRet` 等）。
+`RobotClient.connect()` 用 `connectToLoginServer(...).get()` 在装配期阻塞等待，属框架 I/O 边界。
+
+#### D7.2 采纳方案：以 `RobotGlobalActorRuntime` 为唯一 owner
+
+子批 1 已把 `RobotClientManager` 的 30/60/30s 定时、异步重连、初始连接三类执行器收敛为
+`RobotGlobalActorRuntime` 的 50ms tick 驱动（`registerPeriodicTask`），并明确「长期
+`Thread.sleep` 循环 SHALL NOT 直接塞进单线程命令队列」（`RobotProcessGraphEntry` 类注释）。
+因此 robot 大类组的收口方向 SHALL 是**复用同一个全局 actor**，而不是新建 per-client owner：
+`RobotProcessGraphEntry.initializeGraph()` 在 `globalActor.start()` 之前把
+`ProcessStateChannel`（`ProcessGlobalActorRuntime` 已实现）注入 `NacosServiceWatcher` 与
+`NettyRobotClient`，与 `robotClientManager.setGlobalActor(globalActor)` 同一处接线。
+`RobotCommandSink.registerPeriodicTask` 提供 tick 驱动能力，SHALL NOT 新建并发结构。
+
+#### D7.3 逐链裁定
+
+1. **`awaitTcpReady` 链**：`void awaitTcpReady(serviceName, timeoutMs, Consumer<ServiceInstance> observer)`，
+   投递 `AwaitTcpReadyCommand` 到全局 actor；owner 线程内若 `readyInstances` 已就绪直接
+   `observer.accept(instance)`，否则注册具名 `AwaitTcpReadyTickTask`（按 1000ms 周期经
+   `registerPeriodicTask` 按时间判断，deadline 到达仍无实例则 `observer.accept(null)`），
+   **SHALL NOT 保留 `synchronized`/`wait`/`notifyAll`**。`RobotClientManager.initialize()` 的
+   `awaitTcpReady` 之后动作改由具名 `LoginServerReadyCallback` 承接；超时失败由回调在 actor
+   线程记录业务日志（原 `IllegalStateException` 同步抛出改为异步告警，SHALL 在 impact 标注）。
+2. **地址快照链**：4 个 getter 合并为
+   `queryServerEndpoints(Consumer<ServerEndpointSnapshot>)`，owner 线程内构造含
+   login/gate host+port 的不可变快照（`record` 或普通 POJO，一文件一主体），回调在
+   `RobotClientManager.applyServerAddresses(snapshot)` 回写 `properties`；`updateServerAddresses()`
+   由 `ServerAddressUpdateTask`（已在 actor tick 上）与启动回调分别投递查询命令。
+3. **`NettyRobotClient` 状态链**：13 volatile / 9 Atomic / 2 容器降级为普通字段 / `HashMap` /
+   `ArrayList`，注释写明「仅由 `vt-robot-global-actor-` 独占读写」；
+   `asyncExecutor` 字段 SHALL 保留（`RobotProcessGraphSmokeTest` 形态锁断言该字段存在），
+   但 `startHeartbeat` 与 `runAsync` 改投具名 `*Command` 到全局 actor，
+   `runHeartbeatLoop` 的 `Thread.sleep` 循环改 tick 驱动 `RobotHeartbeatTickTask`（每 5000ms
+   判断一次，SHALL NOT 把 sleep 循环塞进命令队列）；Netty 回调与会话 handler 的写改具名命令。
+   `RobotSessionCallback`（子批 3a 引入，现由框架状态 owner 回调）SHALL 经
+   `RobotCommandSink`/`ProcessStateChannel` 回投到 robot 全局 actor 后再写 `sessionId`，
+   与 D6.3 的「回调→命令回投」同构。
+4. **`connectToLoginServer(...)` 的 `CompletableFuture`**：由 Netty 连接回调在 I/O 边界完成，
+   装配期 `.get()` 阻塞在启动线程，SHALL NOT 改为命令等待（D3 禁 `CompletableFuture` 等待于业务文件）；
+   其 `connected` / `running` 状态的写经具名命令回投 actor。
+
+#### D7.4 回归面与验收判据
+
+- **语义锁**：`RobotProcessGraphSmokeTest` 的 `NettyRobotClient.class.getDeclaredField("asyncExecutor")`
+  与 `RobotProcessGraphEntry` / `RobotClientManager` 不得持有 `ExecutorService` 断言 SHALL 保持；
+  `RobotProcessGraphSmokeTest` 的 tick 探针与命令及时性用例 SHALL 保持绿。
+- **测试面**：`RobotHandlerCollectionTest` / `RobotRuntimeWiringTest` 只 mock 这两个类，
+  签名变化后需同步 `verify`/`doAnswer`；`NacosServiceWatcher` 目前无独立单测，
+  `RobotClientManager.initialize()` 的启动时序由 `RobotRuntimeWiringTest` 覆盖。
+- **门禁**：销 2 条基线（18 → 16，其余 16 条为规则 5 明确保留的框架合法边界，
+  SHALL NOT 再销项）；同步 18 个文件共 31 处计数断言与
+  `ThreadOwnershipBaselineClosureContractTest` 口径；第 13 步新增 `commandSink.submit` /
+  `globalActor.submit` 投递点 SHALL 声明单一方向且与 `ROUTE_COMPAT` 相容。
+- **验收**：逐链 `-Dtest=Robot*Test` 定向测试 + `check_all.py` 14 步 + 全库测试通过，
+  单独本地 commit（未 push）。
+
 ### 逐文件收口方案表（任务 0.2 实证）
 
 | 文件 | 越界写来源 | 同步 API 需改回调 | 收口方案 |

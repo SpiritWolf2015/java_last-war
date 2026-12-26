@@ -6,6 +6,8 @@
 - [x] 0.2 逐文件记录 owner 线程、越界写清单与需要改回调形态的同步 API，形成「收口方案表」后再动 src/main。
 - [x] 0.3 论证 `ServerConnectionManager` 回调链（design.md D6）：精确调用面实证、否决「模块全局 actor 作 owner」、裁定「独立 owner + 命令→回调→命令回投」、逐链分类与回归面/验收判据。
 
+- [x] 0.4 论证 robot 大类组回调链（design.md D7）：以 `RobotGlobalActorRuntime` 为唯一 owner，`awaitTcpReady` 改 tick 驱动 + 回调、4 个 getter 合并地址快照、`NettyRobotClient` 状态降级与 asyncExecutor 任务回投。
+
 ## 1. 子批 1：robot 小类组（4 文件）
 
 - [x] 1.1 `ReconnectFlagAllocator` / `RobotReconnectTask` / `RobotClient` / `RobotPlayer` 的重连标记与机器人状态收口到 owner 命令通道；`AtomicBoolean` / `AtomicLong` 降级为普通字段。
@@ -31,7 +33,8 @@
 
 ## 4. 子批 4：robot 大类组（2 文件；`RobotClientManager` 已在子批 1 收敛）
 
-- [ ] 4.1 `NettyRobotClient` 的 13 个 volatile 字段与 5 类 API、`NacosServiceWatcher` 的等待/唤醒收敛到 `RobotGlobalActorRuntime` 单 owner；`awaitTcpReady` 改 tick 驱动 + 回调后同步 `RobotClientManager.initialize()` 启动时序。
+- [ ] 4.1a `NacosServiceWatcher` 收口：注入 `ProcessStateChannel`，`readyInstances`/`serviceLocks`/`started` 降级，`awaitTcpReady` 改 tick 驱动 + 回调，4 个 getter 合并 `queryServerEndpoints` 快照；同步 `RobotClientManager.initialize()` 与 `ServerAddressUpdateTask`（D7.3 第 1、2 条）。
+- [ ] 4.1b `NettyRobotClient` 收口：13 volatile / 9 Atomic / 2 容器降级；`startHeartbeat` / `runAsync` / Netty 回调 / 会话 handler 的写改具名命令投 robot 全局 actor，`runHeartbeatLoop` 改 tick 驱动；保留 `asyncExecutor` 字段形态锁（D7.3 第 3、4 条）。
 - [ ] 4.2 销掉 2 条基线，同步 31 处语义锁计数与 `ThreadOwnershipBaselineClosureContractTest` 口径；验证与单独本地 commit（未 push）。
 
 ## 5. 回归、同步主 spec 与归档
