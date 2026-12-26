@@ -24,8 +24,8 @@
 
 ## 4. 子批 4：robot 大类组（2 文件；`RobotClientManager` 已在子批 1 收敛）
 
-- [ ] 4.1 `NettyRobotClient` 的 13 个 volatile 字段与 5 类 API、`NacosServiceWatcher` 的等待/唤醒、`RobotClientManager` 的三类执行器收敛到 `RobotGlobalActorRuntime` 单 owner。
-- [ ] 4.2 销掉 3 条基线，同步 31 处语义锁计数与 `ThreadOwnershipBaselineClosureContractTest` 口径；验证与单独本地 commit（未 push）。
+- [ ] 4.1 `NettyRobotClient` 的 13 个 volatile 字段与 5 类 API、`NacosServiceWatcher` 的等待/唤醒收敛到 `RobotGlobalActorRuntime` 单 owner；`awaitTcpReady` 改 tick 驱动 + 回调后同步 `RobotClientManager.initialize()` 启动时序。
+- [ ] 4.2 销掉 2 条基线，同步 31 处语义锁计数与 `ThreadOwnershipBaselineClosureContractTest` 口径；验证与单独本地 commit（未 push）。
 
 ## 5. 回归、同步主 spec 与归档
 

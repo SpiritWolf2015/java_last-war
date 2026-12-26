@@ -64,6 +64,18 @@ robot 小类组 → common 小类组 → common Netty/框架组 → robot 大类
 其余同步返回 API 按逐文件实测决定：仅状态确实位于单 owner 通道时才按 D3 改回调，
 装配期写完、运行期只读的状态按 D2 直接降级并写明时序边界。
 
+**后续实证（子批 3b 尝试后回退，SHALL 作为下一批设计输入）**：`ServerConnectionManager` 的全量
+命令化需要把 `trySendMsg` / `hasServerConfig` / `getConnection` 改为回调形态，实证波及
+`MatchmakingService.createBattle` / `sendCreateBattleToScene`、`GuideBattleCreationService.sendCreateBattleToScene`
+的**同步 boolean 决策链**（失败时 `rollbackPlayersToLobby` / `battleInfo.clear(1)` / `sendAskRet`），
+以及 `SceneCfgSyncService.tryRegisterInOwnerThread` 的配置就绪判定；这些失败分支写在 central 进程
+全局 actor 的状态上，回调若直接在连接状态 owner 线程执行会形成新的越界写，必须再经一层
+命令回投，属比 D5 预估更大的「跨模块决策链回调化」。本轮已把该尝试完整回退（工作树干净、
+门禁与全库测试保持绿），留待后续子批按「命令→回调→命令回投」逐链论证，SHALL NOT 用
+降级容器或扩基线绕过。robot 大类组的 `NacosServiceWatcher.awaitTcpReady` 同理是启动线程的
+阻塞等待 + Nacos 回调线程 notify，收敛为 tick 驱动 + 回调会改动 `RobotClientManager.initialize()`
+的启动时序，亦需单独论证。
+
 **设计冲突（已实证，SHALL 在实施前裁定）**：`RobotProcessGraphEntry` 类注释明确「长期 `Thread.sleep` 循环 SHALL NOT 直接塞进单线程命令队列（会停摆整条线程）」，而 `RobotClientManager.runReconnect` 正含 `Thread.sleep`；`ServerConnectionManager` 有 62 个引用方且多为同步返回。按 D3 全量改回调会波及 8 个模块、31 处语义锁计数断言，属**对外契约级重构**，超出「逐文件降级并发保护」的口径。因此子批 3/4 需先确认是否接受同步 API 改回调形态（见 D5）。
 
 ## Architecture Principles Compliance
