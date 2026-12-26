@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalCommand;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
@@ -93,7 +94,8 @@ public class EnhancedBattleSessionManager implements ProcessService,
             LOGGER.warn("Global actor not wired, command rejected: command={}", command.getClass().getSimpleName());
             return false;
         }
-        boolean accepted = globalActor.submit(command);
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：连接线程 / 生命周期管理线程 → 进程全局 actor
+        boolean accepted = globalActor.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, command);
         if (!accepted) {
             LOGGER.error("Global actor rejected command: command={}", command.getClass().getSimpleName());
         }

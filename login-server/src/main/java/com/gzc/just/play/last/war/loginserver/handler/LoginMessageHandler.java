@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.annotation.ServerType;
@@ -88,7 +89,8 @@ public class LoginMessageHandler implements SimpleMessageHandler, LoginAuthOwner
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-        globalActor.submit(new LoginAuthCommand(this, message, ctx));
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：登录入站连接虚拟线程 → 进程全局 actor
+        globalActor.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new LoginAuthCommand(this, message, ctx));
     }
 
     /** 在进程全局 actor 线程内承接原动作链。 */

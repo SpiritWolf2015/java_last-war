@@ -8,6 +8,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
@@ -98,13 +99,15 @@ public class SceneCfgSyncService implements ProcessService,
 
     /** 调度线程只投递具名命令，SHALL NOT 就地读 registered。 */
     void submitTryRegister() {
-        globalActor.submit(new SceneCfgSyncTryRegisterCommand(this));
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：GS/CS 入站连接线程 → 进程全局 actor
+        globalActor.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new SceneCfgSyncTryRegisterCommand(this));
     }
 
     /** 入站连接线程只投递具名命令，SHALL NOT 就地写 registered / cfgRequested。 */
     void submitServerMessage(ConnectionServerType sourceType, int messageId,
         byte[] messageData, ChannelHandlerContext ctx) {
-        globalActor.submit(new SceneCfgSyncServerMessageCommand(this, sourceType, messageId, messageData, ctx));
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：GS/CS 入站连接线程 → 进程全局 actor
+        globalActor.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new SceneCfgSyncServerMessageCommand(this, sourceType, messageId, messageData, ctx));
     }
 
     /** 连接就绪后发送一次 AskRegiste（对应 C++ CentralSession::SendInitData），仅在 owner 线程内执行。 */

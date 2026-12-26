@@ -66,8 +66,8 @@ public class LoginMessageHandlerExecutorTest {
         ReflectionTestUtils.setField(handler, "authService", authService);
 
         ProcessGlobalActorRuntime actor = mock(ProcessGlobalActorRuntime.class);
-        when(actor.submit(any())).thenAnswer(invocation -> {
-            ((ProcessGlobalCommand) invocation.getArgument(0)).execute();
+        when(actor.submit(any(), any())).thenAnswer(invocation -> {
+            ((ProcessGlobalCommand) invocation.getArgument(1)).execute();
             return true;
         });
         handler.setGlobalActor(actor);
