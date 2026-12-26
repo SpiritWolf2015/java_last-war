@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
  * SHALL NOT 引入 actor 池或 per-battle actor；外部线程只经
  * {@link #submit(ProcessGlobalCommand)} 投递命令，SHALL NOT 持有进程级状态引用。
  */
-public class ProcessGlobalActorRuntime implements ProcessController {
+public class ProcessGlobalActorRuntime implements ProcessController, ProcessStateChannel {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ProcessGlobalActorRuntime.class);
 

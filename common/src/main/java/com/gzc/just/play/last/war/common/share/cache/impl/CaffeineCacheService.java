@@ -7,7 +7,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -36,11 +35,12 @@ public class CaffeineCacheService implements UnifiedCacheService, ProcessService
 
     private final ObjectMapper objectMapper;
 
+    /** 过期时间表由持有本服务的进程全局 actor 单线程读写，装配期建表、运行期无越界写。 */
     private final Map<String, Long> expirationTimes;
 
     public CaffeineCacheService() {
         this.objectMapper = new ObjectMapper();
-        this.expirationTimes = new ConcurrentHashMap<>();
+        this.expirationTimes = new HashMap<>();
 
         // 配置Caffeine缓存
         this.cache = Caffeine.newBuilder()

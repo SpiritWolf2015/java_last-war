@@ -13,8 +13,8 @@
 ## 2. 子批 2：common 小类组（5 文件）
 
 - [x] 2.1a `SerializerFactory`：DCL 改类初始化期一次性发布不可变实例，删除零调用点的切换/重置入口，销 1 条基线（27 → 26）。
-- [ ] 2.1b `InMemoryGateTokenService` / `NacosServiceDiscovery` / `CaffeineCacheService` / `RedisStore` 按 D3 命令化或单 owner 论证后降级（需先按 D5 裁定同步 API 改回调形态）。
-- [ ] 2.2 销掉剩余 4 条基线，同步语义锁；验证与单独本地 commit（未 push）。
+- [x] 2.1b `InMemoryGateTokenService` / `NacosServiceDiscovery` / `CaffeineCacheService` / `RedisStore` 按 D3 命令化或单 owner 论证后降级（已按 D5 裁定接受同步 API 改回调形态）。
+- [x] 2.2 销掉剩余 4 条基线（26 → 22），同步 31 处语义锁；`check_all.py` 全 14 步与全库测试通过，单独本地 commit（未 push）。
 
 ## 3. 子批 3：common Netty / 框架组（4 文件）
 

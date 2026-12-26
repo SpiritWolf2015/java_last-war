@@ -12,6 +12,9 @@
 - **逐文件降级并发保护**：确认单 owner 后把 `Atomic*` / `ConcurrentHashMap` / `CopyOnWriteArrayList` / `volatile` / `synchronized` 改为普通字段 / `HashMap` / `ArrayList`，主体逻辑逐字保留；SHALL NOT 只靠换容器压住越界写入。
 - **逐批销项基线**：`thread_ownership_allowlist.txt` 对应条目按 STALE 销项，条数由 32 逐批下降；同步 31 处 `32, "线程归属基线"` 语义锁计数与 `ThreadOwnershipBaselineClosureContractTest` 的断言口径。
 - **执行点**：`openspec/config.yaml` context / rules、`.codebuddy/workflows/change-review.js` 的 `thread-ownership` 维度、四个 agent 检查表、`.codebuddy/rules/线程归属与零额外加锁规则.md` §7 与新增源码语义锁。
+- **BREAKING（对外契约）**：`GateTokenService.validateAndBindSession` 由 `boolean` 同步返回改为
+  `Consumer<Boolean>` 回调发布，调用方 `SimpleLoginHandler` 以具名回调承接后续动作；
+  这是 D5 裁定的「同步 API 改回调命令」形态，SHALL NOT 静默改契约。
 - **BREAKING**：删除框架执行器与字段类型变化属 `JVM热更友好编码规范` P1 / P6 结构变更，发布 SHALL 走停服更新；消息 ID、协议线格式、5 个 `.proto` 与 C++ 对齐结论不变。
 
 ## Capabilities

@@ -2,24 +2,26 @@ package com.gzc.just.play.last.war.common.compat;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
  * Redis 内存状态仓库（无 Spring 依赖）。
  *
  * <p>由 {@link RedisTemplate} 及其操作视图共享，避免引入内部类 / lambda（A10）。
+ * 三份状态由持有该模板的模块进程全局 actor 单线程读写（装配期建仓、运行期无越界写），
+ * 故用普通 {@code HashMap} 即可，SHALL NOT 用并发容器压住越界写入。
  */
 public class RedisStore {
 
-    private final Map<Object, Object> values = new ConcurrentHashMap<>();
+    private final Map<Object, Object> values = new HashMap<>();
 
-    private final Map<Object, Map<Object, Object>> hashes = new ConcurrentHashMap<>();
+    private final Map<Object, Map<Object, Object>> hashes = new HashMap<>();
 
-    private final Map<Object, Long> expires = new ConcurrentHashMap<>();
+    private final Map<Object, Long> expires = new HashMap<>();
 
     /** @param key 键 @param value 值 */
     public void putValue(Object key, Object value) {

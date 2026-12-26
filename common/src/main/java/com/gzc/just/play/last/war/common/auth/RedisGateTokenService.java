@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.common.auth;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,13 +42,14 @@ public class RedisGateTokenService implements GateTokenService, ProcessService {
     }
 
     @Override
-    public boolean validateAndBindSession(String username, String token, long sessionId) {
+    public void validateAndBindSession(String username, String token, long sessionId, Consumer<Boolean> result) {
         HashOperations<String, Object, Object> ops = redisTemplate.opsForHash();
         String key = tokenKey(username);
         Object storedValue = ops.get(key, GateTokenConsts.FIELD_TOKEN);
         if (!(storedValue instanceof String stored) || !stored.equals(token)) {
             LOGGER.warn("Token validation failed for user {} session {}", username, sessionId);
-            return false;
+            result.accept(false);
+            return;
         }
         Long expireSeconds = redisTemplate.getExpire(key, TimeUnit.SECONDS);
         long ttlSeconds = expireSeconds != null && expireSeconds > 0 ? expireSeconds : defaultTtl.getSeconds();
@@ -55,7 +57,7 @@ public class RedisGateTokenService implements GateTokenService, ProcessService {
         ops.put(key, GateTokenConsts.FIELD_UPDATED_AT, String.valueOf(Instant.now().toEpochMilli()));
         redisTemplate.opsForValue().set(sessionKey(sessionId), username, ttlSeconds, TimeUnit.SECONDS);
         LOGGER.debug("Token validation success for user {} session {} ttl={}s", username, sessionId, ttlSeconds);
-        return true;
+        result.accept(true);
     }
 
     @Override

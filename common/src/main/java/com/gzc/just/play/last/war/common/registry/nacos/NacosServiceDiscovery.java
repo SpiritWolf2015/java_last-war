@@ -1,11 +1,10 @@
 package com.gzc.just.play.last.war.common.registry.nacos;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 import com.alibaba.nacos.api.exception.NacosException;
@@ -16,6 +15,9 @@ import com.alibaba.nacos.api.naming.pojo.Instance;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
+import com.gzc.just.play.last.war.common.actor.ProcessStateChannel;
+import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.compat.Environment;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
@@ -24,29 +26,26 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 import com.gzc.just.play.last.war.common.share.util.EnvironmentUtils;
 
 /**
- * Nacos服务发现实现
+ * Nacos服务发现实现。
+ *
+ * <p>订阅登记表与 Nacos 监听器表由唯一 {@code vt-nacos-discovery-state-} 命令通道线程串行读写：
+ * 启动线程 / 关闭线程 / Nacos 订阅回调线程只投递具名命令，SHALL NOT 就地写进程级状态。
+ * {@code NamingService} 在装配期由 {@link #configure(ServerConfig)} 一次性发布，运行期只读。
  */
-public class NacosServiceDiscovery implements ServiceDiscovery {
+public class NacosServiceDiscovery implements ServiceDiscovery, NacosDiscoveryStateSink {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NacosServiceDiscovery.class);
 
+    /** 唯一的发现状态 owner 命令通道。 */
+    private final ProcessStateChannel stateChannel = new ProcessGlobalActorRuntime("nacos-discovery-state");
+
+    /** 业务回调：serviceName -> consumers，仅在 owner 线程内读写。 */
+    private final Map<String, List<Consumer<List<ServiceInstance>>>> consumers = new HashMap<>();
+
+    /** Nacos 事件监听器：serviceName -> EventListener，仅在 owner 线程内读写。 */
+    private final Map<String, EventListener> nacosListeners = new HashMap<>();
+
     private NamingService namingService;
-
-    /**
-     * 业务回调：serviceName -> consumers
-     *
-     * <p>all-in-one 场景里同一进程会同时启动多个模块（gate/central/robot...），
-     * 它们会对同一个 Nacos serviceName 发起订阅。如果这里只保存单个 consumer，后来的订阅会覆盖前者，
-     * 造成某些模块（例如 NacosAwareConnector）收不到实例变更回调，最终表现为一直等待 tcpReady。</p>
-     */
-    private final Map<String, CopyOnWriteArrayList<Consumer<List<ServiceInstance>>>> consumers =
-        new ConcurrentHashMap<>();
-
-    /**
-     * Nacos 事件监听器：serviceName -> EventListener
-     * 注意：unsubscribe 必须传入 subscribe 时同一个 listener 实例。
-     */
-    private final Map<String, EventListener> nacosListeners = new ConcurrentHashMap<>();
 
     private Environment environment;
 
@@ -64,6 +63,11 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
      */
     private String nacosRegisterIp;
 
+    /** 构造发现客户端并启动唯一的 owner 命令通道。 */
+    public NacosServiceDiscovery() {
+        stateChannel.start();
+    }
+
     /**
      * 显式注入 Nacos 连接配置，替代容器对字段的隐式注入。
      *
@@ -77,11 +81,14 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
         this.group = xml.textConfig(config, "spring.cloud.nacos.discovery.group", "DEFAULT_GROUP");
         this.enabled = xml.boolConfig(config, "spring.cloud.nacos.discovery.enabled", true);
         this.nacosRegisterIp = xml.nacosRegisterIp(config);
+        try {
+            initNamingService();
+        } catch (NacosException e) {
+            throw new IllegalStateException("Failed to initialize Nacos naming service", e);
+        }
     }
 
-    /**
-     * 初始化Nacos命名服务
-     */
+    /** 装配期一次性发布 NamingService，运行期只读。 */
     private void initNamingService() throws NacosException {
         if (!enabled) {
             throw new IllegalStateException(
@@ -102,33 +109,48 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
 
     @Override
     public List<ServiceInstance> getInstances(String serviceName) throws Exception {
-        initNamingService();
-
         List<Instance> instances = namingService.getAllInstances(serviceName, group);
         return convertInstances(instances);
     }
 
     @Override
     public List<ServiceInstance> getHealthyInstances(String serviceName) throws Exception {
-        initNamingService();
-
         List<Instance> instances = namingService.selectInstances(serviceName, group, true);
         return convertInstances(instances);
     }
 
     @Override
     public void subscribe(String serviceName, Consumer<List<ServiceInstance>> listener) throws Exception {
+        // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：启动 / 连接线程 → 发现状态 owner 线程
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new SubscribeServiceCommand(this, serviceName, listener));
+    }
+
+    @Override
+    public void unsubscribe(String serviceName) throws Exception {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new UnsubscribeServiceCommand(this, serviceName));
+    }
+
+    /**
+     * 关闭 Nacos 发现客户端，由启动壳关闭时显式调用。
+     */
+    @Override
+    public void close() {
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new CloseDiscoveryCommand(this));
+        stateChannel.shutdown();
+    }
+
+    @Override
+    public void subscribeInOwnerThread(String serviceName, Consumer<List<ServiceInstance>> listener)
+        throws NacosException {
         initNamingService();
 
         // 支持同一个 serviceName 多个订阅者：避免 all-in-one 里互相覆盖导致部分模块收不到回调
-        CopyOnWriteArrayList<Consumer<List<ServiceInstance>>> list = consumers.get(serviceName);
+        List<Consumer<List<ServiceInstance>>> list = consumers.get(serviceName);
         if (list == null) {
-            list = new CopyOnWriteArrayList<>();
-            CopyOnWriteArrayList<Consumer<List<ServiceInstance>>> existing =
-                consumers.putIfAbsent(serviceName, list);
-            if (existing != null) {
-                list = existing;
-            }
+            list = new ArrayList<>();
+            consumers.put(serviceName, list);
         }
         if (!list.contains(listener)) {
             list.add(listener);
@@ -145,7 +167,7 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
     }
 
     @Override
-    public void unsubscribe(String serviceName) throws Exception {
+    public void unsubscribeInOwnerThread(String serviceName) throws NacosException {
         initNamingService();
 
         EventListener nacosListener = nacosListeners.remove(serviceName);
@@ -155,11 +177,22 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
         consumers.remove(serviceName);
     }
 
-    /**
-     * 关闭 Nacos 发现客户端，由启动壳关闭时显式调用。
-     */
     @Override
-    public void close() {
+    public void dispatchInstancesInOwnerThread(String serviceName, List<ServiceInstance> instances) {
+        List<Consumer<List<ServiceInstance>>> callbacks = consumers.get(serviceName);
+        if (callbacks != null) {
+            for (Consumer<List<ServiceInstance>> cb : callbacks) {
+                try {
+                    cb.accept(instances);
+                } catch (Exception e) {
+                    LOGGER.warn("Consumer callback failed for service: {}", serviceName, e);
+                }
+            }
+        }
+    }
+
+    @Override
+    public void closeInOwnerThread() {
         if (namingService != null) {
             try {
                 // 尝试取消所有订阅
@@ -190,18 +223,10 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
         return result;
     }
 
-    /** 把实例变更扇出给所有业务 consumer。 */
+    /** 把实例变更扇出命令投递到 owner 线程，SHALL NOT 在 Nacos 回调线程就地读登记表。 */
     void dispatchInstances(String serviceName, List<ServiceInstance> instances) {
-        CopyOnWriteArrayList<Consumer<List<ServiceInstance>>> callbacks = consumers.get(serviceName);
-        if (callbacks != null) {
-            for (Consumer<List<ServiceInstance>> cb : callbacks) {
-                try {
-                    cb.accept(instances);
-                } catch (Exception e) {
-                    LOGGER.warn("Consumer callback failed for service: {}", serviceName, e);
-                }
-            }
-        }
+        stateChannel.submit(ThreadDispatchRoute.PROCESS_TO_IO,
+            new DispatchInstancesCommand(this, serviceName, List.copyOf(instances)));
     }
 
     private boolean shouldOverrideInstanceHost() {

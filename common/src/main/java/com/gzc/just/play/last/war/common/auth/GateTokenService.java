@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.common.auth;
 
 import java.time.Duration;
+import java.util.function.Consumer;
 
 /**
  * Gate 登录临时令牌的共享服务抽象：balance-server 负责签发令牌，
@@ -16,9 +17,14 @@ public interface GateTokenService {
 
     /**
      * 校验传入的令牌是否与用户名下保存的值一致，并把令牌绑定到给定的 Netty session id。
-     * 校验通过且会话绑定生效时返回 {@code true}。
+     * 结果由实现经回调发布：状态位于单 owner 命令通道时 SHALL NOT 同步返回。
+     *
+     * @param username 用户名
+     * @param token 待校验令牌
+     * @param sessionId Netty 会话 ID
+     * @param result 校验结果回调，校验通过且会话绑定生效时收到 {@code true}
      */
-    boolean validateAndBindSession(String username, String token, long sessionId);
+    void validateAndBindSession(String username, String token, long sessionId, Consumer<Boolean> result);
 
     /**
      * 释放指定 Netty 会话上的令牌/会话关联。gate 连接关闭时调用，

@@ -56,6 +56,14 @@ robot 小类组 → common 小类组 → common Netty/框架组 → robot 大类
 | common 小类 5 文件 | 跨实例静态共享 / 订阅回调 / 多 battle 读 / DCL 单例 | `getSerializer` / `validateAndBindSession` 等 | 静态共享态收口到进程级 owner；DCL 单例改构造期注入或按 D3 回调 |
 | common Netty/框架 4 文件 | 连接建立/关闭、注册、心跳（62 引用方） | `getChannels` / `isConnected` / `connectToServer` | 写经具名命令；同步返回按 D3 改回调，SHALL 在 impact 显式标注契约变化 |
 
+**D5 裁定（2026-12-26，用户选择 ①）**：接受「同步 API 改回调命令」并继续把剩余 10 文件做完，
+允许较大签名变更与回归面。子批 2b 已据此把 `GateTokenService.validateAndBindSession` 改为
+`Consumer<Boolean>` 回调形态（`SimpleLoginHandler` 由具名 `LoginValidationCallback` 承接后续动作），
+`RedisGateTokenService` 同步实现改为内联发布结果；`NacosServiceDiscovery` 的 `NamingService` 改为
+装配期一次性发布、运行期只读，避免同步查询 API 改回调波及 8 个模块的 mock 契约。
+其余同步返回 API 按逐文件实测决定：仅状态确实位于单 owner 通道时才按 D3 改回调，
+装配期写完、运行期只读的状态按 D2 直接降级并写明时序边界。
+
 **设计冲突（已实证，SHALL 在实施前裁定）**：`RobotProcessGraphEntry` 类注释明确「长期 `Thread.sleep` 循环 SHALL NOT 直接塞进单线程命令队列（会停摆整条线程）」，而 `RobotClientManager.runReconnect` 正含 `Thread.sleep`；`ServerConnectionManager` 有 62 个引用方且多为同步返回。按 D3 全量改回调会波及 8 个模块、31 处语义锁计数断言，属**对外契约级重构**，超出「逐文件降级并发保护」的口径。因此子批 3/4 需先确认是否接受同步 API 改回调形态（见 D5）。
 
 ## Architecture Principles Compliance

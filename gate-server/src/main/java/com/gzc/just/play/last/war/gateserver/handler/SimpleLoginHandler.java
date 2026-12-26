@@ -66,7 +66,14 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
             return;
         }
 
-        if (!gateTokenService.validateAndBindSession(loginRequest.getName(), loginRequest.getPasswd(), sessionId)) {
+        gateTokenService.validateAndBindSession(loginRequest.getName(), loginRequest.getPasswd(), sessionId,
+            new LoginValidationCallback(this, loginRequest, ctx, sessionId));
+    }
+
+    /** 校验结果回调入口：由命令通道 owner 线程在读取令牌状态后调用。 */
+    public void onValidationResult(GCToCS.Login loginRequest, ChannelHandlerContext ctx, Long sessionId,
+        boolean ok) {
+        if (!ok) {
             LOGGER.warn("Gate token validation failed for user {} session {}", loginRequest.getName(), sessionId);
             sendLoginError(ctx, 401);
             return;
