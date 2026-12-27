@@ -51,7 +51,8 @@ class GuideGoHallContractTest {
         assertFalse(service.contains("BattleState.finish_VALUE"),
             "Java proto 的 finish_VALUE=4 SHALL NOT 用于 8226 消费侧");
 
-        String broadcast = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleService.java");
+        String broadcast =
+            read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleService.java");
         assertTrue(broadcast.contains("setState(ProcessBattleStateQueryDao.getCode(state))"),
             "Java 既有 BattleStateChange 广播口径 SHALL 保持不变");
     }

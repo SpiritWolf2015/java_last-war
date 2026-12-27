@@ -25,4 +25,8 @@ public class ProcessDamageResultQueryDao implements ProcessDao {
         return pojo.getFinalDamage();
     }
 
+    /** isDodged 的具名入口。 */
+    public static boolean isDodged(DamageResult pojo) {
+        return pojo.isDodged();
+    }
 }

@@ -69,18 +69,18 @@ class ConsumerSiteNarrowingTest {
     void runtimeObjectNarrowed_movementSitesUseNarrowInterfaces() throws IOException {
         String source = read(MOVEMENT);
         assertFalse(source.contains("BattleCapabilityBundle"), "MOVE SHALL 零聚合契约残留");
-        assertEquals(3, count(source, "BattleUnitSpaceLookup session = unit.getBattleSession();"),
+        assertEquals(3, count(source, "BattleUnitSpaceLookup session = ProcessGameUnitQueryDao.getBattleSession(unit);"),
             "resetPos / resetPosByPath / 透传给 BattleUnitLookup 私有方法共 3 处");
-        assertEquals(1, count(source, "BattleNotifyGateway session = unit.getBattleSession();"),
+        assertEquals(1, count(source, "BattleNotifyGateway session = ProcessGameUnitQueryDao.getBattleSession(unit);"),
             "notifySkillModelStartForceMoveStop 归属 BattleNotifyGateway");
-        assertEquals(1, count(source, "BattleUnitLookup session = unit.getBattleSession();"),
+        assertEquals(1, count(source, "BattleUnitLookup session = ProcessGameUnitQueryDao.getBattleSession(unit);"),
             "仅透传给私有方法的局部变量 SHALL 收窄为 BattleUnitLookup");
         assertEquals(5, count(source, "BattleUnitLookup session"),
             "1 处局部变量 + 4 处私有方法参数 SHALL 全部声明为 BattleUnitLookup");
-        assertEquals(3, count(source, "BattleUnitLookup lookup = unit.getBattleSession();"),
+        assertEquals(3, count(source, "BattleUnitLookup lookup = ProcessGameUnitQueryDao.getBattleSession(unit);"),
             "3 处跨能力域声明 SHALL 拆出 BattleUnitLookup 变量");
-                assertEquals(3, count(source,
-            "BattleEffectChainAccess effectChain = unit.getBattleSession();"),
+        assertEquals(3, count(source,
+            "BattleEffectChainAccess effectChain = ProcessGameUnitQueryDao.getBattleSession(unit);"),
             "3 处跨能力域声明 SHALL 拆出 BattleEffectChainAccess 变量");
         assertEquals(3, count(source, "boolean checkDynamic = lookup != null;"),
             "预检开关 SHALL 由 lookup 判空，语义与原 session 判空等价");
@@ -115,7 +115,7 @@ class ConsumerSiteNarrowingTest {
     @DisplayName("runtimeObjectNarrowed：四层职责类 建立 11 个 typed getter")
     void runtimeObjectNarrowed_typedGetterLayerCoversElevenCapabilities() throws IOException {
         String source = read(GAME_UNIT_UTILS);
-        String[] signatures = new String[] {
+        String[] signatures = new String[]{
             "public BattleUnitLookup getUnitLookup(GameUnit unit)",
             "public static BattleUnitSpaceLookup getUnitSpace(GameUnit unit)",
             "public static BattleMessageGateway getMessageGateway(GameUnit unit)",
@@ -143,17 +143,18 @@ class ConsumerSiteNarrowingTest {
         String source = read(GAME_UNIT_UTILS);
         assertEquals(1,
             count(source, "BattleMovementAccess session = unit == null ? null : unit.getBattleSession();"));
-                assertEquals(1, count(source,
+        assertEquals(1, count(source,
             "BattleUnitBehaviorAccess session = unit == null ? null : unit.getBattleSession();"));
         assertEquals(1, count(source, "BattleCombatAccess session = unit == null ? null : unit.getBattleSession();"));
         assertFalse(source.contains("BattleCapabilityBundle session = unit.getBattleSession();"),
             "3 个 fallback SHALL NOT 再声明聚合契约局部变量");
         assertEquals(0, count(source, "session = unit.getBattleSession();"),
             "Scenario L3 3 个 getXxxAccess SHALL 直接取聚合句柄");
-                assertEquals(1, count(source,
+        assertEquals(1, count(source,
             "return session != null ? session : new BattleUnitMovementService(new UnitCapabilityProvider());"));
-        assertEquals(1, count(source, "return session != null ? session : new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()));"));
-                assertEquals(1, count(source,
+        assertEquals(1, count(source,
+            "return session != null ? session : new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()));"));
+        assertEquals(1, count(source,
             "return session != null ? session : new BattleUnitCombatService(new UnitCapabilityProvider());"),
             "D4：null 兜底与实例来源 SHALL 逐字保持");
     }

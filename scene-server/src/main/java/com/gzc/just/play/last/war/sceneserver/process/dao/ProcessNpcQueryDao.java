@@ -6,6 +6,7 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -113,4 +114,8 @@ public class ProcessNpcQueryDao implements ProcessDao {
         pojo.setWmBornPos(arg0);
     }
 
+    /** getObjectType 的具名入口。 */
+    public static GameObjectType getObjectType(NPC pojo) {
+        return pojo.getObjectType();
+    }
 }

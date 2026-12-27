@@ -36,10 +36,13 @@ import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
 class BattleOpeningEconomySyncTest {
 
     private static final long RUSH_DELAY_MILLIS = 15000L;
+
     private static final long START_MILLIS = 1_700_000_000_000L;
 
     private BattleUnicastOutbound unicast;
+
     private BattleReconnectSnapshotService service;
+
     private PlayerRegistry playerRegistry;
 
     @BeforeEach
@@ -106,7 +109,8 @@ class BattleOpeningEconomySyncTest {
     @Test
     @DisplayName("bootstrapSyncsEconomy：建战入场初始化 CP、下发 CurCP 与开局倒计时")
     void bootstrapInitializesHeroCpAndSendsCurCp() throws IOException {
-        String source = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleService.java");
+        String source =
+            read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleService.java");
         assertTrue(source.contains("GameUnitWriteDao.setPersonalCp(heroUnit, BattleServiceConsts.DEFAULT_PERSONAL_CP)"),
             "入场英雄 SHALL 初始化个人 CP，否则购买恒被拒");
         assertTrue(source.contains("ProcessHeroQueryDao.getPersonalCp(heroUnit)")
