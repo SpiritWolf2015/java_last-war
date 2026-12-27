@@ -65,6 +65,8 @@ skills: scene-server-cpp-java-migration
 - 发现别人已经改了同一文件 -> 立即停止并报告冲突。
 
 ## 落点规则（见 .codebuddy/rules/BattleSession拆分开发规则.md）
+**三族交叉 pojo 所有权（里程碑 `milestone-cross-family-pojo-ownership`）**：新增/修改任一族实现类的代码 SHALL 满足 X1~X4（`scripts/ci/check_cross_family_pojo_access.py`，`check_all.py` 第 17 步）：dao 方法不返回 pojo 类型、上层不 new / 持有 / 写本族 pojo、上层不碰异族 pojo；状态读写经 dao 按主键具名 CRUD 入口，dao 返回基本类型或不可变快照。存量基线 `cross_family_pojo_access_allowlist.txt` 只减不增。
+
 **TCP 会话级调用级单向与 dao 完全拥有 pojo 所有权（change `enforce-tcpsession-layer-dao-ownership`）**：新增/修改 TcpSession* 类 SHALL 满足 T1~T4（`scripts/ci/check_tcpsession_layer_access.py`，`check_all.py` 第 16 步）：controller 运行期不调 dao 业务方法、service 调 dao 只经 insert/update/delete/query 语句式入口、dao 不依赖上层；pojo 完全由 dao 创建/持有/读取，controller/service 不得 new / 持有 / 调用 pojo；TcpSessionPojo 用 Lombok 贫血；dao 方法签名不得带函数式参数或返回 pojo 类型。现为纯全量硬门禁（无基线文件、无销项分支），新增违规即阻断。
 
 **进程级调用级单向与类 DB 访问模式（change `enforce-process-layer-crud-access`）**：新增/修改 Process* 类 SHALL 满足 P1~P4（`scripts/ci/check_process_layer_access.py`，`check_all.py` 第 15 步）：controller 运行期不调 dao 业务方法（装配期构造/注入按 D1 合法）、service 不反向依赖 controller、dao 不依赖上层；pojo 只允许由 dao 以按主键具名 CRUD 入口访问，controller/service 源码不得出现 pojo 状态变更调用；ProcessPojo 用 Lombok 贫血；dao 方法签名不得带函数式参数。现为纯全量硬门禁（无基线文件、无销项分支），新增违规即阻断。

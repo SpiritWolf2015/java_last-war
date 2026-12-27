@@ -260,6 +260,7 @@ Java 源文件规模（单个类 SHALL NOT 超过 2000 有效行、单个方法 
 | 21 | 跨契约族（J10）以字段 / 构造参数引用的目标类型是否为发布后只读（`final` 类、全 `final` 字段、无裸数组、无非不可变集合、无写入方法）？进程级只读快照是否经 JDK `List.copyOf` / `Map.copyOf` 或 Guava `ImmutableList.copyOf` / `ImmutableMap.copyOf` 构造期防御性拷贝而非只靠 `final` 修饰数组；owner 线程独占的可写运行态是否已标注不适用不可变化；是否未通过新增基线条目 / 抬高计数 / 加锁 / 换并发容器放行新增跨族依赖？由 `scripts/ci/check_cross_scope_dependency.py`（`check_all.py` 第 14 步）与 `cross_scope_dependency_allowlist.txt` 强制，细则见 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.3 | A10 / 4.1.3 |
 | 22 | 进程级 Process* 四层是否满足调用级单向（P1）、pojo 只允许由 dao 以按主键具名增删改查入口访问（P2）、pojo Lombok 贫血（P3）、dao 方法签名不带函数式参数（P4）？由 `scripts/ci/check_process_layer_access.py`（`check_all.py` 第 15 步）与 `ProcessLayerAccessContractTest` 强制，装配期构造/注入与框架命令通道骨架按 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.2.1 的两个具名例外处理 | A2 / 4.2.1 |
 | 23 | TCP 会话级 TcpSession* 四层是否满足调用级单向（T1）、dao 完全拥有 pojo 所有权（T2）、pojo Lombok 贫血（T3）、dao 具备语句式增删改查入口且方法签名不带函数式参数（T4）？由 `scripts/ci/check_tcpsession_layer_access.py`（`check_all.py` 第 16 步）与 `TcpSessionLayerAccessContractTest` 强制，装配期构造/注入与作用域约束见 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.2.2 | A2 / 4.2.2 |
+| 24 | 三族交叉 pojo 所有权是否满足 X1（dao 方法不返回 pojo）、X2（上层不 new / 持有 / 写本族 pojo）、X3（上层不碰异族 pojo）？由 `scripts/ci/check_cross_family_pojo_access.py`（`check_all.py` 第 17 步）与 `CrossFamilyPojoAccessContractTest` 强制，作用域约束见 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.2.3 | A2 / 4.2.3 |
 
 ### 三套四层契约
 

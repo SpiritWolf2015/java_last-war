@@ -1,0 +1,16 @@
+# cross-family-pojo-access-gate Specification
+
+## Purpose
+
+约定三族交叉 pojo 所有权门禁的可判定性：X1（dao 方法返回 pojo）/ X2（上层同族写或构造 pojo）/ X3（上层跨族碰 pojo）由全库词法扫描检出，存量以只减不增基线逐批销项。
+
+## Requirements
+
+### Requirement: 跨族 pojo 所有权门禁 SHALL 可判定并逐批销项
+
+`check_cross_family_pojo_access.py` SHALL 按 implements 识别三族十二个契约并检出 X1（dao 方法返回 pojo）、X2（上层同族写或构造 pojo）、X3（上层跨族碰 pojo）；存量 SHALL 由只减不增基线登记，未登记违规 / 调用数增加 / STALE 均 SHALL 阻断，SHALL NOT 追加新违规文件放行。
+
+#### Scenario: S11 门禁判据 SHALL 具名真红
+
+- **WHEN** 运行 `--self-test` 并人为制造 X1/X2/X3 违规或抬高基线计数
+- **THEN** 具名真红用例 SHALL 检出且基线一致性用例 SHALL 报违规，恢复后 GREEN

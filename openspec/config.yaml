@@ -186,6 +186,15 @@ context: |
     by scripts/ci/check_tcpsession_layer_access.py as step 16 of check_all.py (T1-T4) as a
     pure full-scan hard gate with no baseline file and TcpSessionLayerAccessContractTest. Assembly-time construction/injection is the same D1
     exception as the Process* gate; cross-family refs stay with step 14 and rule 7.
+  - Cross-family pojo ownership (milestone milestone-cross-family-pojo-ownership):
+    dao method signatures SHALL NOT return pojo types to upper layers; controller/service
+    SHALL NOT construct pojo, hold pojo fields or call state mutators on same-family pojo
+    receivers, and SHALL NOT call any method on or construct a different-family pojo.
+    State reads/writes SHALL go through dao named CRUD entries keyed by id, and dao SHALL
+    return primitives or immutable snapshots instead of pojo objects. Enforced by
+    scripts/ci/check_cross_family_pojo_access.py as step 17 of check_all.py (X1-X3) with
+    the shrink-only cross_family_pojo_access_allowlist.txt and
+    CrossFamilyPojoAccessContractTest. Same-family read-only getters remain legal.
   - Never git push; local commits only.
 
 # Per-artifact rules (optional)
@@ -212,6 +221,12 @@ rules:
       named entries, dao fully owning pojo (construction/fields/reads), anemic Lombok pojos,
       and no functional-interface parameters on dao methods. New service/dao/pojo classes
       SHALL land in a `/session/` package so scope_of() resolves them as tcpsession.
+    - >-
+      A design touching any of the three contract families SHALL state how the X1-X3 gates
+      in scripts/ci/check_cross_family_pojo_access.py (check_all.py step 17) are satisfied:
+      dao never returns pojo, upper layers never construct/hold/write pojo, and no
+      cross-family pojo access. Assembly-time construction and injection remain the named
+      exceptions; SHALL NOT change contract family declarations or move packages to bypass.
     - >-
       Include an "Architecture Principles Compliance" section — walk the checklist in
       openspec/architecture-principles.md (items 1-19) and state, per item, whether it is touched,
@@ -306,6 +321,11 @@ rules:
       python scripts/ci/check_tcpsession_layer_access.py --self-test plus the full
       check_all.py step 16 in verification; the gate is a pure full-scan hard gate with no
       baseline file or eviction branch, so any new violation SHALL be blocked directly.
+    - >-
+      Every task editing a class of any contract family SHALL include
+      python scripts/ci/check_cross_family_pojo_access.py --self-test plus the full
+      check_all.py step 17 in verification, and SHALL NOT add entries or raise counts in
+      cross_family_pojo_access_allowlist.txt; that baseline only shrinks via STALE eviction.
     - >-
       Each task must name the files it touches and the landing directory required by the design.
     - >-

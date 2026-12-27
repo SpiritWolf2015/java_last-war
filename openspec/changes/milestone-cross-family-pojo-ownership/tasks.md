@@ -11,7 +11,7 @@
 
 ## 1. 子 change 清单
 
-- [ ] 1.1 M1-1 `enforce-cross-family-pojo-access`：X1/X2/X3 判据 + 只减不增基线 +
+- [x] 1.1 M1-1 `enforce-cross-family-pojo-access`：X1/X2/X3 判据 + 只减不增基线 +
   `check_all.py` 第 17 步 + `CrossFamilyPojoAccessContractTest` + 六处执行点注入。
 - [ ] 1.2 M1-2 `close-dao-pojo-return`：X1 17 文件 28 处收口为具名入口 / 不可变快照。
 - [ ] 1.3 M1-3 `close-upper-layer-pojo-write`：X2 38 文件 152 处收口到 dao 具名入口。

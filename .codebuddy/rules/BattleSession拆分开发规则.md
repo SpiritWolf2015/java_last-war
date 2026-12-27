@@ -239,6 +239,30 @@ TCP 会话级（`TcpSessionController` / `TcpSessionService` / `TcpSessionDao` /
   `.codebuddy/workflows/change-review.js` 的 `tcpsession-layer-access` 维度、
   四个 agent 检查表、`check_all.py` 第 16 步与 `TcpSessionLayerAccessContractTest` 源码语义锁。
 
+### 4.2.3 三族交叉 pojo 所有权（长期执行）
+
+`InBattle*` / `Process*` / `TcpSession*` 三族之间 SHALL 与族内同等强度地由 dao 独占 pojo
+所有权，由 `scripts/ci/check_cross_family_pojo_access.py`（`check_all.py` 第 17 步）
+以 X1~X3 判据强制：
+
+| 判据 | 规则 |
+|---|---|
+| X1 所有权外泄 | dao 层方法签名 SHALL NOT 返回 pojo 类型给上层；需要给数据 SHALL 返回基本类型或不可变快照 |
+| X2 上层写 pojo | controller / service SHALL NOT `new` pojo、SHALL NOT 持有 pojo 字段、SHALL NOT 对本族 pojo 接收者调用状态变更方法 |
+| X3 跨族碰 pojo | controller / service SHALL NOT 对异族 pojo 接收者调用任何方法（含 getter），SHALL NOT `new` 异族 pojo |
+
+- **合法形态**：dao 内部构造 / 持有 / 更新 pojo（`SessionTable` 范例）、同族只读 getter
+  作为数据流、状态读写经 dao 按主键定位的具名增删改查入口。
+- **作用域约束**：`scene-server/process/` 的 `ProcessService` 因 `scope_of()` 判 process，
+  SHALL NOT 靠改契约声明或移包绕过（会新增契约作用域错位，规则 7 SHALL NOT 扩基线）；
+  唯一合规路径是把 pojo 访问收口到 dao 具名入口。
+- **只减不增基线**：`scripts/ci/cross_family_pojo_access_allowlist.txt` 以
+  `<rel_key>|<judge>|<calls>|<reason>` 登记存量（同一文件多个 judge 允许多行）；
+  未登记违规 / 调用数增加 / `STALE` 均阻断。销项至零后 SHALL 删除基线并转纯全量硬门禁，
+  由 `CrossFamilyPojoAccessContractTest` 锁定形态。
+- 执行点六处：`openspec/config.yaml`、`.codebuddy/workflows/change-review.js` 维度、
+  四个 agent 检查表、`check_all.py` 第 17 步与 `CrossFamilyPojoAccessContractTest` 源码语义锁。
+
 ### 5. 线程边界规则（强制）
 - battle 逻辑层由每场战斗的单虚拟线程 actor 独占运行态；能力域承载者直接委托 service，
   SHALL NOT 在 `BattleSession` 内复制线程门禁模板或 `shouldEnqueueToBattleThread()` 判定。
