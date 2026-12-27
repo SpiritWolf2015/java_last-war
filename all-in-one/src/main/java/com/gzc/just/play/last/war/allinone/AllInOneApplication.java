@@ -8,10 +8,9 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.allinone.bootstrap.AllInOneRuntimeBootstrap;
 import com.gzc.just.play.last.war.allinone.bootstrap.AllInOneShutdownTask;
 import com.gzc.just.play.last.war.common.config.DeploymentMode;
-import com.gzc.just.play.last.war.common.config.DeploymentModeFactory;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
-import com.gzc.just.play.last.war.common.config.ServerConfigXml;
 import com.gzc.just.play.last.war.common.config.ServerStartup;
+import com.gzc.just.play.last.war.common.config.StartupComponent;
 
 /**
  * Last War 一体化服务入口（单进程编排全部子服务，手写 {@code main()}，无 Spring Boot 启动壳）。
@@ -30,7 +29,8 @@ public class AllInOneApplication {
      * @param args 启动参数，可含 {@code --mode=ALL_IN_ONE|CLUSTER} 或 {@code --help} / {@code --version}
      */
     public static void main(String[] args) {
-        ServerStartup startup = new ServerStartup();
+        StartupComponent startupComponent = StartupComponent.create();
+        ServerStartup startup = startupComponent.serverStartup();
         if (startup.handleHelpAndVersion(args)) {
             return;
         }
@@ -39,8 +39,8 @@ public class AllInOneApplication {
         LOGGER.info("============================================================");
         try {
             createDataDirectory();
-            DeploymentMode mode = new DeploymentModeFactory().resolveMode(args);
-            ServerConfig config = new ServerConfigXml().load();
+            DeploymentMode mode = startupComponent.deploymentModeFactory().resolveMode(args);
+            ServerConfig config = startupComponent.serverConfigXml().load();
             LOGGER.info("All-in-One config loaded, keys={}, mode={}", config.getValues().size(), mode);
             AllInOneRuntimeBootstrap bootstrap = new AllInOneRuntimeBootstrap();
             bootstrap.start(config, mode);

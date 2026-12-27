@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.common.config;
 
+import javax.inject.Inject;
+import javax.inject.Singleton;
+
 import picocli.CommandLine;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessController;
@@ -10,7 +13,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessController;
  * <p>命中时向标准输出打印 usage 或版本信息并返回 {@code true}，调用方 SHALL 直接返回，
  * SHALL NOT 启动 Netty 监听、注册 Nacos 或创建数据目录；未命中时返回 {@code false} 继续启动链路。
  */
+@Singleton
 public class ServerStartup implements ProcessController {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public ServerStartup() {
+    }
 
     /**
      * 处理 help / version 元参数。

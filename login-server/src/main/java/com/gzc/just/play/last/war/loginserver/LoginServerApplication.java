@@ -4,10 +4,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.config.DeploymentMode;
-import com.gzc.just.play.last.war.common.config.DeploymentModeFactory;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
-import com.gzc.just.play.last.war.common.config.ServerConfigXml;
 import com.gzc.just.play.last.war.common.config.ServerStartup;
+import com.gzc.just.play.last.war.common.config.StartupComponent;
 import com.gzc.just.play.last.war.loginserver.bootstrap.LoginRuntimeBootstrap;
 import com.gzc.just.play.last.war.loginserver.bootstrap.LoginShutdownTask;
 
@@ -27,14 +26,15 @@ public class LoginServerApplication {
      * @param args 启动参数，可含 {@code --mode=ALL_IN_ONE|CLUSTER} 或 {@code --help} / {@code --version}
      */
     public static void main(String[] args) {
-        ServerStartup startup = new ServerStartup();
+        StartupComponent startupComponent = StartupComponent.create();
+        ServerStartup startup = startupComponent.serverStartup();
         if (startup.handleHelpAndVersion(args)) {
             return;
         }
         LOGGER.info("Starting LoginServer with Virtual Thread Framework...");
         try {
-            DeploymentMode mode = new DeploymentModeFactory().resolveMode(args);
-            ServerConfig config = new ServerConfigXml().load();
+            DeploymentMode mode = startupComponent.deploymentModeFactory().resolveMode(args);
+            ServerConfig config = startupComponent.serverConfigXml().load();
             LOGGER.info("LoginServer config loaded, keys={}, mode={}", config.getValues().size(), mode);
             LoginRuntimeBootstrap bootstrap = new LoginRuntimeBootstrap();
             bootstrap.start(config, mode);
