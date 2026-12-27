@@ -150,7 +150,7 @@ public class BattlePhaseContextAccessImpl implements BattlePhaseContextAccess, I
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return 0L;
         }
-        userInfo.setHeroId(heroObjGuid);
+        BattleUserInfoWriteDao.setHeroId(userInfo, heroObjGuid);
         return heroObjGuid;
     }
 

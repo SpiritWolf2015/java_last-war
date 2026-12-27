@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPool;
 
+import com.gzc.just.play.last.war.common.config.ProcessConfigFactoryDao;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
@@ -44,7 +45,7 @@ public class RedisCacheService implements UnifiedCacheService, ProcessService {
 
     /** 用默认配置构造，供可控门禁使用（构造期不触网）。 */
     public RedisCacheService() {
-        this(new ServerConfig(Collections.emptyMap()));
+        this(ProcessConfigFactoryDao.serverConfig(Collections.emptyMap()));
     }
 
     /**

@@ -5,6 +5,7 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 
@@ -23,16 +24,16 @@ public class HeroService implements InBattleService {
 
     /** 设置复活时长（毫秒），非负值钳制。 */
     public static void setReliveTimeMillis(Hero hero, long reliveTimeMillis) {
-        hero.setReliveTimeMillis(Math.max(0L, reliveTimeMillis));
+        HeroWriteDao.setReliveTimeMillis(hero, Math.max(0L, reliveTimeMillis));
     }
 
     /** 写入英雄出生点与朝向。 */
     public static void setBornPos(Hero hero, double x, double y, double z, double angle) {
-        hero.setBornX(x);
-        hero.setBornY(y);
-        hero.setBornZ(z);
-        hero.setBornAngle(angle);
-        hero.setBornPosInitialized(true);
+        HeroWriteDao.setBornX(hero, x);
+        HeroWriteDao.setBornY(hero, y);
+        HeroWriteDao.setBornZ(hero, z);
+        HeroWriteDao.setBornAngle(hero, angle);
+        HeroWriteDao.setBornPosInitialized(hero, true);
     }
 
     /** 可用于购买复活的宝石余额。 */
@@ -204,11 +205,11 @@ public class HeroService implements InBattleService {
         monsterTypeId = Math.max(0, monsterTypeId);
         skillId = Math.max(0, skillId);
         if (slot == 0) {
-            hero.setAbsorbMonsterTypeId1(monsterTypeId);
-            hero.setAbsorbSkillId1(skillId);
+            HeroWriteDao.setAbsorbMonsterTypeId1(hero, monsterTypeId);
+            HeroWriteDao.setAbsorbSkillId1(hero, skillId);
         } else if (slot == 1) {
-            hero.setAbsorbMonsterTypeId2(monsterTypeId);
-            hero.setAbsorbSkillId2(skillId);
+            HeroWriteDao.setAbsorbMonsterTypeId2(hero, monsterTypeId);
+            HeroWriteDao.setAbsorbSkillId2(hero, skillId);
         }
     }
 
@@ -221,15 +222,16 @@ public class HeroService implements InBattleService {
 
     /** 设置 Fury 当前值并联动状态。 */
     public static void setCurrentFuryValue(Hero hero, int furyValue) {
-        hero.setFuryRuntimeInitialized(true);
+        HeroWriteDao.setFuryRuntimeInitialized(hero, true);
         int maxFuryValue = getMaxFuryValue(hero);
         if (maxFuryValue > 0) {
-            hero.setFuryValue(Math.max(0, Math.min(maxFuryValue, furyValue)));
+            HeroWriteDao.setFuryValue(hero, Math.max(0, Math.min(maxFuryValue, furyValue)));
         } else {
-            hero.setFuryValue(Math.max(0, furyValue));
+            HeroWriteDao.setFuryValue(hero, Math.max(0, furyValue));
         }
         if (!isFuryRunState(hero)) {
-            hero.setFuryState(hasFullFuryValue(hero) ? HeroConsts.FURY_STATE_FULL : HeroConsts.FURY_STATE_NULL);
+            HeroWriteDao.setFuryState(hero,
+                hasFullFuryValue(hero) ? HeroConsts.FURY_STATE_FULL : HeroConsts.FURY_STATE_NULL);
         }
     }
 
@@ -255,20 +257,20 @@ public class HeroService implements InBattleService {
 
     /** 设置 Fury 状态并联动数值与计时。 */
     public static void setFuryState(Hero hero, int furyState) {
-        hero.setFuryRuntimeInitialized(true);
+        HeroWriteDao.setFuryRuntimeInitialized(hero, true);
         int normalizedState = normalizeFuryState(furyState);
-        hero.setFuryState(normalizedState);
+        HeroWriteDao.setFuryState(hero, normalizedState);
         if (normalizedState == HeroConsts.FURY_STATE_RUN) {
-            hero.setFuryValue(0);
+            HeroWriteDao.setFuryValue(hero, 0);
             return;
         }
-        hero.setFuryRunStartTimeMillis(0L);
+        HeroWriteDao.setFuryRunStartTimeMillis(hero, 0L);
         if (normalizedState == HeroConsts.FURY_STATE_NULL) {
-            hero.setFuryValue(0);
+            HeroWriteDao.setFuryValue(hero, 0);
             return;
         }
         int maxFuryValue = getMaxFuryValue(hero);
-        hero.setFuryValue(maxFuryValue > 0 ? maxFuryValue : Math.max(1, hero.getFuryValue()));
+        HeroWriteDao.setFuryValue(hero, maxFuryValue > 0 ? maxFuryValue : Math.max(1, hero.getFuryValue()));
     }
 
     /** 是否处于 Fury Run 状态。 */
@@ -282,12 +284,13 @@ public class HeroService implements InBattleService {
             setFuryState(hero, HeroConsts.FURY_STATE_RUN);
             return;
         }
-        hero.setFuryRunStartTimeMillis(0L);
+        HeroWriteDao.setFuryRunStartTimeMillis(hero, 0L);
         if (!hero.isFuryRuntimeInitialized()) {
-            hero.setFuryState(HeroConsts.FURY_STATE_NULL);
+            HeroWriteDao.setFuryState(hero, HeroConsts.FURY_STATE_NULL);
             return;
         }
-        hero.setFuryState(hasFullFuryValue(hero) ? HeroConsts.FURY_STATE_FULL : HeroConsts.FURY_STATE_NULL);
+        HeroWriteDao.setFuryState(hero,
+            hasFullFuryValue(hero) ? HeroConsts.FURY_STATE_FULL : HeroConsts.FURY_STATE_NULL);
     }
 
     /** 将输入状态归一到 Null/Full/Run 三态。 */

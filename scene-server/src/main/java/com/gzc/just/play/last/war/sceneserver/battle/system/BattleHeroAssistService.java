@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbou
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -81,7 +82,7 @@ public class BattleHeroAssistService implements InBattleService {
             unitEventBridgeService.recordAssist(playerStats);
             assistCount = Math.max(0, playerStats.getAssists());
             if (hero != null) {
-                hero.setAssistCount(assistCount);
+                HeroWriteDao.setAssistCount(hero, assistCount);
             }
         } else if (hero != null) {
             accessFallback.getBehaviorAccess(hero).addAssist(hero);

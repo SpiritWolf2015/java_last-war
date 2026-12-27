@@ -24,6 +24,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcCfg;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcCfg;
@@ -198,9 +200,13 @@ public class BattleSpawnSystem implements InBattleService {
             return;
         }
         Position pos =
-            bornPos != null ? new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()) : new Position(0, 0, 0);
+            bornPos != null
+                ? BattleValueFactoryDao.position(bornPos.getX(), bornPos.getY(), bornPos.getZ())
+                : BattleValueFactoryDao.position(0, 0, 0);
         Vector3 dir =
-            bornDir != null ? new Vector3(bornDir.getX(), bornDir.getY(), bornDir.getZ()) : new Vector3(1, 0, 0);
+            bornDir != null
+                ? BattleValueFactoryDao.vector3(bornDir.getX(), bornDir.getY(), bornDir.getZ())
+                : BattleValueFactoryDao.vector3(1, 0, 0);
         CommonWildMonsterSpawnPoint point = new CommonWildMonsterSpawnPoint(
             pointId,
             Math.max(0, level),
@@ -321,7 +327,7 @@ public class BattleSpawnSystem implements InBattleService {
                     continue;
                 }
                 Position effectPos = state.cfg.bornPos() != null ? state.cfg.bornPos()
-                    : new Position(npc.getPosX(), npc.getPosY(), npc.getPosZ());
+                    : BattleValueFactoryDao.position(npc.getPosX(), npc.getPosY(), npc.getPosZ());
                 outbound.notifyBornSoler(npc.getObjectId(), state.monsterTypeId, state.campId, effectPos);
                 state.nextBornTimeMillis = nowMillis + Math.max(0L, state.cfg.bornSpaceTimeMillis());
                 state.aliveBornNum += 1;
@@ -523,8 +529,8 @@ public class BattleSpawnSystem implements InBattleService {
             return null;
         }
         int campCode = config.getAltarBornNpcConfig().getPathCamp(mapId, pathId);
-        Position bornPos = cfg.bornPos() != null ? cfg.bornPos() : new Position(0, 0, 0);
-        Vector3 bornDir = cfg.bornDir() != null ? cfg.bornDir() : new Vector3(1, 0, -0.1);
+        Position bornPos = cfg.bornPos() != null ? cfg.bornPos() : BattleValueFactoryDao.position(0, 0, 0);
+        Vector3 bornDir = cfg.bornDir() != null ? cfg.bornDir() : BattleValueFactoryDao.vector3(1, 0, -0.1);
 
         NPC npc = effectChain.getUnitFactory().createNpc(
             objGuid,
@@ -539,7 +545,9 @@ public class BattleSpawnSystem implements InBattleService {
         npcService.setOccupyPath(npc, pathPoints);
 
         Position fixed =
-            space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
+            space.resetPos(
+                BattleValueFactoryDao.position(bornPos.getX(), bornPos.getY(), bornPos.getZ()),
+                objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
         gameObjectService.setPosition(npc, spawnPos);
         gameObjectService.setDirection(npc, bornDir);
@@ -826,8 +834,8 @@ public class BattleSpawnSystem implements InBattleService {
             return null;
         }
 
-        Position bornPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : new Position(0, 0, 0);
-        Vector3 bornDir = state.cfg.bornDir() != null ? state.cfg.bornDir() : new Vector3(1, 0, -0.1);
+        Position bornPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : BattleValueFactoryDao.position(0, 0, 0);
+        Vector3 bornDir = state.cfg.bornDir() != null ? state.cfg.bornDir() : BattleValueFactoryDao.vector3(1, 0, -0.1);
         NPC npc = effectChain.getUnitFactory().createNpc(
             objGuid,
             state.monsterTypeId,
@@ -838,11 +846,13 @@ public class BattleSpawnSystem implements InBattleService {
             30,
             10,
             4);
-        npc.setBelongAltar(state.altarId);
+        NpcWriteDao.setBelongAltar(npc, state.altarId);
         npcService.setOccupyPath(npc, state.cfg.pathPoints());
 
         Position fixed =
-            space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
+            space.resetPos(
+                BattleValueFactoryDao.position(bornPos.getX(), bornPos.getY(), bornPos.getZ()),
+                objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
         gameObjectService.setPosition(npc, spawnPos);
         gameObjectService.setDirection(npc, bornDir);
@@ -857,8 +867,8 @@ public class BattleSpawnSystem implements InBattleService {
     }
 
     private void spawnGuideNpc(GuideBornSoldierState state, int npcTypeId) {
-        Position bornPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : new Position(0, 0, 0);
-        Vector3 bornDir = state.cfg.bornDir() != null ? state.cfg.bornDir() : new Vector3(1, 0, -0.1);
+        Position bornPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : BattleValueFactoryDao.position(0, 0, 0);
+        Vector3 bornDir = state.cfg.bornDir() != null ? state.cfg.bornDir() : BattleValueFactoryDao.vector3(1, 0, -0.1);
 
         boolean isWildMonster = state.cfg.campId() == -1;
         if (isWildMonster) {
@@ -885,7 +895,9 @@ public class BattleSpawnSystem implements InBattleService {
         npcService.setOccupyPath(npc, state.cfg.pathPoints());
 
         Position fixed =
-            space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
+            space.resetPos(
+                BattleValueFactoryDao.position(bornPos.getX(), bornPos.getY(), bornPos.getZ()),
+                objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
         gameObjectService.setPosition(npc, spawnPos);
         gameObjectService.setDirection(npc, bornDir);
@@ -904,8 +916,8 @@ public class BattleSpawnSystem implements InBattleService {
         if (objGuid <= 0 || npcTypeId <= 0 || belongPoint <= 0) {
             return;
         }
-        Position spawnBornPos = bornPos != null ? bornPos : new Position(0, 0, 0);
-        Vector3 spawnBornDir = bornDir != null ? bornDir : new Vector3(1, 0, -0.1);
+        Position spawnBornPos = bornPos != null ? bornPos : BattleValueFactoryDao.position(0, 0, 0);
+        Vector3 spawnBornDir = bornDir != null ? bornDir : BattleValueFactoryDao.vector3(1, 0, -0.1);
 
         NPC npc = effectChain.getUnitFactory().createNpc(
             objGuid,
@@ -917,16 +929,17 @@ public class BattleSpawnSystem implements InBattleService {
             30,
             10,
             4);
-        npc.setObjectType(GameObjectType.MONSTER);
+        NpcWriteDao.setObjectType(npc, GameObjectType.MONSTER);
 
-        Position fixed = space.resetPos(new Position(spawnBornPos.getX(), spawnBornPos.getY(), spawnBornPos.getZ()),
+        Position fixed = space.resetPos(
+            BattleValueFactoryDao.position(spawnBornPos.getX(), spawnBornPos.getY(), spawnBornPos.getZ()),
             objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : spawnBornPos;
         gameObjectService.setPosition(npc, spawnPos);
         gameObjectService.setDirection(npc, spawnBornDir);
 
         npcService.setWmBornPos(npc, spawnPos);
-        npc.setBelongPoint(belongPoint);
+        NpcWriteDao.setBelongPoint(npc, belongPoint);
 
         if (!space.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL 时跳过后续装配（SSBattle_Scene.cpp:298）

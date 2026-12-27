@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PassiveEffectConfigWriteDao;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveConsts;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 
@@ -17,7 +18,7 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param value 原始值
      */
     public static void setPercentPermille(PassiveEffectConfig cfg, int value) {
-        cfg.setPercentPermille(clampPermille(value));
+        PassiveEffectConfigWriteDao.setPercentPermille(cfg, clampPermille(value));
     }
 
     /**
@@ -27,7 +28,7 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param value 原始值
      */
     public static void setTargetMaxHpPercentPermille(PassiveEffectConfig cfg, int value) {
-        cfg.setTargetMaxHpPercentPermille(clampPermille(value));
+        PassiveEffectConfigWriteDao.setTargetMaxHpPercentPermille(cfg, clampPermille(value));
     }
 
     /**
@@ -37,7 +38,7 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param value 原始值
      */
     public static void setSelfMaxHpPercentPermille(PassiveEffectConfig cfg, int value) {
-        cfg.setSelfMaxHpPercentPermille(clampPermille(value));
+        PassiveEffectConfigWriteDao.setSelfMaxHpPercentPermille(cfg, clampPermille(value));
     }
 
     /**
@@ -47,7 +48,7 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param value 原始值
      */
     public static void setWaitMillis(PassiveEffectConfig cfg, int value) {
-        cfg.setWaitMillis(Math.max(0, value));
+        PassiveEffectConfigWriteDao.setWaitMillis(cfg, Math.max(0, value));
     }
 
     /**
@@ -57,7 +58,7 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param value 原始值
      */
     public static void setHpBase(PassiveEffectConfig cfg, int value) {
-        cfg.setHpBase(Math.max(0, value));
+        PassiveEffectConfigWriteDao.setHpBase(cfg, Math.max(0, value));
     }
 
     /**
@@ -67,7 +68,7 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param value 原始值
      */
     public static void setHpPercentPermille(PassiveEffectConfig cfg, int value) {
-        cfg.setHpPercentPermille(clampPermille(value));
+        PassiveEffectConfigWriteDao.setHpPercentPermille(cfg, clampPermille(value));
     }
 
     /**
@@ -77,7 +78,7 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param value 原始值
      */
     public static void setMpBase(PassiveEffectConfig cfg, int value) {
-        cfg.setMpBase(Math.max(0, value));
+        PassiveEffectConfigWriteDao.setMpBase(cfg, Math.max(0, value));
     }
 
     /**
@@ -87,7 +88,7 @@ public class PassiveEffectConfigService implements InBattleService {
      * @param value 原始值
      */
     public static void setMpPercentPermille(PassiveEffectConfig cfg, int value) {
-        cfg.setMpPercentPermille(clampPermille(value));
+        PassiveEffectConfigWriteDao.setMpPercentPermille(cfg, clampPermille(value));
     }
 
     /** 千分比截断：小于 0 取 0，大于 1000 取 1000。 */

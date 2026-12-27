@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.DamageResultWriteDao;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
 
 /**
@@ -46,7 +47,7 @@ public class DamageResultService implements InBattleService {
      * @param timestamp 发生时间戳（毫秒）
      */
     public void setTimestamp(DamageResult result, long timestamp) {
-        result.setOccurTime(timestamp);
+        DamageResultWriteDao.setOccurTime(result, timestamp);
     }
 
     /**

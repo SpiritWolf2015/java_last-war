@@ -4,6 +4,7 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 @BattleScope
@@ -130,7 +131,7 @@ public class BattleMathService implements InBattleService {
         if (len <= 1e-9) {
             return null;
         }
-        return new Vector3(x / len, 0, z / len);
+        return BattleValueFactoryDao.vector3(x / len, 0, z / len);
     }
 
     // ==================== 数值/取整（对齐 C++ float->int 截断口径） ====================

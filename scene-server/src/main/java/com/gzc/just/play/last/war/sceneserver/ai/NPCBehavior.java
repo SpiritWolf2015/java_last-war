@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -47,7 +48,7 @@ public class NPCBehavior implements InBattleService {
         this.npc = npc;
         Position pos = GameObjectService.getPosition(npc);
         if (pos != null) {
-            this.homePosition = new Position(pos.getX(), pos.getY(), pos.getZ());
+            this.homePosition = BattleValueFactoryDao.position(pos.getX(), pos.getY(), pos.getZ());
         }
     }
 
@@ -166,7 +167,7 @@ public class NPCBehavior implements InBattleService {
      */
     public void setHomePosition(Position position) {
         if (position != null) {
-            this.homePosition = new Position(position.getX(), position.getY(), position.getZ());
+            this.homePosition = BattleValueFactoryDao.position(position.getX(), position.getY(), position.getZ());
         }
     }
 

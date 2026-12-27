@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeValueWriteDao;
 
 /**
  * 属性值的加成累加、百分比约束与最终值派生服务。
@@ -17,7 +18,7 @@ public class AttributeValueService implements InBattleService {
      * @param delta 增量
      */
     public static void addModificationValue(AttributeValue value, double delta) {
-        value.setModificationValue(value.getModificationValue() + delta);
+        AttributeValueWriteDao.setModificationValue(value, value.getModificationValue() + delta);
     }
 
     /**
@@ -27,7 +28,7 @@ public class AttributeValueService implements InBattleService {
      * @param percent 百分比加成
      */
     public static void setPercentModification(AttributeValue value, double percent) {
-        value.setPercentModification(Math.max(-1.0, Math.min(1.0, percent)));
+        AttributeValueWriteDao.setPercentModification(value, Math.max(-1.0, Math.min(1.0, percent)));
     }
 
     /**

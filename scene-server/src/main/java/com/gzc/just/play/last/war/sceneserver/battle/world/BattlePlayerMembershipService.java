@@ -59,7 +59,7 @@ public class BattlePlayerMembershipService implements InBattleService {
             return false;
         }
 
-        BattlePlayer player = new BattlePlayer(playerId, playerName);
+        BattlePlayer player = BattleValueFactoryDao.battlePlayer(playerId, playerName);
         players.put(playerId, player);
         LOGGER.info("Added player {} to battle {}", playerName, battleId);
         return true;

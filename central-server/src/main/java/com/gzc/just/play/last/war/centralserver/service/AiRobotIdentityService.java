@@ -47,7 +47,7 @@ public class AiRobotIdentityService implements ProcessService {
             int headId = randomHeadId(heads);
             String nickname = randomNickname(names, hadRandNames, seat);
             hadRandNames.add(nickname);
-            identities.put(seat, new AiRobotIdentity(nickname, headId));
+            identities.put(seat, AiRobotIdentityFactoryDao.create(nickname, headId));
         }
         return identities;
     }

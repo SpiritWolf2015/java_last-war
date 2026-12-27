@@ -42,7 +42,7 @@ public class NavMapManager implements ProcessService {
             LOGGER.warn("No nav map files found at startup, all requests will use fallback empty map. " +
                 "Set -Dlastwar.map.dir or env LASTWAR_MAP_DIR to the C++ Map directory for real terrain.");
         }
-        this.snapshot = new NavMapSnapshot(loaded);
+        this.snapshot = NavMapSnapshotFactoryDao.create(loaded);
         this.defaultMap = new GridNavMapFactory().createDefaultBattleMap();
         LOGGER.info("Nav map startup load finished: {} maps", NavMapSnapshotService.size(snapshot));
     }

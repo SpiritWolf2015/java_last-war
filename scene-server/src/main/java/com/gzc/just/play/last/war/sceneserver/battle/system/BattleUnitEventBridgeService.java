@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUserInfoWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 
 /**
@@ -85,27 +86,27 @@ public class BattleUnitEventBridgeService implements InBattleService {
 
     /** 记录一次击杀。 */
     public void recordKill(BattleUserInfo stats) {
-        stats.setKills(stats.getKills() + 1);
+        BattleUserInfoWriteDao.setKills(stats, stats.getKills() + 1);
     }
 
     /** 记录一次死亡。 */
     public void recordDeath(BattleUserInfo stats) {
-        stats.setDeaths(stats.getDeaths() + 1);
+        BattleUserInfoWriteDao.setDeaths(stats, stats.getDeaths() + 1);
     }
 
     /** 记录一次助攻。 */
     public void recordAssist(BattleUserInfo stats) {
-        stats.setAssists(stats.getAssists() + 1);
+        BattleUserInfoWriteDao.setAssists(stats, stats.getAssists() + 1);
     }
 
     /** 记录一次摧毁建筑。 */
     public void recordDestroyBuilding(BattleUserInfo stats) {
-        stats.setDestroyBuildingCount(stats.getDestroyBuildingCount() + 1);
+        BattleUserInfoWriteDao.setDestroyBuildingCount(stats, stats.getDestroyBuildingCount() + 1);
     }
 
     /** 记录一次最后一击。 */
     public void recordLastHit(BattleUserInfo stats) {
-        stats.setLastHitCount(stats.getLastHitCount() + 1);
+        BattleUserInfoWriteDao.setLastHitCount(stats, stats.getLastHitCount() + 1);
     }
 
     public GameUnitListener createListener(long objGuid) {

@@ -46,12 +46,12 @@ public class RobotClientProperties implements ProcessService {
     /**
      * 默认登录服务器配置
      */
-    private ServerConfig loginServer = new ServerConfig("127.0.0.1", 31001);
+    private ServerConfig loginServer = RobotServerConfigFactoryDao.create("127.0.0.1", 31001);
 
     /**
      * 默认网关服务器配置
      */
-    private ServerConfig gateServer = new ServerConfig("127.0.0.1", 40001);
+    private ServerConfig gateServer = RobotServerConfigFactoryDao.create("127.0.0.1", 40001);
 
     /**
      * 机器人默认配置

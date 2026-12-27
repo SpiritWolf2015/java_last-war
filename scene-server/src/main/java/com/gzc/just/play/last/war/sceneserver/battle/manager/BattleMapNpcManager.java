@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcCfg;
@@ -269,10 +270,11 @@ public class BattleMapNpcManager implements InBattleService {
             }
 
             // 设置位置和方向
-            Position spawnPos = cfg.bornPos() != null ? cfg.bornPos() : new Position(0, 0, 0);
+            Position spawnPos = cfg.bornPos() != null ? cfg.bornPos() : BattleValueFactoryDao.position(0, 0, 0);
             Position fixed = space.resetPos(spawnPos, objGuid, true, true, 8);
             gameObjectService.setPosition(npc, fixed != null ? fixed : spawnPos);
-            gameObjectService.setDirection(npc, cfg.bornDir() != null ? cfg.bornDir() : new Vector3(1, 0, 0));
+            gameObjectService.setDirection(npc,
+                cfg.bornDir() != null ? cfg.bornDir() : BattleValueFactoryDao.vector3(1, 0, 0));
 
             // 注册到战斗世界（对齐 C++ `AddNPC`）
             if (!space.registerUnit(npc)) {

@@ -4,6 +4,8 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3WriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 /**
@@ -27,9 +29,9 @@ public class Vector3Service implements InBattleService {
      */
     public static Vector3 add(Vector3 self, Vector3 other) {
         if (other == null) {
-            return new Vector3(self.getX(), self.getY(), self.getZ());
+            return BattleValueFactoryDao.vector3(self.getX(), self.getY(), self.getZ());
         }
-        return new Vector3(self.getX() + other.getX(),
+        return BattleValueFactoryDao.vector3(self.getX() + other.getX(),
             self.getY() + other.getY(), self.getZ() + other.getZ());
     }
 
@@ -42,9 +44,9 @@ public class Vector3Service implements InBattleService {
      */
     public static Vector3 subtract(Vector3 self, Vector3 other) {
         if (other == null) {
-            return new Vector3(self.getX(), self.getY(), self.getZ());
+            return BattleValueFactoryDao.vector3(self.getX(), self.getY(), self.getZ());
         }
-        return new Vector3(self.getX() - other.getX(),
+        return BattleValueFactoryDao.vector3(self.getX() - other.getX(),
             self.getY() - other.getY(), self.getZ() - other.getZ());
     }
 
@@ -73,9 +75,9 @@ public class Vector3Service implements InBattleService {
      */
     public static Vector3 cross(Vector3 self, Vector3 other) {
         if (other == null) {
-            return new Vector3(0.0, 0.0, 0.0);
+            return BattleValueFactoryDao.vector3(0.0, 0.0, 0.0);
         }
-        return new Vector3(
+        return BattleValueFactoryDao.vector3(
             self.getY() * other.getZ() - self.getZ() * other.getY(),
             self.getZ() * other.getX() - self.getX() * other.getZ(),
             self.getX() * other.getY() - self.getY() * other.getX());
@@ -89,7 +91,7 @@ public class Vector3Service implements InBattleService {
      * @return 缩放结果
      */
     public static Vector3 scale(Vector3 self, float scalar) {
-        return new Vector3(self.getX() * scalar, self.getY() * scalar, self.getZ() * scalar);
+        return BattleValueFactoryDao.vector3(self.getX() * scalar, self.getY() * scalar, self.getZ() * scalar);
     }
 
     /**
@@ -111,7 +113,7 @@ public class Vector3Service implements InBattleService {
      * @return 相乘结果
      */
     public static Vector3 multiply(Vector3 self, double scalar) {
-        return new Vector3(self.getX() * scalar, self.getY() * scalar, self.getZ() * scalar);
+        return BattleValueFactoryDao.vector3(self.getX() * scalar, self.getY() * scalar, self.getZ() * scalar);
     }
 
     /**
@@ -121,7 +123,7 @@ public class Vector3Service implements InBattleService {
      * @return 单位向量
      */
     public static Vector3 normalized(Vector3 self) {
-        Vector3 v = new Vector3(self.getX(), self.getY(), self.getZ());
+        Vector3 v = BattleValueFactoryDao.vector3(self.getX(), self.getY(), self.getZ());
         normalize(v);
         return v;
     }
@@ -146,9 +148,9 @@ public class Vector3Service implements InBattleService {
     public static void normalize(Vector3 self) {
         double len = length(self);
         if (len > 0) {
-            self.setX(self.getX() / len);
-            self.setY(self.getY() / len);
-            self.setZ(self.getZ() / len);
+            Vector3WriteDao.setX(self, self.getX() / len);
+            Vector3WriteDao.setY(self, self.getY() / len);
+            Vector3WriteDao.setZ(self, self.getZ() / len);
         }
     }
 

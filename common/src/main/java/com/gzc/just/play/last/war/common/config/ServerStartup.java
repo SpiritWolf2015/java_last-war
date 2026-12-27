@@ -19,7 +19,7 @@ public class ServerStartup implements ProcessController {
      * @return 是否已打印 help / version 而应短路退出
      */
     public boolean handleHelpAndVersion(String[] args) {
-        StartupArgs startupArgs = new StartupArgs();
+        StartupArgs startupArgs = ProcessConfigFactoryDao.startupArgs();
         CommandLine commandLine = new CommandLine(startupArgs);
         String[] safeArgs = args == null ? new String[0] : args;
         commandLine.parseArgs(safeArgs);

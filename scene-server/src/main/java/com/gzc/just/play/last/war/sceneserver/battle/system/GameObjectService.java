@@ -4,6 +4,8 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -28,7 +30,7 @@ public class GameObjectService implements InBattleService {
      * @return 当前位置
      */
     public static Position getPosition(GameObject obj) {
-        return new Position(obj.getPosX(), obj.getPosY(), obj.getPosZ());
+        return BattleValueFactoryDao.position(obj.getPosX(), obj.getPosY(), obj.getPosZ());
     }
 
     /**
@@ -38,9 +40,9 @@ public class GameObjectService implements InBattleService {
      * @param position 目标位置
      */
     public static void setPosition(GameObject obj, Position position) {
-        obj.setPosX(position.getX());
-        obj.setPosY(position.getY());
-        obj.setPosZ(position.getZ());
+        GameObjectWriteDao.setPosX(obj, position.getX());
+        GameObjectWriteDao.setPosY(obj, position.getY());
+        GameObjectWriteDao.setPosZ(obj, position.getZ());
     }
 
     /**
@@ -50,7 +52,7 @@ public class GameObjectService implements InBattleService {
      * @return 当前方向
      */
     public static Vector3 getDirection(GameObject obj) {
-        return new Vector3(obj.getDirectionX(), obj.getDirectionY(), obj.getDirectionZ());
+        return BattleValueFactoryDao.vector3(obj.getDirectionX(), obj.getDirectionY(), obj.getDirectionZ());
     }
 
     /**
@@ -60,9 +62,9 @@ public class GameObjectService implements InBattleService {
      * @param direction 目标方向
      */
     public static void setDirection(GameObject obj, Vector3 direction) {
-        obj.setDirectionX((float) direction.getX());
-        obj.setDirectionY((float) direction.getY());
-        obj.setDirectionZ((float) direction.getZ());
+        GameObjectWriteDao.setDirectionX(obj, (float) direction.getX());
+        GameObjectWriteDao.setDirectionY(obj, (float) direction.getY());
+        GameObjectWriteDao.setDirectionZ(obj, (float) direction.getZ());
     }
 
     /**

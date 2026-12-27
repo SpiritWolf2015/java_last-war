@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -118,7 +119,7 @@ public class MoveManager implements InBattleService {
         }
 
         // 创建移动方向
-        Vector3 direction = new Vector3((float) (dx / distance), 0, (float) (dz / distance));
+        Vector3 direction = BattleValueFactoryDao.vector3((float) (dx / distance), 0, (float) (dz / distance));
         this.moveDirection = Vector3Service.multiply(direction, (float) speed);
         this.targetPosition = target;
         this.targetUnit = null;
@@ -224,7 +225,7 @@ public class MoveManager implements InBattleService {
         newZ = Math.max(MoveConsts.MAP_MIN_Z, Math.min(MoveConsts.MAP_MAX_Z, newZ));
 
         // 更新位置
-        Position newPos = new Position((float) newX, currentPos.getY(), (float) newZ);
+        Position newPos = BattleValueFactoryDao.position((float) newX, currentPos.getY(), (float) newZ);
         GameObjectService.setPosition(owner, newPos);
 
         notifyMoveUpdated(newPos);

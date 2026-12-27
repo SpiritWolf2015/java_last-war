@@ -7,6 +7,7 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PassiveSkillConfigWriteDao;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveConsts;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
@@ -66,7 +67,7 @@ public class PassiveSkillConfigService implements InBattleService {
      * @param value 原始值
      */
     public static void setCooldownMs(PassiveSkillConfig cfg, int value) {
-        cfg.setCooldownMs(Math.max(0, value));
+        PassiveSkillConfigWriteDao.setCooldownMs(cfg, Math.max(0, value));
     }
 
     /**
@@ -76,7 +77,8 @@ public class PassiveSkillConfigService implements InBattleService {
      * @param value 原始值
      */
     public static void setTriggerRatePermille(PassiveSkillConfig cfg, int value) {
-        cfg.setTriggerRatePermille(Math.max(0, Math.min(PassiveConsts.PERMILLE_MAX, value)));
+        PassiveSkillConfigWriteDao.setTriggerRatePermille(cfg,
+            Math.max(0, Math.min(PassiveConsts.PERMILLE_MAX, value)));
     }
 
     /**
@@ -86,7 +88,7 @@ public class PassiveSkillConfigService implements InBattleService {
      * @param value 原始值
      */
     public static void setTriggerInterval(PassiveSkillConfig cfg, int value) {
-        cfg.setTriggerInterval(Math.max(1, value));
+        PassiveSkillConfigWriteDao.setTriggerInterval(cfg, Math.max(1, value));
     }
 
     /**
@@ -96,7 +98,7 @@ public class PassiveSkillConfigService implements InBattleService {
      * @param type 目标类型
      */
     public static void setTargetType(PassiveSkillConfig cfg, PassiveSkillTargetType type) {
-        cfg.setTargetType(type != null ? type : PassiveSkillTargetType.SELF);
+        PassiveSkillConfigWriteDao.setTargetType(cfg, type != null ? type : PassiveSkillTargetType.SELF);
     }
 
     /**
@@ -106,7 +108,7 @@ public class PassiveSkillConfigService implements InBattleService {
      * @param value 原始值
      */
     public static void setConsumeCp(PassiveSkillConfig cfg, int value) {
-        cfg.setConsumeCp(Math.max(0, value));
+        PassiveSkillConfigWriteDao.setConsumeCp(cfg, Math.max(0, value));
     }
 
     /**
@@ -116,7 +118,7 @@ public class PassiveSkillConfigService implements InBattleService {
      * @param value 原始值
      */
     public static void setConsumeHp(PassiveSkillConfig cfg, int value) {
-        cfg.setConsumeHp(Math.max(0, value));
+        PassiveSkillConfigWriteDao.setConsumeHp(cfg, Math.max(0, value));
     }
 
     /**
@@ -126,7 +128,7 @@ public class PassiveSkillConfigService implements InBattleService {
      * @param value 原始值
      */
     public static void setConsumeMp(PassiveSkillConfig cfg, int value) {
-        cfg.setConsumeMp(Math.max(0, value));
+        PassiveSkillConfigWriteDao.setConsumeMp(cfg, Math.max(0, value));
     }
 
     /**
@@ -136,7 +138,7 @@ public class PassiveSkillConfigService implements InBattleService {
      * @param effects 被动效果列表
      */
     public static void setPassiveEffects(PassiveSkillConfig cfg, List<PassiveEffectConfig> effects) {
-        cfg.setPassiveEffects(effects != null ? effects : new ArrayList<>());
+        PassiveSkillConfigWriteDao.setPassiveEffects(cfg, effects != null ? effects : new ArrayList<>());
     }
 
     /**
@@ -150,7 +152,7 @@ public class PassiveSkillConfigService implements InBattleService {
             return;
         }
         if (cfg.getPassiveEffects() == null) {
-            cfg.setPassiveEffects(new ArrayList<>());
+            PassiveSkillConfigWriteDao.setPassiveEffects(cfg, new ArrayList<>());
         }
         cfg.getPassiveEffects().add(effectCfg);
     }
@@ -162,7 +164,7 @@ public class PassiveSkillConfigService implements InBattleService {
      * @param ids 效果 ID 列表
      */
     public static void setStartNextEffectIds(PassiveSkillConfig cfg, List<Integer> ids) {
-        cfg.setStartNextEffectIds(ids != null ? ids : new ArrayList<>());
+        PassiveSkillConfigWriteDao.setStartNextEffectIds(cfg, ids != null ? ids : new ArrayList<>());
     }
 
     /**
@@ -172,7 +174,7 @@ public class PassiveSkillConfigService implements InBattleService {
      * @param ids 效果 ID 列表
      */
     public static void setEndNextEffectIds(PassiveSkillConfig cfg, List<Integer> ids) {
-        cfg.setEndNextEffectIds(ids != null ? ids : new ArrayList<>());
+        PassiveSkillConfigWriteDao.setEndNextEffectIds(cfg, ids != null ? ids : new ArrayList<>());
     }
 
     /**
@@ -182,6 +184,6 @@ public class PassiveSkillConfigService implements InBattleService {
      * @param ids 效果 ID 列表
      */
     public static void setTriggerNextEffectIds(PassiveSkillConfig cfg, List<Integer> ids) {
-        cfg.setTriggerNextEffectIds(ids != null ? ids : new ArrayList<>());
+        PassiveSkillConfigWriteDao.setTriggerNextEffectIds(cfg, ids != null ? ids : new ArrayList<>());
     }
 }

@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -164,7 +165,7 @@ public class BattleSpaceService implements InBattleService {
             end.getZ(),
             checkStatic,
             checkDynamic);
-        return new Position(fixed[0], end.getY(), fixed[1]);
+        return BattleValueFactoryDao.position(fixed[0], end.getY(), fixed[1]);
     }
 
     public Position getFirstFreePosByPath(Position start,
@@ -176,7 +177,7 @@ public class BattleSpaceService implements InBattleService {
             return null;
         }
         if (!ifPosImpact(start.getX(), start.getZ(), ignoreObjGuid, checkStatic, checkDynamic)) {
-            return new Position(start.getX(), start.getY(), start.getZ());
+            return BattleValueFactoryDao.position(start.getX(), start.getY(), start.getZ());
         }
 
         double startX = start.getX();
@@ -205,7 +206,7 @@ public class BattleSpaceService implements InBattleService {
             if (!ifPosImpact(x, z, ignoreObjGuid, checkStatic, checkDynamic)) {
                 double[] fixed =
                     refineFirstFreePoint(blockedX, blockedZ, x, z, ignoreObjGuid, checkStatic, checkDynamic);
-                return new Position(fixed[0], start.getY(), fixed[1]);
+                return BattleValueFactoryDao.position(fixed[0], start.getY(), fixed[1]);
             }
             blockedX = x;
             blockedZ = z;
@@ -485,7 +486,7 @@ public class BattleSpaceService implements InBattleService {
             return null;
         }
 
-        Position cand = new Position(wx, desired.getY(), wz);
+        Position cand = BattleValueFactoryDao.position(wx, desired.getY(), wz);
         if (currentBest == null) {
             return cand;
         }

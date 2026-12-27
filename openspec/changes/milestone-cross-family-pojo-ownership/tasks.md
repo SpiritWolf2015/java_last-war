@@ -14,7 +14,9 @@
 - [x] 1.1 M1-1 `enforce-cross-family-pojo-access`：X1/X2/X3 判据 + 只减不增基线 +
   `check_all.py` 第 17 步 + `CrossFamilyPojoAccessContractTest` + 六处执行点注入。
 - [x] 1.2 M1-2 `close-dao-pojo-return`：X1 17 文件 28 处收口为具名入口 / 不可变快照。
-- [ ] 1.3 M1-3 `close-upper-layer-pojo-write`：X2 38 文件 152 处收口到 dao 具名入口。
+- [x] 1.3 M1-3 `close-upper-layer-pojo-write`：X2 38 文件 152 处收口到 dao 具名入口。
+- [ ] 1.3b M1-3b `close-upper-layer-pojo-field`：X2 剩余 19 处类级字段，
+  收口到 dao 具名查询 / 不可变快照（M1-3 判据精确化后新增的子批）。
 - [ ] 1.4 M1-4 `close-cross-family-pojo-batch-a`：X3 前 3 个大文件。
 - [ ] 1.5 M1-5 `close-cross-family-pojo-batch-b`：X3 后 4 个大文件。
 - [ ] 1.6 M1-6 `close-cross-family-pojo-batch-c`：X3 其余 15 文件。

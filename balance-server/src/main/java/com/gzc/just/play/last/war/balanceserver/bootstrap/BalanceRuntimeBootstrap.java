@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
 import com.gzc.just.play.last.war.common.auth.InMemoryGateTokenService;
 import com.gzc.just.play.last.war.common.config.DeploymentMode;
+import com.gzc.just.play.last.war.common.config.ProcessConfigFactoryDao;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
 import com.gzc.just.play.last.war.common.di.CommonDeserializerConfigContribution;
@@ -114,7 +115,7 @@ public class BalanceRuntimeBootstrap implements ProcessController {
 
         List<SimpleMessageHandler> handlers = List.of(
             healthHandler, loadHandler, listHandler, statusHandler, balanceLoginHandler);
-        ExplicitHandlerCollection collection = new ExplicitHandlerCollection(handlers);
+        ExplicitHandlerCollection collection = ProcessConfigFactoryDao.explicitHandlerCollection(handlers);
         MessageHandlerRegistry registry = collectionConfig.messageHandlerRegistry(collection);
         MessageHandlerScanner handlerScanner = collectionConfig.messageHandlerScanner(registry);
         handlerScanner.scanAndRegister();

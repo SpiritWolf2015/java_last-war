@@ -15,9 +15,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncSer
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUserInfoWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
@@ -172,7 +173,7 @@ public class BattleMovementAppService implements InBattleService {
         }
 
         accessFallback.getMovementAccess(unit).startMove(unit,
-            new Vector3((float) normalizedDirX, 0f, (float) normalizedDirZ), speed);
+            BattleValueFactoryDao.vector3((float) normalizedDirX, 0f, (float) normalizedDirZ), speed);
     }
 
     private void markUserActive(long userId) {
@@ -183,8 +184,8 @@ public class BattleMovementAppService implements InBattleService {
             return;
         }
 
-        userInfo.setOffline(false);
-        userInfo.setReconnected(false);
+        BattleUserInfoWriteDao.setOffline(userInfo, false);
+        BattleUserInfoWriteDao.setReconnected(userInfo, false);
     }
 
     private void syncRejectedMoveState(long userId, long heroObjGuid, GameUnit unit) {

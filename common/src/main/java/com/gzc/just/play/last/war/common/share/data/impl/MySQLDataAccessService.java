@@ -25,6 +25,7 @@ import jakarta.persistence.Transient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.config.ProcessConfigFactoryDao;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
@@ -56,7 +57,7 @@ public class MySQLDataAccessService implements DataAccessService, ProcessService
 
     /** 用默认配置构造，供可控门禁使用（构造期不触网）。 */
     public MySQLDataAccessService() {
-        this(new ServerConfig(Collections.emptyMap()));
+        this(ProcessConfigFactoryDao.serverConfig(Collections.emptyMap()));
     }
 
     /**

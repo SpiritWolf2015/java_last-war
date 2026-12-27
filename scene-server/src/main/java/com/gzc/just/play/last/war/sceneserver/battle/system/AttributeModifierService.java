@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeModifierWriteDao;
 
 /**
  * 属性修改器的状态判定服务。
@@ -22,7 +23,7 @@ public class AttributeModifierService implements InBattleService {
             return false;
         }
         if (currentTime >= modifier.getEndTime()) {
-            modifier.setActive(false);
+            AttributeModifierWriteDao.setActive(modifier, false);
             return false;
         }
         return true;
@@ -34,6 +35,6 @@ public class AttributeModifierService implements InBattleService {
      * @param modifier 属性修改器
      */
     public static void deactivate(AttributeModifier modifier) {
-        modifier.setActive(false);
+        AttributeModifierWriteDao.setActive(modifier, false);
     }
 }

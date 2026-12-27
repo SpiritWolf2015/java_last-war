@@ -6,10 +6,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.FreeStateSyncBridge;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -76,9 +75,11 @@ public class BattleRecoveryAppService implements InBattleService {
         // 对齐 C++ AskRebornHero 的 ResetPos(pcHero, GetHeroBornPos(), TRUE)：复位到出生点。
         // 出生点以英雄入场时写入的为准（HeroRuntime 的 born 从未被赋值，不能作为唯一依据）。
         if (hero.isBornPosInitialized()) {
-            gameObjectService.setPosition(hero, new Position(hero.getBornX(), hero.getBornY(), hero.getBornZ()));
+            gameObjectService.setPosition(hero,
+                BattleValueFactoryDao.position(hero.getBornX(), hero.getBornY(), hero.getBornZ()));
             double radians = Math.toRadians(hero.getBornAngle());
-            gameObjectService.setDirection(hero, new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
+            gameObjectService.setDirection(hero,
+                BattleValueFactoryDao.vector3(Math.cos(radians), 0.0, Math.sin(radians)));
             targetAngle = normalizeAngleDeg((int) Math.round(hero.getBornAngle()));
         }
 
@@ -119,9 +120,10 @@ public class BattleRecoveryAppService implements InBattleService {
             (int) Math.round(Math.toDegrees(gameUnitQueryService.getDirectionAngle(hero))));
         if (heroRuntime != null) {
             gameObjectService.setPosition(hero,
-                new Position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
+                BattleValueFactoryDao.position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
             double radians = Math.toRadians(heroRuntime.getBornAngle());
-            gameObjectService.setDirection(hero, new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
+            gameObjectService.setDirection(hero,
+                BattleValueFactoryDao.vector3(Math.cos(radians), 0.0, Math.sin(radians)));
             targetAngle = normalizeAngleDeg(heroRuntime.getBornAngle());
         }
 

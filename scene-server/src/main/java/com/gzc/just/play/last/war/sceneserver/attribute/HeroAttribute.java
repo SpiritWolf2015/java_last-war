@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeModifierService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeValueService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 
 /**
  * 英雄属性管理器 - 管理英雄的所有属性
@@ -113,7 +114,7 @@ public class HeroAttribute implements InBattleService {
             attrValue.setBaseValue(value);
             notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(attrValue));
         } else {
-            attrValue = new AttributeValue(type, value);
+            attrValue = BattleValueFactoryDao.attributeValue(type, value);
             attributes.put(type, attrValue);
         }
     }

@@ -31,7 +31,7 @@ public class DeploymentModeFactory implements ProcessService {
      * @return 显式解析出的部署形态
      */
     public DeploymentMode resolveMode(String[] args) {
-        StartupArgs startupArgs = new StartupArgs();
+        StartupArgs startupArgs = ProcessConfigFactoryDao.startupArgs();
         CommandLine commandLine = new CommandLine(startupArgs);
         String[] safeArgs = args == null ? new String[0] : args;
         try {
@@ -59,7 +59,7 @@ public class DeploymentModeFactory implements ProcessService {
      * @return 数据访问服务实例
      */
     public DataAccessService createDataAccess(DeploymentMode mode) {
-        return createDataAccess(mode, new ServerConfig(Collections.emptyMap()));
+        return createDataAccess(mode, ProcessConfigFactoryDao.serverConfig(Collections.emptyMap()));
     }
 
     /**
@@ -86,7 +86,7 @@ public class DeploymentModeFactory implements ProcessService {
      * @return 缓存服务实例
      */
     public UnifiedCacheService createCache(DeploymentMode mode) {
-        return createCache(mode, new ServerConfig(Collections.emptyMap()));
+        return createCache(mode, ProcessConfigFactoryDao.serverConfig(Collections.emptyMap()));
     }
 
     /**

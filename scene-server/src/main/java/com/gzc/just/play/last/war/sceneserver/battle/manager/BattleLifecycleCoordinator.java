@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightRegistrat
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRuntimeStateWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 
 /**
@@ -90,7 +91,7 @@ public class BattleLifecycleCoordinator implements InBattleService {
 
     public void onSessionStarted() {
         state.reset();
-        runtimeState.setCurrentBattleTimeMillis(0L);
+        BattleRuntimeStateWriteDao.updateBattleTimeMillis(runtimeState, 0L);
     }
 
     public SessionLifecycleState getBattleState() {
@@ -117,7 +118,7 @@ public class BattleLifecycleCoordinator implements InBattleService {
 
         // 对齐 C++：当会话生命周期进入 IN_PROGRESS 时，更新战斗业务状态
         if (enteringInProgress && state.getBattleState() == SessionLifecycleState.IN_PROGRESS) {
-            runtimeState.setBattleState(BattleState.IN_PROGRESS);
+            BattleRuntimeStateWriteDao.setBattleState(runtimeState, BattleState.IN_PROGRESS);
             reconnectSnapshotService.initializeRushTiming(System.currentTimeMillis());
 
             // 对齐 C++ CSSBattle::SetBattleState：循环所有玩家，调用 addUserToSight
@@ -154,7 +155,7 @@ public class BattleLifecycleCoordinator implements InBattleService {
 
     private void updateBattleState(long nowMillis) {
         long deltaMillis = state.beginTick(nowMillis);
-        runtimeState.setCurrentBattleTimeMillis(Math.max(0L, nowMillis));
+        BattleRuntimeStateWriteDao.updateBattleTimeMillis(runtimeState, Math.max(0L, nowMillis));
         specializedLifecycle.onSpecializedHeartbeat(nowMillis, deltaMillis);
         specializedLifecycle.onSpecializedTimeout(nowMillis);
 

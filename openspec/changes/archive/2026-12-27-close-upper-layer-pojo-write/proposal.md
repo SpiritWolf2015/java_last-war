@@ -52,3 +52,26 @@ M1-1 上线的 X2 判据把「持有 pojo 类型字段 / 局部变量」一并�
 - **BREAKING**：新增 public 方法与调用点签名变化属 P1 / P6 结构变更，
   发布 SHALL 走停服更新，不作 hotfix patch。
 - 文档：纯 Java 架构收口，无 C++ 语义变更，不适用知识库回写。
+
+## 归档说明（2026-12-27）
+
+- 里程碑 `milestone-cross-family-pojo-ownership` 的 M1-3，纯 Java 架构收口，无 C++ 语义变更，
+  按 `.codebuddy/rules/移植文档沉淀规则.md` §4 不适用知识库回写。
+- X2 判据精确化为「类级字段持有本族 pojo / `new` 本族 pojo / 对本族 pojo 接收者调用状态变更方法」，
+  386 处方法内局部只读数据流声明判为合法；补 4 个具名真红
+  （`X2_LOCAL_DECL_GREEN` / `X2_LOCAL_MUT_TRUE_RED` / `X2_FIELD_TRUE_RED` / `X2_NEW_TRUE_RED`），
+  基线由 123 条重算为 66 条。
+- 152 处写入（38 文件，与 D3 原口径逐字吻合）收口到 16 个新建 dao：12 个按 pojo 分组的具名写入 dao、
+  `BattleValueFactoryDao`、`NavMapSnapshotFactoryDao`、`ProcessConfigFactoryDao`、
+  `AiRobotIdentityFactoryDao`、`RobotServerConfigFactoryDao`；service 侧只保留计算与只读数据流。
+- X2 写入类基线条目销零，基线 66 → 35 条（剩余 13 文件 19 处类级字段 + 22 文件 836 处 X3 存量）；
+  里程碑 D3 追加 M1-3b `close-upper-layer-pojo-field` 承接 19 处类级字段。
+- 语义锁同步：`BattleStartLifecycleOwnershipContractTest` 的 3 处断言改为 dao 具名入口形态；
+  `BattleRuntimeStateWriteDao.updateBattleTimeMillis` 避开 `GLOBAL_LOOKUP_NAMES` 的
+  `currentbattle` 关键字误报。
+- delta 同步主 spec `cross-family-pojo-access-gate`（新增「X2 SHALL 只检上层对本族 pojo 的写入」
+  Requirement 与 S14 Scenario）；`openspec validate --changes --strict` 与 `--specs` 通过。
+- 验证：`check_all.py` 全 18 步 exit=0、`./mvnw -q test` 全库通过；第 18 步 201 条 DI 基线、
+  第 3 步 16 条、第 13 步 8 条、第 14 步 refs=155、第 15 / 16 步 mode=full、5 个 `.proto` 零改动。
+- **BREAKING**：新增 public 方法与调用点形态变化属 P1 / P6 结构变更，
+  发布 SHALL 走停服更新、不作 hotfix patch。

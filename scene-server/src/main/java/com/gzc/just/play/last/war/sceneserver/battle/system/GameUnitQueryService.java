@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemor
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -48,7 +49,7 @@ public class GameUnitQueryService implements InBattleService {
 
     private static UnitMovementState movementOf(GameUnit unit) {
         UnitMovementState movement = unit.getMovement();
-        return movement != null ? movement : new UnitMovementState();
+        return movement != null ? movement : BattleValueFactoryDao.unitMovementState();
     }
 
 /** 归一化偏移向量：null 兜底为零向量并复制值，供位置派生使用。 */
@@ -56,7 +57,7 @@ public class GameUnitQueryService implements InBattleService {
         if (offset == null) {
             return Vector3.ZERO;
         }
-        return new Vector3(offset.getX(), offset.getY(), offset.getZ());
+        return BattleValueFactoryDao.vector3(offset.getX(), offset.getY(), offset.getZ());
     }
 /** 将偏移叠加到基准坐标：基准为 null 时返回 null。 */
     public static Position applyPositionOffset(Position basePos, Vector3 offset) {
@@ -64,7 +65,7 @@ public class GameUnitQueryService implements InBattleService {
             return null;
         }
         Vector3 safeOffset = sanitizeOffset(offset);
-        return new Position(
+        return BattleValueFactoryDao.position(
             basePos.getX() + safeOffset.getX(),
             basePos.getY() + safeOffset.getY(),
             basePos.getZ() + safeOffset.getZ());

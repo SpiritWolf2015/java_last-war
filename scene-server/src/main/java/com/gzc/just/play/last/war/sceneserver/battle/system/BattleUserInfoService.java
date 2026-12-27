@@ -5,6 +5,7 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUserInfoWriteDao;
 
 /**
  * 战斗中用户信息的非标准布尔访问器与带 null 兜底写入服务。
@@ -97,7 +98,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param value 目标值
      */
     public static void setIsAI(BattleUserInfo info, boolean value) {
-        info.setAI(value);
+        BattleUserInfoWriteDao.setAI(info, value);
     }
 
     /**
@@ -107,7 +108,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param value 目标值
      */
     public static void setIsObserver(BattleUserInfo info, boolean value) {
-        info.setObserver(value);
+        BattleUserInfoWriteDao.setObserver(info, value);
     }
 
     /**
@@ -117,7 +118,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param value 目标值
      */
     public static void setIsGM(BattleUserInfo info, boolean value) {
-        info.setGM(value);
+        BattleUserInfoWriteDao.setGM(info, value);
     }
 
     /**
@@ -127,7 +128,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param characterId 角色 ID，可为 null
      */
     public static void setCharacterId(BattleUserInfo info, Long characterId) {
-        info.setCharacterId(characterId != null ? characterId.intValue() : 0);
+        BattleUserInfoWriteDao.setCharacterId(info, characterId != null ? characterId.intValue() : 0);
     }
 
     /**
@@ -137,6 +138,6 @@ public class BattleUserInfoService implements InBattleService {
      * @param position 座位号，可为 null
      */
     public static void setPosition(BattleUserInfo info, Integer position) {
-        info.setPosition(position != null ? position : 0);
+        BattleUserInfoWriteDao.setPosition(info, position != null ? position : 0);
     }
 }

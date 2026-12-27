@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
@@ -181,7 +182,7 @@ public class NavigationService implements InBattleService {
         List<WorldPoint> waypoints = new ArrayList<>();
         for (int i = 1; i < path.size(); i++) {
             Cell cell = path.get(i);
-            waypoints.add(new WorldPoint(navMap.cellCenterX(cell.x()), navMap.cellCenterZ(cell.y())));
+            waypoints.add(BattleValueFactoryDao.worldPoint(navMap.cellCenterX(cell.x()), navMap.cellCenterZ(cell.y())));
         }
         return waypoints;
     }

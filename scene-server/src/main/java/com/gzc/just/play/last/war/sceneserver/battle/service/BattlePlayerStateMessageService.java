@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUserInfoWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 
@@ -284,7 +285,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
             if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
                 capabilityBundle.sendReconnectWorldSnapshots(uid);
                 if (userInfo != null) {
-                    userInfo.setReconnected(false);
+                    BattleUserInfoWriteDao.setReconnected(userInfo, false);
                 }
             }
 
@@ -333,8 +334,8 @@ public class BattlePlayerStateMessageService implements InBattleService {
             BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
             if (userInfo != null) {
                 battleUserInfoService.setCharacterId(userInfo, cid);
-                userInfo.setCharacterTypeId(hid);
-                userInfo.setHeroChoosed(true);
+                BattleUserInfoWriteDao.setCharacterTypeId(userInfo, hid);
+                BattleUserInfoWriteDao.setHeroChoosed(userInfo, true);
             }
         } catch (Exception e) {
             LOGGER.error("Exception in select-role", e);

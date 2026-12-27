@@ -53,6 +53,7 @@ SHALL NOT 接受函数式参数 / lambda（A10）。
 | M1-1 | `enforce-cross-family-pojo-access` | 判据脚本 X1/X2/X3 + 基线 + 第 17 步 + 语义锁 + 执行点 |
 | M1-2 | `close-dao-pojo-return` | X1 17 文件 28 处 |
 | M1-3 | `close-upper-layer-pojo-write` | X2 38 文件 152 处 |
+| M1-3b | `close-upper-layer-pojo-field` | X2 剩余 19 处类级字段持有本族 pojo（13 文件，涉及 @BattleScope 运行态与 DI 图） |
 | M1-4 | `close-cross-family-pojo-batch-a` | X3 7 个大文件的前 3 个 |
 | M1-5 | `close-cross-family-pojo-batch-b` | X3 7 个大文件的后 4 个 |
 | M1-6 | `close-cross-family-pojo-batch-c` | X3 其余 15 文件 |

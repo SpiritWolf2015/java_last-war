@@ -4,6 +4,7 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
@@ -44,15 +45,15 @@ public class PositionService implements InBattleService {
      */
     public static Vector3 directionTo(Position self, Position other) {
         if (other == null) {
-            return new Vector3(0, 0, 0);
+            return BattleValueFactoryDao.vector3(0, 0, 0);
         }
         double dx = other.getX() - self.getX();
         double dy = other.getY() - self.getY();
         double dz = other.getZ() - self.getZ();
         double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (dist == 0) {
-            return new Vector3(0, 0, 0);
+            return BattleValueFactoryDao.vector3(0, 0, 0);
         }
-        return new Vector3((float) (dx / dist), (float) (dy / dist), (float) (dz / dist));
+        return BattleValueFactoryDao.vector3((float) (dx / dist), (float) (dy / dist), (float) (dz / dist));
     }
 }

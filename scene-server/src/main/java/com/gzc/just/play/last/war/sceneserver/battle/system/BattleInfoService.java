@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleInfoWriteDao;
 
 /**
  * 战斗信息的状态别名、派生计算与带 null 兜底的写入服务。
@@ -38,7 +39,7 @@ public class BattleInfoService implements InBattleService {
      * @param status 目标战斗状态
      */
     public static void setStatus(BattleInfo battle, BattleState status) {
-        battle.setBattleStatus(status);
+        BattleInfoWriteDao.setBattleStatus(battle, status);
     }
 
     /**
@@ -112,7 +113,7 @@ public class BattleInfoService implements InBattleService {
         long normalized = Math.max(0, duration);
         long startTime = battle.getStartTime();
         if (startTime > 0) {
-            battle.setEndTime(startTime + normalized);
+            BattleInfoWriteDao.setEndTime(battle, startTime + normalized);
         }
     }
 
@@ -123,7 +124,7 @@ public class BattleInfoService implements InBattleService {
      * @param time 状态开始时间（毫秒）
      */
     public static void setStateStartTime(BattleInfo battle, long time) {
-        battle.setStartTime(time);
+        BattleInfoWriteDao.setStartTime(battle, time);
     }
 
     /**
@@ -133,7 +134,7 @@ public class BattleInfoService implements InBattleService {
      * @param maxPlayers 最大人数，可为 null
      */
     public static void setMaxPlayers(BattleInfo battle, Integer maxPlayers) {
-        battle.setMaxPlayers(maxPlayers != null ? maxPlayers : 0);
+        BattleInfoWriteDao.setMaxPlayers(battle, maxPlayers != null ? maxPlayers : 0);
     }
 
     /**
@@ -143,7 +144,7 @@ public class BattleInfoService implements InBattleService {
      * @param loadingDeadline 加载截止时间（毫秒），可为 null
      */
     public static void setLoadingDeadline(BattleInfo battle, Long loadingDeadline) {
-        battle.setLoadingDeadline(loadingDeadline != null ? loadingDeadline : 0L);
+        BattleInfoWriteDao.setLoadingDeadline(battle, loadingDeadline != null ? loadingDeadline : 0L);
     }
 
     /**
@@ -153,6 +154,6 @@ public class BattleInfoService implements InBattleService {
      * @param mapId 地图 ID，可为 null
      */
     public static void setMapId(BattleInfo battle, Integer mapId) {
-        battle.setMapId(mapId != null ? mapId : 0);
+        BattleInfoWriteDao.setMapId(battle, mapId != null ? mapId : 0);
     }
 }
