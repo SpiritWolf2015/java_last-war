@@ -20,9 +20,7 @@ scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/unit/NPC.java # d
 scene-server/com/gzc/just/play/last/war/sceneserver/goods/GoodsConfig.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/goods/GoodsManager.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/goods/GoodsType.java # declared=battle measured=process
-scene-server/com/gzc/just/play/last/war/sceneserver/goods/GoodsUseSystem.java # declared=battle measured=process | adapter: 3.1 调用方适配期，后续批次销项
 scene-server/com/gzc/just/play/last/war/sceneserver/goods/InventoryItem.java # declared=battle measured=process
-scene-server/com/gzc/just/play/last/war/sceneserver/move/MoveManager.java # declared=battle measured=process | adapter: 3.1 调用方适配期，后续批次销项
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/AStarPathResult.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/TriBlockDir.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/move/astar/WorldPoint.java # declared=battle measured=process

@@ -54,6 +54,7 @@ SHALL NOT 接受函数式参数 / lambda（A10）。
 | M1-2 | `close-dao-pojo-return` | X1 17 文件 28 处 |
 | M1-3 | `close-upper-layer-pojo-write` | X2 38 文件 152 处 |
 | M1-3b | `close-upper-layer-pojo-field` | X2 剩余 19 处类级字段持有本族 pojo（13 文件，涉及 @BattleScope 运行态与 DI 图） |
+| M1-3c | `close-battle-scope-state-field` | X2 最后 7 处：5 处 `BattleRuntimeState`、1 处 `BattleSeed`、1 处 `NavMapSnapshot`，需先论证 `BattleGraphInitializer` / `BattleSessionModule` 图入参形态 |
 | M1-4 | `close-cross-family-pojo-batch-a` | X3 7 个大文件的前 3 个 |
 | M1-5 | `close-cross-family-pojo-batch-b` | X3 7 个大文件的后 4 个 |
 | M1-6 | `close-cross-family-pojo-batch-c` | X3 其余 15 文件 |

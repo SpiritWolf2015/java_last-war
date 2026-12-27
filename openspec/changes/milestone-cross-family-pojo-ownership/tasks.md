@@ -15,8 +15,10 @@
   `check_all.py` 第 17 步 + `CrossFamilyPojoAccessContractTest` + 六处执行点注入。
 - [x] 1.2 M1-2 `close-dao-pojo-return`：X1 17 文件 28 处收口为具名入口 / 不可变快照。
 - [x] 1.3 M1-3 `close-upper-layer-pojo-write`：X2 38 文件 152 处收口到 dao 具名入口。
-- [ ] 1.3b M1-3b `close-upper-layer-pojo-field`：X2 剩余 19 处类级字段，
-  收口到 dao 具名查询 / 不可变快照（M1-3 判据精确化后新增的子批）。
+- [x] 1.3b M1-3b `close-upper-layer-pojo-field`：X2 类级字段判据按 FQN 解析并豁免 enum，
+  按 A9 删除 3 个零生产引用行为类，存量 19 处降至 7 处。
+- [ ] 1.3c M1-3c `close-battle-scope-state-field`：X2 最后 7 处 @BattleScope 图注入运行态，
+  收口到 dao 具名入口（需先论证图入参形态）。
 - [ ] 1.4 M1-4 `close-cross-family-pojo-batch-a`：X3 前 3 个大文件。
 - [ ] 1.5 M1-5 `close-cross-family-pojo-batch-b`：X3 后 4 个大文件。
 - [ ] 1.6 M1-6 `close-cross-family-pojo-batch-c`：X3 其余 15 文件。

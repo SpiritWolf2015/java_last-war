@@ -118,7 +118,26 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
     by_file, by_name = layer_index(sources)
     layer_of_name = {name: layer for name, (_, layer) in by_name.items()}
     pojos = {name for name, layer in layer_of_name.items() if layer.endswith("Pojo")}
+    # M1-3b D1：类级字段按全限定名解析，并豁免声明契约的 enum 类型字段。
+    pojo_fqn: dict[str, str] = {}
+    enum_pojos: set[str] = set()
+    for name in pojos:
+        src_pojo = sources.get(by_name[name][0], "")
+        pm = re.search(r"^\s*package\s+([\w.]+)\s*;", src_pojo, re.M)
+        if pm:
+            pojo_fqn[name] = pm.group(1) + "." + name
+        if re.search(r"\benum\s+" + re.escape(name) + r"\b", src_pojo):
+            enum_pojos.add(name)
     result: dict[str, dict[str, int]] = {}
+
+    def resolves_to(clean_text: str, fqn: str) -> bool:
+        """宿主文件 SHALL 与 pojo 同包或显式 import 该 pojo 的全限定名。"""
+        if not fqn:
+            return False
+        pm = re.search(r"^\s*package\s+([\w.]+)\s*;", clean_text, re.M)
+        if pm and pm.group(1) == fqn.rsplit(".", 1)[0]:
+            return True
+        return re.search(r"^\s*import\s+" + re.escape(fqn) + r"\s*;", clean_text, re.M) is not None
 
     def add(rel: str, judge: str, n: int = 1) -> None:
         result.setdefault(rel, {}).setdefault(judge, 0)
@@ -157,7 +176,9 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
                 decl_type = ""
                 if fm and depth <= 1:
                     decl_type = fm.group(1).strip().split("<")[0].split(".")[-1]
-                if decl_type in pojos and family_of(layer_of_name[decl_type]) == hf:
+                if (decl_type in pojos and decl_type not in enum_pojos
+                        and family_of(layer_of_name[decl_type]) == hf
+                        and resolves_to(clean, pojo_fqn.get(decl_type, ""))):
                     add(rel, "X2")
                 for name in pojos:
                     if re.search(r"\bnew\s+" + re.escape(name) + r"\s*\(", line):
@@ -290,6 +311,12 @@ def self_test() -> int:
           "    ThingPojo p = new ThingPojo();\n"
           "    }\n"
           "}\n",
+          pojo: pojo_src}, "X2", True)
+    check("X2_ENUM_FIELD_GREEN", {service: "package a;\npublic class BizService implements InBattleService {\n    private ThingPojo thing;\n}\n",
+          pojo: "package a;\npublic enum ThingPojo implements InBattlePojo { A, B }\n"}, "X2", False)
+    check("X2_SAME_NAME_NON_POJO_GREEN", {service: "package b;\npublic class BizService implements InBattleService {\n    private ThingPojo thing;\n}\n",
+          pojo: pojo_src, "b/ThingPojo.java": "package b;\npublic class ThingPojo { }\n"}, "X2", False)
+    check("X2_IMPORTED_POJO_FIELD_TRUE_RED", {service: "package b;\nimport a.ThingPojo;\npublic class BizService implements InBattleService {\n    private ThingPojo thing;\n}\n",
           pojo: pojo_src}, "X2", True)
     check("X3_TRUE_RED", {service: "package a;\npublic class BizService implements ProcessService {\n"
           "    private ThingPojo thing;\n    void tick() {\n        thing.getX();\n    }\n}\n",

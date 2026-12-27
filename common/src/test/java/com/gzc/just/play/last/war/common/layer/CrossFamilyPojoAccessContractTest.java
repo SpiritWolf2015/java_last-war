@@ -50,7 +50,8 @@ class CrossFamilyPojoAccessContractTest {
         String[] cases = {"X1_TRUE_RED", "X1_GREEN", "X1_CROSS_TRUE_RED",
             "X1_SAME_FAMILY_GREEN", "X1_PRIVATE_GREEN", "X2_TRUE_RED", "X2_GREEN",
             "X2_LOCAL_DECL_GREEN", "X2_LOCAL_MUT_TRUE_RED", "X2_FIELD_TRUE_RED",
-            "X2_NEW_TRUE_RED",
+            "X2_NEW_TRUE_RED", "X2_ENUM_FIELD_GREEN", "X2_SAME_NAME_NON_POJO_GREEN",
+            "X2_IMPORTED_POJO_FIELD_TRUE_RED",
             "X3_TRUE_RED", "X3_GREEN", "X3_NEW_TRUE_RED", "DAO_OWNS_POJO_GREEN",
             "ALLOWLIST_GREEN", "UNDECLARED_TRUE_RED", "CALLS_INCREASE_TRUE_RED",
             "STALE_TRUE_RED", "JUDGE_MISMATCH_TRUE_RED"};
@@ -59,6 +60,8 @@ class CrossFamilyPojoAccessContractTest {
         }
         assertTrue(gate.contains("depth <= 1") && gate.contains("depth +="),
             "X2 SHALL 按花括号深度区分类级字段与局部只读数据流（M1-3 D1）");
+        assertTrue(gate.contains("resolves_to") && gate.contains("enum_pojos"),
+            "X2 类级字段 SHALL 按 FQN 解析并豁免 enum（M1-3b D1）");
         String checkAll = readRepo(CHECK_ALL);
         assertTrue(checkAll.contains("[17/18] cross-family pojo access"),
             "check_all.py SHALL 有第 17 步执行点");

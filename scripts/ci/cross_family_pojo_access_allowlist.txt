@@ -1,20 +1,14 @@
 # 三族交叉 pojo 所有权门禁存量基线（只减不增）。
 # 每行：<模块>/<相对 src/main/java 的路径>|<judge>|<calls>|<reason>
 # judge: X1 / X2 / X3；calls 为该判据实测违规点数，只减不增。
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/RobotClientProperties.java|X2|2|里程碑 A 存量，待逐批收口到 dao 具名入口
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/NPCBehavior.java|X2|3|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleLifecycleCoordinator.java|X2|1|里程碑 A 存量，待逐批收口到 dao 具名入口
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleLifecycleState.java|X2|1|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/phase/BattlePhaseAppService.java|X2|1|里程碑 A 存量，待逐批收口到 dao 具名入口
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/processor/BattleMessageRouter.java|X2|1|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattlePlayerStateMessageService.java|X2|1|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleHeartbeatTickSystem.java|X2|1|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/NavMapSnapshotService.java|X3|2|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleIdentityAccessImpl.java|X2|1|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleLookupGatewayImpl.java|X2|1|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/factory/BattleUnitFactory.java|X3|1|里程碑 A 存量，待逐批收口到 dao 具名入口
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/goods/GoodsUseSystem.java|X2|1|里程碑 A 存量，待逐批收口到 dao 具名入口
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/MoveManager.java|X2|4|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/AStarPathFinder.java|X3|7|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/NavMapManager.java|X2|1|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillManager.java|X3|9|里程碑 A 存量，待逐批收口到 dao 具名入口

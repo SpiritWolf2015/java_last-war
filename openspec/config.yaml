@@ -197,7 +197,9 @@ context: |
     the shrink-only cross_family_pojo_access_allowlist.txt and
     CrossFamilyPojoAccessContractTest. Same-family read-only getters remain legal; X2 counts
     only class-level fields, `new` of same-family pojo, and mutator calls (M1-3 D1), while
-    local variable declarations as read-only data flow are legal.
+    local variable declarations as read-only data flow are legal. X2 class-level fields SHALL
+    resolve by fully-qualified name (import or same package) and SHALL exempt enum-typed
+    pojo fields (M1-3b D1); writing criteria remain unchanged.
   - Three-family DI single track (milestone milestone-process-tcpsession-single-track-di):
     Process*/TcpSession* controller/service/dao instances SHALL be constructed by the
     compile-time Dagger graph (@Inject constructor or @Provides), SHALL NOT be `new`-ed;
