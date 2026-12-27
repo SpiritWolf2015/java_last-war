@@ -210,17 +210,6 @@ public final class GridNavMap implements ProcessDao {
         return false;
     }
 
-    public TriBlockDir getStaticTriBlockDir(int x, int y) {
-        if (!isInside(x, y)) {
-            return TriBlockDir.NONE;
-        }
-        if (staticTriBlocks == null) {
-            return TriBlockDir.NONE;
-        }
-        TriBlockDir d = staticTriBlocks.get(y * width + x);
-        return d == null ? TriBlockDir.NONE : d;
-    }
-
     public int toCellX(double worldX) {
         int x = (int) Math.floor((worldX - originX) / cellSize);
         if (x < 0) {

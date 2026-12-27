@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.process;
 
 import io.netty.channel.Channel;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetSnapshot;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
 
 /**
@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
 public interface BattleOutboundOwnerSink {
 
     /** 在 owner 线程内读取 guid 的网络索引。 */
-    UserNetInfo getUserNetInfoInOwnerThread(long guid);
+    UserNetSnapshot queryUserNetSnapshotInOwnerThread(long guid);
 
     /** 在 owner 线程内按 gsid 取 Gate 连接信息。 */
     GateServerInfo getGateServerInOwnerThread(int gsid);

@@ -103,7 +103,7 @@ class BattleServiceFinishBattleReportTest {
         new GameUnitQueryService().getBehaviorAccess(hero).applyBuyRebornSuccess(hero,
             HeroConsts.FIRST_BUY_REBORN_COST);
 
-        when(mgr.getUserNetInfo(userId)).thenReturn(null);
+        when(mgr.queryUserNetSnapshot(userId)).thenReturn(null);
         when(context.resolveHeroObjGuid(any(BattleUserInfo.class))).thenReturn(heroObjGuid);
         when(context.getUnit(heroObjGuid)).thenReturn(hero);
 

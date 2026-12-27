@@ -247,7 +247,7 @@ def main() -> int:
     run_step("[16/18] tcpsession-layer access: one-way + dao owns pojo + statement CRUD (full)",
              [sys.executable, str(tcp_access_script), "--root", str(root)], root, env)
 
-    # 三族交叉 pojo 所有权：dao 方法不返回 pojo / 上层不写本族 pojo / 上层不碰异族 pojo
+    # 三族交叉 pojo 所有权：dao 对外方法不返回异族 pojo / 上层不写本族 pojo / 上层不碰异族 pojo
     # （X1~X3），存量由 cross_family_pojo_access_allowlist.txt 只减不增基线逐批销项。
     run_step("[17/18] cross-family pojo access: dao owns pojo across families (full)",
              [sys.executable, str(cross_family_script), "--root", str(root)], root, env)

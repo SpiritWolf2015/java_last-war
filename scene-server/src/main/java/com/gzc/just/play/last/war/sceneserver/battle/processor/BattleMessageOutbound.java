@@ -43,8 +43,8 @@ public final class BattleMessageOutbound implements InBattleController {
         if (payload == null) {
             payload = new byte[0];
         }
-        var netInfo = enhancedBattleSessionManager.getUserNetInfo(guid);
-        if (!userNetInfoService.isValid(netInfo)) {
+        var netInfo = enhancedBattleSessionManager.queryUserNetSnapshot(guid);
+        if (!userNetInfoService.isValidSnapshot(netInfo)) {
             LOGGER.warn("sendToUser failed: missing netInfo for guid={} otherMsgId={}", guid, otherMsgId);
             return false;
         }

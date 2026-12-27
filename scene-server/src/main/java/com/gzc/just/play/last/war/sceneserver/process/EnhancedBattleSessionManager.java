@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRuntim
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnregisterTask;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.FinishBattleCommand;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetSnapshot;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -276,8 +276,8 @@ public class EnhancedBattleSessionManager implements ProcessService,
         userNetRegistry.clearUserNetInfo(guid);
     }
 
-    public UserNetInfo getUserNetInfo(long guid) {
-        return userNetRegistry.getUserNetInfo(guid);
+    public UserNetSnapshot queryUserNetSnapshot(long guid) {
+        return userNetRegistry.queryUserNetSnapshot(guid);
     }
 
     public Integer getUserGateServerId(long guid) {
@@ -314,8 +314,8 @@ public class EnhancedBattleSessionManager implements ProcessService,
             return false;
         }
 
-        UserNetInfo netInfo = getUserNetInfo(guid);
-        if (!UserNetInfoService.isValid(netInfo)) {
+        UserNetSnapshot netInfo = queryUserNetSnapshot(guid);
+        if (!UserNetInfoService.isValidSnapshot(netInfo)) {
             return false;
         }
 
@@ -367,8 +367,8 @@ public class EnhancedBattleSessionManager implements ProcessService,
                 continue;
             }
             long guid = u.getUserId();
-            UserNetInfo netInfo = getUserNetInfo(guid);
-            if (!UserNetInfoService.isValid(netInfo)) {
+            UserNetSnapshot netInfo = queryUserNetSnapshot(guid);
+            if (!UserNetInfoService.isValidSnapshot(netInfo)) {
                 missingNetInfo++;
                 continue;
             }
@@ -690,8 +690,8 @@ public class EnhancedBattleSessionManager implements ProcessService,
 
     /** 在进程全局 actor 线程内读取 guid 的网络索引。 */
     @Override
-    public UserNetInfo getUserNetInfoInOwnerThread(long guid) {
-        return getUserNetInfo(guid);
+    public UserNetSnapshot queryUserNetSnapshotInOwnerThread(long guid) {
+        return queryUserNetSnapshot(guid);
     }
 
     /** 在进程全局 actor 线程内按 gsid 取 Gate 连接信息。 */

@@ -33,7 +33,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetSnapshot;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
@@ -221,10 +221,10 @@ class BattleServiceHeroVarietyBootstrapTest {
         }
 
         when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
-        when(mgr.getUserNetInfo(anyLong())).thenReturn(null);
-        when(mgr.getUserNetInfoInOwnerThread(anyLong())).thenReturn(null);
-        when(mgr.getUserNetInfo(eq(REAL_USER_ID))).thenReturn(new UserNetInfo(1, 1001));
-        when(mgr.getUserNetInfoInOwnerThread(eq(REAL_USER_ID))).thenReturn(new UserNetInfo(1, 1001));
+        when(mgr.queryUserNetSnapshot(anyLong())).thenReturn(null);
+        when(mgr.queryUserNetSnapshotInOwnerThread(anyLong())).thenReturn(null);
+        when(mgr.queryUserNetSnapshot(eq(REAL_USER_ID))).thenReturn(new UserNetSnapshot(1, 1001));
+        when(mgr.queryUserNetSnapshotInOwnerThread(eq(REAL_USER_ID))).thenReturn(new UserNetSnapshot(1, 1001));
 
         GateServerInfo gsInfo = mock(GateServerInfo.class);
         Channel channel = mock(Channel.class);

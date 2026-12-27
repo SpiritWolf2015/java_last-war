@@ -101,8 +101,8 @@ class BattleServiceSelectRunePhaseTest {
 
         when(mgr.getUserBattleInfo(u1)).thenReturn(battle);
         when(mgr.getUserBattleInfo(u2)).thenReturn(battle);
-        when(mgr.getUserNetInfo(u1)).thenReturn(null);
-        when(mgr.getUserNetInfo(u2)).thenReturn(null);
+        when(mgr.queryUserNetSnapshot(u1)).thenReturn(null);
+        when(mgr.queryUserNetSnapshot(u2)).thenReturn(null);
 
         boolean ok1 = svc.selectRunePage(u1, 1);
         assertTrue(ok1);
@@ -139,7 +139,7 @@ class BattleServiceSelectRunePhaseTest {
         new BattleUserInfoService().setIsObserver(bu1, false);
         battle.getPlayerInfos().put(u1, bu1);
 
-        when(mgr.getUserNetInfo(u1)).thenReturn(null);
+        when(mgr.queryUserNetSnapshot(u1)).thenReturn(null);
         BattleSession session = sessionStub();
         when(mgr.getBattleSession(456L)).thenReturn(session);
 
@@ -253,8 +253,8 @@ class BattleServiceSelectRunePhaseTest {
         battle.getPlayerInfos().put(observer, observerInfo);
 
         when(mgr.getUserBattleInfo(player)).thenReturn(battle);
-        when(mgr.getUserNetInfo(player)).thenReturn(null);
-        when(mgr.getUserNetInfo(observer)).thenReturn(null);
+        when(mgr.queryUserNetSnapshot(player)).thenReturn(null);
+        when(mgr.queryUserNetSnapshot(observer)).thenReturn(null);
 
         svc.markPlayerLoadComplete(player, null);
 
@@ -293,8 +293,8 @@ class BattleServiceSelectRunePhaseTest {
         battle.getPlayerInfos().put(101L, playerInfo);
         battle.getPlayerInfos().put(202L, observerInfo);
 
-        when(mgr.getUserNetInfo(101L)).thenReturn(null);
-        when(mgr.getUserNetInfo(202L)).thenReturn(null);
+        when(mgr.queryUserNetSnapshot(101L)).thenReturn(null);
+        when(mgr.queryUserNetSnapshot(202L)).thenReturn(null);
         BattleSession session = sessionStub();
         when(mgr.getBattleSession(790L)).thenReturn(session);
 

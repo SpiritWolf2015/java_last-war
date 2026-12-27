@@ -5,6 +5,7 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetSnapshot;
 
 /**
  * 用户网络信息的业务判定服务。
@@ -26,6 +27,15 @@ public class UserNetInfoService implements InBattleService {
      * @return 信息非空且 gsid、gcnid 均为正时返回 true
      */
     public static boolean isValid(UserNetInfo info) {
+        return info != null && info.getGateServerId() > 0 && info.getGameClientNetId() > 0;
+    }
+    /**
+     * 判断用户网络信息快照是否可用于路由（gsid 与 gcnid 均为正）。
+     *
+     * @param info 用户网络信息快照，可为 null
+     * @return 快照非空且 gsid、gcnid 均为正时返回 true
+     */
+    public static boolean isValidSnapshot(UserNetSnapshot info) {
         return info != null && info.getGateServerId() > 0 && info.getGameClientNetId() > 0;
     }
 }

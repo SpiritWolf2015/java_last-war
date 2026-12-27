@@ -131,15 +131,19 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
         cls_name = cm.group(2) if cm else ""
         hf = family_of(layer)
 
-        # X1: dao 方法签名返回 pojo 类型
+        # X1: dao 对外（public/protected）方法签名返回异族 pojo 类型；
+        # private 内部辅助方法与同族数据源形态合法（M1-2 D1）。
         if layer.endswith("Dao"):
             for line in clean.splitlines():
                 md = METHOD_DECL_RE.match(line)
                 if not md or md.group(1) == cls_name:
                     continue
+                if "private" in line[:line.find(md.group(1))]:
+                    continue
                 head = line[:line.find(md.group(1))].strip()
                 ret = head.split()[-1] if head.split() else ""
-                if ret.split("<")[0].split(".")[-1] in pojos:
+                ret_name = ret.split("<")[0].split(".")[-1]
+                if ret_name in pojos and family_of(layer_of_name[ret_name]) != hf:
                     add(rel, "X1")
 
         if not (layer.endswith("Controller") or layer.endswith("Service")):
@@ -239,11 +243,21 @@ def self_test() -> int:
     pojo_src = "package a;\n@Getter\npublic class ThingPojo implements InBattlePojo { private int x; }\n"
     svc_src = "package a;\npublic class BizService implements ProcessService { }\n"
 
-    check("X1_TRUE_RED", {dao: "package a;\npublic class ThingDao implements InBattleDao {\n"
+    check("X1_TRUE_RED", {dao: "package a;\npublic class ThingDao implements ProcessDao {\n"
           "    public ThingPojo queryThing(long id) {\n        return null;\n    }\n}\n",
           pojo: pojo_src}, "X1", True)
     check("X1_GREEN", {dao: "package a;\npublic class ThingDao implements InBattleDao {\n"
           "    public int queryCount() {\n        return 0;\n    }\n}\n", pojo: pojo_src}, "X1", False)
+    check("X1_CROSS_TRUE_RED", {dao: "package a;\npublic class ThingDao implements ProcessDao {\n"
+          "    public ThingPojo queryThing(long id) {\n        return null;\n    }\n}\n",
+          pojo: pojo_src}, "X1", True)
+    check("X1_SAME_FAMILY_GREEN", {dao: "package a;\npublic class ThingDao implements InBattleDao {\n"
+          "    public ThingPojo queryThing(long id) {\n        return null;\n    }\n}\n",
+          pojo: pojo_src}, "X1", False)
+    check("X1_PRIVATE_GREEN", {dao: "package a;\npublic class ThingDao implements ProcessDao {\n"
+          "    private ThingPojo parseThing(String v) {\n        return null;\n    }\n"
+          "    public int queryCount() {\n        return 0;\n    }\n}\n",
+          pojo: pojo_src}, "X1", False)
     check("X2_TRUE_RED", {service: "package a;\npublic class BizService implements InBattleService {\n"
           "    private ThingPojo thing;\n    void tick() {\n        thing.setX(1);\n    }\n}\n",
           pojo: pojo_src}, "X2", True)

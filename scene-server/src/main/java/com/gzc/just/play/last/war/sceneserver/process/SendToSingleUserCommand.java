@@ -6,7 +6,7 @@ import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalCommand;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetSnapshot;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 
 /**
@@ -39,8 +39,8 @@ public class SendToSingleUserCommand implements ProcessGlobalCommand {
         if (userId <= 0) {
             return;
         }
-        UserNetInfo netInfo = sink.getUserNetInfoInOwnerThread(userId);
-        if (!UserNetInfoService.isValid(netInfo)) {
+        UserNetSnapshot netInfo = sink.queryUserNetSnapshotInOwnerThread(userId);
+        if (!UserNetInfoService.isValidSnapshot(netInfo)) {
             return;
         }
         int gateServerId = netInfo.getGateServerId();

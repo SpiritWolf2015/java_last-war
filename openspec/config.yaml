@@ -187,7 +187,8 @@ context: |
     pure full-scan hard gate with no baseline file and TcpSessionLayerAccessContractTest. Assembly-time construction/injection is the same D1
     exception as the Process* gate; cross-family refs stay with step 14 and rule 7.
   - Cross-family pojo ownership (milestone milestone-cross-family-pojo-ownership):
-    dao method signatures SHALL NOT return pojo types to upper layers; controller/service
+    dao public/protected methods SHALL NOT return a DIFFERENT-family pojo type to upper
+    layers (private helper methods and same-family data sources are legal); controller/service
     SHALL NOT construct pojo, hold pojo fields or call state mutators on same-family pojo
     receivers, and SHALL NOT call any method on or construct a different-family pojo.
     State reads/writes SHALL go through dao named CRUD entries keyed by id, and dao SHALL

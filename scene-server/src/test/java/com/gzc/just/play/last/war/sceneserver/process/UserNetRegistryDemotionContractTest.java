@@ -38,7 +38,7 @@ class UserNetRegistryDemotionContractTest {
         "handler/ReportGCMsgHandler.java|ReportGCMsgCommand"};
 
     private static final String[] REGISTRY_READS = {"updateUserNetInfo(", "clearUserNetInfo(",
-        "resolveGuidByNetInfo(", "getUserNetInfo("};
+        "resolveGuidByNetInfo(", "queryUserNetSnapshot("};
 
     @Test
     @DisplayName("S1 连接线程 SHALL 只反序列化并投递具名命令")
@@ -54,7 +54,7 @@ class UserNetRegistryDemotionContractTest {
             }
         }
         String service = readRepo(SERVICE);
-        assertFalse(service.contains("enhancedBattleSessionManager.getUserNetInfo("),
+        assertFalse(service.contains("enhancedBattleSessionManager.queryUserNetSnapshot("),
             "BattleService SHALL NOT 在 battle 线程读网络索引");
         assertTrue(service.contains("new BroadcastToBattleCommand("),
             "整场广播 SHALL 经具名命令投递");
@@ -78,7 +78,7 @@ class UserNetRegistryDemotionContractTest {
             "注册表 SHALL NOT 残留并发容器（真红：改回任一字段 SHALL FAIL）");
         assertTrue(registry.contains("import java.util.HashMap;"), "import SHALL 收敛为 HashMap");
         String[] api = {"public void updateUserNetInfo(", "public void clearUserNetInfo(",
-            "public UserNetInfo getUserNetInfo(", "public Integer getUserGateServerId(",
+            "public UserNetSnapshot queryUserNetSnapshot(", "public Integer getUserGateServerId(",
             "public Integer getUserGcNetId(", "public Long resolveGuidByNetInfo(",
             "public int getTrackedNetUserCount()", "public void clear()"};
         for (int i = 0; i < api.length; i++) {

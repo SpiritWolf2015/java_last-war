@@ -4,6 +4,7 @@ import java.util.HashMap;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetSnapshot;
 
 /**
  * 用户网络索引表：
@@ -44,8 +45,10 @@ public class UserNetRegistry implements ProcessDao {
         }
     }
 
-    public UserNetInfo getUserNetInfo(long guid) {
-        return guidToNetInfo.get(guid);
+    /** 按主键查询用户网络信息快照，dao 完全拥有 pojo，SHALL NOT 把 pojo 交给上层。 */
+    public UserNetSnapshot queryUserNetSnapshot(long guid) {
+        UserNetInfo info = guidToNetInfo.get(guid);
+        return info == null ? null : new UserNetSnapshot(info.getGateServerId(), info.getGameClientNetId());
     }
 
     public Integer getUserGateServerId(long guid) {

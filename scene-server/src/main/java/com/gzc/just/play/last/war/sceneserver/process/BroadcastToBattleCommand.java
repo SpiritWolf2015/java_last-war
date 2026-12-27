@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalCommand;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetSnapshot;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
@@ -63,8 +63,8 @@ public class BroadcastToBattleCommand implements ProcessGlobalCommand {
             }
             long guid = u.getUserId();
 
-            UserNetInfo netInfo = sink.getUserNetInfoInOwnerThread(guid);
-            if (!UserNetInfoService.isValid(netInfo)) {
+            UserNetSnapshot netInfo = sink.queryUserNetSnapshotInOwnerThread(guid);
+            if (!UserNetInfoService.isValidSnapshot(netInfo)) {
                 missingNetInfo++;
                 continue;
             }

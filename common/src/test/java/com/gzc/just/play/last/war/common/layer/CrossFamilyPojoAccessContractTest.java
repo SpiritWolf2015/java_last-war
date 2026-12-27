@@ -47,7 +47,8 @@ class CrossFamilyPojoAccessContractTest {
     @DisplayName("S11 具名真红 SHALL 覆盖三类判据与基线形态")
     void s11NamedTrueRedCasesShallBeDeclared() throws IOException {
         String gate = readRepo(GATE);
-        String[] cases = {"X1_TRUE_RED", "X1_GREEN", "X2_TRUE_RED", "X2_GREEN",
+        String[] cases = {"X1_TRUE_RED", "X1_GREEN", "X1_CROSS_TRUE_RED",
+            "X1_SAME_FAMILY_GREEN", "X1_PRIVATE_GREEN", "X2_TRUE_RED", "X2_GREEN",
             "X3_TRUE_RED", "X3_GREEN", "X3_NEW_TRUE_RED", "DAO_OWNS_POJO_GREEN",
             "ALLOWLIST_GREEN", "UNDECLARED_TRUE_RED", "CALLS_INCREASE_TRUE_RED",
             "STALE_TRUE_RED", "JUDGE_MISMATCH_TRUE_RED"};

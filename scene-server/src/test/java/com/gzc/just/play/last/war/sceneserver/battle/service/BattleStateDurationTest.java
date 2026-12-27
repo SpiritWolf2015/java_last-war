@@ -90,7 +90,7 @@ class BattleStateDurationTest {
             new BattleUserInfoService().setIsObserver(bu, false);
             battle.getPlayerInfos().put(uid, bu);
             when(mgr.getUserBattleInfo(uid)).thenReturn(battle);
-            when(mgr.getUserNetInfo(uid)).thenReturn(null);
+            when(mgr.queryUserNetSnapshot(uid)).thenReturn(null);
         }
 
         long before = System.currentTimeMillis();

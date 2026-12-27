@@ -35,7 +35,7 @@ class UserNetRegistryTest {
         registry.updateUserNetInfo(2002L, 21, 201);
         registry.clearUserNetInfo(2002L);
 
-        assertNull(registry.getUserNetInfo(2002L));
+        assertNull(registry.queryUserNetSnapshot(2002L));
         assertNull(registry.resolveGuidByNetInfo(21, 201));
         assertEquals(0, registry.getTrackedNetUserCount());
     }
