@@ -23,6 +23,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillConfigQueryDao;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
 import com.gzc.just.play.last.war.sceneserver.sight.object.LinkSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
@@ -33,7 +37,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
  */
 public final class SightNotifyService implements ProcessService {
 
-                private static final Logger LOGGER = LoggerFactory.getLogger(SightNotifyService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SightNotifyService.class);
 
     private final BattleOutboundGateway outbound;
 
@@ -79,7 +83,7 @@ public final class SightNotifyService implements ProcessService {
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear);
 
         for (GameUnit unit : units) {
-            if (unit == null || unit.getObjectId() <= 0) {
+            if (unit == null || ProcessGameUnitQueryDao.getObjectId(unit) <= 0) {
                 continue;
             }
             validUnits.add(unit);
@@ -100,13 +104,14 @@ public final class SightNotifyService implements ProcessService {
             // 野怪客户端不可见排查用的结构化日志（change fix-wild-monster-client-invisible 第一步）：
             // 记录每个下发单位的 objguid / objTypeId / camp / masterguid 与目标观察者
             for (GameUnit unit : appearUnits) {
-                LOGGER.debug("[SIGHT_APPEAR] watcher={}, objguid={}, objType={}, objTypeId={}, camp={}, masterguid={}, count={}",
+                LOGGER.debug(
+                    "[SIGHT_APPEAR] watcher={}, objguid={}, objType={}, objTypeId={}, camp={}, masterguid={}, count={}",
                     watcherGuid,
-                    unit.getObjectId(),
-                    unit.getObjectType() == GameObjectType.HERO ? "Hero" : "NPC",
+                    ProcessGameUnitQueryDao.getObjectId(unit),
+                    ProcessGameUnitQueryDao.getObjectType(unit) == GameObjectType.HERO ? "Hero" : "NPC",
                     resolveObjTypeId(unit),
-                    unit.getCamp() != null ? unit.getCamp().getCode() : 0,
-                    unit.getMasterGuid(),
+                    ProcessGameUnitQueryDao.getCamp(unit) != null ? ProcessGameUnitQueryDao.getCamp(unit).getCode() : 0,
+                    ProcessGameUnitQueryDao.getMasterGuid(unit),
                     msg.getInfoCount());
             }
             outbound.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, watcherGuids);
@@ -128,7 +133,7 @@ public final class SightNotifyService implements ProcessService {
             outbound.sendAltarIconSnapshotToWatcher(watcherGuid, unit);
         }
         for (GameUnit unit : validUnits) {
-            sightSystem.notifyBoundChildAppearForWatcher(watcherGuid, unit.getObjectId());
+            sightSystem.notifyBoundChildAppearForWatcher(watcherGuid, ProcessGameUnitQueryDao.getObjectId(unit));
         }
 
     }
@@ -155,7 +160,7 @@ public final class SightNotifyService implements ProcessService {
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear);
 
         for (GameUnit unit : units) {
-            if (unit == null || unit.getObjectId() <= 0) {
+            if (unit == null || ProcessGameUnitQueryDao.getObjectId(unit) <= 0) {
                 continue;
             }
             validUnits.add(unit);
@@ -194,7 +199,7 @@ public final class SightNotifyService implements ProcessService {
                 outbound.sendAltarIconSnapshotToWatcher(watcherGuid, unit);
             }
             for (GameUnit unit : validUnits) {
-                sightSystem.notifyBoundChildAppearForWatcher(watcherGuid, unit.getObjectId());
+                sightSystem.notifyBoundChildAppearForWatcher(watcherGuid, ProcessGameUnitQueryDao.getObjectId(unit));
             }
         }
     }
@@ -207,7 +212,7 @@ public final class SightNotifyService implements ProcessService {
         ArrayList<GameUnit> validUnits = new ArrayList<>();
         ArrayList<Long> objGuids = new ArrayList<>();
         for (GameUnit unit : units) {
-            if (unit == null || unit.getObjectId() <= 0) {
+            if (unit == null || ProcessGameUnitQueryDao.getObjectId(unit) <= 0) {
                 continue;
             }
             // 对齐 C++ CSSNPC::OnDisappearInSight（SSNPC.cpp:495-503）：建筑类 NPC 直接返回
@@ -215,14 +220,14 @@ public final class SightNotifyService implements ProcessService {
                 continue;
             }
             validUnits.add(unit);
-            objGuids.add(unit.getObjectId());
+            objGuids.add(ProcessGameUnitQueryDao.getObjectId(unit));
         }
         if (objGuids.isEmpty()) {
             return;
         }
 
         for (GameUnit unit : validUnits) {
-            sightSystem.notifyBoundChildDisappearForWatcher(watcherGuid, unit.getObjectId());
+            sightSystem.notifyBoundChildDisappearForWatcher(watcherGuid, ProcessGameUnitQueryDao.getObjectId(unit));
         }
         sendDisappearInfo(watcherGuid, objGuids);
 
@@ -246,7 +251,7 @@ public final class SightNotifyService implements ProcessService {
         ArrayList<GameUnit> validUnits = new ArrayList<>();
         ArrayList<Long> objGuids = new ArrayList<>();
         for (GameUnit unit : units) {
-            if (unit == null || unit.getObjectId() <= 0) {
+            if (unit == null || ProcessGameUnitQueryDao.getObjectId(unit) <= 0) {
                 continue;
             }
             // 对齐 C++ CSSNPC::OnDisappearInSight（SSNPC.cpp:495-503）：建筑类 NPC 直接返回
@@ -254,7 +259,7 @@ public final class SightNotifyService implements ProcessService {
                 continue;
             }
             validUnits.add(unit);
-            objGuids.add(unit.getObjectId());
+            objGuids.add(ProcessGameUnitQueryDao.getObjectId(unit));
         }
         if (objGuids.isEmpty()) {
             return;
@@ -266,7 +271,7 @@ public final class SightNotifyService implements ProcessService {
                 continue;
             }
             for (GameUnit unit : validUnits) {
-                sightSystem.notifyBoundChildDisappearForWatcher(watcherGuid, unit.getObjectId());
+                sightSystem.notifyBoundChildDisappearForWatcher(watcherGuid, ProcessGameUnitQueryDao.getObjectId(unit));
             }
         }
 
@@ -597,16 +602,16 @@ public final class SightNotifyService implements ProcessService {
             if (unit == null) {
                 continue;
             }
-            long clientGuid = unit.getObjectId();
+            long clientGuid = ProcessGameUnitQueryDao.getObjectId(unit);
             hpBuilder.addHpinfo(GSToGC.NotifyHPInfo.HPInfo.newBuilder()
                 .setGuid(clientGuid)
-                .setCurhp(Math.max(0, unit.getCurrentHealth()))
-                .setMaxhp(Math.max(0, unit.getMaxHealth()))
+                .setCurhp(Math.max(0, ProcessGameUnitQueryDao.getCurrentHealth(unit)))
+                .setMaxhp(Math.max(0, ProcessGameUnitQueryDao.getMaxHealth(unit)))
                 .build());
             mpBuilder.addMpinfo(GSToGC.NotifyMPInfo.MPInfo.newBuilder()
                 .setGuid(clientGuid)
-                .setCurmp(Math.max(0, unit.getCurrentMana()))
-                .setMaxmp(Math.max(0, unit.getMaxMana()))
+                .setCurmp(Math.max(0, ProcessGameUnitQueryDao.getCurrentMana(unit)))
+                .setMaxmp(Math.max(0, ProcessGameUnitQueryDao.getMaxMana(unit)))
                 .build());
         }
 
@@ -626,21 +631,22 @@ public final class SightNotifyService implements ProcessService {
     /** 取单位的对外类型 ID（英雄为 heroTypeId，NPC 为 npcTypeId），用于日志与排查。 */
     private int resolveObjTypeId(GameUnit unit) {
         if (unit instanceof Hero hero) {
-            return hero.getHeroTypeId();
+            return ProcessHeroQueryDao.getHeroTypeId(hero);
         }
         if (unit instanceof NPC npc) {
-            return npc.getNpcTypeId();
+            return ProcessNpcQueryDao.getNpcTypeId(npc);
         }
         return 0;
     }
 
     private GSToGC.GOAppear.AppearInfo buildAppearInfo(GameUnit unit) {
-        int x = (int) Math.round(unit.getPosX());
-        int z = (int) Math.round(unit.getPosZ());
+        int x = (int) Math.round(ProcessGameUnitQueryDao.getPosX(unit));
+        int z = (int) Math.round(ProcessGameUnitQueryDao.getPosZ(unit));
         int angle = BattleMathService.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
 
-        GSToGC.ObjType objType = unit.getObjectType() == GameObjectType.HERO
-            ? GSToGC.ObjType.ObjType_Hero : GSToGC.ObjType.ObjType_NPC;
+        GSToGC.ObjType objType = ProcessGameUnitQueryDao.getObjectType(unit) == GameObjectType.HERO
+            ? GSToGC.ObjType.ObjType_Hero
+            : GSToGC.ObjType.ObjType_NPC;
         int objTypeId = 0;
         if (unit instanceof Hero) {
             objTypeId = ((Hero) unit).getHeroTypeId();
@@ -649,13 +655,14 @@ public final class SightNotifyService implements ProcessService {
         }
 
         return GSToGC.GOAppear.AppearInfo.newBuilder()
-            .setMasterguid(unit.getMasterGuid())
-            .setObjguid(unit.getObjectId())
-            .setCamp(unit.getCamp() != null ? unit.getCamp().getCode() : 0)
+            .setMasterguid(ProcessGameUnitQueryDao.getMasterGuid(unit))
+            .setObjguid(ProcessGameUnitQueryDao.getObjectId(unit))
+            .setCamp(
+                ProcessGameUnitQueryDao.getCamp(unit) != null ? ProcessGameUnitQueryDao.getCamp(unit).getCode() : 0)
             .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
             .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
-            .setHp(Math.max(0, unit.getCurrentHealth()))
-            .setMp(Math.max(0, unit.getCurrentMana()))
+            .setHp(Math.max(0, ProcessGameUnitQueryDao.getCurrentHealth(unit)))
+            .setMp(Math.max(0, ProcessGameUnitQueryDao.getCurrentMana(unit)))
             .setObjType(objType)
             .setObjTypeId(objTypeId)
             .build();
@@ -751,13 +758,13 @@ public final class SightNotifyService implements ProcessService {
             return null;
         }
         PassiveSkillConfig cfg = passive.getCfg();
-        if (cfg == null || !cfg.isHasStartEffect() || cfg.getPassiveSkillId() <= 0) {
+        if (cfg == null || !cfg.isHasStartEffect() || ProcessPassiveSkillConfigQueryDao.getPassiveSkillId(cfg) <= 0) {
             return null;
         }
         return GSToGC.NotifyPassitiveSkillLoad.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad)
             .setGuid(passive.getOwner().getObjectId())
-            .setSkillid(cfg.getPassiveSkillId())
+            .setSkillid(ProcessPassiveSkillConfigQueryDao.getPassiveSkillId(cfg))
             .setUniqueid((int) passive.getUniqueId())
             .build();
     }
@@ -767,13 +774,13 @@ public final class SightNotifyService implements ProcessService {
             return null;
         }
         PassiveSkillConfig cfg = passive.getCfg();
-        if (cfg == null || !cfg.isHasStartEffect() || cfg.getPassiveSkillId() <= 0) {
+        if (cfg == null || !cfg.isHasStartEffect() || ProcessPassiveSkillConfigQueryDao.getPassiveSkillId(cfg) <= 0) {
             return null;
         }
         return GSToGC.NotifyPassitiveSkillUnLoad.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload)
             .setGuid(passive.getOwner().getObjectId())
-            .setSkillid(cfg.getPassiveSkillId())
+            .setSkillid(ProcessPassiveSkillConfigQueryDao.getPassiveSkillId(cfg))
             .setUniqueid((int) passive.getUniqueId())
             .build();
     }

@@ -34,17 +34,23 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
 
 /**
  * 增强的战斗会话管理器
  * 使用虚拟线程为每个战斗创建独立的BattleSession
  * 对应C++的SSBattleMgr
  */
-public class EnhancedBattleSessionManager implements ProcessService,
-    InboundMessageRouteSink, BattleMappingsClearSink, UserNetInfoOwnerSink,
-    BattleOutboundOwnerSink {
+public class EnhancedBattleSessionManager
+    implements
+        ProcessService,
+        InboundMessageRouteSink,
+        BattleMappingsClearSink,
+        UserNetInfoOwnerSink,
+        BattleOutboundOwnerSink {
 
-                private static final Logger LOGGER = LoggerFactory.getLogger(EnhancedBattleSessionManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(EnhancedBattleSessionManager.class);
 
     private GateServerManager gateServerManager;
 
@@ -198,17 +204,18 @@ public class EnhancedBattleSessionManager implements ProcessService,
 
         // 添加到BattleInfo
         BattleInfoService.addBattleUser(battle, userInfo);
-        sessionRegistry.bindUserToBattle(userInfo.getUserId(), battleId);
+        sessionRegistry.bindUserToBattle(ProcessBattleUserInfoQueryDao.getUserId(userInfo), battleId);
 
         // 添加到BattleSession
-        session.addPlayer(userInfo.getUserId(), userInfo.getNickname());
-        session.getCapabilityBundle().setPlayerIsAi(userInfo.getUserId(),
+        session.addPlayer(ProcessBattleUserInfoQueryDao.getUserId(userInfo),
+            ProcessBattleUserInfoQueryDao.getNickname(userInfo));
+        session.getCapabilityBundle().setPlayerIsAi(ProcessBattleUserInfoQueryDao.getUserId(userInfo),
             Boolean.TRUE.equals(BattleUserInfoService.getIsAI(userInfo)));
 
         // 装配期 owner 线程尚未启动，靠 Thread.start() 发布边统一可见；日志取值 SHALL 容忍 null。
         Thread ownerThread = session.getProcessingThread();
         LOGGER.info("Player joined battle session: userId={}, battleId={}, playerCount={}, thread={}",
-            userInfo.getUserId(), battleId, BattleInfoService.getPlayerCount(battle),
+            ProcessBattleUserInfoQueryDao.getUserId(userInfo), battleId, BattleInfoService.getPlayerCount(battle),
             ownerThread != null ? ownerThread.getName() : "pending-start");
 
         return true;
@@ -453,8 +460,9 @@ public class EnhancedBattleSessionManager implements ProcessService,
         // 更新BattleInfo状态
         if (battle != null) {
             BattleInfoService.setStatus(battle, BattleState.FINISHED);
-            battle.setEndTime(System.currentTimeMillis());
-            BattleInfoService.setDuration(battle, battle.getEndTime() - battle.getStartTime());
+            ProcessBattleInfoQueryDao.setEndTime(battle, System.currentTimeMillis());
+            BattleInfoService.setDuration(battle,
+                ProcessBattleInfoQueryDao.getEndTime(battle) - ProcessBattleInfoQueryDao.getStartTime(battle));
 
             // 移除所有玩家
             List<Long> playerIds = new ArrayList<>();
@@ -666,6 +674,7 @@ public class EnhancedBattleSessionManager implements ProcessService,
 
         return stats;
     }
+
     /** 在进程全局 actor 线程内登记网络索引。 */
     @Override
     public void updateUserNetInfoInOwnerThread(long guid, int gateServerId, int gameClientNetId) {

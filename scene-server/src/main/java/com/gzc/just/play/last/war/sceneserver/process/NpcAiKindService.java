@@ -9,6 +9,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 /**
  * NPC AI 类型判定规则服务：无状态，按单位对象类型、祭坛归属与 NPC 配置判定 AI 类型。
@@ -22,6 +24,7 @@ public class NpcAiKindService implements ProcessService {
     public NpcAiKindService(NpcService npcService) {
         this.npcService = npcService;
     }
+
     private final NpcService npcService;
 
     /**
@@ -32,13 +35,14 @@ public class NpcAiKindService implements ProcessService {
      */
     public NpcAiKind resolveAiKind(GameUnit unit) {
         NPC npc = (NPC) unit;
-        if (unit.getObjectType() == GameObjectType.BUILDING) {
+        if (ProcessGameUnitQueryDao.getObjectType(unit) == GameObjectType.BUILDING) {
             return NpcAiKind.BUILDING;
         }
-        if (unit.getObjectType() == GameObjectType.SOLDIER) {
+        if (ProcessGameUnitQueryDao.getObjectType(unit) == GameObjectType.SOLDIER) {
             return NpcAiKind.SOLDIER;
         }
-        if (unit.getObjectType() == GameObjectType.MONSTER && npc.getBelongAltar() <= 0) {
+        if (ProcessGameUnitQueryDao.getObjectType(unit) == GameObjectType.MONSTER
+            && ProcessNpcQueryDao.getBelongAltar(npc) <= 0) {
             return NpcAiKind.WILD;
         }
         UnitConfig cfg = npcService.getNpcTypeConfig((NPC) unit);
@@ -50,13 +54,13 @@ public class NpcAiKindService implements ProcessService {
                 return NpcAiKind.SOLDIER;
             }
             if (cfg.npcCate == 1) {
-                return npc.getBelongAltar() > 0 ? NpcAiKind.SOLDIER : NpcAiKind.WILD;
+                return ProcessNpcQueryDao.getBelongAltar(npc) > 0 ? NpcAiKind.SOLDIER : NpcAiKind.WILD;
             }
         }
-        if (npc.getBelongAltar() > 0) {
+        if (ProcessNpcQueryDao.getBelongAltar(npc) > 0) {
             return NpcAiKind.SOLDIER;
         }
-        if (unit.getObjectType() == GameObjectType.MONSTER) {
+        if (ProcessGameUnitQueryDao.getObjectType(unit) == GameObjectType.MONSTER) {
             return NpcAiKind.WILD;
         }
         return NpcAiKind.DEFAULT;

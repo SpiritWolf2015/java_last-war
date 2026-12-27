@@ -6,6 +6,7 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -45,7 +46,7 @@ public class BattleUnitFactory implements ProcessService {
      */
     public Hero createHero(long objectId, long userId, int heroTypeId, String heroName, String nickname,
         GameObjectCamp camp, int maxHealth, int maxMana) {
-        return new Hero(objectId, userId, heroTypeId, heroName, nickname, camp, maxHealth, maxMana,
+        return BattleValueFactoryDao.hero(objectId, userId, heroTypeId, heroName, nickname, camp, maxHealth, maxMana,
             battleContext);
     }
 

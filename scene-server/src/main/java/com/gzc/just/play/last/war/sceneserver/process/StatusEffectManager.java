@@ -13,6 +13,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.StatusTypeService;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessStatusTypeQueryDao;
 
 /**
  * 状态效果管理器 - 管理单位身上的所有状态效果
@@ -32,7 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 public class StatusEffectManager implements ProcessService {
 
     /** 无状态判定服务，构造期创建，SHALL NOT 用静态工具调用。 */
-        private static final Logger LOGGER = LoggerFactory.getLogger(StatusEffectManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(StatusEffectManager.class);
 
     private final GameUnit owner;
 
@@ -144,7 +146,7 @@ public class StatusEffectManager implements ProcessService {
         StatusEffect effect = lastEffectMap.get(statusType);
         if (effect != null) {
             effect.onRefresh();
-            LOGGER.debug("Refreshed effect: {}", statusType.getDisplayName());
+            LOGGER.debug("Refreshed effect: {}", ProcessStatusTypeQueryDao.getDisplayName(statusType));
         }
     }
 
@@ -354,7 +356,7 @@ public class StatusEffectManager implements ProcessService {
      * 生成效果ID
      */
     protected String generateEffectId() {
-        return String.format("effect_%d_%d", owner.getObjectId(), effectIdCounter++);
+        return String.format("effect_%d_%d", ProcessGameUnitQueryDao.getObjectId(owner), effectIdCounter++);
     }
 
     /**

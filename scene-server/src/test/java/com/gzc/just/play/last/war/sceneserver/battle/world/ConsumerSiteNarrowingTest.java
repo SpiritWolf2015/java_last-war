@@ -69,7 +69,8 @@ class ConsumerSiteNarrowingTest {
     void runtimeObjectNarrowed_movementSitesUseNarrowInterfaces() throws IOException {
         String source = read(MOVEMENT);
         assertFalse(source.contains("BattleCapabilityBundle"), "MOVE SHALL 零聚合契约残留");
-        assertEquals(3, count(source, "BattleUnitSpaceLookup session = ProcessGameUnitQueryDao.getBattleSession(unit);"),
+        assertEquals(3,
+            count(source, "BattleUnitSpaceLookup session = ProcessGameUnitQueryDao.getBattleSession(unit);"),
             "resetPos / resetPosByPath / 透传给 BattleUnitLookup 私有方法共 3 处");
         assertEquals(1, count(source, "BattleNotifyGateway session = ProcessGameUnitQueryDao.getBattleSession(unit);"),
             "notifySkillModelStartForceMoveStop 归属 BattleNotifyGateway");

@@ -21,7 +21,7 @@
   收口到 dao 具名入口（需先论证图入参形态）。
 - [x] 1.4 M1-4 `close-cross-family-pojo-batch-a`：X3 前 3 个大文件。
 - [x] 1.5 M1-5 `close-cross-family-pojo-batch-b`：X3 后 4 个大文件。
-- [ ] 1.6 M1-6 `close-cross-family-pojo-batch-c`：X3 其余 15 文件。
+- [x] 1.6 M1-6 `close-cross-family-pojo-batch-c`：X3 其余 15 文件。
 - [ ] 1.7 M1-7 `finalize-cross-family-pojo-access`：基线清零、删除基线、
   转纯全量硬门禁、同步 `cross-family-pojo-ownership` 主 spec、归档本里程碑。
 

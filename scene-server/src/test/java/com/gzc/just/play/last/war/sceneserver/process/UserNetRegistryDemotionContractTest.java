@@ -61,7 +61,7 @@ class UserNetRegistryDemotionContractTest {
         assertTrue(service.contains("new SendToSingleUserCommand("),
             "单用户回推 SHALL 经具名命令投递");
         assertTrue(readRepo(MAIN + "process/EnhancedBattleSessionManager.java")
-            .contains("implements ProcessService,"),
+            .contains("ProcessService,"),
             "manager SHALL 保持进程级契约声明");
     }
 

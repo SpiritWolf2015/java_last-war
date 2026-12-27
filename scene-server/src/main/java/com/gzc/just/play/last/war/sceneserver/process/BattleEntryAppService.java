@@ -13,14 +13,16 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
 
 /**
  * battle entry 应用服务：承接 EnterBattle / 断线重连编排，并复用 assembler 统一组装回包。
  */
 public class BattleEntryAppService implements ProcessService {
 
-            private static final Logger LOGGER = LoggerFactory.getLogger(BattleEntryAppService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleEntryAppService.class);
 
     BattleService battleService;
 
@@ -53,7 +55,7 @@ public class BattleEntryAppService implements ProcessService {
         Long clientTimeMillis,
         BattleCommandAccess commandAccess) {
         EnterBattleResult result =
-            new EnterBattleResult();
+            BattleValueFactoryDao.enterBattleResult();
         result.setErrorCode(BattleEntryConsts.ERR_OK);
 
         if (battleId == null || battleId <= 0) {
@@ -124,8 +126,9 @@ public class BattleEntryAppService implements ProcessService {
         long now = System.currentTimeMillis();
         BattleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
         BattleInfoService.setStateStartTime(battle, now);
-        battle.setSelectHeroDeadline(now + battlePhaseDurations.getSelectHeroMillis());
-        battle.setSelectRuneDeadline(0L);
-        LOGGER.info("Auto-switch battle {} status from SELECTING_HERO on player enter", battle.getBattleId());
+        ProcessBattleInfoQueryDao.setSelectHeroDeadline(battle, now + battlePhaseDurations.getSelectHeroMillis());
+        ProcessBattleInfoQueryDao.setSelectRuneDeadline(battle, 0L);
+        LOGGER.info("Auto-switch battle {} status from SELECTING_HERO on player enter",
+            ProcessBattleInfoQueryDao.getBattleId(battle));
     }
 }

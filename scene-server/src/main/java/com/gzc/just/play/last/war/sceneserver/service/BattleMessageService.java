@@ -25,12 +25,15 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.CreateBattleCommand;
 import com.gzc.just.play.last.war.sceneserver.process.CreateBattleSink;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
 
 /**
  * 战斗消息处理服务
@@ -38,7 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManag
  */
 public class BattleMessageService implements ProcessService, CreateBattleSink {
 
-                private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageService.class);
 
     EnhancedBattleSessionManager enhancedBattleSessionManager;
 
@@ -111,19 +114,20 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
             BattleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
             BattleInfoService.setStateStartTime(battle, now);
             long selectHeroMillis = battlePhaseDurations.getSelectHeroMillis();
-            battle.setSelectHeroDeadline(now + selectHeroMillis);
+            ProcessBattleInfoQueryDao.setSelectHeroDeadline(battle, now + selectHeroMillis);
             // 符文 deadline 是「选英雄 + 选符文」的叠加，两档时长都来自同一份配置
-            battle.setSelectRuneDeadline(now + selectHeroMillis + battlePhaseDurations.getSelectRuneMillis());
+            ProcessBattleInfoQueryDao.setSelectRuneDeadline(battle,
+                now + selectHeroMillis + battlePhaseDurations.getSelectRuneMillis());
             BattleInfoService.setLoadingDeadline(battle, null);
-            battle.setStartTime(now);
+            ProcessBattleInfoQueryDao.setStartTime(battle, now);
 
             // 填充玩家/AI；BattleBaseInfo 延后到 owner 线程启动后再下发，避免回包在启动前被 inbox 拒收
             List<CSToSS.CreateBattle.CreateBattleUserInfo> pendingBaseInfo = new ArrayList<>();
             for (CSToSS.CreateBattle.CreateBattleUserInfo u : createBattle.getUserinfoList()) {
-                BattleUserInfo bu = new BattleUserInfo();
-                bu.setBattleId(battle.getBattleId());
+                BattleUserInfo bu = BattleValueFactoryDao.battleUserInfo();
+                ProcessBattleUserInfoQueryDao.setBattleId(bu, ProcessBattleInfoQueryDao.getBattleId(battle));
                 // 移植 C++ SSBattleMgr_CSMsg.cpp:97 AddCanUseHeroID
-                bu.getCanUseHeroList().addAll(u.getCanUseHeroListList());
+                ProcessBattleUserInfoQueryDao.getCanUseHeroList(bu).addAll(u.getCanUseHeroListList());
 
                 // 对齐 C++：battle 内的 userId 语义必须是稳定 guid
                 long guid = u.hasGuid() ? u.getGuid() : -1L;
@@ -132,7 +136,7 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
                     int seat = u.hasSeat() ? u.getSeat() : 0;
                     guid = -((battleId * 100) + seat + 1);
                 }
-                bu.setUserId(guid);
+                ProcessBattleUserInfoQueryDao.setUserId(bu, guid);
 
                 // 建立/刷新 guid -> (gsid,gcnid) 映射（后续所有回推必须依赖它）。
                 // AI / 占位玩家没有客户端连接，usernetinfo 字段存在但值为 0，SHALL NOT 登记：
@@ -148,9 +152,9 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
                         u.getUsernetinfo().getN32GCNSID());
                 }
 
-                bu.setNickname(u.hasNickName() ? u.getNickName() : "");
+                ProcessBattleUserInfoQueryDao.setNickname(bu, u.hasNickName() ? u.getNickName() : "");
 
-                bu.setTeamId(u.hasGrpID() ? u.getGrpID() : null);
+                ProcessBattleUserInfoQueryDao.setTeamId(bu, u.hasGrpID() ? u.getGrpID() : null);
                 BattleUserInfoService.setPosition(bu, u.hasSeat() ? u.getSeat() : null);
                 BattleUserInfoService.setIsObserver(bu, u.hasIfOB() && u.getIfOB());
                 BattleUserInfoService.setIsGM(bu, u.hasIfGM() && u.getIfGM());
@@ -159,18 +163,20 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
                 // AI 的英雄 SHALL 由选英雄阶段按 C++ CheckSelectHeroTimeout 广播试选/最终选定，
                 // 建战时直接标记已选会让客户端看不到 AI 选英雄；AI 无客户端加载过程，直接视为已加载。
                 if (Boolean.TRUE.equals(BattleUserInfoService.getIsAI(bu))) {
-                    bu.setLoadComplete(true);
+                    ProcessBattleUserInfoQueryDao.setLoadComplete(bu, true);
                 }
                 // 对齐 C++：旁观者不参与选人/加载流程，但需要能进入战斗并接收同步。
                 if (Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(bu))) {
-                    bu.setHeroChoosed(true);
-                    bu.setLoadComplete(true);
+                    ProcessBattleUserInfoQueryDao.setHeroChoosed(bu, true);
+                    ProcessBattleUserInfoQueryDao.setLoadComplete(bu, true);
                 }
 
-                boolean added = enhancedBattleSessionManager.addPlayerToBattle(battle.getBattleId(), bu);
+                boolean added =
+                    enhancedBattleSessionManager.addPlayerToBattle(ProcessBattleInfoQueryDao.getBattleId(battle), bu);
 
                 if (!added) {
-                    LOGGER.warn("Failed to add user {} to battle {}", bu.getUserId(), battle.getBattleId());
+                    LOGGER.warn("Failed to add user {} to battle {}", ProcessBattleUserInfoQueryDao.getUserId(bu),
+                        ProcessBattleInfoQueryDao.getBattleId(battle));
                 }
 
                 // 非 AI 的 BattleBaseInfo 延后下发
@@ -180,13 +186,15 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
             }
 
             // 全部战斗状态写入完成后才启动 owner 线程，靠 Thread.start() 发布边保证可见性
-            enhancedBattleSessionManager.startBattle(battle.getBattleId());
+            enhancedBattleSessionManager.startBattle(ProcessBattleInfoQueryDao.getBattleId(battle));
             for (CSToSS.CreateBattle.CreateBattleUserInfo u : pendingBaseInfo) {
-                sendBattleBaseInfo(u, battle.getBattleId(), mapId);
+                sendBattleBaseInfo(u, ProcessBattleInfoQueryDao.getBattleId(battle), mapId);
             }
 
-            sendCreateBattleResponse(ctx, battle.getBattleId(), true, "Battle created successfully");
-            LOGGER.info("Created battle {} (mapId={}, type={}, players={})", battle.getBattleId(), mapId, battleType,
+            sendCreateBattleResponse(ctx, ProcessBattleInfoQueryDao.getBattleId(battle), true,
+                "Battle created successfully");
+            LOGGER.info("Created battle {} (mapId={}, type={}, players={})",
+                ProcessBattleInfoQueryDao.getBattleId(battle), mapId, battleType,
                 declaredPlayers);
             return true;
         } catch (Exception e) {
