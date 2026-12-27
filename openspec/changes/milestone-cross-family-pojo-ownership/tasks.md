@@ -19,7 +19,7 @@
   按 A9 删除 3 个零生产引用行为类，存量 19 处降至 7 处。
 - [x] 1.3c M1-3c `close-battle-scope-state-field`：X2 最后 7 处 @BattleScope 图注入运行态，
   收口到 dao 具名入口（需先论证图入参形态）。
-- [ ] 1.4 M1-4 `close-cross-family-pojo-batch-a`：X3 前 3 个大文件。
+- [x] 1.4 M1-4 `close-cross-family-pojo-batch-a`：X3 前 3 个大文件。
 - [ ] 1.5 M1-5 `close-cross-family-pojo-batch-b`：X3 后 4 个大文件。
 - [ ] 1.6 M1-6 `close-cross-family-pojo-batch-c`：X3 其余 15 文件。
 - [ ] 1.7 M1-7 `finalize-cross-family-pojo-access`：基线清零、删除基线、

@@ -130,6 +130,48 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
             enum_pojos.add(name)
     result: dict[str, dict[str, int]] = {}
 
+    # M1-4 D1：X3 SHALL 只统计 pojo 或其继承链上真实存在的方法（Lombok / record 访问器静态推导）。
+    pojo_methods: dict[str, set[str]] = {}
+    pojo_parent: dict[str, str] = {}
+    for name in pojos:
+        body = strip_comments(sources.get(by_name[name][0], ""))
+        pm = re.search(r"\bextends\s+(\w+)", body)
+        pojo_parent[name] = pm.group(1) if pm else ""
+        own: set[str] = set()
+        for md in METHOD_DECL_RE.finditer(body):
+            own.add(md.group(1))
+        rm = re.search(r"\brecord\s+" + re.escape(name) + r"\s*\(([^)]*)\)", body)
+        if rm:
+            for part in rm.group(1).split(","):
+                words = part.strip().split()
+                if len(words) >= 2:
+                    own.add(words[-1])
+        lombok_get = "@Getter" in body or "@Data" in body
+        lombok_set = "@Setter" in body or "@Data" in body
+        for fm in re.finditer(r"\bprivate\s+(?:final\s+)?[\w<>,.\[\]]+\s+(\w+)\s*[;=]", body):
+            field = fm.group(1)
+            cap = field[0].upper() + field[1:]
+            if lombok_get:
+                own.add("get" + cap)
+                if field.startswith("is"):
+                    own.add(field)
+                    own.add("get" + cap)
+            if lombok_set:
+                own.add("set" + cap)
+                if field.startswith("is"):
+                    own.add("set" + field[2:])
+        pojo_methods[name] = own
+
+    def has_pojo_method(name: str, method: str, seen: set[str] | None = None) -> bool:
+        seen = seen or set()
+        if name in seen:
+            return False
+        seen.add(name)
+        if method in pojo_methods.get(name, set()):
+            return True
+        return has_pojo_method(pojo_parent.get(name, ""), method, seen) if pojo_parent.get(name) else False
+
+
     def resolves_to(clean_text: str, fqn: str) -> bool:
         """宿主文件 SHALL 与 pojo 同包或显式 import 该 pojo 的全限定名。"""
         if not fqn:
@@ -162,7 +204,7 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
                 head = line[:line.find(md.group(1))].strip()
                 ret = head.split()[-1] if head.split() else ""
                 ret_name = ret.split("<")[0].split(".")[-1]
-                if ret_name in pojos and family_of(layer_of_name[ret_name]) != hf:
+                if ret_name in pojos and ret_name not in enum_pojos and family_of(layer_of_name[ret_name]) != hf:
                     add(rel, "X1")
 
         if not (layer.endswith("Controller") or layer.endswith("Service")):
@@ -189,7 +231,8 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
                         continue
                     target_layer = layer_of_name[target_name]
                     if family_of(target_layer) != hf:
-                        add(rel, "X3")
+                        if has_pojo_method(target_name, m.group(2)):
+                            add(rel, "X3")
                     elif STATE_MUTATORS.match(m.group(2)):
                         add(rel, "X2")
             depth += line.count("{") - line.count("}")
@@ -274,6 +317,8 @@ def self_test() -> int:
     check("X1_SAME_FAMILY_GREEN", {dao: "package a;\npublic class ThingDao implements InBattleDao {\n"
           "    public ThingPojo queryThing(long id) {\n        return null;\n    }\n}\n",
           pojo: pojo_src}, "X1", False)
+    check("X1_ENUM_RETURN_GREEN", {dao: "package a;\npublic class ThingDao implements ProcessDao {\n    public ThingEnumPojo queryThing(long id) {\n        return null;\n    }\n}\n",
+          pojo: "package a;\npublic enum ThingEnumPojo implements InBattlePojo { A, B }\n"}, "X1", False)
     check("X1_PRIVATE_GREEN", {dao: "package a;\npublic class ThingDao implements ProcessDao {\n"
           "    private ThingPojo parseThing(String v) {\n        return null;\n    }\n"
           "    public int queryCount() {\n        return 0;\n    }\n}\n",
@@ -318,6 +363,10 @@ def self_test() -> int:
           pojo: pojo_src, "b/ThingPojo.java": "package b;\npublic class ThingPojo { }\n"}, "X2", False)
     check("X2_IMPORTED_POJO_FIELD_TRUE_RED", {service: "package b;\nimport a.ThingPojo;\npublic class BizService implements InBattleService {\n    private ThingPojo thing;\n}\n",
           pojo: pojo_src}, "X2", True)
+    check("X3_UNKNOWN_METHOD_GREEN", {service: "package a;\npublic class BizService implements ProcessService {\n    void tick(ThingPojo thing) {\n        thing.notARealMethod();\n    }\n}\n",
+          pojo: pojo_src}, "X3", False)
+    check("X3_KNOWN_METHOD_TRUE_RED", {service: "package a;\npublic class BizService implements ProcessService {\n    void tick(ThingPojo thing) {\n        thing.getX();\n    }\n}\n",
+          pojo: pojo_src}, "X3", True)
     check("X3_TRUE_RED", {service: "package a;\npublic class BizService implements ProcessService {\n"
           "    private ThingPojo thing;\n    void tick() {\n        thing.getX();\n    }\n}\n",
           pojo: pojo_src}, "X3", True)

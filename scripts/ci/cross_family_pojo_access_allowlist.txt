@@ -1,23 +1,19 @@
 # 三族交叉 pojo 所有权门禁存量基线（只减不增）。
 # 每行：<模块>/<相对 src/main/java 的路径>|<judge>|<calls>|<reason>
 # judge: X1 / X2 / X3；calls 为该判据实测违规点数，只减不增。
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/NavMapSnapshotService.java|X3|2|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/factory/BattleUnitFactory.java|X3|1|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/AStarPathFinder.java|X3|7|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillManager.java|X3|9|里程碑 A 存量，待逐批收口到 dao 具名入口
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/AiBehaviorService.java|X3|74|里程碑 A 存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/AiBehaviorService.java|X3|70|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleEntryAppService.java|X3|4|里程碑 A 存量，待逐批收口到 dao 具名入口
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleService.java|X3|127|里程碑 A 存量，待逐批收口到 dao 具名入口
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleUnitBehaviorService.java|X3|128|里程碑 A 存量，待逐批收口到 dao 具名入口
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleUnitCombatService.java|X3|152|里程碑 A 存量，待逐批收口到 dao 具名入口
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleUnitMovementService.java|X3|87|里程碑 A 存量，待逐批收口到 dao 具名入口
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/DamageService.java|X3|78|里程碑 A 存量，待逐批收口到 dao 具名入口
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/EnhancedBattleSessionManager.java|X3|12|里程碑 A 存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleUnitMovementService.java|X3|80|里程碑 A 存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/DamageService.java|X3|77|里程碑 A 存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/EnhancedBattleSessionManager.java|X3|8|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/HeroGoodsSlotService.java|X3|16|里程碑 A 存量，待逐批收口到 dao 具名入口
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/HeroSkillChaseService.java|X3|13|里程碑 A 存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/HeroSkillChaseService.java|X3|12|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/NpcAiKindService.java|X3|1|里程碑 A 存量，待逐批收口到 dao 具名入口
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/NpcService.java|X3|33|里程碑 A 存量，待逐批收口到 dao 具名入口
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/PassiveSkillConfigManager.java|X3|20|里程碑 A 存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/NpcService.java|X3|30|里程碑 A 存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/PassiveSkillConfigManager.java|X3|9|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/SightNotifyService.java|X3|29|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/SkillManager.java|X3|11|里程碑 A 存量，待逐批收口到 dao 具名入口
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/StatusEffectManager.java|X3|2|里程碑 A 存量，待逐批收口到 dao 具名入口

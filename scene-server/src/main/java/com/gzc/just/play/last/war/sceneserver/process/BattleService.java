@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
@@ -35,6 +36,10 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleStateQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 
 /**
  * 战斗业务服务层
@@ -43,7 +48,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class BattleService implements ProcessService, BattlePhaseTickSink {
 
-                                private static final Logger LOGGER = LoggerFactory.getLogger(BattleService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleService.class);
 
     /**
      * 战前阶段（选英雄 / 选符文 / 加载）时长，默认值与 C++ 一致（60 / 10 / 10 秒）。
@@ -152,15 +157,15 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         }
 
         // 对齐 AskEnterBattle：WAITING 可在入场时切到 SELECTING_HERO，补位玩家仍允许在选人阶段入场。
-        BattleUserInfo userInfo = new BattleUserInfo();
-        userInfo.setBattleId(battleId);
-        userInfo.setUserId(userId);
-        userInfo.setNickname(nickname);
+        BattleUserInfo userInfo = BattleValueFactoryDao.battleUserInfo();
+        ProcessBattleUserInfoQueryDao.setBattleId(userInfo, battleId);
+        ProcessBattleUserInfoQueryDao.setUserId(userInfo, userId);
+        ProcessBattleUserInfoQueryDao.setNickname(userInfo, nickname);
         BattleUserInfoService.setCharacterId(userInfo, characterId);
-        userInfo.setJoinTime(System.currentTimeMillis());
-        userInfo.setOffline(false);
-        userInfo.setReconnected(false);
-        userInfo.setOfflineTime(null);
+        ProcessBattleUserInfoQueryDao.setJoinTime(userInfo, System.currentTimeMillis());
+        ProcessBattleUserInfoQueryDao.setOffline(userInfo, false);
+        ProcessBattleUserInfoQueryDao.setReconnected(userInfo, false);
+        ProcessBattleUserInfoQueryDao.setOfflineTime(userInfo, null);
 
         boolean success = enhancedBattleSessionManager.addPlayerToBattle(battleId, userInfo);
 
@@ -224,9 +229,9 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         }
 
         long now = System.currentTimeMillis();
-        userInfo.setOffline(true);
-        userInfo.setReconnected(false);
-        userInfo.setOfflineTime(now);
+        ProcessBattleUserInfoQueryDao.setOffline(userInfo, true);
+        ProcessBattleUserInfoQueryDao.setReconnected(userInfo, false);
+        ProcessBattleUserInfoQueryDao.setOfflineTime(userInfo, now);
 
         if (context != null) {
             context.notifyPlayerDisconnected(userId);
@@ -234,7 +239,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
         LOGGER.info(
             "Player disconnected, marked offline in battle and cleaned up watcher subscriptions: userId={}, battleId={}, status={}",
-            userId, battle.getBattleId(), BattleInfoService.getStatus(battle));
+            userId, ProcessBattleInfoQueryDao.getBattleId(battle), BattleInfoService.getStatus(battle));
 
     }
 
@@ -258,16 +263,18 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         if (!canSelectHero(battle, userInfo, heroId, true)) {
             LOGGER.warn(
                 "[BATTLE_FLOW] trySelectHero rejected: battleId={}, status={}, userId={}, heroId={}, heroChoosed={}, currentHero={}",
-                battle.getBattleId(), BattleInfoService.getStatus(battle), userId, heroId,
-                BattleUserInfoService.getHeroChoosed(userInfo), userInfo.getCharacterTypeId());
+                ProcessBattleInfoQueryDao.getBattleId(battle), BattleInfoService.getStatus(battle), userId, heroId,
+                BattleUserInfoService.getHeroChoosed(userInfo),
+                ProcessBattleUserInfoQueryDao.getCharacterTypeId(userInfo));
             return false;
         }
 
-        userInfo.setCharacterTypeId(heroId);
+        ProcessBattleUserInfoQueryDao.setCharacterTypeId(userInfo, heroId);
 
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("[BATTLE_FLOW] trySelectHero ok: battleId={}, userId={}, pos={}, heroId={}",
-                battle.getBattleId(), userId, userInfo.getPosition(), heroId);
+                ProcessBattleInfoQueryDao.getBattleId(battle), userId,
+                ProcessBattleUserInfoQueryDao.getPosition(userInfo), heroId);
         }
 
         // 广播 TryToChooseHero 消息给所有战斗参与者
@@ -275,7 +282,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.TryToChooseHero.newBuilder();
         builder
             .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero);
-        builder.setPos(userInfo.getPosition());
+        builder.setPos(ProcessBattleUserInfoQueryDao.getPosition(userInfo));
         builder.setHeroid(heroId);
 
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.TryToChooseHero msg = builder.build();
@@ -315,8 +322,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             return false;
         }
 
-        userInfo.setCharacterTypeId(heroId);
-        userInfo.setHeroChoosed(true);
+        ProcessBattleUserInfoQueryDao.setCharacterTypeId(userInfo, heroId);
+        ProcessBattleUserInfoQueryDao.setHeroChoosed(userInfo, true);
 
         // 广播 HeroInfo (NotifyBattleHeroInfo) 消息
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroInfo.Builder builder =
@@ -326,7 +333,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroPosInfo.Builder posBuilder =
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroPosInfo.newBuilder();
-        posBuilder.setPos(userInfo.getPosition());
+        posBuilder.setPos(ProcessBattleUserInfoQueryDao.getPosition(userInfo));
         posBuilder.setHeroid(heroId);
 
         builder.setHeroposinfo(posBuilder);
@@ -347,9 +354,9 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             long now = System.currentTimeMillis();
             BattleInfoService.setStatus(battle, BattleState.SELECTING_RUNE);
             BattleInfoService.setStateStartTime(battle, now);
-            battle.setSelectRuneDeadline(now + battlePhaseDurations.getSelectRuneMillis());
+            ProcessBattleInfoQueryDao.setSelectRuneDeadline(battle, now + battlePhaseDurations.getSelectRuneMillis());
             broadcastBattleStateChange(battle, BattleState.SELECTING_RUNE,
-                calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
+                calcTimeLeftSeconds(ProcessBattleInfoQueryDao.getSelectRuneDeadline(battle), now));
         } else {
             // 这里经常出现：某个玩家还没选完 or 并发状态已推进（例如 deadline 推进），属于正常竞态，避免刷 WARN
             if (LOGGER.isDebugEnabled()) {
@@ -368,13 +375,14 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             // robot/all-in-one 场景下可能出现迟到包（例如 deadline 已推进到 LOADING），不视为异常
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("Cannot select hero: battle {} is in status {}, expected SELECTING_HERO",
-                    battle.getBattleId(), BattleInfoService.getStatus(battle));
+                    ProcessBattleInfoQueryDao.getBattleId(battle), BattleInfoService.getStatus(battle));
             }
             return false;
         }
 
         if (Boolean.TRUE.equals(BattleUserInfoService.getHeroChoosed(userInfo))) {
-            LOGGER.warn("Cannot select hero: player {} already confirmed selection", userInfo.getUserId());
+            LOGGER.warn("Cannot select hero: player {} already confirmed selection",
+                ProcessBattleUserInfoQueryDao.getUserId(userInfo));
             return false;
         }
 
@@ -385,8 +393,10 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
         // 允许同队重复英雄，避免因随机重复导致状态阻塞
         // 即使请求相同的英雄，也应允许通过（幂等性），以便触发广播回包
-        if (checkChange && userInfo.getCharacterTypeId() != null && userInfo.getCharacterTypeId() == heroId) {
-            LOGGER.info("Player {} try select same hero {}, proceed to broadcast", userInfo.getUserId(), heroId);
+        if (checkChange && ProcessBattleUserInfoQueryDao.getCharacterTypeId(userInfo) != null
+            && ProcessBattleUserInfoQueryDao.getCharacterTypeId(userInfo) == heroId) {
+            LOGGER.info("Player {} try select same hero {}, proceed to broadcast",
+                ProcessBattleUserInfoQueryDao.getUserId(userInfo), heroId);
             return true;
         }
 
@@ -451,10 +461,11 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             return false;
         }
 
-        userInfo.setRunePage(pageIndex);
+        ProcessBattleUserInfoQueryDao.setRunePage(userInfo, pageIndex);
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("[BATTLE_FLOW] selectRunePage ok: battleId={}, userId={}, runePage={}", battle.getBattleId(),
+            LOGGER.debug("[BATTLE_FLOW] selectRunePage ok: battleId={}, userId={}, runePage={}",
+                ProcessBattleInfoQueryDao.getBattleId(battle),
                 userId, pageIndex);
         }
 
@@ -464,7 +475,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             if (u == null || Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(u))) {
                 continue;
             }
-            if (u.getRunePage() == null) {
+            if (ProcessBattleUserInfoQueryDao.getRunePage(u) == null) {
                 allSelected = false;
                 break;
             }
@@ -476,7 +487,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             BattleInfoService.setStateStartTime(battle, now);
             BattleInfoService.setLoadingDeadline(battle, now + battlePhaseDurations.getLoadingMillis());
             broadcastBattleStateChange(battle, BattleState.LOADING,
-                calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
+                calcTimeLeftSeconds(ProcessBattleInfoQueryDao.getLoadingDeadline(battle), now));
         }
 
         return true;
@@ -488,7 +499,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         if (aiHeroSelectSystem != null) {
             aiHeroSelectSystem.tick(battle, now, context);
         }
-        Long deadline = battle.getSelectHeroDeadline();
+        Long deadline = ProcessBattleInfoQueryDao.getSelectHeroDeadline(battle);
         boolean allChosen = true;
         for (BattleUserInfo u : battle.getPlayerInfos().values()) {
             if (!Boolean.TRUE.equals(BattleUserInfoService.getHeroChoosed(u))) {
@@ -500,15 +511,15 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             // 进入选符文阶段（对齐 C++）
             BattleInfoService.setStatus(battle, BattleState.SELECTING_RUNE);
             BattleInfoService.setStateStartTime(battle, now);
-            battle.setSelectRuneDeadline(now + battlePhaseDurations.getSelectRuneMillis());
+            ProcessBattleInfoQueryDao.setSelectRuneDeadline(battle, now + battlePhaseDurations.getSelectRuneMillis());
             broadcastBattleStateChange(battle, BattleState.SELECTING_RUNE,
-                calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
+                calcTimeLeftSeconds(ProcessBattleInfoQueryDao.getSelectRuneDeadline(battle), now));
         }
     }
 
     private void handleSelectRunePhase(BattleInfo battle, long now,
         BattlePhaseContextAccess context) {
-        long deadline = battle.getSelectRuneDeadline();
+        long deadline = ProcessBattleInfoQueryDao.getSelectRuneDeadline(battle);
         boolean timeout = deadline > 0 && now >= deadline;
 
         boolean allSelected = true;
@@ -516,7 +527,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             if (u == null || Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(u))) {
                 continue;
             }
-            if (u.getRunePage() == null) {
+            if (ProcessBattleUserInfoQueryDao.getRunePage(u) == null) {
                 allSelected = false;
                 break;
             }
@@ -528,7 +539,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             BattleInfoService.setStateStartTime(battle, now);
             BattleInfoService.setLoadingDeadline(battle, now + battlePhaseDurations.getLoadingMillis());
             broadcastBattleStateChange(battle, BattleState.LOADING,
-                calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
+                calcTimeLeftSeconds(ProcessBattleInfoQueryDao.getLoadingDeadline(battle), now));
         }
     }
 
@@ -544,7 +555,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                 break;
             }
         }
-        long loadingDeadline = battle.getLoadingDeadline();
+        long loadingDeadline = ProcessBattleInfoQueryDao.getLoadingDeadline(battle);
         boolean timeout = loadingDeadline > 0 && now >= loadingDeadline;
         if (allLoaded || timeout) {
             enterInProgress(battle, now, allLoaded ? "allLoaded" : "timeout", context);
@@ -553,11 +564,11 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
     private void handleInProgressPhase(BattleInfo battle, long now,
         BattlePhaseContextAccess context) {
-        if (battle == null || battle.getBattleId() <= 0) {
+        if (battle == null || ProcessBattleInfoQueryDao.getBattleId(battle) <= 0) {
             return;
         }
 
-        long startTime = battle.getStartTime();
+        long startTime = ProcessBattleInfoQueryDao.getStartTime(battle);
         if (startTime <= 0) {
             return;
         }
@@ -592,7 +603,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
     private void finishBattle(BattleInfo battle, long now, int winnerCamp, String reason,
         BattlePhaseContextAccess context) {
-        if (battle == null || battle.getBattleId() <= 0) {
+        if (battle == null || ProcessBattleInfoQueryDao.getBattleId(battle) <= 0) {
             return;
         }
 
@@ -601,8 +612,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             return;
         }
 
-        long battleId = battle.getBattleId();
-        battle.setWinnerTeamId(winnerCamp);
+        long battleId = ProcessBattleInfoQueryDao.getBattleId(battle);
+        ProcessBattleInfoQueryDao.setWinnerTeamId(battle, winnerCamp);
 
         try {
             // 1) 广播结束状态（协议值 finish=4，与客户端 eBS_Finished 一致）
@@ -668,35 +679,41 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                 continue;
             }
             var resInfo = builder.addResinfoBuilder()
-                .setNickname(userInfo.getNickname() != null ? userInfo.getNickname() : "");
-            int campId = userInfo.getTeamId() != null ? userInfo.getTeamId() : 0;
+                .setNickname(ProcessBattleUserInfoQueryDao.getNickname(userInfo) != null
+                    ? ProcessBattleUserInfoQueryDao.getNickname(userInfo)
+                    : "");
+            int campId = ProcessBattleUserInfoQueryDao.getTeamId(userInfo) != null
+                ? ProcessBattleUserInfoQueryDao.getTeamId(userInfo)
+                : 0;
             resInfo.setCamgpid(campId);
 
             GameUnit unit = context != null ? context.getUnit(context.resolveHeroObjGuid(userInfo)) : null;
             if (unit instanceof Hero hero) {
-                resInfo.setObjguid(hero.getObjectId())
-                    .setHeroid(hero.getHeroTypeId())
-                    .setCurlevel(Math.max(1, hero.getLevel()))
-                    .setKilltimes(Math.max(0, userInfo.getKills()))
-                    .setDeadtimes(Math.max(0, userInfo.getDeaths()))
-                    .setAsstimes(Math.max(0, userInfo.getAssists()))
-                    .setTotalcp(Math.max(0, hero.getPersonalCp()))
-                    .setLasthit(Math.max(0, userInfo.getLastHitCount()));
+                resInfo.setObjguid(ProcessHeroQueryDao.getObjectId(hero))
+                    .setHeroid(ProcessHeroQueryDao.getHeroTypeId(hero))
+                    .setCurlevel(Math.max(1, ProcessHeroQueryDao.getLevel(hero)))
+                    .setKilltimes(Math.max(0, ProcessBattleUserInfoQueryDao.getKills(userInfo)))
+                    .setDeadtimes(Math.max(0, ProcessBattleUserInfoQueryDao.getDeaths(userInfo)))
+                    .setAsstimes(Math.max(0, ProcessBattleUserInfoQueryDao.getAssists(userInfo)))
+                    .setTotalcp(Math.max(0, ProcessHeroQueryDao.getPersonalCp(hero)))
+                    .setLasthit(Math.max(0, ProcessBattleUserInfoQueryDao.getLastHitCount(userInfo)));
             }
         }
 
         for (BattleUserInfo userInfo : battle.getPlayerInfos().values()) {
-            if (userInfo == null || userInfo.getUserId() <= 0) {
+            if (userInfo == null || ProcessBattleUserInfoQueryDao.getUserId(userInfo) <= 0) {
                 continue;
             }
-            int campId = userInfo.getTeamId() != null ? userInfo.getTeamId() : 0;
+            int campId = ProcessBattleUserInfoQueryDao.getTeamId(userInfo) != null
+                ? ProcessBattleUserInfoQueryDao.getTeamId(userInfo)
+                : 0;
             builder.setIfwin(winnerCamp > 0 && campId == winnerCamp);
-            sendToSingleUser(battle, userInfo.getUserId(), builder.build(),
+            sendToSingleUser(battle, ProcessBattleUserInfoQueryDao.getUserId(userInfo), builder.build(),
                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_BroadCurBattleResult_VALUE);
         }
 
         LOGGER.info("[BATTLE_FINISH] battle result broadcasted: battleId={}, winnerCamp={}, resinfo={}",
-            battle.getBattleId(), winnerCamp, builder.getResinfoCount());
+            ProcessBattleInfoQueryDao.getBattleId(battle), winnerCamp, builder.getResinfoCount());
     }
 
     /** 按单个用户回推消息（战绩的 ifwin 因人而异，不能走批量同一条消息）。 */
@@ -707,9 +724,10 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         enhancedBattleSessionManager.submitGlobalCommand(new SendToSingleUserCommand(
             enhancedBattleSessionManager, userId, msg, otherMsgId));
     }
+
     private void reportFinishBattleToCentral(BattleInfo battle, long now, String reason,
         BattlePhaseContextAccess context) {
-        if (battle == null || battle.getBattleId() <= 0) {
+        if (battle == null || ProcessBattleInfoQueryDao.getBattleId(battle) <= 0) {
             return;
         }
 
@@ -726,18 +744,21 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             new SendResultLogCallback(LOGGER,
                 "[BATTLE_FINISH] reported to Central: battleId={}, winGrpId={}, userResults={}, reason={}",
                 "[BATTLE_FINISH] failed to report to Central: battleId={}, winGrpId={}, userResults={}, reason={}",
-                battle.getBattleId(), winGrpId, userResults, reason));
+                ProcessBattleInfoQueryDao.getBattleId(battle), winGrpId, userResults, reason));
     }
 
     private SSToCS.FinishBattle buildFinishBattleReport(BattleInfo battle, long now,
         BattlePhaseContextAccess context) {
         SSToCS.FinishBattle.Builder builder = SSToCS.FinishBattle.newBuilder()
             .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_FinishBattle)
-            .setBattleid(battle.getBattleId())
-            .setWinGrpID(Math.max(0, battle.getWinnerTeamId() != null ? battle.getWinnerTeamId() : 0));
+            .setBattleid(ProcessBattleInfoQueryDao.getBattleId(battle))
+            .setWinGrpID(Math.max(0,
+                ProcessBattleInfoQueryDao.getWinnerTeamId(battle) != null
+                    ? ProcessBattleInfoQueryDao.getWinnerTeamId(battle)
+                    : 0));
 
-        long battleDurationSeconds = battle.getStartTime() > 0
-            ? Math.max(0L, (now - battle.getStartTime()) / 1000L)
+        long battleDurationSeconds = ProcessBattleInfoQueryDao.getStartTime(battle) > 0
+            ? Math.max(0L, (now - ProcessBattleInfoQueryDao.getStartTime(battle)) / 1000L)
             : 0L;
         int safeDurationSeconds = (int) Math.min(Integer.MAX_VALUE, battleDurationSeconds);
 
@@ -745,7 +766,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             if (userInfo == null) {
                 continue;
             }
-            if (userInfo.getUserId() <= 0 || Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(userInfo))) {
+            if (ProcessBattleUserInfoQueryDao.getUserId(userInfo) <= 0
+                || Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(userInfo))) {
                 continue;
             }
 
@@ -754,9 +776,10 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                 continue;
             }
 
-            int heroTypeId = userInfo.getCharacterTypeId() != null && userInfo.getCharacterTypeId() > 0
-                ? userInfo.getCharacterTypeId()
-                : Math.max(0, userInfo.getCharacterId());
+            int heroTypeId = ProcessBattleUserInfoQueryDao.getCharacterTypeId(userInfo) != null
+                && ProcessBattleUserInfoQueryDao.getCharacterTypeId(userInfo) > 0
+                    ? ProcessBattleUserInfoQueryDao.getCharacterTypeId(userInfo)
+                    : Math.max(0, ProcessBattleUserInfoQueryDao.getCharacterId(userInfo));
             int heroLevel = 1;
             int totalCp = 0;
             long diamondUsed = 0L;
@@ -765,30 +788,33 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             if (context != null) {
                 GameUnit unit = context.getUnit(heroObjGuid);
                 if (unit instanceof Hero hero) {
-                    heroLevel = Math.max(1, hero.getLevel());
-                    totalCp = Math.max(0, hero.getPersonalCp());
-                    diamondUsed = Math.max(0L, hero.getDiamondUsed());
-                    goldUsed = Math.max(0L, hero.getGoldSpent());
+                    heroLevel = Math.max(1, ProcessHeroQueryDao.getLevel(hero));
+                    totalCp = Math.max(0, ProcessHeroQueryDao.getPersonalCp(hero));
+                    diamondUsed = Math.max(0L, ProcessHeroQueryDao.getDiamondUsed(hero));
+                    goldUsed = Math.max(0L, ProcessHeroQueryDao.getGoldSpent(hero));
                     if (heroTypeId <= 0) {
-                        heroTypeId = Math.max(0, hero.getHeroTypeId());
+                        heroTypeId = Math.max(0, ProcessHeroQueryDao.getHeroTypeId(hero));
                     }
                 }
             }
 
             builder.addBattelUserDataList(SSToCS.FinishBattle.BattleUserData.newBuilder()
-                .setGuid(userInfo.getUserId())
+                .setGuid(ProcessBattleUserInfoQueryDao.getUserId(userInfo))
                 .setHeroguid(heroObjGuid)
                 .setTimeinsecond(safeDurationSeconds)
                 .setIfEnd(true)
                 .setHeroid(Math.max(0, heroTypeId))
-                .setRunepage(Math.max(0, userInfo.getRunePage() != null ? userInfo.getRunePage() : 0))
-                .setDeadtimes(Math.max(0, userInfo.getDeaths()))
-                .setHerokills(Math.max(0, userInfo.getKills()))
-                .setDestorybuilding(Math.max(0, userInfo.getDestroyBuildingCount()))
+                .setRunepage(Math.max(0,
+                    ProcessBattleUserInfoQueryDao.getRunePage(userInfo) != null
+                        ? ProcessBattleUserInfoQueryDao.getRunePage(userInfo)
+                        : 0))
+                .setDeadtimes(Math.max(0, ProcessBattleUserInfoQueryDao.getDeaths(userInfo)))
+                .setHerokills(Math.max(0, ProcessBattleUserInfoQueryDao.getKills(userInfo)))
+                .setDestorybuilding(Math.max(0, ProcessBattleUserInfoQueryDao.getDestroyBuildingCount(userInfo)))
                 .setDiamondused(diamondUsed)
                 .setGoldused(goldUsed)
-                .setLasthitnum(Math.max(0, userInfo.getLastHitCount()))
-                .setAsskillnum(Math.max(0, userInfo.getAssists()))
+                .setLasthitnum(Math.max(0, ProcessBattleUserInfoQueryDao.getLastHitCount(userInfo)))
+                .setAsskillnum(Math.max(0, ProcessBattleUserInfoQueryDao.getAssists(userInfo)))
 
                 .setHerolv(Math.max(1, heroLevel))
                 .setTotalcp(Math.max(0, totalCp))
@@ -821,7 +847,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         }
 
         BattleInfoService.setStatus(battle, BattleState.IN_PROGRESS);
-        battle.setStartTime(now);
+        ProcessBattleInfoQueryDao.setStartTime(battle, now);
 
         // 对齐 C++ CSSBattle::CheckLoadingTimeOut（SSBattle.cpp:428-438）：循环内先逐座位
         // OnAppearInSight 下发英雄 GOAppear，最后才 SetBattleState(eSSBS_Playing) 广播状态。
@@ -831,14 +857,15 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         long bootstrapBegin = System.currentTimeMillis();
         bootstrapBattleWorldIfNeeded(battle, reason, context);
         LOGGER.info("[BATTLE_BOOTSTRAP] enterInProgress bootstrap cost: battleId={}, costMs={}",
-            battle.getBattleId(), System.currentTimeMillis() - bootstrapBegin);
+            ProcessBattleInfoQueryDao.getBattleId(battle), System.currentTimeMillis() - bootstrapBegin);
         broadcastBattleStateChange(battle, BattleState.IN_PROGRESS, 0);
 
         // 关键：业务状态进入 IN_PROGRESS 后，同步启动 BattleSession 的战斗循环（否则不会 tick）。
         if (context != null) {
             context.startBattle();
         } else {
-            LOGGER.warn("[BATTLE_FLOW] BattleSession missing when starting battle: battleId={}", battle.getBattleId());
+            LOGGER.warn("[BATTLE_FLOW] BattleSession missing when starting battle: battleId={}",
+                ProcessBattleInfoQueryDao.getBattleId(battle));
         }
     }
 
@@ -857,10 +884,10 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         }
 
         // 先置位，保证并发路径幂等（即使后续失败也避免重复刷屏；需要重试可手工重置）
-        battle.setInProgressInitialized(true);
+        ProcessBattleInfoQueryDao.setInProgressInitialized(battle, true);
 
         try {
-            long battleId = battle.getBattleId();
+            long battleId = ProcessBattleInfoQueryDao.getBattleId(battle);
             if (battleId <= 0) {
                 LOGGER.warn("[BATTLE_BOOTSTRAP] skip: invalid battleId, reason={}", reason);
                 return;
@@ -892,7 +919,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             java.util.List<com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifyHeroInfo> heroInfos =
                 new java.util.ArrayList<>();
 
-            int mapId = battle.getMapId();
+            int mapId = ProcessBattleInfoQueryDao.getMapId(battle);
             // 对齐 C++：m_asBattleUserInfo 是数组，下标 i 即座位顺序；Java 侧是 HashMap，
             // 迭代顺序不确定会让「第 i 个英雄落在哪个方位」每次都不一样，这里按座位号固定下来。
             List<BattleUserInfo> sortedUsers = new ArrayList<>(battle.getPlayerInfos().values());
@@ -908,7 +935,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             int[] assignedHeroTypeIds = heroTypeAssigner != null
                 ? heroTypeAssigner.assign(context != null ? context.getRandomSeed() : battleId,
                     sortedUsers,
-                    battle.getMapId())
+                    ProcessBattleInfoQueryDao.getMapId(battle))
                 : null;
 
             // 对齐 C++：m_asBattleUserInfo[i].un32HeroTypeID 是出场与重连共用的同一字段
@@ -918,7 +945,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             int idx = 0;
             for (BattleUserInfo u : sortedUsers) {
                 int heroIndex = idx++;
-                long playerGuid = u.getUserId();
+                long playerGuid = ProcessBattleUserInfoQueryDao.getUserId(u);
                 // 英雄与 NPC 共用同一个 battle 内计数器（对齐 C++ GenerateObjGUID）；
                 // 计数起点 MiniBattleObjNum 保证动态段不与静态建筑的 objIdx 段相交。
                 long objGuid = context.capabilityBundle().nextSummonObjGuid();
@@ -933,7 +960,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                     continue;
                 }
 
-                int teamId = u.getTeamId() != null ? u.getTeamId() : 1;
+                int teamId =
+                    ProcessBattleUserInfoQueryDao.getTeamId(u) != null ? ProcessBattleUserInfoQueryDao.getTeamId(u) : 1;
                 int camp = teamId; // 先用 teamId 作为 camp（后续可对齐 C++ camp 规则）
 
                 int heroTypeId = resolveAssignedHeroTypeId(u, assignedHeroTypeIds, heroIndex);
@@ -945,8 +973,12 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                 int z = spawn[2];
                 int angle = spawn[3];
 
-                int maxHp = (u.getMaxHealth() > 0) ? u.getMaxHealth() : 1000;
-                int curHp = (u.getCurrentHealth() > 0) ? u.getCurrentHealth() : maxHp;
+                int maxHp =
+                    (ProcessBattleUserInfoQueryDao.getMaxHealth(u) > 0) ? ProcessBattleUserInfoQueryDao.getMaxHealth(u)
+                        : 1000;
+                int curHp = (ProcessBattleUserInfoQueryDao.getCurrentHealth(u) > 0)
+                    ? ProcessBattleUserInfoQueryDao.getCurrentHealth(u)
+                    : maxHp;
                 int maxMp = 100;
                 int curMp = 100;
 
@@ -993,17 +1025,17 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                     .build());
 
                 // 将 hero 的运行时数据同步回 battle 用户信息（供胜负判定/统计使用）
-                u.setMaxHealth(maxHp);
-                u.setCurrentHealth(curHp);
-                if (u.getAttack() == null) {
-                    u.setAttack(100);
+                ProcessBattleUserInfoQueryDao.setMaxHealth(u, maxHp);
+                ProcessBattleUserInfoQueryDao.setCurrentHealth(u, curHp);
+                if (ProcessBattleUserInfoQueryDao.getAttack(u) == null) {
+                    ProcessBattleUserInfoQueryDao.setAttack(u, 100);
                 }
-                if (u.getDefense() == null) {
-                    u.setDefense(20);
+                if (ProcessBattleUserInfoQueryDao.getDefense(u) == null) {
+                    ProcessBattleUserInfoQueryDao.setDefense(u, 20);
                 }
-                if (u.getSpeed() == null) {
+                if (ProcessBattleUserInfoQueryDao.getSpeed(u) == null) {
                     // 对齐 C++ HeroCfg.xml 的 n32BaseMoveSpeed=720（世界单位/秒）
-                    u.setSpeed(BattleServiceConsts.DEFAULT_HERO_MOVE_SPEED);
+                    ProcessBattleUserInfoQueryDao.setSpeed(u, BattleServiceConsts.DEFAULT_HERO_MOVE_SPEED);
                 }
 
                 // 绑定玩家对应的英雄 objguid（供后续 move/skill/tick 使用）
@@ -1025,26 +1057,34 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                             playerGuid,
                             heroTypeId,
                             "Hero_" + heroTypeId,
-                            u.getNickname() != null ? u.getNickname() : ("Player_" + playerGuid),
+                            ProcessBattleUserInfoQueryDao.getNickname(u) != null
+                                ? ProcessBattleUserInfoQueryDao.getNickname(u)
+                                : ("Player_" + playerGuid),
                             campEnum,
                             maxHp,
                             maxMp);
                     // 对齐 C++ CSSHero 构造参数 sMasterGUID（SSGameObject.cpp:24 唯一赋值点）：
                     // 英雄的 masterGuid 就是所属玩家 userGuid，SightNotifyService 的 GOAppear 直接用它
-                    heroUnit.setMasterGuid(playerGuid);
-                    heroUnit.setPosX(x);
-                    heroUnit.setPosY(y);
-                    heroUnit.setPosZ(z);
-                    GameUnitTableDao.updateAttack(heroUnit, u.getAttack() != null ? u.getAttack() : 100);
-                    GameUnitTableDao.updateDefense(heroUnit, u.getDefense() != null ? u.getDefense() : 20);
+                    ProcessHeroQueryDao.setMasterGuid(heroUnit, playerGuid);
+                    ProcessHeroQueryDao.setPosX(heroUnit, x);
+                    ProcessHeroQueryDao.setPosY(heroUnit, y);
+                    ProcessHeroQueryDao.setPosZ(heroUnit, z);
+                    GameUnitTableDao.updateAttack(heroUnit,
+                        ProcessBattleUserInfoQueryDao.getAttack(u) != null ? ProcessBattleUserInfoQueryDao.getAttack(u)
+                            : 100);
+                    GameUnitTableDao.updateDefense(heroUnit,
+                        ProcessBattleUserInfoQueryDao.getDefense(u) != null
+                            ? ProcessBattleUserInfoQueryDao.getDefense(u)
+                            : 20);
                     GameUnitWriteDao.setSpeed(heroUnit,
-                        u.getSpeed() != null ? u.getSpeed() : BattleServiceConsts.DEFAULT_HERO_MOVE_SPEED);
+                        ProcessBattleUserInfoQueryDao.getSpeed(u) != null ? ProcessBattleUserInfoQueryDao.getSpeed(u)
+                            : BattleServiceConsts.DEFAULT_HERO_MOVE_SPEED);
                     // 对齐 C++ SSGUParameterMgr.cpp:55：复活时长来自单位战斗属性 n32ReliveSecond，不硬编码。
                     HeroService.setReliveTimeMillis(heroUnit, resolveReliveTimeMillis(heroTypeId));
                     GameUnitWriteDao.setAttackDist(heroUnit, resolveAttackDist(heroTypeId));
                     // 对齐 C++ CSSHero::GetHeroBornPos：入场时定下出生点，复活时按它复位。
                     HeroService.setBornPos(heroUnit, x, y, z, angle);
-                    heroUnit.getBattleSession().resetFuryOnEnterBattle(heroUnit);
+                    ProcessHeroQueryDao.getBattleSession(heroUnit).resetFuryOnEnterBattle(heroUnit);
 
                     if (!context.capabilityBundle().registerUnit(heroUnit)) {
                         LOGGER.error(
@@ -1055,7 +1095,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                     // 对齐 C++ SSBattle.cpp:404-408：AddHero 后 ChangeCP(400*1000) 与 SyncCpToCl()。
                     // CurCP 未下发时客户端 CP 标签会保留 UI 初始文本，且购买因 personalCp=0 被拒。
                     GameUnitWriteDao.setPersonalCp(heroUnit, BattleServiceConsts.DEFAULT_PERSONAL_CP);
-                    context.notifyCurCp(objGuid, heroUnit.getPersonalCp(), heroUnit.getTeamCp());
+                    context.notifyCurCp(objGuid, ProcessHeroQueryDao.getPersonalCp(heroUnit),
+                        ProcessHeroQueryDao.getTeamCp(heroUnit));
                     // masterGuid 与出生点直接落日志：客户端建不出 LocalPlayer 时可一眼看出是不是它们
                     LOGGER.info(
                         "[BATTLE_BOOTSTRAP] hero: battleId={}, masterGuid={}, objGuid={}, camp={}, heroTypeId={}, pos=({},{},{}), angle={}",
@@ -1092,7 +1133,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                 battleId, reason, idx, battle.getPlayerInfos() != null ? battle.getPlayerInfos().size() : 0);
 
         } catch (Exception e) {
-            LOGGER.error("[BATTLE_BOOTSTRAP] failed: battleId={} reason={} ", battle.getBattleId(), reason, e);
+            LOGGER.error("[BATTLE_BOOTSTRAP] failed: battleId={} reason={} ",
+                ProcessBattleInfoQueryDao.getBattleId(battle), reason, e);
         }
     }
 
@@ -1145,11 +1187,11 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             if (user == null || heroTypeId <= 0) {
                 continue;
             }
-            Integer chosen = user.getCharacterTypeId();
+            Integer chosen = ProcessBattleUserInfoQueryDao.getCharacterTypeId(user);
             if (chosen != null && chosen > 0) {
                 continue;
             }
-            user.setCharacterTypeId(heroTypeId);
+            ProcessBattleUserInfoQueryDao.setCharacterTypeId(user, heroTypeId);
         }
     }
 
@@ -1164,7 +1206,10 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             && assignedHeroTypeIds[heroIndex] > 0) {
             return assignedHeroTypeIds[heroIndex];
         }
-        return (u.getCharacterTypeId() != null && u.getCharacterTypeId() > 0) ? u.getCharacterTypeId() : 10001;
+        return (ProcessBattleUserInfoQueryDao.getCharacterTypeId(u) != null
+            && ProcessBattleUserInfoQueryDao.getCharacterTypeId(u) > 0)
+                ? ProcessBattleUserInfoQueryDao.getCharacterTypeId(u)
+                : 10001;
     }
 
     /**
@@ -1200,7 +1245,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             LOGGER.warn("Failed to handle load complete: player info not found userId={}", userId);
             return;
         }
-        userInfo.setLoadComplete(true);
+        ProcessBattleUserInfoQueryDao.setLoadComplete(userInfo, true);
 
         BattleInfo battle = getUserBattle(userId);
         if (battle == null) {
@@ -1235,14 +1280,15 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
      */
     private void broadcastBattleStateChange(BattleInfo battle, BattleState state, int timeLeftSec) {
         LOGGER.info("Broadcast battle state change: battleId={}, state={}, timeLeftSec={}",
-            battle != null ? battle.getBattleId() : "null", state != null ? state.getCode() : "null", timeLeftSec);
+            battle != null ? ProcessBattleInfoQueryDao.getBattleId(battle) : "null",
+            state != null ? ProcessBattleStateQueryDao.getCode(state) : "null", timeLeftSec);
 
         if (battle == null || state == null) {
             return;
         }
         var msg = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleStateChange.newBuilder()
             .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
-            .setState(state.getCode())
+            .setState(ProcessBattleStateQueryDao.getCode(state))
             .setStatetimeleft(Math.max(0, timeLeftSec))
             .build();
 

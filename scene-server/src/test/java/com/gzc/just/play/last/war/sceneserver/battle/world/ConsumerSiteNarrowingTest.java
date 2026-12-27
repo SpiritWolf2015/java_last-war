@@ -48,15 +48,17 @@ class ConsumerSiteNarrowingTest {
     void runtimeObjectNarrowed_combatSitesUseNarrowInterfaces() throws IOException {
         String source = read(COMBAT);
         assertFalse(source.contains("BattleCapabilityBundle"), "COMBAT SHALL 零聚合契约残留");
-        assertEquals(1, count(source, "BattleNotifyGateway s = unit.getBattleSession();"),
+        assertEquals(1, count(source, "BattleNotifyGateway s = ProcessGameUnitQueryDao.getBattleSession(unit);"),
             "notifyBlastHurt 归属 BattleNotifyGateway");
         assertEquals(1, count(source, "BattleEffectChainAccess session = attacker != null"),
             "getPassiveSkillManager 归属 BattleEffectChainAccess");
-        assertEquals(1, count(source, "BattleUnitSpaceLookup session = unit.getBattleSession();"),
+        assertEquals(1, count(source,
+            "BattleUnitSpaceLookup session = ProcessGameUnitQueryDao.getBattleSession(unit);"),
             "resetPos 归属 BattleUnitSpaceLookup");
-        assertEquals(1, count(source, "BattleUnitLookup lookup = unit.getBattleSession();"),
+        assertEquals(1, count(source, "BattleUnitLookup lookup = ProcessGameUnitQueryDao.getBattleSession(unit);"),
             "getSkillManager 归属 BattleUnitLookup");
-        assertEquals(1, count(source, "BattleIdentityAccess identity = unit.getBattleSession();"),
+        assertEquals(1, count(source,
+            "BattleIdentityAccess identity = ProcessGameUnitQueryDao.getBattleSession(unit);"),
             "getCurrentBattleTimeMillis 归属 BattleIdentityAccess");
         assertTrue(source.contains("if (lookup == null || identity == null)"),
             "两个能力域 SHALL 分别判空，语义与原单次 session 判空等价");

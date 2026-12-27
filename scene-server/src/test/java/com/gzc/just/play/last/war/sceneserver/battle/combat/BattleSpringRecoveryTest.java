@@ -117,11 +117,11 @@ class BattleSpringRecoveryTest {
         assertTrue(source.contains("instanceof Hero hero"), "泉水判定 SHALL 只认英雄");
         assertTrue(source.contains("dx * dx + dz * dz < radius * radius"),
             "SHALL 对齐 C++ Vector3D.h:49-55 的 XZ 平面平方距离严格小于");
-        assertTrue(source.contains("recoverRate += unit.getMaxHealth() * BattleSystemConsts.SPRING_RECOVER_RATIO"));
-        assertTrue(source.contains("recoverRate += unit.getMaxMana() * BattleSystemConsts.SPRING_RECOVER_RATIO"));
-        assertTrue(source.contains("if (!inSpring && unit.getHealthRecoverDelay() > 0"),
+        assertTrue(source.contains("recoverRate += ProcessGameUnitQueryDao.getMaxHealth(unit) * BattleSystemConsts.SPRING_RECOVER_RATIO"));
+        assertTrue(source.contains("recoverRate += ProcessGameUnitQueryDao.getMaxMana(unit) * BattleSystemConsts.SPRING_RECOVER_RATIO"));
+        assertTrue(source.contains("if (!inSpring && ProcessGameUnitQueryDao.getHealthRecoverDelay(unit) > 0"),
             "泉水内 SHALL 绕过 healthRecoverDelay");
-        assertTrue(source.contains("if (!inSpring && unit.getManaRecoverDelay() > 0"),
+        assertTrue(source.contains("if (!inSpring && ProcessGameUnitQueryDao.getManaRecoverDelay(unit) > 0"),
             "泉水内 SHALL 绕过 manaRecoverDelay");
         String consts = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/"
             + "battle/system/BattleSystemConsts.java");

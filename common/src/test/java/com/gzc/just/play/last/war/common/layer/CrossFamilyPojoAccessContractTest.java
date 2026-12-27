@@ -22,10 +22,15 @@ import org.junit.jupiter.api.Test;
 class CrossFamilyPojoAccessContractTest {
 
     private static final String GATE = "scripts/ci/check_cross_family_pojo_access.py";
+
     private static final String ALLOWLIST = "scripts/ci/cross_family_pojo_access_allowlist.txt";
+
     private static final String CHECK_ALL = "scripts/ci/check_all.py";
+
     private static final String CONFIG = "openspec/config.yaml";
+
     private static final String REVIEW = ".codebuddy/workflows/change-review.js";
+
     private static final String RULE_DOC = ".codebuddy/rules/BattleSession拆分开发规则.md";
 
     /** S11：三类判据与族判定 SHALL 在脚本中逐项可判定。 */
@@ -48,11 +53,13 @@ class CrossFamilyPojoAccessContractTest {
     void s11NamedTrueRedCasesShallBeDeclared() throws IOException {
         String gate = readRepo(GATE);
         String[] cases = {"X1_TRUE_RED", "X1_GREEN", "X1_CROSS_TRUE_RED",
-            "X1_SAME_FAMILY_GREEN", "X1_PRIVATE_GREEN", "X2_TRUE_RED", "X2_GREEN",
+            "X1_SAME_FAMILY_GREEN", "X1_PRIVATE_GREEN", "X1_ENUM_RETURN_GREEN",
+            "X2_TRUE_RED", "X2_GREEN",
             "X2_LOCAL_DECL_GREEN", "X2_LOCAL_MUT_TRUE_RED", "X2_FIELD_TRUE_RED",
             "X2_NEW_TRUE_RED", "X2_ENUM_FIELD_GREEN", "X2_SAME_NAME_NON_POJO_GREEN",
             "X2_IMPORTED_POJO_FIELD_TRUE_RED",
-            "X3_TRUE_RED", "X3_GREEN", "X3_NEW_TRUE_RED", "DAO_OWNS_POJO_GREEN",
+            "X3_TRUE_RED", "X3_GREEN", "X3_NEW_TRUE_RED",
+            "X3_UNKNOWN_METHOD_GREEN", "X3_KNOWN_METHOD_TRUE_RED", "DAO_OWNS_POJO_GREEN",
             "ALLOWLIST_GREEN", "UNDECLARED_TRUE_RED", "CALLS_INCREASE_TRUE_RED",
             "STALE_TRUE_RED", "JUDGE_MISMATCH_TRUE_RED"};
         for (int i = 0; i < cases.length; i++) {
