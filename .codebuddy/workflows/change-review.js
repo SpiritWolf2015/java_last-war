@@ -204,6 +204,19 @@ const DIMENSIONS = [
       '每条 finding 带真实 文件:行号 证据并在 why 写明违反的判据编号；已核对项写进 checked_and_clean。',
   },
   {
+    key: 'tcpsession-layer-access',
+    title: 'TCP 会话级调用级单向与 dao 完全拥有 pojo 所有权',
+    agentType: 'architecture-reviewer',
+    task: '先读 .codebuddy/rules/BattleSession拆分开发规则.md 4.2.2，再核对本批改动：\n' +
+      'TcpSessionController SHALL NOT 在运行期调用 dao 业务方法（装配期 new / configure 注入合法）；\n' +
+      'service 调 dao SHALL 只经 insert/update/delete/query 语句式入口，dao SHALL NOT 依赖上层；\n' +
+      'pojo SHALL 完全由 dao 拥有，controller/service 源码 SHALL NOT new / 持有 / 调用 pojo；\n' +
+      'TcpSessionPojo SHALL 用 Lombok 且源码只保留字段/构造器/注解；dao 方法签名 SHALL NOT 出现函数式参数；\n' +
+      '核对 scripts/ci/check_tcpsession_layer_access.py（check_all.py 第 16 步）T1~T4 与\n' +
+      'tcpsession_layer_access_allowlist.txt 只减不增基线的 STALE 销项是否受影响；\n' +
+      '每条 finding 带真实 文件:行号 证据并在 why 写明违反的判据编号；已核对项写进 checked_and_clean。',
+  },
+  {
     key: 'hotswap',
     title: 'JVM 热更友好结构',
     agentType: 'hotswap-reviewer',

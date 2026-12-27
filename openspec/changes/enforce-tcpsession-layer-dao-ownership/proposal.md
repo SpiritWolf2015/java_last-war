@@ -19,7 +19,7 @@ pojo 状态变更收口与类 DB 具名增删改查入口（`check_process_layer
 访问模式也不是按主键的语句式增删改查。`MessageContext`（消息 ID + 字节 + 时间戳，
 3 个手写 getter）只被 2 个 dao `new` 与读取，是天然的 pojo，却未声明任何契约。
 
-17 个 `*Command` 以 `ServerFrameworkStateSink` 为窄接口，把 Netty 连接 / 入站 I/O /
+10 个 `*Command` 以 `ServerFrameworkStateSink` 为窄接口，把 Netty 连接 / 入站 I/O /
 关闭线程的写收口到 `vt-server-framework-state-` owner；该 sink 目前由 controller
 自己实现，命令执行即 controller 直接操作 dao 状态。
 
@@ -28,7 +28,7 @@ pojo 状态变更收口与类 DB 具名增删改查入口（`check_process_layer
 - **建立缺失的 service / pojo 两层**：新增 `SessionLifecycleService`（`TcpSessionService`）
   与 `SessionRecord` / `SessionMessage`（`TcpSessionPojo`，Lombok 贫血），
   `VirtualThreadServerFramework` 收敛为纯 `TcpSessionController` 命令投递 facade；
-  `ServerFrameworkStateSink` 改由 service 实现，17 个命令类形态不变。
+  `ServerFrameworkStateSink` 改由 service 实现，10 个命令类形态不变。
 - **dao 完全拥有 pojo 所有权**：新增 `SessionTable`（`TcpSessionDao`），唯一持有
   会话表 / 连接表 / 会话 ID 序列，唯一创建与读取 pojo；controller / service 源码
   SHALL NOT `new` pojo、SHALL NOT 持有 pojo 字段、SHALL NOT 调用 pojo 类型接收者的任何方法。
@@ -54,10 +54,9 @@ pojo 状态变更收口与类 DB 具名增删改查入口（`check_process_layer
 ## Impact
 
 - 代码：`common/src/main/java/.../common/handler/` 与新增 `handler/session/` 包；
-  新增判据脚本、基线、源码语义锁；17 个命令类不改源码；5 个 `.proto` 与只读外部源码零改动。
+  新增判据脚本、基线、源码语义锁；10 个命令类不改源码；5 个 `.proto` 与只读外部源码零改动。
 - 门禁：`check_all.py` 由 15 步扩为 16 步；第 3 步 16 条线程归属基线、
-  第 4 步 283 点、第 13 步 8 条 `<calls>=10`（`VirtualThreadServerFramework` 的 10 个投递点
-  形态与数量不变）、第 14 步 `refs=155`（新增依赖全部同族，不新增跨族引用）、
+  第 4 步 283 点、第 13 步 8 条 `<calls>=10`（`stateChannel.submit` 不在该脚本 `DISPATCH_NAMES` 统计面）、第 14 步 `refs=155`（新增依赖全部同族，不新增跨族引用）、
   第 15 步 `mode=full` 均不变。
 - 架构原则：触及 **A2**（依赖方向 / DIP）、**A4**（单一职责）、**A6**（不引入 Java 自造兜底）、
   **A10**（一文件一主体、禁 lambda / 匿名类 / 任何 switch）。

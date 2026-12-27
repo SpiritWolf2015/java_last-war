@@ -1,0 +1,5 @@
+# TCP 会话级四层调用级门禁存量基线（只减不增）。
+# 每行：<模块>/<相对 src/main/java 的路径>|<judge>|<calls>|<reason>
+# judge: T1 / T2 / T3 / T4；calls 为该判据实测违规点数，只减不增。
+__tcpsession_dao_layer__|T4|4|存量 dao 层缺语句式 insert/update/delete/query 入口，待建 SessionTable
+common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java|T1|3|存量 controller 直接调用 dao 业务方法，待迁 SessionLifecycleService

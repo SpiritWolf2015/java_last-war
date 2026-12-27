@@ -17,7 +17,7 @@
   在 `stopSessionInOwnerThread` / `stopAllSessionsInOwnerThread` / `shutdownInOwnerThread` 里
   `session.stop()`，在 `submitMessageInOwnerThread` 里 `session.submitMessage(...)`，
   共 **controller → dao 运行期调用**。同时它 `implements ServerFrameworkStateSink`，
-  17 个 `*Command.execute()` 直接调它的 `xxxInOwnerThread()`。
+  10 个 `*Command.execute()` 直接调它的 `xxxInOwnerThread()`。
 - `MessageContext`（消息 ID + 字节 + 时间戳，3 个手写 getter）全库只被
   `ServerSession` / `ClientSession`（均为 dao）`new` 与读取，是天然 pojo。
 - 既有判据：`CommonLayerContractTest.dependenciesAreOneWay` 按 `RANK` 只检查
@@ -31,8 +31,9 @@
     `common/handler/session/` 包，避免新增契约作用域错位（规则 7 SHALL NOT 扩基线）。
   - `VirtualThreadServerFramework.java` 在契约作用域基线带 `adapter` 标记，
     本轮改动属「调用方适配期」适配性改动，由 `CS_ADAPTER_CHANGED_GREEN` 放行。
-  - `check_cross_thread_dispatch.py` 按文件统计 `submit(ThreadDispatchRoute.` 投递点，
-    framework 登记 `calls=10`；本轮 10 个投递点形态与数量不变，仅把命令构造参数
+  - `check_cross_thread_dispatch.py` 的 `CALL_RE` 只统计 `DISPATCH_NAMES`（offerCommand /
+    submitCommand 等），framework 的 `stateChannel.submit(...)` 不在该统计面；
+    本轮 10 处 `ThreadDispatchRoute.TCP_SESSION_TO_PROCESS` 标记不变，仅把命令构造参数
     由 `this` 换成 service。
   - `check_cross_scope_dependency.py` 只检**跨族**字段 / 构造参数引用；
     新增 controller→service→dao→pojo 依赖全部同族，`refs=155` 不变。
@@ -58,7 +59,7 @@
 `stateChannel.submit(...)` 命令投递、装配 / 注册 / 服务器类型 facade，
 删除 `serverSessions` / `activeConnections` / `sessionIdGenerator` 与
 `implements ServerFrameworkStateSink`。新建 `SessionLifecycleService`
-（`TcpSessionService`，`implements ServerFrameworkStateSink`）承接 17 个命令的
+（`TcpSessionService`，`implements ServerFrameworkStateSink`）承接 10 个命令的
 `xxxInOwnerThread()` 主体；命令类构造参数类型不变，`framework` 里的
 `new XxxCommand(this, ...)` 统一改传 service。这样命令通道仍是唯一 owner，
 且命令执行落点是 service 而非 controller，天然形成 controller → service 单向。
@@ -115,7 +116,7 @@ dao 方法签名 SHALL NOT 出现 `Consumer` / `Function` / `Supplier` / `Runnab
 
 - 词法静态检测是保守的（非完整 Java 解析器），误报 SHALL 按规则补例外并同步脚本，
   SHALL NOT 放宽门禁。
-- `ServerFrameworkStateSink` 实现者由 controller 变 service，17 个命令类零改动；
+- `ServerFrameworkStateSink` 实现者由 controller 变 service，10 个命令类零改动；
   `VirtualThreadNettyServer` / `NettyRobotClient` 等调用方仍只依赖 framework 的
   对外 facade 签名，签名 SHALL 保持不变。
 - pojo 手写方法删除与接口实现关系变化属 P1 / P6 结构变更，

@@ -214,6 +214,32 @@ How to apply：新增跨族依赖时先判定目标是否发布后只读；进�
   `.codebuddy/workflows/change-review.js` 的 `process-layer-access` 维度、
   四个 agent 检查表、`check_all.py` 第 15 步与 `ProcessLayerAccessContractTest` 源码语义锁。
 
+### 4.2.2 TCP 会话级调用级单向、dao 完全拥有 pojo 所有权与类 DB 语句式增删改查（长期执行）
+
+TCP 会话级（`TcpSessionController` / `TcpSessionService` / `TcpSessionDao` /
+`TcpSessionPojo`）SHALL 与进程级同构并进一步加强 pojo 所有权，由
+`scripts/ci/check_tcpsession_layer_access.py`（`check_all.py` 第 16 步）以 T1~T4 四类判据强制：
+
+| 判据 | 规则 |
+|---|---|
+| T1 调用级单向 | controller SHALL NOT 在运行期调用 dao / pojo 业务方法；service 调 dao SHALL 只经语句式入口，SHALL NOT 反向依赖 controller；dao SHALL NOT 依赖上层 |
+| T2 pojo 所有权 | pojo SHALL 完全由 dao 拥有：只有 dao 可以创建、持有与读取 pojo；controller / service 源码 SHALL NOT `new` pojo、SHALL NOT 持有 pojo 字段、SHALL NOT 调用 pojo 类型接收者的任何方法；dao 方法签名 SHALL NOT 返回 pojo 类型给上层 |
+| T3 pojo 贫血 | TcpSessionPojo（非 enum）SHALL 用 Lombok `@Getter` / `@Setter` / `@Data` 生成访问器，源码只保留字段、构造器与注解，SHALL NOT 声明手写方法 |
+| T4 语句式入口 | dao 层 SHALL 具备按主键定位的具名 `insert*` / `update*` / `delete*` / `query*` 入口（类 DB 语句式增删改查），方法签名 SHALL NOT 出现 `Consumer` / `Function` / `Supplier` / `Runnable` 等函数式接口参数（A10） |
+
+- **装配期例外（D1）**：`ASSEMBLY_CALLS` 内的 `new XxxDao(...)` 与 `configure(...)` 注入
+  SHALL 视为合法装配，SHALL NOT 被 T1 误判为越层；SHALL NOT 通过把启动壳改成非 controller
+  或加豁免清单绕过。跨族引用由第 14 步与规则 7 管，本判据 SHALL NOT 重复判定。
+- **作用域约束**：新 service / dao / pojo 类 SHALL 落在 `/session/`（或 `/tcpsession/`）包，
+  使 `scope_of()` 判 tcpsession，SHALL NOT 新增契约作用域错位条目。
+- **只减不增基线**：`scripts/ci/tcpsession_layer_access_allowlist.txt` 以
+  `<rel_key>|<judge>|<calls>|<reason>` 登记存量；未登记违规 / 调用数增加 / `STALE`
+  均阻断，SHALL NOT 追加新违规文件放行。销项至零后 SHALL 删除基线并转纯全量硬门禁
+  （无基线读取、无销项分支），由 `TcpSessionLayerAccessContractTest` 锁定形态。
+- 执行点六处：`openspec/config.yaml` 的 context / design / tasks rules、
+  `.codebuddy/workflows/change-review.js` 的 `tcpsession-layer-access` 维度、
+  四个 agent 检查表、`check_all.py` 第 16 步与 `TcpSessionLayerAccessContractTest` 源码语义锁。
+
 ### 5. 线程边界规则（强制）
 - battle 逻辑层由每场战斗的单虚拟线程 actor 独占运行态；能力域承载者直接委托 service，
   SHALL NOT 在 `BattleSession` 内复制线程门禁模板或 `shouldEnqueueToBattleThread()` 判定。

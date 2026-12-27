@@ -54,9 +54,9 @@ class ProcessLayerAccessContractTest {
             assertTrue(gate.contains(cases[i]), "真红 / 绿色用例 SHALL 保留：" + cases[i]);
         }
         String checkAll = readRepo(CHECK_ALL);
-        assertTrue(checkAll.contains("[15/15] process-layer access"),
+        assertTrue(checkAll.contains("[15/16] process-layer access"),
             "check_all.py SHALL 有第 15 步执行点");
-        assertEquals(1, countOf(checkAll, "[15/15]"), "第 15 步 SHALL 唯一");
+        assertEquals(1, countOf(checkAll, "[15/16]"), "第 15 步 SHALL 唯一");
     }
 
     /** S6：销项至零后 SHALL 为纯全量硬门禁（无基线文件、无基线读取、无销项分支）。 */
