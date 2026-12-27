@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
+import javax.inject.Inject;
+import javax.inject.Singleton;
+
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
 /**
@@ -18,7 +21,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  * {@code SSToCS.SyncAllBattleInfo} 对账调用 {@link #raiseTo(long)} 完成
  * （对齐 {@code CentralServer/CSBattleMgr/CSBattleMgr_SSMsg.cpp:42-45}）。
  */
+@Singleton
 public class BattleIdGenerator implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public BattleIdGenerator() {
+    }
 
     /** 已发出的最大 battleId，未发号时为 0；SHALL 只由全局 actor 单线程读写。 */
     private long maxBattleId = 0L;

@@ -2,12 +2,20 @@ package com.gzc.just.play.last.war.centralserver.config;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+@Singleton
 public class CentralServerConfig implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public CentralServerConfig() {
+    }
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralServerConfig.class);
 
     private int centralServerId;

@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,7 +25,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  * 包含 HeroBuyCfg（商品与解锁、免费判定）与 HeroChooseCfg（大厅展示文案），
  * 均只服务 CS 本地，不下发 SceneServer。
  */
+@Singleton
 public class CsUserCfgManager implements ProcessDao {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public CsUserCfgManager() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CsUserCfgManager.class);
 

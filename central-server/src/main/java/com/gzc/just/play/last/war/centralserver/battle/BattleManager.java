@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledFuture;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,7 +26,13 @@ import com.gzc.just.play.last.war.centralserver.user.BattleType;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
+@Singleton
 public class BattleManager implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public BattleManager() {
+    }
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleManager.class);
 
     private CentralServerConfig config;

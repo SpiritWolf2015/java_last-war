@@ -41,6 +41,8 @@ Factory / Module / Assembler / Wiring）的文件里额外提取手写 `new`；
 | M2-1 | `enforce-single-track-di-no-new` | 扩展 `NO_NEW_LAYER_CONTRACTS` + 具名例外 + 只减不增基线 + 语义锁 + 执行点 |
 | M2-2 | `wire-common-di-single-track` | common 模块装配期 new 收敛到图 |
 | M2-3 | `wire-central-scene-di-single-track` | central-server / scene-server 装配期 new |
+| M2-3d | `wire-parameterized-di-single-track` | central 21 条 + scene 8 条有参 / 动态构造边，
+需先论证 `@BindsInstance` 运行期值与 `RUNTIME_OWNER` 具名承载者形态 |
 | M2-4 | `wire-minor-modules-di-single-track` | 其余 5 个模块装配期 new |
 | M2-5 | `close-runtime-di-exceptions` | 运行期动态实例逐批收口到具名承载者并销项 |
 | M2-6 | `finalize-single-track-di` | 基线清零、纯全量硬门禁、同步主 spec、归档本里程碑 |

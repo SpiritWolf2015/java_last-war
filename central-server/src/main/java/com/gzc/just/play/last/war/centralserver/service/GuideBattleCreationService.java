@@ -5,6 +5,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
@@ -44,7 +46,13 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  * <p>校验链顺序、Guide1 / Guide2 两分支、Guide2 按 {@code PlayerModel} 补 AI 的座位规则
  * 逐项对齐 C++ 原件；失败路径回 {@code GSToGC.AskRet}(askid=8240) 且 SHALL NOT 发号。</p>
  */
+@Singleton
 public class GuideBattleCreationService implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public GuideBattleCreationService() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideBattleCreationService.class);
 

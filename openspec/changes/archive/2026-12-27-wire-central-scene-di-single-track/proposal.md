@@ -29,3 +29,21 @@
 - **BREAKING**：构造器、图组件与装配时序变化属 P1 / P6 结构变更，
   发布 SHALL 走停服更新、不作 hotfix patch。
 - 文档：纯 Java 架构收口，无 C++ 语义变更，不适用知识库回写。
+
+## 归档说明（2026-12-27）
+
+- 里程碑 B / M2-3，纯 Java 架构收口，无 C++ 语义变更，不适用知识库回写。
+- 图装配链论证：80 条 assembly 是「启动壳显式 new → seed → 编译期图转发」过渡态，
+  `ProcessSingletonModule` 注释已把「字段改为图的 @Inject 构造直接提供」列为后续目标。
+- 三批共销 50 条（195 → 145）：M2-3a `SceneConfigManagerComponent` 12 类；
+  M2-3b 4 个 scene 子图 13 类；M2-3c `CentralRuntimeComponent` 25 类。
+  形态统一为「@Inject 无参构造 + @Singleton，显式工厂 / 启动壳只做 provision 转发」，
+  codec 等运行期值由装配期具名入口 `configureCodec` 注入，SHALL NOT 进图锚点。
+- `AIManager` 因契约作用域基线 changed 阻断移出本批（保留基线）；
+  `SceneConstructorInjectionTest` 的 S1 断言改为 `countFieldInject`（构造器 @Inject 由图构造）。
+- 剩余 central 21 条有参构造边与 scene 8 条有参 / 动态构造边需独立论证
+  （`@BindsInstance` 运行期值或 `RUNTIME_OWNER` 具名承载者），留后续子 change。
+- 验证：全 18 步 exit=0、全库测试通过、`openspec validate --changes --strict`
+  与 `--specs` 通过；第 17 步 mode=full、第 3 步 16 条、第 14 步 refs=155、
+  5 个 `.proto` 零改动。
+- **BREAKING**：新增构造器、字段与图组件属 P1 / P6 结构变更，发布 SHALL 走停服更新。

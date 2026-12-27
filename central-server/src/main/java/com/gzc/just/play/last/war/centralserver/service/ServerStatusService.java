@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.centralserver.service;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,7 +14,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  * 服务器状态服务
  * 监控并上报服务器状态与统计信息
  */
+@Singleton
 public class ServerStatusService implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public ServerStatusService() {
+    }
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerStatusService.class);
 
     // 服务器统计信息

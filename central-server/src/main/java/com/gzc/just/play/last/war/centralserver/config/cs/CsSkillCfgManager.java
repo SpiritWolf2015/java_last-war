@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.centralserver.config.cs;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,7 +35,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  * SkillCfg_passitive + 三种被动效果（bloodseek / rebound / relive）。
  * 所有表的 info 主键都是属性 un32ID，根元素名与文件名一致。
  */
+@Singleton
 public class CsSkillCfgManager implements ProcessDao {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public CsSkillCfgManager() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CsSkillCfgManager.class);
 

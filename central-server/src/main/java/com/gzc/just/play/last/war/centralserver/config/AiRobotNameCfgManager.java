@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 
@@ -33,7 +35,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  * <p>Java 侧资源为 UTF-8 无 BOM，不再做 GB2312 转码；其余语义与 C++ 一致。
  * 配置缺失即启动失败（与项目既有配置管理器一致）。
  */
+@Singleton
 public class AiRobotNameCfgManager implements ProcessDao {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public AiRobotNameCfgManager() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AiRobotNameCfgManager.class);
 

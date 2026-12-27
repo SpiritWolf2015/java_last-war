@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
+import javax.inject.Inject;
+import javax.inject.Singleton;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,7 +18,13 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  * Central 侧战斗结算应用服务：消费 Scene 回传的 FinishBattle 结果快照，
  * 把战绩、资源消耗、基础奖励以及任务/成就分发统一收口到同一条主链。
  */
+@Singleton
 public class BattleSettlementService implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public BattleSettlementService() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSettlementService.class);
 

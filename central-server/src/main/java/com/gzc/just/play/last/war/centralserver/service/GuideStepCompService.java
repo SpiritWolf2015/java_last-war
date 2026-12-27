@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
+import javax.inject.Inject;
+import javax.inject.Singleton;
+
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,7 +22,13 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  * {@code GSToGC.AskRet(askid=8240, errorcode=ExistGuideTaskId)} 且不落库。
  * 成功只标脏，写回 SHALL 由 8231 消费侧触发（对齐 C++ DBPoster_UpdateUser 的时序）。</p>
  */
+@Singleton
 public class GuideStepCompService implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public GuideStepCompService() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideStepCompService.class);
 

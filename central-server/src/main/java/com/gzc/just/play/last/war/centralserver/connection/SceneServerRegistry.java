@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.centralserver.connection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.LongSupplier;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import io.netty.channel.Channel;
 import org.slf4j.Logger;
@@ -22,6 +24,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  * 阈值按 Java 心跳周期调足（见 {@link #SceneServerRegistryConsts.SS_PING_STALE_THRESHOLD_MILLIS}）。
  * 与 C++ 的一处差异：承载计数双向变化，C++ 只有 {@code AddBattleNum(+1)}，全库无 -1 调用点。</p>
  */
+@Singleton
 public class SceneServerRegistry implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneServerRegistry.class);
@@ -32,6 +35,7 @@ public class SceneServerRegistry implements ProcessDao {
     private final LongSupplier clock;
 
     /** 以系统时钟构造注册表（生产路径）。 */
+    @Inject
     public SceneServerRegistry() {
         this(new SystemMillisClock());
     }

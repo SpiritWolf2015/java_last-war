@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,7 +30,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  * 加载范式与 MapLogicCfgManager 一致：classpath 资源 + DOM 解析；
  * 资源缺失或字段非法一律抛异常，启动即失败，不做静默兜底。
  */
+@Singleton
 public class CsCfgManager implements ProcessDao {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public CsCfgManager() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CsCfgManager.class);
 

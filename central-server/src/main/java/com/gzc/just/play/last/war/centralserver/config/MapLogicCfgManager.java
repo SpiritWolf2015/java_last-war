@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.centralserver.config;
 import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 
@@ -28,7 +30,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  * C++ 用 boost `property_tree::read_xml`，此处以 JDK DOM 等价实现；C++ 的
  * `Assert` 改为抛 `IllegalStateException`（与本项目「配置缺失即启动失败」的取向一致）。
  */
+@Singleton
 public class MapLogicCfgManager implements ProcessDao {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public MapLogicCfgManager() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MapLogicCfgManager.class);
 

@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
 import java.util.List;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -25,7 +27,13 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  * <p>顶号判定 SHALL 在既有登录流程之前执行且只读既有用户态；进度加载与下发 SHALL 只在
  * 全局 actor 命令体内执行。开发跳过分支 SHALL NOT 改内存进度串或写回。</p>
  */
+@Singleton
 public class GuideLoginService implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public GuideLoginService() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideLoginService.class);
 

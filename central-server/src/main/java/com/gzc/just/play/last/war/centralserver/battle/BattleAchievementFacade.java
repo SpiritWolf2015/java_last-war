@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
 import java.util.List;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,7 +19,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  * 当前在保留内存态 AchievementManager 的同时，把玩家成就进度同步落到 `player_achievements` 表，
  * 让结算链具备“可恢复、可追踪、可继续扩展奖励领取”的持久化基础。
  */
+@Singleton
 public class BattleAchievementFacade implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public BattleAchievementFacade() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleAchievementFacade.class);
 

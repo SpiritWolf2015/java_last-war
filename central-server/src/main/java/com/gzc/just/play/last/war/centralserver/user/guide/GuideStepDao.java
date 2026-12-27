@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,7 +23,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  * SHALL NOT 加锁 / 原子类 / 并发容器；进度串的解析、去重、标脏与写回全由本类具名入口收口，
  * service SHALL NOT 直接写实体（J7）。SQL 参数一律占位符绑定。</p>
  */
+@Singleton
 public class GuideStepDao implements ProcessDao {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public GuideStepDao() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideStepDao.class);
 

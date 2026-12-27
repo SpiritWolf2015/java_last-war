@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.centralserver.config.cs;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,7 +20,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  * <p>启动期从 {@code CS_Award.xml} 按 {@code info.mapid} 载入一张普通 {@link Map}；
  * 未命中 mapId SHALL 返回全零配置（对齐 C++ out 参数语义），SHALL NOT 抛异常。</p>
  */
+@Singleton
 public class GuideAwardCfgManager implements ProcessDao {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public GuideAwardCfgManager() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideAwardCfgManager.class);
 

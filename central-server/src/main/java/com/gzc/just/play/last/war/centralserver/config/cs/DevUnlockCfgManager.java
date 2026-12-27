@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
+import javax.inject.Inject;
+import javax.inject.Singleton;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.w3c.dom.Element;
@@ -15,7 +18,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  * 关闭时强制关闭其它调试项（原件 {@code :424-433}）。配置缺失、节点缺失或值非法一律记告警
  * 并保持关闭，SHALL NOT 中断启动（原件 {@code :350-357} / {@code :370-392}）。</p>
  */
+@Singleton
 public class DevUnlockCfgManager implements ProcessDao {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public DevUnlockCfgManager() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(DevUnlockCfgManager.class);
 

@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,7 +16,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  * 排行榜服务
  * 管理玩家排名与排行榜
  */
+@Singleton
 public class RankingService implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public RankingService() {
+    }
     private static final Logger LOGGER = LoggerFactory.getLogger(RankingService.class);
 
     // 玩家排名数据（playerId -> 排名），仅由中心服全局 actor 线程读写

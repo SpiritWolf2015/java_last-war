@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
 import java.util.List;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,7 +34,13 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  * 奖励配置来自 {@code CS_Award.xml}，客户端下发经既有 {@code CSToGS.OrderPostToGC}(24581)。
  * {@code GuideAward} 消息与 {@code bFlag} SHALL 在循环外声明、跨玩家累积（原件行为）。</p>
  */
+@Singleton
 public class GuideBattleSettlementService implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public GuideBattleSettlementService() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideBattleSettlementService.class);
 

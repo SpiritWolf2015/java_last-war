@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerC
 import com.gzc.just.play.last.war.centralserver.config.CentralGraphEntryConfiguration;
 import com.gzc.just.play.last.war.centralserver.config.CentralHandlerConfiguration;
 import com.gzc.just.play.last.war.centralserver.config.CentralNettyConfiguration;
+import com.gzc.just.play.last.war.centralserver.config.CentralRuntimeComponent;
 import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
 import com.gzc.just.play.last.war.centralserver.config.CentralServiceConfiguration;
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
@@ -118,8 +119,9 @@ import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCo
  * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
 public class CentralRuntimeBootstrap implements ProcessController {
-
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralRuntimeBootstrap.class);
+
+    private final CentralRuntimeComponent runtimeComponent = CentralRuntimeComponent.create();
 
     private final CentralHandlerConfiguration handlerFactory = new CentralHandlerConfiguration();
 
@@ -133,7 +135,7 @@ public class CentralRuntimeBootstrap implements ProcessController {
 
     private final ExplicitCollectionConfig collectionConfig = new ExplicitCollectionConfig();
 
-    private final ServerConfigXml configXml = new ServerConfigXml();
+    private final ServerConfigXml configXml = runtimeComponent.serverConfigXml();
 
     private final ServiceDiscovery serviceDiscovery;
 
@@ -163,7 +165,7 @@ public class CentralRuntimeBootstrap implements ProcessController {
     public CentralRuntimeBootstrap(ServerConfig config) {
         NacosServiceDiscovery discovery = new NacosServiceDiscovery();
         discovery.configure(config);
-        NacosServiceRegistry registry = new NacosServiceRegistry();
+        NacosServiceRegistry registry = runtimeComponent.nacosServiceRegistry();
         registry.configure(config);
         this.serviceDiscovery = discovery;
         this.serviceRegistry = registry;
@@ -189,18 +191,18 @@ public class CentralRuntimeBootstrap implements ProcessController {
     public void start(ServerConfig config, DeploymentMode mode) {
         LOGGER.info("Starting CentralServer runtime assembly, mode={}", mode);
 
-        CentralServerConfig centralConfig = new CentralServerConfig();
+        CentralServerConfig centralConfig = runtimeComponent.centralServerConfig();
         centralConfig.init();
 
-        MapLogicCfgManager mapLogicCfgManager = new MapLogicCfgManager();
+        MapLogicCfgManager mapLogicCfgManager = runtimeComponent.mapLogicCfgManager();
         mapLogicCfgManager.init();
-        CsCfgManager csCfgManager = new CsCfgManager();
+        CsCfgManager csCfgManager = runtimeComponent.csCfgManager();
         csCfgManager.init();
-        CsSkillCfgManager csSkillCfgManager = new CsSkillCfgManager();
+        CsSkillCfgManager csSkillCfgManager = runtimeComponent.csSkillCfgManager();
         csSkillCfgManager.init();
-        CsUserCfgManager csUserCfgManager = new CsUserCfgManager();
+        CsUserCfgManager csUserCfgManager = runtimeComponent.csUserCfgManager();
         csUserCfgManager.init();
-        AiRobotNameCfgManager aiRobotNameCfgManager = new AiRobotNameCfgManager();
+        AiRobotNameCfgManager aiRobotNameCfgManager = runtimeComponent.aiRobotNameCfgManager();
         aiRobotNameCfgManager.init();
         AiRobotIdentityService aiRobotIdentityService = new AiRobotIdentityService(aiRobotNameCfgManager);
 
@@ -228,18 +230,18 @@ public class CentralRuntimeBootstrap implements ProcessController {
         RankingService rankingService = serviceFactory.rankingService();
         ServerStatusService serverStatusService = serviceFactory.serverStatusService();
         MatchmakingService matchmakingService = serviceFactory.matchmakingService();
-        GuideBattleCreationService guideBattleCreationService = new GuideBattleCreationService();
+        GuideBattleCreationService guideBattleCreationService = runtimeComponent.guideBattleCreationService();
 
-        BattleAchievementFacade battleAchievementFacade = new BattleAchievementFacade();
+        BattleAchievementFacade battleAchievementFacade = runtimeComponent.battleAchievementFacade();
         battleAchievementFacade.init();
-        battleManager = new BattleManager();
-        BattleIdGenerator battleIdGenerator = new BattleIdGenerator();
-        BattleReconciliationService battleReconciliationService = new BattleReconciliationService();
+        battleManager = runtimeComponent.battleManager();
+        BattleIdGenerator battleIdGenerator = runtimeComponent.battleIdGenerator();
+        BattleReconciliationService battleReconciliationService = runtimeComponent.battleReconciliationService();
         battleReconciliationService.configure(battleManager, battleIdGenerator);
 
         // 进程级业务对象显式构造（替代零调用死工厂 CentralMiscConfiguration）。
         int gateServerId = configXml.intConfig(config, "gate.server.id", 1);
-        SceneServerRegistry sceneServerRegistry = new SceneServerRegistry();
+        SceneServerRegistry sceneServerRegistry = runtimeComponent.sceneServerRegistry();
         MatchAiFillWaitConfig matchAiFillWaitConfig = new MatchAiFillWaitConfig(
             configXml.intConfig(config, "central.match.ai-fill-wait-seconds-min", 10),
             configXml.intConfig(config, "central.match.ai-fill-wait-seconds-max", 30));
@@ -267,7 +269,7 @@ public class CentralRuntimeBootstrap implements ProcessController {
         QuestManager questManager = new QuestManager(
             questRepository, questProgressRepository, statusRepository, statusCache);
 
-        BattleSettlementService battleSettlementService = new BattleSettlementService();
+        BattleSettlementService battleSettlementService = runtimeComponent.battleSettlementService();
         battleSettlementService.configure(userStatusService, questManager,
             battleAchievementFacade, battleRewardProperties);
         battleManager.configure(centralConfig, userStatusService, battleSettlementService,
@@ -311,22 +313,22 @@ public class CentralRuntimeBootstrap implements ProcessController {
             mapLogicCfgManager, aiRobotIdentityService, sceneServerRegistry, connector,
             heroOwnershipService, gateServerId);
 
-        DevUnlockCfgManager devUnlockCfgManager = new DevUnlockCfgManager();
+        DevUnlockCfgManager devUnlockCfgManager = runtimeComponent.devUnlockCfgManager();
         devUnlockCfgManager.init();
-        GuideStepDao guideStepDao = new GuideStepDao();
+        GuideStepDao guideStepDao = runtimeComponent.guideStepDao();
         guideStepDao.configure(jdbcTemplate);
-        GuideLoginService guideLoginService = new GuideLoginService();
+        GuideLoginService guideLoginService = runtimeComponent.guideLoginService();
         guideLoginService.configure(guideStepDao, devUnlockCfgManager, userStatusService);
-        GuideStepCompService guideStepCompService = new GuideStepCompService();
+        GuideStepCompService guideStepCompService = runtimeComponent.guideStepCompService();
         guideStepCompService.configure(guideStepDao);
-        GuideAwardCfgManager guideAwardCfgManager = new GuideAwardCfgManager();
+        GuideAwardCfgManager guideAwardCfgManager = runtimeComponent.guideAwardCfgManager();
         guideAwardCfgManager.init();
         GuideBattleSettlementService guideBattleSettlementService =
-            new GuideBattleSettlementService();
+            runtimeComponent.guideBattleSettlementService();
         guideBattleSettlementService.configure(guideAwardCfgManager, guideStepDao,
             userStatusService, userHeroRepository, connector, devUnlockCfgManager);
         battleSettlementService.configureGuideSettlement(guideBattleSettlementService);
-        AskUserGoHallService askUserGoHallService = new AskUserGoHallService();
+        AskUserGoHallService askUserGoHallService = runtimeComponent.askUserGoHallService();
         askUserGoHallService.configure(userStatusService, connector);
 
         graphEntry = graphEntryFactory.centralProcessGraphEntry(centralConfig, connectionManager,

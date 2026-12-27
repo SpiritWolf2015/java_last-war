@@ -5,6 +5,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
@@ -39,7 +41,13 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  * 匹配服务
  * 负责处理玩家匹配逻辑
  */
+@Singleton
 public class MatchmakingService implements BattleMatchedHandler, ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public MatchmakingService() {
+    }
     private static final Logger LOGGER = LoggerFactory.getLogger(MatchmakingService.class);
 
     /**

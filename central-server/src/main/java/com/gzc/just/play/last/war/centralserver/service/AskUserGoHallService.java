@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
+import javax.inject.Inject;
+import javax.inject.Singleton;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -19,7 +22,13 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  * finish 枚举值（=4）。客户端下发经既有 {@code CSToGS.OrderPostToGC}(24581)。
  * {@code ResetPingTimer()} 无 Java 等价，SHALL NOT 自造心跳包（见【待确认】3）。</p>
  */
+@Singleton
 public class AskUserGoHallService implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public AskUserGoHallService() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AskUserGoHallService.class);
 

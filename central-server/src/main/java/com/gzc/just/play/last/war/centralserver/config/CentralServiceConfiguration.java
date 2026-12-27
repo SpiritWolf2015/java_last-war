@@ -17,19 +17,21 @@ import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersist
  */
 public class CentralServiceConfiguration {
 
+    private final CentralRuntimeComponent component = CentralRuntimeComponent.create();
+
     /** 构造匹配服务，初始化由装配入口显式调用。 */
     public MatchmakingService matchmakingService() {
-        return new MatchmakingService();
+        return component.matchmakingService();
     }
 
     /** 构造排行榜服务。 */
     public RankingService rankingService() {
-        return new RankingService();
+        return component.rankingService();
     }
 
     /** 构造服务器状态服务。 */
     public ServerStatusService serverStatusService() {
-        return new ServerStatusService();
+        return component.serverStatusService();
     }
 
     /** 构造用户状态服务，五个依赖由构造器注入。 */
