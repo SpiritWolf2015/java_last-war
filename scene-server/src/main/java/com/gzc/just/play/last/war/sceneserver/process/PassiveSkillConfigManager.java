@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectCo
  * <p>
  * payload 由 CS 侧用 {@link ConfigPayloadCodec} 编码为 msgpack，本类只读取解码后的共享 POJO 字段。
  */
+@Singleton
 public class PassiveSkillConfigManager implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillConfigManager.class);
@@ -47,10 +50,16 @@ public class PassiveSkillConfigManager implements ProcessService {
     private Map<Integer, PassiveEffectConfig> passiveEffectConfigs = new HashMap<>();
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    @Inject
     public PassiveSkillConfigManager() {
     }
 
-    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    /** 由图构造后由显式装配入口注入可选编解码器。 */
+    /** 装配期注入配置载荷编解码器（dao 具名入口）。 */
+    public void configureCodec(ConfigPayloadCodec codec) {
+        this.codec = codec;
+    }
+
     public PassiveSkillConfigManager(ConfigPayloadCodec codec) {
         this.codec = codec;
     }

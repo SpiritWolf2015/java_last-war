@@ -22,6 +22,8 @@ import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
  */
 public class SceneServiceConfiguration {
 
+    private final SceneServiceComponent component = SceneServiceComponent.create();
+
     /** 构造入场应用服务。 */
     public BattleEntryAppService battleEntryAppService(
         BattleService battleService, BattlePhaseDurationConfig battlePhaseDurationConfig,
@@ -51,7 +53,7 @@ public class SceneServiceConfiguration {
 
     /** 构造全量战报同步服务。 */
     public BattleSyncAllBattleInfoService battleSyncAllBattleInfoService() {
-        return new BattleSyncAllBattleInfoService();
+        return component.battleSyncAllBattleInfoService();
     }
 
     /** 构造 GS 消息处理器（{@code @MessageHandler}，SHALL 保持显式清单注册）。 */

@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.HashMap;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
@@ -13,7 +15,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetSnapshot;
  * <p>
  * 只负责索引维护与查询，不负责业务路由策略。
  */
+@Singleton
 public class UserNetRegistry implements ProcessDao {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public UserNetRegistry() {
+    }
 
     private final HashMap<Long, UserNetInfo> guidToNetInfo = new HashMap<>();
 

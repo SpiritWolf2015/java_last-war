@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.common.registry.nacos;
 
 import java.util.Properties;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import com.alibaba.nacos.api.exception.NacosException;
 import com.alibaba.nacos.api.naming.NamingFactory;
@@ -18,7 +20,13 @@ import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
 /**
  * Nacos服务注册实现
  */
+@Singleton
 public class NacosServiceRegistry implements ServiceRegistry, ProcessDao {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public NacosServiceRegistry() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NacosServiceRegistry.class);
 

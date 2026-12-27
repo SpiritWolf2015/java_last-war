@@ -48,6 +48,12 @@ public interface SceneConfigManagerComponent {
     /** 获取由图构造的 SsLocalCfgManager。 */
     SsLocalCfgManager ssLocalCfgManager();
 
+    /** 获取由图构造的 BattleFinishProtectConfig。 */
+    BattleFinishProtectConfig battleFinishProtectConfig();
+
+    /** 获取由图构造的 BattlePhaseDurationConfig。 */
+    BattlePhaseDurationConfig battlePhaseDurationConfig();
+
     /** 由图构造的静态工厂入口。 */
     static SceneConfigManagerComponent create() {
         return DaggerSceneConfigManagerComponent.create();

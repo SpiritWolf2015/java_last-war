@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -84,6 +86,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * <p>
  * Java 侧优先用该配置构建 Hero 机器人行为树；若配置不完整/包含未支持节点，则回退到硬编码行为树。
  */
+@Singleton
 public final class RobotAiConfigManager implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotAiConfigManager.class);
@@ -91,10 +94,16 @@ public final class RobotAiConfigManager implements ProcessService {
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
     ConfigPayloadCodec codec;
 
+    @Inject
     public RobotAiConfigManager() {
     }
 
-    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    /** 由图构造后由显式装配入口注入可选编解码器。 */
+    /** 装配期注入配置载荷编解码器（dao 具名入口）。 */
+    public void configureCodec(ConfigPayloadCodec codec) {
+        this.codec = codec;
+    }
+
     public RobotAiConfigManager(ConfigPayloadCodec codec) {
         this();
         this.codec = codec;

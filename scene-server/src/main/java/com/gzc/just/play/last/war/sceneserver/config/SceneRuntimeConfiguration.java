@@ -23,9 +23,13 @@ import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
  */
 public class SceneRuntimeConfiguration {
 
+    private final SceneRuntimeComponent component = SceneRuntimeComponent.create();
+
     /** 构造机器人 AI 配置管理器。 */
     public RobotAiConfigManager robotAiConfigManager(ConfigPayloadCodec configPayloadCodec) {
-        return new RobotAiConfigManager(configPayloadCodec);
+        RobotAiConfigManager manager = component.robotAiConfigManager();
+        manager.configureCodec(configPayloadCodec);
+        return manager;
     }
 
     /** 构造英雄兵种分配器，注入单位/英雄配置管理器。 */
@@ -54,16 +58,16 @@ public class SceneRuntimeConfiguration {
 
     /** 构造导航地图管理器。 */
     public NavMapManager navMapManager() {
-        return new NavMapManager();
+        return component.navMapManager();
     }
 
     /** 构造战斗消息解析器：表驱动提取 userId，SHALL NOT 持有进程级会话管理器。 */
     public BattleMessageParser battleMessageParser() {
-        return new BattleMessageParser();
+        return component.battleMessageParser();
     }
 
     /** 构造 GS 连接管理器（端口/密码由装配入口经 {@code configure(...)} 显式注入）。 */
     public GateServerManager gateServerManager() {
-        return new GateServerManager();
+        return component.gateServerManager();
     }
 }

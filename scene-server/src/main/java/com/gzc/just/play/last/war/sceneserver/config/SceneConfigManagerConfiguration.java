@@ -20,12 +20,12 @@ public class SceneConfigManagerConfiguration {
 
     /** 构造 BattleFinishProtectConfig。 */
     public BattleFinishProtectConfig battleFinishProtectConfig() {
-        return new BattleFinishProtectConfig();
+        return component.battleFinishProtectConfig();
     }
 
     /** 构造 BattlePhaseDurationConfig。 */
     public BattlePhaseDurationConfig battlePhaseDurationConfig() {
-        return new BattlePhaseDurationConfig();
+        return component.battlePhaseDurationConfig();
     }
 
     /** 构造 CommonWildMonsterConfigManager。 */

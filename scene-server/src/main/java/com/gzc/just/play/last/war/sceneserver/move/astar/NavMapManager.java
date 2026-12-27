@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.move.astar;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import com.google.common.collect.ImmutableMap;
 import org.slf4j.Logger;
@@ -15,6 +17,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  * <p>运行期只读，SHALL NOT 按需写入缓存：地图数据与具体战斗无关，
  * 以 {@link NavMapSnapshot} 的不可变映射在启动期一次性发布后共享给各战斗线程。
  */
+@Singleton
 public class NavMapManager implements ProcessService {
 
         private static final Logger LOGGER = LoggerFactory.getLogger(NavMapManager.class);
@@ -26,6 +29,7 @@ public class NavMapManager implements ProcessService {
     private final GridNavMap defaultMap;
 
     /** 构造期即完成全部地图加载，发布不可变快照。 */
+    @Inject
     public NavMapManager() {
         Map<Integer, GridNavMap> loaded = new HashMap<>();
         for (Integer mapId : loader.listAvailableMapIds()) {

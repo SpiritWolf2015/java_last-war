@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
 import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +14,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  * （`SceneServer/SSBattleMgr/SSBattle.h:145-147`，取值 60000 / 10000 / 10000 毫秒）。
  * 缺省值与原件一致；显式配置后按配置值推进，便于联调时缩短等待。
  */
+@Singleton
 public class BattlePhaseDurationConfig implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePhaseDurationConfig.class);
@@ -33,13 +35,13 @@ public class BattlePhaseDurationConfig implements ProcessService {
     private final long loadingMillis;
 
     /** 缺省构造：三档均取 C++ 默认值（单测与未装配场景使用） */
+    @Inject
     public BattlePhaseDurationConfig() {
         this.selectHeroMillis = DEFAULT_SELECT_HERO_MS;
         this.selectRuneMillis = DEFAULT_SELECT_RUNE_MS;
         this.loadingMillis = DEFAULT_LOADING_MS;
     }
 
-    @Inject
     public BattlePhaseDurationConfig(
          int selectHeroSeconds,
          int selectRuneSeconds,

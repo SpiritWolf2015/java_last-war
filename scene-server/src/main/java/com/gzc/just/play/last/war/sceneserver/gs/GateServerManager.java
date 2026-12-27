@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import io.netty.channel.Channel;
 import org.slf4j.Logger;
@@ -16,7 +18,13 @@ import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.sceneserver.process.GlobalActorCommandSink;
 
+@Singleton
 public class GateServerManager implements ProcessService, GateRegistryOwnerSink {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public GateServerManager() {
+    }
     private static final Logger LOGGER = LoggerFactory.getLogger(GateServerManager.class);
 
     /** 进程全局 actor 的命令投递窄接口（由图入口显式接线）。 */

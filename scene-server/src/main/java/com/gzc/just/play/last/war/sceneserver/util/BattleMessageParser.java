@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.util.AttributeKey;
@@ -23,6 +24,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
  * 由 Netty ctx 或路由层提供」；未登记消息只记 debug 不刷 error。
  * 全部已登记 msgId 均可解析，新增消息只需增加一个绑定（OCP）。
  */
+@Singleton
 public class BattleMessageParser implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageParser.class);

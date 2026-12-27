@@ -1,7 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.List;
+import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,7 +30,13 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfi
  * <p>触发点是与 CS 建链 / 重连成功（等价 C++ {@code EVT_SS2CS_SyncAllGameInfo}，
  * {@code SSBattleMgr.cpp:121-122}），不设周期重发。</p>
  */
+@Singleton
 public class BattleSyncAllBattleInfoService implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public BattleSyncAllBattleInfoService() {
+    }
 
         private static final Logger LOGGER = LoggerFactory.getLogger(BattleSyncAllBattleInfoService.class);
 

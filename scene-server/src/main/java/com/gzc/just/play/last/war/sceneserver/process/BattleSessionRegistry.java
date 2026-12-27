@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -16,7 +18,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
  * <p>
  * 只承接注册、解绑、查找与统计，不负责创建、结束或消息路由策略。
  */
+@Singleton
 public class BattleSessionRegistry implements ProcessService, BattleUnregisterSink {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public BattleSessionRegistry() {
+    }
 
         /** 战斗ID到 BattleSession 的映射。 */
     private final HashMap<Long, BattleSession> battleSessions = new HashMap<>();

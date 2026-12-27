@@ -18,6 +18,8 @@ import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
  */
 public class SceneMiscConfiguration {
 
+    private final SceneMiscComponent component = SceneMiscComponent.create();
+
     /** 构造 AI 管理器（沿用既有显式 bean 名 AIManager）。 */
     public AIManager aiManager() {
         return new AIManager();
@@ -25,12 +27,12 @@ public class SceneMiscConfiguration {
 
     /** 构造战斗会话注册表。 */
     public BattleSessionRegistry battleSessionRegistry() {
-        return new BattleSessionRegistry();
+        return component.battleSessionRegistry();
     }
 
     /** 构造玩家网络注册表。 */
     public UserNetRegistry userNetRegistry() {
-        return new UserNetRegistry();
+        return component.userNetRegistry();
     }
 
     /** 构造默认仇恨策略。 */
@@ -45,6 +47,8 @@ public class SceneMiscConfiguration {
 
     /** 构造被动技能配置管理器。 */
     public PassiveSkillConfigManager passiveSkillConfigManager(ConfigPayloadCodec configPayloadCodec) {
-        return new PassiveSkillConfigManager(configPayloadCodec);
+        PassiveSkillConfigManager manager = component.passiveSkillConfigManager();
+        manager.configureCodec(configPayloadCodec);
+        return manager;
     }
 }

@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.common.config;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -17,7 +19,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  * <p>复用 {@link CfgXml} 的 classpath 加载与 XXE 防护能力，显式遍历 DOM 子节点收集根节点下的
  * 直接子元素；取值一律显式传入默认值，不做隐式兜底。本类方法均为实例方法（四层契约禁 static）。
  */
+@Singleton
 public class ServerConfigXml implements ProcessDao {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public ServerConfigXml() {
+    }
 
     /**
      * 加载聚合配置 ServerConfig.xml。

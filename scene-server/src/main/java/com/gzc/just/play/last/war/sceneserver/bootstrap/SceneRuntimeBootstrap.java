@@ -27,7 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRuntimeFactory;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConfigManagerConfiguration;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
-import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneGraphEntryConfiguration;
 import com.gzc.just.play.last.war.sceneserver.config.SceneHandlerConfiguration;
 import com.gzc.just.play.last.war.sceneserver.config.SceneMiscConfiguration;
@@ -58,8 +57,9 @@ import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
  * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
 public class SceneRuntimeBootstrap implements ProcessController {
-
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneRuntimeBootstrap.class);
+
+    private final SceneBootstrapComponent bootstrapComponent = SceneBootstrapComponent.create();
 
     private final SceneConfigManagerConfiguration configManagerFactory = new SceneConfigManagerConfiguration();
 
@@ -77,7 +77,7 @@ public class SceneRuntimeBootstrap implements ProcessController {
 
     private final ExplicitCollectionConfig collectionConfig = new ExplicitCollectionConfig();
 
-    private final ServerConfigXml configXml = new ServerConfigXml();
+    private final ServerConfigXml configXml = bootstrapComponent.serverConfigXml();
 
     private final ServiceDiscovery serviceDiscovery;
 
@@ -105,7 +105,7 @@ public class SceneRuntimeBootstrap implements ProcessController {
     public SceneRuntimeBootstrap(ServerConfig config) {
         NacosServiceDiscovery discovery = new NacosServiceDiscovery();
         discovery.configure(config);
-        NacosServiceRegistry registry = new NacosServiceRegistry();
+        NacosServiceRegistry registry = bootstrapComponent.nacosServiceRegistry();
         registry.configure(config);
         this.serviceDiscovery = discovery;
         this.serviceRegistry = registry;
@@ -165,7 +165,7 @@ public class SceneRuntimeBootstrap implements ProcessController {
         cfgSyncService = new SceneCfgSyncService(connectionManager, nettyServer, ssid, host, port, password);
 
         // 进程级依赖按拓扑顺序一次性构造；handlers 与图入口 SHALL 复用同一实例。
-        var functionSwitch = new SceneFunctionSwitchManager();
+        var functionSwitch = bootstrapComponent.sceneFunctionSwitchManager();
         var configPayloadCodec = new ConfigPayloadCodec();
         var shopConfigManager = configManagerFactory.shopConfigManager(configPayloadCodec);
         var skillConfigManager = configManagerFactory.skillConfigManager(configPayloadCodec);

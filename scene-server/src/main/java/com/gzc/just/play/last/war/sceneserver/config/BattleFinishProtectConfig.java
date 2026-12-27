@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
 import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +21,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  * <p>另：C++ {@code CheckPlayTimeout} 还带 10s 节流（{@code MaxBattleTimeout}，{@code SSBattle.cpp:442}），
  * 心跳是 1s 一次，但全员离线检查每 10s 才做一次，见 {@link #DEFAULT_OFFLINE_CHECK_INTERVAL_MS}。
  */
+@Singleton
 public class BattleFinishProtectConfig implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleFinishProtectConfig.class);
@@ -35,12 +37,12 @@ public class BattleFinishProtectConfig implements ProcessService {
     private final long offlineCheckIntervalMillis;
 
     /** 缺省构造：取 C++ 线上默认值（单测与未装配场景使用） */
+    @Inject
     public BattleFinishProtectConfig() {
         this.finishProtectMillis = DEFAULT_FINISH_PROTECT_MS;
         this.offlineCheckIntervalMillis = DEFAULT_OFFLINE_CHECK_INTERVAL_MS;
     }
 
-    @Inject
     public BattleFinishProtectConfig(
          long finishProtectMs,
          long offlineCheckIntervalMs) {

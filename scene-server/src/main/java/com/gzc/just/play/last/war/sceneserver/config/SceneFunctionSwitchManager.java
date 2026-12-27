@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import javax.inject.Inject;
+import javax.inject.Singleton;
+
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 
@@ -14,7 +17,13 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
  * {@code ProcessSingletonModule} 的 {@code @Provides @Singleton}），
  * SHALL NOT 用 {@code @Component} / {@code getInstance()} / 容器反查。</p>
  */
+@Singleton
 public class SceneFunctionSwitchManager implements ProcessDao {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public SceneFunctionSwitchManager() {
+    }
 
     private boolean logSwitch;
 
