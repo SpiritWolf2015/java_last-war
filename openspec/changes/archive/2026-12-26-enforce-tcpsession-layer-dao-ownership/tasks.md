@@ -35,12 +35,12 @@
 
 ## 3. 回归、同步主 spec 与归档
 
-- [ ] 3.1 最终回归：全 16 步 exit=0、`./mvnw -q test` 全库测试、
+- [x] 3.1 最终回归：全 16 步 exit=0、`./mvnw -q test` 全库测试、
   `openspec validate enforce-tcpsession-layer-dao-ownership --strict`、
   `git status --short` 确认未触碰 5 个 `.proto` 与只读外部源码；记录证据后本地 commit（未 push）。
-- [ ] 3.2 按 `openspec-sync-specs` 同步 `tcp-session-layer-contract` delta 到主 spec，
+- [x] 3.2 按 `openspec-sync-specs` 同步 `tcp-session-layer-contract` delta 到主 spec，
   `openspec validate --specs` 通过。
-- [ ] 3.3 归档说明注明「纯 Java 架构门禁与分层收尾，无 C++ 语义变更，
+- [x] 3.3 归档说明注明「纯 Java 架构门禁与分层收尾，无 C++ 语义变更，
   不同步对应服务器知识库」与「新增层 / pojo 方法由 Lombok 生成属 P1 / P6 结构变更，
   发布走停服更新、不作 hotfix patch」；change 目录移至
   `openspec/changes/archive/<date>-enforce-tcpsession-layer-dao-ownership/`，

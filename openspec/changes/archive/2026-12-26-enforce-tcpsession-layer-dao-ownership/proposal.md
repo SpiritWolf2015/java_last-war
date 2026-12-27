@@ -69,3 +69,11 @@ pojo 状态变更收口与类 DB 具名增删改查入口（`check_process_layer
   按 `.codebuddy/rules/移植文档沉淀规则.md` §4 不适用知识库回写。
 - **BREAKING**：新增层与接口实现关系变化、pojo 方法由 Lombok 生成属
   `JVM热更友好编码规范` P1 / P6 结构变更，发布 SHALL 走停服更新，不作 hotfix patch。
+
+## 归档说明（2026-12-26）
+
+- 纯 Java 架构门禁与分层收尾，无 C++ 语义变更，按 `.codebuddy/rules/移植文档沉淀规则.md` §4 不适用知识库回写。
+- 新增 service / dao / pojo 层、`ServerFrameworkStateSink` 实现者变更、pojo 方法由 Lombok 生成属 `JVM热更友好编码规范` P1 / P6 结构变更，发布 SHALL 走停服更新、不作 hotfix patch。
+- 最终回归：`check_all.py` 全 16 步 exit=0（第 3 步 16 条 / 第 4 步 283 点 / 第 13 步 8 条 calls=10 / 第 14 步 refs=155 / 第 15 步 mode=full / 第 16 步 mode=full）、`./mvnw -q test` 全库通过、`openspec validate --strict` 通过、5 个 `.proto` 与只读外部源码零改动。
+- `tcp-session-layer-contract` delta 已同步主 spec（新增「TCP 会话四层 SHALL 具备调用级单向依赖」与「dao SHALL 完全拥有 pojo 所有权且访问模式 SHALL 为类 DB 语句式增删改查」两个 Requirement 及 S7 / S8 Scenario），`openspec validate --specs` 207 项通过。
+- 2 条存量违规（dao 层缺语句式入口、controller 越层调 dao）销项至零，基线文件删除，判据转纯全量硬门禁；装配期构造/注入与作用域约束按规则 4.2.2 具名例外处理。
