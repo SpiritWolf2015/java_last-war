@@ -20,6 +20,7 @@ import redis.clients.jedis.JedisPool;
 import com.gzc.just.play.last.war.common.config.ProcessConfigFactoryDao;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
+import com.gzc.just.play.last.war.common.config.StartupComponent;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.share.cache.CacheType;
 import com.gzc.just.play.last.war.common.share.cache.UnifiedCacheService;
@@ -54,7 +55,7 @@ public class RedisCacheService implements UnifiedCacheService, ProcessService {
      * @param config 启动配置快照
      */
     public RedisCacheService(ServerConfig config) {
-        ServerConfigXml xml = new ServerConfigXml();
+        ServerConfigXml xml = StartupComponent.create().serverConfigXml();
         this.host = xml.textConfig(config, "redis.host", "localhost");
         this.port = xml.intConfig(config, "redis.port", 6379);
         this.pool = new JedisPool(host, port);

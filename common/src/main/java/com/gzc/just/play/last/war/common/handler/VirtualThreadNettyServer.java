@@ -19,6 +19,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
+import com.gzc.just.play.last.war.common.config.StartupComponent;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
@@ -89,7 +90,7 @@ public abstract class VirtualThreadNettyServer {
     public void configure(ServerConfig config, int listeningPort, String host,
         MessageHandlerScanner handlerScanner, MessageDeserializerScanner deserializerScanner,
         ServiceRegistry registry) {
-        ServerConfigXml xml = new ServerConfigXml();
+        ServerConfigXml xml = StartupComponent.create().serverConfigXml();
         this.port = listeningPort;
         this.serverHost = host;
         this.bossThreads = xml.intConfig(config, "server.boss-threads", 1);

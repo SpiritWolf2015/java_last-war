@@ -5,6 +5,7 @@ import javax.inject.Singleton;
 
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
+import com.gzc.just.play.last.war.common.config.StartupComponent;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
 import com.gzc.just.play.last.war.robotclient.RobotDefaultConfig;
@@ -24,7 +25,7 @@ public class RobotConfigApplier implements ProcessService {
     public RobotConfigApplier() {
     }
 
-    private final ServerConfigXml configXml = new ServerConfigXml();
+    private final ServerConfigXml configXml = StartupComponent.create().serverConfigXml();
 
     /**
      * 把配置快照中的值注入配置值对象。

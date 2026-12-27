@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.config.ProcessConfigFactoryDao;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
+import com.gzc.just.play.last.war.common.config.StartupComponent;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.share.data.DataAccessService;
 import com.gzc.just.play.last.war.common.share.data.DatabaseType;
@@ -66,7 +67,7 @@ public class MySQLDataAccessService implements DataAccessService, ProcessService
      * @param config 启动配置快照
      */
     public MySQLDataAccessService(ServerConfig config) {
-        ServerConfigXml xml = new ServerConfigXml();
+        ServerConfigXml xml = StartupComponent.create().serverConfigXml();
         String url = xml.textConfig(config, "spring.datasource.url", "");
         if (url.isEmpty()) {
             String host = xml.textConfig(config, "db.host", "localhost");

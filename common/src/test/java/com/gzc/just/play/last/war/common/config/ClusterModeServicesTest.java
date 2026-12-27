@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.share.cache.CacheType;
 import com.gzc.just.play.last.war.common.share.cache.impl.RedisCacheService;
-import com.gzc.just.play.last.war.common.share.config.DataAccessConfig;
 import com.gzc.just.play.last.war.common.share.data.DatabaseType;
 import com.gzc.just.play.last.war.common.share.data.impl.MySQLDataAccessService;
 
@@ -51,10 +50,10 @@ class ClusterModeServicesTest {
         "all-in-one/src/main/java/com/gzc/just/play/last/war/allinone/AllInOneApplication.java";
 
     /**
-     * Scenario S1：CLUSTER 工厂与 DataAccessConfig SHALL 返回完整实现，ALL_IN_ONE 形态不变。
+     * Scenario S1：CLUSTER 工厂 SHALL 返回完整实现，ALL_IN_ONE 形态不变。
      */
     @Test
-    @DisplayName("S1 CLUSTER 工厂与配置类返回真实实现")
+    @DisplayName("S1 CLUSTER 工厂返回真实实现")
     void scenarioS1_clusterFactoryReturnsFullImplementations() {
         DeploymentModeFactory factory = new DeploymentModeFactory();
         assertEquals(MySQLDataAccessService.class,
@@ -64,11 +63,6 @@ class ClusterModeServicesTest {
         assertEquals(DatabaseType.MYSQL, factory.createDataAccess(DeploymentMode.CLUSTER).getDatabaseType());
         assertEquals(CacheType.REDIS, factory.createCache(DeploymentMode.CLUSTER).getCacheType());
 
-        DataAccessConfig config = new DataAccessConfig();
-        assertNotNull(config.mysqlDataAccessService(), "mysqlDataAccessService must not be null");
-        assertNotNull(config.redisCacheService(), "redisCacheService must not be null");
-        assertEquals(DatabaseType.SQLITE, config.sqliteDataAccessService().getDatabaseType());
-        assertEquals(CacheType.CAFFEINE, config.caffeineCacheService().getCacheType());
     }
 
     /**

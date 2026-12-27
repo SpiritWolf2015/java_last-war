@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
+import com.gzc.just.play.last.war.common.config.StartupComponent;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
@@ -46,7 +47,7 @@ public class NacosServiceRegistry implements ServiceRegistry, ProcessDao {
      * @param config 启动配置快照
      */
     public void configure(ServerConfig config) {
-        ServerConfigXml xml = new ServerConfigXml();
+        ServerConfigXml xml = StartupComponent.create().serverConfigXml();
         this.serverAddr = xml.nacosServerAddr(config);
         this.namespace = xml.textConfig(config, "spring.cloud.nacos.discovery.namespace", "");
         this.group = xml.textConfig(config, "spring.cloud.nacos.discovery.group", "DEFAULT_GROUP");

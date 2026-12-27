@@ -42,7 +42,6 @@ common/src/main/java/com/gzc/just/play/last/war/common/connection/NacosAwareConn
 common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java|ProcessGlobalActorRuntime|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 common/src/main/java/com/gzc/just/play/last/war/common/di/ExplicitCollectionConfig.java|MessageDeserializerScanner|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 common/src/main/java/com/gzc/just/play/last/war/common/di/ExplicitCollectionConfig.java|MessageHandlerRegistry|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadNettyServer.java|ServerConfigXml|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadNettyServer.java|VirtualThreadServerFramework|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadPerClientHandler.java|ClientSession|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java|MessageHandlerManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
@@ -51,14 +50,6 @@ common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadServ
 common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java|SessionTable|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 common/src/main/java/com/gzc/just/play/last/war/common/handler/session/SessionTable.java|ServerSession|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 common/src/main/java/com/gzc/just/play/last/war/common/registry/nacos/NacosServiceDiscovery.java|ProcessGlobalActorRuntime|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-common/src/main/java/com/gzc/just/play/last/war/common/registry/nacos/NacosServiceDiscovery.java|ServerConfigXml|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-common/src/main/java/com/gzc/just/play/last/war/common/registry/nacos/NacosServiceRegistry.java|ServerConfigXml|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-common/src/main/java/com/gzc/just/play/last/war/common/share/cache/impl/RedisCacheService.java|ServerConfigXml|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-common/src/main/java/com/gzc/just/play/last/war/common/share/config/DataAccessConfig.java|CaffeineCacheService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-common/src/main/java/com/gzc/just/play/last/war/common/share/config/DataAccessConfig.java|MySQLDataAccessService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-common/src/main/java/com/gzc/just/play/last/war/common/share/config/DataAccessConfig.java|RedisCacheService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-common/src/main/java/com/gzc/just/play/last/war/common/share/config/DataAccessConfig.java|SQLiteDataAccessService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-common/src/main/java/com/gzc/just/play/last/war/common/share/data/impl/MySQLDataAccessService.java|ServerConfigXml|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/GateServerApplication.java|GateRuntimeBootstrap|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/bootstrap/GateRuntimeBootstrap.java|InMemoryGateTokenService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/config/GateConnectionManagerConfig.java|ServerConnectionManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
@@ -67,7 +58,6 @@ gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/global/GateGloba
 login-server/src/main/java/com/gzc/just/play/last/war/loginserver/LoginServerApplication.java|LoginRuntimeBootstrap|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/NettyRobotClient.java|VirtualThreadServerFramework|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/RobotClientApplication.java|RobotRuntimeBootstrap|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/config/RobotConfigApplier.java|ServerConfigXml|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/config/RobotServerConfiguration.java|NacosServiceWatcher|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/config/RobotServerConfiguration.java|RobotClientManager|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/global/RobotGlobalActorRuntime.java|ProcessGlobalInbox|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者

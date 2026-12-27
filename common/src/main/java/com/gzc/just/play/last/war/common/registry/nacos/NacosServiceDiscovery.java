@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.compat.Environment;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
+import com.gzc.just.play.last.war.common.config.StartupComponent;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 import com.gzc.just.play.last.war.common.share.util.EnvironmentUtils;
@@ -74,7 +75,7 @@ public class NacosServiceDiscovery implements ServiceDiscovery, NacosDiscoverySt
      * @param config 启动配置快照
      */
     public void configure(ServerConfig config) {
-        ServerConfigXml xml = new ServerConfigXml();
+        ServerConfigXml xml = StartupComponent.create().serverConfigXml();
         this.environment = new Environment();
         this.serverAddr = xml.nacosServerAddr(config);
         this.namespace = xml.textConfig(config, "spring.cloud.nacos.discovery.namespace", "");
