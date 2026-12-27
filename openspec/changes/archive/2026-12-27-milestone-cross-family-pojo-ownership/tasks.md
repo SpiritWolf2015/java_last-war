@@ -22,15 +22,15 @@
 - [x] 1.4 M1-4 `close-cross-family-pojo-batch-a`：X3 前 3 个大文件。
 - [x] 1.5 M1-5 `close-cross-family-pojo-batch-b`：X3 后 4 个大文件。
 - [x] 1.6 M1-6 `close-cross-family-pojo-batch-c`：X3 其余 15 文件。
-- [ ] 1.7 M1-7 `finalize-cross-family-pojo-access`：基线清零、删除基线、
+- [x] 1.7 M1-7 `finalize-cross-family-pojo-access`：基线清零、删除基线、
   转纯全量硬门禁、同步 `cross-family-pojo-ownership` 主 spec、归档本里程碑。
 
 ## 2. 验收判据
 
-- [ ] 2.1 全库 X1/X2/X3 违规数为 0，第 17 步为纯全量硬门禁（`mode=full`、
+- [x] 2.1 全库 X1/X2/X3 违规数为 0，第 17 步为纯全量硬门禁（`mode=full`、
   无基线文件、无基线读取、无销项分支）。
-- [ ] 2.2 `check_all.py` 全 17 步 exit=0、`./mvnw -q test` 全库通过、
+- [x] 2.2 `check_all.py` 全 17 步 exit=0、`./mvnw -q test` 全库通过、
   `openspec validate --strict` 与 `openspec validate --specs` 通过。
-- [ ] 2.3 5 个 `.proto` 与只读外部源码零改动；第 3 步 16 条 / 第 4 步 283 点 /
+- [x] 2.3 5 个 `.proto` 与只读外部源码零改动；第 3 步 16 条 / 第 4 步 283 点 /
   第 13 步 8 条 calls=10 / 第 14 步 refs=155 / 第 15、16 步 mode=full 不变。
-- [ ] 2.4 本里程碑 change 目录移至 `openspec/changes/archive/` 并本地提交（未 push）。
+- [x] 2.4 本里程碑 change 目录移至 `openspec/changes/archive/` 并本地提交（未 push）。

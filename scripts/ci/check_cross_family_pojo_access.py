@@ -42,12 +42,6 @@ METHOD_DECL_RE = re.compile(r"^\s*(?:public|protected|private|static|final|abstr
 STATE_MUTATORS = re.compile(r"^(?:set|add|put|clear|remove|delete|insert|update|reset|"
                             r"replace|offer|push|pop|write|mark|increase|decrease)\w*")
 
-ALLOWLIST_NAME = "cross_family_pojo_access_allowlist.txt"
-ALLOWLIST_HEADER = (
-    "# 三族交叉 pojo 所有权门禁存量基线（只减不增）。\n"
-    "# 每行：<模块>/<相对 src/main/java 的路径>|<judge>|<calls>|<reason>\n"
-    "# judge: X1 / X2 / X3；calls 为该判据实测违规点数，只减不增。\n"
-)
 
 
 def strip_comments(text: str) -> str:
@@ -239,55 +233,26 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
     return result
 
 
-def load_allowlist(path: Path) -> dict[str, dict[str, object]]:
-    entries: dict[str, dict[str, object]] = {}
-    if not path.is_file():
-        return entries
-    for line in io.open(path, encoding="utf-8", errors="replace").read().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        parts = line.split("|")
-        if len(parts) != 4:
-            continue
-        key, judge, calls, reason = (x.strip() for x in parts)
-        entries[(key, judge)] = {"calls": int(calls) if calls.isdigit() else -1,
-                                 "reason": reason}
-    return entries
-
-
-def evaluate(measured: dict[str, dict[str, int]],
-             entries: dict[str, dict[str, object]]) -> list[str]:
+def evaluate(measured: dict[str, dict[str, int]]) -> list[str]:
+    """纯全量硬门禁：任何违规直接报 VIOLATION，无基线 / 无销项分支。"""
     violations: list[str] = []
-    seen: set[tuple[str, str]] = set()
     for key, judges in sorted(measured.items()):
         for judge, n in sorted(judges.items()):
-            seen.add((key, judge))
-            entry = entries.get((key, judge))
-            if entry is None:
-                violations.append("VIOLATION UNDECLARED %s %s calls=%d；"
-                                  "SHALL NOT 追加新违规文件放行" % (key, judge, n))
-            elif n > entry["calls"]:
-                violations.append("VIOLATION CALLS_INCREASE %s %s measured=%d declared=%d"
-                                  % (key, judge, n, entry["calls"]))
-    for key, judge in sorted(set(entries) - seen):
-        violations.append("STALE %s %s 已无违规，SHALL 从 %s 销项"
-                          % (key, judge, ALLOWLIST_NAME))
+            violations.append("VIOLATION %s %s calls=%d" % (key, judge, n))
     return violations
 
 
 def run(root: Path, report: bool = False) -> int:
     sources = read_sources(root)
     measured = analyze(sources)
-    entries = load_allowlist(Path(__file__).with_name(ALLOWLIST_NAME))
-    violations = evaluate(measured, entries)
+    violations = evaluate(measured)
     if report:
         for key, judges in sorted(measured.items()):
             print("  %s %s" % (key, judges))
     for v in violations:
         print(v)
-    print("cross-family-pojo-access: scanned=%d allowlist=%d violations=%d"
-          % (len(sources), len(entries), len(violations)))
+    print("cross-family-pojo-access: scanned=%d violations=%d mode=full"
+          % (len(sources), len(violations)))
     return 1 if violations else 0
 
 
@@ -385,18 +350,12 @@ def self_test() -> int:
                   "    private ThingPojo thing;\n    public void insertThing(int v) {\n"
                   "        ThingPojo p = new ThingPojo();\n        p.setX(v);\n    }\n}\n",
                   pojo: pojo_src})))
-    good = {"a/BizService.java": {"X3": 1}}
-    entry = {("a/BizService.java", "X3"): {"calls": 1, "reason": "stock"}}
-    cases.append(("ALLOWLIST_GREEN", evaluate(good, entry) == []))
-    cases.append(("UNDECLARED_TRUE_RED", any(x.startswith("VIOLATION UNDECLARED")
-                                            for x in evaluate({"a/Other.java": {"X1": 1}}, entry))))
-    cases.append(("CALLS_INCREASE_TRUE_RED", any(x.startswith("VIOLATION CALLS_INCREASE")
-                                                for x in evaluate({"a/BizService.java": {"X3": 2}}, entry))))
-    cases.append(("STALE_TRUE_RED", any(x.startswith("STALE ")
-                                       for x in evaluate({}, entry))))
-    bad = {("a/BizService.java", "X2"): {"calls": 1, "reason": "stock"}}
-    cases.append(("JUDGE_MISMATCH_TRUE_RED", any(x.startswith("VIOLATION UNDECLARED")
-                                                for x in evaluate(good, bad))))
+    cases.append(("FULL_GATE_GREEN", evaluate({}) == []))
+    cases.append(("FULL_GATE_TRUE_RED", any(x.startswith("VIOLATION ")
+                                            for x in evaluate({"a/Other.java": {"X1": 1}}))))
+    gate_src = io.open(__file__, encoding="utf-8", errors="replace").read()
+    cases.append(("FULL_GATE_NO_BASELINE_GREEN", "def load_" + "allowlist(" not in gate_src))
+    cases.append(("FULL_GATE_MODE_FULL_GREEN", "mode=full" in gate_src))
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
         print("SELFTEST %-32s %s" % (name, "OK" if ok else "FAIL"))

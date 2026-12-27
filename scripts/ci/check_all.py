@@ -248,7 +248,7 @@ def main() -> int:
              [sys.executable, str(tcp_access_script), "--root", str(root)], root, env)
 
     # 三族交叉 pojo 所有权：dao 对外方法不返回异族 pojo / 上层不写本族 pojo / 上层不碰异族 pojo
-    # （X1~X3），存量由 cross_family_pojo_access_allowlist.txt 只减不增基线逐批销项。
+    # （X1~X3），纯全量硬门禁：任何违规直接 VIOLATION 阻断，无基线 / 无销项分支。
     run_step("[17/18] cross-family pojo access: dao owns pojo across families (full)",
              [sys.executable, str(cross_family_script), "--root", str(root)], root, env)
 

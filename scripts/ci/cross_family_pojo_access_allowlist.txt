@@ -1,3 +1,0 @@
-# 三族交叉 pojo 所有权门禁存量基线（只减不增）。
-# 每行：<模块>/<相对 src/main/java 的路径>|<judge>|<calls>|<reason>
-# judge: X1 / X2 / X3；calls 为该判据实测违规点数，只减不增。

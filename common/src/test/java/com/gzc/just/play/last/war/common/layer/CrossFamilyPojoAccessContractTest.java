@@ -60,8 +60,8 @@ class CrossFamilyPojoAccessContractTest {
             "X2_IMPORTED_POJO_FIELD_TRUE_RED",
             "X3_TRUE_RED", "X3_GREEN", "X3_NEW_TRUE_RED",
             "X3_UNKNOWN_METHOD_GREEN", "X3_KNOWN_METHOD_TRUE_RED", "DAO_OWNS_POJO_GREEN",
-            "ALLOWLIST_GREEN", "UNDECLARED_TRUE_RED", "CALLS_INCREASE_TRUE_RED",
-            "STALE_TRUE_RED", "JUDGE_MISMATCH_TRUE_RED"};
+            "FULL_GATE_GREEN", "FULL_GATE_TRUE_RED", "FULL_GATE_NO_BASELINE_GREEN",
+            "FULL_GATE_MODE_FULL_GREEN"};
         for (int i = 0; i < cases.length; i++) {
             assertTrue(gate.contains(cases[i]), "真红 / 绿色用例 SHALL 保留：" + cases[i]);
         }
@@ -75,27 +75,16 @@ class CrossFamilyPojoAccessContractTest {
         assertEquals(1, countOf(checkAll, "[17/18]"), "第 17 步 SHALL 唯一");
     }
 
-    /** S11：存量基线 SHALL 只减不增、judge 合法且每条有理由。 */
+    /** S11：第 17 步 SHALL 为纯全量硬门禁，基线文件 SHALL 已删除。 */
     @Test
-    @DisplayName("S11 存量基线 SHALL 只减不增且形态固定")
-    void s11AllowlistShallStayShrinkOnly() throws IOException {
-        String allowlist = readRepo(ALLOWLIST);
-        int entries = 0;
-        String[] lines = allowlist.split("\n");
-        for (int i = 0; i < lines.length; i++) {
-            String line = lines[i].trim();
-            if (line.isEmpty() || line.startsWith("#")) {
-                continue;
-            }
-            String[] parts = line.split("\\|");
-            assertEquals(4, parts.length, "基线条目 SHALL 为 4 字段：" + line);
-            assertTrue(parts[1].equals("X1") || parts[1].equals("X2") || parts[1].equals("X3"),
-                "judge SHALL 为 X1~X3：" + line);
-            assertTrue(parts[2].matches("\\d+"), "calls SHALL 为数字：" + line);
-            assertFalse(parts[3].isEmpty(), "reason SHALL NOT 为空：" + line);
-            entries++;
-        }
-        assertTrue(entries <= 140, "基线 SHALL 只减不增，实测 " + entries + " 条");
+    @DisplayName("S11 纯全量硬门禁 SHALL 无基线读取与销项分支")
+    void s11FullHardGateShallBeEnforced() throws IOException {
+        assertFalse(Files.exists(Path.of(ALLOWLIST)), "基线文件 SHALL 已删除");
+        String gate = readRepo(GATE);
+        assertTrue(gate.contains("mode=full"), "第 17 步 SHALL 为纯全量硬门禁");
+        assertFalse(gate.contains("def load_" + "allowlist("), "SHALL NOT 读取基线");
+        assertFalse(gate.contains("STALE "), "SHALL NOT 有销项分支");
+        assertFalse(gate.contains("ALLOWLIST_NAME"), "SHALL NOT 有基线常量");
     }
 
     /** S11：执行点 SHALL 挂到 config / workflow / 规则文档，SHALL NOT 只留在脚本里。 */

@@ -28,3 +28,14 @@ M1-6 后全库 X1 / X2 / X3 违规数均为 0，`cross_family_pojo_access_allowl
 - 代码：判据脚本、语义锁、check_all 注释；删除基线文件。
 - 门禁：第 17 步转 mode=full；其余 17 步不变。
 - 文档：纯 Java 架构收口，无 C++ 语义变更，不适用知识库回写。
+
+## 归档说明（2026-12-27）
+
+- 里程碑 A / M1-7 与里程碑 `milestone-cross-family-pojo-ownership` 一并归档，纯 Java 架构收口，
+  无 C++ 语义变更，不适用知识库回写。
+- 删除 `cross_family_pojo_access_allowlist.txt`；第 17 步切换为纯全量硬门禁（`mode=full`、
+  无基线读取 / 无销项分支），`CrossFamilyPojoAccessContractTest` 与 self-test 用例同步。
+- 全库 X1 / X2 / X3 违规数为 0；里程碑 7 个子 change（M1-1~M1-7、含追加的 M1-3b / M1-3c）
+  全部勾选，验收判据 2.1~2.4 全部勾选。
+- 验证：全 18 步 exit=0、全库测试通过、`openspec validate --changes --strict` / `--specs` 通过；
+  第 18 步 201 条 DI 基线、第 14 步 refs=155、5 个 `.proto` 零改动。
