@@ -12,7 +12,7 @@
 
 - [x] 1.1 M2-1 `enforce-single-track-di-no-new`：判据扩展 + 具名例外 +
   只减不增基线 + 语义锁 + 六处执行点注入。
-- [ ] 1.2 M2-2 `wire-common-di-single-track`：common 模块装配期 new 收敛。
+- [x] 1.2 M2-2 `wire-common-di-single-track`：common 模块装配期 new 收敛。
 - [ ] 1.3 M2-3 `wire-central-scene-di-single-track`：central / scene 模块装配期 new 收敛。
 - [ ] 1.4 M2-4 `wire-minor-modules-di-single-track`：其余 5 个模块装配期 new 收敛。
 - [ ] 1.5 M2-5 `close-runtime-di-exceptions`：运行期动态实例收口到具名承载者并销项。

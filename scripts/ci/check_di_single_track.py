@@ -31,6 +31,19 @@ BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
 LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 STR_LIT_RE = re.compile(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'')
 
+# M2-2 D1：按运行期 --mode 显式分支选择实现的装配工厂，编译期图无法表达，
+# 以有限具名例外放行（只减不增、SHALL NOT 扩成可扩充豁免清单）。
+NAMED_ASSEMBLY_FACTORIES = frozenset({
+    ("common/src/main/java/com/gzc/just/play/last/war/common/config/DeploymentModeFactory.java",
+     "SQLiteDataAccessService"),
+    ("common/src/main/java/com/gzc/just/play/last/war/common/config/DeploymentModeFactory.java",
+     "MySQLDataAccessService"),
+    ("common/src/main/java/com/gzc/just/play/last/war/common/config/DeploymentModeFactory.java",
+     "CaffeineCacheService"),
+    ("common/src/main/java/com/gzc/just/play/last/war/common/config/DeploymentModeFactory.java",
+     "RedisCacheService"),
+})
+
 ALLOWLIST_NAME = "di_single_track_allowlist.txt"
 ALLOWLIST_HEADER = (
     "# 三族 controller/service/dao 手写 new 构造边存量基线（只减不增）。\n"
@@ -76,7 +89,7 @@ def measure(root: Path) -> set[tuple[str, str]]:
         code = strip_comments(io.open(path, encoding="utf-8", errors="replace").read())
         rel = path.relative_to(root).as_posix()
         for m in NEW_EXPR_RE.finditer(code):
-            if m.group(1) in types:
+            if m.group(1) in types and (rel, m.group(1)) not in NAMED_ASSEMBLY_FACTORIES:
                 hits.add((rel, m.group(1)))
     return hits
 
@@ -151,6 +164,9 @@ def self_test() -> int:
             "package a;\npublic class Startup {\n    void start() {\n"
             "        ThingPojo p = new ThingPojo();\n    }\n}\n", encoding="utf-8")
         cases.append(("POJO_OUT_OF_SCOPE", measure(root) == set()))
+    cases.append(("NAMED_ASSEMBLY_FACTORY_GREEN", len(NAMED_ASSEMBLY_FACTORIES) == 4))
+    cases.append(("NAMED_ASSEMBLY_FACTORY_LIMITED_GREEN",
+                  "frozenset" in io.open(__file__, encoding="utf-8", errors="replace").read()))
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
         print("SELFTEST %-28s %s" % (name, "OK" if ok else "FAIL"))

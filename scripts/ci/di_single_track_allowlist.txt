@@ -80,10 +80,6 @@ central-server/src/main/java/com/gzc/just/play/last/war/centralserver/global/Cen
 common/src/main/java/com/gzc/just/play/last/war/common/actor/ProcessGlobalActorRuntime.java|ProcessGlobalInbox|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 common/src/main/java/com/gzc/just/play/last/war/common/actor/ProcessGlobalActorRuntime.java|ThreadRouteValidator|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 common/src/main/java/com/gzc/just/play/last/war/common/auth/InMemoryGateTokenService.java|ProcessGlobalActorRuntime|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-common/src/main/java/com/gzc/just/play/last/war/common/config/DeploymentModeFactory.java|CaffeineCacheService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-common/src/main/java/com/gzc/just/play/last/war/common/config/DeploymentModeFactory.java|MySQLDataAccessService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-common/src/main/java/com/gzc/just/play/last/war/common/config/DeploymentModeFactory.java|RedisCacheService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-common/src/main/java/com/gzc/just/play/last/war/common/config/DeploymentModeFactory.java|SQLiteDataAccessService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 common/src/main/java/com/gzc/just/play/last/war/common/connection/NacosAwareConnector.java|ProcessGlobalActorRuntime|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java|ProcessGlobalActorRuntime|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 common/src/main/java/com/gzc/just/play/last/war/common/di/ExplicitCollectionConfig.java|MessageDeserializerScanner|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
@@ -104,8 +100,6 @@ common/src/main/java/com/gzc/just/play/last/war/common/share/config/DataAccessCo
 common/src/main/java/com/gzc/just/play/last/war/common/share/config/DataAccessConfig.java|MySQLDataAccessService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 common/src/main/java/com/gzc/just/play/last/war/common/share/config/DataAccessConfig.java|RedisCacheService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 common/src/main/java/com/gzc/just/play/last/war/common/share/config/DataAccessConfig.java|SQLiteDataAccessService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-common/src/main/java/com/gzc/just/play/last/war/common/share/config/DevAllInOneAutoConfiguration.java|CaffeineCacheService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-common/src/main/java/com/gzc/just/play/last/war/common/share/config/DevAllInOneAutoConfiguration.java|SQLiteDataAccessService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 common/src/main/java/com/gzc/just/play/last/war/common/share/data/impl/MySQLDataAccessService.java|ServerConfigXml|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/GateServerApplication.java|DeploymentModeFactory|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/GateServerApplication.java|GateRuntimeBootstrap|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者

@@ -49,7 +49,8 @@ class DiSingleTrackContractTest {
     void s12NamedTrueRedCasesShallBeDeclared() throws IOException {
         String gate = readRepo(GATE);
         String[] cases = {"NEW_CAPTURED", "SIX_FAMILIES", "ALLOWLIST_GREEN",
-            "UNDECLARED_TRUE_RED", "STALE_TRUE_RED", "POJO_OUT_OF_SCOPE"};
+            "UNDECLARED_TRUE_RED", "STALE_TRUE_RED", "POJO_OUT_OF_SCOPE",
+            "NAMED_ASSEMBLY_FACTORY_GREEN", "NAMED_ASSEMBLY_FACTORY_LIMITED_GREEN"};
         for (int i = 0; i < cases.length; i++) {
             assertTrue(gate.contains(cases[i]), "真红 / 绿色用例 SHALL 保留：" + cases[i]);
         }
@@ -79,6 +80,17 @@ class DiSingleTrackContractTest {
             entries++;
         }
         assertTrue(entries <= 201, "基线 SHALL 只减不增，实测 " + entries + " 条");
+    }
+
+    /** S12：运行期形态显式工厂 SHALL 只走有限具名例外，SHALL NOT 扩成豁免清单。 */
+    @Test
+    @DisplayName("S12 有限具名例外 SHALL 只减不增")
+    void s12NamedAssemblyExceptionsShallBeLimited() throws IOException {
+        String gate = readRepo(GATE);
+        assertTrue(gate.contains("NAMED_ASSEMBLY_FACTORIES"), "SHALL 有有限具名例外集合");
+        assertTrue(gate.contains("frozenset"), "例外集合 SHALL 为不可变有限集合");
+        assertEquals(4, countOf(gate, "DeploymentModeFactory.java"),
+            "运行期形态工厂例外 SHALL 恰好 4 条且只减不增");
     }
 
     /** S12：执行点 SHALL 挂到 config / workflow / 规则文档，SHALL NOT 只留在脚本里。 */
