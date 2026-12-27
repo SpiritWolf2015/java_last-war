@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.handler.session.SessionMessage;
 import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionDao;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
@@ -62,7 +63,7 @@ public class ServerSession implements TcpSessionDao {
     private final String moduleName;
 
     // 消息队列，线程安全
-    private final ConcurrentLinkedQueue<MessageContext> messageQueue = new ConcurrentLinkedQueue<>();
+    private final ConcurrentLinkedQueue<SessionMessage> messageQueue = new ConcurrentLinkedQueue<>();
 
     /**
      * 构造函数
@@ -222,7 +223,7 @@ public class ServerSession implements TcpSessionDao {
         }
 
         // 将消息加入队列
-        MessageContext messageContext = new MessageContext(messageId, messageBytes);
+        SessionMessage messageContext = new SessionMessage(messageId, messageBytes);
         messageQueue.offer(messageContext);
 
         LOGGER.debug("Submitted message {} (ID: {}) to session {} for server: {} queue size: {}",
@@ -244,7 +245,7 @@ public class ServerSession implements TcpSessionDao {
             while (running.get() && !Thread.currentThread().isInterrupted()) {
                 try {
                     // 从队列中取出消息
-                    MessageContext messageContext = messageQueue.poll();
+                    SessionMessage messageContext = messageQueue.poll();
                     if (messageContext == null) {
                         // 没有消息时短暂休眠，避免空转
                         Thread.sleep(1);
@@ -266,7 +267,7 @@ public class ServerSession implements TcpSessionDao {
         } finally {
             // 处理剩余消息
             while (!messageQueue.isEmpty()) {
-                MessageContext messageContext = messageQueue.poll();
+                SessionMessage messageContext = messageQueue.poll();
                 if (messageContext != null) {
                     try {
                         processMessage(messageContext);
@@ -287,7 +288,7 @@ public class ServerSession implements TcpSessionDao {
      * 使用统一的反序列化器注册表获取反序列化器
      * @param messageContext 消息上下文
      */
-    private void processMessage(MessageContext messageContext) {
+    private void processMessage(SessionMessage messageContext) {
         int messageId = messageContext.getMessageId();
         byte[] messageBytes = messageContext.getMessageBytes();
 

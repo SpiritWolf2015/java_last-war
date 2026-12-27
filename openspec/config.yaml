@@ -183,9 +183,8 @@ context: |
     SHALL NOT `new` a pojo, hold a pojo field or call any method on a pojo receiver; pojo
     SHALL be anemic (Lombok accessors, only fields/constructors/annotations), and dao method
     signatures SHALL NOT take functional-interface parameters or return pojo types. Enforced
-    by scripts/ci/check_tcpsession_layer_access.py as step 16 of check_all.py (T1-T4) with
-    the shrink-only tcpsession_layer_access_allowlist.txt and
-    TcpSessionLayerAccessContractTest. Assembly-time construction/injection is the same D1
+    by scripts/ci/check_tcpsession_layer_access.py as step 16 of check_all.py (T1-T4) as a
+    pure full-scan hard gate with no baseline file and TcpSessionLayerAccessContractTest. Assembly-time construction/injection is the same D1
     exception as the Process* gate; cross-family refs stay with step 14 and rule 7.
   - Never git push; local commits only.
 
@@ -305,8 +304,8 @@ rules:
     - >-
       Every task editing a TcpSession* implementation class SHALL include
       python scripts/ci/check_tcpsession_layer_access.py --self-test plus the full
-      check_all.py step 16 in verification, and SHALL NOT add entries or raise counts in
-      tcpsession_layer_access_allowlist.txt; that baseline only shrinks via STALE eviction.
+      check_all.py step 16 in verification; the gate is a pure full-scan hard gate with no
+      baseline file or eviction branch, so any new violation SHALL be blocked directly.
     - >-
       Each task must name the files it touches and the landing directory required by the design.
     - >-

@@ -48,7 +48,7 @@ Java 源文件规模（单类 2000 / 单方法 200 有效行，只剔除注释�
    方向分派 SHALL 用 if-else 或具名顶层类，SHALL NOT 用 switch / lambda 分派表（H2/H3）。
 
 ## 执行流程
-**TCP 会话级调用级单向与 dao 完全拥有 pojo 所有权（change `enforce-tcpsession-layer-dao-ownership`）**：新增/修改 TcpSession* 类 SHALL 满足 T1~T4（`scripts/ci/check_tcpsession_layer_access.py`，`check_all.py` 第 16 步）：controller 运行期不调 dao 业务方法、service 调 dao 只经 insert/update/delete/query 语句式入口、dao 不依赖上层；pojo 完全由 dao 创建/持有/读取，controller/service 不得 new / 持有 / 调用 pojo；TcpSessionPojo 用 Lombok 贫血；dao 方法签名不得带函数式参数或返回 pojo 类型。存量基线 `tcpsession_layer_access_allowlist.txt` 只减不增。
+**TCP 会话级调用级单向与 dao 完全拥有 pojo 所有权（change `enforce-tcpsession-layer-dao-ownership`）**：新增/修改 TcpSession* 类 SHALL 满足 T1~T4（`scripts/ci/check_tcpsession_layer_access.py`，`check_all.py` 第 16 步）：controller 运行期不调 dao 业务方法、service 调 dao 只经 insert/update/delete/query 语句式入口、dao 不依赖上层；pojo 完全由 dao 创建/持有/读取，controller/service 不得 new / 持有 / 调用 pojo；TcpSessionPojo 用 Lombok 贫血；dao 方法签名不得带函数式参数或返回 pojo 类型。现为纯全量硬门禁（无基线文件、无销项分支），新增违规即阻断。
 
 **进程级调用级单向与类 DB 访问模式（change `enforce-process-layer-crud-access`）**：新增/修改 Process* 类 SHALL 满足 P1~P4（`scripts/ci/check_process_layer_access.py`，`check_all.py` 第 15 步）：controller 运行期不调 dao 业务方法（装配期构造/注入按 D1 合法）、service 不反向依赖 controller、dao 不依赖上层；pojo 只允许由 dao 以按主键具名 CRUD 入口访问，controller/service 源码不得出现 pojo 状态变更调用；ProcessPojo 用 Lombok 贫血；dao 方法签名不得带函数式参数。现为纯全量硬门禁（无基线文件、无销项分支），新增违规即阻断。
 

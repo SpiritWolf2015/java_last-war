@@ -38,7 +38,7 @@ pojo 状态变更收口与类 DB 具名增删改查入口（`check_process_layer
   `queryConnection*` / `queryAllSessionIds` / `query*Count`；service SHALL 只调这些
   入口，SHALL NOT 直接持有或构造 dao 实例，dao 方法签名 SHALL NOT 带函数式参数（A10 / J7 同源）。
 - **调用级单向 CI 硬门禁**：新增静态判据脚本与源码语义锁，接入 `check_all.py`
-  第 16 步，存量违规用只减不增基线登记并逐批销项至零后转纯全量硬门禁。
+  第 16 步，存量违规用只减不增基线登记并逐批销项至零，现为纯全量硬门禁。
 - **执行点注入**：`openspec/config.yaml` 的 context / design / tasks rules、
   `.codebuddy/workflows/change-review.js` 的评审维度、四个 agent 检查表、
   `.codebuddy/rules/BattleSession拆分开发规则.md` 4.2 与

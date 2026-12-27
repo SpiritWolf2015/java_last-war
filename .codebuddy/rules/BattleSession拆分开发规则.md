@@ -232,10 +232,9 @@ TCP 会话级（`TcpSessionController` / `TcpSessionService` / `TcpSessionDao` /
   或加豁免清单绕过。跨族引用由第 14 步与规则 7 管，本判据 SHALL NOT 重复判定。
 - **作用域约束**：新 service / dao / pojo 类 SHALL 落在 `/session/`（或 `/tcpsession/`）包，
   使 `scope_of()` 判 tcpsession，SHALL NOT 新增契约作用域错位条目。
-- **只减不增基线**：`scripts/ci/tcpsession_layer_access_allowlist.txt` 以
-  `<rel_key>|<judge>|<calls>|<reason>` 登记存量；未登记违规 / 调用数增加 / `STALE`
-  均阻断，SHALL NOT 追加新违规文件放行。销项至零后 SHALL 删除基线并转纯全量硬门禁
-  （无基线读取、无销项分支），由 `TcpSessionLayerAccessContractTest` 锁定形态。
+- **纯全量硬门禁**：存量曾由 `tcpsession_layer_access_allowlist.txt` 只减不增逐批销项，
+  清零后基线文件已删除，脚本无基线读取 / 无销项分支，任何违规直接报 `VIOLATION` 阻断；
+  该形态由 `TcpSessionLayerAccessContractTest` 与 `--self-test` 具名真红共同锁定。
 - 执行点六处：`openspec/config.yaml` 的 context / design / tasks rules、
   `.codebuddy/workflows/change-review.js` 的 `tcpsession-layer-access` 维度、
   四个 agent 检查表、`check_all.py` 第 16 步与 `TcpSessionLayerAccessContractTest` 源码语义锁。

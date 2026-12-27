@@ -33,6 +33,12 @@ class HealthCheckLogLevelContractTest {
     private static final String SERVER_SESSION =
         "common/src/main/java/com/gzc/just/play/last/war/common/handler/ServerSession.java";
 
+    private static final String SESSION_TABLE =
+        "common/src/main/java/com/gzc/just/play/last/war/common/handler/session/SessionTable.java";
+
+    private static final String SESSION_SERVICE =
+        "common/src/main/java/com/gzc/just/play/last/war/common/handler/session/SessionLifecycleService.java";
+
     private static final String LOG4J2 = "all-in-one/src/main/resources/log4j2.xml";
 
     private static final String HEALTH_CHECKER =
@@ -42,8 +48,8 @@ class HealthCheckLogLevelContractTest {
     private static final String[][] SESSION_LOG_SITES = {
         {NETTY_SERVER, "Connection established: {} with session ID: {} for server: {}"},
         {NETTY_SERVER, "Connection closed: {} with session ID: {} for server: {}"},
-        {FRAMEWORK, "Started virtual thread session: {} for server: {}"},
-        {FRAMEWORK, "Stopped virtual thread session: {} for server: {}"},
+        {SESSION_TABLE, "Started virtual thread session: {} for server: {}"},
+        {SESSION_TABLE, "Stopped virtual thread session: {} for server: {}"},
         {SERVER_SESSION, "Started server session: {} for server: {} in thread: {}"},
         {SERVER_SESSION, "Stopped server session: {} for server: {}"},
         {SERVER_SESSION, "Started message processing loop for session: {} for server: {} in thread: {}"},
@@ -95,7 +101,7 @@ class HealthCheckLogLevelContractTest {
     /** 关闭路径与异常路径的 INFO 日志不属于探活刷屏，SHALL NOT 被误改。 */
     @Test
     void nonProbeInfoLogsShallRemainInfo() {
-        assertTrue(read(FRAMEWORK).contains("LOGGER.info(\"Stopped all sessions for server: {}\""),
+        assertTrue(read(SESSION_SERVICE).contains("LOGGER.info(\"Stopped all sessions for server: {}\""),
             "shutdown path log shall remain INFO");
         assertTrue(read(SERVER_SESSION)
                 .contains("LOGGER.info(\"Session {} processing thread interrupted for server: {}\""),

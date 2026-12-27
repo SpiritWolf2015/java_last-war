@@ -1,8 +1,5 @@
 package com.gzc.just.play.last.war.common.handler;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -16,6 +13,8 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
 import com.gzc.just.play.last.war.common.actor.ProcessStateChannel;
 import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
+import com.gzc.just.play.last.war.common.handler.session.SessionLifecycleService;
+import com.gzc.just.play.last.war.common.handler.session.SessionTable;
 import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionController;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 
@@ -25,22 +24,15 @@ import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
  * 采用统一的接口和模式，简化服务器开发
  *
  * <p>注意：这个类不应该作为 Spring Bean，而是由各个 NettyServer 手动创建实例。
- * 会话表、活跃连接表与会话 ID 序列由唯一 owner 命令通道串行读写：Netty 连接建立 /
- * 关闭 / 入站 I/O 线程与关闭线程只投递具名命令，同步返回值按 D3 经窄回调发布。
+ * 作为 TcpSessionController 只做命令投递与装配：会话状态由 SessionTable（dao）独占，
+ * owner 线程内的编排由 SessionLifecycleService（service）承接，
+ * Netty 连接 / 入站 I/O / 关闭线程只投递具名命令，同步返回值按 D3 经窄回调发布。
  */
-public class VirtualThreadServerFramework implements TcpSessionController, ServerFrameworkStateSink {
+public class VirtualThreadServerFramework implements TcpSessionController {
     private static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadServerFramework.class);
 
     /** 唯一的框架状态 owner 命令通道。 */
     private final ProcessStateChannel stateChannel = new ProcessGlobalActorRuntime("server-framework-state");
-
-    // 会话管理器，仅在 owner 线程内读写
-    private final Map<Long, ServerSession> serverSessions = new HashMap<>();
-
-    // 活跃连接上下文，仅在 owner 线程内读写
-    private final Map<Long, ChannelHandlerContext> activeConnections = new HashMap<>();
-
-    private long sessionIdGenerator = 1000;
 
     // 消息处理器管理器
     private final InboundHandlerRegistry handlerManager;
@@ -51,8 +43,11 @@ public class VirtualThreadServerFramework implements TcpSessionController, Serve
     /** 该监听端口固定的入站发送方（对齐 C++ 的 SSPort / GSPort），null 表示不固定 */
     private final com.gzc.just.play.last.war.common.annotation.MessagePeer fixedInboundPeer;
 
-    /** 反序列化器只读注册表，由启动壳在构造期传入。 */
-    private final MessageDeserializerScanner deserializerScanner;
+    /** 会话状态仓储（dao），由 service 独占使用。 */
+    private final SessionTable sessionTable;
+
+    /** 会话生命周期编排（service），命令通道的窄接口实现者。 */
+    private final SessionLifecycleService sessionService;
 
     /**
      * 构造函数
@@ -75,8 +70,11 @@ public class VirtualThreadServerFramework implements TcpSessionController, Serve
         MessageDeserializerScanner deserializerScanner) {
         this.serverType = serverType;
         this.fixedInboundPeer = fixedInboundPeer;
-        this.deserializerScanner = Objects.requireNonNull(deserializerScanner, "deserializerScanner");
+        Objects.requireNonNull(deserializerScanner, "deserializerScanner");
         this.handlerManager = new MessageHandlerManager(serverType);
+        this.sessionTable = new SessionTable(serverType, handlerManager, fixedInboundPeer);
+        this.sessionService = new SessionLifecycleService(sessionTable, serverType);
+        sessionService.configureScanner(deserializerScanner);
         stateChannel.start();
 
         LOGGER.info("Initialized VirtualThreadServerFramework for {} (fixedInboundPeer={})",
@@ -105,27 +103,7 @@ public class VirtualThreadServerFramework implements TcpSessionController, Serve
     public void startSession(ChannelHandlerContext ctx, LongConsumer observer) {
         // @ThreadDispatch(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS)：Netty 连接线程 → 框架状态 owner 线程
         stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
-            new StartSessionCommand(this, ctx, observer));
-    }
-
-    @Override
-    public long startSessionInOwnerThread(ChannelHandlerContext ctx) {
-        // 生成会话ID
-        long sessionId = ++sessionIdGenerator;
-
-        // 如果已存在该会话，先停止它
-        stopSessionInOwnerThread(sessionId);
-
-        // 创建并启动新的会话
-        ServerSession session = new ServerSession(sessionId, ctx, serverType, handlerManager, fixedInboundPeer,
-            deserializerScanner);
-        session.start();
-
-        serverSessions.put(sessionId, session);
-
-        LOGGER.debug("Started virtual thread session: {} for server: {}", sessionId, serverType.getName());
-
-        return sessionId;
+            new StartSessionCommand(sessionService, ctx, observer));
     }
 
     /**
@@ -133,19 +111,8 @@ public class VirtualThreadServerFramework implements TcpSessionController, Serve
      * @param sessionId 会话ID
      */
     public void stopSession(long sessionId) {
-        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new StopSessionCommand(this, sessionId));
-    }
-
-    @Override
-    public void stopSessionInOwnerThread(long sessionId) {
-        ServerSession session = serverSessions.get(sessionId);
-        if (session != null) {
-            session.stop();
-            serverSessions.remove(sessionId);
-            activeConnections.remove(sessionId);
-
-            LOGGER.debug("Stopped virtual thread session: {} for server: {}", sessionId, serverType.getName());
-        }
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new StopSessionCommand(sessionService, sessionId));
     }
 
     /**
@@ -155,12 +122,7 @@ public class VirtualThreadServerFramework implements TcpSessionController, Serve
      */
     public void registerConnection(long sessionId, ChannelHandlerContext ctx) {
         stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
-            new RegisterConnectionCommand(this, sessionId, ctx));
-    }
-
-    @Override
-    public void registerConnectionInOwnerThread(long sessionId, ChannelHandlerContext ctx) {
-        activeConnections.put(sessionId, ctx);
+            new RegisterConnectionCommand(sessionService, sessionId, ctx));
     }
 
     /**
@@ -172,36 +134,15 @@ public class VirtualThreadServerFramework implements TcpSessionController, Serve
      */
     public boolean submitMessage(long sessionId, int messageId, byte[] messageBytes) {
         return stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
-            new SubmitSessionMessageCommand(this, sessionId, messageId, messageBytes));
-    }
-
-    @Override
-    public boolean submitMessageInOwnerThread(long sessionId, int messageId, byte[] messageBytes) {
-        ServerSession session = serverSessions.get(sessionId);
-        if (session == null) {
-            LOGGER.warn("Session {} not found for server: {}, ignoring message: {}",
-                sessionId, serverType.getName(), messageId);
-            return false;
-        }
-
-        return session.submitMessage(messageId, messageBytes);
+            new SubmitSessionMessageCommand(sessionService, sessionId, messageId, messageBytes));
     }
 
     /**
      * 停止所有会话。
      */
     public void stopAllSessions() {
-        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new StopAllSessionsCommand(this));
-    }
-
-    @Override
-    public void stopAllSessionsInOwnerThread() {
-        List<Long> sessionIds = new ArrayList<>(serverSessions.keySet());
-        for (Long sessionId : sessionIds) {
-            stopSessionInOwnerThread(sessionId);
-        }
-
-        LOGGER.info("Stopped all sessions for server: {}", serverType.getName());
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new StopAllSessionsCommand(sessionService));
     }
 
     /**
@@ -210,7 +151,7 @@ public class VirtualThreadServerFramework implements TcpSessionController, Serve
      */
     public void queryActiveSessionCount(IntConsumer observer) {
         stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
-            new ActiveCountQueryCommand(this, false, observer));
+            new ActiveCountQueryCommand(sessionService, false, observer));
     }
 
     /**
@@ -219,7 +160,7 @@ public class VirtualThreadServerFramework implements TcpSessionController, Serve
      */
     public void queryActiveConnectionCount(IntConsumer observer) {
         stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
-            new ActiveCountQueryCommand(this, true, observer));
+            new ActiveCountQueryCommand(sessionService, true, observer));
     }
 
     /**
@@ -229,22 +170,7 @@ public class VirtualThreadServerFramework implements TcpSessionController, Serve
      */
     public void querySessionActive(long sessionId, Consumer<Boolean> observer) {
         stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
-            new SessionActiveQueryCommand(this, sessionId, observer));
-    }
-
-    @Override
-    public int activeSessionCountInOwnerThread() {
-        return serverSessions.size();
-    }
-
-    @Override
-    public int activeConnectionCountInOwnerThread() {
-        return activeConnections.size();
-    }
-
-    @Override
-    public boolean isSessionActiveInOwnerThread(long sessionId) {
-        return serverSessions.containsKey(sessionId);
+            new SessionActiveQueryCommand(sessionService, sessionId, observer));
     }
 
     /**
@@ -254,7 +180,7 @@ public class VirtualThreadServerFramework implements TcpSessionController, Serve
      */
     public void queryClientConnection(long sessionId, Consumer<ChannelHandlerContext> observer) {
         stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
-            new ConnectionQueryCommand(this, sessionId, observer));
+            new ConnectionQueryCommand(sessionService, sessionId, observer));
     }
 
     /**
@@ -263,17 +189,7 @@ public class VirtualThreadServerFramework implements TcpSessionController, Serve
      */
     public void queryActiveConnections(Consumer<Map<Long, ChannelHandlerContext>> observer) {
         stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
-            new ConnectionsQueryCommand(this, observer));
-    }
-
-    @Override
-    public ChannelHandlerContext connectionInOwnerThread(long sessionId) {
-        return activeConnections.get(sessionId);
-    }
-
-    @Override
-    public Map<Long, ChannelHandlerContext> connectionSnapshotInOwnerThread() {
-        return Map.copyOf(activeConnections);
+            new ConnectionsQueryCommand(sessionService, observer));
     }
 
     /**
@@ -317,23 +233,8 @@ public class VirtualThreadServerFramework implements TcpSessionController, Serve
      * 关闭框架
      */
     public void shutdown() {
-        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS, new ShutdownFrameworkCommand(this));
+        stateChannel.submit(ThreadDispatchRoute.TCP_SESSION_TO_PROCESS,
+            new ShutdownFrameworkCommand(sessionService));
         stateChannel.shutdown();
-    }
-
-    @Override
-    public void shutdownInOwnerThread() {
-        for (ServerSession session : serverSessions.values()) {
-            try {
-                session.stop();
-            } catch (Exception e) {
-                LOGGER.error("Error stopping session", e);
-            }
-        }
-
-        serverSessions.clear();
-        activeConnections.clear();
-
-        LOGGER.info("Shutdown VirtualThreadServerFramework for {}", serverType.getName());
     }
 }

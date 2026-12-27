@@ -102,9 +102,8 @@ dao 方法签名 SHALL NOT 出现 `Consumer` / `Function` / `Supplier` / `Runnab
   源码只保留字段、构造器与注解，SHALL NOT 声明手写方法。
 - **T4 语句式入口**：dao 层 SHALL 至少各有 1 个 `insert*` / `update*` / `delete*` /
   `query*` 具名方法，且方法签名 SHALL NOT 带函数式接口参数。
-- 存量由 `tcpsession_layer_access_allowlist.txt` 以只减不增方式登记
-  （`<rel_key>|<judge>|<calls>|<reason>`）；销项至零后 SHALL 删除基线文件，
-  转纯全量硬门禁（无基线读取 / 无销项分支），由语义锁与 `--self-test` 锁定形态。
+- 存量曾由 `tcpsession_layer_access_allowlist.txt` 以只减不增方式逐批销项至零；
+  现为纯全量硬门禁：无基线文件、无基线读取、无销项分支，任何违规直接阻断。
 
 ### D5 分批顺序
 

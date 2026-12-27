@@ -34,7 +34,7 @@ glob 展开；Maven 调用优先走项目根目录的 Maven Wrapper（Windows �
   - 进程级四层调用级单向与类 DB 增删改查访问模式（P1~P4 由
     scripts/ci/check_process_layer_access.py 的纯全量硬门禁强制）
   - TCP 会话级四层调用级单向、dao 完全拥有 pojo 所有权与类 DB 语句式增删改查
-    （T1~T4 由 scripts/ci/check_tcpsession_layer_access.py 的只减不增基线强制）
+    （T1~T4 由 scripts/ci/check_tcpsession_layer_access.py 的纯全量硬门禁强制）
 """
 
 from __future__ import annotations
@@ -236,7 +236,7 @@ def main() -> int:
              [sys.executable, str(access_script), "--root", str(root)], root, env)
 
     # TCP 会话级四层调用级单向 / dao 完全拥有 pojo / pojo 贫血 / 语句式 CRUD 入口（T1~T4），
-    # 存量由 tcpsession_layer_access_allowlist.txt 只减不增基线逐批销项。
+    # 现为纯全量硬门禁：无基线文件、无基线读取、无销项分支。
     run_step("[16/16] tcpsession-layer access: one-way + dao owns pojo + statement CRUD (full)",
              [sys.executable, str(tcp_access_script), "--root", str(root)], root, env)
 

@@ -12,7 +12,7 @@ TcpSessionPojo，再以词法扫描（去块注释 / 行注释 / 字符串）建
 
 跨族引用由 check_cross_scope_dependency.py 与 check_thread_ownership_no_lock.py 规则 7 管，
 本判据 SHALL NOT 重复判定（design D4）。
-存量由 tcpsession_layer_access_allowlist.txt 以只减不增方式登记，销项至零后转纯全量硬门禁。
+本判据现为纯全量硬门禁：无基线文件、无基线读取、无销项分支，任何违规直接阻断。
 用法：
     python scripts/ci/check_tcpsession_layer_access.py [--root <repo>] [--report] [--self-test]
 """
@@ -53,7 +53,6 @@ ASSEMBLY_CALLS = frozenset(("configure", "init", "start", "close", "shutdown", "
                             "setGlobalActor", "configureStateChannel", "register", "registerHandler"))
 LAYER_LEVEL_KEY = "__tcpsession_dao_layer__"
 
-ALLOWLIST_NAME = "tcpsession_layer_access_allowlist.txt"
 ALLOWLIST_HEADER = (
     "# TCP 会话级四层调用级门禁存量基线（只减不增）。\n"
     "# 每行：<模块>/<相对 src/main/java 的路径>|<judge>|<calls>|<reason>\n"
@@ -214,60 +213,31 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
     return result
 
 
-def load_allowlist(path: Path) -> dict[str, dict[str, object]]:
-    entries: dict[str, dict[str, object]] = {}
-    if not path.is_file():
-        return entries
-    for line in io.open(path, encoding="utf-8", errors="replace").read().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        parts = line.split("|")
-        if len(parts) != 4:
-            continue
-        key, judge, calls, reason = (x.strip() for x in parts)
-        entries[key] = {"judge": judge, "calls": int(calls) if calls.isdigit() else -1,
-                        "reason": reason}
-    return entries
-
-
-def evaluate(measured: dict[str, dict[str, int]],
-             entries: dict[str, dict[str, object]]) -> list[str]:
+def evaluate(measured: dict[str, dict[str, int]]) -> list[str]:
+    """纯全量硬门禁：任何违规直接报 VIOLATION，无基线 / 无销项分支。"""
     violations: list[str] = []
     for key, judges in sorted(measured.items()):
         for judge, n in sorted(judges.items()):
-            entry = entries.get(key)
-            if entry is None or entry["judge"] != judge:
-                violations.append("VIOLATION UNDECLARED %s %s calls=%d；"
-                                  "SHALL NOT 追加新违规文件放行" % (key, judge, n))
-            elif n > entry["calls"]:
-                violations.append("VIOLATION CALLS_INCREASE %s %s measured=%d declared=%d"
-                                  % (key, judge, n, entry["calls"]))
-    for key in sorted(set(entries) - set(measured)):
-        violations.append("STALE %s 已无违规，SHALL 从 %s 销项" % (key, ALLOWLIST_NAME))
-    for key, entry in sorted(entries.items()):
-        if key in measured and entry["judge"] not in measured[key]:
-            violations.append("STALE %s judge=%s 已无违规，SHALL 销项" % (key, entry["judge"]))
+            violations.append("VIOLATION %s %s calls=%d" % (key, judge, n))
     return violations
 
 
 def run(root: Path, report: bool = False) -> int:
     sources = read_sources(root)
     measured = analyze(sources)
-    entries = load_allowlist(Path(__file__).with_name(ALLOWLIST_NAME))
-    violations = evaluate(measured, entries)
+    violations = evaluate(measured)
     if report:
         for key, judges in sorted(measured.items()):
             print("  %s %s" % (key, judges))
     for v in violations:
         print(v)
-    print("tcpsession-layer-access: scanned=%d allowlist=%d violations=%d"
-          % (len(sources), len(entries), len(violations)))
+    print("tcpsession-layer-access: scanned=%d violations=%d mode=full"
+          % (len(sources), len(violations)))
     return 1 if violations else 0
 
 
 def self_test() -> int:
-    """具名真红：四类判据各至少一个真红 + 绿色对照 + 基线一致性 + 语句式形态。"""
+    """具名真红：四类判据各至少一个真红 + 绿色对照 + 语句式形态 + 纯全量硬门禁形态。"""
     cases: list[tuple[str, bool]] = []
 
     def check(name: str, sources: dict[str, str], judge: str, expect: bool) -> None:
@@ -324,19 +294,12 @@ def self_test() -> int:
 
     cases.append(("STATEMENT_METHOD_TRUE_RED", is_statement_method("stop") is False))
     cases.append(("STATEMENT_METHOD_GREEN", is_statement_method("insertSession") is True))
-    good = {"a/BizService.java": {"T2": 1}}
-    entry = {"a/BizService.java": {"judge": "T2", "calls": 1, "reason": "stock"}}
-    cases.append(("ALLOWLIST_GREEN", evaluate(good, entry) == []))
-    cases.append(("UNDECLARED_TRUE_RED", any(x.startswith("VIOLATION UNDECLARED")
-                                            for x in evaluate({"a/Other.java": {"T1": 1}}, entry))))
-    cases.append(("CALLS_INCREASE_TRUE_RED", any(x.startswith("VIOLATION CALLS_INCREASE")
-                                                for x in evaluate({"a/BizService.java": {"T2": 2}}, entry))))
-    cases.append(("STALE_TRUE_RED", any(x.startswith("STALE ")
-                                       for x in evaluate({}, entry))))
-    bad = dict(entry)
-    bad["a/BizService.java"] = {"judge": "T3", "calls": 1, "reason": "stock"}
-    cases.append(("JUDGE_MISMATCH_TRUE_RED", any(x.startswith("VIOLATION UNDECLARED")
-                                                for x in evaluate(good, bad))))
+    cases.append(("PURE_GATE_TRUE_RED", len(evaluate({"a/Other.java": {"T1": 1}})) == 1))
+    cases.append(("PURE_GATE_GREEN", evaluate({}) == []))
+    cases.append(("EVALUATE_HAS_NO_BASELINE_PARAM", "entries" not in evaluate.__code__.co_varnames))
+    cases.append(("GATE_HAS_NO_BASELINE_LOAD", "load_allowlist" not in globals()))
+    cases.append(("ALLOWLIST_FILE_GONE",
+                  not (Path(__file__).with_name("tcpsession_layer_access_allowlist.txt")).is_file()))
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
         print("SELFTEST %-34s %s" % (name, "OK" if ok else "FAIL"))

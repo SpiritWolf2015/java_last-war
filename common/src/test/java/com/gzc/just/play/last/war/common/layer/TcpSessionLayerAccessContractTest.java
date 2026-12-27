@@ -16,14 +16,13 @@ import org.junit.jupiter.api.Test;
  * TCP 会话级四层调用级单向、dao 完全拥有 pojo 所有权与类 DB 语句式访问模式的源码语义锁。
  *
  * <p>对应 change {@code enforce-tcpsession-layer-dao-ownership} 的 S7 / S8 Scenario：
- * 锁定 T1~T4 判据、装配期例外、语句式入口形态、只减不增基线与第 16 步执行点。
+ * 锁定 T1~T4 判据、装配期例外、语句式入口形态、纯全量硬门禁与第 16 步执行点。
  * 真红验证：删掉脚本任一判据或回添违规代码，本测试与第 16 步 SHALL 同时 FAIL。
  */
 @DisplayName("TCP 会话级调用级单向与 pojo 所有权：源码语义锁")
 class TcpSessionLayerAccessContractTest {
 
     private static final String GATE = "scripts/ci/check_tcpsession_layer_access.py";
-    private static final String ALLOWLIST = "scripts/ci/tcpsession_layer_access_allowlist.txt";
     private static final String CHECK_ALL = "scripts/ci/check_all.py";
     private static final String CONFIG = "openspec/config.yaml";
     private static final String REVIEW = ".codebuddy/workflows/change-review.js";
@@ -54,9 +53,9 @@ class TcpSessionLayerAccessContractTest {
             "T2_SERVICE_HOLDS_POJO_TRUE_RED", "T2_CONTROLLER_CONSTRUCTS_POJO_TRUE_RED",
             "T2_DAO_OWNS_POJO_GREEN", "T3_POJO_HANDWRITTEN_TRUE_RED", "T3_POJO_LOMBOK_GREEN",
             "T4_FUNCTIONAL_PARAM_TRUE_RED", "T4_NAMED_ENTRIES_GREEN", "T4_STATEMENT_MISSING_TRUE_RED",
-            "STATEMENT_METHOD_TRUE_RED", "STATEMENT_METHOD_GREEN", "ALLOWLIST_GREEN",
-            "UNDECLARED_TRUE_RED", "CALLS_INCREASE_TRUE_RED", "STALE_TRUE_RED",
-            "JUDGE_MISMATCH_TRUE_RED"};
+            "STATEMENT_METHOD_TRUE_RED", "STATEMENT_METHOD_GREEN", "PURE_GATE_TRUE_RED",
+            "PURE_GATE_GREEN", "EVALUATE_HAS_NO_BASELINE_PARAM", "GATE_HAS_NO_BASELINE_LOAD",
+            "ALLOWLIST_FILE_GONE"};
         for (int i = 0; i < cases.length; i++) {
             assertTrue(gate.contains(cases[i]), "真红 / 绿色用例 SHALL 保留：" + cases[i]);
         }
@@ -66,27 +65,17 @@ class TcpSessionLayerAccessContractTest {
         assertEquals(1, countOf(checkAll, "[16/16]"), "第 16 步 SHALL 唯一");
     }
 
-    /** S8：存量基线 SHALL 只减不增、judge 合法且每条有理由。 */
+    /** S8：销项至零后 SHALL 为纯全量硬门禁（无基线文件、无基线读取、无销项分支）。 */
     @Test
-    @DisplayName("S8 存量基线 SHALL 只减不增且形态固定")
-    void s8AllowlistShallStayShrinkOnly() throws IOException {
-        String allowlist = readRepo(ALLOWLIST);
-        int entries = 0;
-        String[] lines = allowlist.split("\n");
-        for (int i = 0; i < lines.length; i++) {
-            String line = lines[i].trim();
-            if (line.isEmpty() || line.startsWith("#")) {
-                continue;
-            }
-            String[] parts = line.split("\\|");
-            assertEquals(4, parts.length, "基线条目 SHALL 为 4 字段：" + line);
-            assertTrue(parts[1].equals("T1") || parts[1].equals("T2")
-                || parts[1].equals("T3") || parts[1].equals("T4"), "judge SHALL 为 T1~T4：" + line);
-            assertTrue(parts[2].matches("\\d+"), "calls SHALL 为数字：" + line);
-            assertFalse(parts[3].isEmpty(), "reason SHALL NOT 为空：" + line);
-            entries++;
-        }
-        assertTrue(entries <= 2, "基线 SHALL 只减不增，实测 " + entries + " 条");
+    @DisplayName("S8 纯全量硬门禁 SHALL 无基线形态")
+    void s8PureFullGateShallHaveNoBaseline() throws IOException {
+        assertFalse(Files.exists(Path.of("scripts/ci/tcpsession_layer_access_allowlist.txt")),
+            "基线文件 SHALL 随清零删除");
+        String gate = readRepo(GATE);
+        assertFalse(gate.contains("def load_allowlist("), "脚本 SHALL NOT 读取基线");
+        assertFalse(gate.contains("STALE "), "脚本 SHALL NOT 保留销项分支");
+        assertTrue(gate.contains("mode=full"), "脚本 SHALL 声明纯全量模式");
+        assertEquals(0, countOf(gate, "ALLOWLIST_NAME"), "脚本 SHALL NOT 声明基线常量");
     }
 
     /** S7 / S8：执行点 SHALL 挂到 config / workflow / 规则文档，SHALL NOT 只留在脚本里。 */

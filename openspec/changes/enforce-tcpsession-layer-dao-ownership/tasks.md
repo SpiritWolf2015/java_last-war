@@ -26,11 +26,11 @@
 
 ## 2. 建立分层、搬迁状态并销项
 
-- [ ] 2.1 在 `common/handler/session/` 新建 `SessionLifecycleService`（service）、
+- [x] 2.1 在 `common/handler/session/` 新建 `SessionLifecycleService`（service）、
   `SessionTable`（dao，语句式入口）、`SessionRecord` / `SessionMessage`（pojo，Lombok 贫血）；
   `VirtualThreadServerFramework` 收敛为纯 controller facade，10 个命令改传 service；
   `MessageContext` 迁入 session 包并声明 pojo，更新 2 个 dao 的引用。
-- [ ] 2.2 逐批销基线至零；删除基线文件并把判据转纯全量硬门禁
+- [x] 2.2 逐批销基线至零；删除基线文件并把判据转纯全量硬门禁
   （无基线读取 / 无销项分支），同步语义锁与执行点口径；每批单独本地 commit（未 push）。
 
 ## 3. 回归、同步主 spec 与归档
