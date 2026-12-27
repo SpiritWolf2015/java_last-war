@@ -3,11 +3,11 @@ package com.gzc.just.play.last.war.sceneserver.move.astar;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.google.common.collect.ImmutableMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.NavMapSnapshotService;
 
 /**
  * 导航网格管理器：启动期预加载全部 C++ .map 静态阻挡，并发布不可变快照。
@@ -21,7 +21,7 @@ public class NavMapManager implements ProcessService {
 
     private final MapFileNavMapLoader loader = new MapFileNavMapLoader();
 
-    private final NavMapSnapshot snapshot;
+    private final ImmutableMap<Integer, GridNavMap> byMapId;
 
     private final GridNavMap defaultMap;
 
@@ -42,9 +42,9 @@ public class NavMapManager implements ProcessService {
             LOGGER.warn("No nav map files found at startup, all requests will use fallback empty map. " +
                 "Set -Dlastwar.map.dir or env LASTWAR_MAP_DIR to the C++ Map directory for real terrain.");
         }
-        this.snapshot = NavMapSnapshotFactoryDao.create(loaded);
+        this.byMapId = NavMapSnapshotFactoryDao.queryByMapId(loaded);
         this.defaultMap = new GridNavMapFactory().createDefaultBattleMap();
-        LOGGER.info("Nav map startup load finished: {} maps", NavMapSnapshotService.size(snapshot));
+        LOGGER.info("Nav map startup load finished: {} maps", byMapId.size());
     }
 
     /**
@@ -55,7 +55,7 @@ public class NavMapManager implements ProcessService {
      */
     public GridNavMap getNavMap(Integer mapId) {
         int id = (mapId == null) ? 0 : mapId;
-        GridNavMap map = NavMapSnapshotService.get(snapshot, id);
+        GridNavMap map = byMapId.get(id);
         return map != null ? map : defaultMap;
     }
 }

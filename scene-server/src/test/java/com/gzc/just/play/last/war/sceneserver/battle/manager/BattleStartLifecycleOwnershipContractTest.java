@@ -53,7 +53,7 @@ class BattleStartLifecycleOwnershipContractTest {
             "协调器 SHALL 承接人数门槛判定");
         assertTrue(body.contains("state.setBattleState(SessionLifecycleState.IN_PROGRESS)"),
             "协调器 SHALL 承接会话生命周期状态置位");
-        assertTrue(body.contains("BattleRuntimeStateWriteDao.setBattleState(runtimeState, BattleState.IN_PROGRESS)"),
+        assertTrue(body.contains("stateDao.updateBattleState(BattleState.IN_PROGRESS)"),
             "协调器 SHALL 承接战斗业务状态置位");
         assertTrue(body.contains("reconnectSnapshotService.initializeRushTiming(System.currentTimeMillis())"),
             "协调器 SHALL 承接 rush timing 初始化");
@@ -75,11 +75,11 @@ class BattleStartLifecycleOwnershipContractTest {
     @DisplayName("S2 启动动作顺序与幂等守卫 SHALL 与迁移前逐字等价")
     void s2_startOrderAndIdempotenceShallStayEquivalent() throws IOException {
         String body = methodBody(readRepo(COORDINATOR), START_SIGNATURE);
-        assertOrder(body, "boolean enteringInProgress = runtimeState.getBattleState() != BattleState.IN_PROGRESS;",
+        assertOrder(body, "boolean enteringInProgress = stateDao.queryBattleState() != BattleState.IN_PROGRESS;",
             "playerMembershipService.getPlayerCount()",
             "state.setBattleState(SessionLifecycleState.IN_PROGRESS)",
             "if (enteringInProgress && state.getBattleState() == SessionLifecycleState.IN_PROGRESS)",
-            "BattleRuntimeStateWriteDao.setBattleState(runtimeState, BattleState.IN_PROGRESS)",
+            "stateDao.updateBattleState(BattleState.IN_PROGRESS)",
             "reconnectSnapshotService.initializeRushTiming(System.currentTimeMillis())",
             "sightRegistrationService.addAllPlayersToSight()");
         assertTrue(body.contains("LOGGER.warn(\"Cannot start battle {} with less than 2 players\""),

@@ -9,7 +9,6 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
@@ -19,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRuntimeStateDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUserInfoWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
@@ -48,7 +48,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
     private final BattleCapabilityBundle capabilityBundle;
 
     /** 战斗运行态共享容器：读战斗阶段。 */
-    private final BattleRuntimeState runtimeState;
+    private final BattleRuntimeStateDao stateDao;
 
     /** 野怪刷新系统：承接祭坛上报命令。 */
     private final BattleSpawnSystem spawnSystem;
@@ -64,13 +64,13 @@ public class BattlePlayerStateMessageService implements InBattleService {
      *
      * @param battleService 玩家战斗状态服务
      * @param capabilityBundle 单位能力发布承载者
-     * @param runtimeState 战斗运行态共享容器
+     * @param stateDao 战斗运行态 dao 承载者
      * @param spawnSystem 野怪刷新系统
      * @param guideEventService 引导 battle 事件服务
      */
     @Inject
     public BattlePlayerStateMessageService(BattleService battleService,
-        BattleCapabilityBundle capabilityBundle, BattleRuntimeState runtimeState,
+        BattleCapabilityBundle capabilityBundle, BattleRuntimeStateDao stateDao,
         BattleSpawnSystem spawnSystem, BattleGuideEventService guideEventService,
         BattleInfoService battleInfoService, BattleUserInfoService battleUserInfoService,
         BattlePhaseContextAccess context) {
@@ -78,7 +78,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         this.battleUserInfoService = battleUserInfoService;
         this.battleService = battleService;
         this.capabilityBundle = capabilityBundle;
-        this.runtimeState = runtimeState;
+        this.stateDao = stateDao;
         this.spawnSystem = spawnSystem;
         this.guideEventService = guideEventService;
         this.context = context;
@@ -280,7 +280,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
             battleService.markPlayerLoadComplete(uid, context);
 
             BattleInfo currentBattle = capabilityBundle.getBattleInfo();
-            boolean battleAlreadyPlaying = runtimeState.getBattleState() == BattleState.IN_PROGRESS
+            boolean battleAlreadyPlaying = stateDao.queryBattleState() == BattleState.IN_PROGRESS
                 || (currentBattle != null && battleInfoService.getStatus(currentBattle) == BattleState.IN_PROGRESS);
             if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
                 capabilityBundle.sendReconnectWorldSnapshots(uid);

@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRuntimeStateDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
@@ -58,7 +59,8 @@ class BattleLifecycleCoordinatorTest {
 
     private static BattleLifecycleCoordinator bind(BattleLifecycleCoordinator result,
         BattleTickDispatcher dispatcher, BattleSpecializedLifecycle specializedLifecycle) {
-        result.bindDependencies(dispatcher, specializedLifecycle, new BattleRuntimeState(),
+        result.bindDependencies(dispatcher, specializedLifecycle,
+            new BattleRuntimeStateDao(new BattleRuntimeState()),
             mock(BattleIdentityAccess.class), new BattleThreadContext(9200L, "lifecycle-test"));
         return result;
     }

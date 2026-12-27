@@ -10,7 +10,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.process.StatusEffectManager;
@@ -37,7 +36,7 @@ public class BattleLookupGatewayImpl implements BattleUnitLookup, BattlePlayerLo
 
     private final BattlePlayerRuntimeService playerRuntimeService;
 
-    private final BattleRuntimeState runtimeState;
+    private final BattleRuntimeStateDao stateDao;
 
     private final BattleRuntimeContext runtimeContext;
 
@@ -50,7 +49,7 @@ public class BattleLookupGatewayImpl implements BattleUnitLookup, BattlePlayerLo
      *
      * @param unitRegistry 单位查询窄接口（由 {@code UnitRegistry} 实现）
      * @param playerRuntimeService 玩家运行态服务
-     * @param runtimeState 运行态共享容器
+     * @param stateDao 战斗运行态 dao 承载者
      * @param runtimeContext 随机源与 ID 序列
      * @param robotSkillMemory 机器人技能态容器
      * @param battleId 战斗 ID
@@ -58,18 +57,18 @@ public class BattleLookupGatewayImpl implements BattleUnitLookup, BattlePlayerLo
     /** 由图按本场入参构造，委托既有构造器以免改动运行期调用点。 */
     @Inject
     public BattleLookupGatewayImpl(BattleUnitLookup unitRegistry,
-        BattlePlayerRuntimeService playerRuntimeService, BattleRuntimeState runtimeState,
+        BattlePlayerRuntimeService playerRuntimeService, BattleRuntimeStateDao stateDao,
         BattleRuntimeContext runtimeContext, RobotSkillMemory robotSkillMemory, BattleSeed seed) {
-        this(unitRegistry, playerRuntimeService, runtimeState, runtimeContext, robotSkillMemory,
+        this(unitRegistry, playerRuntimeService, stateDao, runtimeContext, robotSkillMemory,
             seed.getBattleId());
     }
 
     public BattleLookupGatewayImpl(BattleUnitLookup unitRegistry,
-        BattlePlayerRuntimeService playerRuntimeService, BattleRuntimeState runtimeState,
+        BattlePlayerRuntimeService playerRuntimeService, BattleRuntimeStateDao stateDao,
         BattleRuntimeContext runtimeContext, RobotSkillMemory robotSkillMemory, long battleId) {
         this.unitRegistry = unitRegistry;
         this.playerRuntimeService = playerRuntimeService;
-        this.runtimeState = runtimeState;
+        this.stateDao = stateDao;
         this.runtimeContext = runtimeContext;
         this.robotSkillMemory = robotSkillMemory;
         this.battleId = battleId;
@@ -122,22 +121,22 @@ public class BattleLookupGatewayImpl implements BattleUnitLookup, BattlePlayerLo
 
     @Override
     public BattleInfo getBattleInfo() {
-        return runtimeState.getBattleInfo();
+        return stateDao.queryBattleInfo();
     }
 
     @Override
     public Integer getMapId() {
-        return runtimeState.getMapId();
+        return stateDao.queryMapId();
     }
 
     @Override
     public long getCreationTime() {
-        return runtimeState.getCreationTime();
+        return stateDao.queryCreationTime();
     }
 
     @Override
     public long getCurrentBattleTimeMillis() {
-        return runtimeState.getCurrentBattleTimeMillis();
+        return stateDao.queryBattleTimeMillis();
     }
 
     @Override

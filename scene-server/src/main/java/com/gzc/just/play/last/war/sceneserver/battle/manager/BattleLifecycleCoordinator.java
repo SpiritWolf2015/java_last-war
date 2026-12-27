@@ -8,14 +8,13 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleReconnectSnapshotService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightRegistrationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleDataSource;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRuntimeStateWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRuntimeStateDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 
 /**
@@ -37,7 +36,7 @@ public class BattleLifecycleCoordinator implements InBattleService {
     private BattleSpecializedLifecycle specializedLifecycle;
 
     /** 战斗运行态共享容器。 */
-    private BattleRuntimeState runtimeState;
+    private BattleRuntimeStateDao stateDao;
 
     /** 身份与 ID 窄接口。 */
     private BattleIdentityAccess identityAccess;
@@ -80,18 +79,18 @@ public class BattleLifecycleCoordinator implements InBattleService {
     }
     /** 由 BattleAssembler 在全部承载者构造完成后一次性注入。 */
     public void bindDependencies(BattleTickDispatcher tickDispatcher,
-        BattleSpecializedLifecycle specializedLifecycle, BattleRuntimeState runtimeState,
+        BattleSpecializedLifecycle specializedLifecycle, BattleRuntimeStateDao stateDao,
         BattleIdentityAccess identityAccess, BattleThreadContext threadContext) {
         this.tickDispatcher = Objects.requireNonNull(tickDispatcher, "tickDispatcher");
         this.specializedLifecycle = Objects.requireNonNull(specializedLifecycle, "specializedLifecycle");
-        this.runtimeState = Objects.requireNonNull(runtimeState, "runtimeState");
+        this.stateDao = Objects.requireNonNull(stateDao, "stateDao");
         this.identityAccess = Objects.requireNonNull(identityAccess, "identityAccess");
         this.threadContext = Objects.requireNonNull(threadContext, "threadContext");
     }
 
     public void onSessionStarted() {
         state.reset();
-        BattleRuntimeStateWriteDao.updateBattleTimeMillis(runtimeState, 0L);
+        stateDao.updateBattleTimeMillis(0L);
     }
 
     public SessionLifecycleState getBattleState() {
@@ -104,7 +103,7 @@ public class BattleLifecycleCoordinator implements InBattleService {
      * <p>对齐 C++ CSSBattle::SetBattleState(eSSBS_Playing)。
      */
     public void startBattle() {
-        boolean enteringInProgress = runtimeState.getBattleState() != BattleState.IN_PROGRESS;
+        boolean enteringInProgress = stateDao.queryBattleState() != BattleState.IN_PROGRESS;
         int playerCount = playerMembershipService.getPlayerCount();
         if (playerCount < 2) {
             LOGGER.warn("Cannot start battle {} with less than 2 players", identityAccess.getBattleId());
@@ -118,7 +117,7 @@ public class BattleLifecycleCoordinator implements InBattleService {
 
         // 对齐 C++：当会话生命周期进入 IN_PROGRESS 时，更新战斗业务状态
         if (enteringInProgress && state.getBattleState() == SessionLifecycleState.IN_PROGRESS) {
-            BattleRuntimeStateWriteDao.setBattleState(runtimeState, BattleState.IN_PROGRESS);
+            stateDao.updateBattleState(BattleState.IN_PROGRESS);
             reconnectSnapshotService.initializeRushTiming(System.currentTimeMillis());
 
             // 对齐 C++ CSSBattle::SetBattleState：循环所有玩家，调用 addUserToSight
@@ -155,7 +154,7 @@ public class BattleLifecycleCoordinator implements InBattleService {
 
     private void updateBattleState(long nowMillis) {
         long deltaMillis = state.beginTick(nowMillis);
-        BattleRuntimeStateWriteDao.updateBattleTimeMillis(runtimeState, Math.max(0L, nowMillis));
+        stateDao.updateBattleTimeMillis(Math.max(0L, nowMillis));
         specializedLifecycle.onSpecializedHeartbeat(nowMillis, deltaMillis);
         specializedLifecycle.onSpecializedTimeout(nowMillis);
 

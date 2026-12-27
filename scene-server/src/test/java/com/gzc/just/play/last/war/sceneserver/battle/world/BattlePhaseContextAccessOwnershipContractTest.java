@@ -83,7 +83,7 @@ class BattlePhaseContextAccessOwnershipContractTest {
             "void advanceBattlePhase(BattleInfo battle, long now, BattlePhaseContextAccess context);"),
             "阶段推进窄接口 SHALL 经参数携带本场上下文");
         String heartbeat = readRepo(HEARTBEAT);
-        assertTrue(heartbeat.contains("sink.advanceBattlePhase(seed.getBattleInfo(), nowMillis, context);"),
+        assertTrue(heartbeat.contains("sink.advanceBattlePhase(seedDao.queryBattleInfo(), nowMillis, context);"),
             "心跳系统 SHALL 把本场上下文传给阶段推进");
         assertTrue(readRepo(IMPL).contains("lifecycleCoordinator.startBattle();"),
             "启动能力 SHALL 由图内协调器承接");

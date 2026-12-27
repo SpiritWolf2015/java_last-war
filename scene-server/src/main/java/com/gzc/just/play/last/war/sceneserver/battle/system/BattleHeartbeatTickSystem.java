@@ -3,9 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
-import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleSeedDao;
 import com.gzc.just.play.last.war.sceneserver.process.BattlePhaseTickSink;
 
 /**
@@ -23,7 +23,7 @@ public class BattleHeartbeatTickSystem implements InBattleService {
 
     private final BattlePhaseTickSink sink;
 
-    private final BattleSeed seed;
+    private final BattleSeedDao seedDao;
 
     private final BattlePhaseContextAccess context;
 
@@ -31,14 +31,14 @@ public class BattleHeartbeatTickSystem implements InBattleService {
      * 由 Dagger 战斗对象图构造。
      *
      * @param sink 阶段推进入口窄接口
-     * @param seed 本场战斗创建入参
+     * @param seedDao 本场战斗创建入参 dao 承载者
      * @param context 本场战斗阶段上下文
      */
     @Inject
-    public BattleHeartbeatTickSystem(BattlePhaseTickSink sink, BattleSeed seed,
+    public BattleHeartbeatTickSystem(BattlePhaseTickSink sink, BattleSeedDao seedDao,
         BattlePhaseContextAccess context) {
         this.sink = sink;
-        this.seed = seed;
+        this.seedDao = seedDao;
         this.context = context;
     }
 
@@ -48,6 +48,6 @@ public class BattleHeartbeatTickSystem implements InBattleService {
      * @param nowMillis 当前时间戳（毫秒）
      */
     public void tick(long nowMillis) {
-        sink.advanceBattlePhase(seed.getBattleInfo(), nowMillis, context);
+        sink.advanceBattlePhase(seedDao.queryBattleInfo(), nowMillis, context);
     }
 }

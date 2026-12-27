@@ -8,13 +8,13 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRuntimeStateDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUserInfoWriteDao;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 
@@ -36,7 +36,7 @@ public class BattlePhaseAppService implements InBattleService {
     private final BattleCommandAccess commandAccess;
 
     /** 战斗运行态共享容器。 */
-    private final BattleRuntimeState runtimeState;
+    private final BattleRuntimeStateDao stateDao;
 
     /** 本场战斗阶段上下文。 */
     private final BattlePhaseContextAccess context;
@@ -44,13 +44,13 @@ public class BattlePhaseAppService implements InBattleService {
     /** 由每场战斗对象图构造注入进程级服务与本场窄接口。 */
     @Inject
     public BattlePhaseAppService(BattleService battleService, BattleCommandAccess commandAccess,
-        BattleRuntimeState runtimeState, BattlePhaseContextAccess context,
+        BattleRuntimeStateDao stateDao, BattlePhaseContextAccess context,
         BattleInfoService battleInfoService, BattleUserInfoService battleUserInfoService) {
         this.battleInfoService = battleInfoService;
         this.battleUserInfoService = battleUserInfoService;
         this.battleService = battleService;
         this.commandAccess = commandAccess;
-        this.runtimeState = runtimeState;
+        this.stateDao = stateDao;
         this.context = context;
     }
 
@@ -111,8 +111,8 @@ public class BattlePhaseAppService implements InBattleService {
 
             battleService.markPlayerLoadComplete(uid, context);
 
-            BattleInfo currentBattle = runtimeState.getBattleInfo();
-            boolean battleAlreadyPlaying = runtimeState.getBattleState() == BattleState.IN_PROGRESS
+            BattleInfo currentBattle = stateDao.queryBattleInfo();
+            boolean battleAlreadyPlaying = stateDao.queryBattleState() == BattleState.IN_PROGRESS
                 || (currentBattle != null && battleInfoService.getStatus(currentBattle) == BattleState.IN_PROGRESS);
             if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
                 commandAccess.sendReconnectWorldSnapshots(uid);

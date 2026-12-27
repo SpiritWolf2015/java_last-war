@@ -32,6 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundl
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRuntimeStateDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
@@ -81,7 +82,8 @@ class BattleLookupGatewayParityTest {
         runtimeState = mock(BattleRuntimeState.class);
         runtimeContext = mock(BattleRuntimeContext.class);
         robotSkillMemory = mock(RobotSkillMemory.class);
-        gateway = new BattleLookupGatewayImpl(unitRegistry, playerRuntimeService, runtimeState,
+        gateway = new BattleLookupGatewayImpl(unitRegistry, playerRuntimeService,
+            new BattleRuntimeStateDao(runtimeState),
             runtimeContext, robotSkillMemory, BATTLE_ID);
     }
 
@@ -182,7 +184,7 @@ class BattleLookupGatewayParityTest {
         BattleSession first = BattleSessions.create(9803L, "Battle-9803");
         BattleSession second = BattleSessions.create(9804L, "Battle-9804");
 
-        for (String name : new String[]{"unitRegistry", "playerRuntimeService", "runtimeState",
+        for (String name : new String[]{"unitRegistry", "playerRuntimeService",
             "runtimeContext", "robotSkillMemory"}) {
             Object rootValue = rootField(first, name);
             Object gatewayValue = gatewayField(first, name);
@@ -190,6 +192,11 @@ class BattleLookupGatewayParityTest {
             assertSame(rootValue, gatewayValue, name + " SHALL 与承载者持有同一实例");
             assertTrue(rootValue != rootField(second, name), name + " SHALL NOT 跨战斗共享");
         }
+        Object rootState = rootField(first, "runtimeState");
+        assertSame(rootState, gatewayRuntimeState(first),
+            "运行态 SHALL 与承载者 dao 持有同一实例");
+        assertTrue(gatewayRuntimeState(first) != gatewayRuntimeState(second),
+            "运行态 SHALL NOT 跨战斗共享");
     }
 
     @Test
@@ -265,6 +272,19 @@ class BattleLookupGatewayParityTest {
         Field field = BattleSession.class.getDeclaredField(name);
         field.setAccessible(true);
         return field.get(session);
+    }
+
+    /** 反射读取承载者 dao 内的运行态 pojo。 */
+    private static Object gatewayRuntimeState(BattleSession session) throws Exception {
+        Field holder = BattleSession.class.getDeclaredField("lookupGateway");
+        holder.setAccessible(true);
+        Object gateway = holder.get(session);
+        Field dao = BattleLookupGatewayImpl.class.getDeclaredField("stateDao");
+        dao.setAccessible(true);
+        Object stateDao = dao.get(gateway);
+        Field state = stateDao.getClass().getDeclaredField("state");
+        state.setAccessible(true);
+        return state.get(stateDao);
     }
 
     /** 反射读取承载者的私有叶子字段。 */

@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRuntimeStateDao;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
@@ -60,7 +61,7 @@ class PhaseBridgeTest {
     @BeforeEach
     void setUp() {
         playerStateHandler = new BattlePlayerStateMessageService(battleService, capabilityBundle,
-            runtimeState, spawnSystem, guideEventService,
+            new BattleRuntimeStateDao(runtimeState), spawnSystem, guideEventService,
             new BattleInfoService(), new BattleUserInfoService(), context);
 
         when(battleInfo.getBattleId()).thenReturn(101L);

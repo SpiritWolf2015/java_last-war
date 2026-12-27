@@ -60,6 +60,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePartialCapabili
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRuntimeStateDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
@@ -120,6 +121,7 @@ public class BattleGraphInitializer {
     public UnitRegistry unitRegistry;
     /** 运行态共享容器：根对象与 L0 承载者持有同一实例。 */
     public BattleRuntimeState runtimeState;
+    public BattleRuntimeStateDao stateDao;
 
     public BattleRuntimeContext runtimeContext;
     public RobotSkillMemory robotSkillMemory;
@@ -188,7 +190,8 @@ public class BattleGraphInitializer {
         BattleConfigLookup configLookup,
         NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch,
         UnitRegistry unitRegistry, BattlePlayerRuntimeService playerRuntimeService,
-        BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext,
+        BattleRuntimeState runtimeState, BattleRuntimeStateDao stateDao,
+        BattleRuntimeContext runtimeContext,
         RobotSkillMemory robotSkillMemory, UnitTable unitTable, BattleDataSource datasource,
         BattleEffectChainAccessImpl effectChainAccess, BattleUnitSpaceLookupImpl unitSpaceLookup,
         BattleGuideAccessImpl guideAccess, BattleCommandAccessImpl commandAccess,
@@ -270,6 +273,7 @@ public class BattleGraphInitializer {
 
         this.playerRuntimeService = playerRuntimeService;
         this.runtimeState = runtimeState;
+        this.stateDao = stateDao;
         this.runtimeContext = runtimeContext;
         this.robotSkillMemory = robotSkillMemory;
         this.effectFactory = graphBattleEffectFactory;
@@ -355,7 +359,7 @@ public class BattleGraphInitializer {
             commandAccess, partialGateway, heroAssistService,
             reconnectSnapshotService, runtimeContext.getBattleId());
         lifecycleCoordinator.bindDependencies(tickDispatcher,
-            specializedLifecycle, runtimeState, lookupGateway,
+            specializedLifecycle, stateDao, lookupGateway,
             threadContext);
         if (movementAppService != null) {
             session.setMovementAppService(movementAppService);

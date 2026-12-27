@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.move.astar;
 import java.util.Map;
 import javax.inject.Inject;
 
+import com.google.common.collect.ImmutableMap;
+
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 
 /**
@@ -14,9 +16,9 @@ public class NavMapSnapshotFactoryDao implements ProcessDao {
     public NavMapSnapshotFactoryDao() {
     }
 
-    /** 构造导航图快照。 */
-    public static NavMapSnapshot create(Map<Integer, GridNavMap> byMapId) {
-        return new NavMapSnapshot(byMapId);
+    /** 发布导航图只读快照；dao 内部构造并持有 pojo，上层只拿不可变容器。 */
+    public static ImmutableMap<Integer, GridNavMap> queryByMapId(Map<Integer, GridNavMap> byMapId) {
+        return new NavMapSnapshot(byMapId).getByMapId();
     }
 
 }

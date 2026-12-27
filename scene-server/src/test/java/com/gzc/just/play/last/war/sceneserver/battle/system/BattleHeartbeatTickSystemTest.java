@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleSeedDao;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
@@ -56,7 +57,7 @@ class BattleHeartbeatTickSystemTest {
         BattlePhaseContextAccess context) {
         BattleSeed seed = new BattleSeed(battle.getBattleId(), "Battle-Test", 0L,
             SceneBattleType.MATCH, null, null, null, battle, 0L, null, null);
-        return new BattleHeartbeatTickSystem(svc, seed, context);
+        return new BattleHeartbeatTickSystem(svc, new BattleSeedDao(seed), context);
     }
 
     private static BattleService battleService(EnhancedBattleSessionManager mgr) {

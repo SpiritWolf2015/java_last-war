@@ -7,7 +7,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 
 /**
  * 身份与 ID 能力的 L0 承载者：把 {@link BattleIdentityAccess} 的 9 个方法委托到 per-battle
@@ -26,18 +25,18 @@ public class BattleIdentityAccessImpl implements BattleIdentityAccess, InBattleS
 
     private final BattleRuntimeContext runtimeContext;
 
-    private final BattleRuntimeState runtimeState;
+    private final BattleRuntimeStateDao stateDao;
 
     /**
      * 由图注入本场战斗唯一的两份 L0 叶子对象。
      *
      * @param runtimeContext 随机源与战斗内 ID 序列
-     * @param runtimeState 战斗元数据、地图 ID 与 actor 时钟
+     * @param stateDao 战斗运行态 dao 承载者
      */
     @Inject
-    public BattleIdentityAccessImpl(BattleRuntimeContext runtimeContext, BattleRuntimeState runtimeState) {
+    public BattleIdentityAccessImpl(BattleRuntimeContext runtimeContext, BattleRuntimeStateDao stateDao) {
         this.runtimeContext = runtimeContext;
-        this.runtimeState = runtimeState;
+        this.stateDao = stateDao;
     }
 
     @Override
@@ -47,22 +46,22 @@ public class BattleIdentityAccessImpl implements BattleIdentityAccess, InBattleS
 
     @Override
     public BattleInfo getBattleInfo() {
-        return runtimeState.getBattleInfo();
+        return stateDao.queryBattleInfo();
     }
 
     @Override
     public Integer getMapId() {
-        return runtimeState.getMapId();
+        return stateDao.queryMapId();
     }
 
     @Override
     public long getCreationTime() {
-        return runtimeState.getCreationTime();
+        return stateDao.queryCreationTime();
     }
 
     @Override
     public long getCurrentBattleTimeMillis() {
-        return runtimeState.getCurrentBattleTimeMillis();
+        return stateDao.queryBattleTimeMillis();
     }
 
     @Override
