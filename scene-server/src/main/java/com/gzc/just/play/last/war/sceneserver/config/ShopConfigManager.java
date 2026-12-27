@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.config;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +21,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
  * 每条 cfg 由 CS 侧用 {@link ConfigPayloadCodec} 编码为 msgpack，解码后是共享 POJO {@link SShopCfg}：
  * eOT + SGoodCPInfo[512]（每项含 goodsID / cpType / cpCost）。
  */
+@Singleton
 public class ShopConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ShopConfigManager.class);
@@ -29,10 +32,16 @@ public class ShopConfigManager implements ProcessDao {
     private final Map<Integer, ShopCfg> shopMap = new LinkedHashMap<>();
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    @Inject
     public ShopConfigManager() {
     }
 
     /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    /** 装配期注入配置载荷编解码器（dao 具名入口）。 */
+    void configureCodec(ConfigPayloadCodec codec) {
+        this.codec = codec;
+    }
+
     public ShopConfigManager(ConfigPayloadCodec codec) {
         this.codec = codec;
     }

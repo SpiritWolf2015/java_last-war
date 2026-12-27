@@ -6,6 +6,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
@@ -25,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  * - 刷新点配置：`map/SS_CreepsConfig.xml`
  * - 等级延迟配置：`map/SS_DelayConfig.xml`（eDelay_PrimaryMonster / eDelay_HightMonster）
  */
+@Singleton
 public class CommonWildMonsterConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CommonWildMonsterConfigManager.class);
@@ -33,6 +36,7 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
 
     private final Map<Integer, WildMonsterDelayCfg> delayCfgByMap = new HashMap<>();
 
+    @Inject
     public CommonWildMonsterConfigManager() {
         loadDefaults();
     }

@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
@@ -37,6 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  * 同一 BaseID 会出现在多条 WayID 上（如 map1001 的 WayID 2 与 4 都是 BaseID=1），
  * 与 C++ 一致：按 pathId 升序取第一个命中。
  */
+@Singleton
 public class MapBaseConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MapBaseConfigManager.class);
@@ -47,6 +50,7 @@ public class MapBaseConfigManager implements ProcessDao {
     /** mapId -> (pathId -> 兵线出兵配置)，按 pathId 升序（对齐 C++ 的 std::map 有序语义）。 */
     private final Map<Integer, TreeMap<Integer, SolderBornCfg>> solderBornCfgByPathByMap = new HashMap<>();
 
+    @Inject
     public MapBaseConfigManager() {
         loadDefaults();
     }

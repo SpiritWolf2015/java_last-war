@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
@@ -28,12 +30,14 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  * （{@code un32HeroTypeID < 1}）时作为回退；机器人走 {@code RandomPickHero}，两者不同源——
  * 因此 19999 不在机器人英雄池区间内是<b>正常现象</b>，不是缺陷。</p>
  */
+@Singleton
 public class UserHeroConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserHeroConfigManager.class);
 
     private final Map<Integer, List<Integer>> userHeroByMap = new HashMap<>();
 
+    @Inject
     public UserHeroConfigManager() {
         loadDefaults();
     }

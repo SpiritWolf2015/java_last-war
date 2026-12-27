@@ -11,9 +11,11 @@ import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
  */
 public class SceneConfigManagerConfiguration {
 
+    private final SceneConfigManagerComponent component = SceneConfigManagerComponent.create();
+
     /** 构造 AltarBornNpcConfigManager。 */
     public AltarBornNpcConfigManager altarBornNpcConfigManager() {
-        return new AltarBornNpcConfigManager();
+        return component.altarBornNpcConfigManager();
     }
 
     /** 构造 BattleFinishProtectConfig。 */
@@ -28,56 +30,62 @@ public class SceneConfigManagerConfiguration {
 
     /** 构造 CommonWildMonsterConfigManager。 */
     public CommonWildMonsterConfigManager commonWildMonsterConfigManager() {
-        return new CommonWildMonsterConfigManager();
+        return component.commonWildMonsterConfigManager();
     }
 
     /** 构造 GuideBornNpcConfigManager。 */
     public GuideBornNpcConfigManager guideBornNpcConfigManager() {
-        return new GuideBornNpcConfigManager();
+        return component.guideBornNpcConfigManager();
     }
 
     /** 构造 GuideHurtBuildConfigManager。 */
     public GuideHurtBuildConfigManager guideHurtBuildConfigManager() {
-        return new GuideHurtBuildConfigManager();
+        return component.guideHurtBuildConfigManager();
     }
 
     /** 构造 HeroBirthConfigManager。 */
     public HeroBirthConfigManager heroBirthConfigManager() {
-        return new HeroBirthConfigManager();
+        return component.heroBirthConfigManager();
     }
 
     /** 构造 MapBaseConfigManager。 */
     public MapBaseConfigManager mapBaseConfigManager() {
-        return new MapBaseConfigManager();
+        return component.mapBaseConfigManager();
     }
 
     /** 构造 MapObjConfigManager。 */
     public MapObjConfigManager mapObjConfigManager() {
-        return new MapObjConfigManager();
+        return component.mapObjConfigManager();
     }
 
     /** 构造 ShopConfigManager。 */
     public ShopConfigManager shopConfigManager(ConfigPayloadCodec configPayloadCodec) {
-        return new ShopConfigManager(configPayloadCodec);
+        ShopConfigManager manager = component.shopConfigManager();
+        manager.configureCodec(configPayloadCodec);
+        return manager;
     }
 
     /** 构造 SkillConfigManager。 */
     public SkillConfigManager skillConfigManager(ConfigPayloadCodec configPayloadCodec) {
-        return new SkillConfigManager(configPayloadCodec);
+        SkillConfigManager manager = component.skillConfigManager();
+        manager.configureCodec(configPayloadCodec);
+        return manager;
     }
 
     /** 构造 SsLocalCfgManager。 */
     public SsLocalCfgManager ssLocalCfgManager() {
-        return new SsLocalCfgManager();
+        return component.ssLocalCfgManager();
     }
 
     /** 构造 UnitConfigManager。 */
     public UnitConfigManager unitConfigManager(ConfigPayloadCodec configPayloadCodec) {
-        return new UnitConfigManager(configPayloadCodec);
+        UnitConfigManager manager = component.unitConfigManager();
+        manager.configureCodec(configPayloadCodec);
+        return manager;
     }
 
     /** 构造 UserHeroConfigManager。 */
     public UserHeroConfigManager userHeroConfigManager() {
-        return new UserHeroConfigManager();
+        return component.userHeroConfigManager();
     }
 }

@@ -8,6 +8,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
@@ -39,6 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  *
  * <p>Java 对应记录 {@link MapStaticNpcCfg}，从 {@code map/SS_MapObjConfig.xml} 加载。
  */
+@Singleton
 public class MapObjConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MapObjConfigManager.class);
@@ -46,6 +49,7 @@ public class MapObjConfigManager implements ProcessDao {
     /** 按 mapId 索引的静态 NPC 配置列表。 */
     private final Map<Integer, List<MapStaticNpcCfg>> cfgByMap = new HashMap<>();
 
+    @Inject
     public MapObjConfigManager() {
         loadDefaults();
     }

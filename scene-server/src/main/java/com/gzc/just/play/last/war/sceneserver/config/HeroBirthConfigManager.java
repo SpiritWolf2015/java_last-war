@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 
@@ -24,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  *
  * 消费点：{@code BattleService#bootstrapBattleWorldIfNeeded} 用它给每个英雄算出生点与朝向。
  */
+@Singleton
 public class HeroBirthConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(HeroBirthConfigManager.class);
@@ -35,6 +38,7 @@ public class HeroBirthConfigManager implements ProcessDao {
 
     private final Map<Integer, Map<Integer, HeroBornPos>> byMapAndCamp = new LinkedHashMap<>();
 
+    @Inject
     public HeroBirthConfigManager() {
         load();
     }

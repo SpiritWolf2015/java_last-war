@@ -30,11 +30,11 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
 /**
- * Requirement：scene 进程级对象 SHALL 由显式工厂按依赖构造注入，字段上 SHALL NOT 残留
+ * Requirement：scene 进程级对象 SHALL 由编译期 DI 图或显式工厂按依赖构造注入，字段上 SHALL NOT 残留
  * 无注入来源的 {@code @Inject}；{@code miniBattleObjNum} SHALL 从启动配置精确注入。
  *
  * <p>对应 change scene-constructor-injection 的 spec delta 三个 Scenario：
- * S1 字段 @Inject 清零且 45 个类具备无参与带参构造器；
+ * S1 字段 @Inject 清零（构造器 @Inject 属 Dagger 图，不算缺口）且 45 个类具备无参与带参构造器；
  * S2 工厂 / 启动壳按依赖传参且缺口措辞清零；
  * S3 配置值精确注入且工厂产出对象持有真实依赖。
  */
@@ -96,8 +96,9 @@ class SceneConstructorInjectionTest {
                 continue;
             }
             String src = read(p);
-            assertFalse(hasInjectAnnotation(src),
-                "field @Inject must be removed: " + cls);
+            assertEquals(0, countFieldInject(src),
+                "field @Inject must be removed: " + cls
+                    + "（构造器 @Inject 由编译期 DI 图构造，不算缺口）");
             assertTrue(src.contains("public " + cls + "()"),
                 "no-arg constructor for historical tests missing: " + cls);
             assertTrue(hasParameterizedConstructor(src, cls),

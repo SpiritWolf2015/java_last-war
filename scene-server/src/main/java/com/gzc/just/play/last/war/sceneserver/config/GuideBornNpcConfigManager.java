@@ -6,6 +6,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
@@ -23,12 +25,14 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  *
  * 结构：mapId -> stepId -> cfg。
  */
+@Singleton
 public class GuideBornNpcConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideBornNpcConfigManager.class);
 
     private final Map<Integer, Map<Integer, GuideBornNpcCfg>> cfgByMapAndStep = new HashMap<>();
 
+    @Inject
     public GuideBornNpcConfigManager() {
         loadDefaults();
     }

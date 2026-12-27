@@ -6,6 +6,8 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,6 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * <p>
  * 说明：当前仅提供内存注册（供测试/增量接入使用）；后续可接入配置下行或文件加载。
  */
+@Singleton
 public class UnitConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitConfigManager.class);
@@ -56,10 +59,16 @@ public class UnitConfigManager implements ProcessDao {
     /** 按对象类型的默认配置，仅由显式注册入口写入。 */
     private Map<GameObjectType, UnitConfig> defaultCfgByObjType = new HashMap<>();
 
+    @Inject
     public UnitConfigManager() {
     }
 
     /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    /** 装配期注入配置载荷编解码器（dao 具名入口）。 */
+    void configureCodec(ConfigPayloadCodec codec) {
+        this.codec = codec;
+    }
+
     public UnitConfigManager(ConfigPayloadCodec codec) {
         this();
         this.codec = codec;

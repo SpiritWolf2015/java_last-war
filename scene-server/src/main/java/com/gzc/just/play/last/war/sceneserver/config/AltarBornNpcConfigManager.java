@@ -6,6 +6,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
@@ -25,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  * - 士兵路径点：`map/SS_SoldierWaypoints.xml`
  * - 首次出兵延迟：`map/SS_DelayConfig.xml`
  */
+@Singleton
 public class AltarBornNpcConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AltarBornNpcConfigManager.class);
@@ -41,6 +44,7 @@ public class AltarBornNpcConfigManager implements ProcessDao {
     /** mapId -> 兵线首兵延迟（对齐 C++ eDelay_Solder，源 SS_DelayConfig.xml 的 BatmanDelay）。 */
     private final Map<Integer, Long> solderDelayByMap = new HashMap<>();
 
+    @Inject
     public AltarBornNpcConfigManager() {
         loadDefaults();
     }

@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -26,7 +28,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  * 当前阶段按「条目 + 字段」的通用模型加载（保留原始字段名与文本），保证文件被
  * 解析并可查询；后续按消费点需要再做字段级建模。
  */
+@Singleton
 public class SsLocalCfgManager implements ProcessDao {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public SsLocalCfgManager() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SsLocalCfgManager.class);
 

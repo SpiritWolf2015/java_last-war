@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
@@ -19,12 +21,14 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  *
  * 结构：mapId -> stepId -> cfgList。
  */
+@Singleton
 public class GuideHurtBuildConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideHurtBuildConfigManager.class);
 
     private final Map<Integer, Map<Integer, List<GuideHurtBuildCfg>>> cfgByMapAndStep = new HashMap<>();
 
+    @Inject
     public GuideHurtBuildConfigManager() {
         loadDefaults();
     }

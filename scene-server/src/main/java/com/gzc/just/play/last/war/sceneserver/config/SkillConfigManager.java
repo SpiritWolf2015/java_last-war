@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,6 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * @version 1.0.0
  * @since 2025-01-07
  */
+@Singleton
 public class SkillConfigManager implements ProcessDao {
 
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
@@ -56,11 +59,17 @@ public class SkillConfigManager implements ProcessDao {
     // 按类型分组的技能配置
     private Map<SkillType, List<SkillConfig>> skillsByType = new HashMap<>();
 
+    @Inject
     public SkillConfigManager() {
         initializeDefaultConfigs();
     }
 
     /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    /** 装配期注入配置载荷编解码器（dao 具名入口）。 */
+    void configureCodec(ConfigPayloadCodec codec) {
+        this.codec = codec;
+    }
+
     public SkillConfigManager(ConfigPayloadCodec codec) {
         this();
         this.codec = codec;
