@@ -32,10 +32,9 @@
 
 ## What Changes
 
-- **扩展单轨判据**：`check_di_contract_coverage.py` 的 `NO_NEW_LAYER_CONTRACTS`
-  SHALL 纳入 `ProcessController/Service/Dao` 与 `TcpSessionController/Service/Dao`，
-  以 `check_all.py` 第 4 步 `--enforce-no-new` 硬门禁执行；
-  存量用只减不增基线登记、逐批销项至零。
+- **新增单轨判据**（M2-1 D1 订正）：新增 `check_di_single_track.py` 与
+  `check_all.py` 第 18 步，检出六类契约的手写 `new` 构造边并以只减不增基线逐批销项；
+  既有第 4 步 `--enforce-no-new` 的 InBattle 纯全量硬门禁 SHALL 保持一字不改。
 - **区分装配期与运行期**：进程级单例语义的类 SHALL 由编译期图构造
   （`@Inject` 构造器 / `@Provides @Singleton`）；每 TCP 会话 / 每战斗动态创建的实例
   SHALL 由具名 owner 承载者（dao / 图入口）按主键创建，并登记为**具名例外**

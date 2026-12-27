@@ -55,9 +55,9 @@ class CrossFamilyPojoAccessContractTest {
             assertTrue(gate.contains(cases[i]), "真红 / 绿色用例 SHALL 保留：" + cases[i]);
         }
         String checkAll = readRepo(CHECK_ALL);
-        assertTrue(checkAll.contains("[17/17] cross-family pojo access"),
+        assertTrue(checkAll.contains("[17/18] cross-family pojo access"),
             "check_all.py SHALL 有第 17 步执行点");
-        assertEquals(1, countOf(checkAll, "[17/17]"), "第 17 步 SHALL 唯一");
+        assertEquals(1, countOf(checkAll, "[17/18]"), "第 17 步 SHALL 唯一");
     }
 
     /** S11：存量基线 SHALL 只减不增、judge 合法且每条有理由。 */

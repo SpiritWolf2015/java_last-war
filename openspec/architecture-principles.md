@@ -261,6 +261,7 @@ Java 源文件规模（单个类 SHALL NOT 超过 2000 有效行、单个方法 
 | 22 | 进程级 Process* 四层是否满足调用级单向（P1）、pojo 只允许由 dao 以按主键具名增删改查入口访问（P2）、pojo Lombok 贫血（P3）、dao 方法签名不带函数式参数（P4）？由 `scripts/ci/check_process_layer_access.py`（`check_all.py` 第 15 步）与 `ProcessLayerAccessContractTest` 强制，装配期构造/注入与框架命令通道骨架按 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.2.1 的两个具名例外处理 | A2 / 4.2.1 |
 | 23 | TCP 会话级 TcpSession* 四层是否满足调用级单向（T1）、dao 完全拥有 pojo 所有权（T2）、pojo Lombok 贫血（T3）、dao 具备语句式增删改查入口且方法签名不带函数式参数（T4）？由 `scripts/ci/check_tcpsession_layer_access.py`（`check_all.py` 第 16 步）与 `TcpSessionLayerAccessContractTest` 强制，装配期构造/注入与作用域约束见 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.2.2 | A2 / 4.2.2 |
 | 24 | 三族交叉 pojo 所有权是否满足 X1（dao 方法不返回 pojo）、X2（上层不 new / 持有 / 写本族 pojo）、X3（上层不碰异族 pojo）？由 `scripts/ci/check_cross_family_pojo_access.py`（`check_all.py` 第 17 步）与 `CrossFamilyPojoAccessContractTest` 强制，作用域约束见 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.2.3 | A2 / 4.2.3 |
+| 25 | Process*/TcpSession* 的 controller/service/dao 是否由编译期 Dagger 图构造（或具名 owner 承载者），未出现未登记的手写 `new` 构造边？由 `scripts/ci/check_di_single_track.py`（`check_all.py` 第 18 步）与`DiSingleTrackContractTest` 强制，第 4 步 InBattle 纯全量硬门禁不变，细则见 `.codebuddy/rules/禁止手写进程级单例.md` 6.1 | A2 / 6.1 |
 
 ### 三套四层契约
 

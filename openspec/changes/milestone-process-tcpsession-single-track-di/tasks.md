@@ -10,7 +10,7 @@
 
 ## 1. 子 change 清单
 
-- [ ] 1.1 M2-1 `enforce-single-track-di-no-new`：判据扩展 + 具名例外 +
+- [x] 1.1 M2-1 `enforce-single-track-di-no-new`：判据扩展 + 具名例外 +
   只减不增基线 + 语义锁 + 六处执行点注入。
 - [ ] 1.2 M2-2 `wire-common-di-single-track`：common 模块装配期 new 收敛。
 - [ ] 1.3 M2-3 `wire-central-scene-di-single-track`：central / scene 模块装配期 new 收敛。

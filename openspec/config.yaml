@@ -195,6 +195,13 @@ context: |
     scripts/ci/check_cross_family_pojo_access.py as step 17 of check_all.py (X1-X3) with
     the shrink-only cross_family_pojo_access_allowlist.txt and
     CrossFamilyPojoAccessContractTest. Same-family read-only getters remain legal.
+  - Three-family DI single track (milestone milestone-process-tcpsession-single-track-di):
+    Process*/TcpSession* controller/service/dao instances SHALL be constructed by the
+    compile-time Dagger graph (@Inject constructor or @Provides), SHALL NOT be `new`-ed;
+    per-session or per-battle dynamic instances SHALL be created by named owner holders.
+    Enforced by scripts/ci/check_di_single_track.py as step 18 of check_all.py with the
+    shrink-only di_single_track_allowlist.txt and DiSingleTrackContractTest; the existing
+    step 4 --enforce-no-new InBattle pure full gate SHALL remain unchanged.
   - Never git push; local commits only.
 
 # Per-artifact rules (optional)
@@ -227,6 +234,11 @@ rules:
       dao never returns pojo, upper layers never construct/hold/write pojo, and no
       cross-family pojo access. Assembly-time construction and injection remain the named
       exceptions; SHALL NOT change contract family declarations or move packages to bypass.
+    - >-
+      A design constructing a Process*/TcpSession* controller/service/dao SHALL state how
+      the step 18 single-track gate in scripts/ci/check_di_single_track.py is satisfied:
+      graph construction or named runtime owner holder, no hand-written new except entries
+      already registered in di_single_track_allowlist.txt; that baseline only shrinks.
     - >-
       Include an "Architecture Principles Compliance" section — walk the checklist in
       openspec/architecture-principles.md (items 1-19) and state, per item, whether it is touched,
@@ -326,6 +338,11 @@ rules:
       python scripts/ci/check_cross_family_pojo_access.py --self-test plus the full
       check_all.py step 17 in verification, and SHALL NOT add entries or raise counts in
       cross_family_pojo_access_allowlist.txt; that baseline only shrinks via STALE eviction.
+    - >-
+      Every task editing a construction point of a Process*/TcpSession* layer class SHALL
+      include python scripts/ci/check_di_single_track.py --self-test plus the full
+      check_all.py step 18 in verification, and SHALL NOT add entries to
+      di_single_track_allowlist.txt; that baseline only shrinks via STALE eviction.
     - >-
       Each task must name the files it touches and the landing directory required by the design.
     - >-

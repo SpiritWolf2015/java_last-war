@@ -25,7 +25,7 @@ Factory / Module / Assembler / Wiring）的文件里额外提取手写 `new`；
 
 ## Decisions
 
-### D1 装配期与运行期二分
+### D1 装配期与运行期二分（M2-1 补充裁定：判据独立成脚本，SHALL NOT 改动第 4 步）
 
 - **装配期 / 进程级单例语义**：SHALL 由 Dagger 图构造（`@Inject` 构造器或
   `@Provides @Singleton`），SHALL NOT 由 `new` 产生。

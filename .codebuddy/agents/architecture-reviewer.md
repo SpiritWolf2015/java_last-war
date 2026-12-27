@@ -28,6 +28,8 @@ GUID 与线格式、JVM 热更友好结构）。
 7. **只做自己那份工作**：发现别维度的问题 -> 写进 findings 并标明类别，不要越界深挖、不要动手改。
 
 ## 必查清单（对应 architecture-principles.md 检查表 1-18）
+**三族 DI 单轨（里程碑 `milestone-process-tcpsession-single-track-di`）**：新增/修改 Process*/TcpSession* 的 controller/service/dao 构造点 SHALL 由编译期 Dagger 图构造（`@Inject` / `@Provides`）或由具名 owner 承载者按主键创建，SHALL NOT 手写 `new`（`scripts/ci/check_di_single_track.py`，`check_all.py` 第 18 步）；存量基线 `di_single_track_allowlist.txt` 只减不增，第 4 步 InBattle 纯全量硬门禁不变。
+
 **三族交叉 pojo 所有权（里程碑 `milestone-cross-family-pojo-ownership`）**：新增/修改任一族实现类的代码 SHALL 满足 X1~X4（`scripts/ci/check_cross_family_pojo_access.py`，`check_all.py` 第 17 步）：dao 方法不返回 pojo 类型、上层不 new / 持有 / 写本族 pojo、上层不碰异族 pojo；状态读写经 dao 按主键具名 CRUD 入口，dao 返回基本类型或不可变快照。存量基线 `cross_family_pojo_access_allowlist.txt` 只减不增。
 
 **TCP 会话级调用级单向与 dao 完全拥有 pojo 所有权（change `enforce-tcpsession-layer-dao-ownership`）**：新增/修改 TcpSession* 类 SHALL 满足 T1~T4（`scripts/ci/check_tcpsession_layer_access.py`，`check_all.py` 第 16 步）：controller 运行期不调 dao 业务方法、service 调 dao 只经 insert/update/delete/query 语句式入口、dao 不依赖上层；pojo 完全由 dao 创建/持有/读取，controller/service 不得 new / 持有 / 调用 pojo；TcpSessionPojo 用 Lombok 贫血；dao 方法签名不得带函数式参数或返回 pojo 类型。现为纯全量硬门禁（无基线文件、无销项分支），新增违规即阻断。
