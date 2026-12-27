@@ -1,12 +1,21 @@
 package com.gzc.just.play.last.war.robotclient;
 
+import javax.inject.Inject;
+import javax.inject.Singleton;
+
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
 /**
  * 机器人客户端属性配置
  * 基于C++配置实现
  */
+@Singleton
 public class RobotClientProperties implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public RobotClientProperties() {
+    }
 
     /**
      * 是否启用机器人客户端

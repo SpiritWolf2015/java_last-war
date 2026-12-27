@@ -58,6 +58,8 @@ import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneRuntimeBootstrap;
  */
 public class AllInOneRuntimeBootstrap implements ProcessController {
 
+    private final AllInOneRuntimeComponent component = AllInOneRuntimeComponent.create();
+
     private static final Logger LOGGER = LoggerFactory.getLogger(AllInOneRuntimeBootstrap.class);
 
     private static final ServerState[] STARTUP_STATES = {
@@ -67,13 +69,13 @@ public class AllInOneRuntimeBootstrap implements ProcessController {
 
     private final AllInOneConfiguration factory = new AllInOneConfiguration();
 
-    private final ServerConfigXml configXml = new ServerConfigXml();
+    private final ServerConfigXml configXml = component.serverConfigXml();
 
     private final Map<ServerType, Object> runtimeBootstraps = new LinkedHashMap<>();
 
-    private final DeploymentModeFactory deploymentModeFactory = new DeploymentModeFactory();
+    private final DeploymentModeFactory deploymentModeFactory = component.deploymentModeFactory();
 
-    private final RobotConfigApplier configApplier = new RobotConfigApplier();
+    private final RobotConfigApplier configApplier = component.robotConfigApplier();
 
     private DataAccessService dataAccessService;
 
@@ -114,7 +116,7 @@ public class AllInOneRuntimeBootstrap implements ProcessController {
         startupListener = factory.allInOneStartupListener(dependencyGraph, stateManager);
 
         robotConfig = new AllInOneRobotConfig();
-        robotProperties = new RobotClientProperties();
+        robotProperties = component.robotClientProperties();
         configApplier.apply(config, robotProperties);
         robotConfig.configure(new RobotClientManager(), robotProperties);
 
@@ -163,7 +165,7 @@ public class AllInOneRuntimeBootstrap implements ProcessController {
     /** 按 ServerType 构造对应子服装配入口，只构造不启动，SHALL NOT 用 enum-switch / lambda。 */
     private Object constructRuntime(ServerType type, ServerConfig config) {
         if (type == ServerType.LOGIN_SERVER) {
-            return new LoginRuntimeBootstrap();
+            return component.loginRuntimeBootstrap();
         }
         if (type == ServerType.BALANCE_SERVER) {
             return new BalanceRuntimeBootstrap(config);

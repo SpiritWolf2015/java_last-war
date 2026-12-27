@@ -45,6 +45,8 @@ import com.gzc.just.play.last.war.robotclient.config.RobotServerConfiguration;
  */
 public class RobotRuntimeBootstrap implements ProcessController {
 
+    private final RobotRuntimeComponent component = RobotRuntimeComponent.create();
+
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotRuntimeBootstrap.class);
 
     private final RobotServerConfiguration serverConfig = new RobotServerConfiguration();
@@ -53,9 +55,9 @@ public class RobotRuntimeBootstrap implements ProcessController {
 
     private final ExplicitCollectionConfig collectionConfig = new ExplicitCollectionConfig();
 
-    private final ServerConfigXml configXml = new ServerConfigXml();
+    private final ServerConfigXml configXml = component.serverConfigXml();
 
-    private final RobotConfigApplier configApplier = new RobotConfigApplier();
+    private final RobotConfigApplier configApplier = component.robotConfigApplier();
 
     private final ServiceDiscovery serviceDiscovery;
 
@@ -77,7 +79,7 @@ public class RobotRuntimeBootstrap implements ProcessController {
     public RobotRuntimeBootstrap(ServerConfig config) {
         NacosServiceDiscovery discovery = new NacosServiceDiscovery();
         discovery.configure(config);
-        NacosServiceRegistry registry = new NacosServiceRegistry();
+        NacosServiceRegistry registry = component.nacosServiceRegistry();
         registry.configure(config);
         this.serviceDiscovery = discovery;
         this.serviceRegistry = registry;

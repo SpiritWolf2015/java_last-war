@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.loginserver.service;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,7 +15,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  * 认证服务
  * 处理用户登录、注册、令牌验证等
  */
+@Singleton
 public class AuthService implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public AuthService() {
+    }
     private static final Logger LOGGER = LoggerFactory.getLogger(AuthService.class);
 
     // 用户信息缓存（用户名 -> 用户信息），仅由登录服全局 actor 线程读写

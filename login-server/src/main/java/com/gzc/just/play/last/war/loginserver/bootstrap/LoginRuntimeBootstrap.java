@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.loginserver.bootstrap;
 
 import java.util.List;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,7 +39,15 @@ import com.gzc.just.play.last.war.loginserver.service.AuthService;
  * <p>启动壳 SHALL 只调用本类的 {@code start} 并注册关闭钩子；所有 init / close
  * 由本类按固定顺序显式调用，SHALL NOT 依赖容器生命周期事件。CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
+@Singleton
 public class LoginRuntimeBootstrap implements ProcessController {
+
+    private final LoginRuntimeComponent component = LoginRuntimeComponent.create();
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public LoginRuntimeBootstrap() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LoginRuntimeBootstrap.class);
 
@@ -47,7 +57,7 @@ public class LoginRuntimeBootstrap implements ProcessController {
 
     private final ExplicitCollectionConfig collectionConfig = new ExplicitCollectionConfig();
 
-    private final ServerConfigXml configXml = new ServerConfigXml();
+    private final ServerConfigXml configXml = component.serverConfigXml();
 
     private LoginProcessGraphEntry graphEntry;
 
@@ -72,14 +82,14 @@ public class LoginRuntimeBootstrap implements ProcessController {
     public void start(ServerConfig config, DeploymentMode mode) {
         LOGGER.info("Starting LoginServer runtime assembly, mode={}", mode);
 
-        SDKConfig sdkConfig = new SDKConfig();
+        SDKConfig sdkConfig = component.sdkConfig();
         sdkConfig.init();
         AuthService authService = beanFactory.authService();
         authService.init();
 
         serviceDiscovery = new NacosServiceDiscovery();
         serviceDiscovery.configure(config);
-        serviceRegistry = new NacosServiceRegistry();
+        serviceRegistry = component.nacosServiceRegistry();
         serviceRegistry.configure(config);
 
         LoginMessageHandler loginHandler = beanFactory.loginMessageHandler();

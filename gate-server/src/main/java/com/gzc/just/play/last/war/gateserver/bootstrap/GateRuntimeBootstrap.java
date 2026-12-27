@@ -47,6 +47,8 @@ import com.gzc.just.play.last.war.gateserver.handler.SimpleLoginHandler;
  */
 public class GateRuntimeBootstrap implements ProcessController {
 
+    private final GateRuntimeComponent component = GateRuntimeComponent.create();
+
     private static final Logger LOGGER = LoggerFactory.getLogger(GateRuntimeBootstrap.class);
 
     private final GateServerConfiguration beanFactory = new GateServerConfiguration();
@@ -57,7 +59,7 @@ public class GateRuntimeBootstrap implements ProcessController {
 
     private final ExplicitCollectionConfig collectionConfig = new ExplicitCollectionConfig();
 
-    private final ServerConfigXml configXml = new ServerConfigXml();
+    private final ServerConfigXml configXml = component.serverConfigXml();
 
     private final ServiceDiscovery serviceDiscovery;
 
@@ -81,7 +83,7 @@ public class GateRuntimeBootstrap implements ProcessController {
     public GateRuntimeBootstrap(ServerConfig config) {
         NacosServiceDiscovery discovery = new NacosServiceDiscovery();
         discovery.configure(config);
-        NacosServiceRegistry registry = new NacosServiceRegistry();
+        NacosServiceRegistry registry = component.nacosServiceRegistry();
         registry.configure(config);
         this.serviceDiscovery = discovery;
         this.serviceRegistry = registry;

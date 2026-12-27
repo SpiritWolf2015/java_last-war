@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.robotclient.config;
 import com.gzc.just.play.last.war.robotclient.NacosServiceWatcher;
 import com.gzc.just.play.last.war.robotclient.RobotClientManager;
 import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
+import com.gzc.just.play.last.war.robotclient.bootstrap.RobotRuntimeComponent;
 
 /**
  * 机器人客户端进程级管理器的显式 bean 清单（8.2d-2-2c 子批）。
@@ -15,9 +16,11 @@ import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
  */
 public class RobotServerConfiguration {
 
+    private final RobotRuntimeComponent component = RobotRuntimeComponent.create();
+
     /** 构造机器人客户端配置值对象（字段由装配入口显式注入）。 */
     public RobotClientProperties robotClientProperties() {
-        return new RobotClientProperties();
+        return component.robotClientProperties();
     }
 
     /** 构造 Nacos 服务监听器。 */

@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.allinone.config;
 
+import com.gzc.just.play.last.war.allinone.bootstrap.AllInOneRuntimeComponent;
 import com.gzc.just.play.last.war.allinone.listener.AllInOneStartupListener;
 import com.gzc.just.play.last.war.allinone.orchestration.ServerDependencyGraph;
 import com.gzc.just.play.last.war.allinone.orchestration.ServerHealthChecker;
@@ -14,6 +15,8 @@ import com.gzc.just.play.last.war.allinone.orchestration.ServerStateManager;
  */
 public class AllInOneConfiguration {
 
+    private final AllInOneRuntimeComponent component = AllInOneRuntimeComponent.create();
+
     /** 构造服务依赖图。 */
     public ServerDependencyGraph serverDependencyGraph() {
         return new ServerDependencyGraph();
@@ -21,7 +24,7 @@ public class AllInOneConfiguration {
 
     /** 构造服务状态管理器。 */
     public ServerStateManager serverStateManager() {
-        return new ServerStateManager();
+        return component.serverStateManager();
     }
 
     /** 构造服务健康检查器。 */

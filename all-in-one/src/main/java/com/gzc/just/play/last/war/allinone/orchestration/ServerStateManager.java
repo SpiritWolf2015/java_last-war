@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.allinone.orchestration;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,7 +14,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  * 服务器状态管理器
  * 跟踪服务器启动状态和端口监听状态
  */
+@Singleton
 public class ServerStateManager implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public ServerStateManager() {
+    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerStateManager.class);
 

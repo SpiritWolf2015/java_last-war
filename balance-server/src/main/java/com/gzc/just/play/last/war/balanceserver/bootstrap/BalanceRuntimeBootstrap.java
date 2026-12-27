@@ -44,6 +44,8 @@ import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCo
  */
 public class BalanceRuntimeBootstrap implements ProcessController {
 
+    private final BalanceRuntimeComponent component = BalanceRuntimeComponent.create();
+
     private static final Logger LOGGER = LoggerFactory.getLogger(BalanceRuntimeBootstrap.class);
 
     private final BalanceServerConfiguration beanFactory = new BalanceServerConfiguration();
@@ -52,7 +54,7 @@ public class BalanceRuntimeBootstrap implements ProcessController {
 
     private final ExplicitCollectionConfig collectionConfig = new ExplicitCollectionConfig();
 
-    private final ServerConfigXml configXml = new ServerConfigXml();
+    private final ServerConfigXml configXml = component.serverConfigXml();
 
     private final ServiceDiscovery serviceDiscovery;
 
@@ -72,7 +74,7 @@ public class BalanceRuntimeBootstrap implements ProcessController {
     public BalanceRuntimeBootstrap(ServerConfig config) {
         NacosServiceDiscovery discovery = new NacosServiceDiscovery();
         discovery.configure(config);
-        NacosServiceRegistry registry = new NacosServiceRegistry();
+        NacosServiceRegistry registry = component.nacosServiceRegistry();
         registry.configure(config);
         this.serviceDiscovery = discovery;
         this.serviceRegistry = registry;

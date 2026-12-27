@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.loginserver.config;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,7 +15,13 @@ import com.gzc.just.play.last.war.loginserver.sdk.model.UserPlatform;
  * SDK配置类
  * 管理各SDK平台的配置信息
  */
+@Singleton
 public class SDKConfig implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public SDKConfig() {
+    }
     private static final Logger LOGGER = LoggerFactory.getLogger(SDKConfig.class);
 
     // 通用配置

@@ -14,7 +14,7 @@
   只减不增基线 + 语义锁 + 六处执行点注入。
 - [x] 1.2 M2-2 `wire-common-di-single-track`：common 模块装配期 new 收敛。
 - [x] 1.3 M2-3 `wire-central-scene-di-single-track`：central / scene 模块装配期 new 收敛。
-- [ ] 1.4 M2-4 `wire-minor-modules-di-single-track`：其余 5 个模块装配期 new 收敛。
+- [x] 1.4 M2-4 `wire-minor-modules-di-single-track`：其余 5 个模块装配期 new 收敛。
 - [ ] 1.5 M2-5 `close-runtime-di-exceptions`：运行期动态实例收口到具名承载者并销项。
 - [ ] 1.6 M2-6 `finalize-single-track-di`：基线清零、纯全量硬门禁、
   同步 `single-track-di-closure` 主 spec、归档本里程碑。

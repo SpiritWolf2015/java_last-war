@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.loginserver.config;
 
 import com.gzc.just.play.last.war.loginserver.LoginNettyServer;
+import com.gzc.just.play.last.war.loginserver.bootstrap.LoginRuntimeComponent;
 import com.gzc.just.play.last.war.loginserver.handler.LoginMessageHandler;
 import com.gzc.just.play.last.war.loginserver.handler.LogoutMessageHandler;
 import com.gzc.just.play.last.war.loginserver.handler.PasswordResetHandler;
@@ -17,6 +18,8 @@ import com.gzc.just.play.last.war.loginserver.service.AuthService;
  * SHALL NOT 依赖容器回调。构造器化收敛留后续子批。
  */
 public class LoginServerConfiguration {
+
+    private final LoginRuntimeComponent component = LoginRuntimeComponent.create();
 
     public LoginNettyServer loginNettyServer() {
         return new LoginNettyServer();
@@ -47,6 +50,6 @@ public class LoginServerConfiguration {
     }
 
     public AuthService authService() {
-        return new AuthService();
+        return component.authService();
     }
 }

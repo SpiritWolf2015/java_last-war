@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.robotclient.config;
 
+import javax.inject.Inject;
+import javax.inject.Singleton;
+
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
@@ -13,7 +16,13 @@ import com.gzc.just.play.last.war.robotclient.RobotDefaultConfig;
  * <p>缺失键 SHALL 回退到显式声明的默认值；本类 SHALL NOT 触网、SHALL NOT 构建 Dagger 图、
  * SHALL NOT 用 static 方法或引入第二套配置入口。
  */
+@Singleton
 public class RobotConfigApplier implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public RobotConfigApplier() {
+    }
 
     private final ServerConfigXml configXml = new ServerConfigXml();
 

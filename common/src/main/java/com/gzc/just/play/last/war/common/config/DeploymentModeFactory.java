@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.common.config;
 
 import java.util.Collections;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import picocli.CommandLine;
 
@@ -19,7 +21,13 @@ import com.gzc.just.play.last.war.common.share.data.impl.SQLiteDataAccessService
  * SQLite + Caffeine 完整实现，CLUSTER 构造 MySQL + Redis 完整实现，
  * SHALL NOT 返回 null 或静默降级（A4）。
  */
+@Singleton
 public class DeploymentModeFactory implements ProcessService {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public DeploymentModeFactory() {
+    }
 
     /**
      * 从启动参数解析部署形态，无参数时默认 ALL_IN_ONE。
