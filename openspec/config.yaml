@@ -195,7 +195,9 @@ context: |
     return primitives or immutable snapshots instead of pojo objects. Enforced by
     scripts/ci/check_cross_family_pojo_access.py as step 17 of check_all.py (X1-X3) with
     the shrink-only cross_family_pojo_access_allowlist.txt and
-    CrossFamilyPojoAccessContractTest. Same-family read-only getters remain legal.
+    CrossFamilyPojoAccessContractTest. Same-family read-only getters remain legal; X2 counts
+    only class-level fields, `new` of same-family pojo, and mutator calls (M1-3 D1), while
+    local variable declarations as read-only data flow are legal.
   - Three-family DI single track (milestone milestone-process-tcpsession-single-track-di):
     Process*/TcpSession* controller/service/dao instances SHALL be constructed by the
     compile-time Dagger graph (@Inject constructor or @Provides), SHALL NOT be `new`-ed;

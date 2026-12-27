@@ -4,7 +4,7 @@
 按 `implements` 识别 InBattle* / Process* / TcpSession* 三族十二个契约，
 再以词法扫描（去块注释 / 行注释 / 字符串）建立「变量名 -> 契约层」映射，检出：
   X1 dao 方法签名返回 pojo 类型给上层（所有权外泄）；
-  X2 controller / service 持有、构造本族 pojo 或对本族 pojo 接收者调用状态变更方法；
+  X2 controller / service 持有类级字段、构造本族 pojo 或对本族 pojo 接收者调用状态变更方法；
   X3 controller / service 对异族 pojo 接收者调用任何方法或构造异族 pojo。
 
 同族只读 getter 合法；dao 内部构造 / 持有 / 更新 pojo 合法；
@@ -148,18 +148,16 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
 
         if not (layer.endswith("Controller") or layer.endswith("Service")):
             continue
+        depth = 0
         for line in clean.splitlines():
             md = METHOD_DECL_RE.match(line)
             if not md:
-                # X2: 持有 pojo 类型字段 / 局部变量
+                # X2: 类级字段持有本族 pojo；方法内局部变量是同族只读数据流（M1-3 D1）
                 fm = FIELD_RE.match(line)
-                lm = LOCAL_RE.search(line)
                 decl_type = ""
-                if fm:
+                if fm and depth <= 1:
                     decl_type = fm.group(1).strip().split("<")[0].split(".")[-1]
-                elif lm:
-                    decl_type = lm.group(1).strip().split("<")[0].split(".")[-1]
-                if decl_type in pojos:
+                if decl_type in pojos and family_of(layer_of_name[decl_type]) == hf:
                     add(rel, "X2")
                 for name in pojos:
                     if re.search(r"\bnew\s+" + re.escape(name) + r"\s*\(", line):
@@ -173,6 +171,7 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
                         add(rel, "X3")
                     elif STATE_MUTATORS.match(m.group(2)):
                         add(rel, "X2")
+            depth += line.count("{") - line.count("}")
     return result
 
 
@@ -264,6 +263,34 @@ def self_test() -> int:
     check("X2_GREEN", {service: "package a;\npublic class BizService implements InBattleService {\n"
           "    void tick(ThingPojo thing) {\n        thing.getX();\n    }\n}\n",
           pojo: pojo_src}, "X2", False)
+    check("X2_LOCAL_DECL_GREEN", {service: "package a;\n"
+          "public class BizService implements InBattleService {\n"
+          "    void tick(ThingPojo p) {\n"
+          "    ThingPojo q = p;\n"
+          "    q.getX();\n"
+          "    }\n"
+          "}\n",
+          pojo: pojo_src}, "X2", False)
+    check("X2_LOCAL_MUT_TRUE_RED", {service: "package a;\n"
+          "public class BizService implements InBattleService {\n"
+          "    void tick(ThingPojo p) {\n"
+          "    ThingPojo q = p;\n"
+          "    q.setX(1);\n"
+          "    }\n"
+          "}\n",
+          pojo: pojo_src}, "X2", True)
+    check("X2_FIELD_TRUE_RED", {service: "package a;\n"
+          "public class BizService implements InBattleService {\n"
+          "    private ThingPojo thing;\n"
+          "}\n",
+          pojo: pojo_src}, "X2", True)
+    check("X2_NEW_TRUE_RED", {service: "package a;\n"
+          "public class BizService implements InBattleService {\n"
+          "    void tick() {\n"
+          "    ThingPojo p = new ThingPojo();\n"
+          "    }\n"
+          "}\n",
+          pojo: pojo_src}, "X2", True)
     check("X3_TRUE_RED", {service: "package a;\npublic class BizService implements ProcessService {\n"
           "    private ThingPojo thing;\n    void tick() {\n        thing.getX();\n    }\n}\n",
           pojo: pojo_src}, "X3", True)

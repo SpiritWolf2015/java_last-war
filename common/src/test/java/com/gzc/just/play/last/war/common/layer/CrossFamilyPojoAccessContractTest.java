@@ -49,12 +49,16 @@ class CrossFamilyPojoAccessContractTest {
         String gate = readRepo(GATE);
         String[] cases = {"X1_TRUE_RED", "X1_GREEN", "X1_CROSS_TRUE_RED",
             "X1_SAME_FAMILY_GREEN", "X1_PRIVATE_GREEN", "X2_TRUE_RED", "X2_GREEN",
+            "X2_LOCAL_DECL_GREEN", "X2_LOCAL_MUT_TRUE_RED", "X2_FIELD_TRUE_RED",
+            "X2_NEW_TRUE_RED",
             "X3_TRUE_RED", "X3_GREEN", "X3_NEW_TRUE_RED", "DAO_OWNS_POJO_GREEN",
             "ALLOWLIST_GREEN", "UNDECLARED_TRUE_RED", "CALLS_INCREASE_TRUE_RED",
             "STALE_TRUE_RED", "JUDGE_MISMATCH_TRUE_RED"};
         for (int i = 0; i < cases.length; i++) {
             assertTrue(gate.contains(cases[i]), "真红 / 绿色用例 SHALL 保留：" + cases[i]);
         }
+        assertTrue(gate.contains("depth <= 1") && gate.contains("depth +="),
+            "X2 SHALL 按花括号深度区分类级字段与局部只读数据流（M1-3 D1）");
         String checkAll = readRepo(CHECK_ALL);
         assertTrue(checkAll.contains("[17/18] cross-family pojo access"),
             "check_all.py SHALL 有第 17 步执行点");

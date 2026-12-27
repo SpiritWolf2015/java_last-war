@@ -248,7 +248,7 @@ TCP 会话级（`TcpSessionController` / `TcpSessionService` / `TcpSessionDao` /
 | 判据 | 规则 |
 |---|---|
 | X1 所有权外泄 | dao 的 `public` / `protected` 方法签名 SHALL NOT 返回**异族** pojo 类型给上层；`private` 内部辅助方法与同族数据源形态合法；需要给数据 SHALL 返回基本类型或不可变快照 |
-| X2 上层写 pojo | controller / service SHALL NOT `new` pojo、SHALL NOT 持有 pojo 字段、SHALL NOT 对本族 pojo 接收者调用状态变更方法 |
+| X2 上层写 pojo | controller / service SHALL NOT `new` pojo、SHALL NOT 持有 pojo **类级字段**、SHALL NOT 对本族 pojo 接收者调用状态变更方法；方法内局部变量声明属同族只读数据流，不计入 X2，但其上的状态变更调用仍拦（M1-3 D1） |
 | X3 跨族碰 pojo | controller / service SHALL NOT 对异族 pojo 接收者调用任何方法（含 getter），SHALL NOT `new` 异族 pojo |
 
 - **合法形态**：dao 内部构造 / 持有 / 更新 pojo（`SessionTable` 范例）、同族只读 getter
