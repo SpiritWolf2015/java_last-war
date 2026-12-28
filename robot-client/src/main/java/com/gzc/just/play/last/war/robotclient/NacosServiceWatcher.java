@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,11 +29,16 @@ import com.gzc.just.play.last.war.robotclient.global.RobotCommandSink;
  * Nacos 订阅回调 / 启动线程 / 关闭线程只投递具名命令；等待就绪改 tick 驱动任务 + 窄回调，
  * SHALL NOT 保留 {@code synchronized} / {@code wait} / {@code notifyAll}（design D7.3）。
  */
+@Singleton
 public class NacosServiceWatcher implements ProcessService, NacosWatcherStateSink {
     private static final Logger LOGGER = LoggerFactory.getLogger(NacosServiceWatcher.class);
 
-    @Inject
     ServiceDiscovery serviceDiscovery;
+
+    /** 由图构造的默认实例，服务发现客户端由装配入口经 configure 注入。 */
+    @Inject
+    public NacosServiceWatcher() {
+    }
 
     /**
      * key: serviceName（服务名）

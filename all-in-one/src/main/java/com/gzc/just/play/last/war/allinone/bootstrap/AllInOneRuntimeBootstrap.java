@@ -26,7 +26,6 @@ import com.gzc.just.play.last.war.common.share.cache.UnifiedCacheService;
 import com.gzc.just.play.last.war.common.share.data.DataAccessService;
 import com.gzc.just.play.last.war.gateserver.bootstrap.GateRuntimeBootstrap;
 import com.gzc.just.play.last.war.loginserver.bootstrap.LoginRuntimeBootstrap;
-import com.gzc.just.play.last.war.robotclient.RobotClientManager;
 import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
 import com.gzc.just.play.last.war.robotclient.config.RobotConfigApplier;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneRuntimeBootstrap;
@@ -118,11 +117,11 @@ public class AllInOneRuntimeBootstrap implements ProcessController {
         robotConfig = new AllInOneRobotConfig();
         robotProperties = component.robotClientProperties();
         configApplier.apply(config, robotProperties);
-        robotConfig.configure(new RobotClientManager(), robotProperties);
+        robotConfig.configure(component.robotClientManager(), robotProperties);
 
         List<ServerType> startupOrder = dependencyGraph.getStartupOrder();
         for (ServerType type : startupOrder) {
-            Object runtime = constructRuntime(type, config);
+            Object runtime = constructRuntime(type);
             runtimeBootstraps.put(type, runtime);
             stateManager.registerServerBean(type, runtime);
             advanceToRunning(type);
@@ -163,21 +162,21 @@ public class AllInOneRuntimeBootstrap implements ProcessController {
     }
 
     /** 按 ServerType 构造对应子服装配入口，只构造不启动，SHALL NOT 用 enum-switch / lambda。 */
-    private Object constructRuntime(ServerType type, ServerConfig config) {
+    private Object constructRuntime(ServerType type) {
         if (type == ServerType.LOGIN_SERVER) {
             return component.loginRuntimeBootstrap();
         }
         if (type == ServerType.BALANCE_SERVER) {
-            return new BalanceRuntimeBootstrap(config);
+            return component.balanceRuntimeBootstrap();
         }
         if (type == ServerType.CENTRAL_SERVER) {
-            return new CentralRuntimeBootstrap(config);
+            return component.centralRuntimeBootstrap();
         }
         if (type == ServerType.GATE_SERVER) {
-            return new GateRuntimeBootstrap(config);
+            return component.gateRuntimeBootstrap();
         }
         if (type == ServerType.SCENE_SERVER) {
-            return new SceneRuntimeBootstrap(config);
+            return component.sceneRuntimeBootstrap();
         }
         throw new IllegalStateException("No runtime bootstrap for server type " + type);
     }

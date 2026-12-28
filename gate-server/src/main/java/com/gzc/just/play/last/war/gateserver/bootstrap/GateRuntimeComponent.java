@@ -4,6 +4,7 @@ import javax.inject.Singleton;
 
 import dagger.Component;
 
+import com.gzc.just.play.last.war.common.auth.InMemoryGateTokenService;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
 import com.gzc.just.play.last.war.common.registry.nacos.NacosServiceRegistry;
 
@@ -14,6 +15,9 @@ import com.gzc.just.play.last.war.common.registry.nacos.NacosServiceRegistry;
 @Singleton
 @Component
 public interface GateRuntimeComponent {
+
+    /** 获取由图构造的 InMemoryGateTokenService。 */
+    InMemoryGateTokenService inMemoryGateTokenService();
 
     /** 获取由图构造的 NacosServiceRegistry。 */
     NacosServiceRegistry nacosServiceRegistry();

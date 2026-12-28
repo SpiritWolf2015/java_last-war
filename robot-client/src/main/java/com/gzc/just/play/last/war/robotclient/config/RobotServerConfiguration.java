@@ -25,11 +25,11 @@ public class RobotServerConfiguration {
 
     /** 构造 Nacos 服务监听器。 */
     public NacosServiceWatcher nacosServiceWatcher() {
-        return new NacosServiceWatcher();
+        return component.nacosServiceWatcher();
     }
 
     /** 构造机器人客户端管理器。 */
     public RobotClientManager robotClientManager() {
-        return new RobotClientManager();
+        return component.robotClientManager();
     }
 }

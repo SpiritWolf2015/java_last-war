@@ -1,11 +1,12 @@
 package com.gzc.just.play.last.war.gateserver.bootstrap;
 
 import java.util.List;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.common.auth.GateTokenService;
 import com.gzc.just.play.last.war.common.auth.InMemoryGateTokenService;
 import com.gzc.just.play.last.war.common.config.DeploymentMode;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
@@ -45,6 +46,7 @@ import com.gzc.just.play.last.war.gateserver.handler.SimpleLoginHandler;
  * 由本类按启动顺序/逆序显式调用，SHALL NOT 依赖容器生命周期事件。
  * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
+@Singleton
 public class GateRuntimeBootstrap implements ProcessController {
 
     private final GateRuntimeComponent component = GateRuntimeComponent.create();
@@ -61,9 +63,9 @@ public class GateRuntimeBootstrap implements ProcessController {
 
     private final ServerConfigXml configXml = component.serverConfigXml();
 
-    private final ServiceDiscovery serviceDiscovery;
+    private ServiceDiscovery serviceDiscovery;
 
-    private final ServiceRegistry serviceRegistry;
+    private ServiceRegistry serviceRegistry;
 
     private SharedServerConnectionEventLoopGroup sharedEventLoopGroup;
 
@@ -75,12 +77,25 @@ public class GateRuntimeBootstrap implements ProcessController {
 
     private GateNettyServer nettyServer;
 
+    /** 由图构造的默认实例，Nacos 客户端在启动期按配置快照注入。 */
+    @Inject
+    public GateRuntimeBootstrap() {
+    }
+
     /**
      * 构造装配入口，Nacos 客户端由 XML 配置显式构造。
      *
      * @param config 启动配置快照
      */
     public GateRuntimeBootstrap(ServerConfig config) {
+        configureClients(config);
+    }
+
+    /** 由图构造的实例在启动期注入 Nacos 客户端；测试构造器已提供的实例 SHALL NOT 覆盖。 */
+    private void configureClients(ServerConfig config) {
+        if (serviceDiscovery != null) {
+            return;
+        }
         NacosServiceDiscovery discovery = new NacosServiceDiscovery();
         discovery.configure(config);
         NacosServiceRegistry registry = component.nacosServiceRegistry();
@@ -107,10 +122,13 @@ public class GateRuntimeBootstrap implements ProcessController {
      * @param mode 部署形态
      */
     public void start(ServerConfig config, DeploymentMode mode) {
+        configureClients(config);
+
         LOGGER.info("Starting GateServer runtime assembly, mode={}", mode);
 
         long ttlSeconds = configXml.longConfig(config, "gate.token.ttl-seconds", 60L);
-        GateTokenService gateTokenService = new InMemoryGateTokenService(ttlSeconds);
+        InMemoryGateTokenService gateTokenService = component.inMemoryGateTokenService();
+        gateTokenService.configureTtl(ttlSeconds);
         boolean nacosEnabled = configXml.boolConfig(config, "spring.cloud.nacos.discovery.enabled", true);
         int gateServerId = configXml.intConfig(config, "gate.server.id", 1);
         String scenePassword = configXml.textConfig(config, "scene.server.password", "scene_password");

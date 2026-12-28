@@ -6,6 +6,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +25,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  * 两份静态状态由唯一 {@code vt-gate-token-state-} 命令通道线程串行读写：所有入口只投递具名命令，
  * 校验结果按 D3 经窄 {@code Consumer<Boolean>} 回调发布，SHALL NOT 用并发容器压住越界写入。
  */
+@Singleton
 public class InMemoryGateTokenService implements GateTokenService, ProcessService, InMemoryTokenStateSink {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(InMemoryGateTokenService.class);
@@ -35,12 +38,22 @@ public class InMemoryGateTokenService implements GateTokenService, ProcessServic
     /** 唯一的令牌状态 owner 命令通道；类初始化期一次性发布，SHALL NOT 手写 getInstance 单例。 */
     private static final ProcessStateChannel STATE_CHANNEL = new ProcessGlobalActorRuntime("gate-token-state");
 
-    private final Duration defaultTtl;
+    private Duration defaultTtl;
 
-    public InMemoryGateTokenService(long ttlSeconds) {
-        this.defaultTtl = Duration.ofSeconds(Math.max(ttlSeconds, 10));
+    /** 由图构造的默认实例，TTL 由装配入口经 configureTtl 注入。 */
+    @Inject
+    public InMemoryGateTokenService() {
         STATE_CHANNEL.start();
         LOGGER.warn("Using in-memory GateTokenService. Use Redis in production deployments.");
+    }
+
+    /**
+     * 显式注入令牌默认有效期，由装配入口调用。
+     *
+     * @param ttlSeconds 令牌默认有效期（秒）
+     */
+    public void configureTtl(long ttlSeconds) {
+        this.defaultTtl = Duration.ofSeconds(Math.max(ttlSeconds, 10));
     }
 
     @Override

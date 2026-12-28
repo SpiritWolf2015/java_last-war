@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.bootstrap;
 
 import java.util.List;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -118,6 +120,7 @@ import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCo
  * {@code CharacterRepository}）由各自 Service 消费，其 Service 接线属独立缺口。
  * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
+@Singleton
 public class CentralRuntimeBootstrap implements ProcessController {
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralRuntimeBootstrap.class);
 
@@ -137,9 +140,9 @@ public class CentralRuntimeBootstrap implements ProcessController {
 
     private final ServerConfigXml configXml = runtimeComponent.serverConfigXml();
 
-    private final ServiceDiscovery serviceDiscovery;
+    private ServiceDiscovery serviceDiscovery;
 
-    private final ServiceRegistry serviceRegistry;
+    private ServiceRegistry serviceRegistry;
 
     private SharedServerConnectionEventLoopGroup sharedEventLoopGroup;
 
@@ -157,12 +160,25 @@ public class CentralRuntimeBootstrap implements ProcessController {
 
     private CentralGsNettyServer centralGsNettyServer;
 
+    /** 由图构造的默认实例，Nacos 客户端在启动期按配置快照注入。 */
+    @Inject
+    public CentralRuntimeBootstrap() {
+    }
+
     /**
      * 构造装配入口，Nacos 客户端由 XML 配置显式构造。
      *
      * @param config 启动配置快照
      */
     public CentralRuntimeBootstrap(ServerConfig config) {
+        configureClients(config);
+    }
+
+    /** 由图构造的实例在启动期注入 Nacos 客户端；测试构造器已提供的实例 SHALL NOT 覆盖。 */
+    private void configureClients(ServerConfig config) {
+        if (serviceDiscovery != null) {
+            return;
+        }
         NacosServiceDiscovery discovery = new NacosServiceDiscovery();
         discovery.configure(config);
         NacosServiceRegistry registry = runtimeComponent.nacosServiceRegistry();
@@ -189,6 +205,8 @@ public class CentralRuntimeBootstrap implements ProcessController {
      * @param mode 部署形态
      */
     public void start(ServerConfig config, DeploymentMode mode) {
+        configureClients(config);
+
         LOGGER.info("Starting CentralServer runtime assembly, mode={}", mode);
 
         CentralServerConfig centralConfig = runtimeComponent.centralServerConfig();

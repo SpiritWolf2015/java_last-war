@@ -6,6 +6,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +23,7 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
  * 旧实现是启动时写入一组 127.0.0.1 的默认服务器（静态配置残留）。
  * 现在改为：以 Nacos(ServiceDiscovery) 为唯一数据源，维护 tcpReady=true 的服务实例视图。
  */
+@Singleton
 public class ServerManager implements ProcessService, ServerIdSequence, ServerViewRefreshSink {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerManager.class);
@@ -57,6 +60,7 @@ public class ServerManager implements ProcessService, ServerIdSequence, ServerVi
      *
      * @param serviceDiscovery Nacos 服务发现客户端
      */
+    @Inject
     public ServerManager(ServiceDiscovery serviceDiscovery) {
         this.serviceDiscovery = serviceDiscovery;
     }

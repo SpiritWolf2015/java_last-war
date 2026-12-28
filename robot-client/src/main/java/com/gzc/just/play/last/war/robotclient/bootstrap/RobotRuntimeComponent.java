@@ -6,6 +6,8 @@ import dagger.Component;
 
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
 import com.gzc.just.play.last.war.common.registry.nacos.NacosServiceRegistry;
+import com.gzc.just.play.last.war.robotclient.NacosServiceWatcher;
+import com.gzc.just.play.last.war.robotclient.RobotClientManager;
 import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
 import com.gzc.just.play.last.war.robotclient.config.RobotConfigApplier;
 
@@ -28,6 +30,12 @@ public interface RobotRuntimeComponent {
 
     /** 获取由图构造的 RobotClientProperties。 */
     RobotClientProperties robotClientProperties();
+
+    /** 获取由图构造的 NacosServiceWatcher。 */
+    NacosServiceWatcher nacosServiceWatcher();
+
+    /** 获取由图构造的 RobotClientManager。 */
+    RobotClientManager robotClientManager();
 
     /** 由图构造的静态工厂入口。 */
     static RobotRuntimeComponent create() {

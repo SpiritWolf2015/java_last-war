@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.bootstrap;
 
 import java.util.List;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,6 +58,7 @@ import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
  * 另 35 处构造器 {@code @Inject} 属于 Dagger 图管理的战斗级对象，保持不变。
  * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
+@Singleton
 public class SceneRuntimeBootstrap implements ProcessController {
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneRuntimeBootstrap.class);
 
@@ -79,9 +82,9 @@ public class SceneRuntimeBootstrap implements ProcessController {
 
     private final ServerConfigXml configXml = bootstrapComponent.serverConfigXml();
 
-    private final ServiceDiscovery serviceDiscovery;
+    private ServiceDiscovery serviceDiscovery;
 
-    private final ServiceRegistry serviceRegistry;
+    private ServiceRegistry serviceRegistry;
 
     private SharedServerConnectionEventLoopGroup sharedEventLoopGroup;
 
@@ -97,12 +100,25 @@ public class SceneRuntimeBootstrap implements ProcessController {
 
     private SceneNettyServer nettyServer;
 
+    /** 由图构造的默认实例，Nacos 客户端在启动期按配置快照注入。 */
+    @Inject
+    public SceneRuntimeBootstrap() {
+    }
+
     /**
      * 构造装配入口，Nacos 客户端由 XML 配置显式构造。
      *
      * @param config 启动配置快照
      */
     public SceneRuntimeBootstrap(ServerConfig config) {
+        configureClients(config);
+    }
+
+    /** 由图构造的实例在启动期注入 Nacos 客户端；测试构造器已提供的实例 SHALL NOT 覆盖。 */
+    private void configureClients(ServerConfig config) {
+        if (serviceDiscovery != null) {
+            return;
+        }
         NacosServiceDiscovery discovery = new NacosServiceDiscovery();
         discovery.configure(config);
         NacosServiceRegistry registry = bootstrapComponent.nacosServiceRegistry();
@@ -129,6 +145,8 @@ public class SceneRuntimeBootstrap implements ProcessController {
      * @param mode 部署形态
      */
     public void start(ServerConfig config, DeploymentMode mode) {
+        configureClients(config);
+
         LOGGER.info("Starting SceneServer runtime assembly, mode={}", mode);
 
         int port = configXml.intConfig(config, "scene.server.port", 50001);

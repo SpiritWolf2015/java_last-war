@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,20 +20,22 @@ import com.gzc.just.play.last.war.robotclient.global.RobotCommandSink;
  * 机器人客户端管理器
  * 基于C++ RobotMgr类实现
  */
+@Singleton
 public class RobotClientManager implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotClientManager.class);
 
-    @Inject
     RobotClientProperties properties;
 
-    @Inject
     MessageHandlerScanner messageHandlerScanner;
 
-    @Inject
     MessageDeserializerScanner messageDeserializerScanner;
 
-    @Inject
     NacosServiceWatcher nacosServiceWatcher;
+
+    /** 由图构造的默认实例，进程级依赖由装配入口经 configure 注入。 */
+    @Inject
+    public RobotClientManager() {
+    }
 
     // 状态
     /** 运行状态：只由全局 actor 线程独占读写。 */

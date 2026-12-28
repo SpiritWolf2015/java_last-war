@@ -6,7 +6,6 @@ import dagger.Module;
 import dagger.Provides;
 
 import com.gzc.just.play.last.war.balanceserver.global.BalanceGlobalActorRuntime;
-import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 
 /**
@@ -17,18 +16,6 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 public final class BalanceSingletonModule {
 
     private BalanceSingletonModule() {
-    }
-
-    /**
-     * 转发服务器视图管理器。
-     *
-     * @param seed 进程级单例显式集合
-     * @return 服务器视图管理器
-     */
-    @Provides
-    @Singleton
-    static ServerManager provideServerManager(ServiceDiscovery serviceDiscovery) {
-        return new ServerManager(serviceDiscovery);
     }
 
     /**

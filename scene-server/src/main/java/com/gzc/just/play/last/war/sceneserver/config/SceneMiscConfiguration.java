@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
-import com.gzc.just.play.last.war.sceneserver.ai.AIManager;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.process.BattleSessionRegistry;
@@ -19,11 +18,6 @@ import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
 public class SceneMiscConfiguration {
 
     private final SceneMiscComponent component = SceneMiscComponent.create();
-
-    /** 构造 AI 管理器（沿用既有显式 bean 名 AIManager）。 */
-    public AIManager aiManager() {
-        return new AIManager();
-    }
 
     /** 构造战斗会话注册表。 */
     public BattleSessionRegistry battleSessionRegistry() {
