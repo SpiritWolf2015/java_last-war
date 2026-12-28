@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import com.gzc.just.play.last.war.common.connection.ConnectionManagerComponent;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.connection.SharedServerConnectionEventLoopGroup;
 
@@ -15,6 +16,7 @@ public class SceneConnectionManagerConfig {
     public static final String BEAN_NAME = "sceneConnectionManager";
 
     public ServerConnectionManager sceneConnectionManager(SharedServerConnectionEventLoopGroup sharedEventLoopGroup) {
-        return new ServerConnectionManager("scene", sharedEventLoopGroup.getGroup());
+        return ConnectionManagerComponent.create("scene", sharedEventLoopGroup.getGroup())
+            .serverConnectionManager();
     }
 }

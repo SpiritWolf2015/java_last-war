@@ -10,6 +10,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import javax.inject.Inject;
 
 import com.google.protobuf.InvalidProtocolBufferException;
 import io.netty.bootstrap.Bootstrap;
@@ -164,6 +165,7 @@ public class ServerConnectionManager implements ProcessService, ServerConnection
      * @param roleName          服务器角色名（gate / scene / central）
      * @param sharedWorkerGroup 进程级共享事件循环组；为 null 时自建单线程组
      */
+    @Inject
     public ServerConnectionManager(String roleName, EventLoopGroup sharedWorkerGroup) {
         this.roleName = (roleName == null || roleName.isBlank()) ? "default" : roleName;
         this.ownsWorkerGroup = sharedWorkerGroup == null;

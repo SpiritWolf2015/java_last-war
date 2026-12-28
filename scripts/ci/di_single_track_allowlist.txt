@@ -22,9 +22,7 @@ central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|MatchAiFillWaitConfig|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|MatchMgr|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|QuestManager|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/CentralConnectionManagerConfig.java|ServerConnectionManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/CentralServiceConfiguration.java|UserStatusService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/config/GateConnectionManagerConfig.java|ServerConnectionManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/config/GateServerConfiguration.java|GateServerConnector|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/factory/BattleAiFactory.java|AiBehaviorService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotBtUtil.java|SkillConfigManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
@@ -45,7 +43,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/G
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/UnitRegistry.java|SkillManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/UnitRegistry.java|StatusEffectManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/bootstrap/SceneRuntimeBootstrap.java|SceneCfgSyncService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneConnectionManagerConfig.java|ServerConnectionManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneFunctionSwitchManager.java|SceneFunctionSwitchManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneRuntimeConfiguration.java|EnhancedBattleSessionManager|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneServiceConfiguration.java|BattleEntryAppService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者

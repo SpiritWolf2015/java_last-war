@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.config;
 
+import com.gzc.just.play.last.war.common.connection.ConnectionManagerComponent;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.connection.SharedServerConnectionEventLoopGroup;
 
@@ -15,6 +16,7 @@ public class CentralConnectionManagerConfig {
     public static final String BEAN_NAME = "centralConnectionManager";
 
     public ServerConnectionManager centralConnectionManager(SharedServerConnectionEventLoopGroup sharedEventLoopGroup) {
-        return new ServerConnectionManager("central", sharedEventLoopGroup.getGroup());
+        return ConnectionManagerComponent.create("central", sharedEventLoopGroup.getGroup())
+            .serverConnectionManager();
     }
 }

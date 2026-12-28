@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.gateserver.config;
 
+import com.gzc.just.play.last.war.common.connection.ConnectionManagerComponent;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.connection.SharedServerConnectionEventLoopGroup;
 
@@ -15,6 +16,7 @@ public class GateConnectionManagerConfig {
     public static final String BEAN_NAME = "gateConnectionManager";
 
     public ServerConnectionManager gateConnectionManager(SharedServerConnectionEventLoopGroup sharedEventLoopGroup) {
-        return new ServerConnectionManager("gate", sharedEventLoopGroup.getGroup());
+        return ConnectionManagerComponent.create("gate", sharedEventLoopGroup.getGroup())
+            .serverConnectionManager();
     }
 }
