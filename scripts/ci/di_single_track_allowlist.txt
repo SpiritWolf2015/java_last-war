@@ -40,8 +40,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattlePlayerRuntimeService.java|PlayerRegistry|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleUnitSpaceLookupImpl.java|GridNavMapFactory|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/GoodsSlotTable.java|HeroGoodsSlotService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/UnitRegistry.java|SkillManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/UnitRegistry.java|StatusEffectManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/bootstrap/SceneRuntimeBootstrap.java|SceneCfgSyncService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneFunctionSwitchManager.java|SceneFunctionSwitchManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneRuntimeConfiguration.java|EnhancedBattleSessionManager|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
@@ -51,7 +49,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneSe
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneServiceConfiguration.java|BattleService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/DamageEffect.java|DamageService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/GridNavMapFactory.java|GridNavMap|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/MapFileNavMapLoader.java|GridNavMap|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/NavMapManager.java|GridNavMapFactory|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/NavMapManager.java|MapFileNavMapLoader|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillManager.java|PassiveSkillConfigManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者

@@ -84,6 +84,12 @@ RUNTIME_OWNER_CREATIONS = frozenset({
      "ProcessGlobalInbox"),
     ("robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/NettyRobotClient.java",
      "VirtualThreadServerFramework"),
+    ("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/UnitRegistry.java",
+     "SkillManager"),
+    ("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/UnitRegistry.java",
+     "StatusEffectManager"),
+    ("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/MapFileNavMapLoader.java",
+     "GridNavMap"),
 })
 
 ALLOWLIST_NAME = "di_single_track_allowlist.txt"
@@ -223,7 +229,7 @@ def self_test() -> int:
         cases.append(("RUNTIME_OWNER_UNDECLARED_TRUE_RED",
                       ("common/src/main/java/a/OtherCarrier.java", "ServerSession") in measure(root)))
     cases.append(("NAMED_ASSEMBLY_FACTORY_GREEN", len(NAMED_ASSEMBLY_FACTORIES) == 4))
-    cases.append(("RUNTIME_OWNER_LIMITED_GREEN", len(RUNTIME_OWNER_CREATIONS) == 17))
+    cases.append(("RUNTIME_OWNER_LIMITED_GREEN", len(RUNTIME_OWNER_CREATIONS) == 20))
     cases.append(("NAMED_ASSEMBLY_FACTORY_LIMITED_GREEN",
                   "frozenset" in io.open(__file__, encoding="utf-8", errors="replace").read()))
     failed = [name for name, ok in cases if not ok]
