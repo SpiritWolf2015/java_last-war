@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.robotclient.bootstrap;
 
 import java.util.List;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,6 +45,7 @@ import com.gzc.just.play.last.war.robotclient.config.RobotServerConfiguration;
  * {@code ServerConfig.xml} 快照精确注入，本类只做一行委托，SHALL NOT 引入第二套配置入口。
  * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
+@Singleton
 public class RobotRuntimeBootstrap implements ProcessController {
 
     private final RobotRuntimeComponent component = RobotRuntimeComponent.create();
@@ -59,9 +62,9 @@ public class RobotRuntimeBootstrap implements ProcessController {
 
     private final RobotConfigApplier configApplier = component.robotConfigApplier();
 
-    private final ServiceDiscovery serviceDiscovery;
+    private ServiceDiscovery serviceDiscovery;
 
-    private final ServiceRegistry serviceRegistry;
+    private ServiceRegistry serviceRegistry;
 
     private RobotClientProperties properties;
 
@@ -71,12 +74,25 @@ public class RobotRuntimeBootstrap implements ProcessController {
 
     private RobotProcessGraphEntry graphEntry;
 
+    /** 由图构造的默认实例，Nacos 客户端在启动期按配置快照注入。 */
+    @Inject
+    public RobotRuntimeBootstrap() {
+    }
+
     /**
      * 构造装配入口，Nacos 客户端由 XML 配置显式构造。
      *
      * @param config 启动配置快照
      */
     public RobotRuntimeBootstrap(ServerConfig config) {
+        configureClients(config);
+    }
+
+    /** 由图构造的实例在启动期注入 Nacos 客户端；测试构造器已提供的实例 SHALL NOT 覆盖。 */
+    private void configureClients(ServerConfig config) {
+        if (serviceDiscovery != null) {
+            return;
+        }
         NacosServiceDiscovery discovery = new NacosServiceDiscovery();
         discovery.configure(config);
         NacosServiceRegistry registry = component.nacosServiceRegistry();
@@ -103,6 +119,8 @@ public class RobotRuntimeBootstrap implements ProcessController {
      * @param mode 部署形态
      */
     public void start(ServerConfig config, DeploymentMode mode) {
+        configureClients(config);
+
         LOGGER.info("Starting RobotClient runtime assembly, mode={}", mode);
 
         boolean autoConnect = configXml.boolConfig(config, "lastwar.robot.auto-connect", true);

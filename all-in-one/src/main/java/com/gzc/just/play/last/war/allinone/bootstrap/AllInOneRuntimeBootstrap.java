@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.allinone.bootstrap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
+import javax.inject.Singleton;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,7 +57,13 @@ import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneRuntimeBootstrap;
  * 从同一配置快照精确注入，SHALL NOT 沿用默认值。
  * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
+@Singleton
 public class AllInOneRuntimeBootstrap implements ProcessController {
+
+    /** 由图构造的默认实例。 */
+    @Inject
+    public AllInOneRuntimeBootstrap() {
+    }
 
     private final AllInOneRuntimeComponent component = AllInOneRuntimeComponent.create();
 

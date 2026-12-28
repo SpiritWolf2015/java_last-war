@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.centralserver.bootstrap.CentralRuntimeBootstrap;
 import com.gzc.just.play.last.war.centralserver.bootstrap.CentralShutdownTask;
+import com.gzc.just.play.last.war.centralserver.config.CentralRuntimeComponent;
 import com.gzc.just.play.last.war.common.config.DeploymentMode;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerStartup;
@@ -36,7 +37,7 @@ public class CentralServerApplication {
             DeploymentMode mode = startupComponent.deploymentModeFactory().resolveMode(args);
             ServerConfig config = startupComponent.serverConfigXml().load();
             LOGGER.info("CentralServer config loaded, keys={}, mode={}", config.getValues().size(), mode);
-            CentralRuntimeBootstrap bootstrap = new CentralRuntimeBootstrap(config);
+            CentralRuntimeBootstrap bootstrap = CentralRuntimeComponent.create().centralRuntimeBootstrap();
             bootstrap.start(config, mode);
             Runtime.getRuntime().addShutdownHook(
                 Thread.ofVirtual().name("CentralServer-shutdown").unstarted(new CentralShutdownTask(bootstrap)));

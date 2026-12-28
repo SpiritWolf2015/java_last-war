@@ -4,6 +4,7 @@ import javax.inject.Singleton;
 
 import dagger.Component;
 
+import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneRuntimeBootstrap;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
@@ -28,6 +29,9 @@ public interface SceneRuntimeComponent {
 
     /** 获取由图构造的 GateServerManager。 */
     GateServerManager gateServerManager();
+
+    /** 获取由图构造的 SceneRuntimeBootstrap。 */
+    SceneRuntimeBootstrap sceneRuntimeBootstrap();
 
     /** 由图构造的静态工厂入口。 */
     static SceneRuntimeComponent create() {

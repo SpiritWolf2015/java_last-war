@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.common.config.ServerStartup;
 import com.gzc.just.play.last.war.common.config.StartupComponent;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneRuntimeBootstrap;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneShutdownTask;
+import com.gzc.just.play.last.war.sceneserver.config.SceneRuntimeComponent;
 
 /**
  * SceneServer 独立部署入口（手写 {@code main()}，无 Spring Boot 启动壳）。
@@ -36,7 +37,7 @@ public class SceneServerApplication {
             DeploymentMode mode = startupComponent.deploymentModeFactory().resolveMode(args);
             ServerConfig config = startupComponent.serverConfigXml().load();
             LOGGER.info("SceneServer config loaded, keys={}, mode={}", config.getValues().size(), mode);
-            SceneRuntimeBootstrap bootstrap = new SceneRuntimeBootstrap(config);
+            SceneRuntimeBootstrap bootstrap = SceneRuntimeComponent.create().sceneRuntimeBootstrap();
             bootstrap.start(config, mode);
             Runtime.getRuntime().addShutdownHook(
                 Thread.ofVirtual().name("SceneServer-shutdown").unstarted(new SceneShutdownTask(bootstrap)));

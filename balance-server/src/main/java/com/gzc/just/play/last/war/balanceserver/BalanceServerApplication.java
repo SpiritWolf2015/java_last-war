@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.balanceserver.bootstrap.BalanceRuntimeBootstrap;
+import com.gzc.just.play.last.war.balanceserver.bootstrap.BalanceRuntimeComponent;
 import com.gzc.just.play.last.war.balanceserver.bootstrap.BalanceShutdownTask;
 import com.gzc.just.play.last.war.common.config.DeploymentMode;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
@@ -36,7 +37,7 @@ public class BalanceServerApplication {
             DeploymentMode mode = startupComponent.deploymentModeFactory().resolveMode(args);
             ServerConfig config = startupComponent.serverConfigXml().load();
             LOGGER.info("BalanceServer config loaded, keys={}, mode={}", config.getValues().size(), mode);
-            BalanceRuntimeBootstrap bootstrap = new BalanceRuntimeBootstrap(config);
+            BalanceRuntimeBootstrap bootstrap = BalanceRuntimeComponent.create().balanceRuntimeBootstrap();
             bootstrap.start(config, mode);
             Runtime.getRuntime().addShutdownHook(
                 Thread.ofVirtual().name("BalanceServer-shutdown").unstarted(new BalanceShutdownTask(bootstrap)));

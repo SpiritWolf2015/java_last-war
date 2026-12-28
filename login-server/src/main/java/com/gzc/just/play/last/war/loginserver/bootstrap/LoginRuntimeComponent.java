@@ -29,6 +29,9 @@ public interface LoginRuntimeComponent {
     /** 获取由图构造的 AuthService。 */
     AuthService authService();
 
+    /** 获取由图构造的 LoginRuntimeBootstrap。 */
+    LoginRuntimeBootstrap loginRuntimeBootstrap();
+
     /** 由图构造的静态工厂入口。 */
     static LoginRuntimeComponent create() {
         return DaggerLoginRuntimeComponent.create();

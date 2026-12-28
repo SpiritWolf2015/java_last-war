@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.allinone.bootstrap.AllInOneRuntimeBootstrap;
+import com.gzc.just.play.last.war.allinone.bootstrap.AllInOneRuntimeComponent;
 import com.gzc.just.play.last.war.allinone.bootstrap.AllInOneShutdownTask;
 import com.gzc.just.play.last.war.common.config.DeploymentMode;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
@@ -42,7 +43,7 @@ public class AllInOneApplication {
             DeploymentMode mode = startupComponent.deploymentModeFactory().resolveMode(args);
             ServerConfig config = startupComponent.serverConfigXml().load();
             LOGGER.info("All-in-One config loaded, keys={}, mode={}", config.getValues().size(), mode);
-            AllInOneRuntimeBootstrap bootstrap = new AllInOneRuntimeBootstrap();
+            AllInOneRuntimeBootstrap bootstrap = AllInOneRuntimeComponent.create().allInOneRuntimeBootstrap();
             bootstrap.start(config, mode);
             Runtime.getRuntime().addShutdownHook(
                 Thread.ofVirtual().name("all-in-one-shutdown").unstarted(new AllInOneShutdownTask(bootstrap)));

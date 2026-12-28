@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerStartup;
 import com.gzc.just.play.last.war.common.config.StartupComponent;
 import com.gzc.just.play.last.war.robotclient.bootstrap.RobotRuntimeBootstrap;
+import com.gzc.just.play.last.war.robotclient.bootstrap.RobotRuntimeComponent;
 
 /**
  * RobotClient 独立部署入口（手写 {@code main()}，无 Spring Boot 启动壳）。
@@ -36,7 +37,7 @@ public class RobotClientApplication {
             DeploymentMode mode = startupComponent.deploymentModeFactory().resolveMode(args);
             ServerConfig config = startupComponent.serverConfigXml().load();
             LOGGER.info("RobotClient config loaded, keys={}, mode={}", config.getValues().size(), mode);
-            RobotRuntimeBootstrap bootstrap = new RobotRuntimeBootstrap(config);
+            RobotRuntimeBootstrap bootstrap = RobotRuntimeComponent.create().robotRuntimeBootstrap();
             bootstrap.start(config, mode);
             Runtime.getRuntime().addShutdownHook(
                 Thread.ofVirtual().name("robot-client-shutdown").unstarted(new RobotShutdownHook(bootstrap)));

@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.centralserver.battle.BattleReconciliationService;
 import com.gzc.just.play.last.war.centralserver.battle.BattleSettlementService;
 import com.gzc.just.play.last.war.centralserver.battle.GuideBattleSettlementService;
+import com.gzc.just.play.last.war.centralserver.bootstrap.CentralRuntimeBootstrap;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsSkillCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager;
@@ -109,6 +110,9 @@ public interface CentralRuntimeComponent {
 
     /** 获取由图构造的 ServerStatusService。 */
     ServerStatusService serverStatusService();
+
+    /** 获取由图构造的 CentralRuntimeBootstrap。 */
+    CentralRuntimeBootstrap centralRuntimeBootstrap();
 
     /** 由图构造的静态工厂入口。 */
     static CentralRuntimeComponent create() {

@@ -25,6 +25,9 @@ public interface BalanceRuntimeComponent {
     /** 获取由图构造的 ServerConfigXml。 */
     ServerConfigXml serverConfigXml();
 
+    /** 获取由图构造的 BalanceRuntimeBootstrap。 */
+    BalanceRuntimeBootstrap balanceRuntimeBootstrap();
+
     /** 由图构造的静态工厂入口。 */
     static BalanceRuntimeComponent create() {
         return DaggerBalanceRuntimeComponent.create();

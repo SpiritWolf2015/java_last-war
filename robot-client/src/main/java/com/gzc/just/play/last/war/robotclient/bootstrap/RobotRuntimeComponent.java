@@ -37,6 +37,9 @@ public interface RobotRuntimeComponent {
     /** 获取由图构造的 RobotClientManager。 */
     RobotClientManager robotClientManager();
 
+    /** 获取由图构造的 RobotRuntimeBootstrap。 */
+    RobotRuntimeBootstrap robotRuntimeBootstrap();
+
     /** 由图构造的静态工厂入口。 */
     static RobotRuntimeComponent create() {
         return DaggerRobotRuntimeComponent.create();

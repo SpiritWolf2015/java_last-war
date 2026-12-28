@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerStartup;
 import com.gzc.just.play.last.war.common.config.StartupComponent;
 import com.gzc.just.play.last.war.gateserver.bootstrap.GateRuntimeBootstrap;
+import com.gzc.just.play.last.war.gateserver.bootstrap.GateRuntimeComponent;
 import com.gzc.just.play.last.war.gateserver.bootstrap.GateShutdownTask;
 
 /**
@@ -36,7 +37,7 @@ public class GateServerApplication {
             DeploymentMode mode = startupComponent.deploymentModeFactory().resolveMode(args);
             ServerConfig config = startupComponent.serverConfigXml().load();
             LOGGER.info("GateServer config loaded, keys={}, mode={}", config.getValues().size(), mode);
-            GateRuntimeBootstrap bootstrap = new GateRuntimeBootstrap(config);
+            GateRuntimeBootstrap bootstrap = GateRuntimeComponent.create().gateRuntimeBootstrap();
             bootstrap.start(config, mode);
             Runtime.getRuntime().addShutdownHook(
                 Thread.ofVirtual().name("GateServer-shutdown").unstarted(new GateShutdownTask(bootstrap)));

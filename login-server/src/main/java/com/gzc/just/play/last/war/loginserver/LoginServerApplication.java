@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerStartup;
 import com.gzc.just.play.last.war.common.config.StartupComponent;
 import com.gzc.just.play.last.war.loginserver.bootstrap.LoginRuntimeBootstrap;
+import com.gzc.just.play.last.war.loginserver.bootstrap.LoginRuntimeComponent;
 import com.gzc.just.play.last.war.loginserver.bootstrap.LoginShutdownTask;
 
 /**
@@ -36,7 +37,7 @@ public class LoginServerApplication {
             DeploymentMode mode = startupComponent.deploymentModeFactory().resolveMode(args);
             ServerConfig config = startupComponent.serverConfigXml().load();
             LOGGER.info("LoginServer config loaded, keys={}, mode={}", config.getValues().size(), mode);
-            LoginRuntimeBootstrap bootstrap = new LoginRuntimeBootstrap();
+            LoginRuntimeBootstrap bootstrap = LoginRuntimeComponent.create().loginRuntimeBootstrap();
             bootstrap.start(config, mode);
             Runtime.getRuntime().addShutdownHook(
                 Thread.ofVirtual().name("LoginServer-shutdown").unstarted(new LoginShutdownTask(bootstrap)));

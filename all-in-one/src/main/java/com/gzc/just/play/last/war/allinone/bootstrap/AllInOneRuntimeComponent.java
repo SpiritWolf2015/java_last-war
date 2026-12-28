@@ -57,6 +57,9 @@ public interface AllInOneRuntimeComponent {
     /** 获取由图构造的 ServerStateManager。 */
     ServerStateManager serverStateManager();
 
+    /** 获取由图构造的 AllInOneRuntimeBootstrap。 */
+    AllInOneRuntimeBootstrap allInOneRuntimeBootstrap();
+
     /** 由图构造的静态工厂入口。 */
     static AllInOneRuntimeComponent create() {
         return DaggerAllInOneRuntimeComponent.create();
