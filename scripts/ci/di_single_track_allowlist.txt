@@ -24,12 +24,8 @@ central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|QuestManager|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/CentralConnectionManagerConfig.java|ServerConnectionManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/CentralServiceConfiguration.java|UserStatusService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/global/CentralGlobalActorRuntime.java|ProcessGlobalInbox|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/config/GateConnectionManagerConfig.java|ServerConnectionManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/config/GateServerConfiguration.java|GateServerConnector|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/global/GateGlobalActorRuntime.java|ProcessGlobalInbox|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/NettyRobotClient.java|VirtualThreadServerFramework|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/global/RobotGlobalActorRuntime.java|ProcessGlobalInbox|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/factory/BattleAiFactory.java|AiBehaviorService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotBtUtil.java|SkillConfigManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotBtUtil.java|UnitConfigManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者

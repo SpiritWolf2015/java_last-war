@@ -45,7 +45,8 @@ NAMED_ASSEMBLY_FACTORIES = frozenset({
 })
 
 # M2-5 D1：运行期动态实例（框架自身线程模型骨架 / 每 TCP 连接会话 / 每模块独立 owner 通道）
-# SHALL 由具名承载者按主键创建，以有限具名例外放行（只减不增、SHALL NOT 扩成可扩充豁免清单）。
+# SHALL 由具名承载者按主键创建，以有限具名例外放行；集合按子批实证论证逐批增补，
+# 每次增补 SHALL 同步语义锁计数锁与具名真红，封版后只减不增、SHALL NOT 扩成可扩充豁免清单。
 # 与 BattleInbox / ProcessGlobalInbox 框架自身线程模型同源；每条的承载者与主键语义见
 # openspec/specs/single-track-di-gate/spec.md 的 S19 Requirement。
 RUNTIME_OWNER_CREATIONS = frozenset({
@@ -75,6 +76,14 @@ RUNTIME_OWNER_CREATIONS = frozenset({
      "ServerSession"),
     ("common/src/main/java/com/gzc/just/play/last/war/common/registry/nacos/NacosServiceDiscovery.java",
      "ProcessGlobalActorRuntime"),
+    ("central-server/src/main/java/com/gzc/just/play/last/war/centralserver/global/CentralGlobalActorRuntime.java",
+     "ProcessGlobalInbox"),
+    ("gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/global/GateGlobalActorRuntime.java",
+     "ProcessGlobalInbox"),
+    ("robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/global/RobotGlobalActorRuntime.java",
+     "ProcessGlobalInbox"),
+    ("robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/NettyRobotClient.java",
+     "VirtualThreadServerFramework"),
 })
 
 ALLOWLIST_NAME = "di_single_track_allowlist.txt"
@@ -214,7 +223,7 @@ def self_test() -> int:
         cases.append(("RUNTIME_OWNER_UNDECLARED_TRUE_RED",
                       ("common/src/main/java/a/OtherCarrier.java", "ServerSession") in measure(root)))
     cases.append(("NAMED_ASSEMBLY_FACTORY_GREEN", len(NAMED_ASSEMBLY_FACTORIES) == 4))
-    cases.append(("RUNTIME_OWNER_LIMITED_GREEN", len(RUNTIME_OWNER_CREATIONS) == 13))
+    cases.append(("RUNTIME_OWNER_LIMITED_GREEN", len(RUNTIME_OWNER_CREATIONS) == 17))
     cases.append(("NAMED_ASSEMBLY_FACTORY_LIMITED_GREEN",
                   "frozenset" in io.open(__file__, encoding="utf-8", errors="replace").read()))
     failed = [name for name, ok in cases if not ok]

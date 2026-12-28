@@ -95,9 +95,9 @@ class DiSingleTrackContractTest {
             "运行期形态工厂例外 SHALL 恰好 4 条且只减不增");
     }
 
-    /** S19：运行期动态实例 SHALL 只走有限具名例外，追加新类型或新文件 SHALL FAIL。 */
+    /** S19：具名承载者例外 SHALL 逐批论证增补并同步计数锁，未同步的追加 SHALL FAIL。 */
     @Test
-    @DisplayName("S19 具名承载者例外 SHALL 有限且只减不增")
+    @DisplayName("S19 具名承载者例外 SHALL 有限且计数锁同步")
     void s19RuntimeOwnerExceptionsShallBeLimited() throws IOException {
         String gate = readRepo(GATE);
         assertTrue(gate.contains("RUNTIME_OWNER_CREATIONS"), "SHALL 有具名承载者例外集合");
@@ -105,8 +105,8 @@ class DiSingleTrackContractTest {
         int end = gate.indexOf("})", start + 1);
         assertTrue(start >= 0 && end > start, "例外集合 SHALL 为不可变有限集合");
         String block = gate.substring(start, end);
-        assertEquals(13, countOf(block, "common/src/main/java/com/gzc/just/play/last/war/"),
-            "具名承载者例外 SHALL 恰好 13 条且只减不增");
+        assertEquals(17, countOf(block, "src/main/java/com/gzc/just/play/last/war/"),
+            "具名承载者例外 SHALL 恰好 17 条；逐批增补 SHALL 同步本计数锁，封版后只减不增");
         assertTrue(readRepo(RULE_DOC).contains("RUNTIME_OWNER_CREATIONS"),
             "禁止手写进程级单例.md 6.1 SHALL 记载具名承载者例外集合");
     }
