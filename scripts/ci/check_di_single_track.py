@@ -44,6 +44,39 @@ NAMED_ASSEMBLY_FACTORIES = frozenset({
      "RedisCacheService"),
 })
 
+# M2-5 D1：运行期动态实例（框架自身线程模型骨架 / 每 TCP 连接会话 / 每模块独立 owner 通道）
+# SHALL 由具名承载者按主键创建，以有限具名例外放行（只减不增、SHALL NOT 扩成可扩充豁免清单）。
+# 与 BattleInbox / ProcessGlobalInbox 框架自身线程模型同源；每条的承载者与主键语义见
+# openspec/specs/single-track-di-gate/spec.md 的 S19 Requirement。
+RUNTIME_OWNER_CREATIONS = frozenset({
+    ("common/src/main/java/com/gzc/just/play/last/war/common/actor/ProcessGlobalActorRuntime.java",
+     "ProcessGlobalInbox"),
+    ("common/src/main/java/com/gzc/just/play/last/war/common/actor/ProcessGlobalActorRuntime.java",
+     "ThreadRouteValidator"),
+    ("common/src/main/java/com/gzc/just/play/last/war/common/auth/InMemoryGateTokenService.java",
+     "ProcessGlobalActorRuntime"),
+    ("common/src/main/java/com/gzc/just/play/last/war/common/connection/NacosAwareConnector.java",
+     "ProcessGlobalActorRuntime"),
+    ("common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java",
+     "ProcessGlobalActorRuntime"),
+    ("common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadNettyServer.java",
+     "VirtualThreadServerFramework"),
+    ("common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadPerClientHandler.java",
+     "ClientSession"),
+    ("common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java",
+     "MessageHandlerManager"),
+    ("common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java",
+     "ProcessGlobalActorRuntime"),
+    ("common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java",
+     "SessionLifecycleService"),
+    ("common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java",
+     "SessionTable"),
+    ("common/src/main/java/com/gzc/just/play/last/war/common/handler/session/SessionTable.java",
+     "ServerSession"),
+    ("common/src/main/java/com/gzc/just/play/last/war/common/registry/nacos/NacosServiceDiscovery.java",
+     "ProcessGlobalActorRuntime"),
+})
+
 ALLOWLIST_NAME = "di_single_track_allowlist.txt"
 ALLOWLIST_HEADER = (
     "# 三族 controller/service/dao 手写 new 构造边存量基线（只减不增）。\n"
@@ -89,7 +122,9 @@ def measure(root: Path) -> set[tuple[str, str]]:
         code = strip_comments(io.open(path, encoding="utf-8", errors="replace").read())
         rel = path.relative_to(root).as_posix()
         for m in NEW_EXPR_RE.finditer(code):
-            if m.group(1) in types and (rel, m.group(1)) not in NAMED_ASSEMBLY_FACTORIES:
+            if (m.group(1) in types
+                    and (rel, m.group(1)) not in NAMED_ASSEMBLY_FACTORIES
+                    and (rel, m.group(1)) not in RUNTIME_OWNER_CREATIONS):
                 hits.add((rel, m.group(1)))
     return hits
 
@@ -164,7 +199,22 @@ def self_test() -> int:
             "package a;\npublic class Startup {\n    void start() {\n"
             "        ThingPojo p = new ThingPojo();\n    }\n}\n", encoding="utf-8")
         cases.append(("POJO_OUT_OF_SCOPE", measure(root) == set()))
+        # S19 具名真红：只排除登记路径上具名承载者的构造边，未登记路径仍检出。
+        owner = root / "common/src/main/java/com/gzc/just/play/last/war/common/handler/session"
+        owner.mkdir(parents=True)
+        (owner / "SessionTable.java").write_text(
+            "package a;\npublic class SessionTable {\n    void create(long id) {\n"
+            "        ServerSession s = new ServerSession(id);\n    }\n}\n", encoding="utf-8")
+        (owner / "ServerSession.java").write_text(
+            "package a;\npublic class ServerSession implements TcpSessionDao { }\n", encoding="utf-8")
+        cases.append(("RUNTIME_OWNER_EXCLUDED_GREEN", measure(root) == set()))
+        (common / "OtherCarrier.java").write_text(
+            "package a;\npublic class OtherCarrier {\n    void create(long id) {\n"
+            "        ServerSession s = new ServerSession(id);\n    }\n}\n", encoding="utf-8")
+        cases.append(("RUNTIME_OWNER_UNDECLARED_TRUE_RED",
+                      ("common/src/main/java/a/OtherCarrier.java", "ServerSession") in measure(root)))
     cases.append(("NAMED_ASSEMBLY_FACTORY_GREEN", len(NAMED_ASSEMBLY_FACTORIES) == 4))
+    cases.append(("RUNTIME_OWNER_LIMITED_GREEN", len(RUNTIME_OWNER_CREATIONS) == 13))
     cases.append(("NAMED_ASSEMBLY_FACTORY_LIMITED_GREEN",
                   "frozenset" in io.open(__file__, encoding="utf-8", errors="replace").read()))
     failed = [name for name, ok in cases if not ok]
