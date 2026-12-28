@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import javax.inject.Inject;
 
 import com.google.protobuf.MessageLite;
 import org.slf4j.Logger;
@@ -12,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.common.serializer.DeserializeOptions;
 import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
+import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCollection;
 import com.gzc.just.play.last.war.common.serializer.GenericProtobufDeserializer;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 
@@ -38,6 +40,12 @@ public class MessageDeserializerScanner implements ProcessDao {
      *
      * @param configSources 由图 / 启动壳显式提供的声明式配置类集合，SHALL NOT 为 null
      */
+    /** 由图构造：构造期显式集合经 @BindsInstance 提供，委托原有只读索引构造。 */
+    @Inject
+    public MessageDeserializerScanner(ExplicitDeserializerConfigCollection collection) {
+        this(collection.getConfigs());
+    }
+
     public MessageDeserializerScanner(Collection<DeserializerConfigSource> configSources) {
         Objects.requireNonNull(configSources, "configSources");
         Map<Integer, MessageDeserializer<?>> global = new HashMap<>();

@@ -71,7 +71,7 @@ public class ExplicitCollectionConfig {
      * @return 处理器注册表
      */
     public MessageHandlerRegistry messageHandlerRegistry(ExplicitHandlerCollection collection) {
-        return new MessageHandlerRegistry(collection.getHandlers());
+        return HandlerRegistryComponent.create(collection).messageHandlerRegistry();
     }
 
     /**
@@ -82,7 +82,7 @@ public class ExplicitCollectionConfig {
      */
     public MessageDeserializerScanner messageDeserializerScanner(
         ExplicitDeserializerConfigCollection collection) {
-        return new MessageDeserializerScanner(collection.getConfigs());
+        return DeserializerRegistryComponent.create(collection).messageDeserializerScanner();
     }
 
     /**

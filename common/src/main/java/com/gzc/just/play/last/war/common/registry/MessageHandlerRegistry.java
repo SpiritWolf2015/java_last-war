@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,6 +39,12 @@ public class MessageHandlerRegistry implements ProcessDao {
     /**
      * @param explicitHandlers 由图 / 启动壳显式提供的处理器集合
      */
+    /** 由图构造：构造期显式集合经 @BindsInstance 提供，委托原有只读索引构造。 */
+    @Inject
+    public MessageHandlerRegistry(ExplicitHandlerCollection collection) {
+        this(collection.getHandlers());
+    }
+
     public MessageHandlerRegistry(Collection<SimpleMessageHandler> explicitHandlers) {
         Objects.requireNonNull(explicitHandlers, "explicitHandlers");
         Map<ServerType, Map<String, Object>> grouped = new HashMap<>();
