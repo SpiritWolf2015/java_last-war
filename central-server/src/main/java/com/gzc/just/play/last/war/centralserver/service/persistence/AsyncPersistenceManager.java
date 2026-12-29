@@ -4,6 +4,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,6 +29,7 @@ public class AsyncPersistenceManager implements ProcessService {
     private final ExecutorService executorService =
         VirtualExecutors.newVirtualPerTaskExecutor("central-async-persistence");
 
+    @Inject
     public AsyncPersistenceManager(StatusRepository statusRepository) {
         this.statusRepository = statusRepository;
     }

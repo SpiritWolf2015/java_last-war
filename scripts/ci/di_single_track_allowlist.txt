@@ -3,16 +3,6 @@
 # 分类: assembly=装配期构造（待改图构造）；runtime-owner=运行期动态实例（待收口到具名承载者）。
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/battle/BattleAchievementFacade.java|AchievementManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralProcessGraphEntry.java|CentralActorExecutor|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|AiRobotIdentityService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|AsyncPersistenceManager|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|CsCfgFanoutService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|GuildManager|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|HeroOwnershipService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|InventoryManager|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|MatchAiFillWaitConfig|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|MatchMgr|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|QuestManager|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/CentralServiceConfiguration.java|UserStatusService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/config/GateServerConfiguration.java|GateServerConnector|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/factory/BattleAiFactory.java|AiBehaviorService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotBtUtil.java|SkillConfigManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者

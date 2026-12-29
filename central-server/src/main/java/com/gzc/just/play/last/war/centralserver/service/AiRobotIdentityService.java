@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.centralserver.battle.model.AiRobotIdentity;
 import com.gzc.just.play.last.war.centralserver.config.AiRobotNameCfgConsts;
@@ -25,6 +26,7 @@ public class AiRobotIdentityService implements ProcessService {
 
     private final Random random = new Random();
 
+    @Inject
     public AiRobotIdentityService(AiRobotNameCfgManager cfgManager) {
         this.cfgManager = cfgManager;
     }

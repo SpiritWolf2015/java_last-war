@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import javax.inject.Inject;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import com.gzc.just.play.last.war.centralserver.global.DirectExecutor;
@@ -21,9 +21,6 @@ import com.gzc.just.play.last.war.centralserver.inventory.repository.ItemStackRe
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
 @Slf4j
-
-@RequiredArgsConstructor
-
 public class InventoryManager implements ProcessService {
 
     private final InventoryRepository inventoryRepository;
@@ -41,6 +38,21 @@ public class InventoryManager implements ProcessService {
      * 由图入口注入 CentralActorExecutor 后走全局 actor 命令队列。
      */
     private Executor actorExecutor = new DirectExecutor();
+
+    /**
+     * 构造背包业务状态中心，三个仓储接口由编译期子图注入。
+     *
+     * @param inventoryRepository 背包仓储接口
+     * @param itemStackRepository 物品堆仓储接口
+     * @param itemRepository 物品仓储接口
+     */
+    @Inject
+    public InventoryManager(InventoryRepository inventoryRepository,
+        ItemStackRepository itemStackRepository, ItemRepository itemRepository) {
+        this.inventoryRepository = inventoryRepository;
+        this.itemStackRepository = itemStackRepository;
+        this.itemRepository = itemRepository;
+    }
 
     public void initializePlayerInventory(Long playerId) {
 

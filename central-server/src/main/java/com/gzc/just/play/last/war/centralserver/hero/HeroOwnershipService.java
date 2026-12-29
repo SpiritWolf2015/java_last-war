@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,6 +34,7 @@ public class HeroOwnershipService implements ProcessService {
 
     private final List<Integer> fallbackHeroIds;
 
+    @Inject
     public HeroOwnershipService(UserHeroRepository userHeroRepository,
         CsUserCfgManager userCfgManager,
         CsCfgManager csCfgManager,

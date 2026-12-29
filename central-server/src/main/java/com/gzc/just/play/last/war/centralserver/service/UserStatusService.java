@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -69,6 +70,7 @@ public class UserStatusService implements ProcessService {
 
     private final AiRobotNameCfgManager aiRobotNameCfgManager;
 
+    @Inject
     public UserStatusService(StatusRepository statusRepository,
         StatusCache statusCache,
         AsyncPersistenceManager asyncPersistenceManager,

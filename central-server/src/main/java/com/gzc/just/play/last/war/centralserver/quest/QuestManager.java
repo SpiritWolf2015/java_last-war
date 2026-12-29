@@ -8,8 +8,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import javax.inject.Inject;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
@@ -24,7 +24,6 @@ import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
 @Slf4j
-@RequiredArgsConstructor
 public class QuestManager implements ProcessService {
 
     private final QuestRepository questRepository;
@@ -44,6 +43,23 @@ public class QuestManager implements ProcessService {
      * 由图入口注入 CentralActorExecutor 后走全局 actor 命令队列。
      */
     private Executor actorExecutor = new DirectExecutor();
+
+    /**
+     * 构造任务业务状态中心，三个仓储接口与状态缓存由编译期子图注入。
+     *
+     * @param questRepository 任务仓储接口
+     * @param questProgressRepository 任务进度仓储接口
+     * @param statusRepository 状态仓储接口
+     * @param statusCache 状态缓存接口
+     */
+    @Inject
+    public QuestManager(QuestRepository questRepository, QuestProgressRepository questProgressRepository,
+        StatusRepository statusRepository, StatusCache statusCache) {
+        this.questRepository = questRepository;
+        this.questProgressRepository = questProgressRepository;
+        this.statusRepository = statusRepository;
+        this.statusCache = statusCache;
+    }
 
     public void initializePlayerQuests(Long playerId) {
         if (!isValidPlayerId(playerId)) {

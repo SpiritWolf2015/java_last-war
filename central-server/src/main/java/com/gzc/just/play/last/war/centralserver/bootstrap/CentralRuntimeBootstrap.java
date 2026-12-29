@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.centralserver.battle.GuideBattleSettlementServ
 import com.gzc.just.play.last.war.centralserver.cache.CaffeineStatusCache;
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
 import com.gzc.just.play.last.war.centralserver.config.AiRobotNameCfgManager;
+import com.gzc.just.play.last.war.centralserver.config.CentralBusinessComponent;
 import com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig;
 import com.gzc.just.play.last.war.centralserver.config.CentralGraphEntryConfiguration;
 import com.gzc.just.play.last.war.centralserver.config.CentralHandlerConfiguration;
@@ -28,7 +29,6 @@ import com.gzc.just.play.last.war.centralserver.config.CentralRuntimeComponent;
 import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
 import com.gzc.just.play.last.war.centralserver.config.CentralServiceConfiguration;
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
-import com.gzc.just.play.last.war.centralserver.config.MatchAiFillWaitConfig;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgFanoutService;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsSkillCfgManager;
@@ -83,7 +83,6 @@ import com.gzc.just.play.last.war.common.compat.JdbcTemplate;
 import com.gzc.just.play.last.war.common.config.DeploymentMode;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
-import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.connection.SharedServerConnectionEventLoopGroup;
 import com.gzc.just.play.last.war.common.di.CommonDeserializerConfigContribution;
@@ -216,7 +215,6 @@ public class CentralRuntimeBootstrap implements ProcessController {
         csUserCfgManager.init();
         AiRobotNameCfgManager aiRobotNameCfgManager = runtimeComponent.aiRobotNameCfgManager();
         aiRobotNameCfgManager.init();
-        AiRobotIdentityService aiRobotIdentityService = new AiRobotIdentityService(aiRobotNameCfgManager);
 
         DriverManagerDataSource dataSource = dataSource(config);
         JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
@@ -233,12 +231,19 @@ public class CentralRuntimeBootstrap implements ProcessController {
         ItemStackRepository itemStackRepository = repositoryComponent.jdbcItemStackRepository();
         ItemRepository itemRepository = repositoryComponent.jdbcItemRepository();
         StatusCache statusCache = new CaffeineStatusCache();
+        JdbcUserHeroRepository userHeroRepository = repositoryComponent.jdbcUserHeroRepository();
+        CentralBusinessComponent businessComponent = CentralBusinessComponent.create(
+            statusRepository, statusCache, userHeroRepository, guildRepository, guildMemberRepository,
+            playerRepository, inventoryRepository, itemStackRepository, itemRepository,
+            questRepository, questProgressRepository,
+            configXml.textConfig(config, "central.hero.fallback-hero-ids", ""),
+            configXml.intConfig(config, "central.match.ai-fill-wait-seconds-min", 10),
+            configXml.intConfig(config, "central.match.ai-fill-wait-seconds-max", 30));
 
-        asyncPersistenceManager = new AsyncPersistenceManager(statusRepository);
+        AiRobotIdentityService aiRobotIdentityService = businessComponent.aiRobotIdentityService();
+        asyncPersistenceManager = businessComponent.asyncPersistenceManager();
         asyncPersistenceManager.start();
-        UserStatusService userStatusService = serviceFactory.userStatusService(
-            statusRepository, statusCache, asyncPersistenceManager,
-            aiRobotNameCfgManager, csUserCfgManager);
+        UserStatusService userStatusService = businessComponent.userStatusService();
         userStatusService.init();
 
         RankingService rankingService = serviceFactory.rankingService();
@@ -253,17 +258,11 @@ public class CentralRuntimeBootstrap implements ProcessController {
         BattleReconciliationService battleReconciliationService = runtimeComponent.battleReconciliationService();
         battleReconciliationService.configure(battleManager, battleIdGenerator);
 
-        // 进程级业务对象显式构造（替代零调用死工厂 CentralMiscConfiguration）。
+        // 进程级业务对象由编译期子图 provision（替代零调用死工厂 CentralMiscConfiguration）。
         int gateServerId = configXml.intConfig(config, "gate.server.id", 1);
         SceneServerRegistry sceneServerRegistry = runtimeComponent.sceneServerRegistry();
-        MatchAiFillWaitConfig matchAiFillWaitConfig = new MatchAiFillWaitConfig(
-            configXml.intConfig(config, "central.match.ai-fill-wait-seconds-min", 10),
-            configXml.intConfig(config, "central.match.ai-fill-wait-seconds-max", 30));
-        MatchMgr matchMgr = new MatchMgr(mapLogicCfgManager, matchAiFillWaitConfig);
-        JdbcUserHeroRepository userHeroRepository = repositoryComponent.jdbcUserHeroRepository();
-        String fallbackHeroIds = configXml.textConfig(config, "central.hero.fallback-hero-ids", "");
-        HeroOwnershipService heroOwnershipService = new HeroOwnershipService(
-            userHeroRepository, csUserCfgManager, csCfgManager, fallbackHeroIds);
+        MatchMgr matchMgr = businessComponent.matchMgr();
+        HeroOwnershipService heroOwnershipService = businessComponent.heroOwnershipService();
         BattleRewardProperties battleRewardProperties = new BattleRewardProperties();
 
         QuestBootstrap questBootstrap = new QuestBootstrap(questRepository);
@@ -276,12 +275,9 @@ public class CentralRuntimeBootstrap implements ProcessController {
             serviceDiscovery);
         connector.init();
 
-        GuildManager guildManager = new GuildManager(
-            guildRepository, guildMemberRepository, playerRepository);
-        InventoryManager inventoryManager = new InventoryManager(
-            inventoryRepository, itemStackRepository, itemRepository);
-        QuestManager questManager = new QuestManager(
-            questRepository, questProgressRepository, statusRepository, statusCache);
+        GuildManager guildManager = businessComponent.guildManager();
+        InventoryManager inventoryManager = businessComponent.inventoryManager();
+        QuestManager questManager = businessComponent.questManager();
 
         BattleSettlementService battleSettlementService = runtimeComponent.battleSettlementService();
         battleSettlementService.configure(userStatusService, questManager,
@@ -289,8 +285,7 @@ public class CentralRuntimeBootstrap implements ProcessController {
         battleManager.configure(centralConfig, userStatusService, battleSettlementService,
             battleIdGenerator, sceneServerRegistry, matchMgr);
 
-        CsCfgFanoutService fanoutService = new CsCfgFanoutService(
-            csCfgManager, csSkillCfgManager, new ConfigPayloadCodec());
+        CsCfgFanoutService fanoutService = businessComponent.csCfgFanoutService();
         CreateBattleResponseHandler createBattleHandler = handlerFactory.createBattleResponseHandler();
         FinishBattleHandler finishBattleHandler = handlerFactory.finishBattleHandler();
         RankingHandler rankingHandler = handlerFactory.rankingHandler();

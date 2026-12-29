@@ -5,8 +5,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import javax.inject.Inject;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import com.gzc.just.play.last.war.centralserver.global.DirectExecutor;
@@ -20,9 +20,6 @@ import com.gzc.just.play.last.war.centralserver.repository.CentralPlayerReposito
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
 @Slf4j
-
-@RequiredArgsConstructor
-
 public class GuildManager implements ProcessService {
 
     private final GuildRepository guildRepository;
@@ -38,6 +35,21 @@ public class GuildManager implements ProcessService {
      * 由图入口注入 CentralActorExecutor 后走全局 actor 命令队列。
      */
     private Executor actorExecutor = new DirectExecutor();
+
+    /**
+     * 构造公会业务状态中心，三个仓储接口由编译期子图注入。
+     *
+     * @param guildRepository 公会仓储接口
+     * @param guildMemberRepository 公会成员仓储接口
+     * @param playerRepository 中心服玩家仓储接口
+     */
+    @Inject
+    public GuildManager(GuildRepository guildRepository, GuildMemberRepository guildMemberRepository,
+        CentralPlayerRepository playerRepository) {
+        this.guildRepository = guildRepository;
+        this.guildMemberRepository = guildMemberRepository;
+        this.playerRepository = playerRepository;
+    }
 
     public CompletableFuture<Guild> createGuild(Long playerId, String guildName, String guildDesc) {
 

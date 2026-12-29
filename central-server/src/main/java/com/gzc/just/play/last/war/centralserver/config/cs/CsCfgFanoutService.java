@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.centralserver.config.cs;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
 
 import com.google.protobuf.ByteString;
 import io.netty.channel.ChannelHandlerContext;
@@ -50,6 +51,17 @@ public class CsCfgFanoutService implements ProcessService {
     private final CsSkillCfgManager skillCfgManager;
 
     private final ConfigPayloadCodec codec;
+
+    /**
+     * 构造配置扇出服务，两张配置表由图注入，无状态编解码器由本类构造。
+     *
+     * @param cfgManager 主配置表
+     * @param skillCfgManager 技能配置表
+     */
+    @Inject
+    public CsCfgFanoutService(CsCfgManager cfgManager, CsSkillCfgManager skillCfgManager) {
+        this(cfgManager, skillCfgManager, new ConfigPayloadCodec());
+    }
 
     public CsCfgFanoutService(CsCfgManager cfgManager, CsSkillCfgManager skillCfgManager,
         ConfigPayloadCodec codec) {

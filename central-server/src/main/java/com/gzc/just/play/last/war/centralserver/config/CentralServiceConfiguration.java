@@ -1,19 +1,15 @@
 package com.gzc.just.play.last.war.centralserver.config;
 
-import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
-import com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager;
-import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.centralserver.service.RankingService;
 import com.gzc.just.play.last.war.centralserver.service.ServerStatusService;
-import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
-import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersistenceManager;
 
 /**
  * 中心服 service 层的显式工厂清单：替代业务类上的构造型注解扫描（8.2d-2-3 第二子批）。
  *
- * <p>bean 名沿用原显式名，SHALL NOT 改名；构造参数由 {@code CentralRuntimeBootstrap}
- * 显式传入，生命周期由启动壳显式 init/close 调用，SHALL NOT 依赖容器回调。
+ * <p>bean 名沿用原显式名，SHALL NOT 改名；三个服务由 {@code CentralRuntimeComponent}
+ * 子图 provision 转发，其余业务服务由 {@code CentralBusinessComponent} 构造，
+ * 生命周期由启动壳显式 init/close 调用，SHALL NOT 依赖容器回调。
  */
 public class CentralServiceConfiguration {
 
@@ -34,11 +30,4 @@ public class CentralServiceConfiguration {
         return component.serverStatusService();
     }
 
-    /** 构造用户状态服务，五个依赖由构造器注入。 */
-    public UserStatusService userStatusService(StatusRepository statusRepository,
-        StatusCache statusCache, AsyncPersistenceManager asyncPersistenceManager,
-        AiRobotNameCfgManager aiRobotNameCfgManager, CsUserCfgManager csUserCfgManager) {
-        return new UserStatusService(statusRepository, statusCache, asyncPersistenceManager,
-            aiRobotNameCfgManager, csUserCfgManager);
-    }
 }

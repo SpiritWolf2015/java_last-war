@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.config;
 
 import javax.inject.Inject;
+import javax.inject.Named;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,8 +30,8 @@ public class MatchAiFillWaitConfig implements ProcessService {
 
     @Inject
     public MatchAiFillWaitConfig(
-         int minSeconds,
-         int maxSeconds) {
+        @Named("aiFillWaitMinSeconds") int minSeconds,
+        @Named("aiFillWaitMaxSeconds") int maxSeconds) {
         if (minSeconds < 1 || maxSeconds < minSeconds) {
             LOGGER.warn("Invalid central.match.ai-fill-wait-seconds min={} max={}, fallback to {}/{}",
                 minSeconds, maxSeconds, DEFAULT_MIN_SECONDS, DEFAULT_MAX_SECONDS);
