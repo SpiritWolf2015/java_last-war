@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +33,11 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 public final class MapFileNavMapLoader implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MapFileNavMapLoader.class);
+
+    /** 由编译期图构造，按 mapId 加载地图文件的具名承载者。 */
+    @Inject
+    public MapFileNavMapLoader() {
+    }
 
     public GridNavMap tryLoad(int mapId) {
         Path p = resolveMapFile(mapId);

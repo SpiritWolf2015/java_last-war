@@ -105,8 +105,8 @@ class DiSingleTrackContractTest {
         int end = gate.indexOf("})", start + 1);
         assertTrue(start >= 0 && end > start, "例外集合 SHALL 为不可变有限集合");
         String block = gate.substring(start, end);
-        assertEquals(20, countOf(block, "src/main/java/com/gzc/just/play/last/war/"),
-            "具名承载者例外 SHALL 恰好 20 条；逐批增补 SHALL 同步本计数锁，封版后只减不增");
+        assertEquals(21, countOf(block, "src/main/java/com/gzc/just/play/last/war/"),
+            "具名承载者例外 SHALL 恰好 21 条；逐批增补 SHALL 同步本计数锁，封版后只减不增");
         assertTrue(readRepo(RULE_DOC).contains("RUNTIME_OWNER_CREATIONS"),
             "禁止手写进程级单例.md 6.1 SHALL 记载具名承载者例外集合");
     }

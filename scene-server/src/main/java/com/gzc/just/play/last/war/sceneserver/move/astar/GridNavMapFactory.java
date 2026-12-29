@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.move.astar;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
 /**
@@ -8,6 +10,11 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  * <p>承接 {@link GridNavMap} 迁出的默认地图构造，使四层实现类不再持有静态工厂方法。
  */
 public class GridNavMapFactory implements ProcessService {
+
+    /** 由编译期图构造，承接默认网格的具名工厂入口。 */
+    @Inject
+    public GridNavMapFactory() {
+    }
 
     /**
      * 构造无静态阻挡的兜底网格。

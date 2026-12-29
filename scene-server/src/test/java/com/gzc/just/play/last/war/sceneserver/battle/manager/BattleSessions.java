@@ -18,6 +18,8 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
+import com.gzc.just.play.last.war.sceneserver.move.astar.MapFileNavMapLoader;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
@@ -35,7 +37,9 @@ import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
 public final class BattleSessions {
 
     private static final BattleComponent.Factory COMPONENT_FACTORY = DaggerBattleRootComponent.builder()
-        .singletonSeed(new ProcessSingletonSeed(new NavMapManager(), new GuideHurtBuildConfigManager(),
+        .singletonSeed(new ProcessSingletonSeed(
+            new NavMapManager(new MapFileNavMapLoader(), new GridNavMapFactory()),
+            new GuideHurtBuildConfigManager(),
             new MapObjConfigManager(), new AltarBornNpcConfigManager(), new CommonWildMonsterConfigManager(),
             new GuideBornNpcConfigManager(), new RobotAiConfigManager(), new PassiveSkillConfigManager(),
             new SkillConfigManager(), new UnitConfigManager(),
