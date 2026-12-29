@@ -7,7 +7,9 @@ import javax.inject.Singleton;
 import dagger.BindsInstance;
 import dagger.Component;
 
+import com.gzc.just.play.last.war.centralserver.global.CentralActorExecutor;
 import com.gzc.just.play.last.war.centralserver.global.CentralGlobalActorRuntime;
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.common.annotation.Nullable;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -42,6 +44,12 @@ public interface CentralRootComponent {
      * @return 处理器集合
      */
     Set<SimpleMessageHandler> handlers();
+
+    /** 获取由图构造的方向感知命令通道。 */
+    DispatchCommandSink dispatchCommandSink();
+
+    /** 获取由图构造的全局 actor 桥接执行器。 */
+    CentralActorExecutor actorExecutor();
 
     /** 构建器：进程级单例集合与处理器集合由启动壳在构造期一次性传入。 */
     @Component.Builder

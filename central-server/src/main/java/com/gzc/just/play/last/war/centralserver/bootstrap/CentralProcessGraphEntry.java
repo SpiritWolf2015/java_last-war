@@ -133,9 +133,8 @@ public class CentralProcessGraphEntry implements HandlerCollectionContribution, 
         globalActor.registerPeriodicTask(BATTLE_CLEANUP_INTERVAL_MILLIS, new BattleCleanupTask(battleManager));
         // 8.2c-6c：8 处 supplyAsync 改走全局 actor 命令队列，注入 SHALL 在 start() 之前完成
         // 命令通道由图入口持有并暴露，供启动壳注入给三个 battle handler（依赖接线收口）
-        ActorCommandSink actorCommandSink = new ActorCommandSink(globalActor);
-        commandSink = actorCommandSink;
-        CentralActorExecutor actorExecutor = new CentralActorExecutor(actorCommandSink);
+        commandSink = component.dispatchCommandSink();
+        CentralActorExecutor actorExecutor = component.actorExecutor();
         guildManager.setActorExecutor(actorExecutor);
         inventoryManager.setActorExecutor(actorExecutor);
         questManager.setActorExecutor(actorExecutor);

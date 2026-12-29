@@ -7,8 +7,10 @@ import dagger.Provides;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator;
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
+import com.gzc.just.play.last.war.centralserver.bootstrap.ActorCommandSink;
 import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
 import com.gzc.just.play.last.war.centralserver.global.CentralGlobalActorRuntime;
+import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 
@@ -94,5 +96,17 @@ public final class CentralSingletonModule {
     @Singleton
     static CentralGlobalActorRuntime provideGlobalActor() {
         return new CentralGlobalActorRuntime();
+    }
+
+    /**
+     * 由图构造方向感知命令通道：同一单例既供桥接执行器，也供启动壳注入入站 handler。
+     *
+     * @param globalActor 由图构造的中心服全局 actor
+     * @return 方向感知命令通道
+     */
+    @Provides
+    @Singleton
+    static DispatchCommandSink provideDispatchCommandSink(CentralGlobalActorRuntime globalActor) {
+        return new ActorCommandSink(globalActor);
     }
 }

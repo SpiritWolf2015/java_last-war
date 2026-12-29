@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.centralserver.global;
 
 import java.util.Objects;
 import java.util.concurrent.Executor;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.common.actor.ThreadDispatchRoute;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
@@ -24,6 +25,7 @@ public class CentralActorExecutor implements Executor, ProcessService {
      *
      * @param commandSink 把任务送入全局 actor 命令队列的方向感知窄接口
      */
+    @Inject
     public CentralActorExecutor(DispatchCommandSink commandSink) {
         this.commandSink = Objects.requireNonNull(commandSink, "commandSink");
     }

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.centralserver.achievement.AchievementManager;
 import com.gzc.just.play.last.war.centralserver.achievement.PlayerAchievement;
 
 @DisplayName("BattleAchievementFacade：最小成就兼容层")
@@ -15,7 +16,7 @@ class BattleAchievementFacadeTest {
     @Test
     @DisplayName("onBattleSettled：应累计战斗胜利与击杀成就进度")
     void onBattleSettledShouldAccumulateDefaultAchievements() {
-        BattleAchievementFacade facade = new BattleAchievementFacade();
+        BattleAchievementFacade facade = new BattleAchievementFacade(new AchievementManager());
         facade.init();
 
         facade.onBattleSettled(1001L, true, 12);

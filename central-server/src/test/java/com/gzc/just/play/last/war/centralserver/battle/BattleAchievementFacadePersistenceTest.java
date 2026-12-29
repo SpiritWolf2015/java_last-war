@@ -20,6 +20,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.gzc.just.play.last.war.centralserver.achievement.AchievementManager;
 import com.gzc.just.play.last.war.centralserver.achievement.PlayerAchievement;
 import com.gzc.just.play.last.war.centralserver.achievement.repository.PlayerAchievementRepository;
 
@@ -33,7 +34,7 @@ class BattleAchievementFacadePersistenceTest {
     @Test
     @DisplayName("onBattleSettled：应把默认战斗成就进度同步写入仓储")
     void onBattleSettledShouldPersistAchievementProgress() {
-        BattleAchievementFacade facade = new BattleAchievementFacade();
+        BattleAchievementFacade facade = new BattleAchievementFacade(new AchievementManager());
         setField(facade, "playerAchievementRepository", playerAchievementRepository);
         facade.init();
 

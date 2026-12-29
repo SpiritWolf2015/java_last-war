@@ -22,14 +22,19 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 @Singleton
 public class BattleAchievementFacade implements ProcessService {
 
-    /** 由图构造的默认实例。 */
+    /**
+     * 由编译期图构造，内存态成就管理器由图注入。
+     *
+     * @param achievementManager 内存态成就管理器
+     */
     @Inject
-    public BattleAchievementFacade() {
+    public BattleAchievementFacade(AchievementManager achievementManager) {
+        this.achievementManager = achievementManager;
     }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleAchievementFacade.class);
 
-    private final AchievementManager achievementManager = new AchievementManager();
+    private final AchievementManager achievementManager;
 
     private PlayerAchievementRepository playerAchievementRepository;
 

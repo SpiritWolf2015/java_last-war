@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
@@ -23,6 +24,11 @@ public class AchievementManager implements ProcessService {
 
     /** 运行态由唯一 owner 线程独占，SHALL NOT 回添并发容器。 */
     private final List<AchievementListener> listeners = new ArrayList<>();
+
+    /** 由编译期图构造，运行态容器仅由本实例持有。 */
+    @Inject
+    public AchievementManager() {
+    }
 
     /**
      * 注册成就配置
