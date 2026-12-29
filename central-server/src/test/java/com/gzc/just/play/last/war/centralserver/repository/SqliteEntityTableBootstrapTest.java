@@ -57,7 +57,7 @@ class SqliteEntityTableBootstrapTest {
     void scenarioS1_oldDatabaseGetsEntityTablesCreated() {
         DataSource dataSource = JdbcTestSupport.newDataSource(tempDir.resolve("bootstrap.db"));
         JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
-        JdbcStatusRepository repository = new JdbcStatusRepository(jdbcTemplate);
+        JdbcStatusRepository repository = new JdbcStatusRepository(dataSource);
 
         repository.init();
 
@@ -69,7 +69,7 @@ class SqliteEntityTableBootstrapTest {
         }
 
         // 复现日志报错的查询：SELECT * FROM gameuser_hero WHERE user_id = ?
-        JdbcUserHeroRepository heroRepository = new JdbcUserHeroRepository(jdbcTemplate);
+        JdbcUserHeroRepository heroRepository = new JdbcUserHeroRepository(dataSource);
         assertTrue(heroRepository.findByUserId(1021L).isEmpty(),
             "gameuser_hero must be queryable after startup init()");
 

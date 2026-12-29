@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import javax.inject.Inject;
+import javax.sql.DataSource;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,8 +27,14 @@ public class JdbcStatusRepository implements StatusRepository, ProcessDao {
 
     private final JdbcTemplate jdbcTemplate;
 
-    public JdbcStatusRepository(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    /**
+     * 构造状态仓储，运行期数据源由图注入。
+     *
+     * @param dataSource 运行期数据源
+     */
+    @Inject
+    public JdbcStatusRepository(DataSource dataSource) {
+        this.jdbcTemplate = new JdbcTemplate(dataSource);
     }
 
     /** 由启动壳显式调用。 */

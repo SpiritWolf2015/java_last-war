@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerC
 import com.gzc.just.play.last.war.centralserver.config.CentralGraphEntryConfiguration;
 import com.gzc.just.play.last.war.centralserver.config.CentralHandlerConfiguration;
 import com.gzc.just.play.last.war.centralserver.config.CentralNettyConfiguration;
+import com.gzc.just.play.last.war.centralserver.config.CentralRepositoryComponent;
 import com.gzc.just.play.last.war.centralserver.config.CentralRuntimeComponent;
 import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
 import com.gzc.just.play.last.war.centralserver.config.CentralServiceConfiguration;
@@ -40,8 +41,6 @@ import com.gzc.just.play.last.war.centralserver.global.DispatchCommandSink;
 import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
 import com.gzc.just.play.last.war.centralserver.guild.repository.GuildMemberRepository;
 import com.gzc.just.play.last.war.centralserver.guild.repository.GuildRepository;
-import com.gzc.just.play.last.war.centralserver.guild.repository.JdbcGuildMemberRepository;
-import com.gzc.just.play.last.war.centralserver.guild.repository.JdbcGuildRepository;
 import com.gzc.just.play.last.war.centralserver.handler.AskUserGoHallHandler;
 import com.gzc.just.play.last.war.centralserver.handler.CreateBattleResponseHandler;
 import com.gzc.just.play.last.war.centralserver.handler.FinishBattleHandler;
@@ -61,18 +60,12 @@ import com.gzc.just.play.last.war.centralserver.inventory.InventoryManager;
 import com.gzc.just.play.last.war.centralserver.inventory.repository.InventoryRepository;
 import com.gzc.just.play.last.war.centralserver.inventory.repository.ItemRepository;
 import com.gzc.just.play.last.war.centralserver.inventory.repository.ItemStackRepository;
-import com.gzc.just.play.last.war.centralserver.inventory.repository.JdbcInventoryRepository;
-import com.gzc.just.play.last.war.centralserver.inventory.repository.JdbcItemRepository;
-import com.gzc.just.play.last.war.centralserver.inventory.repository.JdbcItemStackRepository;
 import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
 import com.gzc.just.play.last.war.centralserver.quest.QuestBootstrap;
 import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
-import com.gzc.just.play.last.war.centralserver.quest.repository.JdbcQuestProgressRepository;
-import com.gzc.just.play.last.war.centralserver.quest.repository.JdbcQuestRepository;
 import com.gzc.just.play.last.war.centralserver.quest.repository.QuestProgressRepository;
 import com.gzc.just.play.last.war.centralserver.quest.repository.QuestRepository;
 import com.gzc.just.play.last.war.centralserver.repository.CentralPlayerRepository;
-import com.gzc.just.play.last.war.centralserver.repository.JdbcCentralPlayerRepository;
 import com.gzc.just.play.last.war.centralserver.repository.JdbcStatusRepository;
 import com.gzc.just.play.last.war.centralserver.service.AiRobotIdentityService;
 import com.gzc.just.play.last.war.centralserver.service.AskUserGoHallService;
@@ -113,9 +106,10 @@ import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCo
  * 接 GateServer），分别经基类 {@code configure} 注入端口与角色，SHALL NOT 共用同一端口。
  * 17 处 init / close 由本类按启动顺序与逆序显式调用，SHALL NOT 依赖容器生命周期事件。
  *
- * <p>12 个 {@code CrudRepository} 子接口均由 {@code Jdbc*Repository} 原生实现：其中 8 个由本类
- * 用 {@code jdbcTemplate(config)} 构造后注入 {@code GuildManager} / {@code InventoryManager} /
- * {@code QuestManager} / {@code QuestBootstrap}，SHALL NOT 以 null 占位装配；另 4 个
+ * <p>12 个 {@code CrudRepository} 子接口均由 {@code Jdbc*Repository} 原生实现：其中 10 个由
+ * {@code CentralRepositoryComponent} 编译期子图以运行期数据源 provision 后注入
+ * {@code GuildManager} / {@code InventoryManager} / {@code QuestManager} / {@code QuestBootstrap}，
+ * SHALL NOT 以 null 占位装配，SHALL NOT 手写 {@code new} 构造第二套实例；另 4 个
  * （{@code UserRepository} / {@code UserHeroRepository} / {@code PlayerAchievementRepository} /
  * {@code CharacterRepository}）由各自 Service 消费，其 Service 接线属独立缺口。
  * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
@@ -224,18 +218,20 @@ public class CentralRuntimeBootstrap implements ProcessController {
         aiRobotNameCfgManager.init();
         AiRobotIdentityService aiRobotIdentityService = new AiRobotIdentityService(aiRobotNameCfgManager);
 
-        JdbcTemplate jdbcTemplate = jdbcTemplate(config);
-        JdbcStatusRepository statusRepository = new JdbcStatusRepository(jdbcTemplate);
+        DriverManagerDataSource dataSource = dataSource(config);
+        JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+        CentralRepositoryComponent repositoryComponent = CentralRepositoryComponent.create(dataSource);
+        JdbcStatusRepository statusRepository = repositoryComponent.jdbcStatusRepository();
         statusRepository.init();
 
-        QuestRepository questRepository = new JdbcQuestRepository(jdbcTemplate);
-        QuestProgressRepository questProgressRepository = new JdbcQuestProgressRepository(jdbcTemplate);
-        GuildRepository guildRepository = new JdbcGuildRepository(jdbcTemplate);
-        GuildMemberRepository guildMemberRepository = new JdbcGuildMemberRepository(jdbcTemplate);
-        CentralPlayerRepository playerRepository = new JdbcCentralPlayerRepository(jdbcTemplate);
-        InventoryRepository inventoryRepository = new JdbcInventoryRepository(jdbcTemplate);
-        ItemStackRepository itemStackRepository = new JdbcItemStackRepository(jdbcTemplate);
-        ItemRepository itemRepository = new JdbcItemRepository(jdbcTemplate);
+        QuestRepository questRepository = repositoryComponent.jdbcQuestRepository();
+        QuestProgressRepository questProgressRepository = repositoryComponent.jdbcQuestProgressRepository();
+        GuildRepository guildRepository = repositoryComponent.jdbcGuildRepository();
+        GuildMemberRepository guildMemberRepository = repositoryComponent.jdbcGuildMemberRepository();
+        CentralPlayerRepository playerRepository = repositoryComponent.jdbcCentralPlayerRepository();
+        InventoryRepository inventoryRepository = repositoryComponent.jdbcInventoryRepository();
+        ItemStackRepository itemStackRepository = repositoryComponent.jdbcItemStackRepository();
+        ItemRepository itemRepository = repositoryComponent.jdbcItemRepository();
         StatusCache statusCache = new CaffeineStatusCache();
 
         asyncPersistenceManager = new AsyncPersistenceManager(statusRepository);
@@ -264,7 +260,7 @@ public class CentralRuntimeBootstrap implements ProcessController {
             configXml.intConfig(config, "central.match.ai-fill-wait-seconds-min", 10),
             configXml.intConfig(config, "central.match.ai-fill-wait-seconds-max", 30));
         MatchMgr matchMgr = new MatchMgr(mapLogicCfgManager, matchAiFillWaitConfig);
-        JdbcUserHeroRepository userHeroRepository = new JdbcUserHeroRepository(jdbcTemplate);
+        JdbcUserHeroRepository userHeroRepository = repositoryComponent.jdbcUserHeroRepository();
         String fallbackHeroIds = configXml.textConfig(config, "central.hero.fallback-hero-ids", "");
         HeroOwnershipService heroOwnershipService = new HeroOwnershipService(
             userHeroRepository, csUserCfgManager, csCfgManager, fallbackHeroIds);
@@ -428,13 +424,13 @@ public class CentralRuntimeBootstrap implements ProcessController {
         LOGGER.info("CentralServer runtime assembly stopped");
     }
 
-    /** 由 XML 的 sqlite 路径构造轻量 JDBC 模板，测试可用 :memory: 避免文件副作用。 */
-    private JdbcTemplate jdbcTemplate(ServerConfig config) {
+    /** 由 XML 的 sqlite 路径构造数据源，测试可用 :memory: 避免文件副作用。 */
+    private DriverManagerDataSource dataSource(ServerConfig config) {
         String path = configXml.textConfig(config, "sqlite.database.path", "./data/dev.db");
         DriverManagerDataSource dataSource = new DriverManagerDataSource();
         dataSource.setDriverClassName("org.sqlite.JDBC");
         dataSource.setUrl("jdbc:sqlite:" + path);
-        return new JdbcTemplate(dataSource);
+        return dataSource;
     }
 
     /** 查询图入口，供装配门禁断言使用。 */

@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.centralserver.inventory.repository;
 
 import java.util.List;
 import java.util.Optional;
+import javax.inject.Inject;
+import javax.sql.DataSource;
 
 import com.gzc.just.play.last.war.centralserver.inventory.model.Item;
 import com.gzc.just.play.last.war.centralserver.repository.AbstractJdbcRepository;
@@ -16,12 +18,13 @@ public class JdbcItemRepository extends AbstractJdbcRepository<Item, Long>
     implements ItemRepository, ProcessDao {
 
     /**
-     * 构造仓储实现。
+     * 构造仓储实现，运行期数据源由图注入。
      *
-     * @param jdbcTemplate JDBC 模板
+     * @param dataSource 运行期数据源
      */
-    public JdbcItemRepository(JdbcTemplate jdbcTemplate) {
-        super(jdbcTemplate, Item.class);
+    @Inject
+    public JdbcItemRepository(DataSource dataSource) {
+        super(new JdbcTemplate(dataSource), Item.class);
     }
 
     @Override

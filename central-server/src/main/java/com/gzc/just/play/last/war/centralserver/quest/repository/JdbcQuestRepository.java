@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.quest.repository;
 
 import java.util.List;
+import javax.inject.Inject;
+import javax.sql.DataSource;
 
 import com.gzc.just.play.last.war.centralserver.quest.model.Quest;
 import com.gzc.just.play.last.war.centralserver.repository.AbstractJdbcRepository;
@@ -15,12 +17,13 @@ public class JdbcQuestRepository extends AbstractJdbcRepository<Quest, Long>
     implements QuestRepository, ProcessDao {
 
     /**
-     * 构造仓储实现。
+     * 构造仓储实现，运行期数据源由图注入。
      *
-     * @param jdbcTemplate JDBC 模板
+     * @param dataSource 运行期数据源
      */
-    public JdbcQuestRepository(JdbcTemplate jdbcTemplate) {
-        super(jdbcTemplate, Quest.class);
+    @Inject
+    public JdbcQuestRepository(DataSource dataSource) {
+        super(new JdbcTemplate(dataSource), Quest.class);
     }
 
     @Override

@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.repository;
 
 import java.util.Optional;
+import javax.inject.Inject;
+import javax.sql.DataSource;
 
 import com.gzc.just.play.last.war.centralserver.model.Player;
 import com.gzc.just.play.last.war.common.compat.JdbcTemplate;
@@ -14,12 +16,13 @@ public class JdbcCentralPlayerRepository extends AbstractJdbcRepository<Player, 
     implements CentralPlayerRepository, ProcessDao {
 
     /**
-     * 构造仓储实现。
+     * 构造仓储实现，运行期数据源由图注入。
      *
-     * @param jdbcTemplate JDBC 模板
+     * @param dataSource 运行期数据源
      */
-    public JdbcCentralPlayerRepository(JdbcTemplate jdbcTemplate) {
-        super(jdbcTemplate, Player.class);
+    @Inject
+    public JdbcCentralPlayerRepository(DataSource dataSource) {
+        super(new JdbcTemplate(dataSource), Player.class);
     }
 
     @Override

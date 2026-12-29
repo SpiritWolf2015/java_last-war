@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.centralserver.quest.repository;
 
 import java.util.List;
 import java.util.Optional;
+import javax.inject.Inject;
+import javax.sql.DataSource;
 
 import com.gzc.just.play.last.war.centralserver.quest.model.QuestProgress;
 import com.gzc.just.play.last.war.centralserver.quest.model.Status;
@@ -17,12 +19,13 @@ public class JdbcQuestProgressRepository extends AbstractJdbcRepository<QuestPro
     implements QuestProgressRepository, ProcessDao {
 
     /**
-     * 构造仓储实现。
+     * 构造仓储实现，运行期数据源由图注入。
      *
-     * @param jdbcTemplate JDBC 模板
+     * @param dataSource 运行期数据源
      */
-    public JdbcQuestProgressRepository(JdbcTemplate jdbcTemplate) {
-        super(jdbcTemplate, QuestProgress.class);
+    @Inject
+    public JdbcQuestProgressRepository(DataSource dataSource) {
+        super(new JdbcTemplate(dataSource), QuestProgress.class);
     }
 
     @Override

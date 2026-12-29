@@ -67,7 +67,8 @@ class JdbcStatusRepositoryTest {
     @Test
     @DisplayName("init：应给旧 players 表补齐 battle 累计统计列")
     void initShouldAddMissingBattleAggregateColumnsToLegacyPlayersTable() {
-        JdbcTemplate jdbcTemplate = createJdbcTemplate(tempDir.resolve("legacy-schema.db"));
+        SQLiteDataSource dataSource = createDataSource(tempDir.resolve("legacy-schema.db"));
+        JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
         jdbcTemplate.execute("""
                 CREATE TABLE players (
                     player_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -105,7 +106,7 @@ class JdbcStatusRepositoryTest {
                 )
             """);
 
-        JdbcStatusRepository repository = new JdbcStatusRepository(jdbcTemplate);
+        JdbcStatusRepository repository = new JdbcStatusRepository(dataSource);
         repository.init();
 
         List<Map<String, Object>> columns = jdbcTemplate.queryForList("PRAGMA table_info('players')");
@@ -147,11 +148,12 @@ class JdbcStatusRepositoryTest {
     @Test
     @DisplayName("init：旧 password 字段走重建表迁移")
     void initShouldMigrateLegacyPasswordField() {
-        JdbcTemplate jdbcTemplate = createJdbcTemplate(tempDir.resolve("legacy-password.db"));
+        SQLiteDataSource dataSource = createDataSource(tempDir.resolve("legacy-password.db"));
+        JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
         jdbcTemplate.execute("CREATE TABLE players (player_id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, "
             + "password TEXT NOT NULL, create_time TEXT NOT NULL)");
 
-        JdbcStatusRepository repository = new JdbcStatusRepository(jdbcTemplate);
+        JdbcStatusRepository repository = new JdbcStatusRepository(dataSource);
         repository.init();
 
         List<Map<String, Object>> columns = jdbcTemplate.queryForList("PRAGMA table_info('players')");
@@ -162,12 +164,13 @@ class JdbcStatusRepositoryTest {
     @Test
     @DisplayName("init：旧 id 列触发表重建与迁移 SQL 构造")
     void initShouldRebuildLegacyIdTable() {
-        JdbcTemplate jdbcTemplate = createJdbcTemplate(tempDir.resolve("legacy-id.db"));
+        SQLiteDataSource dataSource = createDataSource(tempDir.resolve("legacy-id.db"));
+        JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
         jdbcTemplate.execute("CREATE TABLE players (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, "
             + "status TEXT NOT NULL DEFAULT 'OFFLINE', rank_score INTEGER, create_time TEXT NOT NULL, "
             + "maxPower INTEGER, exp INTEGER)");
 
-        JdbcStatusRepository repository = new JdbcStatusRepository(jdbcTemplate);
+        JdbcStatusRepository repository = new JdbcStatusRepository(dataSource);
         repository.init();
 
         List<Map<String, Object>> columns = jdbcTemplate.queryForList("PRAGMA table_info('players')");
@@ -175,16 +178,15 @@ class JdbcStatusRepositoryTest {
     }
 
     private JdbcStatusRepository createRepository(Path dbPath) {
-        JdbcTemplate jdbcTemplate = createJdbcTemplate(dbPath);
-        JdbcStatusRepository repository = new JdbcStatusRepository(jdbcTemplate);
+        JdbcStatusRepository repository = new JdbcStatusRepository(createDataSource(dbPath));
         repository.init();
         return repository;
     }
 
-    private JdbcTemplate createJdbcTemplate(Path dbPath) {
+    private SQLiteDataSource createDataSource(Path dbPath) {
         SQLiteDataSource dataSource = new SQLiteDataSource();
         dataSource.setUrl("jdbc:sqlite:" + dbPath.toAbsolutePath());
-        return new JdbcTemplate(dataSource);
+        return dataSource;
     }
 
     private User buildUser(String username) {

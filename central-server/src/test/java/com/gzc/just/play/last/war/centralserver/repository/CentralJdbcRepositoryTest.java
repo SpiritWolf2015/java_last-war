@@ -102,7 +102,7 @@ class CentralJdbcRepositoryTest {
         for (int i = 0; i < REPOSITORIES.length; i++) {
             DataSource dataSource = JdbcTestSupport.newDataSource(tempDir.resolve("repo-" + i + ".db"));
             JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
-            Object repository = REPOSITORIES[i].getConstructor(JdbcTemplate.class).newInstance(jdbcTemplate);
+            Object repository = instantiate(REPOSITORIES[i], dataSource, jdbcTemplate);
             Class<?> entityType = (Class<?>) entityTypeField.get(repository);
             String table = (String) tableField.get(repository);
             JdbcTestSupport.createTable(dataSource, buildDdl(entityType, table));
@@ -175,6 +175,16 @@ class CentralJdbcRepositoryTest {
                 declared.getName(), declared.getParameterTypes());
             assertFalse(Modifier.isAbstract(provided.getModifiers()),
                 "standard CRUD method missing from base: " + declared.getName());
+        }
+    }
+
+    /** 按构造器形态实例化仓储：图构造的 10 个实现接收 DataSource，其余接收 JdbcTemplate。 */
+    private static Object instantiate(Class<?> type, DataSource dataSource, JdbcTemplate jdbcTemplate)
+        throws Exception {
+        try {
+            return type.getConstructor(DataSource.class).newInstance(dataSource);
+        } catch (NoSuchMethodException e) {
+            return type.getConstructor(JdbcTemplate.class).newInstance(jdbcTemplate);
         }
     }
 

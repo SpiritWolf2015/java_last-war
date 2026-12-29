@@ -9,16 +9,6 @@ central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|GuildManager|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|HeroOwnershipService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|InventoryManager|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|JdbcCentralPlayerRepository|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|JdbcGuildMemberRepository|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|JdbcGuildRepository|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|JdbcInventoryRepository|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|JdbcItemRepository|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|JdbcItemStackRepository|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|JdbcQuestProgressRepository|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|JdbcQuestRepository|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|JdbcStatusRepository|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|JdbcUserHeroRepository|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|MatchAiFillWaitConfig|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|MatchMgr|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralRuntimeBootstrap.java|QuestManager|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者

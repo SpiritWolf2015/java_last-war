@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.guild.repository;
 
 import java.util.Optional;
+import javax.inject.Inject;
+import javax.sql.DataSource;
 
 import com.gzc.just.play.last.war.centralserver.guild.model.Guild;
 import com.gzc.just.play.last.war.centralserver.repository.AbstractJdbcRepository;
@@ -15,12 +17,13 @@ public class JdbcGuildRepository extends AbstractJdbcRepository<Guild, Long>
     implements GuildRepository, ProcessDao {
 
     /**
-     * 构造仓储实现。
+     * 构造仓储实现，运行期数据源由图注入。
      *
-     * @param jdbcTemplate JDBC 模板
+     * @param dataSource 运行期数据源
      */
-    public JdbcGuildRepository(JdbcTemplate jdbcTemplate) {
-        super(jdbcTemplate, Guild.class);
+    @Inject
+    public JdbcGuildRepository(DataSource dataSource) {
+        super(new JdbcTemplate(dataSource), Guild.class);
     }
 
     @Override
