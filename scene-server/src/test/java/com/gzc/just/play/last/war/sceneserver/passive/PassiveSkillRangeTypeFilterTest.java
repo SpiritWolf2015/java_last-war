@@ -23,9 +23,9 @@ import com.gzc.just.play.last.war.common.config.cs.SPassiveSkillCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -102,7 +102,7 @@ class PassiveSkillRangeTypeFilterTest {
         PassiveSkillManager noUnitMgr = new PassiveSkillManager(session.getCapabilityBundle(),
             noUnitLookup,
                         session.getCapabilityBundle(), session.getCapabilityBundle(),
-                new GameUnitQueryService(), new PassiveSkillConfigService());
+                QuerySupport.unitQuery(), new PassiveSkillConfigService());
         assertTrue(noUnitMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null getUnitConfig() must not block mounting");
 
@@ -114,7 +114,7 @@ class PassiveSkillRangeTypeFilterTest {
         PassiveSkillManager noCfgMgr = new PassiveSkillManager(session.getCapabilityBundle(),
             noCfgLookup,
                         session.getCapabilityBundle(), session.getCapabilityBundle(),
-                new GameUnitQueryService(), new PassiveSkillConfigService());
+                QuerySupport.unitQuery(), new PassiveSkillConfigService());
         assertTrue(noCfgMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null UnitConfig must not block mounting and must not throw");
     }
@@ -158,7 +158,7 @@ class PassiveSkillRangeTypeFilterTest {
     private static GameUnit newOwner(BattleSession session) {
         GameUnit owner = new PassiveSkillSystemTest.TestGameUnit(
             1001L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 100, 50, 100, session);
-        new GameUnitQueryService().getCombatAccess(owner).initialize(owner);
+        QuerySupport.unitQuery().getCombatAccess(owner).initialize(owner);
         return owner;
     }
 
@@ -188,7 +188,7 @@ class PassiveSkillRangeTypeFilterTest {
         when(lookup.getUnitConfig()).thenReturn(unitCfgMgr);
         return new PassiveSkillManager(session.getCapabilityBundle(), lookup,
                         session.getCapabilityBundle(), session.getCapabilityBundle(),
-                new GameUnitQueryService(), new PassiveSkillConfigService());
+                QuerySupport.unitQuery(), new PassiveSkillConfigService());
     }
 
     /** 读取仓库内文本文件。 */

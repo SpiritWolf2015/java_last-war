@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -65,7 +66,7 @@ class SightBuffSyncTest {
         long ownerPlayerGuid = 901L;
         TestGameUnit owner =
             new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
-        new GameUnitQueryService().getCombatAccess(owner).initialize(owner);
+        QuerySupport.unitQuery().getCombatAccess(owner).initialize(owner);
         owner.setVisible(true);
         owner.setActive(true);
         owner.setPosX(0);
@@ -76,9 +77,9 @@ class SightBuffSyncTest {
 
         EffectConfig buffCfg = newBuffCfg(7011, 10_000);
         long nowMillis = 1000L;
-        assertTrue(new GameUnitQueryService().getBuffManager(owner).addBuff(buffCfg, owner, nowMillis));
+        assertTrue(QuerySupport.unitQuery().getBuffManager(owner).addBuff(buffCfg, owner, nowMillis));
 
-        BuffInstance buff = new GameUnitQueryService().getBuffManager(owner).getAllBuffs().iterator().next();
+        BuffInstance buff = QuerySupport.unitQuery().getBuffManager(owner).getAllBuffs().iterator().next();
         boolean registered = session.getCapabilityBundle().getSightSystem().getSightObjectRegistry()
             .snapshotObjectGuids().stream()
             .map(guid -> session.getCapabilityBundle().getSightSystem().getSightObjectRegistry()
@@ -90,7 +91,7 @@ class SightBuffSyncTest {
 
         assertTrue(registered, "Buff 应注册为显式 BuffSightObject");
 
-        assertTrue(new GameUnitQueryService().getBuffManager(owner).removeBuff(buff.getBuffId(), nowMillis + 500));
+        assertTrue(QuerySupport.unitQuery().getBuffManager(owner).removeBuff(buff.getBuffId(), nowMillis + 500));
 
         boolean stillRegistered = session.getCapabilityBundle().getSightSystem().getSightObjectRegistry()
             .snapshotObjectGuids().stream()
@@ -131,7 +132,7 @@ class SightBuffSyncTest {
         // 观察者英雄
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
-        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -140,7 +141,7 @@ class SightBuffSyncTest {
         // 目标英雄
         TestGameUnit target =
             new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
-        new GameUnitQueryService().getCombatAccess(target).initialize(target);
+        QuerySupport.unitQuery().getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setPosX(10);
@@ -153,7 +154,7 @@ class SightBuffSyncTest {
         // 先给 target 挂一个 buff（此时还没跑视野 tick，玩家“尚未 Appear 到该单位”）
         EffectConfig buffCfg = newBuffCfg(7001, 10_000);
         long t0 = 1000;
-        assertTrue(new GameUnitQueryService().getBuffManager(target).addBuff(buffCfg, hero, t0));
+        assertTrue(QuerySupport.unitQuery().getBuffManager(target).addBuff(buffCfg, hero, t0));
 
         // 跑一次视野 tick：触发 target Appear，并补发 buff 快照
         session.getCapabilityBundle().getSightSystem().tick(t0,
@@ -216,7 +217,7 @@ class SightBuffSyncTest {
 
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
-        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -224,7 +225,7 @@ class SightBuffSyncTest {
 
         TestGameUnit target =
             new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
-        new GameUnitQueryService().getCombatAccess(target).initialize(target);
+        QuerySupport.unitQuery().getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setPosX(10);
@@ -242,7 +243,7 @@ class SightBuffSyncTest {
         nonBufCfg.setBuffType(BuffType.ATTACK_BOOST);
         nonBufCfg.setBaseValue(1);
         nonBufCfg.setDuration(10_000);
-        assertTrue(new GameUnitQueryService().getBuffManager(target).addBuff(nonBufCfg, hero, 1000));
+        assertTrue(QuerySupport.unitQuery().getBuffManager(target).addBuff(nonBufCfg, hero, 1000));
 
         session.getCapabilityBundle().getSightSystem().tick(1000,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),

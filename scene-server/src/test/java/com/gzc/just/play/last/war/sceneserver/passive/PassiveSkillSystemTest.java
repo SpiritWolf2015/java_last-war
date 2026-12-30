@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
@@ -24,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAcce
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -91,7 +91,7 @@ class PassiveSkillSystemTest {
         private Recording(long battleId, String battleName) {
             session = BattleSessions.create(battleId, battleName);
             BattleCapabilityBundle bundle = session.getCapabilityBundle();
-            pm = new PassiveSkillManager(bundle, bundle, bundle, bundle, new GameUnitQueryService(),
+            pm = new PassiveSkillManager(bundle, bundle, bundle, bundle, QuerySupport.unitQuery(),
                 new PassiveSkillConfigService());
             // 效果链录制与 PassiveSkillManager 替换经同一处后置 bind 完成。
             BattleEffectChainFacade facadeSpy = spy(session.getEffectChainFacade());
@@ -139,8 +139,8 @@ class PassiveSkillSystemTest {
 
         owner = new TestGameUnit(1001L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 100, 50, 100, session);
         target = new TestGameUnit(2001L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 800, 150, 80, 40, 80, session);
-        new GameUnitQueryService().getCombatAccess(owner).initialize(owner);
-        new GameUnitQueryService().getCombatAccess(target).initialize(target);
+        QuerySupport.unitQuery().getCombatAccess(owner).initialize(owner);
+        QuerySupport.unitQuery().getCombatAccess(target).initialize(target);
     }
 
     @Test
@@ -167,7 +167,7 @@ class PassiveSkillSystemTest {
         long now = 1000;
         pm.addPassiveSkill(owner, passiveId, now);
 
-        new GameUnitQueryService().getCombatAccess(owner).takeFinalDamage(owner, 500, target);
+        QuerySupport.unitQuery().getCombatAccess(owner).takeFinalDamage(owner, 500, target);
         int before = owner.getCurrentHealth();
 
         pm.trigger(owner, PassiveSkillTriggerType.SKILL_HURT, target, 500, 0, 0, now);
@@ -232,12 +232,12 @@ class PassiveSkillSystemTest {
         // 对齐 C++ CSSPassiveEffect_Relive::Trigger（SSPassitiveEffect_Relive.cpp:19-23）：
         // 只有 NPC 进入回生态并被这个被动效果复活；英雄的复活走 AskRebornHero。
         GameUnit npcOwner = new TestNpc(3001L, session);
-        new GameUnitQueryService().getCombatAccess(npcOwner).initialize(npcOwner);
+        QuerySupport.unitQuery().getCombatAccess(npcOwner).initialize(npcOwner);
 
         pm.addPassiveSkill(npcOwner, passiveId, now);
 
         // 击杀 npcOwner
-        new GameUnitQueryService().getCombatAccess(npcOwner).takeFinalDamage(npcOwner, 2000, target);
+        QuerySupport.unitQuery().getCombatAccess(npcOwner).takeFinalDamage(npcOwner, 2000, target);
         assertTrue(npcOwner.isDead());
 
         pm.trigger(npcOwner, PassiveSkillTriggerType.DIE, target, 0, 0, 0, now);
@@ -278,7 +278,7 @@ class PassiveSkillSystemTest {
 
         long now = 1000;
         pm.addPassiveSkill(owner, passiveId, now);
-        new GameUnitQueryService().getCombatAccess(owner).takeFinalDamage(owner, 2000, target);
+        QuerySupport.unitQuery().getCombatAccess(owner).takeFinalDamage(owner, 2000, target);
         assertTrue(owner.isDead());
 
         pm.trigger(owner, PassiveSkillTriggerType.DIE, target, 0, 0, 0, now);
@@ -311,15 +311,15 @@ class PassiveSkillSystemTest {
         buffCfg.setBaseValue(passiveId);
 
         long now = 1000;
-        assertTrue(new GameUnitQueryService().getBuffManager(owner).addBuff(buffCfg, owner, now));
+        assertTrue(QuerySupport.unitQuery().getBuffManager(owner).addBuff(buffCfg, owner, now));
 
         rec.triggeredEffectIds.clear();
         pm.trigger(owner, PassiveSkillTriggerType.MOVE, owner, 0, 0, 0, now + 1);
         assertEquals(1, rec.triggeredEffectIds.size());
         assertEquals(99001, rec.triggeredEffectIds.get(0));
 
-        BuffInstance inst = new GameUnitQueryService().getBuffManager(owner).getAllBuffs().iterator().next();
-        assertTrue(new GameUnitQueryService().getBuffManager(owner).removeBuff(inst.getBuffId(), now + 2));
+        BuffInstance inst = QuerySupport.unitQuery().getBuffManager(owner).getAllBuffs().iterator().next();
+        assertTrue(QuerySupport.unitQuery().getBuffManager(owner).removeBuff(inst.getBuffId(), now + 2));
         pm.tick(now + 3, 1);
 
         rec.triggeredEffectIds.clear();
@@ -354,10 +354,10 @@ class PassiveSkillSystemTest {
 
         long t0 = 1000;
         long t1 = 1200;
-        assertTrue(new GameUnitQueryService().getBuffManager(owner).addBuff(buffCfg, owner, t0));
-        assertTrue(new GameUnitQueryService().getBuffManager(owner).addBuff(buffCfg, owner, t1));
+        assertTrue(QuerySupport.unitQuery().getBuffManager(owner).addBuff(buffCfg, owner, t0));
+        assertTrue(QuerySupport.unitQuery().getBuffManager(owner).addBuff(buffCfg, owner, t1));
 
-        assertEquals(1, new GameUnitQueryService().getBuffManager(owner).getTotalBuffCount());
+        assertEquals(1, QuerySupport.unitQuery().getBuffManager(owner).getTotalBuffCount());
         assertEquals(1, pm.snapshotInstances().size());
     }
 
@@ -391,7 +391,7 @@ class PassiveSkillSystemTest {
         // 非 Hero：即使配置了高额资源消耗，也不应拦截触发（对齐 C++）
         TestGameUnit soldier =
             new TestGameUnit(3001L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_1, 100, 10, 50, 20, 80, session);
-        new GameUnitQueryService().getCombatAccess(soldier).initialize(soldier);
+        QuerySupport.unitQuery().getCombatAccess(soldier).initialize(soldier);
 
         int soldierPassiveId = 9022;
         PassiveSkillConfig soldierCfg = new PassiveSkillConfig();

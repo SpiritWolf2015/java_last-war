@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -55,7 +56,7 @@ class SightHpChangeSyncTest {
         // 观察者英雄
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -64,7 +65,7 @@ class SightHpChangeSyncTest {
         // 目标英雄
         TestGameUnit target =
             new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(target).initialize(target);
+        QuerySupport.unitQuery().getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setPosX(10);
@@ -83,7 +84,7 @@ class SightHpChangeSyncTest {
         received.clear();
 
         // 造成一次伤害：应只发给当前能看见 target 的 watcher
-        new GameUnitQueryService().getCombatAccess(target).takeFinalDamageWithPassive(target, 100, hero, false, false,
+        QuerySupport.unitQuery().getCombatAccess(target).takeFinalDamageWithPassive(target, 100, hero, false, false,
             100, t0);
 
         List<GSToGC.HPChange> msgs = received.get(playerGuid);
@@ -101,7 +102,7 @@ class SightHpChangeSyncTest {
             session.getUnitRegistry().getUnitsMap());
 
         // 再造成一次伤害：不应发送给该 player
-        new GameUnitQueryService().getCombatAccess(target).takeFinalDamageWithPassive(target, 10, hero, false,
+        QuerySupport.unitQuery().getCombatAccess(target).takeFinalDamageWithPassive(target, 10, hero, false,
             false, 10, t1);
 
         List<GSToGC.HPChange> msgs2 = received.get(playerGuid);
@@ -137,7 +138,7 @@ class SightHpChangeSyncTest {
 
         TestGameUnit hero1 =
             new TestGameUnit(hero1Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(hero1).initialize(hero1);
+        QuerySupport.unitQuery().getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         // 放很远：自己看不到 enemy
@@ -146,7 +147,7 @@ class SightHpChangeSyncTest {
 
         TestGameUnit hero2 =
             new TestGameUnit(hero2Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(hero2).initialize(hero2);
+        QuerySupport.unitQuery().getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         // 放在原点：能看到 enemy
@@ -155,7 +156,7 @@ class SightHpChangeSyncTest {
 
         TestGameUnit enemy =
             new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(enemy).initialize(enemy);
+        QuerySupport.unitQuery().getCombatAccess(enemy).initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(10);
@@ -176,7 +177,7 @@ class SightHpChangeSyncTest {
 
         received.clear();
 
-        new GameUnitQueryService().getCombatAccess(enemy).takeFinalDamageWithPassive(enemy, 10, hero2, false,
+        QuerySupport.unitQuery().getCombatAccess(enemy).takeFinalDamageWithPassive(enemy, 10, hero2, false,
             false, 10, t0);
 
         List<GSToGC.HPChange> p1 = received.get(player1);
@@ -217,7 +218,7 @@ class SightHpChangeSyncTest {
         // 注册一个攻击者与目标（位置很远也无所谓，OB 应全图可见）
         TestGameUnit attacker =
             new TestGameUnit(attackerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(attacker).initialize(attacker);
+        QuerySupport.unitQuery().getCombatAccess(attacker).initialize(attacker);
         attacker.setVisible(true);
         attacker.setActive(true);
         attacker.setPosX(0);
@@ -225,7 +226,7 @@ class SightHpChangeSyncTest {
 
         TestGameUnit target =
             new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(target).initialize(target);
+        QuerySupport.unitQuery().getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setPosX(10000);
@@ -247,7 +248,7 @@ class SightHpChangeSyncTest {
         received.clear();
 
         // 造成一次伤害：OB watcher 应收到
-        new GameUnitQueryService().getCombatAccess(target).takeFinalDamageWithPassive(target, 10, attacker, false,
+        QuerySupport.unitQuery().getCombatAccess(target).takeFinalDamageWithPassive(target, 10, attacker, false,
             false, 10, t0);
 
         List<GSToGC.HPChange> msgs = received.get(obPlayerGuid);

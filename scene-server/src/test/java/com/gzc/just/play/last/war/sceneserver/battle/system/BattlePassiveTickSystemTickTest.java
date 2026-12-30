@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -59,7 +60,7 @@ class BattlePassiveTickSystemTickTest {
 
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
-                new GameUnitQueryService(), new GameObjectService(), new BattleMathService());
+                QuerySupport.unitQuery(), new GameObjectService(), new BattleMathService());
         BattlePassiveTickSystem system = new BattlePassiveTickSystem(
             session.getCapabilityBundle(),
             session.getPassiveSkillManager(),
@@ -68,7 +69,7 @@ class BattlePassiveTickSystemTickTest {
 
         // 对齐 C++：被动回生只对 NPC 生效，这里用 NPC 类型的 owner 验证回生结束后的 FreeState 同步
         TestNpc owner = new TestNpc(1001L, session);
-        new GameUnitQueryService().getCombatAccess(owner).initialize(owner);
+        QuerySupport.unitQuery().getCombatAccess(owner).initialize(owner);
         owner.setVisible(true);
         owner.setActive(true);
         owner.setPosX(0);
@@ -77,14 +78,14 @@ class BattlePassiveTickSystemTickTest {
 
         TestGameUnit attacker =
             new TestGameUnit(2001L, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(attacker).initialize(attacker);
+        QuerySupport.unitQuery().getCombatAccess(attacker).initialize(attacker);
 
         int passiveId = 9003;
         registerRelivePassive(session, passiveId);
 
         long nowMillis = 1000L;
         session.getPassiveSkillManager().addPassiveSkill(owner, passiveId, nowMillis);
-        new GameUnitQueryService().getCombatAccess(owner).takeFinalDamage(owner, 2000, attacker);
+        QuerySupport.unitQuery().getCombatAccess(owner).takeFinalDamage(owner, 2000, attacker);
         assertTrue(owner.isDead());
 
         session.getPassiveSkillManager().trigger(owner, PassiveSkillTriggerType.DIE, attacker, 0, 0, 0, nowMillis);

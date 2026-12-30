@@ -39,7 +39,7 @@ class RemoveUserFromSightCallTest {
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(), new GameUnitQueryService(),
+                        session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
                 new CampRelationService(), new GameObjectCampService(), new CssSightMgr());
 
         long playerGuid = 1001L;
@@ -51,7 +51,7 @@ class RemoveUserFromSightCallTest {
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(),
             () -> session.getCapabilityBundle().getBattleId(),
                         QuerySupport.skillFactory(), new UnitTable(),
-                new GameUnitQueryService(), new GameUnitWriteDao());
+                QuerySupport.unitQuery(), new GameUnitWriteDao());
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
@@ -80,7 +80,7 @@ class RemoveUserFromSightCallTest {
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(), new GameUnitQueryService(),
+                        session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
                 new CampRelationService(), new GameObjectCampService(), new CssSightMgr());
 
         long playerGuid = 1001L;
@@ -90,7 +90,7 @@ class RemoveUserFromSightCallTest {
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(),
             () -> session.getCapabilityBundle().getBattleId(),
                         QuerySupport.skillFactory(), new UnitTable(),
-                new GameUnitQueryService(), new GameUnitWriteDao());
+                QuerySupport.unitQuery(), new GameUnitWriteDao());
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
@@ -120,7 +120,7 @@ class RemoveUserFromSightCallTest {
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(), new GameUnitQueryService(),
+                        session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
                 new CampRelationService(), new GameObjectCampService(), new CssSightMgr());
 
         // 添加多个玩家到视野
@@ -146,7 +146,7 @@ class RemoveUserFromSightCallTest {
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(), new GameUnitQueryService(),
+                        session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
                 new CampRelationService(), new GameObjectCampService(), new CssSightMgr());
 
         long playerGuid = 1001L;
@@ -169,7 +169,7 @@ class RemoveUserFromSightCallTest {
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(), new GameUnitQueryService(),
+                        session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
                 new CampRelationService(), new GameObjectCampService(), new CssSightMgr());
 
         // playerGuid <= 0（无效玩家）

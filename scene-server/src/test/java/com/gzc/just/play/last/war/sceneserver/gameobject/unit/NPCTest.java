@@ -18,9 +18,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
@@ -82,13 +82,13 @@ class NPCTest {
         assertEquals(200, npc.getCurrentMana());
         assertEquals(60.0, npc.getAttack(), 0.001);
         assertEquals(30.0, npc.getDefense(), 0.001);
-        assertEquals(40.0, new GameUnitQueryService().getSpeed(npc), 0.001);
+        assertEquals(40.0, QuerySupport.unitQuery().getSpeed(npc), 0.001);
     }
 
     @Test
     @DisplayName("测试NPC初始化")
     void testNPCInitialization() {
-        new GameUnitQueryService().getCombatAccess(npc).initialize(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).initialize(npc);
         assertTrue(npc.isActive());
         assertTrue(npc.isAlive());
         assertFalse(npc.isDead());
@@ -97,8 +97,8 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC销毁")
     void testNPCDestroy() {
-        new GameUnitQueryService().getCombatAccess(npc).initialize(npc);
-        new GameUnitQueryService().getCombatAccess(npc).destroy(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).initialize(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).destroy(npc);
 
         assertFalse(npc.isActive());
         assertFalse(npc.isAlive());
@@ -112,11 +112,11 @@ class NPCTest {
         assertFalse(npc.isHasAI());
 
         // 启用AI
-        new GameUnitQueryService().getBehaviorAccess(npc).enableAI(npc);
+        QuerySupport.unitQuery().getBehaviorAccess(npc).enableAI(npc);
         assertTrue(npc.isHasAI());
 
         // 禁用AI
-        new GameUnitQueryService().getBehaviorAccess(npc).disableAI(npc);
+        QuerySupport.unitQuery().getBehaviorAccess(npc).disableAI(npc);
         assertFalse(npc.isHasAI());
 
         // 设置AI状态
@@ -127,14 +127,14 @@ class NPCTest {
     @Test
     @DisplayName("测试AI处理")
     void testAIProcessing() {
-        new GameUnitQueryService().getCombatAccess(npc).initialize(npc);
-        new GameUnitQueryService().getBehaviorAccess(npc).enableAI(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).initialize(npc);
+        QuerySupport.unitQuery().getBehaviorAccess(npc).enableAI(npc);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
 
         // 处理心跳，应该触发AI处理
-        new GameUnitQueryService().getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime);
+        QuerySupport.unitQuery().getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime);
 
         // 验证AI处理被调用
         verify(mockAiBehaviorService, times(1)).heartBeat(anyLong(), anyInt());
@@ -143,14 +143,14 @@ class NPCTest {
     @Test
     @DisplayName("测试死亡处理")
     void testDeathHandling() {
-        new GameUnitQueryService().getCombatAccess(npc).initialize(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).initialize(npc);
 
         // 初始化前NPC应该存活
         assertTrue(npc.isAlive());
         assertFalse(npc.isDead());
 
         // 造成伤害导致死亡
-        new GameUnitQueryService().getCombatAccess(npc).takeDamage(npc, 1000); // 超过最大生命值
+        QuerySupport.unitQuery().getCombatAccess(npc).takeDamage(npc, 1000); // 超过最大生命值
         assertTrue(npc.isDead());
         assertEquals(0, npc.getCurrentHealth());
     }
@@ -158,30 +158,30 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC特有方法")
     void testNPCSpecificMethods() {
-        new GameUnitQueryService().getCombatAccess(npc).initialize(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).initialize(npc);
 
         // isHero应该返回false
-        assertFalse(new GameUnitQueryService().isHero(npc));
+        assertFalse(QuerySupport.unitQuery().isHero(npc));
 
         // isNPC应该返回true
-        assertTrue(new GameUnitQueryService().isNPC(npc));
+        assertTrue(QuerySupport.unitQuery().isNPC(npc));
     }
 
     @Test
     @DisplayName("测试NPC心跳处理")
     void testNPCHeartbeat() {
-        new GameUnitQueryService().getCombatAccess(npc).initialize(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).initialize(npc);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
 
         // 正常情况下的心跳处理
-        new GameUnitQueryService().getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime);
+        QuerySupport.unitQuery().getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime);
         assertTrue(npc.isActive());
 
         // 死亡后的心跳处理
-        new GameUnitQueryService().getCombatAccess(npc).die(npc);
-        new GameUnitQueryService().getCombatAccess(npc).onHeartBeat(npc, currentTime + 100, deltaTime);
+        QuerySupport.unitQuery().getCombatAccess(npc).die(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).onHeartBeat(npc, currentTime + 100, deltaTime);
 
         // 死亡状态下心跳不会处理
         assertTrue(npc.isDead());
@@ -202,7 +202,7 @@ class NPCTest {
         assertTrue(npcString.contains("alive=true"));
 
         // 启用AI后再测试
-        new GameUnitQueryService().getBehaviorAccess(npc).enableAI(npc);
+        QuerySupport.unitQuery().getBehaviorAccess(npc).enableAI(npc);
         npcString = new NpcService().toDebugString(npc);
         assertTrue(npcString.contains("hasAI=true"));
     }
@@ -210,52 +210,52 @@ class NPCTest {
     @Test
     @DisplayName("测试AI逻辑处理")
     void testAILogicProcessing() {
-        new GameUnitQueryService().getCombatAccess(npc).initialize(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).initialize(npc);
 
         // 禁用AI时，isHasAI应该返回false
-        new GameUnitQueryService().getBehaviorAccess(npc).disableAI(npc);
+        QuerySupport.unitQuery().getBehaviorAccess(npc).disableAI(npc);
         assertFalse(npc.isHasAI());
 
         // 启用AI时，isHasAI应该返回true
-        new GameUnitQueryService().getBehaviorAccess(npc).enableAI(npc);
+        QuerySupport.unitQuery().getBehaviorAccess(npc).enableAI(npc);
         assertTrue(npc.isHasAI());
 
         // 处理心跳不应抛出异常
         long currentTime = System.currentTimeMillis();
         long deltaTime = 500; // 0.5秒
-        assertDoesNotThrow(() -> new GameUnitQueryService().getCombatAccess(npc).onHeartBeat(npc, currentTime,
+        assertDoesNotThrow(() -> QuerySupport.unitQuery().getCombatAccess(npc).onHeartBeat(npc, currentTime,
             deltaTime));
     }
 
     @Test
     @DisplayName("测试NPC复杂场景")
     void testComplexNPCScenarios() {
-        new GameUnitQueryService().getCombatAccess(npc).initialize(npc);
-        new GameUnitQueryService().getBehaviorAccess(npc).enableAI(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).initialize(npc);
+        QuerySupport.unitQuery().getBehaviorAccess(npc).enableAI(npc);
 
         // 处理一次心跳
         long currentTime = System.currentTimeMillis();
-        new GameUnitQueryService().getCombatAccess(npc).onHeartBeat(npc, currentTime, 1000);
+        QuerySupport.unitQuery().getCombatAccess(npc).onHeartBeat(npc, currentTime, 1000);
 
         // 验证状态
         assertTrue(npc.isActive());
         assertTrue(npc.isHasAI());
 
         // 死亡并验证
-        new GameUnitQueryService().getCombatAccess(npc).die(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).die(npc);
         assertTrue(npc.isDead());
     }
 
     @Test
     @DisplayName("测试NPC.onHeartBeat()正确调用AiBehaviorService.heartBeat() - 任务2.5")
     void testOnHeartBeatCallsAiBehaviorServiceHeartBeat() {
-        new GameUnitQueryService().getCombatAccess(npc).initialize(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).initialize(npc);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
 
         // 调用NPC的onHeartBeat方法
-        new GameUnitQueryService().getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime);
+        QuerySupport.unitQuery().getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime);
 
         // 验证AiBehaviorService.heartBeat()被调用（对齐C++ CSSNPC::OnHeartBeat()中的m_pAI->HeartBeat()）
         verify(mockAiBehaviorService, times(1)).heartBeat(currentTime, (int) Math.max(0, deltaTime));
@@ -264,16 +264,16 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC.onHeartBeat()在NPC死亡时不调用AiBehaviorService.heartBeat()")
     void testOnHeartBeatDoesNotCallAiBehaviorServiceWhenDead() {
-        new GameUnitQueryService().getCombatAccess(npc).initialize(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).initialize(npc);
 
         // 先让NPC死亡
-        new GameUnitQueryService().getCombatAccess(npc).die(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).die(npc);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
 
         // 调用死亡NPC的onHeartBeat方法
-        new GameUnitQueryService().getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime);
+        QuerySupport.unitQuery().getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime);
 
         // 验证AiBehaviorService.heartBeat()没有被调用（因为NPC已死亡，onHeartBeat直接返回）
         verify(mockAiBehaviorService, never()).heartBeat(anyLong(), anyInt());

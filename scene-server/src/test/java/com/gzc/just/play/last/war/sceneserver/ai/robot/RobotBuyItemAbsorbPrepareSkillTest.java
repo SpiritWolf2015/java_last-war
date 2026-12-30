@@ -27,7 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
@@ -177,7 +176,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
         session.getCapabilityBundle().registerUnit(hero);
 
-                BehaviorTree tree = new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
+                BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
             new HeroService(), RobotNodeDeps.create()).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
@@ -231,7 +230,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.getCapabilityBundle().registerUnit(monster);
         session.getCapabilityBundle().setLockedTarget(playerGuid, monsterGuid);
 
-                BehaviorTree tree = new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
+                BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
             new HeroService(), RobotNodeDeps.create()).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 

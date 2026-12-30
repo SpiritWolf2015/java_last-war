@@ -35,7 +35,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
@@ -124,7 +123,7 @@ class SkillManagerTest {
         Hero hero =
             new Hero(heroGuid, playerGuid, 13001, "SkillStateHero", "P1", GameObjectCamp.CAMP_1, 1000, 100,
                 session.getCapabilityBundle());
-        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
@@ -987,13 +986,13 @@ class SkillManagerTest {
         long playerGuid = 18101L;
         Hero hero = new Hero(98102L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100,
             session.getCapabilityBundle());
-        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
         Hero target = new Hero(98103L, 28103L, 13002, "Target", "P2", GameObjectCamp.CAMP_2, 1000, 100,
             session.getCapabilityBundle());
-        new GameUnitQueryService().getCombatAccess(target).initialize(target);
+        QuerySupport.unitQuery().getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
@@ -1031,12 +1030,12 @@ class SkillManagerTest {
             assertEquals(SkillState.USING, skill.getState());
             assertEquals(Result.SUCCESS, usingSkill.tick(hero, 16), "引导中 RobotUsingSkillCondition 应成功");
 
-            new GameUnitQueryService().getCombatAccess(target).die(target);
+            QuerySupport.unitQuery().getCombatAccess(target).die(target);
             session.getEffectManager().tick(2100L, 100);
             skill.heartBeat(2100L, 100);
 
             assertEquals(SkillState.END, skill.getState(), "Leading 目标死亡后技能应直接结束");
-            assertFalse(new GameUnitQueryService().isInSkillSyncState(hero), "Leading 中断后应退出技能同步态");
+            assertFalse(QuerySupport.unitQuery().isInSkillSyncState(hero), "Leading 中断后应退出技能同步态");
             assertEquals(Result.FAILURE, usingSkill.tick(hero, 16),
                 "技能同步态退出后 RobotUsingSkillCondition 应失败");
         } finally {
@@ -1052,20 +1051,20 @@ class SkillManagerTest {
         long playerGuid = 18104L;
         Hero hero = new Hero(98105L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100,
             session.getCapabilityBundle());
-        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
         Hero target = new Hero(98106L, 28106L, 13002, "Target", "P2", GameObjectCamp.CAMP_2, 1000, 100,
             session.getCapabilityBundle());
-        new GameUnitQueryService().getCombatAccess(target).initialize(target);
+        QuerySupport.unitQuery().getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
         Hero otherTarget =
             new Hero(98107L, 28107L, 13003, "OtherTarget", "P3", GameObjectCamp.CAMP_2, 1000, 100,
                 session.getCapabilityBundle());
-        new GameUnitQueryService().getCombatAccess(otherTarget).initialize(otherTarget);
+        QuerySupport.unitQuery().getCombatAccess(otherTarget).initialize(otherTarget);
         otherTarget.setVisible(true);
         otherTarget.setActive(true);
         otherTarget.setCurrentMana(100);
@@ -1110,7 +1109,7 @@ class SkillManagerTest {
             skill.heartBeat(2300L, 100);
 
             assertEquals(SkillState.END, skill.getState(), "锁定目标切换后技能应直接结束");
-            assertFalse(new GameUnitQueryService().isInSkillSyncState(hero), "锁定目标变化后应退出技能同步态");
+            assertFalse(QuerySupport.unitQuery().isInSkillSyncState(hero), "锁定目标变化后应退出技能同步态");
             assertEquals(Result.FAILURE, usingSkill.tick(hero, 16),
                 "技能同步态退出后 RobotUsingSkillCondition 应失败");
         } finally {

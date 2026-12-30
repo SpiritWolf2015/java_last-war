@@ -26,11 +26,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleTickDispatche
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsCostType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -168,7 +168,7 @@ class RobotHighFreqNodesSemanticTest {
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
         assertTrue(mem.getCandidates().contains(firstSkillId));
 
-        new GameUnitQueryService().getBehaviorAccess(hero).clearGoodsSlot(hero, 0);
+        QuerySupport.unitQuery().getBehaviorAccess(hero).clearGoodsSlot(hero, 0);
         HeroGoodsSlotService.setGoodsSlot(hero, 0, secondSkillId, 1);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
         assertFalse(mem.getCandidates().contains(firstSkillId), "候选列表不应继续复用 800ms 内的旧技能");
@@ -335,7 +335,7 @@ class RobotHighFreqNodesSemanticTest {
         long now = System.currentTimeMillis();
 
         // 2 秒窗内：累积 60 点伤害 => 6% >= 5%
-        new GameUnitQueryService().getCombatAccess(victim)
+        QuerySupport.unitQuery().getCombatAccess(victim)
             .takeFinalDamageWithPassive(victim, 60, soldier, false, false, 60, now - 500);
 
         RobotBeHurtedCondition anySrc = new RobotBeHurtedCondition("BeHurted", 2, 1, 5, RobotNodeDeps.create());
@@ -346,7 +346,7 @@ class RobotHighFreqNodesSemanticTest {
         assertEquals(Result.FAILURE, heroSrc.tick(victim, 16));
 
         // 1 秒窗：把一笔旧伤害放在窗外，不应计入
-        new GameUnitQueryService().getCombatAccess(victim)
+        QuerySupport.unitQuery().getCombatAccess(victim)
             .takeFinalDamageWithPassive(victim, 60, soldier, false, false, 60, now - 2000);
         RobotBeHurtedCondition oneSec = new RobotBeHurtedCondition("BeHurted", 1, 1, 10, RobotNodeDeps.create());
         assertEquals(Result.FAILURE, oneSec.tick(victim, 16), "1 秒窗内仅剩 60 点 => 6% < 10% 应失败");
@@ -378,7 +378,7 @@ class RobotHighFreqNodesSemanticTest {
         RobotNoEnemyHeroCondition cond = new RobotNoEnemyHeroCondition("NoEnemyHero", 1, RobotNodeDeps.create());
         assertEquals(Result.FAILURE, cond.tick(hero, 16));
 
-        new GameUnitQueryService().getCombatAccess(enemyHero).die(enemyHero);
+        QuerySupport.unitQuery().getCombatAccess(enemyHero).die(enemyHero);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
@@ -457,7 +457,7 @@ class RobotHighFreqNodesSemanticTest {
         RobotNoEnemyCondition cond = new RobotNoEnemyCondition("NoEnemy", 1, RobotNodeDeps.create());
         assertEquals(Result.FAILURE, cond.tick(hero, 16));
 
-        new GameUnitQueryService().getCombatAccess(enemySoldier).die(enemySoldier);
+        QuerySupport.unitQuery().getCombatAccess(enemySoldier).die(enemySoldier);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
@@ -510,7 +510,7 @@ class RobotHighFreqNodesSemanticTest {
         new GameUnitWriteDao().setSkillSyncState(hero, SkillState.USING, 90009, monsterGuid);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16), "技能运行中且锁定野怪时应成功");
 
-        new GameUnitQueryService().getBehaviorAccess(hero).clearSkillSyncState(hero);
+        QuerySupport.unitQuery().getBehaviorAccess(hero).clearSkillSyncState(hero);
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "清除技能态后应失败");
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
@@ -667,7 +667,7 @@ class RobotHighFreqNodesSemanticTest {
             1, 1, RobotNodeDeps.create());
         assertEquals(Result.FAILURE, needNoMonster.tick(hero, 16), "祭坛有怪时，不应满足无怪过滤");
 
-        new GameUnitQueryService().getBehaviorAccess(allyAltar).clearHoldNpcState(allyAltar);
+        QuerySupport.unitQuery().getBehaviorAccess(allyAltar).clearHoldNpcState(allyAltar);
         assertEquals(Result.SUCCESS, needNoMonster.tick(hero, 16), "祭坛无怪时应满足无怪过滤");
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
@@ -771,7 +771,7 @@ class RobotHighFreqNodesSemanticTest {
         assertEquals(Result.SUCCESS, condAny.tick(victim, 16), "时间窗内无受伤应成功");
 
         long now = System.currentTimeMillis();
-        new GameUnitQueryService().getCombatAccess(victim)
+        QuerySupport.unitQuery().getCombatAccess(victim)
             .takeFinalDamageWithPassive(victim, 60, soldier, false, false, 60, now - 200);
         assertEquals(Result.FAILURE, condAny.tick(victim, 16), "时间窗内受伤应失败");
 
@@ -1020,7 +1020,7 @@ class RobotHighFreqNodesSemanticTest {
         RobotHeroNumLowerCondition cond = new RobotHeroNumLowerCondition("HeroNumLower", 1, RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, cond.tick(hero, 16), "己方英雄数少于敌方应成功");
 
-        new GameUnitQueryService().getCombatAccess(enemy2).die(enemy2);
+        QuerySupport.unitQuery().getCombatAccess(enemy2).die(enemy2);
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "敌我数量不再满足 friend<enemy 应失败");
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
@@ -1163,7 +1163,7 @@ class RobotHighFreqNodesSemanticTest {
         session.getCapabilityBundle().registerUnit(friend);
         session.getCapabilityBundle().registerUnit(enemy);
 
-        new GameUnitQueryService().getCombatAccess(friend).takeFinalDamageWithPassive(friend, 80, enemy, false,
+        QuerySupport.unitQuery().getCombatAccess(friend).takeFinalDamageWithPassive(friend, 80, enemy, false,
             false, 80,
             System.currentTimeMillis() - 200L);
 
@@ -1204,7 +1204,7 @@ class RobotHighFreqNodesSemanticTest {
         session.getCapabilityBundle().registerUnit(friend);
         session.getCapabilityBundle().registerUnit(enemy);
 
-        new GameUnitQueryService().getCombatAccess(friend).takeFinalDamageWithPassive(friend, 60, enemy, false,
+        QuerySupport.unitQuery().getCombatAccess(friend).takeFinalDamageWithPassive(friend, 60, enemy, false,
             false, 60,
             System.currentTimeMillis() - 150L);
 

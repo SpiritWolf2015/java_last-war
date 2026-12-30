@@ -24,7 +24,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMess
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
@@ -63,7 +62,7 @@ class RebornTest {
 
         BattleRecoveryAppService battleRecoveryAppService =
             new BattleRecoveryAppService(notifyService, battleSession.getCapabilityBundle(),
-                new GameUnitQueryService(), new GameUnitTableDao(), new HeroService(),
+                QuerySupport.unitQuery(), new GameUnitTableDao(), new HeroService(),
                 new GameObjectService());
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager,
@@ -86,7 +85,7 @@ class RebornTest {
         hero.setPosZ(99.0);
         hero.setVipLevel(1);
         hero.setGems(20);
-        new GameUnitQueryService().getCombatAccess(hero).die(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
 
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
@@ -117,7 +116,7 @@ class RebornTest {
     void buyRebornHeroShouldRejectWhenDiamondNotEnough() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setGems(0);
-        new GameUnitQueryService().getCombatAccess(hero).die(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
 
         when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);

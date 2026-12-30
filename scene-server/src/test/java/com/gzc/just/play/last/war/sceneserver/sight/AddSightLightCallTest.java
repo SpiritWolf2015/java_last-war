@@ -19,9 +19,9 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -54,7 +54,7 @@ public class AddSightLightCallTest {
                 mockBundle,
                     mockBundle,
                         mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
                 new CssSightMgr());
         // 通过反射获取 cssSightMgr 实例（用于验证）
         // 注意：这里简化，实际测试中可能需要调整访问权限
@@ -175,7 +175,7 @@ public class AddSightLightCallTest {
                 mockBundle,
                     mockBundle,
                         mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
                 new CssSightMgr());
 
         // 调用 onUnitRegistered
@@ -212,7 +212,7 @@ public class AddSightLightCallTest {
                 mockBundle,
                     mockBundle,
                         mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
                 new CssSightMgr());
 
         // 先注册单位

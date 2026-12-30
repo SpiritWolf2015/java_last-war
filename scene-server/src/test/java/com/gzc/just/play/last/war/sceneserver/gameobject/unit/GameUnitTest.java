@@ -20,7 +20,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
@@ -94,7 +93,7 @@ class GameUnitTest {
         private final List<PassiveSkillTriggerType> triggerOrder = new ArrayList<>();
 
         RecordingPassiveSkillManager(BattleCapabilityBundle bundle) {
-            super(bundle, bundle, bundle, bundle, new GameUnitQueryService(), new PassiveSkillConfigService());
+            super(bundle, bundle, bundle, bundle, QuerySupport.unitQuery(), new PassiveSkillConfigService());
         }
 
         @Override
@@ -138,8 +137,8 @@ class GameUnitTest {
         gameUnit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
         enemy = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, 800, 400, 80, 40, 80, session);
 
-        new GameUnitQueryService().getCombatAccess(gameUnit).initialize(gameUnit);
-        new GameUnitQueryService().getCombatAccess(enemy).initialize(enemy);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).initialize(gameUnit);
+        QuerySupport.unitQuery().getCombatAccess(enemy).initialize(enemy);
     }
 
     // ========== 初始化与状态 ==========
@@ -160,7 +159,7 @@ class GameUnitTest {
     void testInitialAttributes() {
         assertEquals(100, gameUnit.getAttack());
         assertEquals(50, gameUnit.getDefense());
-        assertEquals(100, new GameUnitQueryService().getSpeed(gameUnit));
+        assertEquals(100, QuerySupport.unitQuery().getSpeed(gameUnit));
         assertEquals(0.0, gameUnit.getCriticalRate());
         assertEquals(0, gameUnit.getKillCount());
         assertEquals(0, gameUnit.getDeathCount());
@@ -175,7 +174,7 @@ class GameUnitTest {
         int expectedDamage = Math.max(1, Math.round(
             new AttributeService().calculateDamageReduction(100, gameUnit.getPhysicalDefense(), 0)));
 
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeDamage(gameUnit, 100);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeDamage(gameUnit, 100);
         assertEquals(beforeHp - expectedDamage, gameUnit.getCurrentHealth());
     }
 
@@ -183,14 +182,14 @@ class GameUnitTest {
     @DisplayName("测试护盾1: 护盾先于血量吸收伤害")
     void testShieldAbsorbDamage() {
         long now = System.currentTimeMillis();
-        new GameUnitQueryService().getCombatAccess(gameUnit).applyShield(gameUnit, 100, now, 5000, true);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).applyShield(gameUnit, 100, now, 5000, true);
         int beforeHp = gameUnit.getCurrentHealth();
 
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeFinalDamage(gameUnit, 80, enemy);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeFinalDamage(gameUnit, 80, enemy);
         assertEquals(beforeHp, gameUnit.getCurrentHealth());
         assertEquals(20, gameUnit.getShieldValue());
 
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeFinalDamage(gameUnit, 50, enemy);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeFinalDamage(gameUnit, 50, enemy);
         assertEquals(beforeHp - 30, gameUnit.getCurrentHealth());
         assertEquals(0, gameUnit.getShieldValue());
     }
@@ -202,7 +201,7 @@ class GameUnitTest {
         int damage = 100;
 
         int applied =
-            new GameUnitQueryService().getCombatAccess(gameUnit)
+            QuerySupport.unitQuery().getCombatAccess(gameUnit)
                 .takeFinalDamageWithPassive(gameUnit, damage, enemy, true, false, damage,
                     System.currentTimeMillis());
 
@@ -219,11 +218,11 @@ class GameUnitTest {
     @DisplayName("CurAtk/CurEnemy: 护盾完全吸收不更新")
     void testCurAtkCurEnemyNotUpdateWhenAbsorbedByShield() {
         long now = System.currentTimeMillis();
-        new GameUnitQueryService().getCombatAccess(gameUnit).applyShield(gameUnit, 200, now, 5000, true);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).applyShield(gameUnit, 200, now, 5000, true);
 
         int damage = 100;
         int applied =
-            new GameUnitQueryService().getCombatAccess(gameUnit)
+            QuerySupport.unitQuery().getCombatAccess(gameUnit)
                 .takeFinalDamageWithPassive(gameUnit, damage, enemy, false, false, damage, now);
 
         assertEquals(0, applied);
@@ -236,23 +235,23 @@ class GameUnitTest {
     @DisplayName("死亡清理: 打断 FORCE 位移并清空 CurAtk/CurEnemy")
     void testDieShouldCleanupMoveAndRelations() {
         // 先进入 FORCE 位移，确保 underControl 由 forceMoveAppliedControl 控制
-        new GameUnitQueryService().getMovementAccess(gameUnit).startForceMove(gameUnit, new Vector3(1, 0, 0), 5.0,
+        QuerySupport.unitQuery().getMovementAccess(gameUnit).startForceMove(gameUnit, new Vector3(1, 0, 0), 5.0,
             2000, true);
-        assertTrue(new GameUnitQueryService().isUnderControl(gameUnit));
+        assertTrue(QuerySupport.unitQuery().isUnderControl(gameUnit));
 
         // 先制造一次关系
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeFinalDamageWithPassive(gameUnit, 10, enemy, true,
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeFinalDamageWithPassive(gameUnit, 10, enemy, true,
             false, 10,
             System.currentTimeMillis());
 
         assertTrue(enemy.getCurrentAttackerObjGuid() > 0);
         assertTrue(gameUnit.getCurrentEnemyObjGuid() > 0);
 
-        new GameUnitQueryService().getCombatAccess(gameUnit).die(gameUnit);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).die(gameUnit);
         assertTrue(gameUnit.isDead());
         assertFalse(gameUnit.isAlive());
 
-        assertFalse(new GameUnitQueryService().isUnderControl(gameUnit));
+        assertFalse(QuerySupport.unitQuery().isUnderControl(gameUnit));
         assertEquals(0, gameUnit.getCurrentAttackerObjGuid());
         assertEquals(0, gameUnit.getCurrentEnemyObjGuid());
     }
@@ -261,12 +260,12 @@ class GameUnitTest {
     @DisplayName("测试护盾2: 护盾到期后不再吸收伤害")
     void testShieldExpire() throws InterruptedException {
         long now = System.currentTimeMillis();
-        new GameUnitQueryService().getCombatAccess(gameUnit).applyShield(gameUnit, 100, now, 10, true);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).applyShield(gameUnit, 100, now, 10, true);
 
         Thread.sleep(20);
 
         int beforeHp = gameUnit.getCurrentHealth();
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeFinalDamage(gameUnit, 50, enemy);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeFinalDamage(gameUnit, 50, enemy);
         assertTrue(gameUnit.getCurrentHealth() < beforeHp);
         assertEquals(0, gameUnit.getShieldValue());
     }
@@ -276,40 +275,40 @@ class GameUnitTest {
 
     void testDamageReceived() {
         int beforeHealth = gameUnit.getCurrentHealth();
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeDamage(gameUnit, 100);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeDamage(gameUnit, 100);
         assertTrue(gameUnit.getCurrentHealth() < beforeHealth);
     }
 
     @Test
     @DisplayName("测试5: 恢复生命值")
     void testRestoreHealth() {
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeDamage(gameUnit, 200);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeDamage(gameUnit, 200);
         int healthAfterDamage = gameUnit.getCurrentHealth();
-        new GameUnitQueryService().getCombatAccess(gameUnit).restoreHealth(gameUnit, 100);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).restoreHealth(gameUnit, 100);
         assertTrue(gameUnit.getCurrentHealth() >= healthAfterDamage);
     }
 
     @Test
     @DisplayName("测试6: 生命值不超过最大值")
     void testHealthNotExceedMax() {
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeDamage(gameUnit, 100);
-        new GameUnitQueryService().getCombatAccess(gameUnit).restoreHealth(gameUnit, 5000);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeDamage(gameUnit, 100);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).restoreHealth(gameUnit, 5000);
         assertTrue(gameUnit.getCurrentHealth() <= gameUnit.getMaxHealth());
     }
 
     @Test
     @DisplayName("测试7: 死后无法恢复生命值")
     void testNoHealthRestoreWhenDead() {
-        new GameUnitQueryService().getCombatAccess(gameUnit).die(gameUnit);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).die(gameUnit);
         assertTrue(gameUnit.isDead());
-        new GameUnitQueryService().getCombatAccess(gameUnit).restoreHealth(gameUnit, 500);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).restoreHealth(gameUnit, 500);
         assertTrue(gameUnit.isDead());
     }
 
     @Test
     @DisplayName("测试8: 伤害导致死亡")
     void testDeathByDamage() {
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeDamage(gameUnit, 2000);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeDamage(gameUnit, 2000);
         assertTrue(gameUnit.isDead());
         assertFalse(gameUnit.isAlive());
     }
@@ -320,7 +319,7 @@ class GameUnitTest {
     @DisplayName("测试9: 恢复魔力值")
     void testRestoreMana() {
         gameUnit.setCurrentMana(200);
-        new GameUnitQueryService().getCombatAccess(gameUnit).restoreMana(gameUnit, 100);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).restoreMana(gameUnit, 100);
         assertTrue(gameUnit.getCurrentMana() > 200);
 
     }
@@ -329,16 +328,16 @@ class GameUnitTest {
     @DisplayName("测试10: 魔力值不超过最大值")
     void testManaNotExceedMax() {
         gameUnit.setCurrentMana(450);
-        new GameUnitQueryService().getCombatAccess(gameUnit).restoreMana(gameUnit, 500);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).restoreMana(gameUnit, 500);
         assertTrue(gameUnit.getCurrentMana() <= gameUnit.getMaxMana());
     }
 
     @Test
     @DisplayName("测试11: 死后无法恢复魔力")
     void testNoManaRestoreWhenDead() {
-        new GameUnitQueryService().getCombatAccess(gameUnit).die(gameUnit);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).die(gameUnit);
         int manaBeforeRestore = gameUnit.getCurrentMana();
-        new GameUnitQueryService().getCombatAccess(gameUnit).restoreMana(gameUnit, 100);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).restoreMana(gameUnit, 100);
         assertEquals(manaBeforeRestore, gameUnit.getCurrentMana());
     }
 
@@ -347,7 +346,7 @@ class GameUnitTest {
     @Test
     @DisplayName("测试12: 死亡")
     void testDeath() {
-        new GameUnitQueryService().getCombatAccess(gameUnit).die(gameUnit);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).die(gameUnit);
         assertTrue(gameUnit.isDead());
         assertFalse(gameUnit.isAlive());
         assertEquals(1, gameUnit.getDeathCount());
@@ -356,9 +355,9 @@ class GameUnitTest {
     @Test
     @DisplayName("测试13: 复活")
     void testRevive() {
-        new GameUnitQueryService().getCombatAccess(gameUnit).die(gameUnit);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).die(gameUnit);
         assertTrue(gameUnit.isDead());
-        new GameUnitQueryService().getCombatAccess(gameUnit).revive(gameUnit, 50);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).revive(gameUnit, 50);
         assertTrue(gameUnit.isAlive());
         assertFalse(gameUnit.isDead());
         assertEquals(500, gameUnit.getCurrentHealth());
@@ -368,7 +367,7 @@ class GameUnitTest {
     @DisplayName("测试14: 手工击杀统计")
     void testKillCount() {
         assertEquals(0, gameUnit.getKillCount());
-        new GameUnitQueryService().getCombatAccess(gameUnit).addKill(gameUnit, enemy);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).addKill(gameUnit, enemy);
         assertEquals(1, gameUnit.getKillCount());
     }
 
@@ -409,7 +408,7 @@ class GameUnitTest {
             }
         });
 
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeFinalDamageWithPassive(gameUnit, 5000, enemy, true,
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeFinalDamageWithPassive(gameUnit, 5000, enemy, true,
             false, 5000,
             System.currentTimeMillis());
 
@@ -426,12 +425,12 @@ class GameUnitTest {
         BattleSession session = rec.session;
         gameUnit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
         enemy = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, 800, 400, 80, 40, 80, session);
-        new GameUnitQueryService().getCombatAccess(gameUnit).initialize(gameUnit);
-        new GameUnitQueryService().getCombatAccess(enemy).initialize(enemy);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).initialize(gameUnit);
+        QuerySupport.unitQuery().getCombatAccess(enemy).initialize(enemy);
         session.getCapabilityBundle().registerUnit(gameUnit);
         session.getCapabilityBundle().registerUnit(enemy);
 
-        new GameUnitQueryService().getCombatAccess(gameUnit)
+        QuerySupport.unitQuery().getCombatAccess(gameUnit)
             .takeFinalDamageWithPassive(gameUnit, 5000, enemy, true, false, 5000, 1000L);
 
         assertEquals(List.of(
@@ -444,7 +443,7 @@ class GameUnitTest {
     @Test
     @DisplayName("非被动最终伤害致死也应自动记击杀")
     void testTakeFinalDamageShouldAutoRecordKill() {
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeFinalDamage(gameUnit, 5000, enemy);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeFinalDamage(gameUnit, 5000, enemy);
 
         assertTrue(gameUnit.isDead());
         assertEquals(1, enemy.getKillCount());
@@ -453,7 +452,7 @@ class GameUnitTest {
     @Test
     @DisplayName("自损致死不应给自己记击杀")
     void testSelfInflictedDeathShouldNotRecordSelfKill() {
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeFinalDamage(gameUnit, 5000, gameUnit);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeFinalDamage(gameUnit, 5000, gameUnit);
 
         assertTrue(gameUnit.isDead());
         assertEquals(0, gameUnit.getKillCount());
@@ -476,30 +475,30 @@ class GameUnitTest {
     @Test
     @DisplayName("测试扩展1: getAttribute 方法")
     void testGetAttribute() {
-        assertEquals(100, new GameUnitQueryService().getAttribute(gameUnit, AttributeType.ATTACK));
-        assertEquals(50, new GameUnitQueryService().getAttribute(gameUnit, AttributeType.DEFENSE));
-        assertEquals(100, new GameUnitQueryService().getAttribute(gameUnit, AttributeType.SPEED));
-        assertEquals(1000, new GameUnitQueryService().getAttribute(gameUnit, AttributeType.MAX_HEALTH));
-        assertEquals(1000, new GameUnitQueryService().getAttribute(gameUnit, AttributeType.CURRENT_HEALTH));
+        assertEquals(100, QuerySupport.unitQuery().getAttribute(gameUnit, AttributeType.ATTACK));
+        assertEquals(50, QuerySupport.unitQuery().getAttribute(gameUnit, AttributeType.DEFENSE));
+        assertEquals(100, QuerySupport.unitQuery().getAttribute(gameUnit, AttributeType.SPEED));
+        assertEquals(1000, QuerySupport.unitQuery().getAttribute(gameUnit, AttributeType.MAX_HEALTH));
+        assertEquals(1000, QuerySupport.unitQuery().getAttribute(gameUnit, AttributeType.CURRENT_HEALTH));
     }
 
     @Test
     @DisplayName("测试扩展2: modifyAttribute 方法")
     void testModifyAttribute() {
-        new GameUnitQueryService().getCombatAccess(gameUnit).modifyAttribute(gameUnit, AttributeType.ATTACK, 50);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).modifyAttribute(gameUnit, AttributeType.ATTACK, 50);
         assertEquals(150, gameUnit.getAttack());
 
-        new GameUnitQueryService().getCombatAccess(gameUnit).modifyAttribute(gameUnit, AttributeType.DEFENSE, 20);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).modifyAttribute(gameUnit, AttributeType.DEFENSE, 20);
         assertEquals(70, gameUnit.getDefense());
     }
 
     @Test
     @DisplayName("测试扩展3: 属性下限保护")
     void testAttributeBoundary() {
-        new GameUnitQueryService().getCombatAccess(gameUnit).modifyAttribute(gameUnit, AttributeType.MAX_HEALTH, -1500);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).modifyAttribute(gameUnit, AttributeType.MAX_HEALTH, -1500);
         assertTrue(gameUnit.getMaxHealth() >= 1);
 
-        new GameUnitQueryService().getCombatAccess(gameUnit).modifyAttribute(gameUnit,
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).modifyAttribute(gameUnit,
             AttributeType.CRITICAL_RATE, 0.5);
         assertTrue(gameUnit.getCriticalRate() <= 1.0);
     }
@@ -509,7 +508,7 @@ class GameUnitTest {
     void testNegativeDamage() {
         // 负伤害被转换为0，但由于防御力计算，会造成最小1点伤害
         int beforeHealth = gameUnit.getCurrentHealth();
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeDamage(gameUnit, -100);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeDamage(gameUnit, -100);
         int afterHealth = gameUnit.getCurrentHealth();
         // 伤害最少为 Math.max(1, 0 - defense)
         assertTrue(afterHealth <= beforeHealth);
@@ -520,7 +519,7 @@ class GameUnitTest {
     void testDefenseReducesDamage() {
         int baseDamage = 100;
         int beforeHealth = gameUnit.getCurrentHealth();
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeDamage(gameUnit, baseDamage);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeDamage(gameUnit, baseDamage);
         int afterHealth = gameUnit.getCurrentHealth();
         assertTrue(afterHealth < beforeHealth);
     }
@@ -529,26 +528,26 @@ class GameUnitTest {
     @DisplayName("测试扩展6: 多次伤害累积")
     void testMultipleDamageAccumulation() {
         int beforeHealth = gameUnit.getCurrentHealth();
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeDamage(gameUnit, 100);
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeDamage(gameUnit, 100);
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeDamage(gameUnit, 100);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeDamage(gameUnit, 100);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeDamage(gameUnit, 100);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeDamage(gameUnit, 100);
         assertTrue(gameUnit.getCurrentHealth() < beforeHealth);
     }
 
     @Test
     @DisplayName("测试扩展7: 生命值精确管理")
     void testHealthPrecision() {
-        new GameUnitQueryService().getCombatAccess(gameUnit).takeDamage(gameUnit, 333);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).takeDamage(gameUnit, 333);
         int health = gameUnit.getCurrentHealth();
-        new GameUnitQueryService().getCombatAccess(gameUnit).restoreHealth(gameUnit, 111);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).restoreHealth(gameUnit, 111);
         assertTrue(gameUnit.getCurrentHealth() > health);
     }
 
     @Test
     @DisplayName("测试扩展8: 复活生命值百分比")
     void testReviveWithPercentage() {
-        new GameUnitQueryService().getCombatAccess(gameUnit).die(gameUnit);
-        new GameUnitQueryService().getCombatAccess(gameUnit).revive(gameUnit, 25);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).die(gameUnit);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).revive(gameUnit, 25);
         assertTrue(gameUnit.getCurrentHealth() > 0);
         assertTrue(gameUnit.isAlive());
     }
@@ -556,8 +555,8 @@ class GameUnitTest {
     @Test
     @DisplayName("测试扩展9: 复活至少恢复1血")
     void testReviveMinHealth() {
-        new GameUnitQueryService().getCombatAccess(gameUnit).die(gameUnit);
-        new GameUnitQueryService().getCombatAccess(gameUnit).revive(gameUnit, 1);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).die(gameUnit);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).revive(gameUnit, 1);
         assertTrue(gameUnit.getCurrentHealth() > 0);
     }
 
@@ -565,10 +564,10 @@ class GameUnitTest {
     @DisplayName("测试扩展10: 单位状态转换")
     void testUnitStateTransition() {
         assertTrue(gameUnit.isAlive());
-        new GameUnitQueryService().getCombatAccess(gameUnit).die(gameUnit);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).die(gameUnit);
         assertFalse(gameUnit.isAlive());
         assertTrue(gameUnit.isDead());
-        new GameUnitQueryService().getCombatAccess(gameUnit).revive(gameUnit, 100);
+        QuerySupport.unitQuery().getCombatAccess(gameUnit).revive(gameUnit, 100);
         assertTrue(gameUnit.isAlive());
         assertFalse(gameUnit.isDead());
     }
@@ -579,7 +578,7 @@ class GameUnitTest {
         // 本用例只验证单位自身 navMap 的静态碰撞：不注入战斗上下文，
         // 避免 startMove 的 checkDynamic（动态阻挡/绕行）介入。
         TestGameUnit unit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
-        new GameUnitQueryService().getCombatAccess(unit).initialize(unit);
+        QuerySupport.unitQuery().getCombatAccess(unit).initialize(unit);
         // 构造一个 10x10 的网格地图，阻挡 (6,0)
         List<Boolean> blocked = new ArrayList<>(Collections.nCopies(10 * 10, Boolean.FALSE));
         blocked.set(0 * 10 + 6, Boolean.TRUE);
@@ -592,13 +591,13 @@ class GameUnitTest {
 
         // 以较大 deltaTime 推进，让轨迹跨过阻挡格：
         // startX=4.0, speed=10m/s, delta=300ms -> endX=7.0（会穿过 cellX=6）
-        new GameUnitQueryService().getMovementAccess(unit).startMove(unit, new Vector3(1.0f, 0.0f, 0.0f), 10.0);
+        QuerySupport.unitQuery().getMovementAccess(unit).startMove(unit, new Vector3(1.0f, 0.0f, 0.0f), 10.0);
 
         long now = System.currentTimeMillis();
-        new GameUnitQueryService().getCombatAccess(unit).onHeartBeat(unit, now, 300);
+        QuerySupport.unitQuery().getCombatAccess(unit).onHeartBeat(unit, now, 300);
 
         // 应该在撞到静态阻挡后停止，并回退到 < 6 的最后可落点
-        assertFalse(new GameUnitQueryService().isMoving(unit));
+        assertFalse(QuerySupport.unitQuery().isMoving(unit));
         assertTrue(unit.getPosX() < 6.0, "期望回退到阻挡格之前");
     }
 
@@ -608,11 +607,11 @@ class GameUnitTest {
         // 本用例只验证单位自身 navMap 的静态碰撞：不注入战斗上下文，
         // 避免 startMove 的 checkDynamic（动态阻挡/绕行）介入。
         TestGameUnit unit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
-        new GameUnitQueryService().getCombatAccess(unit).initialize(unit);
+        QuerySupport.unitQuery().getCombatAccess(unit).initialize(unit);
         BattleSession staleSession = BattleSessions.create(1001L, "stale-session");
         TestGameUnit staleUnit = new TestGameUnit(unit.getObjectId(), GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000,
             500, 100, 50, 100, staleSession);
-        new GameUnitQueryService().getCombatAccess(staleUnit).initialize(staleUnit);
+        QuerySupport.unitQuery().getCombatAccess(staleUnit).initialize(staleUnit);
         staleSession.getCapabilityBundle().registerUnit(staleUnit);
 
         try {
@@ -624,10 +623,10 @@ class GameUnitTest {
             unit.setPosX(4.0);
             unit.setPosY(0.0);
             unit.setPosZ(0.5);
-            new GameUnitQueryService().getMovementAccess(unit).startMove(unit, new Vector3(1.0f, 0.0f, 0.0f), 10.0);
-            new GameUnitQueryService().getCombatAccess(unit).onHeartBeat(unit, System.currentTimeMillis(), 300);
+            QuerySupport.unitQuery().getMovementAccess(unit).startMove(unit, new Vector3(1.0f, 0.0f, 0.0f), 10.0);
+            QuerySupport.unitQuery().getCombatAccess(unit).onHeartBeat(unit, System.currentTimeMillis(), 300);
 
-            assertFalse(new GameUnitQueryService().isMoving(unit));
+            assertFalse(QuerySupport.unitQuery().isMoving(unit));
             assertTrue(unit.getPosX() < 6.0, "未注册 unit 应优先使用自身 navMap，而不是残留 battle 绑定");
         } finally {
             staleSession.getUnitRegistry().unregisterUnit(staleUnit.getObjectId());
@@ -644,8 +643,8 @@ class GameUnitTest {
         TestGameUnit target =
             new TestGameUnit(200L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 500, 100, 50, 100, session);
 
-        new GameUnitQueryService().getCombatAccess(ai).initialize(ai);
-        new GameUnitQueryService().getCombatAccess(target).initialize(target);
+        QuerySupport.unitQuery().getCombatAccess(ai).initialize(ai);
+        QuerySupport.unitQuery().getCombatAccess(target).initialize(target);
 
         ai.setPhysicalAttack(100);
         target.setPhysicalAttack(100);
@@ -711,8 +710,8 @@ class GameUnitTest {
         BattleSession session = BattleSessions.create(1002L, "attack-speed-dispatch");
         TestGameUnit unit =
             new TestGameUnit(300L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
-        new GameUnitQueryService().getCombatAccess(unit).initialize(unit);
-        new GameUnitQueryService().getCombatAccess(unit).addAttackSpeed(unit, 100 - unit.getAttackSpeed());
+        QuerySupport.unitQuery().getCombatAccess(unit).initialize(unit);
+        QuerySupport.unitQuery().getCombatAccess(unit).addAttackSpeed(unit, 100 - unit.getAttackSpeed());
         session.getCapabilityBundle().registerUnit(unit);
 
         SkillManager skillManager = session.getCapabilityBundle().getSkillManager(unit.getObjectId());
@@ -739,7 +738,7 @@ class GameUnitTest {
             assertEquals(SkillState.RELEASING, skill.getState());
 
             setBattleTime(session, 1100L);
-            new GameUnitQueryService().getCombatAccess(unit).addAttackSpeed(unit, 200 - unit.getAttackSpeed());
+            QuerySupport.unitQuery().getCombatAccess(unit).addAttackSpeed(unit, 200 - unit.getAttackSpeed());
 
             skill.heartBeat(1299L, 199);
             assertEquals(SkillState.RELEASING, skill.getState(), "真实属性入口改攻速后，release 完成点应被推迟");

@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -62,7 +62,7 @@ class BattleSessionReconnectWorldSnapshotsTest {
 
         Hero hero = new Hero(heroObjGuid, playerGuid, 10001, "hero", "alice", GameObjectCamp.CAMP_1, 1000, 100);
         new GameObjectService().setPosition(hero, new Position(0, 0, 0));
-        new GameUnitQueryService().getCombatAccess(hero).die(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).die(hero);
         session.getCapabilityBundle().beginReliving(hero, System.currentTimeMillis() + 5_000L);
 
         session.getCapabilityBundle().registerUnit(hero);

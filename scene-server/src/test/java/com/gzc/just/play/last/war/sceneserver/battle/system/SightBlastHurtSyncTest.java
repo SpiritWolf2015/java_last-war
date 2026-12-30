@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -62,7 +63,7 @@ class SightBlastHurtSyncTest {
         // 观察者英雄
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
-        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -71,7 +72,7 @@ class SightBlastHurtSyncTest {
         // 目标英雄
         TestGameUnit target =
             new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
-        new GameUnitQueryService().getCombatAccess(target).initialize(target);
+        QuerySupport.unitQuery().getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setPosX(10);
@@ -90,7 +91,7 @@ class SightBlastHurtSyncTest {
         received.clear();
 
         // 触发一次“暴击扣血”
-        new GameUnitQueryService().getCombatAccess(target).takeFinalDamageWithPassive(target, 100, hero, true, true,
+        QuerySupport.unitQuery().getCombatAccess(target).takeFinalDamageWithPassive(target, 100, hero, true, true,
             100, t0);
 
         List<GSToGC.NotifyBlastHurt> msgs = received.get(playerGuid);
@@ -108,7 +109,7 @@ class SightBlastHurtSyncTest {
             session.getUnitRegistry().getUnitsMap());
 
         // 再触发一次暴击扣血：不应发送给该 player
-        new GameUnitQueryService().getCombatAccess(target).takeFinalDamageWithPassive(target, 10, hero, true,
+        QuerySupport.unitQuery().getCombatAccess(target).takeFinalDamageWithPassive(target, 10, hero, true,
             true, 10, t1);
 
         List<GSToGC.NotifyBlastHurt> msgs2 = received.get(playerGuid);

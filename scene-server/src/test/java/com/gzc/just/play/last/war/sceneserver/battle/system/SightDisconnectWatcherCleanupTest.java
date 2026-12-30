@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -68,21 +69,21 @@ class SightDisconnectWatcherCleanupTest {
         });
 
         TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(hero1).initialize(hero1);
+        QuerySupport.unitQuery().getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
         TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(hero2).initialize(hero2);
+        QuerySupport.unitQuery().getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
         hero2.setPosZ(0);
 
         TestGameUnit npc = new TestGameUnit(npcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 0, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(npc).initialize(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).initialize(npc);
         npc.setVisible(true);
         npc.setActive(true);
         npc.setPosX(10);
@@ -161,14 +162,14 @@ class SightDisconnectWatcherCleanupTest {
         });
 
         TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(hero1).initialize(hero1);
+        QuerySupport.unitQuery().getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
         TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(hero2).initialize(hero2);
+        QuerySupport.unitQuery().getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
@@ -252,14 +253,14 @@ class SightDisconnectWatcherCleanupTest {
         });
 
         TestGameUnit hero = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
         TestGameUnit npc = new TestGameUnit(npcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_1, 1000, 0, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(npc).initialize(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).initialize(npc);
         npc.setVisible(true);
         npc.setActive(true);
         npc.setPosX(10);

@@ -88,6 +88,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.damage.CombatResult;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
@@ -993,10 +994,10 @@ class BattleLayerContractTest {
     @DisplayName("D2a 首个子批：8 项 SHALL 迁入 四层职责类，归一化与事件派发语义不变")
     void batchD2aNotifyAndPermilleShallBeInService() {
         // normalizePermille：比例兼容与 [0,1000] 截断
-        assertEquals(150.0f, new GameUnitQueryService().normalizePermille(0.15f), 0.0001f);
-        assertEquals(0.0f, new GameUnitQueryService().normalizePermille(-5.0f), 0.0001f);
-        assertEquals(1000.0f, new GameUnitQueryService().normalizePermille(5000.0f), 0.0001f);
-        assertEquals(500.0f, new GameUnitQueryService().normalizePermille(500.0f), 0.0001f);
+        assertEquals(150.0f, QuerySupport.unitQuery().normalizePermille(0.15f), 0.0001f);
+        assertEquals(0.0f, QuerySupport.unitQuery().normalizePermille(-5.0f), 0.0001f);
+        assertEquals(1000.0f, QuerySupport.unitQuery().normalizePermille(5000.0f), 0.0001f);
+        assertEquals(500.0f, QuerySupport.unitQuery().normalizePermille(500.0f), 0.0001f);
         // 7 个 notify：经 四层职责类 派发到 listener，参数与接收者保持不变
         GameUnit unit = mock(GameUnit.class);
         GameUnitListener listener = mock(GameUnitListener.class);
@@ -1127,13 +1128,13 @@ class BattleLayerContractTest {
             assertFalse(unitMethods.contains(name), name + " SHALL NOT 再由 GameUnit 声明");
         }
         // 纯函数工具 self-contained 语义
-        assertSame(Vector3.ZERO, new GameUnitQueryService().sanitizeOffset(null));
+        assertSame(Vector3.ZERO, QuerySupport.unitQuery().sanitizeOffset(null));
         Vector3 src = new Vector3(1.0, 2.0, 3.0);
-        Vector3 copy = new GameUnitQueryService().sanitizeOffset(src);
+        Vector3 copy = QuerySupport.unitQuery().sanitizeOffset(src);
         assertEquals(1.0, copy.getX(), 0.0001);
         assertNotSame(src, copy);
-        assertNull(new GameUnitQueryService().applyPositionOffset(null, src));
-        Position p = new GameUnitQueryService().applyPositionOffset(new Position(10, 20, 30), src);
+        assertNull(QuerySupport.unitQuery().applyPositionOffset(null, src));
+        Position p = QuerySupport.unitQuery().applyPositionOffset(new Position(10, 20, 30), src);
         assertEquals(11.0, p.getX(), 0.0001);
         assertEquals(22.0, p.getY(), 0.0001);
         assertEquals(33.0, p.getZ(), 0.0001);
@@ -1165,26 +1166,26 @@ class BattleLayerContractTest {
         UnitMovementState movement = new UnitMovementState();
         when(unit.getMovement()).thenReturn(movement);
         movement.speed = 12.5;
-        assertEquals(12.5, new GameUnitQueryService().getSpeed(unit), 0.0001);
+        assertEquals(12.5, QuerySupport.unitQuery().getSpeed(unit), 0.0001);
         movement.underControl = true;
-        assertTrue(new GameUnitQueryService().isUnderControl(unit));
+        assertTrue(QuerySupport.unitQuery().isUnderControl(unit));
         movement.moving = true;
-        assertTrue(new GameUnitQueryService().isMoving(unit));
+        assertTrue(QuerySupport.unitQuery().isMoving(unit));
         movement.moveSpeed = 9.5;
-        assertEquals(9.5, new GameUnitQueryService().getMoveSpeed(unit), 0.0001);
+        assertEquals(9.5, QuerySupport.unitQuery().getMoveSpeed(unit), 0.0001);
         movement.forceMoveImpact = true;
-        assertTrue(new GameUnitQueryService().isForceMoveImpact(unit));
+        assertTrue(QuerySupport.unitQuery().isForceMoveImpact(unit));
         movement.forceMoveEffectId = 42;
-        assertEquals(42, new GameUnitQueryService().getForceMoveEffectId(unit));
+        assertEquals(42, QuerySupport.unitQuery().getForceMoveEffectId(unit));
         movement.forceMoveAppliedControl = true;
-        assertTrue(new GameUnitQueryService().isForceMoveAppliedControl(unit));
+        assertTrue(QuerySupport.unitQuery().isForceMoveAppliedControl(unit));
         movement.moveMode = MoveMode.FORCE;
-        assertEquals(MoveMode.FORCE, new GameUnitQueryService().getMoveMode(unit));
+        assertEquals(MoveMode.FORCE, QuerySupport.unitQuery().getMoveMode(unit));
         assertNull(new UnitCapabilityProvider().getMoveHolder(unit),
             "Scenario L3 FORCE 位移持有者 SHALL 由 service 层提供者承载");
         GridNavMap map = new GridNavMapFactory().createDefaultBattleMap();
         movement.navMap = map;
-        assertSame(map, new GameUnitQueryService().getNavMap(unit));
+        assertSame(map, QuerySupport.unitQuery().getNavMap(unit));
     }
 
     @Test
@@ -1202,21 +1203,21 @@ class BattleLayerContractTest {
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：service 直接读 POJO 裸 getter
         when(unit.getCollisionRadiusOverride()).thenReturn(0.4);
-        assertEquals(0.4, new GameUnitQueryService().getCollisionRadius(unit), 0.0001);
+        assertEquals(0.4, QuerySupport.unitQuery().getCollisionRadius(unit), 0.0001);
         when(unit.getSummonExpireAtMillis()).thenReturn(1250L);
-        assertEquals(250, new GameUnitQueryService().getSummonRestLifeTimeMs(unit, 1000L));
+        assertEquals(250, QuerySupport.unitQuery().getSummonRestLifeTimeMs(unit, 1000L));
         when(unit.getSkillSyncState()).thenReturn(SkillState.USING);
-        assertTrue(new GameUnitQueryService().isInSkillSyncState(unit));
+        assertTrue(QuerySupport.unitQuery().isInSkillSyncState(unit));
         when(unit.getAttack()).thenReturn(100.0);
-        assertEquals(100.0, new GameUnitQueryService().getAttribute(unit, AttributeType.ATTACK), 0.0001);
+        assertEquals(100.0, QuerySupport.unitQuery().getAttribute(unit, AttributeType.ATTACK), 0.0001);
         when(unit.getLifeSteal()).thenReturn(250f);
-        assertEquals(250, new GameUnitQueryService().getLifeStealPermilleInt(unit));
+        assertEquals(250, QuerySupport.unitQuery().getLifeStealPermilleInt(unit));
         when(unit.getSpellVamp()).thenReturn(200f);
-        assertEquals(200, new GameUnitQueryService().getSpellVampPermilleInt(unit));
+        assertEquals(200, QuerySupport.unitQuery().getSpellVampPermilleInt(unit));
         when(unit.getSightInvisibleCounter()).thenReturn(1);
-        assertTrue(new GameUnitQueryService().isInvisibleForSight(unit));
+        assertTrue(QuerySupport.unitQuery().isInvisibleForSight(unit));
         when(unit.getDirectionZ()).thenReturn(1.0f);
-        assertEquals((float) (Math.PI / 2), new GameUnitQueryService().getDirectionAngle(unit), 0.0001);
+        assertEquals((float) (Math.PI / 2), QuerySupport.unitQuery().getDirectionAngle(unit), 0.0001);
     }
 
     @Test
@@ -1249,8 +1250,8 @@ class BattleLayerContractTest {
         }
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：getBattleSession 为 null 时兜底构造具体 service
-        assertTrue(new GameUnitQueryService().getMovementAccess(unit) != null);
-        assertTrue(new GameUnitQueryService().getBehaviorAccess(unit) != null);
+        assertTrue(QuerySupport.unitQuery().getMovementAccess(unit) != null);
+        assertTrue(QuerySupport.unitQuery().getBehaviorAccess(unit) != null);
     }
 
     @Test
@@ -1263,7 +1264,7 @@ class BattleLayerContractTest {
             "getCombatAccess SHALL 在 四层职责类 中声明");
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：getBattleSession 为 null 时兜底构造具体 service
-        assertTrue(new GameUnitQueryService().getCombatAccess(unit) != null);
+        assertTrue(QuerySupport.unitQuery().getCombatAccess(unit) != null);
     }
 
     @Test
@@ -1281,16 +1282,16 @@ class BattleLayerContractTest {
         // self-contained 语义：别名 / 字段判断 / 裸访问器收口
         unit.getBattleSession();
         verify(unit).getBattleSession();
-        assertFalse(new GameUnitQueryService().isHero(unit));
-        assertFalse(new GameUnitQueryService().isNPC(unit));
-        assertFalse(new GameUnitQueryService().isSoldier(unit));
-        assertFalse(new GameUnitQueryService().isCasting(unit));
+        assertFalse(QuerySupport.unitQuery().isHero(unit));
+        assertFalse(QuerySupport.unitQuery().isNPC(unit));
+        assertFalse(QuerySupport.unitQuery().isSoldier(unit));
+        assertFalse(QuerySupport.unitQuery().isCasting(unit));
         unit.getMovement();
         verify(unit).getMovement();
         unit.getShieldValue();
         verify(unit).getShieldValue();
-        new GameUnitQueryService().hasBuffType(unit, null);
-        new GameUnitQueryService().canRevealInvisibleForSight(unit);
+        QuerySupport.unitQuery().hasBuffType(unit, null);
+        QuerySupport.unitQuery().canRevealInvisibleForSight(unit);
         verify(unit).getSightRevealCounter();
         new GameUnitWriteDao().setCollisionRadius(unit, 0.5);
         verify(unit).setCollisionRadiusOverride(0.5);

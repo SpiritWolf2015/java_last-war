@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchTestSupport;
@@ -73,9 +74,9 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), new GameUnitQueryService(), new HeroService(),
+                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
-                    new GameUnitQueryService(), new GameUnitTableDao()), new CampRelationService(),
+                    QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
                 new NpcService(), new GameObjectCampService());
 
         assertEquals(0L, system.getSolderNextBornCdMillis(), "未 init 前 CD 为 0，恒不出兵");
@@ -126,9 +127,9 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), new GameUnitQueryService(), new HeroService(),
+                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
-                    new GameUnitQueryService(), new GameUnitTableDao()), new CampRelationService(),
+                    QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
                 new NpcService(), new GameObjectCampService());
         system.initSolderBorn(MAP_ID);
 
@@ -171,9 +172,9 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), new GameUnitQueryService(), new HeroService(),
+                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
-                    new GameUnitQueryService(), new GameUnitTableDao()), new CampRelationService(),
+                    QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
                 new NpcService(), new GameObjectCampService());
         system.initSolderBorn(MAP_ID);
 
@@ -211,9 +212,9 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), new GameUnitQueryService(), new HeroService(),
+                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
-                    new GameUnitQueryService(), new GameUnitTableDao()), new CampRelationService(),
+                    QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
                 new NpcService(), new GameObjectCampService());
         system.initSolderBorn(MAP_ID);
         long cd = system.getSolderNextBornCdMillis();
@@ -243,9 +244,9 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), new GameUnitQueryService(), new HeroService(),
+                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
-                    new GameUnitQueryService(), new GameUnitTableDao()), new CampRelationService(),
+                    QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
                 new NpcService(), new GameObjectCampService());
 
         system.initSolderBorn(MAP_ID);
@@ -272,9 +273,9 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), new GameUnitQueryService(), new HeroService(),
+                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
-                    new GameUnitQueryService(), new GameUnitTableDao()), new CampRelationService(),
+                    QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
                 new NpcService(), new GameObjectCampService());
         system.initSolderBorn(MAP_ID);
 

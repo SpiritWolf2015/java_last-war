@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -55,7 +56,7 @@ class SightReliveStateSyncTest {
         // 观察者英雄
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -64,14 +65,14 @@ class SightReliveStateSyncTest {
         // 目标 NPC
         TestGameUnit target =
             new TestGameUnit(targetGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(target).initialize(target);
+        QuerySupport.unitQuery().getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setPosX(10);
         target.setPosZ(0);
 
         // 模拟“死亡后进入回生中间态”
-        new GameUnitQueryService().getCombatAccess(target).die(target);
+        QuerySupport.unitQuery().getCombatAccess(target).die(target);
         session.getCapabilityBundle().beginReliving(target, 5_000);
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);

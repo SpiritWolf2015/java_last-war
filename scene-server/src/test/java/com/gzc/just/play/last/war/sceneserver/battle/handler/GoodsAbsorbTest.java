@@ -27,13 +27,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleServi
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GoodsSlotTable;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsComposeUpConfig;
@@ -100,8 +100,8 @@ class GoodsAbsorbTest {
                 battleSession.getCapabilityBundle(), playerLookup,
                 battleSession.getCapabilityBundle(), battleSession.getCapabilityBundle(),
                 battleSession.getCapabilityBundle(), battleSession.getCapabilityBundle(),
-                                new GameUnitWriteDao(), new GameUnitQueryService(),
-                    new AbsorbFpChangeService(new GameUnitWriteDao(), new GameUnitQueryService(),
+                                new GameUnitWriteDao(), QuerySupport.unitQuery(),
+                    new AbsorbFpChangeService(new GameUnitWriteDao(), QuerySupport.unitQuery(),
                     new GameUnitTableDao()),
                 new HeroService(), new CampRelationService());
         specialActionHandler = new BattleSpecialActionMessageService(battleSpecialActionAppService);
@@ -592,12 +592,12 @@ class GoodsAbsorbTest {
         new HeroService().setCurrentFuryValue(hero, 100);
 
         long start = 10_000L;
-        assertEquals(true, new GameUnitQueryService().getBehaviorAccess(hero).tryEnterFuryRunState(hero, start));
-        assertEquals(false, new GameUnitQueryService().getBehaviorAccess(hero)
+        assertEquals(true, QuerySupport.unitQuery().getBehaviorAccess(hero).tryEnterFuryRunState(hero, start));
+        assertEquals(false, QuerySupport.unitQuery().getBehaviorAccess(hero)
             .checkFuryRunTimeout(hero, start + HeroConsts.FURY_RUN_DURATION_MS - 1));
         assertEquals(true, new HeroService().isFuryRunState(hero));
 
-        assertEquals(true, new GameUnitQueryService().getBehaviorAccess(hero)
+        assertEquals(true, QuerySupport.unitQuery().getBehaviorAccess(hero)
             .checkFuryRunTimeout(hero, start + HeroConsts.FURY_RUN_DURATION_MS));
         assertEquals(0, new HeroService().furyValueOf(hero));
         assertEquals(HeroConsts.FURY_STATE_NULL, new HeroService().getFuryState(hero));
@@ -612,7 +612,7 @@ class GoodsAbsorbTest {
         new HeroService().setFuryRunState(hero, true);
         new GameUnitWriteDao().setSkillSyncState(hero, SkillState.USING, 99001, 2001L);
 
-        new GameUnitQueryService().getBehaviorAccess(hero).resetFuryOnEnterBattle(hero);
+        QuerySupport.unitQuery().getBehaviorAccess(hero).resetFuryOnEnterBattle(hero);
 
         assertEquals(0, new HeroService().furyValueOf(hero));
         assertEquals(HeroConsts.FURY_STATE_NULL, new HeroService().getFuryState(hero));

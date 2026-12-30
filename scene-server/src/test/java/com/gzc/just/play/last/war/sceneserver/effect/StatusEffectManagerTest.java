@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -111,7 +111,7 @@ class StatusEffectManagerTest {
 
         // 使用真实的 GameUnit 实例进行测试
         GameUnit owner = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
-        new GameUnitQueryService().getCombatAccess(owner).initialize(owner);
+        QuerySupport.unitQuery().getCombatAccess(owner).initialize(owner);
         effectManager = new StatusEffectManager(owner);
 
         // 创建测试用的状态效果

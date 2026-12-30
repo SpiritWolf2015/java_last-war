@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -81,7 +82,7 @@ class SightStealthVisibilityTest {
 
         TestGameUnit heroRed =
             new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(heroRed).initialize(heroRed);
+        QuerySupport.unitQuery().getCombatAccess(heroRed).initialize(heroRed);
         heroRed.setVisible(true);
         heroRed.setActive(true);
         heroRed.setPosX(0);
@@ -89,7 +90,7 @@ class SightStealthVisibilityTest {
 
         TestGameUnit heroBlue =
             new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(heroBlue).initialize(heroBlue);
+        QuerySupport.unitQuery().getCombatAccess(heroBlue).initialize(heroBlue);
         heroBlue.setVisible(true);
         heroBlue.setActive(true);
         heroBlue.setPosX(0);
@@ -98,7 +99,7 @@ class SightStealthVisibilityTest {
         TestGameUnit stealthUnit =
             new TestGameUnit(stealthGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10,
                 session.getCapabilityBundle());
-        new GameUnitQueryService().getCombatAccess(stealthUnit).initialize(stealthUnit);
+        QuerySupport.unitQuery().getCombatAccess(stealthUnit).initialize(stealthUnit);
         stealthUnit.setVisible(true);
         stealthUnit.setActive(true);
         stealthUnit.setPosX(10);
@@ -113,7 +114,7 @@ class SightStealthVisibilityTest {
 
         long t0 = 1000;
         EffectConfig stealthCfg = newStealthBuffCfg(9001, 10_000);
-        assertTrue(new GameUnitQueryService().getBuffManager(stealthUnit).addBuff(stealthCfg, heroBlue, t0));
+        assertTrue(QuerySupport.unitQuery().getBuffManager(stealthUnit).addBuff(stealthCfg, heroBlue, t0));
 
         session.getCapabilityBundle().getSightSystem().tick(t0,
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
@@ -179,7 +180,7 @@ class SightStealthVisibilityTest {
 
         TestGameUnit heroRed =
             new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(heroRed).initialize(heroRed);
+        QuerySupport.unitQuery().getCombatAccess(heroRed).initialize(heroRed);
         heroRed.setVisible(true);
         heroRed.setActive(true);
         heroRed.setPosX(0);
@@ -187,7 +188,7 @@ class SightStealthVisibilityTest {
 
         TestGameUnit heroBlue =
             new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(heroBlue).initialize(heroBlue);
+        QuerySupport.unitQuery().getCombatAccess(heroBlue).initialize(heroBlue);
         heroBlue.setVisible(true);
         heroBlue.setActive(true);
         heroBlue.setPosX(0);
@@ -195,7 +196,7 @@ class SightStealthVisibilityTest {
 
         TestGameUnit hiddenUnit =
             new TestGameUnit(hiddenGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(hiddenUnit).initialize(hiddenUnit);
+        QuerySupport.unitQuery().getCombatAccess(hiddenUnit).initialize(hiddenUnit);
         hiddenUnit.setVisible(true);
         hiddenUnit.setActive(true);
         hiddenUnit.setPosX(10);

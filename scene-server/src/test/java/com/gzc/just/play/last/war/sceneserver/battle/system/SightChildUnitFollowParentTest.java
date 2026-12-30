@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -67,7 +68,7 @@ class SightChildUnitFollowParentTest {
         // watcher hero（看得见 parent）
         TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
             1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(watcherHero).initialize(watcherHero);
+        QuerySupport.unitQuery().getCombatAccess(watcherHero).initialize(watcherHero);
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
         watcherHero.setPosX(0);
@@ -76,7 +77,7 @@ class SightChildUnitFollowParentTest {
         // parent（在视野内）
         TestGameUnit parent = new TestGameUnit(parentGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2,
             1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(parent).initialize(parent);
+        QuerySupport.unitQuery().getCombatAccess(parent).initialize(parent);
         parent.setVisible(true);
         parent.setActive(true);
         parent.setPosX(10);
@@ -85,7 +86,7 @@ class SightChildUnitFollowParentTest {
         // child（故意放很远：若错误地做独立距离 diff，则会出现/消失异常）
         TestGameUnit child = new TestGameUnit(childGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2,
             1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(child).initialize(child);
+        QuerySupport.unitQuery().getCombatAccess(child).initialize(child);
         child.setVisible(true);
         child.setActive(true);
         child.setPosX(10_000);

@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -22,16 +23,16 @@ class RobotAiSystemTest {
     void tickShouldThrottleByHundredMillis() throws Exception {
         BattleSession session = BattleSessions.create(8821L, "robot-ai-system");
         RobotAiSystem system =
-            new RobotAiSystem(session.getPlayerRegistry(), session.getUnitRegistry(), new GameUnitQueryService(),
+            new RobotAiSystem(session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
                                 new HeroService(), new HeroAiStateService(),
-                                        new RobotHeroBehaviorTreeService(new GameUnitQueryService(),
+                                        new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
                         new HeroService(), RobotNodeDeps.create()));
 
         Hero hero = new Hero(18001L, 901L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         session.getCapabilityBundle().registerUnit(hero);
 
         CountingBehaviorTree tree = new CountingBehaviorTree(hero);
-        new GameUnitQueryService().getBehaviorAccess(hero).ensureRobotAi(hero).setBehaviorTree(tree);
+        QuerySupport.unitQuery().getBehaviorAccess(hero).ensureRobotAi(hero).setBehaviorTree(tree);
 
         system.tick(1000L);
         system.tick(1050L);

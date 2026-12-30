@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -68,14 +69,14 @@ class WildMonsterAppearVisibilityTest {
         });
 
         TestHero hero = new TestHero(heroGuid, GameObjectCamp.CAMP_1, session);
-        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
         TestNpc monster = new TestNpc(monsterGuid, monsterTypeId, GameObjectCamp.CAMP_2, session);
-        new GameUnitQueryService().getCombatAccess(monster).initialize(monster);
+        QuerySupport.unitQuery().getCombatAccess(monster).initialize(monster);
         monster.setVisible(true);
         monster.setActive(true);
         monster.setPosX(10);

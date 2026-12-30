@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -68,7 +69,7 @@ class SightOwnerRangeVisibilityTest {
 
         TestGameUnit heroRed =
             new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(heroRed).initialize(heroRed);
+        QuerySupport.unitQuery().getCombatAccess(heroRed).initialize(heroRed);
         heroRed.setVisible(true);
         heroRed.setActive(true);
         heroRed.setPosX(0);
@@ -76,7 +77,7 @@ class SightOwnerRangeVisibilityTest {
 
         TestGameUnit heroBlue =
             new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        new GameUnitQueryService().getCombatAccess(heroBlue).initialize(heroBlue);
+        QuerySupport.unitQuery().getCombatAccess(heroBlue).initialize(heroBlue);
         heroBlue.setVisible(true);
         heroBlue.setActive(true);
         heroBlue.setPosX(0);

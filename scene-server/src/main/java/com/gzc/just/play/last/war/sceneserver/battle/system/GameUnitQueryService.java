@@ -43,8 +43,17 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  */
 @BattleScope
 public class GameUnitQueryService implements InBattleService {
+
+    /** 本场单位能力域访问回退服务，由装配期绑定；未绑定时回落到单位所属战斗。 */
+    private BattleUnitAccessFallbackService accessFallback;
+
     @Inject
     public GameUnitQueryService() {
+    }
+
+    /** 装配期绑定本场单位能力域访问回退服务。 */
+    public void bindAccessFallback(BattleUnitAccessFallbackService accessFallback) {
+        this.accessFallback = accessFallback;
     }
 
     private static UnitMovementState movementOf(GameUnit unit) {

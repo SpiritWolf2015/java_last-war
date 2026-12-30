@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 
 /** 开局英雄信息广播与击杀/死亡战绩同步的门禁。 */
@@ -47,7 +48,7 @@ class BattleHeroInfoBroadcastTest {
         notifyService = new BattleNotifyService(session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem(),
             session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
-                        session.getPlayerRegistry(), new GameUnitQueryService(), new HeroService(),
+                        session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                 new GameObjectService(), new NpcService(), new BattleMathService());
     }
 

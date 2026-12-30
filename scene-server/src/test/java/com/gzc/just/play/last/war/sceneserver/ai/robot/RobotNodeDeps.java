@@ -2,11 +2,11 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotPathRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.process.HeroSkillChaseService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
@@ -18,7 +18,7 @@ public final class RobotNodeDeps {
     }
 
     public static BattleAiNodeDeps create() {
-        return new BattleAiNodeDeps(new GameUnitQueryService(), new AiConfigFactory(),
+        return new BattleAiNodeDeps(QuerySupport.unitQuery(), new AiConfigFactory(),
             new HeroAutoAttackService(new HeroSkillChaseService()), new CampRelationService(),
             new HeroService(), new GameUnitWriteDao(), new NpcService(),
             new NpcAiKindService(new NpcService()), new RobotPathRuntimeService());

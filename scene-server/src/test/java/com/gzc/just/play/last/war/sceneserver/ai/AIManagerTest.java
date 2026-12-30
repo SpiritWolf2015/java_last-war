@@ -12,8 +12,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -55,10 +55,10 @@ class AIManagerTest {
         session.getCapabilityBundle().registerUnit(enemy);
 
         long now = System.currentTimeMillis();
-        new GameUnitQueryService().getCombatAccess(owner).onHeartBeat(owner, now, 50);
+        QuerySupport.unitQuery().getCombatAccess(owner).onHeartBeat(owner, now, 50);
 
         assertTrue(controller.getEnemiesInRange().contains(enemy), "enemy 应出现在 enemiesInRange 中");
         assertEquals(enemy, controller.getCurrentTarget(), "应锁定 enemy 作为当前目标（用于追击/战斗）");
-        assertTrue(new GameUnitQueryService().isMoving(owner), "目标在攻击距离外时应发起 MoveTar 追击（moving=true）");
+        assertTrue(QuerySupport.unitQuery().isMoving(owner), "目标在攻击距离外时应发起 MoveTar 追击（moving=true）");
     }
 }

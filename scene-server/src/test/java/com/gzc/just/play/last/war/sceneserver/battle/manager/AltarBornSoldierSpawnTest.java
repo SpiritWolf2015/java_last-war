@@ -16,8 +16,8 @@ import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -171,7 +171,7 @@ class AltarBornSoldierSpawnTest {
         assertEquals(8334, bornMsg.getPos().getX());
         assertEquals(9182, bornMsg.getPos().getZ());
 
-        new GameUnitQueryService().getCombatAccess(bornNpc).die(bornNpc);
+        QuerySupport.unitQuery().getCombatAccess(bornNpc).die(bornNpc);
         assertEquals(0, session.getAltarBornAliveCount(ALTAR_GUID));
 
         long nextBornTime = session.getAltarBornNextBornTimeMillis(ALTAR_GUID);

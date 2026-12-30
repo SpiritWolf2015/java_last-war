@@ -15,8 +15,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 
 /**
@@ -57,7 +57,7 @@ public class AddChildSightObjectCallTest {
                     session.getCapabilityBundle(),
                         session.getCapabilityBundle(),
                                 session.getPlayerRegistry(), session.getUnitRegistry(),
-                    new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                    QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
                     new CssSightMgr());
         }
     }

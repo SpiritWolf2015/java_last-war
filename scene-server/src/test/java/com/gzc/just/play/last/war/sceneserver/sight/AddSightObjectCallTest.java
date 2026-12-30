@@ -15,9 +15,9 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
@@ -42,7 +42,7 @@ public class AddSightObjectCallTest {
                 mockBundle,
                     mockBundle,
                         mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
                 new CssSightMgr());
         testSight = new CssSight();
     }

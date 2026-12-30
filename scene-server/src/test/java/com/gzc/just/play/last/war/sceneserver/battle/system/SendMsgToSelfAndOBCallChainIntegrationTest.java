@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
@@ -92,7 +93,7 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
         BattleNotifyService notifyService = new BattleNotifyService(session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem(),
                                 session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
-                    session.getPlayerRegistry(), new GameUnitQueryService(), new HeroService(),
+                    session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                     new GameObjectService(), new NpcService(), new BattleMathService());
 
         // 模拟完整的私有状态消息发送流程
@@ -129,7 +130,7 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
         BattleNotifyService notifyService = new BattleNotifyService(session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem(),
                                 session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
-                    session.getPlayerRegistry(), new GameUnitQueryService(), new HeroService(),
+                    session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                     new GameObjectService(), new NpcService(), new BattleMathService());
 
         // 收集消息
@@ -157,7 +158,7 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
         BattleNotifyService notifyService = new BattleNotifyService(session.getCapabilityBundle(),
             session.getCapabilityBundle().getSightSystem(),
                                 session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
-                    session.getPlayerRegistry(), new GameUnitQueryService(), new HeroService(),
+                    session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                     new GameObjectService(), new NpcService(), new BattleMathService());
 
         // 创建一个NPC（非Hero单位）

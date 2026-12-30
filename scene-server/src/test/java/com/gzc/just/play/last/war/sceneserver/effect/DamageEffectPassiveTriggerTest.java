@@ -24,7 +24,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFac
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -115,7 +114,7 @@ class DamageEffectPassiveTriggerTest {
 
         // 1) 护盾全吸收
         // 注意：护盾内部用 System.currentTimeMillis() 判定过期，因此这里也传真实时间；duration<=0 表示“直到被打破”。
-        new GameUnitQueryService().getCombatAccess(defender).applyShield(defender, 999999, System.currentTimeMillis(),
+        QuerySupport.unitQuery().getCombatAccess(defender).applyShield(defender, 999999, System.currentTimeMillis(),
             0, true);
 
         EffectConfig dmgCfg = directPhysicalDamage(92001, 100);
@@ -133,7 +132,7 @@ class DamageEffectPassiveTriggerTest {
 
         // 2) 取消护盾，实际扣血：Hurted 应触发
         triggeredEffectIds.clear();
-        new GameUnitQueryService().getCombatAccess(defender).clearShield(defender);
+        QuerySupport.unitQuery().getCombatAccess(defender).clearShield(defender);
 
                 DamageEffect dmg2 = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
             2000, QuerySupport.access(), new DamageService());

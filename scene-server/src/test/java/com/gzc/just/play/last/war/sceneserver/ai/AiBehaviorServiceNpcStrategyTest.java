@@ -16,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -105,16 +104,16 @@ class AiBehaviorServiceNpcStrategyTest {
         session.getCapabilityBundle().registerUnit(altarWild);
 
         assertEquals(GameObjectType.SOLDIER, soldier.getObjectType());
-        assertEquals(NpcStrategyType.SOLDIER, new GameUnitQueryService().getAiController(soldier).getNpcStrategyType());
+        assertEquals(NpcStrategyType.SOLDIER, QuerySupport.unitQuery().getAiController(soldier).getNpcStrategyType());
 
         assertEquals(GameObjectType.BUILDING, building.getObjectType());
         assertEquals(NpcStrategyType.BUILDING,
-            new GameUnitQueryService().getAiController(building).getNpcStrategyType());
+            QuerySupport.unitQuery().getAiController(building).getNpcStrategyType());
 
         assertEquals(GameObjectType.MONSTER, altarWild.getObjectType(), "祭坛归属野怪仍保留 MONSTER 类型");
         assertTrue(new NpcAiKindService(new NpcService()).isSoldier(altarWild), "祭坛归属野怪应按 Soldier 语义处理");
         assertEquals(NpcStrategyType.SOLDIER,
-            new GameUnitQueryService().getAiController(altarWild).getNpcStrategyType());
+            QuerySupport.unitQuery().getAiController(altarWild).getNpcStrategyType());
     }
 
     @Test
@@ -139,9 +138,9 @@ class AiBehaviorServiceNpcStrategyTest {
         session.getCapabilityBundle().registerUnit(soldier);
 
         // 第一次心跳：AI 决策沿 occupyPath 巡逻，设置 moving=true 和 moveTarget
-        new GameUnitQueryService().getCombatAccess(soldier).onHeartBeat(soldier, 1000L, 1000L);
+        QuerySupport.unitQuery().getCombatAccess(soldier).onHeartBeat(soldier, 1000L, 1000L);
         // 第二次心跳：应用第一次心跳中 AI 决定的移动，位置才会实际更新
-        new GameUnitQueryService().getCombatAccess(soldier).onHeartBeat(soldier, 2000L, 1000L);
+        QuerySupport.unitQuery().getCombatAccess(soldier).onHeartBeat(soldier, 2000L, 1000L);
 
         assertEquals(NpcStrategyType.SOLDIER, controller.getNpcStrategyType());
         assertTrue((float) soldier.getPosX() > 0.5f, "Soldier 应在两次心跳内沿路径向前推进");
@@ -176,19 +175,19 @@ class AiBehaviorServiceNpcStrategyTest {
         session.getCapabilityBundle().registerUnit(wild);
         session.getCapabilityBundle().registerUnit(enemy);
 
-        new GameUnitQueryService().getCombatAccess(wild).onHeartBeat(wild, 1000L, 1000L);
+        QuerySupport.unitQuery().getCombatAccess(wild).onHeartBeat(wild, 1000L, 1000L);
         assertNull(controller.getCurrentTarget(), "未受击前 Wild 不应主动开怪");
 
-        new GameUnitQueryService().getCombatAccess(wild).takeFinalDamage(wild, 10, enemy);
+        QuerySupport.unitQuery().getCombatAccess(wild).takeFinalDamage(wild, 10, enemy);
         assertEquals(enemy.getObjectId(), wild.getCurrentEnemyObjGuid());
 
-        new GameUnitQueryService().getCombatAccess(wild).onHeartBeat(wild, 2000L, 1000L);
+        QuerySupport.unitQuery().getCombatAccess(wild).onHeartBeat(wild, 2000L, 1000L);
         assertEquals(enemy, controller.getCurrentTarget(), "受击后 Wild 应锁定攻击者");
 
         new GameObjectService().setPosition(wild, new Position(40, 0, 0));
         new GameObjectService().setPosition(enemy, new Position(80, 0, 0));
         for (int i = 0; i < 15; i++) {
-            new GameUnitQueryService().getCombatAccess(wild).onHeartBeat(wild, 3000L + i * 1000L, 1000L);
+            QuerySupport.unitQuery().getCombatAccess(wild).onHeartBeat(wild, 3000L + i * 1000L, 1000L);
         }
 
         assertEquals(0L, wild.getCurrentEnemyObjGuid(), "回到出生点后应清空 CurEnemyGUID");
@@ -220,10 +219,10 @@ class AiBehaviorServiceNpcStrategyTest {
         session.getCapabilityBundle().registerUnit(wild);
         session.getCapabilityBundle().registerUnit(attackerNpc);
 
-        new GameUnitQueryService().getCombatAccess(wild).takeFinalDamage(wild, 10, attackerNpc);
+        QuerySupport.unitQuery().getCombatAccess(wild).takeFinalDamage(wild, 10, attackerNpc);
         assertEquals(attackerNpc.getObjectId(), wild.getCurrentEnemyObjGuid(), "受击瞬间会记录来源 GUID");
 
-        new GameUnitQueryService().getCombatAccess(wild).onHeartBeat(wild, 1000L, 1000L);
+        QuerySupport.unitQuery().getCombatAccess(wild).onHeartBeat(wild, 1000L, 1000L);
 
         assertEquals(0L, wild.getCurrentEnemyObjGuid(), "Wild 仅接受 Hero 作为唤醒目标，非 Hero 来源应被清理");
         assertNull(controller.getCurrentTarget(), "非 Hero 攻击者不应成为 Wild 当前目标");
@@ -259,7 +258,7 @@ class AiBehaviorServiceNpcStrategyTest {
         session.getCapabilityBundle().registerUnit(enemy);
 
         for (int i = 0; i < 8; i++) {
-            new GameUnitQueryService().getCombatAccess(building).onHeartBeat(building, 1000L + i * 1000L, 1000L);
+            QuerySupport.unitQuery().getCombatAccess(building).onHeartBeat(building, 1000L + i * 1000L, 1000L);
         }
 
         assertEquals(NpcStrategyType.BUILDING, controller.getNpcStrategyType());
@@ -292,7 +291,7 @@ class AiBehaviorServiceNpcStrategyTest {
         session.getCapabilityBundle().registerUnit(wildEnemy);
 
         controller.addThreat(wildEnemy, 999f);
-        new GameUnitQueryService().getCombatAccess(building).onHeartBeat(building, 1000L, 1000L);
+        QuerySupport.unitQuery().getCombatAccess(building).onHeartBeat(building, 1000L, 1000L);
 
         assertNull(controller.getCurrentTarget(), "非召唤 Building 不应把 Wild 作为锁定目标");
     }
@@ -327,7 +326,7 @@ class AiBehaviorServiceNpcStrategyTest {
         session.getCapabilityBundle().registerUnit(summonedBuilding);
         session.getCapabilityBundle().registerUnit(wildEnemy);
 
-        new GameUnitQueryService().getCombatAccess(summonedBuilding).onHeartBeat(summonedBuilding, 1000L, 1000L);
+        QuerySupport.unitQuery().getCombatAccess(summonedBuilding).onHeartBeat(summonedBuilding, 1000L, 1000L);
 
         assertEquals(wildEnemy, controller.getCurrentTarget(), "召唤 Building 应允许锁定 Wild 目标");
     }
@@ -358,7 +357,7 @@ class AiBehaviorServiceNpcStrategyTest {
         session.getCapabilityBundle().registerUnit(owner);
         session.getCapabilityBundle().registerUnit(enemy);
 
-        new GameUnitQueryService().getCombatAccess(owner).onHeartBeat(owner, 1000L, 100L);
+        QuerySupport.unitQuery().getCombatAccess(owner).onHeartBeat(owner, 1000L, 100L);
         Float visibleThreat = controller.getThreatTable().get(enemy);
         assertNotNull(visibleThreat, "可见目标应写入 threatTable");
         assertTrue(visibleThreat > 0f, "可见目标应保留正向 threat 基线");
@@ -366,7 +365,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         new GameObjectService().setPosition(enemy, new Position(200, 0, 0));
         for (int i = 0; i < 4; i++) {
-            new GameUnitQueryService().getCombatAccess(owner).onHeartBeat(owner, 2000L + i * 100L, 100L);
+            QuerySupport.unitQuery().getCombatAccess(owner).onHeartBeat(owner, 2000L + i * 100L, 100L);
         }
 
         assertTrue(controller.getThreatTable().isEmpty(), "离场旧目标的 threat 应衰减到阈值以下并清表");
@@ -406,7 +405,7 @@ class AiBehaviorServiceNpcStrategyTest {
         skillManager.learnSkill(new Skill(enemySkill(99101), owner, QuerySupport.access()));
         skillManager.learnSkill(new Skill(selfSpecialSkill(99102), owner, QuerySupport.access()));
 
-        new GameUnitQueryService().getCombatAccess(owner).onHeartBeat(owner, 1000L, 100L);
+        QuerySupport.unitQuery().getCombatAccess(owner).onHeartBeat(owner, 1000L, 100L);
 
         Skill lastCasted = skillManager.getLastCastedSkill();
         assertNotNull(lastCasted, "应至少释放一个技能");
@@ -439,23 +438,23 @@ class AiBehaviorServiceNpcStrategyTest {
         session.getCapabilityBundle().registerUnit(owner);
         session.getCapabilityBundle().registerUnit(enemy);
 
-        new GameUnitQueryService().getCombatAccess(owner).onHeartBeat(owner, 100L, 50L);
+        QuerySupport.unitQuery().getCombatAccess(owner).onHeartBeat(owner, 100L, 50L);
         assertEquals(AIState.COMBAT, controller.getCurrentState(), "进入攻击距离后应先进入 COMBAT");
 
         owner.setCastingFlag(true);
-        new GameUnitQueryService().getCombatAccess(owner).onHeartBeat(owner, 200L, 50L);
+        QuerySupport.unitQuery().getCombatAccess(owner).onHeartBeat(owner, 200L, 50L);
         assertEquals(AIState.CASTING, controller.getCurrentState(), "运行中施法应覆盖为 CASTING");
 
         owner.setCastingFlag(false);
-        new GameUnitQueryService().getCombatAccess(owner).onHeartBeat(owner, 300L, 50L);
+        QuerySupport.unitQuery().getCombatAccess(owner).onHeartBeat(owner, 300L, 50L);
         assertEquals(AIState.COMBAT, controller.getCurrentState(), "施法结束后应恢复到 COMBAT");
 
         owner.setStunnedFlag(true);
-        new GameUnitQueryService().getCombatAccess(owner).onHeartBeat(owner, 400L, 50L);
+        QuerySupport.unitQuery().getCombatAccess(owner).onHeartBeat(owner, 400L, 50L);
         assertEquals(AIState.STUNNED, controller.getCurrentState(), "眩晕期间应切到 STUNNED");
 
         owner.setStunnedFlag(false);
-        new GameUnitQueryService().getCombatAccess(owner).onHeartBeat(owner, 500L, 50L);
+        QuerySupport.unitQuery().getCombatAccess(owner).onHeartBeat(owner, 500L, 50L);
         assertEquals(AIState.COMBAT, controller.getCurrentState(), "眩晕恢复后应重新回到 COMBAT");
     }
 

@@ -40,6 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
@@ -240,8 +241,9 @@ public class BattleGraphInitializer {
             BattleUnitFactory graphBattleUnitFactory,
             BattleUnitAccessFallbackService graphBattleUnitAccessFallbackService,
         BuffManagerFactory graphBuffManagerFactory, BattleHeartbeatTickSystem graphHeartbeatTickSystem,
-        DamageService damageService) {
+        DamageService damageService, GameUnitQueryService gameUnitQueryService) {
         this.damageService = damageService;
+        gameUnitQueryService.bindAccessFallback(graphBattleUnitAccessFallbackService);
         this.finishRules = finishRules;
         this.heartbeatTickSystem = graphHeartbeatTickSystem;
         this.seed = seed;

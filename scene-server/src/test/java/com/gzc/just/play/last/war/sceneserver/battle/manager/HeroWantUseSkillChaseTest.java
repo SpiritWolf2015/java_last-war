@@ -8,7 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -64,11 +64,11 @@ class HeroWantUseSkillChaseTest {
         session.startBattle();
 
         session.getLifecycleCoordinator().processActorTick(1050L);
-        assertTrue(new GameUnitQueryService().isMoving(hero), "距离不足时应进入持续追击移动");
+        assertTrue(QuerySupport.unitQuery().isMoving(hero), "距离不足时应进入持续追击移动");
         assertTrue(session.heroAiQueryService().isChasingSkill(playerGuid), "追击施法运行态应保留");
 
         new GameObjectService().setPosition(hero, new Position(enemy.getPosX() - Math.max(1.0, castRange / 2.0), 0, 0));
-        new GameUnitQueryService().getMovementAccess(hero).stopMove(hero, false);
+        QuerySupport.unitQuery().getMovementAccess(hero).stopMove(hero, false);
 
         session.getLifecycleCoordinator().processActorTick(1100L);
 

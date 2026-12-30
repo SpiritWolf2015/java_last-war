@@ -8,8 +8,8 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -187,7 +187,7 @@ public class CxxDamageConsistencyTest {
         TestUnit u = new TestUnit(101, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         u.setMaxHealth(1000);
         u.setCurrentHealth(900);
-        new GameUnitQueryService().getCombatAccess(u).restoreHealth(u, healed, GSToGC.HPMPChangeReason.SkillConsume);
+        QuerySupport.unitQuery().getCombatAccess(u).restoreHealth(u, healed, GSToGC.HPMPChangeReason.SkillConsume);
         assertThat(u.getCurrentHealth()).isEqualTo(901);
         assertThat(u.getLastHpChangeReason()).isEqualTo(GSToGC.HPMPChangeReason.SkillConsume);
     }
@@ -260,7 +260,7 @@ public class CxxDamageConsistencyTest {
         TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
 
-        int actual = new GameUnitQueryService().getCombatAccess(def).takeFinalDamageWithPassive(def, 10, atk, true,
+        int actual = QuerySupport.unitQuery().getCombatAccess(def).takeFinalDamageWithPassive(def, 10, atk, true,
             true, 10,
             System.currentTimeMillis());
         assertThat(actual).isEqualTo(10);
@@ -285,7 +285,7 @@ public class CxxDamageConsistencyTest {
         session.getCapabilityBundle().registerUnit(def);
 
         try {
-            int actual = new GameUnitQueryService().getCombatAccess(def).takeFinalDamageWithPassive(def, 10, atk, true,
+            int actual = QuerySupport.unitQuery().getCombatAccess(def).takeFinalDamageWithPassive(def, 10, atk, true,
                 true, 10,
                 System.currentTimeMillis());
             assertThat(actual).isEqualTo(10);

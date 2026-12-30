@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
@@ -78,7 +77,7 @@ class BattleWorldLifecycleServiceTest {
             npc.getBattleSession().getBattleId(),
             "单位能力句柄 SHALL 委托回所属战斗根对象");
         assertNotNull(session.getCapabilityBundle().getUnit(npc.getObjectId()));
-        assertNotNull(new GameUnitQueryService().getAiController(npc));
+        assertNotNull(QuerySupport.unitQuery().getAiController(npc));
 
         session.getCapabilityBundle().unregisterUnit(npc.getObjectId(), "cleanup");
     }
@@ -159,14 +158,14 @@ class BattleWorldLifecycleServiceTest {
         });
 
         Hero hero1 = new Hero(h1, p1, 13011, "HeroOwner", "P1", GameObjectCamp.CAMP_1, 1000, 200);
-        new GameUnitQueryService().getCombatAccess(hero1).initialize(hero1);
+        QuerySupport.unitQuery().getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
         Hero hero2 = new Hero(h2, p2, 13012, "HeroMate", "P2", GameObjectCamp.CAMP_1, 1000, 200);
-        new GameUnitQueryService().getCombatAccess(hero2).initialize(hero2);
+        QuerySupport.unitQuery().getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
@@ -175,7 +174,7 @@ class BattleWorldLifecycleServiceTest {
         NPC enemy = new NPC(enemyGuid, 22001, "enemy", GameObjectCamp.CAMP_2, 1000, 0, 30, 10, 4) {
             // 匿名内部类
         };
-        new GameUnitQueryService().getCombatAccess(enemy).initialize(enemy);
+        QuerySupport.unitQuery().getCombatAccess(enemy).initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(10_000);

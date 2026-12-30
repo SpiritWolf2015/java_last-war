@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
@@ -27,6 +28,13 @@ public final class QuerySupport {
 
     public static GameUnitQueryDao dao() {
         return new GameUnitQueryDao();
+    }
+
+    /** 带装配期回退服务的单位查询服务，供 standalone 夹具统一创建。 */
+    public static GameUnitQueryService unitQuery() {
+        GameUnitQueryService service = new GameUnitQueryService();
+        service.bindAccessFallback(access());
+        return service;
     }
 
     /** 已绑定本场增益状态载体工厂的能力域提供者，供 standalone 夹具使用。 */

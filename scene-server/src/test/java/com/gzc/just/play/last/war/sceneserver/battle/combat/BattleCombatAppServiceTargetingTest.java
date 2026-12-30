@@ -23,12 +23,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
@@ -98,7 +98,7 @@ class BattleCombatAppServiceTargetingTest {
         assertTrue(heroAi.isChasingSkill(), "距离不足时应进入追击施法运行态");
         assertEquals(skillId, heroAi.getChaseSkillId());
         assertEquals(enemyGuid, heroAi.getChaseTargetObjGuid());
-        assertTrue(new GameUnitQueryService().isMoving(hero), "进入追击施法后应开始朝目标移动");
+        assertTrue(QuerySupport.unitQuery().isMoving(hero), "进入追击施法后应开始朝目标移动");
     }
 
     @Test
@@ -226,7 +226,7 @@ class BattleCombatAppServiceTargetingTest {
         assertTrue(autoAi.isAutoAttacking(), "普通攻击起手后应建立自动普攻运行态");
         assertEquals(enemyGuid, autoAi.getAutoAttackTargetObjGuid());
         assertEquals(AttackState.PURSUE, autoAi.getAttackState());
-        assertTrue(new GameUnitQueryService().isMoving(hero), "超距普通攻击应进入追击移动，而不是当场直伤结算");
+        assertTrue(QuerySupport.unitQuery().isMoving(hero), "超距普通攻击应进入追击移动，而不是当场直伤结算");
     }
 
     @Test
@@ -368,7 +368,7 @@ class BattleCombatAppServiceTargetingTest {
         new BattleInfoService().setStatus(battleInfo, BattleState.IN_PROGRESS);
         session.runtimeState().setBattleInfo(battleInfo);
         battleCombatAppService = new BattleCombatAppService(battleService, session.getCapabilityBundle(),
-            new GameUnitQueryService(), new GameUnitWriteDao(), new HeroAiStateService(),
+            QuerySupport.unitQuery(), new GameUnitWriteDao(), new HeroAiStateService(),
             new BattleInfoService(), new CampRelationService(), new HeroAutoAttackService(new HeroSkillChaseService()),
             new HeroSkillChaseService(), new TargetSelectionService(new DefaultHatePolicy()));
         return session;

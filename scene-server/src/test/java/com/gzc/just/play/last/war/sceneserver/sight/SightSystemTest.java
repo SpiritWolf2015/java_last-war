@@ -30,8 +30,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
@@ -56,7 +56,7 @@ public class SightSystemTest {
                 mockSession.getCapabilityBundle(),
                     mockSession.getCapabilityBundle(),
                         mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
                 new CssSightMgr());
     }
 
@@ -286,7 +286,7 @@ public class SightSystemTest {
                 mockSession.getCapabilityBundle(),
                     mockSession.getCapabilityBundle(),
                         mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
                 new CssSightMgr());
 
         // 调用 getObWatchers()
@@ -322,7 +322,7 @@ public class SightSystemTest {
                 mockSession.getCapabilityBundle(),
                     mockSession.getCapabilityBundle(),
                         mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
                 new CssSightMgr());
 
         Set<Long> obWatchers = testSightSystem.getObWatchers();
@@ -361,7 +361,7 @@ public class SightSystemTest {
                 mockSession.getCapabilityBundle(),
                     mockSession.getCapabilityBundle(),
                         mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
                 new CssSightMgr());
 
         // 创建测试消息
@@ -406,7 +406,7 @@ public class SightSystemTest {
                 mockSession.getCapabilityBundle(),
                     mockSession.getCapabilityBundle(),
                         mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
                 new CssSightMgr());
 
         com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
@@ -440,7 +440,7 @@ public class SightSystemTest {
                 mockSession.getCapabilityBundle(),
                     mockSession.getCapabilityBundle(),
                         mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                new GameUnitQueryService(), new CampRelationService(), new GameObjectCampService(),
+                QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
                 new CssSightMgr());
 
         com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()

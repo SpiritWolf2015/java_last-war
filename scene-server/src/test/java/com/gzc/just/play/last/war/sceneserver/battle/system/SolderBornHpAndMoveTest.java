@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchTestSupport;
@@ -91,9 +92,9 @@ class SolderBornHpAndMoveTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), new GameUnitQueryService(), new HeroService(),
+                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
-                    new GameUnitQueryService(), new GameUnitTableDao()), new CampRelationService(),
+                    QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
                 new NpcService(), new GameObjectCampService());
         system.initSolderBorn(MAP_ID);
         // 首次 tick 只重挂首兵 CD（对齐 C++ m_bIsCanRushNpc），不出兵；第二次到点才出兵
@@ -124,7 +125,7 @@ class SolderBornHpAndMoveTest {
         List<NPC> born = spawnFirstWave(session);
 
         for (NPC npc : born) {
-            assertEquals(NPC_MOVE_SPEED, (int) new GameUnitQueryService().getMoveSpeed(npc),
+            assertEquals(NPC_MOVE_SPEED, (int) QuerySupport.unitQuery().getMoveSpeed(npc),
                 "生效移动速度应取 NPCCfg.n32MoveSpeed");
         }
     }
@@ -189,7 +190,7 @@ class SolderBornHpAndMoveTest {
         long now = System.currentTimeMillis();
         for (int i = 0; i < 200; i++) {
             now += 50;
-            new GameUnitQueryService().getCombatAccess(npc).onHeartBeat(npc, now, 50);
+            QuerySupport.unitQuery().getCombatAccess(npc).onHeartBeat(npc, now, 50);
             minDistToThird = Math.min(minDistToThird,
                 Math.hypot(third.getX() - npc.getPosX(), third.getZ() - npc.getPosZ()));
         }

@@ -12,8 +12,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -54,7 +54,7 @@ class AiBehaviorServiceChaseBoundaryTest {
         ai.heartBeat(now, 50);
 
         assertNull(ai.getCurrentTarget(), "canChase=false 时不应锁定 attackRange 外目标");
-        assertFalse(new GameUnitQueryService().isMoving(owner), "canChase=false 时不应追击移动");
+        assertFalse(QuerySupport.unitQuery().isMoving(owner), "canChase=false 时不应追击移动");
 
         session.getCapabilityBundle().unregisterUnit(ownerGuid, "end");
         session.getCapabilityBundle().unregisterUnit(enemyGuid, "end");

@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
@@ -108,14 +109,14 @@ class BattleUnitTickSystemTickTest {
         BattleSession session = BattleSessions.create(8806L, "unit-tick-fury-timeout");
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
-                new GameUnitQueryService(), new GameObjectService(), new BattleMathService());
+                QuerySupport.unitQuery(), new GameObjectService(), new BattleMathService());
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(),
-                        session.getCapabilityBundle().getSightSystem(), new GameUnitQueryService(),
+                        session.getCapabilityBundle().getSightSystem(), QuerySupport.unitQuery(),
                 new GameObjectService(), new BattleMathService(), new SkillStateService());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session.getCapabilityBundle(),
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
-                new GameUnitQueryService(), new GameObjectService(), new BattleMathService());
+                QuerySupport.unitQuery(), new GameObjectService(), new BattleMathService());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
             session.getCapabilityBundle(),
             session.getCapabilityBundle(),
@@ -128,7 +129,7 @@ class BattleUnitTickSystemTickTest {
             session.getCapabilityBundle().getSightSystem(),
             movementSyncSystem,
             actionStateSyncSystem,
-            skillStateSyncSystem, new GameUnitQueryService(), new GameUnitWriteDao());
+            skillStateSyncSystem, QuerySupport.unitQuery(), new GameUnitWriteDao());
         BattleUnitTickSystem system = new BattleUnitTickSystem(
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
@@ -139,7 +140,7 @@ class BattleUnitTickSystemTickTest {
             lifecycleService,
             skillStateSyncSystem,
             actionStateSyncSystem,
-                        movementSyncSystem, new GameUnitQueryService(), new GameUnitWriteDao(),
+                        movementSyncSystem, QuerySupport.unitQuery(), new GameUnitWriteDao(),
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
                 new HeroAutoAttackService(new HeroSkillChaseService()), new RobotPathRuntimeService(),
                 new HeroSkillChaseService());
@@ -176,13 +177,13 @@ class BattleUnitTickSystemTickTest {
         registerSkillConfig(session, 93003, 5000);
 
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "HeroTimeout", "P3", GameObjectCamp.CAMP_1, 1000, 100);
-        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
         new HeroService().setCurrentFuryValue(hero, 100);
-        new GameUnitQueryService().getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1L);
+        QuerySupport.unitQuery().getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1L);
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().registerUnit(hero);
@@ -231,14 +232,14 @@ class BattleUnitTickSystemTickTest {
         BattleSession session = BattleSessions.create(8807L, "unit-tick-auto-attack");
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
-                new GameUnitQueryService(), new GameObjectService(), new BattleMathService());
+                QuerySupport.unitQuery(), new GameObjectService(), new BattleMathService());
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(),
-                        session.getCapabilityBundle().getSightSystem(), new GameUnitQueryService(),
+                        session.getCapabilityBundle().getSightSystem(), QuerySupport.unitQuery(),
                 new GameObjectService(), new BattleMathService(), new SkillStateService());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session.getCapabilityBundle(),
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
-                new GameUnitQueryService(), new GameObjectService(), new BattleMathService());
+                QuerySupport.unitQuery(), new GameObjectService(), new BattleMathService());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
             session.getCapabilityBundle(),
             session.getCapabilityBundle(),
@@ -251,7 +252,7 @@ class BattleUnitTickSystemTickTest {
             session.getCapabilityBundle().getSightSystem(),
             movementSyncSystem,
             actionStateSyncSystem,
-            skillStateSyncSystem, new GameUnitQueryService(), new GameUnitWriteDao());
+            skillStateSyncSystem, QuerySupport.unitQuery(), new GameUnitWriteDao());
         BattleUnitTickSystem system = new BattleUnitTickSystem(
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
@@ -262,7 +263,7 @@ class BattleUnitTickSystemTickTest {
             lifecycleService,
             skillStateSyncSystem,
             actionStateSyncSystem,
-                        movementSyncSystem, new GameUnitQueryService(), new GameUnitWriteDao(),
+                        movementSyncSystem, QuerySupport.unitQuery(), new GameUnitWriteDao(),
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
                 new HeroAutoAttackService(new HeroSkillChaseService()), new RobotPathRuntimeService(),
                 new HeroSkillChaseService());
@@ -271,13 +272,13 @@ class BattleUnitTickSystemTickTest {
         long heroGuid = 982L;
         long enemyGuid = 983L;
         Hero hero = new Hero(heroGuid, playerGuid, 13021, "AutoHero", "P981", GameObjectCamp.CAMP_1, 1000, 200);
-        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
         Hero enemy = new Hero(enemyGuid, 984L, 13022, "EnemyHero", "P984", GameObjectCamp.CAMP_2, 1000, 0);
-        new GameUnitQueryService().getCombatAccess(enemy).initialize(enemy);
+        QuerySupport.unitQuery().getCombatAccess(enemy).initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(220);
@@ -294,7 +295,7 @@ class BattleUnitTickSystemTickTest {
         HeroAiState heroAi = session.heroAiQueryService().getHeroAi(playerGuid);
         assertNotNull(heroAi);
         assertEquals(AttackState.PURSUE, heroAi.getAttackState());
-        assertTrue(new GameUnitQueryService().isMoving(hero), "超距时自动普攻应驱动 Hero 进入追击移动");
+        assertTrue(QuerySupport.unitQuery().isMoving(hero), "超距时自动普攻应驱动 Hero 进入追击移动");
 
         enemy.setPosX(40);
         system.tick(1600L, 50L);
@@ -303,7 +304,7 @@ class BattleUnitTickSystemTickTest {
         assertNotNull(normalAttack, "自动普攻 heartbeat 应确保普通攻击技能已加载");
         assertTrue(normalAttack.getLastCastTime() > 0L, "进入普攻距离后应自动起手普通攻击技能");
         assertEquals(AttackState.USE_SKILL, heroAi.getAttackState());
-        assertFalse(new GameUnitQueryService().isMoving(hero), "进入普攻距离后应停止追击移动并切到 UseSkill 态");
+        assertFalse(QuerySupport.unitQuery().isMoving(hero), "进入普攻距离后应停止追击移动并切到 UseSkill 态");
     }
 
     @Test
@@ -317,14 +318,14 @@ class BattleUnitTickSystemTickTest {
         registerNormalAttackConfig(session, 120f, 1000);
 
         Hero hero = new Hero(heroGuid, playerGuid, 13031, "StandHero", "P991", GameObjectCamp.CAMP_1, 1000, 200);
-        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
         Hero enemy = new Hero(enemyGuid, 994L, 13032, "StandEnemy", "P994", GameObjectCamp.CAMP_2, 1000, 0);
-        new GameUnitQueryService().getCombatAccess(enemy).initialize(enemy);
+        QuerySupport.unitQuery().getCombatAccess(enemy).initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(40);
@@ -343,7 +344,7 @@ class BattleUnitTickSystemTickTest {
         assertTrue(normalAttack.getLastCastTime() > 0L, "非 AI Hero 静止且目标在射程内时应直接起手普通攻击");
         assertTrue(session.heroAiQueryService().isStandAttacking(playerGuid), "起手后应建立 stand-attack 运行态");
         assertFalse(session.isAutoAttacking(playerGuid), "站立普攻兜底不应误建 auto-attack runtime");
-        assertFalse(new GameUnitQueryService().isMoving(hero), "站立普攻兜底不应驱动 Hero 进入追击移动");
+        assertFalse(QuerySupport.unitQuery().isMoving(hero), "站立普攻兜底不应驱动 Hero 进入追击移动");
     }
 
     @Test
@@ -358,14 +359,14 @@ class BattleUnitTickSystemTickTest {
         registerNormalAttackConfig(session, 120f, 1000);
 
         Hero hero = new Hero(heroGuid, playerGuid, 13033, "AiStandHero", "P995", GameObjectCamp.CAMP_1, 1000, 200);
-        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
         Hero enemy = new Hero(enemyGuid, 998L, 13034, "AiStandEnemy", "P998", GameObjectCamp.CAMP_2, 1000, 0);
-        new GameUnitQueryService().getCombatAccess(enemy).initialize(enemy);
+        QuerySupport.unitQuery().getCombatAccess(enemy).initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(40);
@@ -396,7 +397,7 @@ class BattleUnitTickSystemTickTest {
         registerNormalAttackConfig(session, 120f, 1000);
 
         Hero hero = new Hero(heroGuid, playerGuid, 13035, "TailHero", "P999", GameObjectCamp.CAMP_1, 1000, 200);
-        new GameUnitQueryService().getCombatAccess(hero).initialize(hero);
+        QuerySupport.unitQuery().getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -421,14 +422,14 @@ class BattleUnitTickSystemTickTest {
         BattleSession session = BattleSessions.create(8805L, "unit-tick-lifecycle");
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
-                new GameUnitQueryService(), new GameObjectService(), new BattleMathService());
+                QuerySupport.unitQuery(), new GameObjectService(), new BattleMathService());
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(),
-                        session.getCapabilityBundle().getSightSystem(), new GameUnitQueryService(),
+                        session.getCapabilityBundle().getSightSystem(), QuerySupport.unitQuery(),
                 new GameObjectService(), new BattleMathService(), new SkillStateService());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session.getCapabilityBundle(),
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
-                new GameUnitQueryService(), new GameObjectService(), new BattleMathService());
+                QuerySupport.unitQuery(), new GameObjectService(), new BattleMathService());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
             session.getCapabilityBundle(),
             session.getCapabilityBundle(),
@@ -441,7 +442,7 @@ class BattleUnitTickSystemTickTest {
             session.getCapabilityBundle().getSightSystem(),
             movementSyncSystem,
             actionStateSyncSystem,
-            skillStateSyncSystem, new GameUnitQueryService(), new GameUnitWriteDao());
+            skillStateSyncSystem, QuerySupport.unitQuery(), new GameUnitWriteDao());
         BattleUnitTickSystem system = new BattleUnitTickSystem(
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
@@ -452,7 +453,7 @@ class BattleUnitTickSystemTickTest {
             lifecycleService,
             skillStateSyncSystem,
             actionStateSyncSystem,
-                        movementSyncSystem, new GameUnitQueryService(), new GameUnitWriteDao(),
+                        movementSyncSystem, QuerySupport.unitQuery(), new GameUnitWriteDao(),
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
                 new HeroAutoAttackService(new HeroSkillChaseService()), new RobotPathRuntimeService(),
                 new HeroSkillChaseService());
@@ -464,7 +465,7 @@ class BattleUnitTickSystemTickTest {
         session.getCapabilityBundle().registerUnit(summon);
         assertNotNull(session.getCapabilityBundle().getUnit(summon.getObjectId()));
 
-        new GameUnitQueryService().getCombatAccess(summon).die(summon);
+        QuerySupport.unitQuery().getCombatAccess(summon).die(summon);
         long nowMillis = 3000L;
         summon.setDeathTime(nowMillis - 801);
 
@@ -476,14 +477,14 @@ class BattleUnitTickSystemTickTest {
     private static BattleUnitTickSystem createUnitTickSystem(BattleSession session) {
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
-                new GameUnitQueryService(), new GameObjectService(), new BattleMathService());
+                QuerySupport.unitQuery(), new GameObjectService(), new BattleMathService());
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(),
-                        session.getCapabilityBundle().getSightSystem(), new GameUnitQueryService(),
+                        session.getCapabilityBundle().getSightSystem(), QuerySupport.unitQuery(),
                 new GameObjectService(), new BattleMathService(), new SkillStateService());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session.getCapabilityBundle(),
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
-                new GameUnitQueryService(), new GameObjectService(), new BattleMathService());
+                QuerySupport.unitQuery(), new GameObjectService(), new BattleMathService());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
             session.getCapabilityBundle(),
             session.getCapabilityBundle(),
@@ -496,7 +497,7 @@ class BattleUnitTickSystemTickTest {
             session.getCapabilityBundle().getSightSystem(),
             movementSyncSystem,
             actionStateSyncSystem,
-            skillStateSyncSystem, new GameUnitQueryService(), new GameUnitWriteDao());
+            skillStateSyncSystem, QuerySupport.unitQuery(), new GameUnitWriteDao());
         return new BattleUnitTickSystem(
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
@@ -507,7 +508,7 @@ class BattleUnitTickSystemTickTest {
             lifecycleService,
             skillStateSyncSystem,
             actionStateSyncSystem,
-                        movementSyncSystem, new GameUnitQueryService(), new GameUnitWriteDao(),
+                        movementSyncSystem, QuerySupport.unitQuery(), new GameUnitWriteDao(),
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
                 new HeroAutoAttackService(new HeroSkillChaseService()), new RobotPathRuntimeService(),
                 new HeroSkillChaseService());
@@ -557,7 +558,7 @@ class BattleUnitTickSystemTickTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getCapabilityBundle(),
-                                session.getUnitRegistry(), null, null, null, null, new GameUnitQueryService(),
+                                session.getUnitRegistry(), null, null, null, null, QuerySupport.unitQuery(),
                     new GameUnitWriteDao(), new HeroService(), new HeroAiStateService(),
                     new CampRelationService(), new HeroAutoAttackService(new HeroSkillChaseService()),
                     new RobotPathRuntimeService(),

@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchTestSupport;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 
@@ -35,8 +36,8 @@ class BattleSpawnSystemDependencyTest {
                 bundle,
                     bundle,
                         playerLookup, unitLookup, SceneFunctionSwitchTestSupport.allEnabled(),
-                new GameUnitQueryService(), new HeroService(), new GameObjectService(),
-                                new AbsorbFpChangeService(new GameUnitWriteDao(), new GameUnitQueryService(),
+                QuerySupport.unitQuery(), new HeroService(), new GameObjectService(),
+                                new AbsorbFpChangeService(new GameUnitWriteDao(), QuerySupport.unitQuery(),
                     new GameUnitTableDao()), new CampRelationService(), new NpcService(),
                 new GameObjectCampService());
         verify(session, never()).getPlayerRegistry();

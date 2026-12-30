@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -57,7 +57,7 @@ class GameUnitMovementStabilityTest {
         new GameUnitWriteDao().setNavMap(mover, map);
         new GameUnitWriteDao().setNavMap(blocker, map);
 
-        new GameUnitQueryService().getMovementAccess(mover).startMove(mover, new Vector3(1, 0, 0), 5.0);
+        QuerySupport.unitQuery().getMovementAccess(mover).startMove(mover, new Vector3(1, 0, 0), 5.0);
 
         long now = System.currentTimeMillis();
         double minDist = Double.MAX_VALUE;
@@ -65,7 +65,7 @@ class GameUnitMovementStabilityTest {
         // 运行一段时间：允许 TryTurnDir 绕行，但不允许"穿模/重叠"。
         for (int i = 0; i < 80; i++) {
             now += 100;
-            new GameUnitQueryService().getCombatAccess(mover).onHeartBeat(mover, now, 100);
+            QuerySupport.unitQuery().getCombatAccess(mover).onHeartBeat(mover, now, 100);
 
             double dx = mover.getPosX() - blocker.getPosX();
             double dz = mover.getPosZ() - blocker.getPosZ();
@@ -99,14 +99,14 @@ class GameUnitMovementStabilityTest {
         new GameUnitWriteDao().setNavMap(mover, map);
         new GameUnitWriteDao().setNavMap(blocker, map);
 
-        new GameUnitQueryService().getMovementAccess(mover).moveToPosition(mover, 12, 2, 5.0);
+        QuerySupport.unitQuery().getMovementAccess(mover).moveToPosition(mover, 12, 2, 5.0);
 
         long now = System.currentTimeMillis();
         boolean changedDirZ = false;
 
-        for (int i = 0; i < 80 && new GameUnitQueryService().isMoving(mover); i++) {
+        for (int i = 0; i < 80 && QuerySupport.unitQuery().isMoving(mover); i++) {
             now += 50;
-            new GameUnitQueryService().getCombatAccess(mover).onHeartBeat(mover, now, 50);
+            QuerySupport.unitQuery().getCombatAccess(mover).onHeartBeat(mover, now, 50);
             Vector3 dir = new GameObjectService().getDirection(mover);
             if (dir != null && Math.abs(dir.getZ()) > 1e-3) {
                 changedDirZ = true;
@@ -115,7 +115,7 @@ class GameUnitMovementStabilityTest {
         }
 
         // 若发生重寻路，通常会绕开阻挡而产生 z 分量（不再严格沿 x 轴走）。
-        assertTrue(changedDirZ || !new GameUnitQueryService().isMoving(mover), "遇到动态阻挡时应尝试重寻路(或最终停止)");
+        assertTrue(changedDirZ || !QuerySupport.unitQuery().isMoving(mover), "遇到动态阻挡时应尝试重寻路(或最终停止)");
     }
 
     @Test
@@ -231,7 +231,7 @@ class GameUnitMovementStabilityTest {
         Position desired = new Position(5.5, 0, 5.5);
         assertTrue(session.spaceService().isStaticBlockedAt(desired.getX(), desired.getZ()));
 
-        new GameUnitQueryService().getMovementAccess(mover).teleportTo(mover, desired);
+        QuerySupport.unitQuery().getMovementAccess(mover).teleportTo(mover, desired);
 
         assertFalse(session.spaceService().isStaticBlockedAt(mover.getPosX(), mover.getPosZ()), "Teleport 后落点应为静态可走");
     }
@@ -257,16 +257,16 @@ class GameUnitMovementStabilityTest {
 
         // 让 FORCE 位移在 300ms 时落到 (5.5, 2.5)（阻挡格中心）。
         long start = System.currentTimeMillis();
-        new GameUnitQueryService().getMovementAccess(mover).startForceMove(mover, 1, new Vector3(1, 0, 0), 10.0, 350,
+        QuerySupport.unitQuery().getMovementAccess(mover).startForceMove(mover, 1, new Vector3(1, 0, 0), 10.0, 350,
             false, null);
 
         long now = start;
         for (int i = 0; i < 10; i++) {
             now += 100;
-            new GameUnitQueryService().getCombatAccess(mover).onHeartBeat(mover, now, 100);
+            QuerySupport.unitQuery().getCombatAccess(mover).onHeartBeat(mover, now, 100);
         }
 
-        assertFalse(new GameUnitQueryService().isMoving(mover), "期望 FORCE 位移到期后停止");
+        assertFalse(QuerySupport.unitQuery().isMoving(mover), "期望 FORCE 位移到期后停止");
         assertFalse(session.spaceService().isStaticBlockedAt(mover.getPosX(), mover.getPosZ()), "结束落点不应在静态阻挡格");
     }
 
@@ -373,12 +373,12 @@ class GameUnitMovementStabilityTest {
         session.getCapabilityBundle().registerUnit(mover);
         session.getCapabilityBundle().registerUnit(soldier);
 
-        new GameUnitQueryService().getMovementAccess(mover).startMove(mover, new Vector3(1, 0, 0), 2.0);
+        QuerySupport.unitQuery().getMovementAccess(mover).startMove(mover, new Vector3(1, 0, 0), 2.0);
 
         long now = System.currentTimeMillis();
-        for (int i = 0; i < 30 && new GameUnitQueryService().isMoving(mover); i++) {
+        for (int i = 0; i < 30 && QuerySupport.unitQuery().isMoving(mover); i++) {
             now += 100;
-            new GameUnitQueryService().getCombatAccess(mover).onHeartBeat(mover, now, 100);
+            QuerySupport.unitQuery().getCombatAccess(mover).onHeartBeat(mover, now, 100);
         }
 
         assertTrue(mover.getPosX() > 4.5, "不同碰撞组不应导致 mover 在 soldier 前停住");

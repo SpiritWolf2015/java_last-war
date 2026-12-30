@@ -167,8 +167,8 @@ class GuideBattleEventRuleTest {
         session.getCapabilityBundle().registerUnit(defender);
 
         rule.setHeroInvincible(defender.getObjectId(), true);
-        new GameUnitQueryService().getCombatAccess(defender).die(defender);
-        new GameUnitQueryService().getBehaviorAccess(defender).reviveHero(defender, 100);
+        QuerySupport.unitQuery().getCombatAccess(defender).die(defender);
+        QuerySupport.unitQuery().getBehaviorAccess(defender).reviveHero(defender, 100);
 
         int before = defender.getCurrentHealth();
 

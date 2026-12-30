@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -84,7 +85,7 @@ class SightNewWatcherSnapshotTest {
 
         TestGameUnit hero1 =
             new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
-        new GameUnitQueryService().getCombatAccess(hero1).initialize(hero1);
+        QuerySupport.unitQuery().getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
@@ -92,7 +93,7 @@ class SightNewWatcherSnapshotTest {
 
         TestGameUnit hero2 =
             new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
-        new GameUnitQueryService().getCombatAccess(hero2).initialize(hero2);
+        QuerySupport.unitQuery().getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
@@ -101,7 +102,7 @@ class SightNewWatcherSnapshotTest {
         // 非敏感对象：静止 NPC（isSensitive=false）
         TestGameUnit npc =
             new TestGameUnit(npcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
-        new GameUnitQueryService().getCombatAccess(npc).initialize(npc);
+        QuerySupport.unitQuery().getCombatAccess(npc).initialize(npc);
         npc.setVisible(true);
         npc.setActive(true);
         npc.setPosX(10);
@@ -176,7 +177,7 @@ class SightNewWatcherSnapshotTest {
 
         Hero hero1 = new Hero(h1, p1, 11001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
             session.getCapabilityBundle());
-        new GameUnitQueryService().getCombatAccess(hero1).initialize(hero1);
+        QuerySupport.unitQuery().getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
@@ -189,7 +190,7 @@ class SightNewWatcherSnapshotTest {
 
         Hero hero2 = new Hero(h2, p2, 11002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200,
             session.getCapabilityBundle());
-        new GameUnitQueryService().getCombatAccess(hero2).initialize(hero2);
+        QuerySupport.unitQuery().getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
@@ -277,7 +278,7 @@ class SightNewWatcherSnapshotTest {
 
         Hero hero1 = new Hero(h1, p1, 12001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
             session.getCapabilityBundle());
-        new GameUnitQueryService().getCombatAccess(hero1).initialize(hero1);
+        QuerySupport.unitQuery().getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
@@ -285,14 +286,14 @@ class SightNewWatcherSnapshotTest {
 
         Hero hero2 = new Hero(h2, p2, 12002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200,
             session.getCapabilityBundle());
-        new GameUnitQueryService().getCombatAccess(hero2).initialize(hero2);
+        QuerySupport.unitQuery().getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
         hero2.setPosZ(0);
 
         TestNpc summon = new TestNpc(summonGuid, 23001, GameObjectCamp.CAMP_2, session);
-        new GameUnitQueryService().getCombatAccess(summon).initialize(summon);
+        QuerySupport.unitQuery().getCombatAccess(summon).initialize(summon);
         summon.setVisible(true);
         summon.setActive(true);
         summon.setMasterGuid(h1);
@@ -390,7 +391,7 @@ class SightNewWatcherSnapshotTest {
 
         Hero hero1 = new Hero(h1, p1, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
             session.getCapabilityBundle());
-        new GameUnitQueryService().getCombatAccess(hero1).initialize(hero1);
+        QuerySupport.unitQuery().getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
@@ -398,7 +399,7 @@ class SightNewWatcherSnapshotTest {
 
         Hero hero2 = new Hero(h2, p2, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200,
             session.getCapabilityBundle());
-        new GameUnitQueryService().getCombatAccess(hero2).initialize(hero2);
+        QuerySupport.unitQuery().getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
@@ -406,7 +407,7 @@ class SightNewWatcherSnapshotTest {
 
         TestNpc altar = new TestNpc(altarGuid, 21023, GameObjectCamp.CAMP_2, session);
 
-        new GameUnitQueryService().getCombatAccess(altar).initialize(altar);
+        QuerySupport.unitQuery().getCombatAccess(altar).initialize(altar);
         altar.setVisible(true);
         altar.setActive(true);
         altar.setPosX(15);

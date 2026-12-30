@@ -16,7 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -64,7 +64,7 @@ class BattleObjectGuidExportTest {
 
         Hero hero1 = new Hero(hero1Guid, player1, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
             session.getCapabilityBundle());
-        new GameUnitQueryService().getCombatAccess(hero1).initialize(hero1);
+        QuerySupport.unitQuery().getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
@@ -72,7 +72,7 @@ class BattleObjectGuidExportTest {
 
         Hero hero2 = new Hero(hero2Guid, player2, 13002, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 200,
             session.getCapabilityBundle());
-        new GameUnitQueryService().getCombatAccess(hero2).initialize(hero2);
+        QuerySupport.unitQuery().getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(5);
@@ -84,7 +84,7 @@ class BattleObjectGuidExportTest {
             session.getCapabilityBundle()) {
             // 匿名实现（NPC 是抽象类，与 BattleMapNpcManager#createStaticNpc 一致）
         };
-        new GameUnitQueryService().getCombatAccess(base).initialize(base);
+        QuerySupport.unitQuery().getCombatAccess(base).initialize(base);
         base.setVisible(true);
         base.setActive(true);
         base.setPosX(3);
@@ -94,7 +94,7 @@ class BattleObjectGuidExportTest {
             GameObjectCamp.CAMP_1, 3000, 0, 30, 10, 4,
             session.getCapabilityBundle()) {
         };
-        new GameUnitQueryService().getCombatAccess(tower).initialize(tower);
+        QuerySupport.unitQuery().getCombatAccess(tower).initialize(tower);
         tower.setVisible(true);
         tower.setActive(true);
         tower.setPosX(8);
