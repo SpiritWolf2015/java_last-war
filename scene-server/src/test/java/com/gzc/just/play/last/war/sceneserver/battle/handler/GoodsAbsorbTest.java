@@ -123,7 +123,8 @@ class GoodsAbsorbTest {
             new BattleGoodsRuleService(battleSession.getCapabilityBundle(),
                 battleSession.getCapabilityBundle(),
                 battleSession.getCapabilityBundle(),
-                new GoodsSlotTable(unitTable, new GameUnitWriteDao()));
+                new GoodsSlotTable(unitTable, new GameUnitWriteDao()),
+                QuerySupport.unitQuery());
         BattleGoodsService battleGoodsService = new BattleGoodsService(
             goodsRuleService, battleSession.getCapabilityBundle(), notifyService);
         goodsHandler = new BattleGoodsMessageService(battleGoodsService, battleCombatAppService);

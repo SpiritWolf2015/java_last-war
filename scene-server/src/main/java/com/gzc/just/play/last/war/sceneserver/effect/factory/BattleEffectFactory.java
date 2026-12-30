@@ -104,7 +104,8 @@ public class BattleEffectFactory implements InBattleService {
      */
     public BuffInstance createBuffInstance(int buffId, EffectConfig effectConfig, GameUnit caster, GameUnit target,
         long startTime, GameUnit startSkillUnit, Skill sourceSkill) {
-        return new BuffInstance(buffId, effectConfig, caster, target, startTime, startSkillUnit, sourceSkill);
+        return new BuffInstance(buffId, effectConfig, caster, target, startTime, startSkillUnit,
+            sourceSkill, accessFallback);
     }
 
     /**
@@ -116,6 +117,6 @@ public class BattleEffectFactory implements InBattleService {
      */
     public PassiveSkillInstance createPassiveSkillInstance(PassiveSkillConfig cfg,
         BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway) {
-        return new PassiveSkillInstance(cfg, effectChain, notifyGateway, capabilityProvider);
+        return new PassiveSkillInstance(cfg, effectChain, notifyGateway, capabilityProvider, accessFallback);
     }
 }

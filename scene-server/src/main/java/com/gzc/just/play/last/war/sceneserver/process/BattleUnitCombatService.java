@@ -49,10 +49,19 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 public class BattleUnitCombatService implements ProcessService, BattleCombatAccess {
     private final UnitCapabilityProvider capabilityProvider;
 
+    /** 本场行为能力域 service，由图注入，供无 session 单位的同族路由回退。 */
+    private final BattleUnitBehaviorService behaviorService;
+
+    /** 本场移动能力域 service，由图注入，供无 session 单位的同族路由回退。 */
+    private final BattleUnitMovementService movementService;
+
     @Inject
-    public BattleUnitCombatService(UnitCapabilityProvider capabilityProvider) {
+    public BattleUnitCombatService(UnitCapabilityProvider capabilityProvider,
+        BattleUnitBehaviorService behaviorService, BattleUnitMovementService movementService) {
         this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
             "capabilityProvider");
+        this.behaviorService = behaviorService;
+        this.movementService = movementService;
     }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitCombatService.class);
@@ -176,7 +185,8 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
             ProcessGameUnitQueryDao.getObjectId(unit),
             actualDamage, ProcessGameUnitQueryDao.getCurrentHealth(unit), absorbed);
 
-        GameUnitQueryService.getBehaviorAccess(unit).recordDamageTakenForRobotAi(unit, actualDamage, attacker, now);
+        BattleUnitAccessRouting.behaviorAccess(unit, behaviorService)
+            .recordDamageTakenForRobotAi(unit, actualDamage, attacker, now);
         GameUnitNotifyService.notifyDamageTaken(unit, actualDamage);
 
         boolean died = false;
@@ -303,7 +313,8 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
             actualDamage, ProcessGameUnitQueryDao.getCurrentHealth(unit), absorbed);
 
         if (actualDamage > 0) {
-            GameUnitQueryService.getBehaviorAccess(unit).recordDamageTakenForRobotAi(unit, actualDamage, attacker, now);
+            BattleUnitAccessRouting.behaviorAccess(unit, behaviorService)
+                .recordDamageTakenForRobotAi(unit, actualDamage, attacker, now);
             GameUnitNotifyService.notifyDamageTaken(unit, actualDamage);
         }
 
@@ -383,7 +394,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         }
         LOGGER.info("Unit {} died", ProcessGameUnitQueryDao.getObjectId(unit));
         long now = System.currentTimeMillis();
-        GameUnitQueryService.getMovementAccess(unit).stopMove(unit, false);
+        BattleUnitAccessRouting.movementAccess(unit, movementService).stopMove(unit, false);
         GameUnitWriteDao.setTarget(unit, null);
         GameUnitTableDao.updateAlive(unit, false);
         GameUnitTableDao.updateDead(unit, true);
@@ -392,7 +403,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         GameUnitTableDao.updateDeathCount(unit, ProcessGameUnitQueryDao.getDeathCount(unit) + 1);
         GameUnitWriteDao.setCurrentAttackerObjGuid(unit, 0);
         GameUnitWriteDao.setCurrentEnemyObjGuid(unit, 0);
-        GameUnitQueryService.getBehaviorAccess(unit).clearSkillSyncState(unit);
+        BattleUnitAccessRouting.behaviorAccess(unit, behaviorService).clearSkillSyncState(unit);
         clearShield(unit);
         GameUnitWriteDao.setUnderControl(unit, false);
         GameUnitWriteDao.setStunned(unit, false, 0);
@@ -402,7 +413,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         GameUnitTableDao.updateLastHpChangeReason(unit, GSToGC.HPMPChangeReason.NormalHurt);
         GameUnitNotifyService.notifyDead(unit, killer);
         if (unit instanceof Hero hero) {
-            GameUnitQueryService.getBehaviorAccess(hero).resetKillStreak(hero);
+            BattleUnitAccessRouting.behaviorAccess(hero, behaviorService).resetKillStreak(hero);
         }
     }
 
@@ -412,7 +423,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
             return;
         }
         LOGGER.info("Unit {} revived", ProcessGameUnitQueryDao.getObjectId(unit));
-        GameUnitQueryService.getMovementAccess(unit).stopMove(unit, false);
+        BattleUnitAccessRouting.movementAccess(unit, movementService).stopMove(unit, false);
         GameUnitWriteDao.setTarget(unit, null);
         clearShield(unit);
         GameUnitTableDao.updateAlive(unit, true);
@@ -420,7 +431,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         GameUnitTableDao.updateDeathTime(unit, 0);
         GameUnitWriteDao.setCurrentAttackerObjGuid(unit, 0);
         GameUnitWriteDao.setCurrentEnemyObjGuid(unit, 0);
-        GameUnitQueryService.getBehaviorAccess(unit).clearSkillSyncState(unit);
+        BattleUnitAccessRouting.behaviorAccess(unit, behaviorService).clearSkillSyncState(unit);
         GameUnitWriteDao.setUnderControl(unit, false);
         GameUnitWriteDao.setStunned(unit, false, 0);
         GameUnitWriteDao.setSilenced(unit, false, 0);
@@ -443,7 +454,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
             return;
         }
         LOGGER.info("Unit {} revived (specified value)", ProcessGameUnitQueryDao.getObjectId(unit));
-        GameUnitQueryService.getMovementAccess(unit).stopMove(unit, false);
+        BattleUnitAccessRouting.movementAccess(unit, movementService).stopMove(unit, false);
         GameUnitWriteDao.setTarget(unit, null);
         clearShield(unit);
         GameUnitTableDao.updateAlive(unit, true);
@@ -451,7 +462,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         GameUnitTableDao.updateDeathTime(unit, 0);
         GameUnitWriteDao.setCurrentAttackerObjGuid(unit, 0);
         GameUnitWriteDao.setCurrentEnemyObjGuid(unit, 0);
-        GameUnitQueryService.getBehaviorAccess(unit).clearSkillSyncState(unit);
+        BattleUnitAccessRouting.behaviorAccess(unit, behaviorService).clearSkillSyncState(unit);
         GameUnitWriteDao.setUnderControl(unit, false);
         GameUnitWriteDao.setStunned(unit, false, 0);
         GameUnitWriteDao.setSilenced(unit, false, 0);
@@ -522,7 +533,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
     private void checkNpcDeadState(NPC npc) {
         if (ProcessNpcQueryDao.getCurrentHealth(npc) <= 0 && !npc.isDead()) {
             die(npc);
-            GameUnitQueryService.getBehaviorAccess(npc).onDeath(npc);
+            BattleUnitAccessRouting.behaviorAccess(npc, behaviorService).onDeath(npc);
         }
     }
 
@@ -938,7 +949,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         }
         if (GameUnitQueryService.isMoving(unit) && GameUnitQueryService.getMoveMode(unit) != MoveMode.FORCE) {
             if (GameUnitQueryService.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
-                GameUnitQueryService.getMovementAccess(unit).stopMove(unit, false);
+                BattleUnitAccessRouting.movementAccess(unit, movementService).stopMove(unit, false);
             }
         }
     }
@@ -951,7 +962,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         GameUnitTableDao.updateDead(unit, false);
         GameUnitTableDao.updateCurrentHealth(unit, ProcessGameUnitQueryDao.getMaxHealth(unit));
         GameUnitTableDao.updateCurrentMana(unit, ProcessGameUnitQueryDao.getMaxMana(unit));
-        GameUnitQueryService.getBehaviorAccess(unit).activate(unit);
+        BattleUnitAccessRouting.behaviorAccess(unit, behaviorService).activate(unit);
         if (unit instanceof Hero hero) {
             LOGGER.info("Initialized Hero: userId={}, heroId={}, heroName={}, nickname={}",
                 ProcessHeroQueryDao.getUserId(hero), ProcessHeroQueryDao.getHeroTypeId(hero),
@@ -977,7 +988,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         GameUnitTableDao.updateAlive(unit, false);
         GameUnitTableDao.updateDead(unit, true);
         ProcessGameUnitQueryDao.getListeners(unit).clear();
-        GameUnitQueryService.getBehaviorAccess(unit).deactivate(unit);
+        BattleUnitAccessRouting.behaviorAccess(unit, behaviorService).deactivate(unit);
     }
 
     /** 单位心跳钩子，按类型分发（迁移前 GameObject.onHeartBeat 链，见 D16）。 */
@@ -1036,7 +1047,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         recoverHealth(unit, currentTime, deltaTime);
         recoverMana(unit, currentTime, deltaTime);
         if (BattlePojoQueryDao.getMovement(unit).moving) {
-            GameUnitQueryService.getMovementAccess(unit).updateMove(unit, currentTime, deltaTime);
+            BattleUnitAccessRouting.movementAccess(unit, movementService).updateMove(unit, currentTime, deltaTime);
         }
         checkDeadState(unit);
     }

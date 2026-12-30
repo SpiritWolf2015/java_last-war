@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.passive.effect;
 
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 
@@ -12,6 +13,9 @@ import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 public class PassiveEffectRelive implements PassiveEffect {
 
         private final PassiveEffectConfig cfg;
+
+    /** 本场单位能力域访问回退服务，由被动效果工厂下传。 */
+    private final BattleUnitAccessFallbackService accessFallback;
 
     /** owner 为 null 时，依然可以在 trigger 时从参数传入 owner。这里持有只是便于心跳时兜底。 */
     private final GameUnit ownerRef;
@@ -25,8 +29,9 @@ public class PassiveEffectRelive implements PassiveEffect {
     private long reliveAtMillis;
 
     public PassiveEffectRelive(PassiveEffectConfig cfg, GameUnit ownerRef,
-        UnitCapabilityProvider capabilityProvider) {
+        UnitCapabilityProvider capabilityProvider, BattleUnitAccessFallbackService accessFallback) {
         this.cfg = cfg;
+        this.accessFallback = accessFallback;
         this.ownerRef = ownerRef;
         this.capabilityProvider = capabilityProvider;
         this.triggered = false;
@@ -34,6 +39,10 @@ public class PassiveEffectRelive implements PassiveEffect {
         this.reliveAtMillis = 0;
     }
 
+    /** 解析本场战斗能力域，未下传回退服务时落到单位所属战斗。 */
+    private BattleCombatAccess combatAccess(GameUnit unit) {
+        return accessFallback != null ? accessFallback.getCombatAccess(unit) : unit.getBattleSession();
+    }
     @Override
     public PassiveEffectType getType() {
         return PassiveEffectType.RELIVE;
@@ -90,7 +99,7 @@ public class PassiveEffectRelive implements PassiveEffect {
             // 对齐 C++：base + ((float)percent*max/1000) 并在赋值到 INT32 时截断。
             int targetHp = cfg.getHpBase() + (int) (cfg.getHpPercentPermille() * (o.getMaxHealth() / 1000.0f));
             int targetMp = cfg.getMpBase() + (int) (cfg.getMpPercentPermille() * (o.getMaxMana() / 1000.0f));
-            GameUnitQueryService.getCombatAccess(o).reviveTo(o, targetHp, targetMp);
+            combatAccess(o).reviveTo(o, targetHp, targetMp);
         }
 
         capabilityProvider.getLifecycle(o).endReliving(o);

@@ -40,7 +40,7 @@ class PassiveEffectValueTruncationTest {
         new PassiveEffectConfigService().setTargetMaxHpPercentPermille(cfg, 0);
         new PassiveEffectConfigService().setSelfMaxHpPercentPermille(cfg, 0);
 
-        PassiveEffectBloodSeek pe = new PassiveEffectBloodSeek(cfg);
+        PassiveEffectBloodSeek pe = new PassiveEffectBloodSeek(cfg, QuerySupport.access());
 
         int before = owner.getCurrentHealth();
         pe.trigger(owner, null, 999, 0, 0, 1000);
@@ -67,7 +67,7 @@ class PassiveEffectValueTruncationTest {
         new PassiveEffectConfigService().setTargetMaxHpPercentPermille(cfg, 0);
         new PassiveEffectConfigService().setSelfMaxHpPercentPermille(cfg, 1000);
 
-        PassiveEffectRebound pe = new PassiveEffectRebound(cfg);
+        PassiveEffectRebound pe = new PassiveEffectRebound(cfg, QuerySupport.access());
 
         int before = target.getCurrentHealth();
         pe.trigger(owner, target, 0, 0, 0, 1000);

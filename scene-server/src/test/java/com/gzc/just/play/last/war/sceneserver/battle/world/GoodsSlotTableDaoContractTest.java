@@ -37,7 +37,7 @@ class GoodsSlotTableDaoContractTest {
         assertEquals(1, table.getGoodsCountAt(1001L, 0));
         assertTrue(table.hasGoodsAt(1001L, 0));
 
-        table.clearGoodsSlot(1001L, 0);
+        table.clearGoodsSlot(1001L, 0, QuerySupport.unitQuery().getBehaviorAccess(hero));
         assertFalse(table.hasGoodsAt(1001L, 0), "具名清槽入口 SHALL 只影响该主键的该槽位");
     }
 }

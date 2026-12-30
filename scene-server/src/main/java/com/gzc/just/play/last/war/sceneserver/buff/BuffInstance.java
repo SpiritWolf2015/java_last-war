@@ -3,7 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.buff;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -69,6 +71,9 @@ public class BuffInstance {
     // 属性修改记录（用于恢复）
     private AttributeModificationRecord modificationRecord;
 
+    /** 本场单位能力域访问回退服务，由效果运行时工厂下传。 */
+    private final BattleUnitAccessFallbackService accessFallback;
+
     /**
      * 构造函数
      */
@@ -78,13 +83,15 @@ public class BuffInstance {
         GameUnit target,
         long startTime,
         GameUnit startSkillUnit,
-        Skill sourceSkill) {
+        Skill sourceSkill,
+        BattleUnitAccessFallbackService accessFallback) {
         this.buffId = buffId;
         this.effectConfig = effectConfig;
         this.caster = caster;
         this.target = target;
         this.startSkillUnit = startSkillUnit;
         this.sourceSkill = sourceSkill;
+        this.accessFallback = accessFallback;
         this.startTime = startTime;
 
         long durationMs = (effectConfig != null) ? effectConfig.getDuration() : 0L;
@@ -98,7 +105,12 @@ public class BuffInstance {
         this.applied = false;
         this.expired = false;
         this.passiveSkillUniqueId = 0L;
-        this.modificationRecord = new AttributeModificationRecord();
+        this.modificationRecord = new AttributeModificationRecord(accessFallback);
+    }
+
+    /** 解析本场战斗能力域，未下传回退服务时落到单位所属战斗。 */
+    private BattleCombatAccess combatAccess(GameUnit unit) {
+        return accessFallback != null ? accessFallback.getCombatAccess(unit) : unit.getBattleSession();
     }
 
     /**
@@ -233,7 +245,7 @@ public class BuffInstance {
         } else if (buffType == BuffType.ATTACK_SPEED_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordAttackSpeed(delta);
-            GameUnitQueryService.getCombatAccess(target).addAttackSpeed(target, delta);
+            combatAccess(target).addAttackSpeed(target, delta);
         } else if (buffType == BuffType.CRIT_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordCritRate(delta);
@@ -370,7 +382,7 @@ public class BuffInstance {
             if (buffType == BuffType.HEAL_OVER_TIME) {
                 // 持续治疗（兜底：仅当没有 intervalNext 链时使用）
                 int healAmount = (int) effectConfig.getBaseValue();
-                GameUnitQueryService.getCombatAccess(target).heal(target, healAmount);
+                combatAccess(target).heal(target, healAmount);
                 LOGGER.debug("Periodic heal: unit {} healed for {} HP", target.getObjectId(), healAmount);
             }
         } else if (effectConfig.isDebuffEffect()) {
@@ -381,7 +393,7 @@ public class BuffInstance {
 
                 // 持续伤害（兜底：仅当没有 intervalNext 链时使用）
                 int damageAmount = (int) effectConfig.getBaseValue();
-                GameUnitQueryService.getCombatAccess(target).takeDamage(target, damageAmount, caster);
+                combatAccess(target).takeDamage(target, damageAmount, caster);
                 LOGGER.debug("Periodic damage: unit {} took {} damage", target.getObjectId(), damageAmount);
             }
         }

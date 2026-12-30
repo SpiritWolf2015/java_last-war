@@ -38,9 +38,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
-import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -769,7 +767,7 @@ class GameUnitTest {
         assertTrue(gameUnit.isBlinded());
         assertTrue(gameUnit.isDisarmed());
 
-        new BattleUnitCombatService(new UnitCapabilityProvider())
+        QuerySupport.combatService()
             .heartBeat(gameUnit, now, 50);
 
         assertFalse(gameUnit.isStunned());
@@ -789,7 +787,7 @@ class GameUnitTest {
         new GameUnitWriteDao().setBlinded(gameUnit, true, now + 5_000);
         new GameUnitWriteDao().setDisarmed(gameUnit, true, now + 5_000);
 
-        new BattleUnitCombatService(new UnitCapabilityProvider())
+        QuerySupport.combatService()
             .heartBeat(gameUnit, now, 50);
 
         assertTrue(gameUnit.isStunned());

@@ -44,16 +44,23 @@ public final class QuerySupport {
         return provider;
     }
 
-    /** 增益状态载体工厂，其效果工厂持有独立的能力域提供者。 */
+    /** 增益状态载体工厂，其效果工厂持有独立的能力域提供者与访问回退服务。 */
     public static BuffManagerFactory buffManagerFactory() {
-        return new BuffManagerFactory(new BattleEffectFactory(new UnitCapabilityProvider()));
+        BattleEffectFactory effectFactory = new BattleEffectFactory(new UnitCapabilityProvider());
+        effectFactory.bindAccessFallback(access());
+        DamageService damage = new DamageService();
+        damage.bindCombatService(combatService());
+        effectFactory.bindDamageService(damage);
+        return new BuffManagerFactory(effectFactory);
     }
 
     /** 携带已绑定能力域提供者与访问回退服务的效果运行时工厂。 */
     public static BattleEffectFactory factory() {
         BattleEffectFactory factory = new BattleEffectFactory(provider());
         factory.bindAccessFallback(access());
-        factory.bindDamageService(new DamageService());
+        DamageService damage = new DamageService();
+        damage.bindCombatService(combatService());
+        factory.bindDamageService(damage);
         return factory;
     }
 
@@ -62,18 +69,31 @@ public final class QuerySupport {
         return new BattleSkillFactory(factory(), access());
     }
 
+    /** 携带同族回退能力的战斗能力域 service，供 standalone 夹具使用。 */
+    public static BattleUnitCombatService combatService() {
+        UnitCapabilityProvider provider = new UnitCapabilityProvider();
+        return new BattleUnitCombatService(provider,
+            new BattleUnitBehaviorService(new NpcAiKindService(new NpcService())),
+            new BattleUnitMovementService(provider));
+    }
+
     public static BattleUnitAccessFallbackService access() {
         UnitCapabilityProvider provider = new UnitCapabilityProvider();
         BattleEffectFactory effectFactory = new BattleEffectFactory(provider);
+        BattleUnitCombatService combat = combatService();
+        BattleUnitBehaviorService behavior = new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()));
+        BattleUnitMovementService movement = new BattleUnitMovementService(provider);
         BattleUnitAccessFallbackService access = new BattleUnitAccessFallbackService(
-            new BattleUnitCombatService(provider),
-            new BattleUnitBehaviorService(new NpcAiKindService(new NpcService())),
-            new BattleUnitMovementService(provider),
+            combat, behavior, movement,
             new GameObjectService(), new SkillStateService(), new BattleMathService(), dao(),
             effectFactory, new Vector3Service(), new CampRelationService(), new PositionService(),
             new AttributeService(), new GameUnitWriteDao(), new HeroService());
+        behavior.bindCombatService(combat);
+        behavior.bindMovementService(movement);
         effectFactory.bindAccessFallback(access);
-        effectFactory.bindDamageService(new DamageService());
+        DamageService damage = new DamageService();
+        damage.bindCombatService(combat);
+        effectFactory.bindDamageService(damage);
         return access;
     }
 }

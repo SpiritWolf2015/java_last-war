@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.passive.effect;
 
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -10,10 +11,18 @@ public class PassiveEffectRebound implements PassiveEffect {
 
         private final PassiveEffectConfig cfg;
 
-    public PassiveEffectRebound(PassiveEffectConfig cfg) {
+    /** 本场单位能力域访问回退服务，由被动效果工厂下传。 */
+    private final BattleUnitAccessFallbackService accessFallback;
+
+    public PassiveEffectRebound(PassiveEffectConfig cfg, BattleUnitAccessFallbackService accessFallback) {
         this.cfg = cfg;
+        this.accessFallback = accessFallback;
     }
 
+    /** 解析本场战斗能力域，未下传回退服务时落到单位所属战斗。 */
+    private BattleCombatAccess combatAccess(GameUnit unit) {
+        return accessFallback != null ? accessFallback.getCombatAccess(unit) : unit.getBattleSession();
+    }
     @Override
     public PassiveEffectType getType() {
         return PassiveEffectType.REBOUND;
@@ -45,7 +54,7 @@ public class PassiveEffectRebound implements PassiveEffect {
         }
 
         // 对齐 C++ ChangeCurHP(-value)：直接扣最终血量（不再额外触发 Hurted/SkillHurt 被动链，避免反伤链路递归）。
-        GameUnitQueryService.getCombatAccess(target).takeFinalDamage(target, value, owner);
+        combatAccess(target).takeFinalDamage(target, value, owner);
 
     }
 

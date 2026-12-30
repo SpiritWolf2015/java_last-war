@@ -139,25 +139,28 @@ class ConsumerSiteNarrowingTest {
     }
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：3 个 getXxxAccess fallback 局部变量按能力域收窄")
+    @DisplayName("runtimeObjectNarrowed：3 个 getXxxAccess 改实例委托，零手写 new 兜底")
     void runtimeObjectNarrowed_threeFallbacksUseNarrowLocalVariables() throws IOException {
         String source = read(GAME_UNIT_UTILS);
-        assertEquals(1,
-            count(source, "BattleMovementAccess session = unit == null ? null : unit.getBattleSession();"));
-        assertEquals(1, count(source,
-            "BattleUnitBehaviorAccess session = unit == null ? null : unit.getBattleSession();"));
-        assertEquals(1, count(source, "BattleCombatAccess session = unit == null ? null : unit.getBattleSession();"));
-        assertFalse(source.contains("BattleCapabilityBundle session = unit.getBattleSession();"),
-            "3 个 fallback SHALL NOT 再声明聚合契约局部变量");
+        assertEquals(1, count(source, "return accessFallback.getMovementAccess(unit);"));
+        assertEquals(1, count(source, "return accessFallback.getBehaviorAccess(unit);"));
+        assertEquals(1, count(source, "return accessFallback.getCombatAccess(unit);"));
+        assertEquals(0, count(source, "new BattleUnitMovementService("));
+        assertEquals(0, count(source, "new BattleUnitBehaviorService("));
+        assertEquals(0, count(source, "new BattleUnitCombatService("));
+        assertFalse(source.contains("BattleCapabilityBundle"),
+            "四层职责类 SHALL 零聚合契约引用");
         assertEquals(0, count(source, "session = unit.getBattleSession();"),
-            "Scenario L3 3 个 getXxxAccess SHALL 直接取聚合句柄");
-        assertEquals(1, count(source,
-            "return session != null ? session : new BattleUnitMovementService(new UnitCapabilityProvider());"));
-        assertEquals(1, count(source,
-            "return session != null ? session : new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()));"));
-        assertEquals(1, count(source,
-            "return session != null ? session : new BattleUnitCombatService(new UnitCapabilityProvider());"),
-            "D4：null 兜底与实例来源 SHALL 逐字保持");
+            "Scenario L3 3 个 getXxxAccess SHALL 直接委托本场回退服务");
+        String routing = read(MAIN + "process/BattleUnitAccessRouting.java");
+        assertEquals(1, count(routing,
+            "BattleMovementAccess session = unit == null ? null : unit.getBattleSession();"));
+        assertEquals(1, count(routing,
+            "BattleUnitBehaviorAccess session = unit == null ? null : unit.getBattleSession();"));
+        assertEquals(1, count(routing,
+            "BattleCombatAccess session = unit == null ? null : unit.getBattleSession();"));
+        assertEquals(0, count(routing, "new BattleUnit"),
+            "同族静态路由 SHALL NOT 在运行期手工 new 三层契约类");
     }
 
     @Test

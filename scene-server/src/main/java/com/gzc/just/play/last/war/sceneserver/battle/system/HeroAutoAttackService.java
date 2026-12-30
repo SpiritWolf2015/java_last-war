@@ -31,9 +31,14 @@ public class HeroAutoAttackService implements InBattleService {
     /** 本场技能追击判定服务，由编译期图注入。 */
     private final HeroSkillChaseService heroSkillChaseService;
 
+    /** 本场单位查询服务，由编译期图注入。 */
+    private final GameUnitQueryService gameUnitQueryService;
+
     @Inject
-    public HeroAutoAttackService(HeroSkillChaseService heroSkillChaseService) {
+    public HeroAutoAttackService(HeroSkillChaseService heroSkillChaseService,
+        GameUnitQueryService gameUnitQueryService) {
         this.heroSkillChaseService = heroSkillChaseService;
+        this.gameUnitQueryService = gameUnitQueryService;
     }
 
                 /**
@@ -142,7 +147,7 @@ public class HeroAutoAttackService implements InBattleService {
         if (heroSkillChaseService.canStartSkillNow(effectiveNormalAttackSkill, attacker, target)) {
             HeroAiStateService.enterUseSkill(heroAi);
             if (GameUnitQueryService.isMoving(attacker)) {
-                GameUnitQueryService.getMovementAccess(attacker).stopMove(attacker, false);
+                gameUnitQueryService.getMovementAccess(attacker).stopMove(attacker, false);
             }
             if (!effectiveNormalAttackSkill.isRunning()
                 && effectiveNormalAttackSkill.canCast(nowMillis, attacker.getCurrentMana())) {
@@ -159,7 +164,7 @@ public class HeroAutoAttackService implements InBattleService {
 
         HeroAiStateService.enterPursue(heroAi, target.getPosX(), target.getPosZ());
         if (shouldRefreshPursueMove(attacker, heroAi, target, nowMillis)) {
-            GameUnitQueryService.getMovementAccess(attacker).moveToPosition(attacker, target.getPosX(),
+            gameUnitQueryService.getMovementAccess(attacker).moveToPosition(attacker, target.getPosX(),
                 target.getPosZ(),
                 GameUnitQueryService.getSpeed(attacker));
             HeroAiStateService.markAutoAttackMoveIssued(heroAi, target.getPosX(), target.getPosZ(), nowMillis);
@@ -246,7 +251,7 @@ public class HeroAutoAttackService implements InBattleService {
             HeroAiStateService.stopAutoAttack(heroAi);
         }
         if (attacker != null && GameUnitQueryService.isMoving(attacker)) {
-            GameUnitQueryService.getMovementAccess(attacker).stopMove(attacker, false);
+            gameUnitQueryService.getMovementAccess(attacker).stopMove(attacker, false);
         }
     }
 }

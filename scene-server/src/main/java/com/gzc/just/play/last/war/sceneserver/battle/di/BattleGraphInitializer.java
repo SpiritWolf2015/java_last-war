@@ -244,6 +244,9 @@ public class BattleGraphInitializer {
         DamageService damageService, GameUnitQueryService gameUnitQueryService) {
         this.damageService = damageService;
         gameUnitQueryService.bindAccessFallback(graphBattleUnitAccessFallbackService);
+        behaviorService.bindCombatService(combatService);
+        behaviorService.bindMovementService(movementService);
+        damageService.bindCombatService(combatService);
         this.finishRules = finishRules;
         this.heartbeatTickSystem = graphHeartbeatTickSystem;
         this.seed = seed;

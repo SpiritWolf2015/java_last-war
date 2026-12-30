@@ -9,8 +9,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.goods.GoodsDecreaseReason;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.GoodsMutationResult;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.GoodsUseResult;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GoodsSlotTable;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
@@ -36,13 +38,28 @@ public class BattleGoodsRuleService implements InBattleService {
 
     private final GoodsSlotTable goodsSlots;
 
+    /** 本场单位查询服务，由编译期图注入。 */
+    private final GameUnitQueryService gameUnitQueryService;
+
     @Inject
     public BattleGoodsRuleService(BattleConfigLookup configLookup,
-        BattleEffectChainAccess effectChain, BattleUnitSpaceLookup unitSpace, GoodsSlotTable goodsSlots) {
+        BattleEffectChainAccess effectChain, BattleUnitSpaceLookup unitSpace, GoodsSlotTable goodsSlots,
+        GameUnitQueryService gameUnitQueryService) {
         this.configLookup = configLookup;
         this.effectChain = effectChain;
         this.unitSpace = unitSpace;
         this.goodsSlots = goodsSlots;
+        this.gameUnitQueryService = gameUnitQueryService;
+    }
+
+    /** 按主键解析本场行为能力域，供 dao 具名入口使用。 */
+    private BattleUnitBehaviorAccess behaviorAccess(long heroId) {
+        return gameUnitQueryService.getBehaviorAccess(unitSpace.getUnit(heroId));
+    }
+
+    /** 按主键解析本场战斗能力域，供 dao 具名入口使用。 */
+    private BattleCombatAccess combatAccess(long heroId) {
+        return gameUnitQueryService.getCombatAccess(unitSpace.getUnit(heroId));
     }
 
     public GoodsMutationResult buyGoods(long heroId, int itemTypeId) {
@@ -138,7 +155,7 @@ public class BattleGoodsRuleService implements InBattleService {
             return GoodsMutationResult.noop();
         }
 
-        goodsSlots.swapGoodsSlots(heroId, fromPos, toPos);
+        goodsSlots.swapGoodsSlots(heroId, fromPos, toPos, behaviorAccess(heroId));
         return GoodsMutationResult.changed(false, true, false);
     }
 
@@ -168,9 +185,9 @@ public class BattleGoodsRuleService implements InBattleService {
 
         if (costType == GoodsCostType.PERSONAL) {
             return goodsSlots.getPersonalCp(heroId) >= cost
-                && goodsSlots.changePersonalCp(heroId, -cost);
+                && goodsSlots.changePersonalCp(heroId, -cost, combatAccess(heroId));
         } else if (costType == GoodsCostType.TEAM) {
-            return goodsSlots.getTeamCp(heroId) >= cost && goodsSlots.changeTeamCp(heroId, -cost);
+            return goodsSlots.getTeamCp(heroId) >= cost && goodsSlots.changeTeamCp(heroId, -cost, combatAccess(heroId));
         }
         return false;
     }
@@ -184,9 +201,9 @@ public class BattleGoodsRuleService implements InBattleService {
         }
 
         if (costType == GoodsCostType.PERSONAL) {
-            return goodsSlots.changePersonalCp(heroId, amount);
+            return goodsSlots.changePersonalCp(heroId, amount, combatAccess(heroId));
         } else if (costType == GoodsCostType.TEAM) {
-            return goodsSlots.changeTeamCp(heroId, amount);
+            return goodsSlots.changeTeamCp(heroId, amount, combatAccess(heroId));
         }
         return false;
     }
@@ -311,13 +328,13 @@ public class BattleGoodsRuleService implements InBattleService {
             goodsSlots.setGoodsSlot(heroId, slot, goodsCfg.goodsTypeId, newSkillId,
                 Math.min(maxOverlap, currentCount + 1), composed,
                 HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
-            goodsSlots.resetGoodsStateAt(heroId, slot);
+            goodsSlots.resetGoodsStateAt(heroId, slot, behaviorAccess(heroId));
             applyGoodsRuntimeOnInsert(heroId, goodsCfg);
             return;
         }
         goodsSlots.setGoodsSlot(heroId, slot, goodsCfg.goodsTypeId, newSkillId,
             resolveBoughtGoodsCount(goodsCfg), composed, newSpecialFlag);
-        goodsSlots.resetGoodsStateAt(heroId, slot);
+        goodsSlots.resetGoodsStateAt(heroId, slot, behaviorAccess(heroId));
         applyGoodsRuntimeOnInsert(heroId, goodsCfg);
     }
 
@@ -330,7 +347,8 @@ public class BattleGoodsRuleService implements InBattleService {
         if (!goodsSlots.contains(heroId) || goodsCfg == null) {
             return;
         }
-        goodsSlots.mountPassiveSkills(heroId, goodsCfg, effectChain.getPassiveSkillManager());
+        goodsSlots.mountPassiveSkills(heroId, goodsCfg, effectChain.getPassiveSkillManager(),
+            behaviorAccess(heroId));
     }
 
     private void unmountGoodsPassiveSkills(long heroId, GoodsBuyConfig goodsCfg) {
@@ -344,7 +362,7 @@ public class BattleGoodsRuleService implements InBattleService {
                 continue;
             }
             goodsSlots.unmountPassiveSkill(heroId, passiveSkillId,
-                effectChain.getPassiveSkillManager());
+                effectChain.getPassiveSkillManager(), behaviorAccess(heroId));
         }
     }
 
@@ -377,7 +395,7 @@ public class BattleGoodsRuleService implements InBattleService {
             int rawDelta = isRateAttrType(effectCfg.attrType)
                 ? resolveGoodsRateDelta(effectCfg) : effectCfg.value;
             goodsSlots.updateGoodsAttribute(heroId, effectCfg.attrType,
-                signedGoodsEffectDelta(rawDelta, add));
+                signedGoodsEffectDelta(rawDelta, add), combatAccess(heroId));
         }
     }
 
@@ -418,7 +436,7 @@ public class BattleGoodsRuleService implements InBattleService {
             }
             if (specialFlag == HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE) {
                 goodsSlots.setGoodsComposedAt(heroId, slot, false);
-                goodsSlots.resetGoodsStateAt(heroId, slot);
+                goodsSlots.resetGoodsStateAt(heroId, slot, behaviorAccess(heroId));
                 return;
             }
         }
@@ -429,14 +447,14 @@ public class BattleGoodsRuleService implements InBattleService {
 
         boolean clearSlot = specialFlag != HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL || currentCount <= 1;
         if (clearSlot) {
-            goodsSlots.clearGoodsSlot(heroId, slot);
+            goodsSlots.clearGoodsSlot(heroId, slot, behaviorAccess(heroId));
             unmountGoodsPassiveSkills(heroId, goodsCfg);
             return;
         }
 
         goodsSlots.setGoodsSlot(heroId, slot, currentTypeId, currentSkillId, currentCount - 1,
             false, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
-        goodsSlots.resetGoodsStateAt(heroId, slot);
+        goodsSlots.resetGoodsStateAt(heroId, slot, behaviorAccess(heroId));
     }
 
     private boolean tryAutoUseBoughtGoods(long heroId, GoodsBuyConfig goodsCfg) {

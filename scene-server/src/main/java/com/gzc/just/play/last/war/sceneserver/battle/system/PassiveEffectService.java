@@ -15,17 +15,17 @@ import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
  */
 public class PassiveEffectService implements InBattleService {
     public static PassiveEffect create(PassiveEffectConfig cfg, GameUnit owner,
-        UnitCapabilityProvider capabilityProvider) {
+        UnitCapabilityProvider capabilityProvider, BattleUnitAccessFallbackService accessFallback) {
         if (cfg == null || cfg.getType() == null) {
             return null;
         }
         var switchKey = cfg.getType();
         if (switchKey == PassiveEffectType.BLOOD_SEEK) {
-            return new PassiveEffectBloodSeek(cfg);
+            return new PassiveEffectBloodSeek(cfg, accessFallback);
         } else if (switchKey == PassiveEffectType.REBOUND) {
-            return new PassiveEffectRebound(cfg);
+            return new PassiveEffectRebound(cfg, accessFallback);
         } else if (switchKey == PassiveEffectType.RELIVE) {
-            return new PassiveEffectRelive(cfg, owner, capabilityProvider);
+            return new PassiveEffectRelive(cfg, owner, capabilityProvider, accessFallback);
         }
         throw new IllegalArgumentException("Unsupported switch value: " + switchKey);
     }

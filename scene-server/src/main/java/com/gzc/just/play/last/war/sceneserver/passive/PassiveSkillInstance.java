@@ -7,9 +7,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -31,6 +33,9 @@ public class PassiveSkillInstance {
 
     private final UnitCapabilityProvider capabilityProvider;
 
+    /** 本场单位能力域访问回退服务，由效果运行时工厂下传。 */
+    private final BattleUnitAccessFallbackService accessFallback;
+
     private long uniqueId;
 
     private GameUnit owner;
@@ -49,14 +54,20 @@ public class PassiveSkillInstance {
 
     public PassiveSkillInstance(PassiveSkillConfig cfg,
         BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway,
-        UnitCapabilityProvider capabilityProvider) {
+        UnitCapabilityProvider capabilityProvider, BattleUnitAccessFallbackService accessFallback) {
         this.cfg = cfg;
         this.effectChain = effectChain;
         this.notifyGateway = notifyGateway;
         this.capabilityProvider = capabilityProvider;
+        this.accessFallback = accessFallback;
         this.lastEffectTimeMillis = 0;
         this.triggerTimesCounter = 0;
         this.expired = false;
+    }
+
+    /** 解析本场战斗能力域，未下传回退服务时落到单位所属战斗。 */
+    private BattleCombatAccess combatAccess(GameUnit unit) {
+        return accessFallback != null ? accessFallback.getCombatAccess(unit) : unit.getBattleSession();
     }
 
     public PassiveSkillConfig getCfg() {
@@ -229,14 +240,14 @@ public class PassiveSkillInstance {
         // 扣除资源（仅 Hero；对齐 C++）
         if (GameUnitQueryService.isHero(owner)) {
             if (consumeCp > 0) {
-                GameUnitQueryService.getCombatAccess(owner).changePersonalCp(owner, -consumeCp);
+                combatAccess(owner).changePersonalCp(owner, -consumeCp);
                 notifyGateway.notifyCurCp(owner.getObjectId(), owner.getPersonalCp(), owner.getTeamCp());
             }
             if (consumeMp > 0) {
-                GameUnitQueryService.getCombatAccess(owner).restoreMana(owner, -consumeMp);
+                combatAccess(owner).restoreMana(owner, -consumeMp);
             }
             if (consumeHp > 0) {
-                GameUnitQueryService.getCombatAccess(owner).takeFinalDamage(owner, consumeHp, owner);
+                combatAccess(owner).takeFinalDamage(owner, consumeHp, owner);
             }
         }
 
@@ -292,7 +303,7 @@ public class PassiveSkillInstance {
 
                 PassiveEffect pe = passiveEffectInstances.get(effectId);
                 if (pe == null) {
-                    pe = PassiveEffectService.create(pec, owner, capabilityProvider);
+                    pe = PassiveEffectService.create(pec, owner, capabilityProvider, accessFallback);
                     if (pe == null) {
                         continue;
                     }

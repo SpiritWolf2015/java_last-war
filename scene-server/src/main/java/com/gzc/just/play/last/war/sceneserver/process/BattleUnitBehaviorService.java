@@ -52,7 +52,23 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
 
     private final NpcAiKindService npcAiKindService;
 
+    /** 本场战斗能力域 service，由装配期后置 bind 提供，避免与 combat 形成编译期环。 */
+    private BattleUnitCombatService combatService;
+
+    /** 本场移动能力域 service，由装配期后置 bind 提供，避免与 combat 形成编译期环。 */
+    private BattleUnitMovementService movementService;
+
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitBehaviorService.class);
+
+    /** 装配期绑定本场战斗能力域 service，供无 session 单位的同族路由回退。 */
+    public void bindCombatService(BattleUnitCombatService combatService) {
+        this.combatService = combatService;
+    }
+
+    /** 装配期绑定本场移动能力域 service，供无 session 单位的同族路由回退。 */
+    public void bindMovementService(BattleUnitMovementService movementService) {
+        this.movementService = movementService;
+    }
 
     @Override
     public void activate(GameUnit unit) {
@@ -236,7 +252,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
     @Override
     public void reviveHero(GameUnit unit, int healthPercent) {
         Hero hero = (Hero) unit;
-        GameUnitQueryService.getCombatAccess(unit).revive(unit, healthPercent);
+        BattleUnitAccessRouting.combatAccess(unit, combatService).revive(unit, healthPercent);
         ProcessHeroQueryDao.setKillStreak(hero, 0);
     }
 
@@ -417,7 +433,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
             return;
         }
         WorldPoint target = waypoints.get(waypoints.size() - 1);
-        GameUnitQueryService.getMovementAccess(unit).moveToPositionWithPath(unit, waypoints,
+        BattleUnitAccessRouting.movementAccess(unit, movementService).moveToPositionWithPath(unit, waypoints,
             ProcessWorldPointQueryDao.x(target), ProcessWorldPointQueryDao.z(target),
             Math.max(0.1, GameUnitQueryService.getMoveSpeed(unit)));
     }

@@ -30,11 +30,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveMode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.UnitConsts;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
-import com.gzc.just.play.last.war.sceneserver.process.BattleUnitBehaviorService;
-import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
-import com.gzc.just.play.last.war.sceneserver.process.BattleUnitMovementService;
-import com.gzc.just.play.last.war.sceneserver.process.NpcAiKindService;
-import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
@@ -232,20 +227,17 @@ public class GameUnitQueryService implements InBattleService {
     public static float getZ(GameUnit unit) {
         return (float) unit.getPosZ();
     }
-/** 读取getMovementAccess，按迁出前语义委托 POJO 方法。 */
-    public static BattleMovementAccess getMovementAccess(GameUnit unit) {
-        BattleMovementAccess session = unit == null ? null : unit.getBattleSession();
-        return session != null ? session : new BattleUnitMovementService(new UnitCapabilityProvider());
+/** 读取移动能力域，由装配期绑定的本场回退服务解析。 */
+    public BattleMovementAccess getMovementAccess(GameUnit unit) {
+        return accessFallback.getMovementAccess(unit);
     }
-/** 读取getBehaviorAccess，按迁出前语义委托 POJO 方法。 */
-    public static BattleUnitBehaviorAccess getBehaviorAccess(GameUnit unit) {
-        BattleUnitBehaviorAccess session = unit == null ? null : unit.getBattleSession();
-        return session != null ? session : new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()));
+/** 读取行为能力域，由装配期绑定的本场回退服务解析。 */
+    public BattleUnitBehaviorAccess getBehaviorAccess(GameUnit unit) {
+        return accessFallback.getBehaviorAccess(unit);
     }
-/** 读取getCombatAccess，按迁出前语义委托 POJO 方法。 */
-    public static BattleCombatAccess getCombatAccess(GameUnit unit) {
-        BattleCombatAccess session = unit == null ? null : unit.getBattleSession();
-        return session != null ? session : new BattleUnitCombatService(new UnitCapabilityProvider());
+/** 读取战斗能力域，由装配期绑定的本场回退服务解析。 */
+    public BattleCombatAccess getCombatAccess(GameUnit unit) {
+        return accessFallback.getCombatAccess(unit);
     }
 /** 单位只读查询能力：按 objguid 取单位与单位组件。 */
     public BattleUnitLookup getUnitLookup(GameUnit unit) {

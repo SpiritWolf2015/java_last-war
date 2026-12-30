@@ -3,7 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.buff;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -30,18 +32,17 @@ public class AttributeModificationRecord {
     // 记录目标单位
     private GameUnit targetUnit;
 
-    /**
-     * 默认构造函数
-     */
-    public AttributeModificationRecord() {
-        // 空构造函数
+    /** 本场单位能力域访问回退服务，由 BuffInstance 下传。 */
+    private final BattleUnitAccessFallbackService accessFallback;
+
+    /** 构造函数 */
+    public AttributeModificationRecord(BattleUnitAccessFallbackService accessFallback) {
+        this.accessFallback = accessFallback;
     }
 
-    /**
-     * 构造函数
-     */
-    public AttributeModificationRecord(GameUnit targetUnit) {
-        this.targetUnit = targetUnit;
+    /** 解析本场战斗能力域，未下传回退服务时落到单位所属战斗。 */
+    private BattleCombatAccess combatAccess(GameUnit unit) {
+        return accessFallback != null ? accessFallback.getCombatAccess(unit) : unit.getBattleSession();
     }
 
     /**
@@ -73,7 +74,7 @@ public class AttributeModificationRecord {
 
         // 恢复攻击速度
         if (attackSpeedModification != 0) {
-            GameUnitQueryService.getCombatAccess(unit).addAttackSpeed(unit, -attackSpeedModification);
+            combatAccess(unit).addAttackSpeed(unit, -attackSpeedModification);
             LOGGER.debug("Restored attack speed of unit {}: -{}", unit.getObjectId(), attackSpeedModification);
         }
 
