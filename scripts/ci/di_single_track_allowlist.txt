@@ -1,3 +1,0 @@
-# 三族 controller/service/dao 手写 new 构造边存量基线（只减不增，已清零）。
-# 每行：<模块>/<相对 src/main/java 的路径>|<被构造类型>|<分类>|<reason>
-# 分类: assembly=装配期构造（待改图构造）；runtime-owner=运行期动态实例（待收口到具名承载者）。

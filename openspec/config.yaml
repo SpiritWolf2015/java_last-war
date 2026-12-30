@@ -205,8 +205,8 @@ context: |
     compile-time Dagger graph (@Inject constructor or @Provides), SHALL NOT be `new`-ed;
     per-session or per-battle dynamic instances SHALL be created by named owner holders.
     Enforced by scripts/ci/check_di_single_track.py as step 18 of check_all.py with the
-    shrink-only di_single_track_allowlist.txt and DiSingleTrackContractTest; the existing
-    step 4 --enforce-no-new InBattle pure full gate SHALL remain unchanged.
+    a no-baseline full hard gate and DiSingleTrackContractTest source-shape lock; the
+    existing step 4 --enforce-no-new InBattle pure full gate SHALL remain unchanged.
   - Never git push; local commits only.
 
 # Per-artifact rules (optional)
@@ -242,8 +242,8 @@ rules:
     - >-
       A design constructing a Process*/TcpSession* controller/service/dao SHALL state how
       the step 18 single-track gate in scripts/ci/check_di_single_track.py is satisfied:
-      graph construction or named runtime owner holder, no hand-written new except entries
-      already registered in di_single_track_allowlist.txt; that baseline only shrinks.
+      graph construction or named runtime owner holder, with no hand-written new at all;
+      step 18 is a no-baseline full hard gate with only the two named exception sets.
     - >-
       Include an "Architecture Principles Compliance" section — walk the checklist in
       openspec/architecture-principles.md (items 1-19) and state, per item, whether it is touched,
@@ -346,8 +346,8 @@ rules:
     - >-
       Every task editing a construction point of a Process*/TcpSession* layer class SHALL
       include python scripts/ci/check_di_single_track.py --self-test plus the full
-      check_all.py step 18 in verification, and SHALL NOT add entries to
-      di_single_track_allowlist.txt; that baseline only shrinks via STALE eviction.
+      check_all.py step 18 in verification; step 18 is a no-baseline full hard gate,
+      so any hand-written new construction edge SHALL be fixed rather than registered.
     - >-
       Each task must name the files it touches and the landing directory required by the design.
     - >-

@@ -38,7 +38,7 @@ glob 展开；Maven 调用优先走项目根目录的 Maven Wrapper（Windows �
   - 三族交叉 pojo 所有权（X1/X2/X3 由 scripts/ci/check_cross_family_pojo_access.py 的
     只减不增基线强制）
   - 三族 DI 单轨（Process*/TcpSession* controller/service/dao 手写 new 构造边由
-    scripts/ci/check_di_single_track.py 的只减不增基线强制）
+    scripts/ci/check_di_single_track.py 的纯全量硬门禁强制）
 """
 
 from __future__ import annotations
@@ -253,7 +253,7 @@ def main() -> int:
              [sys.executable, str(cross_family_script), "--root", str(root)], root, env)
 
     # 三族 DI 单轨：Process*/TcpSession* controller/service/dao 手写 new 构造边，
-    # 存量由 di_single_track_allowlist.txt 只减不增基线逐批销项。
+    # 纯全量硬门禁：任何构造边直接 VIOLATION 阻断，无基线 / 无销项分支。
     run_step("[18/18] di single track: no hand-written new of three-family layers (full)",
              [sys.executable, str(single_track_script), "--root", str(root)], root, env)
 

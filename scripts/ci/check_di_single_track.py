@@ -3,7 +3,8 @@
 
 按 `implements` 识别 ProcessController/Service/Dao 与 TcpSessionController/Service/Dao
 六类契约，全库词法检出 `new <Type>(` 构造边（按「源文件, 被构造类型」去重），
-与只减不增基线比对：未登记构造边 / STALE 均阻断。
+扣除两个有限具名例外集合后任何命中即违规——无基线读取、无销项分支的
+纯全量硬门禁（M2-6 收尾形态）。
 pojo / 值对象 / JDK / 第三方类型不在判定面；与 check_di_contract_coverage.py 的
 InBattle 纯全量硬门禁并存，SHALL NOT 改动后者。
 
@@ -96,14 +97,6 @@ RUNTIME_OWNER_CREATIONS = frozenset({
      "GridNavMap"),
 })
 
-ALLOWLIST_NAME = "di_single_track_allowlist.txt"
-ALLOWLIST_HEADER = (
-    "# 三族 controller/service/dao 手写 new 构造边存量基线（只减不增）。\n"
-    "# 每行：<模块>/<相对 src/main/java 的路径>|<被构造类型>|<分类>|<reason>\n"
-    "# 分类: assembly=装配期构造（待改图构造）；runtime-owner=运行期动态实例（待收口到具名承载者）。\n"
-)
-
-
 def strip_comments(text: str) -> str:
     """去掉注释与字符串字面量，避免注释里的示例代码被计入。"""
     return STR_LIT_RE.sub('""', LINE_COMMENT_RE.sub("", BLOCK_COMMENT_RE.sub("", text)))
@@ -148,50 +141,30 @@ def measure(root: Path) -> set[tuple[str, str]]:
     return hits
 
 
-def load_allowlist(path: Path) -> dict[tuple[str, str], dict[str, str]]:
-    entries: dict[tuple[str, str], dict[str, str]] = {}
-    if not path.is_file():
-        return entries
-    for line in io.open(path, encoding="utf-8", errors="replace").read().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        parts = line.split("|")
-        if len(parts) != 4:
-            continue
-        key, type_name, category, reason = (x.strip() for x in parts)
-        entries[(key, type_name)] = {"category": category, "reason": reason}
-    return entries
-
-
-def evaluate(hits: set[tuple[str, str]],
-             entries: dict[tuple[str, str], dict[str, str]]) -> list[str]:
+def evaluate(hits: set[tuple[str, str]]) -> list[str]:
+    """纯全量硬门禁：任何未被有限具名例外放行的构造边即违规。"""
     violations: list[str] = []
-    for key, type_name in sorted(hits - set(entries)):
+    for key, type_name in sorted(hits):
         violations.append("VIOLATION UNDECLARED_DI_NEW %s new %s；"
                           "SHALL NOT 追加新违规放行" % (key, type_name))
-    for key, type_name in sorted(set(entries) - hits):
-        violations.append("STALE %s new %s 已无构造边，SHALL 从 %s 销项"
-                          % (key, type_name, ALLOWLIST_NAME))
     return violations
 
 
 def run(root: Path, report: bool = False) -> int:
     hits = measure(root)
-    entries = load_allowlist(Path(__file__).with_name(ALLOWLIST_NAME))
-    violations = evaluate(hits, entries)
+    violations = evaluate(hits)
     if report:
         for key, type_name in sorted(hits):
             print("  %s new %s" % (key, type_name))
     for v in violations:
         print(v)
-    print("di-single-track: scanned=%d hits=%d allowlist=%d violations=%d"
-          % (len(java_files(root)), len(hits), len(entries), len(violations)))
+    print("di-single-track: scanned=%d hits=%d violations=%d"
+          % (len(java_files(root)), len(hits), len(violations)))
     return 1 if violations else 0
 
 
 def self_test() -> int:
-    """具名真红：构造边检出、族判定、未登记阻断、STALE 销项、绿色对照。"""
+    """具名真红：构造边检出、族判定、纯全量硬门禁、无基线读取、绿色对照。"""
     cases: list[tuple[str, bool]] = []
     with tempfile.TemporaryDirectory() as td:
         root = Path(td)
@@ -206,12 +179,10 @@ def self_test() -> int:
         rel = "common/src/main/java/a/Startup.java"
         cases.append(("NEW_CAPTURED", (rel, "BizService") in hits))
         cases.append(("SIX_FAMILIES", len(LAYERS) == 6))
-        entry = {(rel, "BizService"): {"category": "assembly", "reason": "stock"}}
-        cases.append(("ALLOWLIST_GREEN", evaluate(hits, entry) == []))
-        cases.append(("UNDECLARED_TRUE_RED",
+        cases.append(("NO_ALLOWLIST_HARD_GATE_TRUE_RED",
                       any(x.startswith("VIOLATION UNDECLARED_DI_NEW")
-                          for x in evaluate(hits, {}))))
-        cases.append(("STALE_TRUE_RED", any(x.startswith("STALE ") for x in evaluate(set(), entry))))
+                          for x in evaluate(hits))))
+        cases.append(("EMPTY_HITS_GREEN", evaluate(set()) == []))
         (common / "ThingPojo.java").write_text(
             "package a;\npublic class ThingPojo implements ProcessPojo { }\n", encoding="utf-8")
         (common / "Startup.java").write_text(
@@ -236,6 +207,10 @@ def self_test() -> int:
     cases.append(("RUNTIME_OWNER_LIMITED_GREEN", len(RUNTIME_OWNER_CREATIONS) == 22))
     cases.append(("NAMED_ASSEMBLY_FACTORY_LIMITED_GREEN",
                   "frozenset" in io.open(__file__, encoding="utf-8", errors="replace").read()))
+    source = io.open(__file__, encoding="utf-8", errors="replace").read()
+    cases.append(("NO_BASELINE_READ_GREEN",
+                  "load_" + "allowlist" not in source and "STA" + "LE " not in source
+                  and "di_single_track_" + "allowlist.txt" not in source))
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
         print("SELFTEST %-28s %s" % (name, "OK" if ok else "FAIL"))

@@ -63,3 +63,16 @@
   发布 SHALL 走停服更新，不作 hotfix patch。
 - 文档：纯 Java 架构门禁与装配收尾，无 C++ 语义变更，
   按 `.codebuddy/rules/移植文档沉淀规则.md` §4 不适用知识库回写。
+
+## 归档说明（2026-12-30）
+
+- 里程碑完成：M2-1~M2-6 全部归档，M2-5 由 24 个子批把单轨基线 201 条逐批销至 0，
+  末批 4 条归位 `@BattleScope` 编译期图；M2-6 删除基线文件并将第 18 步转为
+  无基线、无销项分支的纯全量硬门禁。
+- 最终实测口径：第 18 步 `hits=0 violations=0`，`RUNTIME_OWNER_CREATIONS` 22 条 /
+  `NAMED_ASSEMBLY_FACTORIES` 4 条；第 14 步 refs=159（基线 45 条）、
+  第 3 步 16 条 / 第 13 步 8 条；全 18 步 exit=0、全库测试 exit=0、
+  `openspec validate --changes --strict` / `--specs` 通过（210 个 spec）。
+  纲要正文里的 refs=155 为 2026-12-27 起批时口径，按「只增不改留档」不改写。
+- 主 spec：`single-track-di-gate` 累计 S12~S40，`single-track-di-closure` 已创建；
+  5 个 `.proto` 与只读外部源码零改动，全部提交留在本地未 push。

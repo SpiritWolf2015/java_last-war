@@ -15,14 +15,13 @@ import org.junit.jupiter.api.Test;
 /**
  * 三族 DI 单轨门禁的源码语义锁（里程碑 {@code milestone-process-tcpsession-single-track-di} / M2-1）。
  *
- * <p>锁定六类契约判定面、只减不增基线形态与第 18 步执行点。
+ * <p>锁定六类契约判定面、纯全量硬门禁形态与第 18 步执行点。
  * 真红验证：删掉脚本判据或回添未登记构造边，本测试与第 18 步 SHALL 同时 FAIL。
  */
 @DisplayName("三族 DI 单轨：源码语义锁")
 class DiSingleTrackContractTest {
 
     private static final String GATE = "scripts/ci/check_di_single_track.py";
-    private static final String ALLOWLIST = "scripts/ci/di_single_track_allowlist.txt";
     private static final String CHECK_ALL = "scripts/ci/check_all.py";
     private static final String CONFIG = "openspec/config.yaml";
     private static final String REVIEW = ".codebuddy/workflows/change-review.js";
@@ -43,16 +42,16 @@ class DiSingleTrackContractTest {
         assertTrue(gate.contains("--self-test"), "脚本 SHALL 提供具名真红自测");
     }
 
-    /** S12：具名真红自测用例 SHALL 覆盖检出、族判定与基线一致性。 */
+    /** S12：具名真红自测用例 SHALL 覆盖检出、族判定与纯全量硬门禁形态。 */
     @Test
-    @DisplayName("S12 具名真红 SHALL 覆盖构造边与基线形态")
+    @DisplayName("S12 具名真红 SHALL 覆盖构造边与纯全量硬门禁")
     void s12NamedTrueRedCasesShallBeDeclared() throws IOException {
         String gate = readRepo(GATE);
-        String[] cases = {"NEW_CAPTURED", "SIX_FAMILIES", "ALLOWLIST_GREEN",
-            "UNDECLARED_TRUE_RED", "STALE_TRUE_RED", "POJO_OUT_OF_SCOPE",
+        String[] cases = {"NEW_CAPTURED", "SIX_FAMILIES", "NO_ALLOWLIST_HARD_GATE_TRUE_RED",
+            "EMPTY_HITS_GREEN", "POJO_OUT_OF_SCOPE",
             "RUNTIME_OWNER_EXCLUDED_GREEN", "RUNTIME_OWNER_UNDECLARED_TRUE_RED",
             "NAMED_ASSEMBLY_FACTORY_GREEN", "RUNTIME_OWNER_LIMITED_GREEN",
-            "NAMED_ASSEMBLY_FACTORY_LIMITED_GREEN"};
+            "NAMED_ASSEMBLY_FACTORY_LIMITED_GREEN", "NO_BASELINE_READ_GREEN"};
         for (int i = 0; i < cases.length; i++) {
             assertTrue(gate.contains(cases[i]), "真红 / 绿色用例 SHALL 保留：" + cases[i]);
         }
@@ -62,26 +61,20 @@ class DiSingleTrackContractTest {
         assertEquals(1, countOf(checkAll, "[18/18]"), "第 18 步 SHALL 唯一");
     }
 
-    /** S12：存量基线 SHALL 只减不增、分类合法且每条有理由。 */
+    /** S12：门禁 SHALL 为无基线读取、无销项分支的纯全量硬门禁。 */
     @Test
-    @DisplayName("S12 存量基线 SHALL 只减不增且形态固定")
-    void s12AllowlistShallStayShrinkOnly() throws IOException {
-        String allowlist = readRepo(ALLOWLIST);
-        int entries = 0;
-        String[] lines = allowlist.split("\n");
-        for (int i = 0; i < lines.length; i++) {
-            String line = lines[i].trim();
-            if (line.isEmpty() || line.startsWith("#")) {
-                continue;
-            }
-            String[] parts = line.split("\\|");
-            assertEquals(4, parts.length, "基线条目 SHALL 为 4 字段：" + line);
-            assertTrue(parts[2].equals("assembly") || parts[2].equals("runtime-owner"),
-                "分类 SHALL 为 assembly / runtime-owner：" + line);
-            assertFalse(parts[3].isEmpty(), "reason SHALL NOT 为空：" + line);
-            entries++;
-        }
-        assertTrue(entries <= 201, "基线 SHALL 只减不增，实测 " + entries + " 条");
+    @DisplayName("S12 纯全量硬门禁 SHALL 无基线形态")
+    void s12PureHardGateHasNoAllowlist() throws IOException {
+        String gate = readRepo(GATE);
+        assertFalse(gate.contains("load_" + "allowlist"), "脚本 SHALL NOT 读取基线");
+        assertFalse(gate.contains("STA" + "LE "), "脚本 SHALL NOT 保留销项分支");
+        assertFalse(gate.contains("di_single_track_" + "allowlist.txt"),
+            "脚本 SHALL NOT 引用基线文件");
+        assertTrue(gate.contains("def evaluate(hits"), "判据 SHALL 只按命中集判定");
+        assertTrue(gate.contains("UNDECLARED_DI_NEW"), "未登记构造边 SHALL 阻断");
+        Path removed = Path.of("scripts/ci/di_single_track_" + "allowlist.txt");
+        assertFalse(Files.exists(removed) || Files.exists(Path.of("..").resolve(removed)),
+            "基线文件 SHALL 已删除");
     }
 
     /** S12：运行期形态显式工厂 SHALL 只走有限具名例外，SHALL NOT 扩成豁免清单。 */

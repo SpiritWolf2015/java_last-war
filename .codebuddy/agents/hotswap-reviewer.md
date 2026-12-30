@@ -48,7 +48,7 @@ Java 源文件规模（单类 2000 / 单方法 200 有效行，只剔除注释�
    方向分派 SHALL 用 if-else 或具名顶层类，SHALL NOT 用 switch / lambda 分派表（H2/H3）。
 
 ## 执行流程
-**三族 DI 单轨（里程碑 `milestone-process-tcpsession-single-track-di`）**：新增/修改 Process*/TcpSession* 的 controller/service/dao 构造点 SHALL 由编译期 Dagger 图构造（`@Inject` / `@Provides`）或由具名 owner 承载者按主键创建，SHALL NOT 手写 `new`（`scripts/ci/check_di_single_track.py`，`check_all.py` 第 18 步）；存量基线 `di_single_track_allowlist.txt` 只减不增，第 4 步 InBattle 纯全量硬门禁不变。
+**三族 DI 单轨（里程碑 `milestone-process-tcpsession-single-track-di`）**：新增/修改 Process*/TcpSession* 的 controller/service/dao 构造点 SHALL 由编译期 Dagger 图构造（`@Inject` / `@Provides`）或由具名 owner 承载者按主键创建，SHALL NOT 手写 `new`（`scripts/ci/check_di_single_track.py`，`check_all.py` 第 18 步）；第 18 步为无基线、无销项分支的纯全量硬门禁，第 4 步 InBattle 纯全量硬门禁不变。
 
 **三族交叉 pojo 所有权（里程碑 `milestone-cross-family-pojo-ownership`）**：新增/修改任一族实现类的代码 SHALL 满足 X1~X4（`scripts/ci/check_cross_family_pojo_access.py`，`check_all.py` 第 17 步）：dao 方法不返回 pojo 类型、上层不 new / 持有 / 写本族 pojo、上层不碰异族 pojo；状态读写经 dao 按主键具名 CRUD 入口，dao 返回基本类型或不可变快照。存量基线 `cross_family_pojo_access_allowlist.txt` 只减不增。
 

@@ -235,7 +235,7 @@ const DIMENSIONS = [
       'Process*/TcpSession* 的 controller/service/dao SHALL 由编译期图构造（@Inject 或 @Provides），\n' +
       'SHALL NOT 手写 new；每会话/每战斗动态实例 SHALL 由具名 owner 承载者按主键创建；\n' +
       '核对 scripts/ci/check_di_single_track.py（check_all.py 第 18 步）与\n' +
-      'di_single_track_allowlist.txt 只减不增基线的 STALE 销项是否受影响；\n' +
+      '第 18 步已转无基线、无销项分支的纯全量硬门禁，核对有无新增构造边；\n' +
       '第 4 步 --enforce-no-new 的 InBattle 纯全量硬门禁 SHALL NOT 被改动；\n' +
       '每条 finding 带真实 文件:行号 证据并在 why 写明违反的判据编号；已核对项写进 checked_and_clean。',
   },

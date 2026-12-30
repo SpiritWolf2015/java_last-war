@@ -2,18 +2,18 @@
 
 ## Purpose
 
-约定三族 DI 单轨门禁的可判定性：Process*/TcpSession* 的 controller/service/dao 手写 new 构造边由全库扫描检出，存量以只减不增基线逐批销项至零。
+约定三族 DI 单轨门禁的可判定性：Process*/TcpSession* 的 controller/service/dao 手写 new 构造边由全库扫描检出，扣除两个有限具名例外集合后任何命中即阻断（无基线、无销项分支的纯全量硬门禁）。
 
 ## Requirements
 
-### Requirement: 三族手写 new 构造边 SHALL 可判定并逐批销项
+### Requirement: 三族手写 new 构造边 SHALL 可判定并纯全量硬阻断
 
-`check_di_single_track.py` SHALL 按 implements 识别 `Process*` / `TcpSession*` 的 controller / service / dao 六类契约并全库检出 `new <Type>(` 构造边；存量 SHALL 由只减不增基线登记，未登记构造边与 STALE 均 SHALL 阻断，SHALL NOT 追加新违规放行；销项至零后 SHALL 转纯全量硬门禁。
+`check_di_single_track.py` SHALL 按 implements 识别 `Process*` / `TcpSession*` 的 controller / service / dao 六类契约并全库检出 `new <Type>(` 构造边；存量基线已删除，判据 SHALL 对任何未被有限具名例外放行的构造边直接报 `VIOLATION UNDECLARED_DI_NEW`，SHALL NOT 追加新违规放行。
 
 #### Scenario: S12 单轨判据 SHALL 具名真红
 
-- **WHEN** 运行 `--self-test` 并人为制造未登记构造边或残留 STALE 基线条目
-- **THEN** 具名真红用例 SHALL 检出违规，恢复后 GREEN
+- **WHEN** 运行 `--self-test` 并人为制造未登记构造边，或回添基线读取 / 销项分支
+- **THEN** 具名真红用例与 `DiSingleTrackContractTest` 形态锁 SHALL 检出违规，恢复后 GREEN
 
 ### Requirement: 按运行期形态选择的显式装配工厂 SHALL 走有限具名例外
 
@@ -268,4 +268,19 @@ common 侧 6 处局部 `ServerConfigXml` SHALL 由 `StartupComponent` provision 
 - **AND** `RUNTIME_OWNER_CREATIONS`（22 条）与 `NAMED_ASSEMBLY_FACTORIES`（4 条）
   SHALL 零变化，`cross_scope_dependency_allowlist.txt` 计数 SHALL NOT 被抬高，
   仅未接入编译期图的单测夹具允许配置承载者不可达
+- **AND THEN** 其余 17 步门禁与全库测试 SHALL 保持绿
+
+### Requirement: 单轨门禁 SHALL 为无基线的纯全量硬门禁
+
+`check_di_single_track.py` SHALL 不读取基线文件、SHALL NOT 保留销项分支；
+`evaluate(hits)` SHALL 对 `measure()` 检出的每条构造边直接报
+`VIOLATION UNDECLARED_DI_NEW`。`DiSingleTrackContractTest` 与 `--self-test`
+SHALL 以源码形态锁和具名真红锁定该形态，SHALL NOT 回添可扩充豁免清单。
+
+#### Scenario: S40 纯全量硬门禁 SHALL 可回归
+
+- **WHEN** 回添基线读取或销项分支、恢复基线文件，或人为制造未被有限具名例外
+  放行的构造边
+- **THEN** `DiSingleTrackContractTest` 的形态锁或第 18 步 SHALL FAIL，
+  纯全量硬门禁形态恢复后 GREEN
 - **AND THEN** 其余 17 步门禁与全库测试 SHALL 保持绿
