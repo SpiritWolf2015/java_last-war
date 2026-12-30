@@ -7,7 +7,7 @@ C++ 老服（`cpp_lastwar`，同机只读参考）的 Java 移植目标：一个
 
 | 项 | 版本 / 说明 |
 | --- | --- |
-| JDK | 21（大量使用虚拟线程；`pom.xml` 固定 `source/target=21`） |
+| JDK | 25（大量使用虚拟线程；`pom.xml` 固定 `maven.compiler.release=25`，用 `--release` 严格校验 API 面） |
 | Netty | 4.1.115.Final（服务器间通信均为 Netty TCP + protobuf） |
 | DI | Dagger 2.51.1（编译期 DI 图）+ `javax.inject` |
 | protobuf | 3.6.1（proto2，26 个 `.proto`） |
