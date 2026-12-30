@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import javax.inject.Inject;
 
 import com.google.protobuf.Message;
 import io.netty.channel.ChannelHandlerContext;
@@ -65,6 +66,8 @@ public class EnhancedBattleSessionManager
 
     // ==================== 心跳相关 ====================
 
+    /** 由编译期子图经 {@code @BindsInstance} 绑定的运行期依赖构造注入。 */
+    @Inject
     public EnhancedBattleSessionManager(BattleSessionRegistry sessionRegistry,
         BattleSessionRuntimeFactory runtimeFactory,
         UserNetRegistry userNetRegistry,

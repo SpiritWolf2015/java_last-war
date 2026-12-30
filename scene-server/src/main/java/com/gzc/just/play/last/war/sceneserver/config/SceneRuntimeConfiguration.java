@@ -47,8 +47,9 @@ public class SceneRuntimeConfiguration {
     public EnhancedBattleSessionManager enhancedBattleSessionManager(
         BattleSessionRegistry sessionRegistry, BattleSessionRuntimeFactory runtimeFactory,
         UserNetRegistry userNetRegistry, GateServerManager gateServerManager) {
-        return new EnhancedBattleSessionManager(sessionRegistry, runtimeFactory, userNetRegistry,
-            gateServerManager);
+        return EnhancedBattleSessionManagerComponent
+            .create(sessionRegistry, runtimeFactory, userNetRegistry, gateServerManager)
+            .enhancedBattleSessionManager();
     }
 
     /** 构造目标选择服务，注入仇恨策略。 */

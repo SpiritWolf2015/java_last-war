@@ -29,11 +29,8 @@ public class SceneServiceConfiguration {
         BattleService battleService, BattlePhaseDurationConfig battlePhaseDurationConfig,
         EnhancedBattleSessionManager enhancedBattleSessionManager,
         BattleReconnectAssembler battleReconnectAssembler) {
-        return new BattleEntryAppService(
-            battleService,
-            battlePhaseDurationConfig,
-            enhancedBattleSessionManager,
-            battleReconnectAssembler);
+        return BattleEntryAppServiceComponent.create(battleService, battlePhaseDurationConfig,
+            enhancedBattleSessionManager, battleReconnectAssembler).battleEntryAppService();
     }
 
     /** 构造战斗服务（被图入口 / seed 注入，SHALL 保持 bean 形态）。 */
@@ -42,13 +39,9 @@ public class SceneServiceConfiguration {
         HeroBirthConfigManager heroBirthConfigManager,
         EnhancedBattleSessionManager enhancedBattleSessionManager, GateServerManager gateServerManager,
         BattleHeroTypeAssigner battleHeroTypeAssigner, UnitConfigManager unitConfigManager) {
-        return new BattleService(
-            battlePhaseDurationConfig,
-            heroBirthConfigManager,
-            enhancedBattleSessionManager,
-            gateServerManager,
-            battleHeroTypeAssigner,
-            unitConfigManager);
+        return BattleServiceComponent.create(battlePhaseDurationConfig, heroBirthConfigManager,
+            enhancedBattleSessionManager, gateServerManager, battleHeroTypeAssigner,
+            unitConfigManager).battleService();
     }
 
     /** 构造全量战报同步服务。 */

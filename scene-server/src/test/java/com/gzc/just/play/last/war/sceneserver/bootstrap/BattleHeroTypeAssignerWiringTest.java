@@ -16,6 +16,7 @@ import java.nio.file.Paths;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssignAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
@@ -51,9 +52,9 @@ class BattleHeroTypeAssignerWiringTest {
 
         Constructor<BattleService> constructor = BattleService.class.getConstructor(
             BattlePhaseDurationConfig.class, HeroBirthConfigManager.class,
-            EnhancedBattleSessionManager.class, GateServerManager.class, BattleHeroTypeAssigner.class,
+            EnhancedBattleSessionManager.class, GateServerManager.class, BattleHeroTypeAssignAccess.class,
             com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager.class);
-        assertNotNull(constructor, "BattleService SHALL 由构造注入分配器");
+        assertNotNull(constructor, "BattleService SHALL 由构造注入分配器窄接口");
     }
 
     /** A1 工厂构造出的 BattleService SHALL 真的持有分配器实例。 */

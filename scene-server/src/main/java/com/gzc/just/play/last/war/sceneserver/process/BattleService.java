@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.inject.Inject;
 import javax.inject.Named;
 
 import org.slf4j.Logger;
@@ -12,6 +13,7 @@ import com.gzc.just.play.last.war.common.connection.SendResultLogCallback;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssignAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
@@ -71,7 +73,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
      *
      * 未装配时（单测直接 new 本类）保持原有「未指定则 10001」的兜底语义。
      */
-    private BattleHeroTypeAssigner heroTypeAssigner;
+    private BattleHeroTypeAssignAccess heroTypeAssigner;
 
     /** 单位配置（英雄战斗属性，用于取复活时长 n32ReliveSecond）。 */
     private UnitConfigManager unitConfig;
@@ -96,13 +98,14 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
     public BattleService() {
     }
 
-    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    /** 由编译期子图经 {@code @BindsInstance} 绑定的运行期依赖构造注入。 */
+    @Inject
     public BattleService(
         BattlePhaseDurationConfig battlePhaseDurations,
         HeroBirthConfigManager heroBirthConfig,
         EnhancedBattleSessionManager enhancedBattleSessionManager,
         com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager,
-        BattleHeroTypeAssigner heroTypeAssigner,
+        BattleHeroTypeAssignAccess heroTypeAssigner,
         UnitConfigManager unitConfig) {
         this.battlePhaseDurations = battlePhaseDurations;
         this.heroBirthConfig = heroBirthConfig;

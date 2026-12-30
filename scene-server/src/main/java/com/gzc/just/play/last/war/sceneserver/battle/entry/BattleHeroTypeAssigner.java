@@ -28,7 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
  * </ol>
  * 全程不因池的问题抛异常（design.md §5：宁可开不了局也不让联调阻塞）。
  */
-public class BattleHeroTypeAssigner {
+public class BattleHeroTypeAssigner implements BattleHeroTypeAssignAccess {
 
         private static final Logger LOGGER = LoggerFactory.getLogger(BattleHeroTypeAssigner.class);
 

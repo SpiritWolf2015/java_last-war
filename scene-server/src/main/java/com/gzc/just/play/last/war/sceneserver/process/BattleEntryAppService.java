@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.process;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,7 +38,8 @@ public class BattleEntryAppService implements ProcessService {
     public BattleEntryAppService() {
     }
 
-    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    /** 由编译期子图经 {@code @BindsInstance} 绑定的运行期依赖构造注入。 */
+    @Inject
     public BattleEntryAppService(
         BattleService battleService,
         BattlePhaseDurationConfig battlePhaseDurations,
