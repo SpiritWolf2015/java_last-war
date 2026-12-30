@@ -45,6 +45,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -86,7 +87,7 @@ class SkillManagerTest {
         when(mockOwner.getCurrentHealth()).thenReturn(1000);
         when(mockCombatAccess.consumeHealth(any(), anyInt(), any())).thenReturn(true);
 
-        skillManager = new SkillManager(mockOwner, QuerySupport.skillFactory());
+        skillManager = new SkillManager(mockOwner, null, new SkillConfigManager(), QuerySupport.skillFactory());
 
         testSkill1 = createSkill(1, "火球术", SkillType.SINGLE_TARGET, 1, 50, 5000);
         testSkill2 = createSkill(2, "治疗术", SkillType.HEAL, 1, 30, 3000);
@@ -301,7 +302,8 @@ class SkillManagerTest {
         when(lowManaOwner.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(lowManaOwner.getCurrentMana()).thenReturn(10);
         when(lowManaOwner.getCurrentHealth()).thenReturn(1000);
-        SkillManager lowManaSkillManager = new SkillManager(lowManaOwner, QuerySupport.skillFactory());
+        SkillManager lowManaSkillManager = new SkillManager(lowManaOwner, null,
+            new SkillConfigManager(), QuerySupport.skillFactory());
 
         Skill lowManaSkill = createSkill(1, "火球术", SkillType.SINGLE_TARGET, 1, 50, 5000);
         lowManaSkillManager.learnSkill(lowManaSkill);
@@ -1139,7 +1141,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setEffects(List.of());
 
-        SkillManager manager = new SkillManager(hero, QuerySupport.skillFactory());
+        SkillManager manager = new SkillManager(hero, null, new SkillConfigManager(), QuerySupport.skillFactory());
         Skill skill = new Skill(cfg, hero, QuerySupport.access());
         manager.learnSkill(skill);
 
@@ -1257,7 +1259,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setEffects(List.of());
 
-        SkillManager manager = new SkillManager(hero, QuerySupport.skillFactory());
+        SkillManager manager = new SkillManager(hero, null, new SkillConfigManager(), QuerySupport.skillFactory());
         Skill skill = new Skill(cfg, hero, QuerySupport.access());
         manager.learnSkill(skill);
 

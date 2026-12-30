@@ -46,10 +46,7 @@ public class SkillManager implements ProcessService {
 
     private final GameUnit owner;
 
-    /**
-     * 进程级单例：技能配置。SkillManager 是每单位一份（不是进程级单例），由构造时传入；
-     * 无容器场景（例如单测直接 new）显式 new 一份。
-     */
+    /** 进程级单例：技能配置。SkillManager 是每单位一份（不是进程级单例），由构造时传入。 */
     private final SkillConfigManager skillConfig;
 
     private final BattleSkillFactory skillFactory;
@@ -73,22 +70,20 @@ public class SkillManager implements ProcessService {
     /** 排队技能锁定的目标 objGuid（对齐 C++ m_nextSkill 携带的目标），0 表示无目标。 */
     private long nextTargetObjGuid = 0L;
 
-    public SkillManager(GameUnit owner, BattleSkillFactory skillFactory) {
-        this(owner, null, null, skillFactory);
-    }
-
     /**
      * 创建技能管理器
      *
      * @param owner 技能所有者
      * @param worldUnitsSupplier 提供 battle 内单位集合（可为 null）
+     * @param skillConfig 本场技能配置表，由调用方提供
+     * @param skillFactory 本场技能运行时工厂
      */
     public SkillManager(GameUnit owner,
         java.util.function.Supplier<java.util.Collection<GameUnit>> worldUnitsSupplier,
         SkillConfigManager skillConfig, BattleSkillFactory skillFactory) {
         this.owner = owner;
         this.worldUnitsSupplier = worldUnitsSupplier;
-        this.skillConfig = skillConfig != null ? skillConfig : new SkillConfigManager();
+        this.skillConfig = skillConfig;
         this.skillFactory = skillFactory;
     }
 

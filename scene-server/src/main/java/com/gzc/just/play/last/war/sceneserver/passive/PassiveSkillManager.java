@@ -81,10 +81,9 @@ public class PassiveSkillManager implements ProcessService {
         this.configLookup = configLookup;
         this.effectChain = effectChain;
         this.notifyGateway = notifyGateway;
-        // 配置管理器经 BattleConfigLookup 注入（PassiveSkillManager 每战斗一份，不是进程级单例）；
-        // 无容器场景（例如单测仅注入窄接口 mock）显式 new 一份。
+        // 配置管理器经 BattleConfigLookup 注入（PassiveSkillManager 每战斗一份，不是进程级单例）。
         PassiveSkillConfigManager injected = configLookup != null ? configLookup.getPassiveSkillConfig() : null;
-        this.cfgMgr = injected != null ? injected : new PassiveSkillConfigManager();
+        this.cfgMgr = injected;
     }
 
     public SwitchRuntime getOrCreateSwitchRuntime(long ownerObjGuid, int effectId) {

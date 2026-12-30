@@ -15,6 +15,7 @@ import org.mockito.quality.Strictness;
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 
@@ -54,7 +55,7 @@ class SkillCastSwitchTest {
         when(owner.isDisarmed()).thenReturn(false);
         when(owner.isStunned()).thenReturn(false);
 
-        skillManager = new SkillManager(owner, QuerySupport.skillFactory());
+        skillManager = new SkillManager(owner, null, new SkillConfigManager(), QuerySupport.skillFactory());
         // 正在运行的技能：非瞬发、前摇 1 秒，保持 running 且状态为 PREPARING
         runningSkill = new Skill(castSwitchConfig(801, "running-skill", false), owner, QuerySupport.access());
         // 本次请求的技能：瞬发，便于断言是否被施放

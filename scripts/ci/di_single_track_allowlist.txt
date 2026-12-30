@@ -23,7 +23,4 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneSe
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneServiceConfiguration.java|BattleMessageService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneServiceConfiguration.java|BattleService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/DamageEffect.java|DamageService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/GridNavMapFactory.java|GridNavMap|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillManager.java|PassiveSkillConfigManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleUnitMovementService.java|AStarPathFinder|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/SkillManager.java|SkillConfigManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
