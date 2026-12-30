@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.HealEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 
 /**
@@ -36,6 +37,9 @@ public class SkillEffectFactory {
     /** 本场战斗的单位能力域访问回退服务，由装配期绑定，供创建的技能效果取用。 */
     private BattleUnitAccessFallbackService accessFallback;
 
+    /** 本场战斗的伤害计算服务，由装配期逐级绑定，供伤害效果取用。 */
+    private DamageService damageService;
+
     /**
      * 装配期绑定本场战斗的单位能力域访问回退服务，并经它取得能力域提供者。
      *
@@ -46,6 +50,11 @@ public class SkillEffectFactory {
         if (accessFallback != null) {
             bindCapabilityProvider(accessFallback.capabilityProvider());
         }
+    }
+
+    /** 装配期绑定本场战斗的伤害计算服务，供伤害效果取用。 */
+    public void bindDamageService(DamageService damageService) {
+        this.damageService = damageService;
     }
 
     /**
@@ -122,7 +131,7 @@ public class SkillEffectFactory {
         List<GameUnit> targets, long currentTime) {
         EffectType effectType = config.getEffectType();
         if (effectType == EffectType.DAMAGE) {
-            return new DamageEffect(config, caster, targets, currentTime, accessFallback());
+            return new DamageEffect(config, caster, targets, currentTime, accessFallback(), damageService);
         }
         if (effectType == EffectType.HEAL) {
             return new HealEffect(config, caster, targets, currentTime, accessFallback());

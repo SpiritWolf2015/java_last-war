@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
+import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
@@ -55,6 +56,11 @@ public class BattleEffectFactory implements InBattleService {
     public void bindAccessFallback(BattleUnitAccessFallbackService accessFallback) {
         this.accessFallback = accessFallback;
         effectFactoryDelegate.bindAccessFallback(accessFallback);
+    }
+
+    /** 装配期把本场伤害计算服务逐级下传给技能效果工厂。 */
+    public void bindDamageService(DamageService damageService) {
+        effectFactoryDelegate.bindDamageService(damageService);
     }
 
     /**

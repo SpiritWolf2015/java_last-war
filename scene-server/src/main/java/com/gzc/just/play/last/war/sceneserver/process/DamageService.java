@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.concurrent.ThreadLocalRandom;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,9 +41,13 @@ public class DamageService implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(DamageService.class);
 
-    /** 静态工具类：不持有实例状态，禁止实例化。 */
     /** 历史遗留入口仅告警一次，避免日志刷屏。 */
     private boolean legacyDamageApiWarned;
+
+    /** 由编译期图构造，承接伤害计算规则。 */
+    @Inject
+    public DamageService() {
+    }
 
     /**
      * 计算最终伤害。

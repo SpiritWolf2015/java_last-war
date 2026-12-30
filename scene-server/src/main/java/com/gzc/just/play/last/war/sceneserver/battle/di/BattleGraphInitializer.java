@@ -83,6 +83,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitMovementService;
+import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
@@ -115,6 +116,7 @@ public class BattleGraphInitializer {
     public MapBaseConfigManager mapBaseConfig;
 
     public BattleEffectFactory effectFactory;
+    private final DamageService damageService;
     public BattleSkillFactory skillFactory;
     public BattleAiFactory aiFactory;
     public BattleUnitFactory unitFactory;
@@ -237,7 +239,9 @@ public class BattleGraphInitializer {
             BattleUnitEventBridgeService graphBattleUnitEventBridgeService,
             BattleUnitFactory graphBattleUnitFactory,
             BattleUnitAccessFallbackService graphBattleUnitAccessFallbackService,
-        BuffManagerFactory graphBuffManagerFactory, BattleHeartbeatTickSystem graphHeartbeatTickSystem) {
+        BuffManagerFactory graphBuffManagerFactory, BattleHeartbeatTickSystem graphHeartbeatTickSystem,
+        DamageService damageService) {
+        this.damageService = damageService;
         this.finishRules = finishRules;
         this.heartbeatTickSystem = graphHeartbeatTickSystem;
         this.seed = seed;
@@ -279,6 +283,7 @@ public class BattleGraphInitializer {
         this.effectFactory = graphBattleEffectFactory;
         effectFactory.bindCapabilityProvider(capabilityProvider);
         effectFactory.bindAccessFallback(graphBattleUnitAccessFallbackService);
+        effectFactory.bindDamageService(damageService);
         skillFactory = new BattleSkillFactory(effectFactory, graphBattleUnitAccessFallbackService);
         this.aiFactory = graphBattleAiFactory;
         guideAccess.bindCapabilityBundle(bundle);

@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitMovementService;
+import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
@@ -44,6 +45,7 @@ public final class QuerySupport {
     public static BattleEffectFactory factory() {
         BattleEffectFactory factory = new BattleEffectFactory(provider());
         factory.bindAccessFallback(access());
+        factory.bindDamageService(new DamageService());
         return factory;
     }
 
@@ -63,6 +65,7 @@ public final class QuerySupport {
             effectFactory, new Vector3Service(), new CampRelationService(), new PositionService(),
             new AttributeService(), new GameUnitWriteDao(), new HeroService());
         effectFactory.bindAccessFallback(access);
+        effectFactory.bindDamageService(new DamageService());
         return access;
     }
 }

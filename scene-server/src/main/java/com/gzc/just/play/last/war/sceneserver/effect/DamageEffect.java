@@ -32,7 +32,7 @@ public class DamageEffect extends SkillEffect {
 
     private final BattleUnitAccessFallbackService accessFallback;
 
-    private final DamageService damageService = new DamageService();
+    private final DamageService damageService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(DamageEffect.class);
 
@@ -41,9 +41,10 @@ public class DamageEffect extends SkillEffect {
     private int triggerCount;
 
         public DamageEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime,
-        BattleUnitAccessFallbackService accessFallback) {
+        BattleUnitAccessFallbackService accessFallback, DamageService damageService) {
         super(config, caster, targets, startTime);
         this.accessFallback = accessFallback;
+        this.damageService = damageService;
         this.lastTriggerTime = startTime;
         this.triggerCount = 0;
     }

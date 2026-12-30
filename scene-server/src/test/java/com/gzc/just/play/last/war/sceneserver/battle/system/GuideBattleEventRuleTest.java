@@ -32,6 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 
 @DisplayName("GuideBattle 事件脚本分支：受击规则")
 class GuideBattleEventRuleTest {
@@ -173,7 +174,7 @@ class GuideBattleEventRuleTest {
 
         DamageEffect passed =
                         new DamageEffect(directDamage(94201, 200), attacker,
-                Collections.singletonList(defender), 3000, QuerySupport.access());
+                Collections.singletonList(defender), 3000, QuerySupport.access(), new DamageService());
         session.addEffect(passed, 3000);
         session.getEffectManager().tick(3000, 0);
         assertTrue(defender.getCurrentHealth() < before, "死亡应清理无敌，复活后应恢复受击");
@@ -202,7 +203,7 @@ class GuideBattleEventRuleTest {
         rule.setHeroInvincible(defender.getObjectId(), true);
         DamageEffect blocked =
                         new DamageEffect(directDamage(94101, 200), attacker,
-                Collections.singletonList(defender), 1000, QuerySupport.access());
+                Collections.singletonList(defender), 1000, QuerySupport.access(), new DamageService());
         session.addEffect(blocked, 1000);
         session.getEffectManager().tick(1000, 0);
         assertEquals(before, defender.getCurrentHealth(), "无敌开启后不应扣血");
@@ -210,7 +211,7 @@ class GuideBattleEventRuleTest {
         rule.setHeroInvincible(defender.getObjectId(), false);
         DamageEffect passed =
                         new DamageEffect(directDamage(94102, 200), attacker,
-                Collections.singletonList(defender), 2000, QuerySupport.access());
+                Collections.singletonList(defender), 2000, QuerySupport.access(), new DamageService());
         session.addEffect(passed, 2000);
         session.getEffectManager().tick(2000, 0);
         assertTrue(defender.getCurrentHealth() < before, "无敌关闭后应恢复受击");
