@@ -86,7 +86,9 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.SightNotifyService;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
@@ -241,9 +243,12 @@ public class BattleGraphInitializer {
             BattleUnitFactory graphBattleUnitFactory,
             BattleUnitAccessFallbackService graphBattleUnitAccessFallbackService,
         BuffManagerFactory graphBuffManagerFactory, BattleHeartbeatTickSystem graphHeartbeatTickSystem,
-        DamageService damageService, GameUnitQueryService gameUnitQueryService) {
+        DamageService damageService, GameUnitQueryService gameUnitQueryService,
+        PlayerRegistry playerRegistry, SightNotifyService sightNotifyService) {
         this.damageService = damageService;
         gameUnitQueryService.bindAccessFallback(graphBattleUnitAccessFallbackService);
+        playerRuntimeService.bindPlayerRegistry(playerRegistry);
+        graphSightSystem.bindSightNotifyService(sightNotifyService);
         behaviorService.bindCombatService(combatService);
         behaviorService.bindMovementService(movementService);
         damageService.bindCombatService(combatService);

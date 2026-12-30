@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotPathRuntimeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.process.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
@@ -43,12 +44,15 @@ public class BattleAiNodeDeps implements InBattleService {
 
     private final RobotPathRuntimeService robotPathRuntimeService;
 
+    private final BattleConfigLookup configLookup;
+
     @Inject
     public BattleAiNodeDeps(GameUnitQueryService gameUnitQueryService, AiConfigFactory aiConfigFactory,
         HeroAutoAttackService heroAutoAttackService,
         CampRelationService campRelationService, HeroService heroService,
         GameUnitWriteDao gameUnitWriteDao, NpcService npcService,
-        NpcAiKindService npcAiKindService, RobotPathRuntimeService robotPathRuntimeService) {
+        NpcAiKindService npcAiKindService, RobotPathRuntimeService robotPathRuntimeService,
+        BattleConfigLookup configLookup) {
         this.gameUnitQueryService = gameUnitQueryService;
         this.aiConfigFactory = aiConfigFactory;
         this.heroAutoAttackService = heroAutoAttackService;
@@ -58,5 +62,6 @@ public class BattleAiNodeDeps implements InBattleService {
         this.npcService = npcService;
         this.npcAiKindService = npcAiKindService;
         this.robotPathRuntimeService = robotPathRuntimeService;
+        this.configLookup = configLookup;
     }
 }

@@ -26,20 +26,35 @@ final class RobotBtUtil {
     }
 
     /**
-     * 取进程级单例（技能配置）。行为树节点是每次 tick 新建的轻量对象、不走容器，
-     * 因此从节点持有的 unit 反查所属 session；无 session（例如单测未注册）时显式 new 一份。
+     * 取进程级单例（单位/英雄配置）。行为树节点是运行期轻量对象、不走容器，
+     * 因此优先从节点持有的 unit 反查所属 session；无 session 时回落到本场配置承载者，
+     * SHALL NOT 凭空 new 一份进程级配置管理器。
+     *
+     * @param unit 战斗单位
+     * @param fallback 本场配置查询承载者，可为 null（未接入图的单测夹具）
+     * @return 单位配置管理器；两者都不可达时返回 null
      */
-    /**
-     * 取进程级单例（单位/英雄配置）。同 {@link #skillConfigOf(GameUnit)}。
-     */
-    static UnitConfigManager unitConfigOf(GameUnit unit) {
-        BattleConfigLookup session = unit == null ? null : unit.getBattleSession();
-        return session != null ? session.getUnitConfig() : new UnitConfigManager();
+    static UnitConfigManager unitConfigOf(GameUnit unit, BattleConfigLookup fallback) {
+        BattleConfigLookup lookup = configLookupOf(unit, fallback);
+        return lookup == null ? null : lookup.getUnitConfig();
     }
 
-    static SkillConfigManager skillConfigOf(GameUnit unit) {
+    /**
+     * 取进程级单例（技能配置）。同 {@link #unitConfigOf(GameUnit, BattleConfigLookup)}。
+     *
+     * @param unit 战斗单位
+     * @param fallback 本场配置查询承载者，可为 null（未接入图的单测夹具）
+     * @return 技能配置管理器；两者都不可达时返回 null
+     */
+    static SkillConfigManager skillConfigOf(GameUnit unit, BattleConfigLookup fallback) {
+        BattleConfigLookup lookup = configLookupOf(unit, fallback);
+        return lookup == null ? null : lookup.getSkillConfig();
+    }
+
+    /** 配置查询优先取单位所属 session，回落本场承载者，不产生新实例。 */
+    private static BattleConfigLookup configLookupOf(GameUnit unit, BattleConfigLookup fallback) {
         BattleConfigLookup session = unit == null ? null : unit.getBattleSession();
-        return session != null ? session.getSkillConfig() : new SkillConfigManager();
+        return session != null ? session : fallback;
     }
 
     /**

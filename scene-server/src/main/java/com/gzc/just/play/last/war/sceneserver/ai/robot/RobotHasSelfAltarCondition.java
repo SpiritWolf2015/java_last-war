@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -21,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.process.NpcService;
  */
 public class RobotHasSelfAltarCondition extends ConditionNode {
 
+    private final BattleConfigLookup configLookup;
     private final GameUnitQueryService gameUnitQueryService;
 
     private final GameUnitWriteDao gameUnitWriteDao;
@@ -35,6 +37,7 @@ public class RobotHasSelfAltarCondition extends ConditionNode {
 
     public RobotHasSelfAltarCondition(String name, int radiusFactor, int altarStateFilter, BattleAiNodeDeps deps) {
         super(name);
+        this.configLookup = deps.getConfigLookup();
         this.gameUnitQueryService = deps.getGameUnitQueryService();
         this.gameUnitWriteDao = deps.getGameUnitWriteDao();
         this.campRelationService = deps.getCampRelationService();
@@ -68,7 +71,7 @@ public class RobotHasSelfAltarCondition extends ConditionNode {
             if (campRelationService.isEnemy(unit.getCamp(), other.getCamp())) {
                 continue;
             }
-            if (!isAltarBuilding(npc)) {
+            if (!isAltarBuilding(npc, configLookup)) {
                 continue;
             }
 
@@ -98,11 +101,11 @@ public class RobotHasSelfAltarCondition extends ConditionNode {
         return Result.SUCCESS;
     }
 
-    private static boolean isAltarBuilding(NPC npc) {
+    private static boolean isAltarBuilding(NPC npc, BattleConfigLookup fallback) {
         if (npc == null) {
             return false;
         }
-        UnitConfig cfg = RobotBtUtil.unitConfigOf(npc).getNpcConfigByTypeId(npc.getNpcTypeId());
+        UnitConfig cfg = RobotBtUtil.unitConfigOf(npc, fallback).getNpcConfigByTypeId(npc.getNpcTypeId());
         return cfg != null && cfg.npcCate == 3 && cfg.npcCateChild == 10;
     }
 }

@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -26,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class RobotUseSkillAction extends ActionNode {
 
+    private final BattleConfigLookup configLookup;
     private final GameUnitQueryService gameUnitQueryService;
 
     private final GameUnitWriteDao gameUnitWriteDao;
@@ -41,6 +43,7 @@ public class RobotUseSkillAction extends ActionNode {
 
     public RobotUseSkillAction(String name, int targetMode, BattleAiNodeDeps deps) {
         super(name);
+        this.configLookup = deps.getConfigLookup();
         this.gameUnitQueryService = deps.getGameUnitQueryService();
         this.gameUnitWriteDao = deps.getGameUnitWriteDao();
         this.campRelationService = deps.getCampRelationService();
@@ -72,7 +75,7 @@ public class RobotUseSkillAction extends ActionNode {
 
         long oldLocked = unit.getLockedTargetObjGuid();
 
-        SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(skillId);
+        SkillConfig cfg = RobotBtUtil.skillConfigOf(unit, configLookup).getSkillConfig(skillId);
         if (cfg == null) {
             return Result.FAILURE;
         }

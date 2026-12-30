@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -12,9 +13,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotInAttackRangeCondition extends ConditionNode {
 
+    private final BattleConfigLookup configLookup;
     private final GameUnitQueryService gameUnitQueryService;
     public RobotInAttackRangeCondition(String name, BattleAiNodeDeps deps) {
         super(name);
+        this.configLookup = deps.getConfigLookup();
         this.gameUnitQueryService = deps.getGameUnitQueryService();
     }
 
@@ -41,7 +44,8 @@ public class RobotInAttackRangeCondition extends ConditionNode {
         }
 
         double range = RobotAiConsts.FALLBACK_ATTACK_RANGE;
-        SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(RobotAiConstants.NORMAL_ATTACK_SKILL_ID);
+        SkillConfig cfg = RobotBtUtil.skillConfigOf(unit, configLookup)
+            .getSkillConfig(RobotAiConstants.NORMAL_ATTACK_SKILL_ID);
         if (cfg != null && cfg.getCastRange() > 0f) {
             range = cfg.getCastRange();
         }

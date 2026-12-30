@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -21,12 +22,14 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class RobotHasCpForAbsorbCondition extends ConditionNode {
 
+    private final BattleConfigLookup configLookup;
     private final GameUnitQueryService gameUnitQueryService;
 
     private final CampRelationService campRelationService;
 
     public RobotHasCpForAbsorbCondition(String name, BattleAiNodeDeps deps) {
         super(name);
+        this.configLookup = deps.getConfigLookup();
         this.gameUnitQueryService = deps.getGameUnitQueryService();
         this.campRelationService = deps.getCampRelationService();
     }
@@ -58,7 +61,7 @@ public class RobotHasCpForAbsorbCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        int needCp = RobotBtUtil.unitConfigOf(unit).getNpcAbsorbCost(npc);
+        int needCp = RobotBtUtil.unitConfigOf(unit, configLookup).getNpcAbsorbCost(npc);
         if (needCp < 0) {
             return Result.FAILURE;
         }

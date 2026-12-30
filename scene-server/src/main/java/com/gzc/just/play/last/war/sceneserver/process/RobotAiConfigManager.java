@@ -419,14 +419,14 @@ public final class RobotAiConfigManager implements ProcessService {
         } else if (switchKey == 80012) {
             return new RobotSelfHPLowerCondition("SelfHPLower", p0);
         } else if (switchKey == 80014) {
-            return new RobotHaveSkillByTypeCondition("HaveSkillByType", p);
+            return new RobotHaveSkillByTypeCondition("HaveSkillByType", p, deps);
         } else if (switchKey == 80017) {
             return new RobotNotSilenceCondition("NotSilence");
                 // 买装/吸附守门条件;
         } else if (switchKey == 80003) {
-            return new RobotHasItemToBuyCondition("HasItemToBuy");
+            return new RobotHasItemToBuyCondition("HasItemToBuy", deps);
         } else if (switchKey == 80004) {
-            return new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
+            return new RobotHasCpToBuyItemCondition("HasCpToBuyItem", deps);
         } else if (switchKey == 80032) {
             return new RobotHasEmptyAbsorbSlotCondition("HasEmptyAbsorbSlot", deps);
                 // 受击/攻击状态;
@@ -483,7 +483,7 @@ public final class RobotAiConfigManager implements ProcessService {
         } else if (switchKey == 80040) {
             return new RobotNotBeHurtCondition("NotBeHurt", p0, p1, deps);
         } else if (switchKey == 80041) {
-            return new RobotSkillTypeCheckCondition("SkillTypeCheck", p0);
+            return new RobotSkillTypeCheckCondition("SkillTypeCheck", p0, deps);
         } else if (switchKey == 80042) {
             return new RobotMonsterTypeCondition("MonsterType", p0, deps);
         } else if (switchKey == 80043) {

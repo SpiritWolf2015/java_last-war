@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -25,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 public class RobotPrepareSkillCondition extends ConditionNode {
 
+    private final BattleConfigLookup configLookup;
     private final GameUnitQueryService gameUnitQueryService;
 
     private final HeroService heroService;
@@ -34,6 +36,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
     /** 对齐 C++ `c_transHomeSkillID`：脚本回城技能不进入通用 PrepareSkill 候选。 */
     public RobotPrepareSkillCondition(String name, BattleAiNodeDeps deps) {
         super(name);
+        this.configLookup = deps.getConfigLookup();
         this.gameUnitQueryService = deps.getGameUnitQueryService();
         this.heroService = deps.getHeroService();
         this.campRelationService = deps.getCampRelationService();
@@ -55,7 +58,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
         SkillManager sm = session.getSkillManager(unit.getObjectId());
 
-        SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit);
+        SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit, configLookup);
         LinkedHashMap<Integer, SkillConfig> candidateBySkillId = new LinkedHashMap<>();
 
         // ===== self/no-target 补齐：放开候选集的目标类型过滤 =====
@@ -105,7 +108,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
             }
 
             // 2) 英雄技能：按 HeroCfg 的 skillList 槽位选取（对齐 C++ fury 槽位过滤）
-            int[] heroSkills = RobotBtUtil.unitConfigOf(unit).getHeroSkillList(hero.getHeroTypeId());
+            int[] heroSkills = RobotBtUtil.unitConfigOf(unit, configLookup).getHeroSkillList(hero.getHeroTypeId());
             boolean fury = heroService.isFuryRunState(hero);
             if (heroSkills != null && heroSkills.length > 0) {
                 for (int i = 0; i < heroSkills.length && i <= 3; i++) {

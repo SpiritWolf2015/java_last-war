@@ -23,8 +23,8 @@ public class BattlePlayerRuntimeService implements InBattleService {
     /** 本场唯一的玩家级状态表，装配期注入。 */
     private final PlayerBindingTable table;
 
-    /** 既有窄接口承载者，与表共享同一实例。 */
-    private final PlayerRegistry playerRegistry;
+    /** 既有窄接口承载者，由图构造并在装配期绑定，与表共享同一实例。 */
+    private PlayerRegistry playerRegistry;
 
     /**
      * @param table 由图提供的本场玩家绑定表
@@ -32,7 +32,11 @@ public class BattlePlayerRuntimeService implements InBattleService {
     @Inject
     public BattlePlayerRuntimeService(PlayerBindingTable table) {
         this.table = table;
-        this.playerRegistry = new PlayerRegistry(table);
+    }
+
+    /** 装配期绑定由图构造的玩家注册表，避免手写 new 与图环。 */
+    public void bindPlayerRegistry(PlayerRegistry playerRegistry) {
+        this.playerRegistry = playerRegistry;
     }
 
     /**

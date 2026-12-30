@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -15,10 +16,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotSkillTypeCheckCondition extends ConditionNode {
 
+    private final BattleConfigLookup configLookup;
     private final int skillTypeCode;
 
-    public RobotSkillTypeCheckCondition(String name, int skillTypeCode) {
+    public RobotSkillTypeCheckCondition(String name, int skillTypeCode, BattleAiNodeDeps deps) {
         super(name);
+        this.configLookup = deps.getConfigLookup();
         this.skillTypeCode = skillTypeCode;
     }
 
@@ -39,7 +42,7 @@ public class RobotSkillTypeCheckCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit);
+        SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit, configLookup);
         ArrayList<Integer> ok = new ArrayList<>();
         for (Integer idObj : candidates) {
             int id = idObj != null ? idObj : 0;

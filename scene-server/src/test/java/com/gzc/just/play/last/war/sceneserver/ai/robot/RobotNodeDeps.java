@@ -21,6 +21,6 @@ public final class RobotNodeDeps {
         return new BattleAiNodeDeps(QuerySupport.unitQuery(), new AiConfigFactory(),
             new HeroAutoAttackService(new HeroSkillChaseService(), QuerySupport.unitQuery()), new CampRelationService(),
             new HeroService(), new GameUnitWriteDao(), new NpcService(),
-            new NpcAiKindService(new NpcService()), new RobotPathRuntimeService());
+            new NpcAiKindService(new NpcService()), new RobotPathRuntimeService(), null);
     }
 }

@@ -6,6 +6,7 @@ import java.util.List;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -16,10 +17,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotSkillInDistCondition extends ConditionNode {
 
+    private final BattleConfigLookup configLookup;
     private final GameUnitQueryService gameUnitQueryService;
 
     public RobotSkillInDistCondition(String name, BattleAiNodeDeps deps) {
         super(name);
+        this.configLookup = deps.getConfigLookup();
         this.gameUnitQueryService = deps.getGameUnitQueryService();
     }
 
@@ -50,7 +53,7 @@ public class RobotSkillInDistCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit);
+        SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit, configLookup);
         double d2 = hasValidTarget ? RobotBtUtil.dist2(unit, target) : 0.0;
 
         ArrayList<Integer> ok = new ArrayList<>();

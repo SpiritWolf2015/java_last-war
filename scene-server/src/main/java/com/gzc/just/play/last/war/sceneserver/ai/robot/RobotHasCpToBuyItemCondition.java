@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -11,8 +12,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class RobotHasCpToBuyItemCondition extends ConditionNode {
 
-    public RobotHasCpToBuyItemCondition(String name) {
+    private final BattleConfigLookup configLookup;
+
+    public RobotHasCpToBuyItemCondition(String name, BattleAiNodeDeps deps) {
         super(name);
+        this.configLookup = deps.getConfigLookup();
     }
 
     @Override
@@ -21,7 +25,7 @@ public class RobotHasCpToBuyItemCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        int[] buyList = RobotBtUtil.unitConfigOf(unit).getHeroBuyItemList(hero.getHeroTypeId());
+        int[] buyList = RobotBtUtil.unitConfigOf(unit, configLookup).getHeroBuyItemList(hero.getHeroTypeId());
         if (buyList == null || buyList.length == 0) {
             return Result.FAILURE;
         }
@@ -41,7 +45,7 @@ public class RobotHasCpToBuyItemCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        int needCp = RobotBtUtil.unitConfigOf(unit).getGoodsBuyCost(hero, itemId);
+        int needCp = RobotBtUtil.unitConfigOf(unit, configLookup).getGoodsBuyCost(hero, itemId);
         if (needCp < 0) {
             return Result.FAILURE;
         }

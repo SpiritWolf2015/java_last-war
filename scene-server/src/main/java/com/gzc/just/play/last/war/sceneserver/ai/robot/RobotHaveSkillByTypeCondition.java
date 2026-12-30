@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
@@ -19,10 +20,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotHaveSkillByTypeCondition extends ConditionNode {
 
+    private final BattleConfigLookup configLookup;
     private final int[] typeFilters = new int[16];
 
-    public RobotHaveSkillByTypeCondition(String name, int[] params) {
+    public RobotHaveSkillByTypeCondition(String name, int[] params, BattleAiNodeDeps deps) {
         super(name);
+        this.configLookup = deps.getConfigLookup();
         if (params != null) {
             int n = Math.min(params.length, typeFilters.length);
             System.arraycopy(params, 0, typeFilters, 0, n);
@@ -46,7 +49,7 @@ public class RobotHaveSkillByTypeCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit);
+        SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit, configLookup);
         ArrayList<Integer> ok = new ArrayList<>();
         for (Integer idObj : candidates) {
             int skillId = idObj != null ? idObj : 0;

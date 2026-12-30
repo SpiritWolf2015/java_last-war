@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -18,11 +19,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class RobotBuyItemAction extends ActionNode {
 
+    private final BattleConfigLookup configLookup;
     private final GameUnitQueryService gameUnitQueryService;
 
     public RobotBuyItemAction(String name, BattleAiNodeDeps deps) {
 
         super(name);
+        this.configLookup = deps.getConfigLookup();
         this.gameUnitQueryService = deps.getGameUnitQueryService();
     }
 
@@ -47,7 +50,7 @@ public class RobotBuyItemAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        int[] buyList = RobotBtUtil.unitConfigOf(unit).getHeroBuyItemList(hero.getHeroTypeId());
+        int[] buyList = RobotBtUtil.unitConfigOf(unit, configLookup).getHeroBuyItemList(hero.getHeroTypeId());
 
         if (buyList == null || buyList.length == 0) {
             return Result.FAILURE;

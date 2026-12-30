@@ -88,18 +88,11 @@ public final class BattleContextModule {
         return impl;
     }
 
-    /** 玩家注册表由图内玩家运行态服务持有，供机器人 AI 与生命周期编排注入。 */
+    /** 把只读玩家查询窄接口绑定到图内权威实现，保证与运行时同一实例。 */
     @Provides
     @BattleScope
-    PlayerRegistry providePlayerRegistry(BattlePlayerRuntimeService service) {
-        return service.getPlayerRegistry();
-    }
-
-    /** 把只读玩家查询窄接口绑定到 service 持有的权威实现，保证与运行时同一实例。 */
-    @Provides
-    @BattleScope
-    BattlePlayerLookup providePlayerLookup(BattlePlayerRuntimeService playerRuntimeService) {
-        return playerRuntimeService.getPlayerRegistry();
+    BattlePlayerLookup providePlayerLookup(PlayerRegistry registry) {
+        return registry;
     }
 
     /** 运行态共享容器由图提供，根对象与后续 L0 承载者 SHALL 持有同一实例。 */

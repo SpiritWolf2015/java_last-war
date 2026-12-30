@@ -805,7 +805,7 @@ class RobotHighFreqNodesSemanticTest {
         mem.setCandidates(java.util.List.of(singleTargetSkillId, healSkillId), System.currentTimeMillis());
 
         RobotSkillTypeCheckCondition cond =
-            new RobotSkillTypeCheckCondition("SkillTypeCheck", SkillType.HEAL.getCode());
+            new RobotSkillTypeCheckCondition("SkillTypeCheck", SkillType.HEAL.getCode(), RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
         assertEquals(java.util.List.of(healSkillId), mem.getCandidates(), "应仅保留匹配类型的技能");
         assertEquals(healSkillId, mem.getSelectedSkillId(), "应选择过滤后的首个技能");
@@ -1070,12 +1070,14 @@ class RobotHighFreqNodesSemanticTest {
         Memory mem = session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid);
         mem.setCandidates(java.util.List.of(enemySkillId, teamSkillId), System.currentTimeMillis());
 
-        RobotHaveSkillByTypeCondition teamCond = new RobotHaveSkillByTypeCondition("HaveSkillByType", new int[]{4});
+        RobotHaveSkillByTypeCondition teamCond = new RobotHaveSkillByTypeCondition("HaveSkillByType",
+            new int[]{4}, RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, teamCond.tick(hero, 16));
         assertEquals(java.util.List.of(teamSkillId), mem.getCandidates(), "type=4 应仅保留团队向技能");
 
         mem.setCandidates(java.util.List.of(teamSkillId), System.currentTimeMillis());
-        RobotHaveSkillByTypeCondition enemyCond = new RobotHaveSkillByTypeCondition("HaveSkillByType", new int[]{3});
+        RobotHaveSkillByTypeCondition enemyCond = new RobotHaveSkillByTypeCondition("HaveSkillByType",
+            new int[]{3}, RobotNodeDeps.create());
         assertEquals(Result.FAILURE, enemyCond.tick(hero, 16), "type=3 在仅 team 技能时应失败");
     }
 
@@ -1108,7 +1110,7 @@ class RobotHighFreqNodesSemanticTest {
             session.getCapabilityBundle());
         session.getCapabilityBundle().registerUnit(hero);
         HeroGoodsSlotService.setGoodsSlot(hero, 0, childGoodsTypeId, 1);
-        RobotHasCpToBuyItemCondition cond = new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
+        RobotHasCpToBuyItemCondition cond = new RobotHasCpToBuyItemCondition("HasCpToBuyItem", RobotNodeDeps.create());
 
         new GameUnitWriteDao().setPersonalCp(hero, 2);
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "个人 CP 低于补差价后的真实成本应失败");

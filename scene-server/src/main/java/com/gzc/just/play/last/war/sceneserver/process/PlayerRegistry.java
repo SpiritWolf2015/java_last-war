@@ -1,8 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.process;
 
 import java.util.Map;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 
@@ -15,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
  * <p>容器为普通 HashMap（对齐 C++ battle 逻辑层无锁），所有读写 SHALL 发生在 battle 线程；
  * 外部线程写入 SHALL 经 battle command 通道，不得依赖并发容器兜底。
  */
+@BattleScope
 public class PlayerRegistry implements BattlePlayerLookup, ProcessDao {
 
     /** 本场唯一的玩家级状态表，装配期注入。 */
@@ -23,6 +26,7 @@ public class PlayerRegistry implements BattlePlayerLookup, ProcessDao {
     /**
      * @param table 由图提供的本场玩家绑定表
      */
+    @Inject
     public PlayerRegistry(PlayerBindingTable table) {
         this.table = table;
     }

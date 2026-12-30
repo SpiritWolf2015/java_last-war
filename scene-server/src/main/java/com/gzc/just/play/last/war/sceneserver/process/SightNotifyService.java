@@ -6,12 +6,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
@@ -35,6 +37,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
  * 视野通知服务：承接 Unit / Range / Link 进入/离开视野时的协议拼装与发送，
  * 让对象出口与 `SightSystem` 共用同一套通知实现。
  */
+@BattleScope
 public final class SightNotifyService implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SightNotifyService.class);
@@ -43,6 +46,7 @@ public final class SightNotifyService implements ProcessService {
 
     private final SightSystem sightSystem;
 
+    @Inject
     public SightNotifyService(BattleOutboundGateway outbound, SightSystem sightSystem) {
         this.outbound = Objects.requireNonNull(outbound, "outbound");
         this.sightSystem = sightSystem;

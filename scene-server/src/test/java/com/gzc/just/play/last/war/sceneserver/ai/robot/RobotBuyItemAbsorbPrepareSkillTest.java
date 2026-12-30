@@ -268,7 +268,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.getCapabilityBundle().registerUnit(hero);
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 
-        RobotHasItemToBuyCondition cond = new RobotHasItemToBuyCondition("HasItemToBuy");
+        RobotHasItemToBuyCondition cond = new RobotHasItemToBuyCondition("HasItemToBuy", RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, cond.tick(hero, 0), "初始购买序列应有物品可买");
 
         Memory mem = session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid);

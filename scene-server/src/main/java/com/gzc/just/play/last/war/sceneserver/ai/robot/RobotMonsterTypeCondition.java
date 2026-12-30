@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -19,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class RobotMonsterTypeCondition extends ConditionNode {
 
+    private final BattleConfigLookup configLookup;
     private final GameUnitQueryService gameUnitQueryService;
 
     private final CampRelationService campRelationService;
@@ -26,6 +28,7 @@ public class RobotMonsterTypeCondition extends ConditionNode {
 
     public RobotMonsterTypeCondition(String name, int monsterType, BattleAiNodeDeps deps) {
         super(name);
+        this.configLookup = deps.getConfigLookup();
         this.gameUnitQueryService = deps.getGameUnitQueryService();
         this.campRelationService = deps.getCampRelationService();
         this.monsterType = monsterType;
@@ -62,7 +65,7 @@ public class RobotMonsterTypeCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        UnitConfig cfg = RobotBtUtil.unitConfigOf(unit).getNpcConfigByTypeId(npc.getNpcTypeId());
+        UnitConfig cfg = RobotBtUtil.unitConfigOf(unit, configLookup).getNpcConfigByTypeId(npc.getNpcTypeId());
         if (cfg == null) {
             return Result.FAILURE;
         }

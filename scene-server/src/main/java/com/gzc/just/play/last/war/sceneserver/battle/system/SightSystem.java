@@ -164,7 +164,7 @@ public class SightSystem implements InBattleService {
     final com.gzc.just.play.last.war.sceneserver.sight.api.SightContext sightContext;
 
     /** 第四阶段开始收口的通知服务：统一承接 Unit/Range/Link 的视野协议发送。 */
-    private final SightNotifyService sightNotifyService;
+    private SightNotifyService sightNotifyService;
 
     // 用于立即检查：存储当前的 watcher/object 快照（对齐 C++ AddWatcherAndCheck 的立即检查）
     final List<Long> currentWatcherGuids = new ArrayList<>();
@@ -205,7 +205,6 @@ public class SightSystem implements InBattleService {
             new com.gzc.just.play.last.war.sceneserver.sight.api.SightContext(
                 playerView, configLookup, identity, effectChain,
                 new NowMillisSupplier(this), unitRegistry);
-        this.sightNotifyService = new SightNotifyService(outbound, this);
         this.cssSightMgr.setSightObjectRegistry(sightRegistryCenter);
         // 初始化 OB 共享 sight 实例
         this.obSight.setSightType(SightType.OB);
@@ -1086,6 +1085,11 @@ public class SightSystem implements InBattleService {
      */
     public java.util.Set<Long> getWatchersForObject(long objGuid) {
         return cssSightMgr.getWatchersForObject(objGuid);
+    }
+
+    /** 装配期绑定由图构造的视野通知服务，避免手写 new 与图环。 */
+    public void bindSightNotifyService(SightNotifyService sightNotifyService) {
+        this.sightNotifyService = sightNotifyService;
     }
 
     public SightNotifyService getSightNotifyService() {

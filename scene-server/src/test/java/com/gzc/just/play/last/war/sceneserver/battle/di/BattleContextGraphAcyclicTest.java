@@ -102,13 +102,15 @@ class BattleContextGraphAcyclicTest {
     void playerLookupBindsToServiceOwnedRegistry() throws IOException {
         String source = readModule();
         String lookup = providerSignature(source, PLAYER_LOOKUP_PROVIDER);
-        assertTrue(lookup.contains("BattlePlayerRuntimeService"),
-            "窄接口 SHALL 绑定到 service 持有的 PlayerRegistry，避免两份实例");
+        assertTrue(lookup.contains("PlayerRegistry"),
+            "窄接口 SHALL 绑定到编译期图构造的 PlayerRegistry，避免两份实例");
         assertNoReverseDependency(lookup);
 
         String service = readSource("BattlePlayerRuntimeService");
         assertTrue(service.contains("PlayerBindingTable"),
             "service SHALL 由 dao 层玩家绑定表注入，避免两份实例");
+        assertTrue(service.contains("bindPlayerRegistry"),
+            "service SHALL 经后置 bind 拿图内 PlayerRegistry，SHALL NOT 手写 new");
         assertInjectOnly(service);
     }
 

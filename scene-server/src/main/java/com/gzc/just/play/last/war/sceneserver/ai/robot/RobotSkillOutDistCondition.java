@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -15,12 +16,14 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public class RobotSkillOutDistCondition extends ConditionNode {
 
+    private final BattleConfigLookup configLookup;
     private final GameUnitQueryService gameUnitQueryService;
     /** parameters[0]==1 表示按普攻距离判断（对齐 C++ SkillInDist 的特殊分支）。 */
     private final int mode;
 
     public RobotSkillOutDistCondition(String name, int mode, BattleAiNodeDeps deps) {
         super(name);
+        this.configLookup = deps.getConfigLookup();
         this.gameUnitQueryService = deps.getGameUnitQueryService();
         this.mode = mode;
     }
@@ -50,7 +53,7 @@ public class RobotSkillOutDistCondition extends ConditionNode {
 
         // 普攻距离外
         if (mode == 1) {
-            double range = RobotInAttackRangeConditionFallbackRange.getNormalAttackRangeOrFallback(unit);
+            double range = RobotInAttackRangeConditionFallbackRange.getNormalAttackRangeOrFallback(unit, configLookup);
             return d2 > range * range ? Result.SUCCESS : Result.FAILURE;
         }
 
@@ -68,7 +71,7 @@ public class RobotSkillOutDistCondition extends ConditionNode {
             }
 
             java.util.ArrayList<Integer> outOfRange = new java.util.ArrayList<>();
-            SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit);
+            SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit, configLookup);
             for (Integer idObj : candidates) {
                 int id = idObj != null ? idObj : 0;
                 if (id <= 0) {
@@ -96,12 +99,13 @@ public class RobotSkillOutDistCondition extends ConditionNode {
         // Java fallback 树仍保留 mode!=1/2 的 selectedSkill 判距兜底，避免一次性改坏现有分支。
         int skillId = mem.getSelectedSkillId();
         if (skillId <= 0) {
-            SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(RobotAiConstants.NORMAL_ATTACK_SKILL_ID);
+            SkillConfig cfg = RobotBtUtil.skillConfigOf(unit, configLookup)
+                .getSkillConfig(RobotAiConstants.NORMAL_ATTACK_SKILL_ID);
             float r = (cfg != null && cfg.getCastRange() > 0f) ? cfg.getCastRange() : 4.5f;
             return d2 > (double) r * (double) r ? Result.SUCCESS : Result.FAILURE;
         }
 
-        SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(skillId);
+        SkillConfig cfg = RobotBtUtil.skillConfigOf(unit, configLookup).getSkillConfig(skillId);
         if (cfg == null) {
             return Result.FAILURE;
         }
