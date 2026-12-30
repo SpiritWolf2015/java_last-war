@@ -65,7 +65,8 @@ public class SceneServiceConfiguration {
     public BattleMessageRoutingService battleMessageRoutingService(
         BattleMessageParser battleMessageParser,
         BattleMessageService battleMessageService) {
-        return new BattleMessageRoutingService(battleMessageParser, battleMessageService);
+        return BattleMessageRoutingServiceComponent.create(battleMessageParser, battleMessageService)
+            .battleMessageRoutingService();
     }
 
     /** 构造战斗消息服务。 */
@@ -73,10 +74,7 @@ public class SceneServiceConfiguration {
         EnhancedBattleSessionManager enhancedBattleSessionManager, GateServerManager gateServerManager,
         BattlePhaseDurationConfig battlePhaseDurationConfig,
         ServerConnectionManager serverConnectionManager) {
-        return new BattleMessageService(
-            enhancedBattleSessionManager,
-            gateServerManager,
-            battlePhaseDurationConfig,
-            serverConnectionManager);
+        return BattleMessageServiceComponent.create(enhancedBattleSessionManager, gateServerManager,
+            battlePhaseDurationConfig, serverConnectionManager).battleMessageService();
     }
 }

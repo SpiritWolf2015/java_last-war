@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.service;
 
+import javax.inject.Inject;
+
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,7 +24,8 @@ public class BattleMessageRoutingService implements ProcessService {
     public BattleMessageRoutingService() {
     }
 
-    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    /** 由编译期子图经 {@code @BindsInstance} 绑定的运行期依赖构造注入。 */
+    @Inject
     public BattleMessageRoutingService(
         BattleMessageParser battleMessageParser,
         BattleMessageService battleMessageService) {

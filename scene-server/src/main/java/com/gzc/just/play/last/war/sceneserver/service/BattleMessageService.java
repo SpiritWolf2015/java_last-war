@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.service;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import javax.inject.Inject;
 import javax.inject.Named;
 
 import io.netty.channel.ChannelHandlerContext;
@@ -56,7 +57,8 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
     public BattleMessageService() {
     }
 
-    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    /** 由编译期子图经 {@code @BindsInstance} 绑定的运行期依赖构造注入。 */
+    @Inject
     public BattleMessageService(
         EnhancedBattleSessionManager enhancedBattleSessionManager,
         GateServerManager gateServerManager,
