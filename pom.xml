@@ -12,7 +12,7 @@
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <nacos.client.version>2.5.2</nacos.client.version>
+        <nacos.client.version>2.5.5</nacos.client.version>
         <protobuf.version>3.6.1</protobuf.version>
         <netty.version>4.1.115.Final</netty.version>
         <junit.version>5.9.3</junit.version>

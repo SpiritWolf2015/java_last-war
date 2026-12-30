@@ -26,14 +26,14 @@ updated: 2026-11-28
 
 ## 概述
 
-本项目已集成Nacos 2.5.2作为服务注册与发现中心，解决了分布式游戏服务器启动时的TCP连接时序问题。
+本项目已集成Nacos 2.5.5作为服务注册与发现中心，解决了分布式游戏服务器启动时的TCP连接时序问题。
 
 ## 技术栈
 
 - **Java**: 21（无 Spring Boot）
 - **Spring Cloud**: 2023.0.6
 - **Spring Cloud Alibaba**: 2023.0.2.0
-- **Nacos Client**: 2.5.2
+- **Nacos Client**: 2.5.5
 - **Netty**: 4.1.115.Final
 
 ## 核心问题解决
@@ -93,7 +93,7 @@ common/
     <spring.boot.version>3.5.8</spring.boot.version>
     <spring.cloud.version>2023.0.6</spring.cloud.version>
     <spring.cloud.alibaba.version>2023.0.2.0</spring.cloud.alibaba.version>
-    <nacos.client.version>2.5.2</nacos.client.version>
+    <nacos.client.version>2.5.5</nacos.client.version>
     <netty.version>4.1.115.Final</netty.version>
 </properties>
 ```
@@ -142,11 +142,11 @@ spring:
 #### 方式一：下载独立版本
 
 ```bash
-# 下载Nacos 2.5.2
-wget https://github.com/alibaba/nacos/releases/download/2.5.2/nacos-server-2.5.2.tar.gz
+# 下载Nacos 2.5.5
+wget https://github.com/alibaba/nacos/releases/download/2.5.5/nacos-server-2.5.5.tar.gz
 
 # 解压
-tar -xzvf nacos-server-2.5.2.tar.gz
+tar -xzvf nacos-server-2.5.5.tar.gz
 
 # 启动（单机模式）
 cd nacos/bin
@@ -164,7 +164,7 @@ docker run -d \
   -e MODE=standalone \
   -p 8848:8848 \
   -p 9848:9848 \
-  nacos/nacos-server:v2.5.2
+  nacos/nacos-server:v2.5.5
 ```
 
 #### 访问控制台

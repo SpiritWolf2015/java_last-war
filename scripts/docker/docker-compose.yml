@@ -99,7 +99,7 @@ services:
     command: ["java", "-jar", "balance-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
 
   nacos:
-    image: nacos/nacos-server:v2.5.2
+    image: nacos/nacos-server:v2.5.5
     environment:
       - MODE=standalone
       - PREFER_HOST_MODE=hostname

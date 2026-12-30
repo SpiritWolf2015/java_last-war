@@ -11,7 +11,7 @@ C++ 老服（`cpp_lastwar`，同机只读参考）的 Java 移植目标：一个
 | Netty | 4.1.115.Final（服务器间通信均为 Netty TCP + protobuf） |
 | DI | Dagger 2.51.1（编译期 DI 图）+ `javax.inject` |
 | protobuf | 3.6.1（proto2，26 个 `.proto`） |
-| 服务发现 | Nacos 2.5.2，**原生 `NamingService`**（Nacos-only，无静态 host/port 兜底） |
+| 服务发现 | Nacos 2.5.5，**原生 `NamingService`**（Nacos-only，无静态 host/port 兜底） |
 | 构建 | Maven 3.9.16（Maven Wrapper `./mvnw` / `mvnw.cmd` 锁定版本；无 `.mvn/maven.config`） |
 | 启动参数 | Picocli 4.7.7（`info.picocli:picocli`，`@Command` / `@Option`） |
 | 数据 / 缓存 | ALL_IN_ONE：SQLite + Caffeine；CLUSTER：MySQL（原生 JDBC）+ Redis（Jedis） |
