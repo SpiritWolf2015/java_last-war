@@ -5,7 +5,6 @@ gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/config/GateServe
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotBtUtil.java|SkillConfigManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotBtUtil.java|UnitConfigManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleMapNpcManager.java|GridNavMapFactory|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/NavigationService.java|AStarPathFinder|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GameUnitQueryService.java|BattleUnitBehaviorService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GameUnitQueryService.java|BattleUnitCombatService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GameUnitQueryService.java|BattleUnitMovementService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
@@ -18,7 +17,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/B
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleUnitSpaceLookupImpl.java|GridNavMapFactory|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/GoodsSlotTable.java|HeroGoodsSlotService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/bootstrap/SceneRuntimeBootstrap.java|SceneCfgSyncService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneFunctionSwitchManager.java|SceneFunctionSwitchManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneRuntimeConfiguration.java|EnhancedBattleSessionManager|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneServiceConfiguration.java|BattleEntryAppService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneServiceConfiguration.java|BattleMessageRoutingService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者

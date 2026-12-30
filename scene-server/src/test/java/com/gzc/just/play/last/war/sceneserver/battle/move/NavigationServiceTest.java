@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundl
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
+import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 
@@ -55,8 +56,8 @@ class NavigationServiceTest {
     void setUp() {
         lenient().when(unit.getBattleSession()).thenReturn(movementAccess);
         battlePathCacheService = new BattlePathCacheService();
-                navigationService = new NavigationService(battlePathCacheService, capabilityBundle,
-            new BattleUnitImpactService(), QuerySupport.dao(), QuerySupport.access());
+        navigationService = new NavigationService(battlePathCacheService, new AStarPathFinder(),
+            capabilityBundle, new BattleUnitImpactService(), QuerySupport.dao(), QuerySupport.access());
     }
 
     @Test

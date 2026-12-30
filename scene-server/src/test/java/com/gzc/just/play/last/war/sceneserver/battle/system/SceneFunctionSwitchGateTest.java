@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
+import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchTestSupport;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 
 /**
@@ -72,7 +73,7 @@ class SceneFunctionSwitchGateTest {
     @Test
     @DisplayName("null 消息不改写当前状态")
     void nullMessageKeepsCurrentState() {
-        SceneFunctionSwitchManager manager = SceneFunctionSwitchManager.allEnabled();
+        SceneFunctionSwitchManager manager = SceneFunctionSwitchTestSupport.allEnabled();
         manager.update(null);
         assertTrue(manager.isSolderEnabled());
         assertTrue(manager.isMonsterEnabled());
@@ -91,7 +92,7 @@ class SceneFunctionSwitchGateTest {
     @DisplayName("全开时 tick 按 WILD/GUIDE/ALTAR/SOLDER 顺序执行四路")
     void tickWithAllOnRunsAllFourStages() {
         RecordingSpawnSystem system = new RecordingSpawnSystem(newSession(9302L),
-            SceneFunctionSwitchManager.allEnabled());
+            SceneFunctionSwitchTestSupport.allEnabled());
         system.tick(1000L);
         assertEquals(List.of("wild", "guide", "altar", "solder"), system.getCalls());
     }
@@ -110,7 +111,7 @@ class SceneFunctionSwitchGateTest {
     @DisplayName("未到首兵解锁时刻四路都不执行；到点后按开关执行")
     void tickBeforeUnlockIsFullyGated() {
         RecordingSpawnSystem system = new RecordingSpawnSystem(newSession(9304L),
-            SceneFunctionSwitchManager.allEnabled());
+            SceneFunctionSwitchTestSupport.allEnabled());
         system.initSolderBorn(MAP_ID);
         long unlockAt = system.getSolderNextBornCdMillis();
         system.tick(unlockAt - 1);

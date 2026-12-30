@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.move.astar;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import javax.inject.Inject;
 
 import com.google.common.collect.ImmutableList;
 
@@ -28,6 +29,11 @@ public final class AStarPathFinder implements ProcessService {
     private static final ImmutableList<Integer> NDY = ImmutableList.of(0, 1, 0, -1, 1, -1, 1, -1);
 
     private static final ImmutableList<Integer> NCOST = ImmutableList.of(10, 10, 10, 10, 14, 14, 14, 14);
+
+    /** 由编译期图构造，承接 A* 寻路算法。 */
+    @Inject
+    public AStarPathFinder() {
+    }
 
     public AStarPathResult findPath(GridNavMap map,
         int startX, int startY,

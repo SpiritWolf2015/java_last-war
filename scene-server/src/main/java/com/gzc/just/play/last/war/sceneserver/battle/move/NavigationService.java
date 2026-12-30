@@ -51,15 +51,7 @@ public class NavigationService implements InBattleService {
     private final BattleCapabilityBundle capabilityBundle;
 
     @Inject
-
-    public NavigationService(BattlePathCacheService battlePathCacheService,
-                BattleCapabilityBundle capabilityBundle, BattleUnitImpactService battleUnitImpactService,
-            GameUnitQueryDao queryDao, BattleUnitAccessFallbackService accessFallback) {
-                this(battlePathCacheService, new AStarPathFinder(), capabilityBundle, battleUnitImpactService,
-            queryDao, accessFallback);
-    }
-
-    NavigationService(BattlePathCacheService battlePathCacheService, AStarPathFinder pathFinder,
+    public NavigationService(BattlePathCacheService battlePathCacheService, AStarPathFinder pathFinder,
                 BattleCapabilityBundle capabilityBundle, BattleUnitImpactService battleUnitImpactService,
             GameUnitQueryDao queryDao, BattleUnitAccessFallbackService accessFallback) {
         this.battlePathCacheService = battlePathCacheService;
