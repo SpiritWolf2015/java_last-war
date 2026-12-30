@@ -4,6 +4,7 @@ import javax.inject.Named;
 
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 import com.gzc.just.play.last.war.gateserver.GateNettyServer;
 import com.gzc.just.play.last.war.gateserver.connection.GateServerConnector;
 import com.gzc.just.play.last.war.gateserver.handler.AskPingSSHandler;
@@ -29,8 +30,9 @@ public class GateServerConfiguration {
 
     /** 构造 GateServer 连接组件。 */
     public GateServerConnector gateServerConnector(
-        @Named(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
-        return new GateServerConnector(connectionManager);
+        @Named(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager,
+        ServiceDiscovery serviceDiscovery) {
+        return GateConnectorComponent.create(connectionManager, serviceDiscovery).gateServerConnector();
     }
 
     /** 构造 AskPingSS 处理器。 */

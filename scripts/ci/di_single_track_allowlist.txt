@@ -1,7 +1,6 @@
 # 三族 controller/service/dao 手写 new 构造边存量基线（只减不增）。
 # 每行：<模块>/<相对 src/main/java 的路径>|<被构造类型>|<分类>|<reason>
 # 分类: assembly=装配期构造（待改图构造）；runtime-owner=运行期动态实例（待收口到具名承载者）。
-gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/config/GateServerConfiguration.java|GateServerConnector|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotBtUtil.java|SkillConfigManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotBtUtil.java|UnitConfigManager|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GameUnitQueryService.java|BattleUnitBehaviorService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
@@ -13,7 +12,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/SightSystem.java|SightNotifyService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattlePlayerRuntimeService.java|PlayerRegistry|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/GoodsSlotTable.java|HeroGoodsSlotService|runtime-owner|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/bootstrap/SceneRuntimeBootstrap.java|SceneCfgSyncService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneRuntimeConfiguration.java|EnhancedBattleSessionManager|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneServiceConfiguration.java|BattleEntryAppService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SceneServiceConfiguration.java|BattleMessageRoutingService|assembly|里程碑 B 存量，待逐批收敛到编译期图或具名承载者

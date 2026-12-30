@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
+import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.gs.RemoveGateServerCommand;
@@ -15,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.gs.RemoveGateServerCommand;
  * <p>端口与 host 由基类 {@code configure(...)} 从启动配置注入，
  * {@link GateServerManager} 由装配入口经 {@code configure(GateServerManager)} 显式注入。
  */
-public class SceneNettyServer extends VirtualThreadNettyServer {
+public class SceneNettyServer extends VirtualThreadNettyServer implements SceneNettyServerAccess {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneNettyServer.class);
 
@@ -31,7 +32,8 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
     }
 
     /** 供配置同步服务按发送方分发 CS 下发的配置消息。 */
-    public com.gzc.just.play.last.war.common.handler.MessageHandlerManager getHandlerManager() {
+    @Override
+    public MessageHandlerManager getHandlerManager() {
         return framework != null ? framework.getHandlerManager() : null;
     }
 

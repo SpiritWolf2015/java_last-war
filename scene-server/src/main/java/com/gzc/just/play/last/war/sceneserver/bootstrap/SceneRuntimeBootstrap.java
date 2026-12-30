@@ -27,6 +27,7 @@ import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCollection;
 import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRuntimeFactory;
+import com.gzc.just.play.last.war.sceneserver.config.SceneCfgSyncComponent;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConfigManagerConfiguration;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SceneGraphEntryConfiguration;
@@ -180,7 +181,8 @@ public class SceneRuntimeBootstrap implements ProcessController {
 
         nettyServer = new SceneNettyServer();
         nettyServer.configure(gateServerManager);
-        cfgSyncService = new SceneCfgSyncService(connectionManager, nettyServer, ssid, host, port, password);
+        cfgSyncService = SceneCfgSyncComponent
+            .create(connectionManager, nettyServer, ssid, host, port, password).sceneCfgSyncService();
 
         // 进程级依赖按拓扑顺序一次性构造；handlers 与图入口 SHALL 复用同一实例。
         var functionSwitch = bootstrapComponent.sceneFunctionSwitchManager();

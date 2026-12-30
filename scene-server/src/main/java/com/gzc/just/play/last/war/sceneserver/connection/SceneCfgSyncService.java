@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.connection;
 
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import javax.inject.Inject;
 import javax.inject.Named;
 
 import io.netty.channel.ChannelHandlerContext;
@@ -16,7 +17,7 @@ import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
-import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
+import com.gzc.just.play.last.war.sceneserver.SceneNettyServerAccess;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 import com.gzc.just.play.last.war.sceneserver.process.GlobalActorCommandSink;
 
@@ -37,7 +38,7 @@ public class SceneCfgSyncService implements ProcessService,
 
     private final ServerConnectionManager connectionManager;
 
-    private final SceneNettyServer sceneNettyServer;
+    private final SceneNettyServerAccess sceneNettyServer;
 
     private final int ssid;
 
@@ -59,13 +60,14 @@ public class SceneCfgSyncService implements ProcessService,
     /** 进程全局 actor 命令通道，由图入口在初始化后显式注入。 */
     private GlobalActorCommandSink globalActor;
 
+    @Inject
     public SceneCfgSyncService(
         @Named(SceneConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager,
-        SceneNettyServer sceneNettyServer,
-         int ssid,
-         String host,
-         int port,
-         String userpwd) {
+        SceneNettyServerAccess sceneNettyServer,
+        @Named("sceneServerId") int ssid,
+        @Named("sceneBindHost") String host,
+        @Named("sceneServerPort") int port,
+        @Named("sceneServerPassword") String userpwd) {
         this.connectionManager = connectionManager;
         this.sceneNettyServer = sceneNettyServer;
         this.ssid = ssid;

@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.gateserver.connection;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.inject.Inject;
 import javax.inject.Named;
 
 import io.netty.channel.Channel;
@@ -24,6 +25,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
  */
 public class GateServerConnector extends NacosAwareConnector implements ProcessService {
 
+    @Inject
     public GateServerConnector(
         @Named(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
         super(connectionManager);

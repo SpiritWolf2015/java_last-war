@@ -136,7 +136,7 @@ public class GateRuntimeBootstrap implements ProcessController {
         sharedEventLoopGroup = new SharedServerConnectionEventLoopGroup();
         connectionManager = connectionManagerFactory.gateConnectionManager(sharedEventLoopGroup);
 
-        gateServerConnector = beanFactory.gateServerConnector(connectionManager);
+        gateServerConnector = beanFactory.gateServerConnector(connectionManager, serviceDiscovery);
         gateServerConnector.configure(nacosEnabled, serviceDiscovery, gateServerId, scenePassword);
 
         nettyServer = beanFactory.gateNettyServer();
