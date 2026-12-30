@@ -8,11 +8,11 @@
 
 ### Requirement: 构建工具链 SHALL 使用上游验证过 JDK 25 的版本
 
-Maven Wrapper SHALL 锁定官方维护的 3.9.16（3.9.12 起才由 JDK 25 构建并消除 Guice 告警）；`maven-compiler-plugin` SHALL 不低于 3.15.0；JaCoCo SHALL 不低于 0.8.14；口径文案 SHALL 与实际版本一致。
+Maven Wrapper SHALL 锁定官方维护的 3.10.3（3.9.12 起由 JDK 25 构建并消除 Guice 告警，3.10.3 同为官方维护版本）；`maven-compiler-plugin` SHALL 不低于 3.15.0；JaCoCo SHALL 不低于 0.8.14；口径文案 SHALL 与实际版本一致。
 
 #### Scenario: 版本与口径一致（T1.1）
 - **WHEN** 检查 wrapper 属性、插件版本与注释文案，并跑 `./mvnw -v`
-- **THEN** `distributionUrl` SHALL 为 3.9.16、`maven-compiler-plugin` SHALL 为 3.16.0、JaCoCo SHALL 为 0.8.16，运行时 SHALL 报 JDK 25
+- **THEN** `distributionUrl` SHALL 为 3.10.3、`maven-compiler-plugin` SHALL 为 3.16.0、JaCoCo SHALL 为 0.8.16，运行时 SHALL 报 JDK 25
 - **AND THEN** `CODEBUDDY.md` / `check_all.py` / `lastwar.py` 中 SHALL NOT 残留 3.9.9 口径
 
 ### Requirement: 编译级别 SHALL 用 release 25 而非 source/target

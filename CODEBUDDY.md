@@ -67,7 +67,7 @@ python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_ser
 ## 常用命令
 
 仓库根目录有 Maven Wrapper `mvnw`（Linux / macOS）与 `mvnw.cmd`（Windows），
-由 `.mvn/wrapper/maven-wrapper.properties` 锁定 Maven 3.9.16；无 `.mvn/maven.config`。
+由 `.mvn/wrapper/maven-wrapper.properties` 锁定 Maven 3.10.3（wrapper 脚本 3.4.0）；无 `.mvn/maven.config`。
 Windows 平台；CI 由 `.github/workflows/ci.yml` 承载（GitHub Actions，GitCode → GitHub 同步由用户配置）。
 下文 `mvn` 示例一律可用 `./mvnw`（Windows 用 `mvnw.cmd`）替代，以统一 Maven 版本。
 
