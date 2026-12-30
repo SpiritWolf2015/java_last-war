@@ -16,9 +16,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 /**
  * `CSSAI_Hero`“锁定目标 + 持续追击施法”链的公共判定辅助。
+ *
+ * <p>无状态且发布后只读，作为跨契约族注入目标 SHALL 保持 final 类、无字段与无写入方法。
  */
 @BattleScope
-public class HeroSkillChaseService implements ProcessService {
+public final class HeroSkillChaseService implements ProcessService {
     @Inject
     public HeroSkillChaseService() {
     }

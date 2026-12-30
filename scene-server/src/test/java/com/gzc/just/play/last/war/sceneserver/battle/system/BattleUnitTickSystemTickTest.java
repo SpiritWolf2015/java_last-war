@@ -141,7 +141,8 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
                         movementSyncSystem, new GameUnitQueryService(), new GameUnitWriteDao(),
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
-                new HeroAutoAttackService(), new RobotPathRuntimeService(), new HeroSkillChaseService());
+                new HeroAutoAttackService(new HeroSkillChaseService()), new RobotPathRuntimeService(),
+                new HeroSkillChaseService());
 
         long playerGuid = 901L;
         long heroGuid = 902L;
@@ -263,7 +264,8 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
                         movementSyncSystem, new GameUnitQueryService(), new GameUnitWriteDao(),
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
-                new HeroAutoAttackService(), new RobotPathRuntimeService(), new HeroSkillChaseService());
+                new HeroAutoAttackService(new HeroSkillChaseService()), new RobotPathRuntimeService(),
+                new HeroSkillChaseService());
 
         long playerGuid = 981L;
         long heroGuid = 982L;
@@ -452,7 +454,8 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
                         movementSyncSystem, new GameUnitQueryService(), new GameUnitWriteDao(),
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
-                new HeroAutoAttackService(), new RobotPathRuntimeService(), new HeroSkillChaseService());
+                new HeroAutoAttackService(new HeroSkillChaseService()), new RobotPathRuntimeService(),
+                new HeroSkillChaseService());
 
         NPC summon = new NPC(303L, 21023, "summon", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
             // 匿名内部类
@@ -506,7 +509,8 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
                         movementSyncSystem, new GameUnitQueryService(), new GameUnitWriteDao(),
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
-                new HeroAutoAttackService(), new RobotPathRuntimeService(), new HeroSkillChaseService());
+                new HeroAutoAttackService(new HeroSkillChaseService()), new RobotPathRuntimeService(),
+                new HeroSkillChaseService());
     }
 
     private static void registerSkillConfig(BattleSession session, int skillId, int cooldownMs) {
@@ -555,7 +559,8 @@ class BattleUnitTickSystemTickTest {
                         session.getCapabilityBundle(),
                                 session.getUnitRegistry(), null, null, null, null, new GameUnitQueryService(),
                     new GameUnitWriteDao(), new HeroService(), new HeroAiStateService(),
-                    new CampRelationService(), new HeroAutoAttackService(), new RobotPathRuntimeService(),
+                    new CampRelationService(), new HeroAutoAttackService(new HeroSkillChaseService()),
+                    new RobotPathRuntimeService(),
                     new HeroSkillChaseService());
             this.autoRemoveObjGuid = autoRemoveObjGuid;
             this.failFirstUnitSkill = failFirstUnitSkill;

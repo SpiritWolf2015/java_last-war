@@ -93,6 +93,9 @@ public class BattleMapNpcManager implements InBattleService {
     /** 进程级导航网格管理器（8.2d-3 起由构造器注入，SHALL NOT 反查 Spring 容器）。 */
     private final NavMapManager navMapManager;
 
+    /** 默认导航网格工厂，由编译期图注入。 */
+    private final GridNavMapFactory gridNavMapFactory;
+
     /** 地图 ID */
     private int mapId;
 
@@ -122,7 +125,8 @@ public class BattleMapNpcManager implements InBattleService {
         BattleWorldLifecycleService worldLifecycleService,
                 BattleSpawnSystem spawnSystem, NavMapManager navMapManager, GameUnitWriteDao gameUnitWriteDao,
             GameObjectService gameObjectService, NpcService npcService,
-            GameObjectCampService gameObjectCampService) {
+            GameObjectCampService gameObjectCampService, GridNavMapFactory gridNavMapFactory) {
+        this.gridNavMapFactory = gridNavMapFactory;
         this.gameUnitWriteDao = gameUnitWriteDao;
         this.gameObjectService = gameObjectService;
         this.npcService = npcService;
@@ -172,7 +176,7 @@ public class BattleMapNpcManager implements InBattleService {
         // 2.2 通过构造器注入的进程级 NavMapManager 加载地图（SHALL NOT 反查 Spring 容器）
         if (navMapManager == null) {
             LOGGER.warn("NavMapManager not available, using default battle map for mapId={}", mapId);
-            this.navMap = new GridNavMapFactory().createDefaultBattleMap();
+            this.navMap = gridNavMapFactory.createDefaultBattleMap();
         } else {
             this.navMap = navMapManager.getNavMap(mapId);
         }

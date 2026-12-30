@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 
 /**
@@ -54,7 +55,7 @@ class StaticBuildingSpawnTest {
                     session.getCapabilityBundle(),
             session.getCapabilityBundle(), mock(BattleWorldLifecycleService.class),
                                 mock(BattleSpawnSystem.class), null, new GameUnitWriteDao(),
-                    new GameObjectService(), new NpcService(), new GameObjectCampService());
+                    new GameObjectService(), new NpcService(), new GameObjectCampService(), new GridNavMapFactory());
 
         int created = manager.loadMapConfigNpc();
 
@@ -87,7 +88,7 @@ class StaticBuildingSpawnTest {
                     session.getCapabilityBundle(),
             session.getCapabilityBundle(), mock(BattleWorldLifecycleService.class),
                                 mock(BattleSpawnSystem.class), null, new GameUnitWriteDao(),
-                    new GameObjectService(), new NpcService(), new GameObjectCampService());
+                    new GameObjectService(), new NpcService(), new GameObjectCampService(), new GridNavMapFactory());
         manager.loadMapConfigNpc();
 
         // 阵营 2 获胜时，败方基地是阵营 1 的基地（objIdx 1）

@@ -105,7 +105,8 @@ class BattleMapNpcManagerTest {
                 mockSession.getCapabilityBundle(),
                     mockSession.getCapabilityBundle(),
                         mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem, null,
-                new GameUnitWriteDao(), new GameObjectService(), new NpcService(), new GameObjectCampService());
+                new GameUnitWriteDao(), new GameObjectService(), new NpcService(),
+                new GameObjectCampService(), new GridNavMapFactory());
     }
 
     // ------------------------------------------------------------------------
@@ -608,7 +609,7 @@ class BattleMapNpcManagerTest {
                 mockSession.getCapabilityBundle(),
                 mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem,
                                         navMapManager, new GameUnitWriteDao(), new GameObjectService(),
-                        new NpcService(), new GameObjectCampService());
+                        new NpcService(), new GameObjectCampService(), new GridNavMapFactory());
 
         assertTrue(injected.loadMapData(1001));
 

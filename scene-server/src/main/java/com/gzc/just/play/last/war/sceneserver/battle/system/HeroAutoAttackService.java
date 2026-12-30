@@ -27,8 +27,13 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
  */
 @BattleScope
 public class HeroAutoAttackService implements InBattleService {
+
+    /** 本场技能追击判定服务，由编译期图注入。 */
+    private final HeroSkillChaseService heroSkillChaseService;
+
     @Inject
-    public HeroAutoAttackService() {
+    public HeroAutoAttackService(HeroSkillChaseService heroSkillChaseService) {
+        this.heroSkillChaseService = heroSkillChaseService;
     }
 
                 /**
@@ -134,7 +139,7 @@ public class HeroAutoAttackService implements InBattleService {
             return;
         }
 
-        if (new HeroSkillChaseService().canStartSkillNow(effectiveNormalAttackSkill, attacker, target)) {
+        if (heroSkillChaseService.canStartSkillNow(effectiveNormalAttackSkill, attacker, target)) {
             HeroAiStateService.enterUseSkill(heroAi);
             if (GameUnitQueryService.isMoving(attacker)) {
                 GameUnitQueryService.getMovementAccess(attacker).stopMove(attacker, false);

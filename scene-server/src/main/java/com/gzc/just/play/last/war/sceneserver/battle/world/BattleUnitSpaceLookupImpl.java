@@ -20,12 +20,14 @@ import com.gzc.just.play.last.war.sceneserver.process.StatusEffectManager;
  */
 @BattleScope
 public class BattleUnitSpaceLookupImpl implements BattleUnitSpaceLookup, InBattleService {
-    @Inject
-    public BattleUnitSpaceLookupImpl() {
-    }
-
     /** 默认导航网格，与根对象原有默认值同源。 */
-    private static final GridNavMap DEFAULT_NAV_MAP = new GridNavMapFactory().createDefaultBattleMap();
+    private final GridNavMap defaultNavMap;
+
+    /** 由图构造，经发布后只读的工厂创建默认网格。 */
+    @Inject
+    public BattleUnitSpaceLookupImpl(GridNavMapFactory gridNavMapFactory) {
+        this.defaultNavMap = gridNavMapFactory.createDefaultBattleMap();
+    }
 
     /** 部分能力承载者（无契约窄接口）。 */
     private BattleUnitSpacePartialAccess partialAccess;
@@ -119,7 +121,7 @@ public class BattleUnitSpaceLookupImpl implements BattleUnitSpaceLookup, InBattl
 
     @Override
     public GridNavMap getNavMap() {
-        return navMap != null ? navMap : DEFAULT_NAV_MAP;
+        return navMap != null ? navMap : defaultNavMap;
     }
 
     @Override
