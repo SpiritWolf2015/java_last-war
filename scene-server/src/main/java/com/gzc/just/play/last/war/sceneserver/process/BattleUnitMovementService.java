@@ -60,8 +60,6 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDa
 public class BattleUnitMovementService implements ProcessService, BattleMovementAccess {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitMovementService.class);
 
-    private static final AStarPathFinder A_STAR = new AStarPathFinder();
-
     private final Options aStarOptions = createAStarOptions();
 
     private final UnitCapabilityProvider capabilityProvider;
@@ -912,7 +910,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         tx = fixedTarget[0];
         ty = fixedTarget[1];
 
-        AStarPathResult result = A_STAR.findPath(map, sx, sy, tx, ty, true, dynamic, aStarOptions);
+        AStarPathResult result = AStarPathFinder.findPath(map, sx, sy, tx, ty, true, dynamic, aStarOptions);
         if (!result.isSuccess()) {
             return false;
         }

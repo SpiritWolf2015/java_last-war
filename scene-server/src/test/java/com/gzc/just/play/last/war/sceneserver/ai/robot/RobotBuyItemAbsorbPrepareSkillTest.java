@@ -415,7 +415,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         int goodsPos = 3;
         int goodsTypeId = 835001;
-        new HeroGoodsSlotService().setGoodsSlot(hero, goodsPos, goodsTypeId, goodsSkillId, 1);
+        HeroGoodsSlotService.setGoodsSlot(hero, goodsPos, goodsTypeId, goodsSkillId, 1);
 
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
         session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid).setSelectedSkillId(goodsSkillId);
@@ -533,7 +533,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long heroGuid = 7101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             session.getCapabilityBundle());
-        new HeroGoodsSlotService().setGoodsSlot(hero, 0, goodsTypeId, goodsSkillId, 1);
+        HeroGoodsSlotService.setGoodsSlot(hero, 0, goodsTypeId, goodsSkillId, 1);
         new HeroService().setAbsorbSlot(hero, 0, 30001, absorbSkillId);
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);

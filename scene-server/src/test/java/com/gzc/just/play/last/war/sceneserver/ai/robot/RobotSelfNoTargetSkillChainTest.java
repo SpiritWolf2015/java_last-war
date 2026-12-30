@@ -87,7 +87,7 @@ class RobotSelfNoTargetSkillChainTest {
 
         // 放到物品槽：确保 UseSkill 能走 AskUseGoods 分支
         int goodsPos = 2;
-        new HeroGoodsSlotService().setGoodsSlot(hero, goodsPos, noTargetSkillId, 1);
+        HeroGoodsSlotService.setGoodsSlot(hero, goodsPos, noTargetSkillId, 1);
 
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 

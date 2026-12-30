@@ -266,7 +266,7 @@ class BattleNotifyServiceTest {
         Hero hero =
             new Hero(ownerHeroGuid, ownerPlayerGuid, 13003, "HeroD", "P4", GameObjectCamp.CAMP_2, 1000, 100,
                 session.getCapabilityBundle());
-        new HeroGoodsSlotService().setGoodsSlot(hero, 0, 93011, 93111, 2, false);
+        HeroGoodsSlotService.setGoodsSlot(hero, 0, 93011, 93111, 2, false);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(visiblePlayerGuid, 6102L);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
@@ -383,10 +383,10 @@ class BattleNotifyServiceTest {
         Hero hero =
             new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.CAMP_1, 1000, 100,
                 session.getCapabilityBundle());
-        new HeroGoodsSlotService().setGoodsSlot(hero, 0, 93001, 93101, 2, true);
+        HeroGoodsSlotService.setGoodsSlot(hero, 0, 93001, 93101, 2, true);
         new HeroService().setGoodsComposedAt(hero, 0, true);
         new HeroService().setGoodsStateAt(hero, 0, 2, 1234L);
-        new HeroGoodsSlotService().setGoodsSlot(hero, 2, 93002, 93102, 1, false,
+        HeroGoodsSlotService.setGoodsSlot(hero, 2, 93002, 93102, 1, false,
             HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE);
 
         new HeroService().setAbsorbSlot(hero, 0, 30001, 94001);

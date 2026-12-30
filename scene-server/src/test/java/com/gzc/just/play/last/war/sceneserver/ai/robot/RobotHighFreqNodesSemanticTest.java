@@ -162,14 +162,14 @@ class RobotHighFreqNodesSemanticTest {
         session.getCapabilityBundle().registerUnit(hero);
 
         Memory mem = session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid);
-        new HeroGoodsSlotService().setGoodsSlot(hero, 0, firstSkillId, 1);
+        HeroGoodsSlotService.setGoodsSlot(hero, 0, firstSkillId, 1);
 
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill", RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
         assertTrue(mem.getCandidates().contains(firstSkillId));
 
         new GameUnitQueryService().getBehaviorAccess(hero).clearGoodsSlot(hero, 0);
-        new HeroGoodsSlotService().setGoodsSlot(hero, 0, secondSkillId, 1);
+        HeroGoodsSlotService.setGoodsSlot(hero, 0, secondSkillId, 1);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
         assertFalse(mem.getCandidates().contains(firstSkillId), "候选列表不应继续复用 800ms 内的旧技能");
         assertTrue(mem.getCandidates().contains(secondSkillId), "应立即看到本帧新的候选技能");
@@ -1107,7 +1107,7 @@ class RobotHighFreqNodesSemanticTest {
         Hero hero = new Hero(1921L, 920L, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
             session.getCapabilityBundle());
         session.getCapabilityBundle().registerUnit(hero);
-        new HeroGoodsSlotService().setGoodsSlot(hero, 0, childGoodsTypeId, 1);
+        HeroGoodsSlotService.setGoodsSlot(hero, 0, childGoodsTypeId, 1);
         RobotHasCpToBuyItemCondition cond = new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
 
         new GameUnitWriteDao().setPersonalCp(hero, 2);

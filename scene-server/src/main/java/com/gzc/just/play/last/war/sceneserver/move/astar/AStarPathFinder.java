@@ -35,7 +35,7 @@ public final class AStarPathFinder implements ProcessService {
     public AStarPathFinder() {
     }
 
-    public AStarPathResult findPath(GridNavMap map,
+    public static AStarPathResult findPath(GridNavMap map,
         int startX, int startY,
         int targetX, int targetY,
         boolean ifToTarget,
@@ -161,7 +161,7 @@ public final class AStarPathFinder implements ProcessService {
         return BattleValueFactoryDao.aStarPathResult(true, compressed, expanded);
     }
 
-    private boolean isGoal(int x, int y, int tx, int ty, boolean ifToTarget, int nearDist) {
+    private static boolean isGoal(int x, int y, int tx, int ty, boolean ifToTarget, int nearDist) {
         if (ifToTarget) {
             return x == tx && y == ty;
         }
@@ -169,7 +169,7 @@ public final class AStarPathFinder implements ProcessService {
         return md <= nearDist;
     }
 
-    private int heuristic(int x, int y, int tx, int ty) {
+    private static int heuristic(int x, int y, int tx, int ty) {
         int dx = Math.abs(tx - x);
         int dy = Math.abs(ty - y);
         int mini = Math.min(dx, dy);
@@ -177,7 +177,7 @@ public final class AStarPathFinder implements ProcessService {
         return mini * 14 + (maxi - mini) * 10;
     }
 
-    private boolean isBlocked(GridNavMap map, DynamicBlockProvider dynamic, int x, int y) {
+    private static boolean isBlocked(GridNavMap map, DynamicBlockProvider dynamic, int x, int y) {
         return map.isStaticBlocked(x, y) || dynamic.isBlocked(x, y);
     }
 
@@ -186,7 +186,7 @@ public final class AStarPathFinder implements ProcessService {
      * <p>
      * 说明：对齐 C++ 的 GetAroundFreePos 思路（ring 搜索），避免起点/终点落在阻挡格导致寻路直接失败。
      */
-    private int[] findNearestFreeCell(GridNavMap map, DynamicBlockProvider dynamic, int baseX, int baseY,
+    private static int[] findNearestFreeCell(GridNavMap map, DynamicBlockProvider dynamic, int baseX, int baseY,
         int maxRadius) {
         if (map == null || dynamic == null) {
             return null;
@@ -261,7 +261,7 @@ public final class AStarPathFinder implements ProcessService {
         return null;
     }
 
-    private boolean isStepAllowed(GridNavMap map, DynamicBlockProvider dynamic,
+    private static boolean isStepAllowed(GridNavMap map, DynamicBlockProvider dynamic,
         int fromX, int fromY, int toX, int toY) {
         if (isBlocked(map, dynamic, toX, toY)) {
             return false;
@@ -279,7 +279,7 @@ public final class AStarPathFinder implements ProcessService {
         return true;
     }
 
-    private List<Cell> reconstruct(Node end) {
+    private static List<Cell> reconstruct(Node end) {
         ArrayList<Cell> list = new ArrayList<>();
         Node cur = end;
         while (cur != null) {
@@ -293,7 +293,7 @@ public final class AStarPathFinder implements ProcessService {
     /**
      * 路径压缩：合并同方向节点，仅保留拐点与终点。
      */
-    private List<Cell> compress(List<Cell> path) {
+    private static List<Cell> compress(List<Cell> path) {
         if (path == null || path.size() <= 2) {
             return path != null ? path : List.of();
         }

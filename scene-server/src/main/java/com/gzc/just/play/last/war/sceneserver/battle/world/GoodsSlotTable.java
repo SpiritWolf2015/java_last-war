@@ -107,7 +107,7 @@ public class GoodsSlotTable implements InBattleDao {
         boolean ifComposed, int specialFlag) {
         Hero hero = hero(heroId);
         if (hero != null) {
-            new HeroGoodsSlotService().setGoodsSlot(hero, pos, goodsTypeId, skillId, count, ifComposed, specialFlag);
+            HeroGoodsSlotService.setGoodsSlot(hero, pos, goodsTypeId, skillId, count, ifComposed, specialFlag);
         }
     }
 
