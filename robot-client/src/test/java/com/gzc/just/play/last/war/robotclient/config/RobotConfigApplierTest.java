@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
+import com.gzc.just.play.last.war.robotclient.RobotServerConfigFactoryDao;
 
 /**
  * robot.client 配置值精确注入门禁（change robot-config-injection 的 S1 / S2 / S3）。
@@ -68,7 +69,7 @@ class RobotConfigApplierTest {
         values.put("robot.client.default.header-id", "9");
         values.put("robot.client.default.platform-id", "8");
 
-        RobotClientProperties props = new RobotClientProperties();
+        RobotClientProperties props = new RobotClientProperties(new RobotServerConfigFactoryDao());
         applier.apply(new ServerConfig(values), props);
 
         assertFalse(props.isEnabled());
@@ -99,7 +100,7 @@ class RobotConfigApplierTest {
             assertTrue(xml.contains("<" + key + ">"), "missing config key " + key);
         }
 
-        RobotClientProperties props = new RobotClientProperties();
+        RobotClientProperties props = new RobotClientProperties(new RobotServerConfigFactoryDao());
         applier.apply(new ServerConfig(new LinkedHashMap<>()), props);
         assertEquals(50, props.getMaxRobots());
         assertEquals(0, props.getInitialCount());

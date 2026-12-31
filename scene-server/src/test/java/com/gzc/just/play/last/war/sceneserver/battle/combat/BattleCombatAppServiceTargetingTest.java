@@ -370,7 +370,7 @@ class BattleCombatAppServiceTargetingTest {
         battleCombatAppService = new BattleCombatAppService(battleService, session.getCapabilityBundle(),
             QuerySupport.unitQuery(), new GameUnitWriteDao(), new HeroAiStateService(),
             new BattleInfoService(), new CampRelationService(),
-            new HeroAutoAttackService(new HeroSkillChaseService(), QuerySupport.unitQuery()),
+            new HeroAutoAttackService(new HeroSkillChaseService(), QuerySupport.unitQuery(), new HeroAiStateService()),
             new HeroSkillChaseService(), new TargetSelectionService(new DefaultHatePolicy()));
         return session;
     }

@@ -59,7 +59,7 @@ public final class BattleFinishProtectConfig implements ProcessService {
         return offlineCheckIntervalMillis;
     }
 
-    private static long positiveOr(long value, long fallback, String name) {
+    private long positiveOr(long value, long fallback, String name) {
         if (value <= 0) {
             LOGGER.warn("Invalid lastwar.battle.{}={}, fallback to {}ms (C++ default)", name, value, fallback);
             return fallback;

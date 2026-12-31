@@ -63,7 +63,7 @@ public class BattlePhaseDurationConfig implements ProcessService {
         return loadingMillis;
     }
 
-    private static long toMillis(String name, int seconds, long defaultMillis) {
+    private long toMillis(String name, int seconds, long defaultMillis) {
         if (seconds <= 0) {
             LOGGER.warn("Invalid lastwar.battle.phase.{}={}, fallback to {}ms (C++ default)",
                 name, seconds, defaultMillis);

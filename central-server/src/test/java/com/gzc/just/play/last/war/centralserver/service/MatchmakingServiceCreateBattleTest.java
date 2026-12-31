@@ -71,7 +71,7 @@ class MatchmakingServiceCreateBattleTest {
         AiRobotNameCfgManager aiRobotNameCfgManager = new AiRobotNameCfgManager();
         aiRobotNameCfgManager.init();
         service.configure(battleManager, new BattleIdGenerator(), userStatusService, mapLogicCfgManager,
-            new AiRobotIdentityService(aiRobotNameCfgManager), matchMgr, connector,
+            new AiRobotIdentityService(aiRobotNameCfgManager, new AiRobotIdentityFactoryDao()), matchMgr, connector,
             new SceneServerRegistry(), heroOwnershipService, 1);
         service.configureCommandSink(immediateDispatchSink());
 

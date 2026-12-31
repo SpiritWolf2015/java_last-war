@@ -135,7 +135,7 @@ class MatchmakingServiceBattleSeatPosInfoTest {
         AiRobotNameCfgManager aiRobotNameCfgManager = new AiRobotNameCfgManager();
         aiRobotNameCfgManager.init();
         service.configure(battleManager, new BattleIdGenerator(), userStatusService, mapLogicCfgManager,
-            new AiRobotIdentityService(aiRobotNameCfgManager), matchMgr, connector,
+            new AiRobotIdentityService(aiRobotNameCfgManager, new AiRobotIdentityFactoryDao()), matchMgr, connector,
             new SceneServerRegistry(), heroOwnershipService, 1);
         service.configureCommandSink(immediateDispatchSink());
 
@@ -154,7 +154,7 @@ class MatchmakingServiceBattleSeatPosInfoTest {
         }
 
         Map<Integer, AiRobotIdentity> aiIdentities = new AiRobotIdentityService(
-            new AiRobotNameCfgManager()).assign(aiRobots);
+            new AiRobotNameCfgManager(), new AiRobotIdentityFactoryDao()).assign(aiRobots);
         Method build = MatchmakingService.class.getDeclaredMethod(
             "buildBattleSeatPosInfo", List.class, Map.class, Map.class);
         build.setAccessible(true);
@@ -193,7 +193,7 @@ class MatchmakingServiceBattleSeatPosInfoTest {
         AiRobotNameCfgManager cfgManager = new AiRobotNameCfgManager();
         cfgManager.init();
         Map<Integer, AiRobotIdentity> aiIdentities =
-            new AiRobotIdentityService(cfgManager).assign(aiRobots);
+            new AiRobotIdentityService(cfgManager, new AiRobotIdentityFactoryDao()).assign(aiRobots);
         Method build = MatchmakingService.class.getDeclaredMethod(
             "buildBattleSeatPosInfo", List.class, Map.class, Map.class);
         build.setAccessible(true);

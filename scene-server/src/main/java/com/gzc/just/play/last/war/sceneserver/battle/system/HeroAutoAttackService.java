@@ -29,6 +29,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 public class HeroAutoAttackService implements InBattleService {
 
     /** 本场技能追击判定服务，由编译期图注入。 */
+    private final HeroAiStateService heroAiStateService;
+
     private final HeroSkillChaseService heroSkillChaseService;
 
     /** 本场单位查询服务，由编译期图注入。 */
@@ -36,9 +38,11 @@ public class HeroAutoAttackService implements InBattleService {
 
     @Inject
     public HeroAutoAttackService(HeroSkillChaseService heroSkillChaseService,
-        GameUnitQueryService gameUnitQueryService) {
+        GameUnitQueryService gameUnitQueryService,
+        HeroAiStateService heroAiStateService) {
         this.heroSkillChaseService = heroSkillChaseService;
         this.gameUnitQueryService = gameUnitQueryService;
+        this.heroAiStateService = heroAiStateService;
     }
 
                 /**
@@ -145,7 +149,7 @@ public class HeroAutoAttackService implements InBattleService {
         }
 
         if (heroSkillChaseService.canStartSkillNow(effectiveNormalAttackSkill, attacker, target)) {
-            HeroAiStateService.enterUseSkill(heroAi);
+            heroAiStateService.enterUseSkill(heroAi);
             if (GameUnitQueryService.isMoving(attacker)) {
                 gameUnitQueryService.getMovementAccess(attacker).stopMove(attacker, false);
             }
@@ -162,12 +166,12 @@ public class HeroAutoAttackService implements InBattleService {
             return;
         }
 
-        HeroAiStateService.enterPursue(heroAi, target.getPosX(), target.getPosZ());
+        heroAiStateService.enterPursue(heroAi, target.getPosX(), target.getPosZ());
         if (shouldRefreshPursueMove(attacker, heroAi, target, nowMillis)) {
             gameUnitQueryService.getMovementAccess(attacker).moveToPosition(attacker, target.getPosX(),
                 target.getPosZ(),
                 GameUnitQueryService.getSpeed(attacker));
-            HeroAiStateService.markAutoAttackMoveIssued(heroAi, target.getPosX(), target.getPosZ(), nowMillis);
+            heroAiStateService.markAutoAttackMoveIssued(heroAi, target.getPosX(), target.getPosZ(), nowMillis);
         }
     }
 
@@ -213,7 +217,7 @@ public class HeroAutoAttackService implements InBattleService {
         }
 
         if (desiredTargetObjGuid != heroAi.getAutoAttackTargetObjGuid()) {
-            HeroAiStateService.retargetAutoAttack(heroAi, desiredTargetObjGuid, nowMillis);
+            heroAiStateService.retargetAutoAttack(heroAi, desiredTargetObjGuid, nowMillis);
         }
         return target;
     }
@@ -248,7 +252,7 @@ public class HeroAutoAttackService implements InBattleService {
     private void clearAutoAttack(GameUnit attacker) {
         HeroAiState heroAi = heroAiOf(attacker);
         if (heroAi != null) {
-            HeroAiStateService.stopAutoAttack(heroAi);
+            heroAiStateService.stopAutoAttack(heroAi);
         }
         if (attacker != null && GameUnitQueryService.isMoving(attacker)) {
             gameUnitQueryService.getMovementAccess(attacker).stopMove(attacker, false);

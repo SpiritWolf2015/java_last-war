@@ -14,7 +14,7 @@
 - [x] 1.1 S-0 `enforce-no-static-layer-methods`：判据脚本 + 第 19 步 +
   只减不增基线 + 语义锁 + 六处执行点注入。
 - [ ] 1.2 S-1+ 按类分批把 static 方法改实例方法 + DI 注入，逐批销项
-  （进度：S-1 首批 `ProcessAStarPathResultQueryDao` 销 1 条，基线 88 → 87、795 → 793）。
+  （进度：S-1 销 1 条、S-2 销 12 条，基线 88 → 75、795 → 761）。
 - [ ] 1.3 基线清零、转纯全量硬门禁、同步 `no-static-layer-methods` 主 spec、
   归档本里程碑。
 

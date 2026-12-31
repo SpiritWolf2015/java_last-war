@@ -26,7 +26,7 @@ public class PositionService implements InBattleService {
      * @param other 终点位置，可为 null
      * @return 两点距离，other 为 null 时返回 0
      */
-    public static double distance(Position self, Position other) {
+    public double distance(Position self, Position other) {
         if (other == null) {
             return 0;
         }
@@ -43,7 +43,7 @@ public class PositionService implements InBattleService {
      * @param other 终点位置，可为 null
      * @return 单位方向向量
      */
-    public static Vector3 directionTo(Position self, Position other) {
+    public Vector3 directionTo(Position self, Position other) {
         if (other == null) {
             return BattleValueFactoryDao.vector3(0, 0, 0);
         }

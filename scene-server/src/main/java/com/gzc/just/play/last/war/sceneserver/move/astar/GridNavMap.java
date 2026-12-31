@@ -96,7 +96,7 @@ public final class GridNavMap implements ProcessDao {
     }
 
     /** 构造期防御性拷贝：null 表示无阻挡，null 元素归一化为 false。 */
-    private static ImmutableList<Boolean> immutableBooleans(List<Boolean> source) {
+    private ImmutableList<Boolean> immutableBooleans(List<Boolean> source) {
         if (source == null) {
             return null;
         }
@@ -108,7 +108,7 @@ public final class GridNavMap implements ProcessDao {
     }
 
     /** 构造期防御性拷贝：null 表示无三角阻挡，null 元素归一化为 NONE。 */
-    private static ImmutableList<TriBlockDir> immutableTriBlocks(List<TriBlockDir> source) {
+    private ImmutableList<TriBlockDir> immutableTriBlocks(List<TriBlockDir> source) {
         if (source == null) {
             return null;
         }

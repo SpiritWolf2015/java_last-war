@@ -22,13 +22,17 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  */
 public class AiRobotIdentityService implements ProcessService {
 
+    private final AiRobotIdentityFactoryDao aiRobotIdentityFactoryDao;
+
     private final AiRobotNameCfgManager cfgManager;
 
     private final Random random = new Random();
 
     @Inject
-    public AiRobotIdentityService(AiRobotNameCfgManager cfgManager) {
+    public AiRobotIdentityService(AiRobotNameCfgManager cfgManager,
+        AiRobotIdentityFactoryDao aiRobotIdentityFactoryDao) {
         this.cfgManager = cfgManager;
+        this.aiRobotIdentityFactoryDao = aiRobotIdentityFactoryDao;
     }
 
     /**
@@ -49,7 +53,7 @@ public class AiRobotIdentityService implements ProcessService {
             int headId = randomHeadId(heads);
             String nickname = randomNickname(names, hadRandNames, seat);
             hadRandNames.add(nickname);
-            identities.put(seat, AiRobotIdentityFactoryDao.create(nickname, headId));
+            identities.put(seat, aiRobotIdentityFactoryDao.create(nickname, headId));
         }
         return identities;
     }

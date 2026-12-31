@@ -274,7 +274,8 @@ class GuideBattleCreationServiceTest {
         AiRobotNameCfgManager aiRobotNameCfgManager = new AiRobotNameCfgManager();
         aiRobotNameCfgManager.init();
         service.configure(battleManager, generator, userStatusService, mapLogicCfgManager,
-            new AiRobotIdentityService(aiRobotNameCfgManager), sceneServerRegistry, connector,
+            new AiRobotIdentityService(aiRobotNameCfgManager, new AiRobotIdentityFactoryDao()),
+            sceneServerRegistry, connector,
             heroOwnershipService, 1);
         service.configureCommandSink(immediateDispatchSink());
         return service;

@@ -82,7 +82,7 @@ public class HeroOwnershipService implements ProcessService {
         return new ArrayList<>(ids);
     }
 
-    private static List<Integer> parseIds(String text) {
+    private List<Integer> parseIds(String text) {
         List<Integer> ids = new ArrayList<>();
         if (text == null || text.isBlank()) {
             return ids;

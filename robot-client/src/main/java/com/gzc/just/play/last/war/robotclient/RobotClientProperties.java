@@ -11,10 +11,14 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  */
 @Singleton
 public class RobotClientProperties implements ProcessService {
+    private final RobotServerConfigFactoryDao robotServerConfigFactoryDao;
 
     /** 由图构造的默认实例。 */
     @Inject
-    public RobotClientProperties() {
+    public RobotClientProperties(RobotServerConfigFactoryDao robotServerConfigFactoryDao) {
+        this.robotServerConfigFactoryDao = robotServerConfigFactoryDao;
+        this.loginServer = robotServerConfigFactoryDao.create("127.0.0.1", 31001);
+        this.gateServer = robotServerConfigFactoryDao.create("127.0.0.1", 40001);
     }
 
     /**
@@ -55,12 +59,12 @@ public class RobotClientProperties implements ProcessService {
     /**
      * 默认登录服务器配置
      */
-    private ServerConfig loginServer = RobotServerConfigFactoryDao.create("127.0.0.1", 31001);
+    private ServerConfig loginServer;
 
     /**
      * 默认网关服务器配置
      */
-    private ServerConfig gateServer = RobotServerConfigFactoryDao.create("127.0.0.1", 40001);
+    private ServerConfig gateServer;
 
     /**
      * 机器人默认配置

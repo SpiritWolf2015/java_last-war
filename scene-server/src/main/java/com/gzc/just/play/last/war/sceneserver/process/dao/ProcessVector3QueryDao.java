@@ -15,17 +15,17 @@ public class ProcessVector3QueryDao implements ProcessDao {
     }
 
     /** getX 的具名入口。 */
-    public static double getX(Vector3 pojo) {
+    public double getX(Vector3 pojo) {
         return pojo.getX();
     }
 
     /** getY 的具名入口。 */
-    public static double getY(Vector3 pojo) {
+    public double getY(Vector3 pojo) {
         return pojo.getY();
     }
 
     /** getZ 的具名入口。 */
-    public static double getZ(Vector3 pojo) {
+    public double getZ(Vector3 pojo) {
         return pojo.getZ();
     }
 

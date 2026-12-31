@@ -29,7 +29,7 @@ class AiRobotIdentityServiceTest {
     void assignsUniqueChineseNamesAndHeads() {
         AiRobotNameCfgManager cfgManager = new AiRobotNameCfgManager();
         cfgManager.init();
-        AiRobotIdentityService service = new AiRobotIdentityService(cfgManager);
+        AiRobotIdentityService service = new AiRobotIdentityService(cfgManager, new AiRobotIdentityFactoryDao());
         Map<Integer, Integer> aiRobots = aiRobots(2, 6);
 
         Map<Integer, AiRobotIdentity> identities = service.assign(aiRobots);
@@ -47,7 +47,7 @@ class AiRobotIdentityServiceTest {
     @DisplayName("空配置表兜底为 AI 与头像 0")
     void emptyTablesFallBack() {
         AiRobotNameCfgManager cfgManager = new AiRobotNameCfgManager();
-        AiRobotIdentityService service = new AiRobotIdentityService(cfgManager);
+        AiRobotIdentityService service = new AiRobotIdentityService(cfgManager, new AiRobotIdentityFactoryDao());
 
         Map<Integer, AiRobotIdentity> identities = service.assign(aiRobots(2, 3));
 
@@ -64,7 +64,7 @@ class AiRobotIdentityServiceTest {
         cfgManager.getAiRobotNames().add("唯一名字");
         cfgManager.getAiRobotNameCheck().add("唯一名字");
         cfgManager.getHeroHeadIds().add(16);
-        AiRobotIdentityService service = new AiRobotIdentityService(cfgManager);
+        AiRobotIdentityService service = new AiRobotIdentityService(cfgManager, new AiRobotIdentityFactoryDao());
 
         Map<Integer, AiRobotIdentity> identities = service.assign(aiRobots(2, 3));
 

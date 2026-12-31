@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotPathRuntimeService;
@@ -19,7 +20,8 @@ public final class RobotNodeDeps {
 
     public static BattleAiNodeDeps create() {
         return new BattleAiNodeDeps(QuerySupport.unitQuery(), new AiConfigFactory(),
-            new HeroAutoAttackService(new HeroSkillChaseService(), QuerySupport.unitQuery()), new CampRelationService(),
+            new HeroAutoAttackService(new HeroSkillChaseService(), QuerySupport.unitQuery(),
+                new HeroAiStateService()), new CampRelationService(),
             new HeroService(), new GameUnitWriteDao(), new NpcService(),
             new NpcAiKindService(new NpcService()), new RobotPathRuntimeService(), null);
     }
