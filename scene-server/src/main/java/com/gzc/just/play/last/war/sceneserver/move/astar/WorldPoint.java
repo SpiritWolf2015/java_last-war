@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.move.astar;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 
 /**
  * 世界坐标下的 2D 点（x,z）。
  */
-public record WorldPoint(double x, double z) implements InBattlePojo {
+public record WorldPoint(double x, double z) implements ProcessPojo {
 }

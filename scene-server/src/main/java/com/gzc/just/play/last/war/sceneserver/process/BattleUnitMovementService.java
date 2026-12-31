@@ -47,6 +47,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWriteDao;
 
 /**
  * 战斗单位移动逻辑服务：承接从 GameUnit 贫血化迁出的移动状态变更逻辑。
@@ -922,7 +923,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         ArrayList<WorldPoint> wps = new ArrayList<>(Math.max(0, cells.size() - 1));
         for (int i = 1; i < cells.size(); i++) {
             Cell c = cells.get(i);
-            wps.add(BattleValueFactoryDao.worldPoint(map.cellCenterX(c.x()), map.cellCenterZ(c.y())));
+            wps.add(ProcessWorldPointWriteDao.create(map.cellCenterX(c.x()), map.cellCenterZ(c.y())));
         }
 
         state.movePath = wps.isEmpty() ? null : wps;

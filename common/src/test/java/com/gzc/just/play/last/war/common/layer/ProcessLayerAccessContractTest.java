@@ -49,7 +49,8 @@ class ProcessLayerAccessContractTest {
     void s6NamedTrueRedCasesShallBeDeclared() throws IOException {
         String gate = readRepo(GATE);
         String[] cases = {"_TRUE_RED", "_GREEN", "PURE_GATE_TRUE_RED", "PURE_GATE_GREEN",
-            "EVALUATE_HAS_NO_BASELINE_PARAM", "GATE_HAS_NO_BASELINE_LOAD", "ALLOWLIST_FILE_GONE"};
+            "EVALUATE_HAS_NO_BASELINE_PARAM", "GATE_HAS_NO_BASELINE_LOAD", "ALLOWLIST_FILE_GONE",
+            "P3_RECORD_GREEN", "P3_RECORD_HANDWRITTEN_TRUE_RED"};
         for (int i = 0; i < cases.length; i++) {
             assertTrue(gate.contains(cases[i]), "真红 / 绿色用例 SHALL 保留：" + cases[i]);
         }

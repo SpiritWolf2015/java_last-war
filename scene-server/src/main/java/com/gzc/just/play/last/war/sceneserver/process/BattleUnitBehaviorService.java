@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDa
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWriteDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 /**
@@ -427,7 +428,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
             if (p == null) {
                 continue;
             }
-            waypoints.add(BattleValueFactoryDao.worldPoint(p.getX(), p.getZ()));
+            waypoints.add(ProcessWorldPointWriteDao.create(p.getX(), p.getZ()));
         }
         if (waypoints.isEmpty()) {
             return;

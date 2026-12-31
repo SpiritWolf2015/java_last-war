@@ -6,7 +6,9 @@
   P1 controller 运行期调用 dao 业务方法 / service 反向调用 controller / dao 调用上层
      （装配期 `new XxxDao(...)` 与把 dao 作为参数注入 SHALL 视为合法，design D1）；
   P2 controller / service 对 ProcessPojo 类型接收者调用状态变更方法；
-  P3 ProcessPojo（非 enum）SHALL 用 Lombok 生成访问器且源码只保留字段 / 构造器 / 注解；
+  P3 ProcessPojo（非 enum / record）SHALL 用 Lombok 生成访问器且源码只保留
+     字段 / 构造器 / 注解；record 由编译器生成不可变访问器，SHALL NOT 因无 Lombok
+     注解误报，但仍 SHALL NOT 声明手写方法；
   P4 dao 层方法签名 SHALL NOT 出现函数式接口参数。
 
 本判据现为纯全量硬门禁：无基线文件、无基线读取、无销项分支，任何违规直接阻断。
@@ -134,18 +136,26 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
         vars_map = declared_vars(clean)
         owner_name = owners_by_file.get(rel, "")
 
-        # P3: pojo 贫血（非 enum）
+        # P3: pojo 贫血（非 enum / record）；record 由编译器生成不可变访问器
         if layer == "ProcessPojo":
             cm = CLASS_RE.search(clean)
-            is_enum = cm is not None and cm.group(1) == "enum"
-            if not is_enum:
+            kind = cm.group(1) if cm else ""
+            cls_name = cm.group(2) if cm else ""
+            if kind not in ("enum", "record"):
                 methods = []
                 for m in METHOD_DECL_RE.finditer(clean):
                     methods.append(m.group(1))
-                cls_name = cm.group(2) if cm else ""
                 handwritten = [x for x in methods if x != cls_name]
                 if not LOMBOK_RE.search(sources[rel]) or handwritten:
                     add(rel, "P3", max(1, len(handwritten)))
+            elif kind == "record":
+                handwritten = []
+                for line in clean.splitlines():
+                    md = METHOD_DECL_RE.match(line)
+                    if md and md.group(1) != cls_name:
+                        handwritten.append(md.group(1))
+                if handwritten:
+                    add(rel, "P3", len(handwritten))
 
         # P4: dao 函数式参数
         if layer == "ProcessDao":
@@ -238,6 +248,14 @@ def self_test() -> int:
            "    private String name;\n    public String getName() { return name; }\n}\n"}, "P3", True)
     check({pojo: "package a;\n@Getter\npublic class ConfigPojo implements ProcessPojo {\n"
            "    private String name;\n}\n"}, "P3", False)
+    cases.append(("P3_RECORD_GREEN",
+                  not any("P3" in judges for judges in analyze(
+                      {pojo: "package a;\npublic record ConfigPojo(double x, double z) "
+                             "implements ProcessPojo { }\n"}).values())))
+    cases.append(("P3_RECORD_HANDWRITTEN_TRUE_RED",
+                  any("P3" in judges for judges in analyze(
+                      {pojo: "package a;\npublic record ConfigPojo(double x) implements ProcessPojo {\n"
+                             "    public int twice() { return 2; }\n}\n"}).values())))
     check({dao: "package a;\npublic class ConfigDao implements ProcessDao {\n"
            "    public void update(long id, java.util.function.Consumer<Object> body) { }\n}\n"}, "P4", True)
     check({dao: "package a;\npublic class ConfigDao implements ProcessDao {\n"

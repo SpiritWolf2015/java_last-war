@@ -13,7 +13,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
@@ -27,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.Options;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWriteDao;
 
 /**
  * MoveTar 导航服务：承接 A*、动态阻挡收集与路径缓存复用。
@@ -177,7 +177,8 @@ public class NavigationService implements InBattleService {
         List<WorldPoint> waypoints = new ArrayList<>();
         for (int i = 1; i < path.size(); i++) {
             Cell cell = path.get(i);
-            waypoints.add(BattleValueFactoryDao.worldPoint(navMap.cellCenterX(cell.x()), navMap.cellCenterZ(cell.y())));
+            waypoints.add(ProcessWorldPointWriteDao.create(
+                navMap.cellCenterX(cell.x()), navMap.cellCenterZ(cell.y())));
         }
         return waypoints;
     }

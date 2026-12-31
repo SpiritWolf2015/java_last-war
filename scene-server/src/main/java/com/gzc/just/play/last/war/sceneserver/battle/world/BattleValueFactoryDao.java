@@ -20,7 +20,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 
@@ -42,11 +41,6 @@ public class BattleValueFactoryDao implements InBattleDao {
     /** 构造 Vector3 值对象。 */
     public static Vector3 vector3(double x, double y, double z) {
         return new Vector3(x, y, z);
-    }
-
-    /** 构造 WorldPoint 值对象。 */
-    public static WorldPoint worldPoint(double x, double z) {
-        return new WorldPoint(x, z);
     }
 
     /** 构造 UnitMovementState 值对象。 */

@@ -169,7 +169,9 @@ context: |
     shell is legal); service SHALL NOT depend back on controller; dao SHALL NOT depend on
     upper layers. ProcessPojo SHALL be accessible only through dao named CRUD entries keyed
     by id, SHALL be anemic (Lombok accessors, only fields/constructors/annotations), and
-    dao method signatures SHALL NOT take functional-interface parameters. The one named
+    dao method signatures SHALL NOT take functional-interface parameters. A Java record is
+    an equivalent immutable carrier (compiler-generated accessors, no handwritten methods),
+    SHALL NOT be reported as an anemic-pojo violation for lacking Lombok annotations. The one named
     exception is the framework command-channel pair ProcessGlobalActorRuntime ->
     ProcessGlobalInbox (offer/poll/size), matching the BattleInbox precedent. Enforced by
     scripts/ci/check_process_layer_access.py as step 15 of check_all.py (P1-P4) as a pure

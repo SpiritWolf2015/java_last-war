@@ -197,7 +197,7 @@ How to apply：新增跨族依赖时先判定目标是否发布后只读；进�
 |---|---|
 | P1 调用级单向 | controller SHALL NOT 在运行期调用 dao 业务方法；service SHALL NOT 反向调用 controller；dao SHALL NOT 调用 service / controller |
 | P2 pojo 访问收口 | controller / service 源码 SHALL NOT 对 ProcessPojo 类型接收者调用 `setXxx` / `addXxx` / `putXxx` / `clear` / `remove` 等状态变更方法；状态变更 SHALL 走 dao 按主键定位的具名增删改查入口 |
-| P3 pojo 贫血 | ProcessPojo（非 enum）SHALL 用 Lombok `@Getter` / `@Setter` / `@Data` 生成访问器，源码只保留字段、构造器与注解，SHALL NOT 声明手写方法 |
+| P3 pojo 贫血 | ProcessPojo（非 enum / record）SHALL 用 Lombok `@Getter` / `@Setter` / `@Data` 生成访问器，源码只保留字段、构造器与注解，SHALL NOT 声明手写方法；record 由编译器生成不可变访问器，SHALL NOT 因无 Lombok 注解误报，但仍 SHALL NOT 声明手写方法（由 `P3_RECORD_GREEN` / `P3_RECORD_HANDWRITTEN_TRUE_RED` 具名真红锁定） |
 | P4 具名入口形态 | dao 层方法签名 SHALL NOT 出现 `Consumer` / `Function` / `Supplier` / `Runnable` 等函数式接口参数（A10） |
 
 - **装配期例外（D1）**：手写启动壳在 `start()` 等装配方法里 `new XxxDao(...)` 并把 dao
