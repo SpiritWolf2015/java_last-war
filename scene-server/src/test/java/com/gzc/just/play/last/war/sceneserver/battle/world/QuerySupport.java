@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.process.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWriteDao;
@@ -52,7 +53,7 @@ public final class QuerySupport {
     public static BuffManagerFactory buffManagerFactory() {
         BattleEffectFactory effectFactory = new BattleEffectFactory(new UnitCapabilityProvider());
         effectFactory.bindAccessFallback(access());
-        DamageService damage = new DamageService();
+        DamageService damage = new DamageService(new ProcessDamageResultQueryDao());
         damage.bindCombatService(combatService());
         effectFactory.bindDamageService(damage);
         return new BuffManagerFactory(effectFactory);
@@ -62,7 +63,7 @@ public final class QuerySupport {
     public static BattleEffectFactory factory() {
         BattleEffectFactory factory = new BattleEffectFactory(provider());
         factory.bindAccessFallback(access());
-        DamageService damage = new DamageService();
+        DamageService damage = new DamageService(new ProcessDamageResultQueryDao());
         damage.bindCombatService(combatService());
         factory.bindDamageService(damage);
         return factory;
@@ -102,7 +103,7 @@ public final class QuerySupport {
         behavior.bindCombatService(combat);
         behavior.bindMovementService(movement);
         effectFactory.bindAccessFallback(access);
-        DamageService damage = new DamageService();
+        DamageService damage = new DamageService(new ProcessDamageResultQueryDao());
         damage.bindCombatService(combat);
         effectFactory.bindDamageService(damage);
         return access;

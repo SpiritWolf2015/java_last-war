@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
 
 @DisplayName("CheckObjCanBeHurt hook 对齐测试")
 class ObjCanBeHurtHookTest {
@@ -66,7 +67,8 @@ class ObjCanBeHurtHookTest {
 
         DamageEffect dmg =
                         new DamageEffect(directPhysicalDamage(93001, 200), attacker,
-                Collections.singletonList(defender), 1000, QuerySupport.access(), new DamageService());
+                Collections.singletonList(defender), 1000, QuerySupport.access(), new DamageService(
+                    new ProcessDamageResultQueryDao()));
         session.addEffect(dmg, 1000);
         session.getEffectManager().tick(1000, 0);
 

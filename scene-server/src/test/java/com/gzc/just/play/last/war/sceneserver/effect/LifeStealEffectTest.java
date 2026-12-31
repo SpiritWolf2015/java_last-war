@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
 
 @DisplayName("吸血/法术吸血：按实际扣血×千分比向0截断")
 class LifeStealEffectTest {
@@ -65,7 +66,7 @@ class LifeStealEffectTest {
             DamageEffect dmg = new DamageEffect(directDamage(94001, EffectDamageType.PHYSICAL, 8),
                 attacker,
                 Collections.singletonList(defender),
-                1000, QuerySupport.access(), new DamageService());
+                1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao()));
             session.addEffect(dmg, 1000);
             session.getEffectManager().tick(1000, 0);
 
@@ -108,7 +109,7 @@ class LifeStealEffectTest {
             DamageEffect dmg = new DamageEffect(directDamage(94002, EffectDamageType.PHYSICAL, 8),
                 attacker,
                 Collections.singletonList(defender),
-                1000, QuerySupport.access(), new DamageService());
+                1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao()));
             session.addEffect(dmg, 1000);
             session.getEffectManager().tick(1000, 0);
 
@@ -142,7 +143,7 @@ class LifeStealEffectTest {
             DamageEffect dmg = new DamageEffect(directDamage(94003, EffectDamageType.MAGIC, 8),
                 attacker,
                 Collections.singletonList(defender),
-                1000, QuerySupport.access(), new DamageService());
+                1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao()));
             session.addEffect(dmg, 1000);
             session.getEffectManager().tick(1000, 0);
 

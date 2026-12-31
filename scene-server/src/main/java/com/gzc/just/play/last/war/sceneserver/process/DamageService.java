@@ -43,13 +43,15 @@ public class DamageService implements ProcessService {
 
     /** 历史遗留入口仅告警一次，避免日志刷屏。 */
     private boolean legacyDamageApiWarned;
+    private final ProcessDamageResultQueryDao processDamageResultQueryDao;
 
     /** 本场战斗能力域 service，由装配期后置 bind 提供，供无 session 单位的同族路由回退。 */
     private BattleUnitCombatService combatService;
 
     /** 由编译期图构造，承接伤害计算规则。 */
     @Inject
-    public DamageService() {
+    public DamageService(ProcessDamageResultQueryDao processDamageResultQueryDao) {
+        this.processDamageResultQueryDao = processDamageResultQueryDao;
     }
 
     /** 装配期绑定本场战斗能力域 service，供无 session 单位的同族路由回退。 */
@@ -622,8 +624,8 @@ public class DamageService implements ProcessService {
         DamageResult damageResult = calculateEffectDamage(attacker, defender, effectConfig);
 
         // 2. 应用伤害到目标
-        int actualDamage = ProcessDamageResultQueryDao.getFinalDamage(damageResult);
-        if (actualDamage > 0 && !ProcessDamageResultQueryDao.isDodged(damageResult)) {
+        int actualDamage = processDamageResultQueryDao.getFinalDamage(damageResult);
+        if (actualDamage > 0 && !processDamageResultQueryDao.isDodged(damageResult)) {
             // calculateEffectDamage 已经做过防御/穿透/减伤，这里直接走最终扣血，避免二次扣防。
             BattleUnitAccessRouting.combatAccess(defender, combatService)
                 .takeFinalDamage(defender, actualDamage, attacker);
@@ -631,13 +633,13 @@ public class DamageService implements ProcessService {
 
         // 3. 计算生命偷取（对齐 C++：千分比 + 向 0 截断；reason 走 SkillConsume）
         int lifeSteal = 0;
-        if (actualDamage > 0 && !ProcessDamageResultQueryDao.isDodged(damageResult) && attacker != null
+        if (actualDamage > 0 && !processDamageResultQueryDao.isDodged(damageResult) && attacker != null
             && !attacker.isDead()) {
-            if (ProcessDamageResultQueryDao.getDamageType(damageResult) == DamageType.PHYSICAL ||
-                ProcessDamageResultQueryDao.getDamageType(damageResult) == DamageType.MIXED) {
+            if (processDamageResultQueryDao.getDamageType(damageResult) == DamageType.PHYSICAL ||
+                processDamageResultQueryDao.getDamageType(damageResult) == DamageType.MIXED) {
                 lifeSteal =
                     AttributeService.calculateLifeSteal(actualDamage, ProcessGameUnitQueryDao.getLifeSteal(attacker));
-            } else if (ProcessDamageResultQueryDao.getDamageType(damageResult) == DamageType.MAGICAL) {
+            } else if (processDamageResultQueryDao.getDamageType(damageResult) == DamageType.MAGICAL) {
                 lifeSteal =
                     AttributeService.calculateSpellVamp(actualDamage, ProcessGameUnitQueryDao.getSpellVamp(attacker));
             }
