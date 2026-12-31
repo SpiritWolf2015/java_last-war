@@ -65,10 +65,14 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
     private final UnitCapabilityProvider capabilityProvider;
 
+    private final ProcessAStarPathResultQueryDao pathResultQueryDao;
+
     @Inject
-    public BattleUnitMovementService(UnitCapabilityProvider capabilityProvider) {
+    public BattleUnitMovementService(UnitCapabilityProvider capabilityProvider,
+            ProcessAStarPathResultQueryDao pathResultQueryDao) {
         this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
             "capabilityProvider");
+        this.pathResultQueryDao = pathResultQueryDao;
     }
 
     private Options createAStarOptions() {
@@ -915,7 +919,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         if (!result.isSuccess()) {
             return false;
         }
-        List<Cell> cells = ProcessAStarPathResultQueryDao.getPath(result);
+        List<Cell> cells = pathResultQueryDao.getPath(result);
         if (cells == null || cells.size() <= 1) {
             return false;
         }

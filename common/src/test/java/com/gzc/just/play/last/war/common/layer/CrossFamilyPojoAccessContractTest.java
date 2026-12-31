@@ -70,9 +70,9 @@ class CrossFamilyPojoAccessContractTest {
         assertTrue(gate.contains("resolves_to") && gate.contains("enum_pojos"),
             "X2 类级字段 SHALL 按 FQN 解析并豁免 enum（M1-3b D1）");
         String checkAll = readRepo(CHECK_ALL);
-        assertTrue(checkAll.contains("[17/18] cross-family pojo access"),
+        assertTrue(checkAll.contains("[17/19] cross-family pojo access"),
             "check_all.py SHALL 有第 17 步执行点");
-        assertEquals(1, countOf(checkAll, "[17/18]"), "第 17 步 SHALL 唯一");
+        assertEquals(1, countOf(checkAll, "[17/19]"), "第 17 步 SHALL 唯一");
     }
 
     /** S11：第 17 步 SHALL 为纯全量硬门禁，基线文件 SHALL 已删除。 */

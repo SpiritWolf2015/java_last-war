@@ -241,6 +241,22 @@ const DIMENSIONS = [
       '每条 finding 带真实 文件:行号 证据并在 why 写明违反的判据编号；已核对项写进 checked_and_clean。',
   },
   {
+    key: 'no-static-layer-methods',
+    title: '四层类禁 static 方法',
+    agentType: 'architecture-reviewer',
+    task: '先读 .codebuddy/rules/BattleSession拆分开发规则.md 的「四层类禁 static 方法」节，再核对本批改动：
+' +
+      'InBattle*/Process*/TcpSession* 的 controller/service/dao 类 SHALL NOT 声明 static 方法；
+' +
+      '作用域内实例 SHALL 由编译期 DI 图构造并经构造器注入，SHALL NOT 用 static 跳过 DI；
+' +
+      '核对 scripts/ci/check_static_layer_methods.py（check_all.py 第 19 步）与
+' +
+      'static_layer_methods_allowlist.txt 只减不增基线，新增类或抬高计数 SHALL 阻断；
+' +
+      '每条 finding 带真实 文件:行号 证据并在 why 写明违反的判据编号；已核对项写进 checked_and_clean。',
+  },
+  {
     key: 'hotswap',
     title: 'JVM 热更友好结构',
     agentType: 'hotswap-reviewer',

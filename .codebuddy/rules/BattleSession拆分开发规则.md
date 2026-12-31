@@ -327,3 +327,35 @@ TCP 会话级（`TcpSessionController` / `TcpSessionService` / `TcpSessionDao` /
 - `docs/cppToJava/battle/refactor/BattleSession拆分实施方案.md`
 
 当实施方案有新阶段时，本规则优先保证职责边界不回退；若两者冲突，以“`BattleSession` 不承载业务实现”原则为最高优先级。
+
+## 11. 四层类禁 static 方法（长期执行）
+
+四层作用域内的实例 SHALL 由编译期 DI 图构造并经构造器注入，SHALL NOT 用
+`static` 方法跳过 DI。
+
+### 规则（强制）
+
+- `InBattle*` / `Process*` / `TcpSession*` 的 controller / service / dao 类
+  SHALL NOT 声明 `static` 方法（`static` 字段 / `static final` 常量由 J1 管，
+  `static` 嵌套类型由 H1 管，不在本节判定面）。
+- 新增或改造四层方法 SHALL 为实例方法，调用方 SHALL 经 `@Inject` 构造器 /
+  `@Provides` 取得实例；SHALL NOT 把调用点改成 `ClassName.method(...)` 静态形式。
+- 存量由 `scripts/ci/check_static_layer_methods.py`（`check_all.py` 第 19 步）
+  以 `static_layer_methods_allowlist.txt` 只减不增基线逐批销项：
+  未登记文件报 `UNDECLARED_STATIC_METHODS`、计数增加报
+  `STATIC_METHODS_INCREASE`、计数下降报 `STALE_COUNTS`、清零报 `STALE`。
+  SHALL NOT 追加新文件、抬高计数或改判据放行。
+- 形态由 `StaticLayerMethodContractTest` 与 `--self-test` 九组具名真红锁定；
+  执行点六处：`openspec/config.yaml`、`.codebuddy/workflows/change-review.js` 的
+  `no-static-layer-methods` 维度、四个 agent 检查表、
+  `openspec/architecture-principles.md` 检查项、`check_all.py` 第 19 步。
+
+### Why
+
+`static` 方法让调用方无需持有图内实例，等价于绕开编译期 DI：无法替换实现、
+无法表达作用域（进程级 / TCP 会话级 / 战斗级）、也无法被 `check_di_contract_coverage.py`
+的构造点与第 18 步单轨门禁校验。`BattleValueFactoryDao`、
+各 `Process*QueryDao` / `*WriteDao` 与 `InBattle*Service` 的静态入口是
+C++ 移植过程中「贫血化 / dao 具名入口」改造留下的历史形态，
+与里程碑 `milestone-process-tcpsession-single-track-di` 的
+「作用域内实例由 DI 图构造」目标态冲突。

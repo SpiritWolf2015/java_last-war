@@ -51,16 +51,20 @@ public class NavigationService implements InBattleService {
     /** 本场能力发布承载者：读导航网格、全量单位与战斗 ID。 */
     private final BattleCapabilityBundle capabilityBundle;
 
+    private final ProcessAStarPathResultQueryDao pathResultQueryDao;
+
     @Inject
     public NavigationService(BattlePathCacheService battlePathCacheService, AStarPathFinder pathFinder,
                 BattleCapabilityBundle capabilityBundle, BattleUnitImpactService battleUnitImpactService,
-            GameUnitQueryDao queryDao, BattleUnitAccessFallbackService accessFallback) {
+            GameUnitQueryDao queryDao, BattleUnitAccessFallbackService accessFallback,
+            ProcessAStarPathResultQueryDao pathResultQueryDao) {
         this.battlePathCacheService = battlePathCacheService;
         this.pathFinder = pathFinder;
         this.capabilityBundle = capabilityBundle;
         this.battleUnitImpactService = battleUnitImpactService;
         this.queryDao = queryDao;
         this.accessFallback = accessFallback;
+        this.pathResultQueryDao = pathResultQueryDao;
     }
 
     public void moveToPosition(long userId, GameUnit unit, double targetX, double targetZ, double speed) {
@@ -95,8 +99,8 @@ public class NavigationService implements InBattleService {
                     new CircleDynamicBlockProvider(navMap, obstacles);
                 AStarPathResult result =
                     pathFinder.findPath(navMap, startX, startY, targetCellX, targetCellY, true, dyn, aStarOptions);
-                List<Cell> foundPath = ProcessAStarPathResultQueryDao.getPath(result);
-                if (ProcessAStarPathResultQueryDao.isSuccess(result)
+                List<Cell> foundPath = pathResultQueryDao.getPath(result);
+                if (pathResultQueryDao.isSuccess(result)
                     && foundPath != null && foundPath.size() > 1) {
                     path = foundPath;
                     if (!hasDynamicBlock) {
