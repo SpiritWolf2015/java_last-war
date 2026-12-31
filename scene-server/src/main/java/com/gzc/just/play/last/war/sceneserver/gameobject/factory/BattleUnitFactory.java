@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * <p>per-battle 实例：每场战斗一份，由 BattleSession 持有，后续阶段迁入 BattleComponent 图。
  */
 @BattleScope
-public class BattleUnitFactory implements ProcessService {
+public final class BattleUnitFactory implements ProcessService {
 
     private final BattleCapabilityBundle battleContext;
 

@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.process.NpcService;
  */
 @Getter
 @BattleScope
-public class BattleAiNodeDeps implements InBattleService {
+public final class BattleAiNodeDeps implements InBattleService {
     private final GameUnitQueryService gameUnitQueryService;
 
     private final AiConfigFactory aiConfigFactory;

@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQuery
 /**
  * battle entry 应用服务：承接 EnterBattle / 断线重连编排，并复用 assembler 统一组装回包。
  */
-public class BattleEntryAppService implements ProcessService {
+public final class BattleEntryAppService implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleEntryAppService.class);
 

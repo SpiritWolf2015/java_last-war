@@ -26,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDa
  * {@link NPC} 仅保留字段、构造器与 Lombok 注解。
  */
 @BattleScope
-public class NpcService implements ProcessService {
+public final class NpcService implements ProcessService {
     @Inject
     public NpcService() {
     }

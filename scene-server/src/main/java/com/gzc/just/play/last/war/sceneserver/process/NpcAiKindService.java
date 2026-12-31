@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
  * 判定均为静态纯函数，调用方无需持有本场 service 实例。
  */
 @BattleScope
-public class NpcAiKindService implements ProcessService {
+public final class NpcAiKindService implements ProcessService {
     @Inject
     public NpcAiKindService(NpcService npcService) {
         this.npcService = npcService;

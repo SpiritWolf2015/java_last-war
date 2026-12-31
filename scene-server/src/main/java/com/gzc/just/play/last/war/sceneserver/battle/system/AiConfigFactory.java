@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
  * 由本工厂构造。本类由 @BattleScope 编译期图构造，SHALL NOT 由 new 产生。
  */
 @BattleScope
-public class AiConfigFactory implements InBattleService {
+public final class AiConfigFactory implements InBattleService {
 
     @Inject
     public AiConfigFactory() {

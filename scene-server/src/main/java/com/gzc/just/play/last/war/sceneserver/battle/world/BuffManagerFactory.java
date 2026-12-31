@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 由本工厂以本场效果工厂构造。本类由 @BattleScope 编译期图构造，SHALL NOT 由 new 产生。
  */
 @BattleScope
-public class BuffManagerFactory implements InBattleService {
+public final class BuffManagerFactory implements InBattleService {
 
     private final BattleEffectFactory effectFactory;
 

@@ -1,0 +1,27 @@
+# Tasks（里程碑纲要）
+
+本 change 是里程碑纲要，实施由后续子 change 逐个新建并归档；每个子 change 归档后勾选对应项。
+
+## 0. 实施前实证复核
+
+- [x] 0.1 实测 45 条基线分类、`readonly_reasons()` 缺口分布、
+  `readonly-cross-scope-targets` 与 `UnitConfigManager` 两条收口先例。
+- [x] 0.2 复核 `check_thread_ownership_no_lock.py` 第 3 步的
+  `CONTRACT_SCOPE_CHANGED` 判定与 `STALE_COUNTS` 同步下调口径。
+
+## 1. 子 change 清单
+
+- [x] 1.1 J10-1 `readonly-cross-scope-final-targets`：11 个只差 `final` 的目标只读化，
+  基线 45 → 34。
+- [ ] 1.2 J10-2+ 契约作用域对齐 / 只读快照化 / command 通道收口，按类分批销项。
+- [ ] 1.3 基线收敛到只剩 `owner-thread-writable` 合法登记（或转纯全量硬门禁），
+  同步 `cross-scope-di-immutability` 主 spec、归档本里程碑。
+
+## 2. 验收判据
+
+- [ ] 2.1 第 14 步 `violations=0`，基线只减不增，`refs` / `targets` 不高于起批值。
+- [ ] 2.2 `check_all.py` 全 18 步 exit=0、`./mvnw -q test` 全库通过、
+  `openspec validate --changes --strict` 与 `--specs` 通过。
+- [ ] 2.3 5 个 `.proto` 与只读外部源码零改动；第 3 步 16 条 / 第 13 步 8 条 /
+  第 15、16、17、18 步保持绿。
+- [ ] 2.4 本里程碑 change 目录移至 `openspec/changes/archive/` 并本地提交（未 push）。

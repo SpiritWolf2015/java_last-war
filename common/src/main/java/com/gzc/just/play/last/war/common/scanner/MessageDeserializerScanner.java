@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
  * 传统「实现 {@code MessageDeserializer} 接口的 Spring bean」注册路径已删除：
  * 全库三个实现类均由代码直接构造，不存在作为 bean 注册的实例，该路径恒为空。
  */
-public class MessageDeserializerScanner implements ProcessDao {
+public final class MessageDeserializerScanner implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MessageDeserializerScanner.class);
 

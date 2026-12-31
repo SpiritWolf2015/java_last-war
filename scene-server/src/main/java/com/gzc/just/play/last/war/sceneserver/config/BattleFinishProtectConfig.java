@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  * 心跳是 1s 一次，但全员离线检查每 10s 才做一次，见 {@link #DEFAULT_OFFLINE_CHECK_INTERVAL_MS}。
  */
 @Singleton
-public class BattleFinishProtectConfig implements ProcessService {
+public final class BattleFinishProtectConfig implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleFinishProtectConfig.class);
 

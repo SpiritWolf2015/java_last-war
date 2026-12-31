@@ -85,3 +85,35 @@
 
 - **WHEN** 一个进程级只读快照类型把字段声明为 `ArrayList<Boolean>` 且类内无不可变初始化，或把集合识别正则改回只认裸 `List<` 的旧形态
 - **THEN** 前者 SHALL 报 `mutable-collection-field` 并给出字段名，后者 SHALL 令 `--self-test` 的具名真红 FAIL；恢复后 GREEN
+
+### Requirement: 登记目标 SHALL 按 J10 三条路径逐批收口
+
+`cross_scope_dependency_allowlist.txt` 的 `process-shared` / `battle-owned` /
+`tcpsession-shared` 目标 SHALL 按缺口分流收口：只差 `non-final-class` 的无状态
+目标 SHALL 改 `final` 达成发布后只读并销项；契约作用域错位目标 SHALL 对齐
+`scope_of()` 后销项；有运行态写入的目标 SHALL 走 command 通道消除跨族引用。
+收口 SHALL NOT 抬高 `refs` 计数、SHALL NOT 新增基线条目、
+SHALL NOT 靠加锁 / 并发容器或把写入方法改个名字绕过判据。
+
+#### Scenario: S13 三条收口路径 SHALL 可回归
+
+- **WHEN** 把任一已只读目标改回非 `final` 类、回添跨族字段引用，
+  或抬高基线的 `refs` 登记数
+- **THEN** 第 14 步 SHALL 报 `UNDECLARED_CROSS_SCOPE_TARGET` /
+  `READONLY_TARGET_REGISTERED` / `REFS_INCREASE` / `STALE_COUNTS` 并 FAIL，
+  合规形态恢复后 GREEN
+- **AND THEN** 其余 17 步门禁与全库测试 SHALL 保持绿
+
+### Requirement: 只差 final 的无状态目标 SHALL 只读化销项
+
+`readonly_reasons()` 只报 `non-final-class` 的无状态 service / 工厂 SHALL 由
+`public class` 改为 `public final class`，达成发布后只读后 SHALL 从
+`cross_scope_dependency_allowlist.txt` 销项，其跨族引用由只读豁免覆盖。
+只读化 SHALL NOT 改动注解、构造器、字段与方法体，SHALL NOT 抬高 `refs` 计数。
+
+#### Scenario: S14 final 只读化 SHALL 可回归
+
+- **WHEN** 把任一已只读化目标改回非 `final` 类，或回添其基线条目
+- **THEN** 第 14 步 SHALL 报 `UNDECLARED_CROSS_SCOPE_TARGET` /
+  `READONLY_TARGET_REGISTERED` 并 FAIL，`final` 与销项形态恢复后 GREEN
+- **AND THEN** 其余 17 步门禁与全库测试 SHALL 保持绿

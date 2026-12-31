@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig
  * 只读视图与列表增删约束按贫血化判据落在服务层。
  */
 @BattleScope
-public class PassiveSkillConfigService implements InBattleService {
+public final class PassiveSkillConfigService implements InBattleService {
     @Inject
     public PassiveSkillConfigService() {
     }
