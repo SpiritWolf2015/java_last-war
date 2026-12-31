@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 
 /**
  * 战斗结束规则的判定层（对齐 C++ CSSBattle::CheckBattleFinish 与 CheckPlayTimeout）。
@@ -98,7 +99,7 @@ public class BattleFinishRulesService implements InBattleService {
         }
 
         GameObjectCamp camp = killer.getCamp();
-        int winnerCamp = camp != null ? camp.getCode() : 0;
+        int winnerCamp = camp != null ? ProcessGameObjectCampQueryDao.getCode(camp) : 0;
         LOGGER.info("[BATTLE_FINISH] base destroyed: battleId={}, objIdx={}, pathId={}, winnerCamp={}",
             session.getBattleId(), objIdx, pathId, winnerCamp);
         return winnerCamp;

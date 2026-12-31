@@ -31,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
 import com.gzc.just.play.last.war.sceneserver.process.SightNotifyService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter;
@@ -1669,7 +1670,7 @@ public class SightSystem implements InBattleService {
             GameUnit caster = unitRegistry.getUnitsMap().get(casterGuid);
             GameObjectCamp camp = caster != null ? caster.getCamp() : null;
             if (camp != null && camp != GameObjectCamp.ALL_PEACE) {
-                campGroup = camp.getCode();
+                campGroup = ProcessGameObjectCampQueryDao.getCode(camp);
             }
         }
 
@@ -1975,7 +1976,7 @@ public class SightSystem implements InBattleService {
             return null;
         }
 
-        Integer campCode = camp.getCode();
+        Integer campCode = ProcessGameObjectCampQueryDao.getCode(camp);
         CssSight sight = campToSight.get(campCode);
 
         if (sight != null) {
@@ -2017,7 +2018,7 @@ public class SightSystem implements InBattleService {
             return;
         }
 
-        Integer campCode = camp.getCode();
+        Integer campCode = ProcessGameObjectCampQueryDao.getCode(camp);
         CssSight sight = campToSight.get(campCode);
 
         // 对齐 C++：如果视野不存在，直接返回（无操作）

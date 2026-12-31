@@ -8,7 +8,7 @@ import javax.inject.Inject;
 import com.google.common.collect.ImmutableList;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultWriteDao;
 
 /**
  * 轻量 A*（对齐 C++ SSAStar 的核心语义）：
@@ -42,7 +42,7 @@ public final class AStarPathFinder implements ProcessService {
         DynamicBlockProvider dynamic,
         Options options) {
         if (map == null) {
-            return BattleValueFactoryDao.aStarPathResult(false, List.of(), 0);
+            return ProcessAStarPathResultWriteDao.create(false, List.of(), 0);
         }
         if (options == null) {
             options = new Options();
@@ -52,7 +52,7 @@ public final class AStarPathFinder implements ProcessService {
         }
 
         if (!map.isInside(startX, startY) || !map.isInside(targetX, targetY)) {
-            return BattleValueFactoryDao.aStarPathResult(false, List.of(), 0);
+            return ProcessAStarPathResultWriteDao.create(false, List.of(), 0);
         }
 
         int sx = startX;
@@ -64,7 +64,7 @@ public final class AStarPathFinder implements ProcessService {
         if (isBlocked(map, dynamic, sx, sy)) {
             int[] near = findNearestFreeCell(map, dynamic, sx, sy, 6);
             if (near == null) {
-                return BattleValueFactoryDao.aStarPathResult(false, List.of(), 0);
+                return ProcessAStarPathResultWriteDao.create(false, List.of(), 0);
             }
             sx = near[0];
             sy = near[1];
@@ -73,7 +73,7 @@ public final class AStarPathFinder implements ProcessService {
         if (isBlocked(map, dynamic, tx, ty)) {
             int[] near = findNearestFreeCell(map, dynamic, tx, ty, 6);
             if (near == null) {
-                return BattleValueFactoryDao.aStarPathResult(false, List.of(), 0);
+                return ProcessAStarPathResultWriteDao.create(false, List.of(), 0);
             }
             tx = near[0];
             ty = near[1];
@@ -148,17 +148,17 @@ public final class AStarPathFinder implements ProcessService {
         }
 
         if (found == null) {
-            return BattleValueFactoryDao.aStarPathResult(false, List.of(), expanded);
+            return ProcessAStarPathResultWriteDao.create(false, List.of(), expanded);
         }
 
         List<Cell> raw = reconstruct(found);
         if (raw.size() > options.maxPathLength) {
             // 对齐 C++ “单次搜索路径长度有限” 的保护策略
-            return BattleValueFactoryDao.aStarPathResult(false, List.of(), expanded);
+            return ProcessAStarPathResultWriteDao.create(false, List.of(), expanded);
         }
 
         List<Cell> compressed = compress(raw);
-        return BattleValueFactoryDao.aStarPathResult(true, compressed, expanded);
+        return ProcessAStarPathResultWriteDao.create(true, compressed, expanded);
     }
 
     private static boolean isGoal(int x, int y, int tx, int ty, boolean ifToTarget, int nearDist) {

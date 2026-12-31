@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.DynamicBlockProvider;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.Options;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultQueryDao;
 
 /**
  * MoveTar 导航服务：承接 A*、动态阻挡收集与路径缓存复用。
@@ -94,8 +95,10 @@ public class NavigationService implements InBattleService {
                     new CircleDynamicBlockProvider(navMap, obstacles);
                 AStarPathResult result =
                     pathFinder.findPath(navMap, startX, startY, targetCellX, targetCellY, true, dyn, aStarOptions);
-                if (result.isSuccess() && result.getPath() != null && result.getPath().size() > 1) {
-                    path = result.getPath();
+                List<Cell> foundPath = ProcessAStarPathResultQueryDao.getPath(result);
+                if (ProcessAStarPathResultQueryDao.isSuccess(result)
+                    && foundPath != null && foundPath.size() > 1) {
+                    path = foundPath;
                     if (!hasDynamicBlock) {
                         battlePathCacheService.cachePath(navMap, startX, startY, targetCellX, targetCellY, true, path);
                     }

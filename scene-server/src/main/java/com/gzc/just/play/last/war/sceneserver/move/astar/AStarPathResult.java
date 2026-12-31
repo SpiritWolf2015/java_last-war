@@ -4,13 +4,13 @@ import java.util.List;
 
 import lombok.Getter;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 
 /**
  * A* 寻路结果。
  */
 @Getter
-public final class AStarPathResult implements InBattlePojo {
+public final class AStarPathResult implements ProcessPojo {
 
     private final boolean success;
 

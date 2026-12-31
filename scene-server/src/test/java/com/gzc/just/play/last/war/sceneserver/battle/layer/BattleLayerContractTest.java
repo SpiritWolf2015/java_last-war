@@ -593,14 +593,15 @@ class BattleLayerContractTest {
     }
 
     @Test
-    @DisplayName("试点类 AStarPathResult SHALL 零手写方法且不登记为缺口")
-    void lombokPilotClassShallBeClean() {
+    @DisplayName("试点类 AStarPathResult SHALL 零手写方法且对齐 ProcessPojo")
+    void lombokPilotClassShallBeClean() throws Exception {
         String fqn = "com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult";
         assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),
             "AStarPathResult 已完成 Lombok 化，SHALL NOT 留在登记清单");
-        Class<?> pilot = layerClasses(InBattlePojo.class).stream()
+        Class<?> pilot = scanSceneServerClasses().stream()
             .filter(c -> c.getName().equals(fqn)).findFirst().orElse(null);
-        assertTrue(pilot != null, "试点类 SHALL 仍被 InBattlePojo 扫描到");
+        assertTrue(pilot != null && ProcessPojo.class.isAssignableFrom(pilot),
+            "试点类 SHALL 对齐 ProcessPojo 契约，与 scope_of() 判定一致");
         assertTrue(handwrittenMethodNames(pilot).isEmpty(), "AStarPathResult SHALL 零手写方法");
     }
 

@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 /**
  * 游戏对象的位置/方向派生、距离计算与调试展示服务。
@@ -30,7 +31,10 @@ public class GameObjectService implements InBattleService {
      * @return 当前位置
      */
     public static Position getPosition(GameObject obj) {
-        return BattleValueFactoryDao.position(obj.getPosX(), obj.getPosY(), obj.getPosZ());
+        return BattleValueFactoryDao.position(
+            ProcessGameObjectQueryDao.getPosX(obj),
+            ProcessGameObjectQueryDao.getPosY(obj),
+            ProcessGameObjectQueryDao.getPosZ(obj));
     }
 
     /**
@@ -52,7 +56,10 @@ public class GameObjectService implements InBattleService {
      * @return 当前方向
      */
     public static Vector3 getDirection(GameObject obj) {
-        return BattleValueFactoryDao.vector3(obj.getDirectionX(), obj.getDirectionY(), obj.getDirectionZ());
+        return BattleValueFactoryDao.vector3(
+            ProcessGameObjectQueryDao.getDirectionX(obj),
+            ProcessGameObjectQueryDao.getDirectionY(obj),
+            ProcessGameObjectQueryDao.getDirectionZ(obj));
     }
 
     /**
@@ -75,9 +82,9 @@ public class GameObjectService implements InBattleService {
      * @return 两点距离
      */
     public static double getDistance(GameObject self, GameObject other) {
-        double dx = self.getPosX() - other.getPosX();
-        double dy = self.getPosY() - other.getPosY();
-        double dz = self.getPosZ() - other.getPosZ();
+        double dx = ProcessGameObjectQueryDao.getPosX(self) - ProcessGameObjectQueryDao.getPosX(other);
+        double dy = ProcessGameObjectQueryDao.getPosY(self) - ProcessGameObjectQueryDao.getPosY(other);
+        double dz = ProcessGameObjectQueryDao.getPosZ(self) - ProcessGameObjectQueryDao.getPosZ(other);
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
@@ -89,9 +96,13 @@ public class GameObjectService implements InBattleService {
      */
     public static String getDebugString(GameObject obj) {
         return String.format("GameObject{id=%d, type=%s, camp=%s, pos=(%f,%f,%f), active=%b, destroyed=%b}",
-            obj.getObjectId(), obj.getObjectType(), obj.getCamp(),
-            obj.getPosX(), obj.getPosY(), obj.getPosZ(),
-            obj.isActive(), obj.isDestroyed());
+            ProcessGameObjectQueryDao.getObjectId(obj),
+            ProcessGameObjectQueryDao.getObjectType(obj),
+            ProcessGameObjectQueryDao.getCamp(obj),
+            ProcessGameObjectQueryDao.getPosX(obj),
+            ProcessGameObjectQueryDao.getPosY(obj),
+            ProcessGameObjectQueryDao.getPosZ(obj),
+            ProcessGameObjectQueryDao.isActive(obj), ProcessGameObjectQueryDao.isDestroyed(obj));
     }
 
     /**
@@ -111,6 +122,6 @@ public class GameObjectService implements InBattleService {
      * @return 活跃返回 true
      */
     public static boolean isAlive(GameObject obj) {
-        return obj.isActive() && !obj.isDestroyed();
+        return ProcessGameObjectQueryDao.isActive(obj) && !ProcessGameObjectQueryDao.isDestroyed(obj);
     }
 }

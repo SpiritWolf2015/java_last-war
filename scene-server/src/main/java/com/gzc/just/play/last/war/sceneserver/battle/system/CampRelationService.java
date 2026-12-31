@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 
 /**
  * 单位阵营关系规则服务：无状态，按两个阵营枚举或两个单位的阵营字段判定敌对 / 友方关系。
@@ -31,8 +32,8 @@ public final class CampRelationService implements InBattleService {
         if (camp1 == null || camp2 == null) {
             return false;
         }
-        int left = camp1.getCode();
-        int right = camp2.getCode();
+        int left = ProcessGameObjectCampQueryDao.getCode(camp1);
+        int right = ProcessGameObjectCampQueryDao.getCode(camp2);
         // 对齐 C++：0（ALL_PEACE）为和平、相同阵营不敌对
         if (left == 0 || right == 0 || left == right) {
             return false;

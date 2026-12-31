@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 
 /**
  * `MoveByPath(90005)` 的共享路径辅助逻辑。
@@ -132,7 +133,7 @@ public class RobotPathRuntimeService implements InBattleService {
         Integer mapIdObj = identity.getMapId();
         int mapId = mapIdObj != null ? mapIdObj : 0;
         GameObjectCamp camp = unit.getCamp();
-        int campId = camp != null ? camp.getCode() : 0;
+        int campId = camp != null ? ProcessGameObjectCampQueryDao.getCode(camp) : 0;
         return config.getRobotAiConfig().getPathVec(mapId, campId);
     }
 

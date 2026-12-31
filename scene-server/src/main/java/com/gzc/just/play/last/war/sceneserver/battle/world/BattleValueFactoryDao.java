@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
-import java.util.List;
 import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
@@ -21,8 +20,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
-import com.gzc.just.play.last.war.sceneserver.move.astar.Cell;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
@@ -70,11 +67,6 @@ public class BattleValueFactoryDao implements InBattleDao {
     /** 构造 BattlePlayer 值对象。 */
     public static BattlePlayer battlePlayer(long playerId, String playerName) {
         return new BattlePlayer(playerId, playerName);
-    }
-
-    /** 构造 AStarPathResult 值对象。 */
-    public static AStarPathResult aStarPathResult(boolean success, List<Cell> path, int expandedNodes) {
-        return new AStarPathResult(success, path, expandedNodes);
     }
 
     /** 构造 DamageResult 值对象。 */

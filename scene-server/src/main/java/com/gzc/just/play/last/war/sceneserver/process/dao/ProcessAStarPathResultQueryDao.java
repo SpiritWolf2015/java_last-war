@@ -16,6 +16,11 @@ public class ProcessAStarPathResultQueryDao implements ProcessDao {
     public ProcessAStarPathResultQueryDao() {
     }
 
+    /** isSuccess 的具名入口。 */
+    public static boolean isSuccess(AStarPathResult pojo) {
+        return pojo.isSuccess();
+    }
+
     /** getPath 的具名入口。 */
     public static List<Cell> getPath(AStarPathResult pojo) {
         return pojo.getPath();

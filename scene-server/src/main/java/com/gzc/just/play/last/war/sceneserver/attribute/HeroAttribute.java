@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeModifierService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeValueService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAttributeTypeQueryDao;
 
 /**
  * 英雄属性管理器 - 管理英雄的所有属性
@@ -128,7 +129,7 @@ public class HeroAttribute implements InBattleService {
     public double getAttribute(AttributeType type) {
         AttributeValue value = attributes.get(type);
         if (value == null) {
-            LOGGER.warn("Attribute not found: name={}", type.getDisplayName());
+            LOGGER.warn("Attribute not found: name={}", ProcessAttributeTypeQueryDao.getDisplayName(type));
             return 0;
         }
         return AttributeValueService.getFinalValue(value);
@@ -161,7 +162,7 @@ public class HeroAttribute implements InBattleService {
     public void modifyAttribute(AttributeType type, double delta) {
         AttributeValue value = attributes.get(type);
         if (value == null) {
-            LOGGER.warn("Attribute not found: name={}", type.getDisplayName());
+            LOGGER.warn("Attribute not found: name={}", ProcessAttributeTypeQueryDao.getDisplayName(type));
             return;
         }
 
@@ -184,7 +185,7 @@ public class HeroAttribute implements InBattleService {
         AttributeType type = modifier.getAttributeType();
         AttributeValue value = attributes.get(type);
         if (value == null) {
-            LOGGER.warn("Attribute not found: name={}", type.getDisplayName());
+            LOGGER.warn("Attribute not found: name={}", ProcessAttributeTypeQueryDao.getDisplayName(type));
             return;
         }
 
@@ -204,7 +205,8 @@ public class HeroAttribute implements InBattleService {
             AttributeValueService.addPercentModification(value, modifier.getPercentValue());
         }
 
-        LOGGER.debug("Applied modifier '{}' to attribute '{}'", modifier.getName(), type.getDisplayName());
+        LOGGER.debug("Applied modifier '{}' to attribute '{}'", modifier.getName(),
+            ProcessAttributeTypeQueryDao.getDisplayName(type));
         notifyModifierApplied(modifier, true);
         notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(value));
     }
@@ -244,7 +246,8 @@ public class HeroAttribute implements InBattleService {
                     AttributeValueService.addPercentModification(value, -modifier.getPercentValue());
                 }
 
-                LOGGER.debug("Removed modifier '{}' from attribute '{}'", modifier.getName(), type.getDisplayName());
+                LOGGER.debug("Removed modifier '{}' from attribute '{}'", modifier.getName(),
+                    ProcessAttributeTypeQueryDao.getDisplayName(type));
                 notifyModifierApplied(modifier, false);
                 notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(value));
             }
