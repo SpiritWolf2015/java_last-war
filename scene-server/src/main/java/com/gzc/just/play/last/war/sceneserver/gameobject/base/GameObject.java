@@ -5,7 +5,7 @@ import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 
 /**
@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
  */
 @Getter
 @Setter
-public abstract class GameObject implements InBattlePojo {
+public abstract class GameObject implements ProcessPojo {
 
     // 基础属性
     /** 对象唯一 ID。 */

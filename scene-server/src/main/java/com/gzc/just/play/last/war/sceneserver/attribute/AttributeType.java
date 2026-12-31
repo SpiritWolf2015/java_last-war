@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.attribute;
 
 import lombok.Getter;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 
 /**
  * 英雄属性类型枚举 - 定义所有可能的英雄属性
@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * @since 2025-11-22
  */
 @Getter
-public enum AttributeType implements InBattlePojo {
+public enum AttributeType implements ProcessPojo {
     // 基础属性
     LEVEL("等级", "level", true), EXPERIENCE("经验", "experience", false),    // 生命相关
     MAX_HEALTH("最大生命值", "maxHealth", true), CURRENT_HEALTH("当前生命值", "currentHealth", false), HEALTH_RECOVER_RATE(
