@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 @BattleScope
 public final class HeroSkillChaseService implements ProcessService {
+
     @Inject
     public HeroSkillChaseService() {
     }

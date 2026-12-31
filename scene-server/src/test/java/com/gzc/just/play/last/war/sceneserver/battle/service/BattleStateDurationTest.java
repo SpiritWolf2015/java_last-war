@@ -19,6 +19,8 @@ import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
 
 /**
  * 战前阶段（选英雄 / 选符文 / 加载）时长：默认值与 C++ `CSSBattle` 对齐，且可由配置覆盖。
@@ -74,7 +76,11 @@ class BattleStateDurationTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", gateServerManager);
+        setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
+        setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig(1, 2, 3));
+        setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
+        setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(123L);

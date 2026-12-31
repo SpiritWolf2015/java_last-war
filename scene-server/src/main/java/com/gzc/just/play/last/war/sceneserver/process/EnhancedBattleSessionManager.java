@@ -58,6 +58,10 @@ public class EnhancedBattleSessionManager
     /** 进程全局 actor：承接销毁回调等跨战斗命令投递（由图入口显式接线）。 */
     private GlobalActorCommandSink globalActor;
 
+    private final ProcessBattleInfoQueryDao processBattleInfoQueryDao;
+
+    private final ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao;
+
     private final BattleSessionRegistry sessionRegistry;
 
     private final BattleSessionRuntimeFactory runtimeFactory;
@@ -71,11 +75,15 @@ public class EnhancedBattleSessionManager
     public EnhancedBattleSessionManager(BattleSessionRegistry sessionRegistry,
         BattleSessionRuntimeFactory runtimeFactory,
         UserNetRegistry userNetRegistry,
-        GateServerManager gateServerManager) {
+        GateServerManager gateServerManager,
+        ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao,
+        ProcessBattleInfoQueryDao processBattleInfoQueryDao) {
         this.sessionRegistry = sessionRegistry;
         this.runtimeFactory = runtimeFactory;
         this.userNetRegistry = userNetRegistry;
         this.gateServerManager = gateServerManager;
+        this.processBattleUserInfoQueryDao = processBattleUserInfoQueryDao;
+        this.processBattleInfoQueryDao = processBattleInfoQueryDao;
     }
 
     /**
@@ -207,18 +215,18 @@ public class EnhancedBattleSessionManager
 
         // 添加到BattleInfo
         BattleInfoService.addBattleUser(battle, userInfo);
-        sessionRegistry.bindUserToBattle(ProcessBattleUserInfoQueryDao.getUserId(userInfo), battleId);
+        sessionRegistry.bindUserToBattle(processBattleUserInfoQueryDao.getUserId(userInfo), battleId);
 
         // 添加到BattleSession
-        session.addPlayer(ProcessBattleUserInfoQueryDao.getUserId(userInfo),
-            ProcessBattleUserInfoQueryDao.getNickname(userInfo));
-        session.getCapabilityBundle().setPlayerIsAi(ProcessBattleUserInfoQueryDao.getUserId(userInfo),
+        session.addPlayer(processBattleUserInfoQueryDao.getUserId(userInfo),
+            processBattleUserInfoQueryDao.getNickname(userInfo));
+        session.getCapabilityBundle().setPlayerIsAi(processBattleUserInfoQueryDao.getUserId(userInfo),
             Boolean.TRUE.equals(BattleUserInfoService.getIsAI(userInfo)));
 
         // 装配期 owner 线程尚未启动，靠 Thread.start() 发布边统一可见；日志取值 SHALL 容忍 null。
         Thread ownerThread = session.getProcessingThread();
         LOGGER.info("Player joined battle session: userId={}, battleId={}, playerCount={}, thread={}",
-            ProcessBattleUserInfoQueryDao.getUserId(userInfo), battleId, BattleInfoService.getPlayerCount(battle),
+            processBattleUserInfoQueryDao.getUserId(userInfo), battleId, BattleInfoService.getPlayerCount(battle),
             ownerThread != null ? ownerThread.getName() : "pending-start");
 
         return true;
@@ -463,9 +471,9 @@ public class EnhancedBattleSessionManager
         // 更新BattleInfo状态
         if (battle != null) {
             BattleInfoService.setStatus(battle, BattleState.FINISHED);
-            ProcessBattleInfoQueryDao.setEndTime(battle, System.currentTimeMillis());
+            processBattleInfoQueryDao.setEndTime(battle, System.currentTimeMillis());
             BattleInfoService.setDuration(battle,
-                ProcessBattleInfoQueryDao.getEndTime(battle) - ProcessBattleInfoQueryDao.getStartTime(battle));
+                processBattleInfoQueryDao.getEndTime(battle) - processBattleInfoQueryDao.getStartTime(battle));
 
             // 移除所有玩家
             List<Long> playerIds = new ArrayList<>();

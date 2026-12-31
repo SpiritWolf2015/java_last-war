@@ -20,6 +20,8 @@ import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
 
 /**
  * 战斗心跳阶段推进系统：验证 owner 线程 100ms 节拍下的选人 / 选符文 / 加载超时推进与阶段推进入口委托。
@@ -64,7 +66,11 @@ class BattleHeartbeatTickSystemTest {
         BattleService svc = new BattleService();
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", mock(GateServerManager.class));
+        setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
+        setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig(2, 3, 4));
+        setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
+        setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         return svc;
     }
 

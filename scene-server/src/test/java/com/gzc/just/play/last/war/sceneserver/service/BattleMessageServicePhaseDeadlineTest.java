@@ -21,6 +21,8 @@ import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.ImmediateCommandAnswer;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
 
 /**
  * `BattleMessageService` 创建战斗时预写的阶段 deadline 须与 `BattleService` 读同一份配置：
@@ -52,6 +54,8 @@ class BattleMessageServicePhaseDeadlineTest {
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", mock(GateServerManager.class));
         setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig(2, 3, 4));
+        setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
+        setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
 
         CSToSS.CreateBattle request = CSToSS.CreateBattle.newBuilder()
             .setBattleid(777L)

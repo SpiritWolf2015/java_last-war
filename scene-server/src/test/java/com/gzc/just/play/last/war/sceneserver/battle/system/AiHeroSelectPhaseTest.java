@@ -32,6 +32,8 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.ImmediateCommandAnswer;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.service.BattleMessageService;
 
 /**
@@ -167,8 +169,9 @@ class AiHeroSelectPhaseTest {
         when(manager.createBattleWithId(anyLong(), any(), anyInt(), anyInt())).thenReturn(new BattleInfo());
         when(manager.getBattleSession(anyLong())).thenReturn(null);
         when(manager.addPlayerToBattle(anyLong(), any())).thenReturn(true);
-        BattleMessageService messageService = new BattleMessageService(manager,
-            mock(GateServerManager.class), new BattlePhaseDurationConfig(), null);
+        BattleMessageService messageService =
+            new BattleMessageService(manager, mock(GateServerManager.class), new BattlePhaseDurationConfig(), null,
+                new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao());
 
         CSToSS.CreateBattle.CreateBattleUserInfo ai = CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder()
             .setGuid(AI_GUID_BASE + 2)

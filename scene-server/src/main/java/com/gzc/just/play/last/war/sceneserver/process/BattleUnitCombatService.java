@@ -47,6 +47,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
  */
 @BattleScope
 public class BattleUnitCombatService implements ProcessService, BattleCombatAccess {
+
+    private final ProcessNpcQueryDao processNpcQueryDao;
+
     private final UnitCapabilityProvider capabilityProvider;
 
     /** 本场行为能力域 service，由图注入，供无 session 单位的同族路由回退。 */
@@ -57,11 +60,13 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
 
     @Inject
     public BattleUnitCombatService(UnitCapabilityProvider capabilityProvider,
-        BattleUnitBehaviorService behaviorService, BattleUnitMovementService movementService) {
+        BattleUnitBehaviorService behaviorService, BattleUnitMovementService movementService,
+        ProcessNpcQueryDao processNpcQueryDao) {
         this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
             "capabilityProvider");
         this.behaviorService = behaviorService;
         this.movementService = movementService;
+        this.processNpcQueryDao = processNpcQueryDao;
     }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitCombatService.class);
@@ -531,7 +536,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
     }
 
     private void checkNpcDeadState(NPC npc) {
-        if (ProcessNpcQueryDao.getCurrentHealth(npc) <= 0 && !npc.isDead()) {
+        if (processNpcQueryDao.getCurrentHealth(npc) <= 0 && !npc.isDead()) {
             die(npc);
             BattleUnitAccessRouting.behaviorAccess(npc, behaviorService).onDeath(npc);
         }
@@ -969,8 +974,8 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
                 ProcessHeroQueryDao.getHeroName(hero), ProcessHeroQueryDao.getNickname(hero));
         } else if (unit instanceof NPC npc) {
             LOGGER.info("Initialized NPC: npcId={}, npcName={}, camp={}",
-                ProcessNpcQueryDao.getNpcTypeId(npc), ProcessNpcQueryDao.getNpcName(npc),
-                ProcessNpcQueryDao.getCamp(npc));
+                processNpcQueryDao.getNpcTypeId(npc), processNpcQueryDao.getNpcName(npc),
+                processNpcQueryDao.getCamp(npc));
         }
     }
 
@@ -981,8 +986,8 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
             LOGGER.info("Destroyed Hero: userId={}, heroId={}", ProcessHeroQueryDao.getUserId(hero),
                 ProcessHeroQueryDao.getHeroTypeId(hero));
         } else if (unit instanceof NPC npc) {
-            LOGGER.info("Destroyed NPC: npcId={}, npcName={}", ProcessNpcQueryDao.getNpcTypeId(npc),
-                ProcessNpcQueryDao.getNpcName(npc));
+            LOGGER.info("Destroyed NPC: npcId={}, npcName={}", processNpcQueryDao.getNpcTypeId(npc),
+                processNpcQueryDao.getNpcName(npc));
         }
         LOGGER.info("Destroyed GameUnit: {}", ProcessGameUnitQueryDao.getObjectId(unit));
         GameUnitTableDao.updateAlive(unit, false);
@@ -1014,7 +1019,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
                         : (int) Math.max(0, deltaTime);
                     ai.heartBeat(currentTime, tickSpan);
                 } catch (Exception e) {
-                    LOGGER.debug("NPC AiBehaviorService heartbeat failed: unit={}", ProcessNpcQueryDao.getObjectId(npc),
+                    LOGGER.debug("NPC AiBehaviorService heartbeat failed: unit={}", processNpcQueryDao.getObjectId(npc),
                         e);
                 }
             }

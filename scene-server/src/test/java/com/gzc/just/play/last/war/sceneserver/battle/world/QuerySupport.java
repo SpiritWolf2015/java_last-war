@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.process.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /** 查询 / 能力域承接者的单测公共构造，避免每个测试文件重复 new 一串无状态 service。 */
@@ -74,15 +75,17 @@ public final class QuerySupport {
     public static BattleUnitCombatService combatService() {
         UnitCapabilityProvider provider = new UnitCapabilityProvider();
         return new BattleUnitCombatService(provider,
-            new BattleUnitBehaviorService(new NpcAiKindService(new NpcService())),
-            new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao()));
+            new BattleUnitBehaviorService(new NpcAiKindService(new NpcService(), new ProcessNpcQueryDao()),
+                new ProcessNpcQueryDao()),
+            new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao()), new ProcessNpcQueryDao());
     }
 
     public static BattleUnitAccessFallbackService access() {
         UnitCapabilityProvider provider = new UnitCapabilityProvider();
         BattleEffectFactory effectFactory = new BattleEffectFactory(provider);
         BattleUnitCombatService combat = combatService();
-        BattleUnitBehaviorService behavior = new BattleUnitBehaviorService(new NpcAiKindService(new NpcService()));
+        BattleUnitBehaviorService behavior = new BattleUnitBehaviorService(
+            new NpcAiKindService(new NpcService(), new ProcessNpcQueryDao()), new ProcessNpcQueryDao());
         BattleUnitMovementService movement =
             new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao());
         BattleUnitAccessFallbackService access = new BattleUnitAccessFallbackService(

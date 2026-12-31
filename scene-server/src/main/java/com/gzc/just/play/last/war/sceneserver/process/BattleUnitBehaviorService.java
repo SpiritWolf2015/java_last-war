@@ -47,9 +47,13 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 @BattleScope
 public class BattleUnitBehaviorService implements ProcessService, BattleUnitBehaviorAccess {
     @Inject
-    public BattleUnitBehaviorService(NpcAiKindService npcAiKindService) {
+    public BattleUnitBehaviorService(NpcAiKindService npcAiKindService,
+        ProcessNpcQueryDao processNpcQueryDao) {
         this.npcAiKindService = npcAiKindService;
+        this.processNpcQueryDao = processNpcQueryDao;
     }
+
+    private final ProcessNpcQueryDao processNpcQueryDao;
 
     private final NpcAiKindService npcAiKindService;
 
@@ -443,8 +447,8 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
     public void onDeath(GameUnit unit) {
         NPC npc = (NPC) unit;
         LOGGER.info("NPC {} died: npcId={}, npcName={}",
-            ProcessGameUnitQueryDao.getObjectId(unit), ProcessNpcQueryDao.getNpcTypeId(npc),
-            ProcessNpcQueryDao.getNpcName(npc));
+            ProcessGameUnitQueryDao.getObjectId(unit), processNpcQueryDao.getNpcTypeId(npc),
+            processNpcQueryDao.getNpcName(npc));
     }
 
     @Override

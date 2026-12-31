@@ -40,6 +40,8 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
 
 /**
  * 战斗结束规则在 BattleService 侧的行为：C++ 只有推基地 / 全员离线 / GM 三类结束条件，
@@ -77,6 +79,8 @@ class BattleServiceFinishRulesTest {
 
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", mock(GateServerManager.class));
+        setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
+        setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         setField(svc, "serverConnectionManager", mock(ServerConnectionManager.class));
         BattleFinishRulesService finishRules =
                         new BattleFinishRulesService(new MapBaseConfigManager(),

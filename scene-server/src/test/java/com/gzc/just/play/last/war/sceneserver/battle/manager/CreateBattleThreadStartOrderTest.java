@@ -40,6 +40,8 @@ import com.gzc.just.play.last.war.sceneserver.process.ImmediateGlobalActorComman
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.service.BattleMessageService;
 
 /**
@@ -69,8 +71,9 @@ class CreateBattleThreadStartOrderTest {
             .battleComponentFactory();
         BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(new SceneProcessConfig());
         factory.initialize(componentFactory, seed);
-        EnhancedBattleSessionManager manager = new EnhancedBattleSessionManager(
-            new BattleSessionRegistry(), factory, new UserNetRegistry(), mock(GateServerManager.class));
+        EnhancedBattleSessionManager manager =
+            new EnhancedBattleSessionManager(new BattleSessionRegistry(), factory, new UserNetRegistry(),
+                mock(GateServerManager.class), new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao());
         manager.setGlobalActor(new ImmediateGlobalActorCommandSink());
         return manager;
     }
@@ -123,10 +126,9 @@ class CreateBattleThreadStartOrderTest {
     @DisplayName("S2 建战入口成功路径：不回 CreateBattleResponse success=false")
     void scenarioS2_createBattleRequestSucceeds() {
         EnhancedBattleSessionManager manager = newManager();
-        BattleMessageService service = new BattleMessageService(manager,
-            mock(GateServerManager.class),
-            new BattlePhaseDurationConfig(2, 3, 4),
-            mock(ServerConnectionManager.class));
+        BattleMessageService service = new BattleMessageService(manager, mock(GateServerManager.class),
+            new BattlePhaseDurationConfig(2, 3, 4), mock(ServerConnectionManager.class),
+            new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao());
 
         assertTrue(service.handleCreateBattle(null, null, 0, createBattleRequest(9702L).toByteArray()),
             "建战 SHALL 走 CreateBattleResponse 成功路径");

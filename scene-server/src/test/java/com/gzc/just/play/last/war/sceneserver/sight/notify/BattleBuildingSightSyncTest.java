@@ -37,15 +37,20 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleNpc;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.SightNotifyService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 /** 建筑类 NPC 视野同步抑制门禁，对齐 C++ CSSNPC::IfNotNeedSynSight。 */
 @DisplayName("建筑 NPC 视野同步抑制验收")
 class BattleBuildingSightSyncTest {
 
     private UnitConfigManager unitConfig;
+
     private BattleCapabilityBundle bundle;
+
     private BattleUnicastOutbound unicast;
+
     private BattleOutboundGateway outbound;
+
     private SightNotifyService service;
 
     @BeforeEach
@@ -56,7 +61,7 @@ class BattleBuildingSightSyncTest {
         unicast = mock(BattleUnicastOutbound.class);
         outbound = mock(BattleOutboundGateway.class);
         when(outbound.getBattleUnicastOutboundInternal()).thenReturn(unicast);
-        service = new SightNotifyService(outbound, mock(SightSystem.class));
+        service = new SightNotifyService(outbound, mock(SightSystem.class), new ProcessNpcQueryDao());
     }
 
     private NPC npc(long objGuid, int typeId, int cate, int cateChild) {
@@ -150,10 +155,12 @@ class BattleBuildingSightSyncTest {
     @Test
     @DisplayName("wiring：常量、判定与组包出口接线锁")
     void wiringIsComplete() throws IOException {
-        String consts = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UnitCfgConsts.java");
+        String consts =
+            read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UnitCfgConsts.java");
         assertTrue(consts.contains("NPC_CATE_CHILD_SUMMON = 20"));
         assertTrue(consts.contains("NPC_CATE_CHILD_SUMMON_END = 30"));
-        String utils = read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/NpcService.java");
+        String utils =
+            read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/NpcService.java");
         assertTrue(utils.contains("public static boolean isNotNeedSynSight(NPC npc)"));
         String notify = read(
             "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/SightNotifyService.java");

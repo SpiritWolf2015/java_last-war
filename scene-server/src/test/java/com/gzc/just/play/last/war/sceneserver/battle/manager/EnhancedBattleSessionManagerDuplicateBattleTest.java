@@ -20,6 +20,8 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleSessionRegistry;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
 
 /**
  * 对齐 C++ CSSBattleMgr::OnMsgFromCS_CreateBattle（SSBattleMgr_CSMsg.cpp:37-41）：
@@ -44,11 +46,9 @@ class EnhancedBattleSessionManagerDuplicateBattleTest {
         when(runtimeFactory.createRuntime(anyLong(), any(), any(), anyInt(), any(), any()))
             .thenReturn(runtime);
 
-        EnhancedBattleSessionManager manager = new EnhancedBattleSessionManager(
-            new BattleSessionRegistry(),
-            runtimeFactory,
-            new UserNetRegistry(),
-            mock(GateServerManager.class));
+        EnhancedBattleSessionManager manager =
+            new EnhancedBattleSessionManager(new BattleSessionRegistry(), runtimeFactory, new UserNetRegistry(),
+                mock(GateServerManager.class), new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao());
 
         BattleInfo created = manager.createBattleWithId(9601L, SceneBattleType.MATCH, 1001, 10);
 

@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -111,7 +112,8 @@ class AiBehaviorServiceNpcStrategyTest {
             QuerySupport.unitQuery().getAiController(building).getNpcStrategyType());
 
         assertEquals(GameObjectType.MONSTER, altarWild.getObjectType(), "祭坛归属野怪仍保留 MONSTER 类型");
-        assertTrue(new NpcAiKindService(new NpcService()).isSoldier(altarWild), "祭坛归属野怪应按 Soldier 语义处理");
+        assertTrue(new NpcAiKindService(new NpcService(), new ProcessNpcQueryDao()).isSoldier(altarWild),
+            "祭坛归属野怪应按 Soldier 语义处理");
         assertEquals(NpcStrategyType.SOLDIER,
             QuerySupport.unitQuery().getAiController(altarWild).getNpcStrategyType());
     }

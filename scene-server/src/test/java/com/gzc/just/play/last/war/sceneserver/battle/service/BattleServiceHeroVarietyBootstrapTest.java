@@ -48,6 +48,8 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.ImmediateCommandAnswer;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
 
 /**
  * battle-hero-variety 接入点的回归（change: add-bootstrap-hero-variety-tests）。
@@ -214,6 +216,8 @@ class BattleServiceHeroVarietyBootstrapTest {
         lenient().when(mgr.submitGlobalCommand(any()))
             .thenAnswer(new ImmediateCommandAnswer());
         setField(svc, "gateServerManager", gateServerManager);
+        setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
+        setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         // 无容器场景：进程级单例由用例显式构造后注入（禁止手写单例/字段兜底）
         setField(svc, "heroBirthConfig", new HeroBirthConfigManager());
         if (assigner != null) {

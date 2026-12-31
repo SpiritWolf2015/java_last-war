@@ -42,14 +42,18 @@ public final class SightNotifyService implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SightNotifyService.class);
 
+    private final ProcessNpcQueryDao processNpcQueryDao;
+
     private final BattleOutboundGateway outbound;
 
     private final SightSystem sightSystem;
 
     @Inject
-    public SightNotifyService(BattleOutboundGateway outbound, SightSystem sightSystem) {
+    public SightNotifyService(BattleOutboundGateway outbound, SightSystem sightSystem,
+        ProcessNpcQueryDao processNpcQueryDao) {
         this.outbound = Objects.requireNonNull(outbound, "outbound");
         this.sightSystem = sightSystem;
+        this.processNpcQueryDao = processNpcQueryDao;
     }
 
     public void sendUnitAppear(long watcherGuid, GameUnit unit, long nowMillis, boolean includeSummonLifeSnapshot) {
@@ -638,7 +642,7 @@ public final class SightNotifyService implements ProcessService {
             return ProcessHeroQueryDao.getHeroTypeId(hero);
         }
         if (unit instanceof NPC npc) {
-            return ProcessNpcQueryDao.getNpcTypeId(npc);
+            return processNpcQueryDao.getNpcTypeId(npc);
         }
         return 0;
     }
