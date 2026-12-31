@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleStateQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
 
 /**
@@ -77,9 +78,11 @@ class BattleStateDurationTest {
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
+        setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig(1, 2, 3));
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
+        setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
 
         BattleInfo battle = new BattleInfo();

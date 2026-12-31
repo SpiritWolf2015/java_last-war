@@ -48,12 +48,20 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 public class BattleUnitBehaviorService implements ProcessService, BattleUnitBehaviorAccess {
     @Inject
     public BattleUnitBehaviorService(NpcAiKindService npcAiKindService,
-        ProcessNpcQueryDao processNpcQueryDao) {
+        ProcessNpcQueryDao processNpcQueryDao,
+        ProcessWorldPointQueryDao processWorldPointQueryDao,
+        ProcessWorldPointWriteDao processWorldPointWriteDao) {
         this.npcAiKindService = npcAiKindService;
         this.processNpcQueryDao = processNpcQueryDao;
+        this.processWorldPointQueryDao = processWorldPointQueryDao;
+        this.processWorldPointWriteDao = processWorldPointWriteDao;
     }
 
     private final ProcessNpcQueryDao processNpcQueryDao;
+
+    private final ProcessWorldPointQueryDao processWorldPointQueryDao;
+
+    private final ProcessWorldPointWriteDao processWorldPointWriteDao;
 
     private final NpcAiKindService npcAiKindService;
 
@@ -432,14 +440,14 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
             if (p == null) {
                 continue;
             }
-            waypoints.add(ProcessWorldPointWriteDao.create(p.getX(), p.getZ()));
+            waypoints.add(processWorldPointWriteDao.create(p.getX(), p.getZ()));
         }
         if (waypoints.isEmpty()) {
             return;
         }
         WorldPoint target = waypoints.get(waypoints.size() - 1);
         BattleUnitAccessRouting.movementAccess(unit, movementService).moveToPositionWithPath(unit, waypoints,
-            ProcessWorldPointQueryDao.x(target), ProcessWorldPointQueryDao.z(target),
+            processWorldPointQueryDao.x(target), processWorldPointQueryDao.z(target),
             Math.max(0.1, GameUnitQueryService.getMoveSpeed(unit)));
     }
 

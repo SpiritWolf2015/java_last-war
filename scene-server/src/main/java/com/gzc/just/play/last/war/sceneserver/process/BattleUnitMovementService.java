@@ -67,12 +67,16 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
     private final ProcessAStarPathResultQueryDao pathResultQueryDao;
 
+    private final ProcessWorldPointWriteDao processWorldPointWriteDao;
+
     @Inject
     public BattleUnitMovementService(UnitCapabilityProvider capabilityProvider,
-            ProcessAStarPathResultQueryDao pathResultQueryDao) {
+            ProcessAStarPathResultQueryDao pathResultQueryDao,
+            ProcessWorldPointWriteDao processWorldPointWriteDao) {
         this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
             "capabilityProvider");
         this.pathResultQueryDao = pathResultQueryDao;
+        this.processWorldPointWriteDao = processWorldPointWriteDao;
     }
 
     private Options createAStarOptions() {
@@ -927,7 +931,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         ArrayList<WorldPoint> wps = new ArrayList<>(Math.max(0, cells.size() - 1));
         for (int i = 1; i < cells.size(); i++) {
             Cell c = cells.get(i);
-            wps.add(ProcessWorldPointWriteDao.create(map.cellCenterX(c.x()), map.cellCenterZ(c.y())));
+            wps.add(processWorldPointWriteDao.create(map.cellCenterX(c.x()), map.cellCenterZ(c.y())));
         }
 
         state.movePath = wps.isEmpty() ? null : wps;

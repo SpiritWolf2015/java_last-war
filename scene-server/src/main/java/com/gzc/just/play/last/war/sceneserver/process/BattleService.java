@@ -94,6 +94,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
     com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
+    private final ProcessBattleStateQueryDao processBattleStateQueryDao;
+
     @Named(SceneConnectionManagerConfig.BEAN_NAME)
     private ServerConnectionManager serverConnectionManager;
 
@@ -101,6 +103,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
     public BattleService() {
         this.processBattleInfoQueryDao = null;
         this.processBattleUserInfoQueryDao = null;
+        this.processBattleStateQueryDao = null;
     }
 
     /** 由编译期子图经 {@code @BindsInstance} 绑定的运行期依赖构造注入。 */
@@ -112,7 +115,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         BattleHeroTypeAssignAccess heroTypeAssigner,
         UnitConfigManager unitConfig,
         ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao,
-        ProcessBattleInfoQueryDao processBattleInfoQueryDao) {
+        ProcessBattleInfoQueryDao processBattleInfoQueryDao,
+        ProcessBattleStateQueryDao processBattleStateQueryDao) {
         this.battlePhaseDurations = battlePhaseDurations;
         this.heroBirthConfig = heroBirthConfig;
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
@@ -122,6 +126,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         this.aiHeroSelectSystem = new AiHeroSelectTickSystem(this, unitConfig);
         this.processBattleInfoQueryDao = processBattleInfoQueryDao;
         this.processBattleUserInfoQueryDao = processBattleUserInfoQueryDao;
+        this.processBattleStateQueryDao = processBattleStateQueryDao;
     }
 
     /**
@@ -1292,14 +1297,14 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
     private void broadcastBattleStateChange(BattleInfo battle, BattleState state, int timeLeftSec) {
         LOGGER.info("Broadcast battle state change: battleId={}, state={}, timeLeftSec={}",
             battle != null ? processBattleInfoQueryDao.getBattleId(battle) : "null",
-            state != null ? ProcessBattleStateQueryDao.getCode(state) : "null", timeLeftSec);
+            state != null ? processBattleStateQueryDao.getCode(state) : "null", timeLeftSec);
 
         if (battle == null || state == null) {
             return;
         }
         var msg = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.BattleStateChange.newBuilder()
             .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
-            .setState(ProcessBattleStateQueryDao.getCode(state))
+            .setState(processBattleStateQueryDao.getCode(state))
             .setStatetimeleft(Math.max(0, timeLeftSec))
             .build();
 

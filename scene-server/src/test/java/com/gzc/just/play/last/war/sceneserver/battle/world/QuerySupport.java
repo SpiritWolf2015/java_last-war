@@ -20,6 +20,8 @@ import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWriteDao;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /** 查询 / 能力域承接者的单测公共构造，避免每个测试文件重复 new 一串无状态 service。 */
@@ -76,8 +78,10 @@ public final class QuerySupport {
         UnitCapabilityProvider provider = new UnitCapabilityProvider();
         return new BattleUnitCombatService(provider,
             new BattleUnitBehaviorService(new NpcAiKindService(new NpcService(), new ProcessNpcQueryDao()),
-                new ProcessNpcQueryDao()),
-            new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao()), new ProcessNpcQueryDao());
+                new ProcessNpcQueryDao(), new ProcessWorldPointQueryDao(),
+                new ProcessWorldPointWriteDao()),
+            new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
+                new ProcessWorldPointWriteDao()), new ProcessNpcQueryDao());
     }
 
     public static BattleUnitAccessFallbackService access() {
@@ -85,9 +89,11 @@ public final class QuerySupport {
         BattleEffectFactory effectFactory = new BattleEffectFactory(provider);
         BattleUnitCombatService combat = combatService();
         BattleUnitBehaviorService behavior = new BattleUnitBehaviorService(
-            new NpcAiKindService(new NpcService(), new ProcessNpcQueryDao()), new ProcessNpcQueryDao());
+            new NpcAiKindService(new NpcService(), new ProcessNpcQueryDao()), new ProcessNpcQueryDao(),
+            new ProcessWorldPointQueryDao(), new ProcessWorldPointWriteDao());
         BattleUnitMovementService movement =
-            new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao());
+            new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
+                new ProcessWorldPointWriteDao());
         BattleUnitAccessFallbackService access = new BattleUnitAccessFallbackService(
             combat, behavior, movement,
             new GameObjectService(), new SkillStateService(), new BattleMathService(), dao(),

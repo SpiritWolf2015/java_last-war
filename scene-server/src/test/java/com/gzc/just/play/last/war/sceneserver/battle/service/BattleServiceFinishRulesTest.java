@@ -41,6 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleStateQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
 
 /**
@@ -80,6 +81,7 @@ class BattleServiceFinishRulesTest {
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", mock(GateServerManager.class));
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
+        setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         setField(svc, "serverConnectionManager", mock(ServerConnectionManager.class));
         BattleFinishRulesService finishRules =

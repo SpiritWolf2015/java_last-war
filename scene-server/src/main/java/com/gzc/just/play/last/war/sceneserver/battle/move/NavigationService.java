@@ -53,11 +53,14 @@ public class NavigationService implements InBattleService {
 
     private final ProcessAStarPathResultQueryDao pathResultQueryDao;
 
+    private final ProcessWorldPointWriteDao processWorldPointWriteDao;
+
     @Inject
     public NavigationService(BattlePathCacheService battlePathCacheService, AStarPathFinder pathFinder,
                 BattleCapabilityBundle capabilityBundle, BattleUnitImpactService battleUnitImpactService,
             GameUnitQueryDao queryDao, BattleUnitAccessFallbackService accessFallback,
-            ProcessAStarPathResultQueryDao pathResultQueryDao) {
+            ProcessAStarPathResultQueryDao pathResultQueryDao,
+            ProcessWorldPointWriteDao processWorldPointWriteDao) {
         this.battlePathCacheService = battlePathCacheService;
         this.pathFinder = pathFinder;
         this.capabilityBundle = capabilityBundle;
@@ -65,6 +68,7 @@ public class NavigationService implements InBattleService {
         this.queryDao = queryDao;
         this.accessFallback = accessFallback;
         this.pathResultQueryDao = pathResultQueryDao;
+        this.processWorldPointWriteDao = processWorldPointWriteDao;
     }
 
     public void moveToPosition(long userId, GameUnit unit, double targetX, double targetZ, double speed) {
@@ -181,7 +185,7 @@ public class NavigationService implements InBattleService {
         List<WorldPoint> waypoints = new ArrayList<>();
         for (int i = 1; i < path.size(); i++) {
             Cell cell = path.get(i);
-            waypoints.add(ProcessWorldPointWriteDao.create(
+            waypoints.add(processWorldPointWriteDao.create(
                 navMap.cellCenterX(cell.x()), navMap.cellCenterZ(cell.y())));
         }
         return waypoints;

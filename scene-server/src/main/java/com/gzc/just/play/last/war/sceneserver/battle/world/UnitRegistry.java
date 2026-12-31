@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.process.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessStatusTypeQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
@@ -47,6 +48,8 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
 
     private final UnitTable unitTable;
 
+    private final ProcessStatusTypeQueryDao statusTypeQueryDao;
+
     private final Map<Long, SkillManager> unitSkillManagers = new HashMap<>();
 
     private final Map<Long, StatusEffectManager> unitStatusEffectManagers = new HashMap<>();
@@ -59,13 +62,15 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
     @Inject
     public UnitRegistry(SkillConfigManager skillConfig, LongSupplier battleIdSupplier,
                 BattleSkillFactory skillFactory, UnitTable unitTable,
-            GameUnitQueryService gameUnitQueryService, GameUnitWriteDao gameUnitWriteDao) {
+            GameUnitQueryService gameUnitQueryService, GameUnitWriteDao gameUnitWriteDao,
+            ProcessStatusTypeQueryDao statusTypeQueryDao) {
         this.gameUnitQueryService = gameUnitQueryService;
         this.gameUnitWriteDao = gameUnitWriteDao;
         this.skillConfig = skillConfig;
         this.battleIdSupplier = battleIdSupplier;
         this.skillFactory = skillFactory;
         this.unitTable = unitTable;
+        this.statusTypeQueryDao = statusTypeQueryDao;
     }
 
     public Map<Long, GameUnit> getUnitsMap() {
@@ -142,7 +147,7 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
                 new SkillManager(unit, new AllUnitsSupplier(this), skillConfig, skillFactory));
         }
         if (!unitStatusEffectManagers.containsKey(objGuid)) {
-            unitStatusEffectManagers.put(objGuid, new StatusEffectManager(unit));
+            unitStatusEffectManagers.put(objGuid, new StatusEffectManager(unit, statusTypeQueryDao));
         }
 
         if (listener != null) {

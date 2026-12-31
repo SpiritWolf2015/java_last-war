@@ -27,6 +27,7 @@ public class NavMapManager implements ProcessService {
     private final ImmutableMap<Integer, GridNavMap> byMapId;
 
     private final GridNavMap defaultMap;
+    private final NavMapSnapshotFactoryDao navMapSnapshotFactoryDao;
 
     /**
      * 构造期即完成全部地图加载，发布不可变快照。
@@ -35,8 +36,10 @@ public class NavMapManager implements ProcessService {
      * @param factory 兜底网格工厂
      */
     @Inject
-    public NavMapManager(MapFileNavMapLoader loader, GridNavMapFactory factory) {
+    public NavMapManager(MapFileNavMapLoader loader, GridNavMapFactory factory,
+            NavMapSnapshotFactoryDao navMapSnapshotFactoryDao) {
         this.loader = loader;
+        this.navMapSnapshotFactoryDao = navMapSnapshotFactoryDao;
         Map<Integer, GridNavMap> loaded = new HashMap<>();
         for (Integer mapId : loader.listAvailableMapIds()) {
             GridNavMap map = loader.tryLoad(mapId);
@@ -52,7 +55,7 @@ public class NavMapManager implements ProcessService {
             LOGGER.warn("No nav map files found at startup, all requests will use fallback empty map. " +
                 "Set -Dlastwar.map.dir or env LASTWAR_MAP_DIR to the C++ Map directory for real terrain.");
         }
-        this.byMapId = NavMapSnapshotFactoryDao.queryByMapId(loaded);
+        this.byMapId = navMapSnapshotFactoryDao.queryByMapId(loaded);
         this.defaultMap = factory.createDefaultBattleMap();
         LOGGER.info("Nav map startup load finished: {} maps", byMapId.size());
     }

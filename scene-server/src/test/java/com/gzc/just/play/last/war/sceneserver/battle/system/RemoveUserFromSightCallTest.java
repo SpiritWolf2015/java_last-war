@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessStatusTypeQueryDao;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 
 /**
@@ -51,7 +52,7 @@ class RemoveUserFromSightCallTest {
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(),
             () -> session.getCapabilityBundle().getBattleId(),
                         QuerySupport.skillFactory(), new UnitTable(),
-                QuerySupport.unitQuery(), new GameUnitWriteDao());
+                QuerySupport.unitQuery(), new GameUnitWriteDao(), new ProcessStatusTypeQueryDao());
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
@@ -90,7 +91,7 @@ class RemoveUserFromSightCallTest {
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(),
             () -> session.getCapabilityBundle().getBattleId(),
                         QuerySupport.skillFactory(), new UnitTable(),
-                QuerySupport.unitQuery(), new GameUnitWriteDao());
+                QuerySupport.unitQuery(), new GameUnitWriteDao(), new ProcessStatusTypeQueryDao());
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());

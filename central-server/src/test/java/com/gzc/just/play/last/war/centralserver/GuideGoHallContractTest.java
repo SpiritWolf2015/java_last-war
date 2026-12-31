@@ -53,7 +53,7 @@ class GuideGoHallContractTest {
 
         String broadcast =
             read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleService.java");
-        assertTrue(broadcast.contains("setState(ProcessBattleStateQueryDao.getCode(state))"),
+        assertTrue(broadcast.contains("setState(processBattleStateQueryDao.getCode(state))"),
             "Java 既有 BattleStateChange 广播口径 SHALL 保持不变");
     }
 

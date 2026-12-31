@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessStatusTypeQueryDao;
 
 /**
  * StatusEffectManager 单元测试 - 测试状态效果管理器的核心功能
@@ -112,7 +113,7 @@ class StatusEffectManagerTest {
         // 使用真实的 GameUnit 实例进行测试
         GameUnit owner = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
         QuerySupport.unitQuery().getCombatAccess(owner).initialize(owner);
-        effectManager = new StatusEffectManager(owner);
+        effectManager = new StatusEffectManager(owner, new ProcessStatusTypeQueryDao());
 
         // 创建测试用的状态效果
         testEffect = new TestStatusEffect("effect1", StatusType.POWER, owner, 1000, null, 1, 1.2, false, false);

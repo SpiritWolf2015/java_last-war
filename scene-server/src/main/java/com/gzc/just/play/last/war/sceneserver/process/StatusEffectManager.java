@@ -38,6 +38,8 @@ public class StatusEffectManager implements ProcessService {
 
     private final GameUnit owner;
 
+    private final ProcessStatusTypeQueryDao statusTypeQueryDao;
+
     private final List<StatusEffect> effects = new ArrayList<>();
 
     private final Map<StatusType, StatusEffect> lastEffectMap = new HashMap<>();
@@ -49,8 +51,9 @@ public class StatusEffectManager implements ProcessService {
      *
      * @param owner 效果的所有者
      */
-    public StatusEffectManager(GameUnit owner) {
+    public StatusEffectManager(GameUnit owner, ProcessStatusTypeQueryDao statusTypeQueryDao) {
         this.owner = owner;
+        this.statusTypeQueryDao = statusTypeQueryDao;
     }
 
     /**
@@ -146,7 +149,7 @@ public class StatusEffectManager implements ProcessService {
         StatusEffect effect = lastEffectMap.get(statusType);
         if (effect != null) {
             effect.onRefresh();
-            LOGGER.debug("Refreshed effect: {}", ProcessStatusTypeQueryDao.getDisplayName(statusType));
+            LOGGER.debug("Refreshed effect: {}", statusTypeQueryDao.getDisplayName(statusType));
         }
     }
 

@@ -56,14 +56,12 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UnitCon
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UserHeroConfigManager.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/connection/SceneCfgSyncService.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/AStarPathFinder.java|8|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/NavMapSnapshotFactoryDao.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/HeroGoodsSlotService.java|9|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/NpcService.java|11|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/SkillManager.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/UserNetRegistry.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessAStarPathResultWriteDao.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessAttributeTypeQueryDao.java|1|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessBattleStateQueryDao.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessDamageResultQueryDao.java|3|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessGameObjectCampQueryDao.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessGameObjectQueryDao.java|11|里程碑存量，待逐批改 DI 实例方法后销项
@@ -73,6 +71,3 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/Pr
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessPassiveEffectConfigQueryDao.java|4|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessPassiveSkillConfigQueryDao.java|2|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessPositionQueryDao.java|3|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessStatusTypeQueryDao.java|1|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessWorldPointQueryDao.java|2|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessWorldPointWriteDao.java|1|里程碑存量，待逐批改 DI 实例方法后销项

@@ -32,6 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWriteDao;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("NavigationService MoveTar 导航")
@@ -59,7 +60,7 @@ class NavigationServiceTest {
         battlePathCacheService = new BattlePathCacheService();
         navigationService = new NavigationService(battlePathCacheService, new AStarPathFinder(),
             capabilityBundle, new BattleUnitImpactService(), QuerySupport.dao(), QuerySupport.access(),
-            new ProcessAStarPathResultQueryDao());
+            new ProcessAStarPathResultQueryDao(), new ProcessWorldPointWriteDao());
     }
 
     @Test
