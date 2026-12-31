@@ -4,7 +4,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 
 /**
  * 背包物品项 - 表示背包中的一个物品。
@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  */
 @Getter
 @Setter
-public class InventoryItem implements InBattlePojo {
+public class InventoryItem implements ProcessPojo {
 
     private final int goodsId;
 

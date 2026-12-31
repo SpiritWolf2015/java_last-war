@@ -38,6 +38,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
@@ -672,15 +673,35 @@ class BattleLayerContractTest {
     }
 
     @Test
-    @DisplayName("B 档 9 类 SHALL 零手写方法、未登记，逻辑由就近 service 承载")
+    @DisplayName("契约作用域对齐的 5 个纯数据载体 SHALL 声明 ProcessPojo")
+    void alignedProcessPojoClassesShallBeClean() throws Exception {
+        List<String> aligned = List.of(
+            "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType",
+            "com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitType",
+            "com.gzc.just.play.last.war.sceneserver.goods.GoodsType",
+            "com.gzc.just.play.last.war.sceneserver.goods.InventoryItem",
+            "com.gzc.just.play.last.war.sceneserver.move.astar.TriBlockDir");
+        for (String fqn : aligned) {
+            assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),
+                fqn + " 已完成 Lombok 化与逻辑迁出，SHALL NOT 留在登记清单");
+            Class<?> pojo = scanSceneServerClasses().stream()
+                .filter(c -> c.getName().equals(fqn))
+                .findFirst().orElse(null);
+            assertTrue(pojo != null && ProcessPojo.class.isAssignableFrom(pojo),
+                fqn + " SHALL 声明 ProcessPojo 契约，与 scope_of() 判定一致");
+            assertTrue(handwrittenMethodNames(pojo).isEmpty(),
+                fqn + " SHALL 零手写方法");
+        }
+    }
+
+    @Test
+    @DisplayName("B 档 7 类 SHALL 零手写方法、未登记，逻辑由就近 service 承载")
     void batchBClassesShallBeCleanAndUnregistered() {
         List<String> batchB = List.of(
             "com.gzc.just.play.last.war.sceneserver.attribute.AttributeType",
             "com.gzc.just.play.last.war.sceneserver.battle.model.BattleState",
             "com.gzc.just.play.last.war.sceneserver.damage.DamageType",
             "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp",
-            "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType",
-            "com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitType",
             "com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType",
             "com.gzc.just.play.last.war.sceneserver.skill.SkillState",
             "com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier");
@@ -718,12 +739,11 @@ class BattleLayerContractTest {
     }
 
     @Test
-    @DisplayName("C1 档 4 个遗留枚举 SHALL 零手写方法、未登记，逻辑由就近 service 承载")
+    @DisplayName("C1 档 3 个遗留枚举 SHALL 零手写方法、未登记，逻辑由就近 service 承载")
     void batchC1EnumsShallBeCleanAndUnregistered() {
         List<String> batchC1 = List.of(
             "com.gzc.just.play.last.war.sceneserver.ai.AIState",
             "com.gzc.just.play.last.war.sceneserver.effect.StatusType",
-            "com.gzc.just.play.last.war.sceneserver.goods.GoodsType",
             "com.gzc.just.play.last.war.sceneserver.skill.SkillType");
         List<Class<?>> all = layerClasses(InBattlePojo.class);
         for (String fqn : batchC1) {
@@ -747,12 +767,11 @@ class BattleLayerContractTest {
     }
 
     @Test
-    @DisplayName("C2 档 3 个小 DTO SHALL 零手写方法、未登记，逻辑由就近 service 承载")
+    @DisplayName("C2 档 2 个小 DTO SHALL 零手写方法、未登记，逻辑由就近 service 承载")
     void batchC2DtosShallBeCleanAndUnregistered() {
         List<String> batchC2 = List.of(
             "com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult",
-            "com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult",
-            "com.gzc.just.play.last.war.sceneserver.goods.InventoryItem");
+            "com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult");
         List<Class<?>> all = layerClasses(InBattlePojo.class);
         for (String fqn : batchC2) {
             assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),

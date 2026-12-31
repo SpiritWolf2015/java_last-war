@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
 import lombok.Getter;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 
 /**
  * 游戏单位类型枚举
@@ -12,7 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * @since 2025-11-22
  */
 @Getter
-public enum GameUnitType implements InBattlePojo {
+public enum GameUnitType implements ProcessPojo {
     HERO(1, "英雄", "Hero"), MONSTER(2, "野怪", "Monster"), NPC(3, "NPC", "NPC"), SOLDIER(4, "士兵", "Soldier"), MINION(5,
         "小兵", "Minion"), TOWER(6, "防御塔", "Tower"), UNKNOWN(0, "未知", "Unknown");
 

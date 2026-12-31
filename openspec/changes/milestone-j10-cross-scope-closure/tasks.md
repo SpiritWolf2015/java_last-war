@@ -13,7 +13,8 @@
 
 - [x] 1.1 J10-1 `readonly-cross-scope-final-targets`：11 个只差 `final` 的目标只读化，
   基线 45 → 34。
-- [ ] 1.2 J10-2+ 契约作用域对齐 / 只读快照化 / command 通道收口，按类分批销项。
+- [ ] 1.2 J10-2+ 契约作用域对齐 / 只读快照化 / command 通道收口，按类分批销项
+  （进度：`align-enum-pojo-contract-scope` 首批销 5 条，基线 22 → 17）。
 - [ ] 1.3 基线收敛到只剩 `owner-thread-writable` 合法登记（或转纯全量硬门禁），
   同步 `cross-scope-di-immutability` 主 spec、归档本里程碑。
 

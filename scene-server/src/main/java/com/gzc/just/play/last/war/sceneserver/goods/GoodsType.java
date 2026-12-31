@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.goods;
 
 import lombok.Getter;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 
 /**
  * 物品类型枚举 - 定义游戏中所有的物品类型。类型判定见 {@link GoodsTypeUtils}。
@@ -12,7 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * @since 2025-11-22
  */
 @Getter
-public enum GoodsType implements InBattlePojo {
+public enum GoodsType implements ProcessPojo {
     // 装备
     WEAPON("武器", 1), ARMOR("防具", 2), HELMET("头盔", 3), BOOTS("靴子", 4), AMULET("护符", 5),
 
