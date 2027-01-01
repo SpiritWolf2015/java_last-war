@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -70,7 +71,8 @@ class BattleDiSmokeTest {
             new MapObjConfigManager(), new AltarBornNpcConfigManager(),
             new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
             new RobotAiConfigManager(),
-            new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao()),
+            new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
+                new PassiveSkillTriggerTypeService()),
             new SkillConfigManager(), new UnitConfigManager(),
             mock(EnhancedBattleSessionManager.class), mock(BattleFinishProtectConfig.class),
             new MapBaseConfigManager(), mock(BattleService.class), mock(BattleEntryAppService.class),

@@ -40,9 +40,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 @BattleScope
 public class RobotHeroBehaviorTreeService implements InBattleService {
+
+    /** 战斗类型协议转换服务，由编译期图注入。 */
+    private final BattleTypeService battleTypeService;
     @Inject
         public RobotHeroBehaviorTreeService(GameUnitQueryService gameUnitQueryService, HeroService heroService,
-        BattleAiNodeDeps deps) {
+        BattleAiNodeDeps deps, BattleTypeService battleTypeService) {
+        this.battleTypeService = battleTypeService;
         this.gameUnitQueryService = gameUnitQueryService;
         this.heroService = heroService;
         this.aiNodeDeps = deps;
@@ -123,7 +127,7 @@ public class RobotHeroBehaviorTreeService implements InBattleService {
             return RobotAiConsts.AI_TYPE_MATCH; // 默认 Match AI
         }
 
-        return BattleTypeService.toRobotAiType(battleType);
+        return battleTypeService.toRobotAiType(battleType);
     }
 
     private SequenceNode createTransHomeRetreatBranch() {

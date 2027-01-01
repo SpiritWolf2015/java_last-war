@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -57,7 +58,8 @@ class PassiveSkillRangeTypeFilterTest {
     @DisplayName("S1 配置承接")
     void scenarioS1_configRangeTypeIsCarried() {
         PassiveSkillConfigManager passive =
-            new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao());
+            new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
+                new PassiveSkillTriggerTypeService());
         ReflectionTestUtils.setField(passive, "codec", CODEC);
 
         SPassiveSkillCfg skill = new SPassiveSkillCfg();
@@ -174,7 +176,8 @@ class PassiveSkillRangeTypeFilterTest {
         new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.SKILL_HURT);
         new PassiveSkillConfigService().setTriggerRatePermille(cfg, 1000);
         PassiveSkillConfigManager cfgMgr =
-            new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao());
+            new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
+                new PassiveSkillTriggerTypeService());
         cfgMgr.register(cfg);
         return cfgMgr;
     }

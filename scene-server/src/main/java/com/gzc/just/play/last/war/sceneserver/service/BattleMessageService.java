@@ -41,6 +41,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQ
  * 负责处理战斗相关的消息，如创建战斗、加入战斗、离开战斗等
  */
 public class BattleMessageService implements ProcessService, CreateBattleSink {
+
+    /** 战斗类型协议转换服务，由编译期图注入。 */
+    private final BattleTypeService battleTypeService;
     private final ProcessBattleInfoQueryDao processBattleInfoQueryDao;
 
     private final ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao;
@@ -58,6 +61,7 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public BattleMessageService() {
+        this.battleTypeService = null;
         this.processBattleInfoQueryDao = null;
         this.processBattleUserInfoQueryDao = null;
     }
@@ -69,7 +73,8 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
         BattlePhaseDurationConfig battlePhaseDurations,
         ServerConnectionManager serverConnectionManager,
         ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao,
-        ProcessBattleInfoQueryDao processBattleInfoQueryDao) {
+        ProcessBattleInfoQueryDao processBattleInfoQueryDao, BattleTypeService battleTypeService) {
+        this.battleTypeService = battleTypeService;
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
         this.gateServerManager = gateServerManager;
         this.battlePhaseDurations = battlePhaseDurations;
@@ -247,7 +252,7 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
             return SceneBattleType.FREE; // 默认自由战斗
         }
         // 协议枚举值与 Java 枚举值完全一致，直接映射
-        return BattleTypeService.fromProto(type.getNumber());
+        return battleTypeService.fromProto(type.getNumber());
     }
 
     private void sendBattleBaseInfo(CSToSS.CreateBattle.CreateBattleUserInfo userInfo, long battleId, Integer mapId) {

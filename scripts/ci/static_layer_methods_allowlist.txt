@@ -8,7 +8,6 @@ common/src/main/java/com/gzc/just/play/last/war/common/serializer/MessageDeseria
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/AttributeService.java|14|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleInfoService.java|12|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleMathService.java|7|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleTypeService.java|4|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUnitImpactService.java|5|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUserInfoService.java|12|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/CampRelationService.java|8|里程碑存量，待逐批改 DI 实例方法后销项
@@ -19,7 +18,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/PassiveEffectConfigService.java|9|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/PassiveEffectService.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/PassiveSkillConfigService.java|15|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/PassiveSkillTriggerTypeService.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/SkillStateService.java|2|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/SkillTypeService.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/StatusTypeService.java|1|里程碑存量，待逐批改 DI 实例方法后销项

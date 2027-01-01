@@ -55,7 +55,7 @@ class BattleInfoBattleTypeTest {
     }
 
     @Test
-    @DisplayName("BattleTypeService.fromProto() 应正确映射协议枚举值")
+    @DisplayName("battleTypeService.fromProto() 应正确映射协议枚举值")
     void fromProtoShouldMapProtoValuesCorrectly() {
         assertEquals(SceneBattleType.FREE, new BattleTypeService().fromProto(0));
         assertEquals(SceneBattleType.ROOM, new BattleTypeService().fromProto(1));
@@ -65,7 +65,7 @@ class BattleInfoBattleTypeTest {
     }
 
     @Test
-    @DisplayName("BattleTypeService.toProto() 应正确返回协议枚举值")
+    @DisplayName("battleTypeService.toProto() 应正确返回协议枚举值")
     void toProtoShouldReturnCorrectProtoValues() {
         assertEquals(0, new BattleTypeService().toProto(SceneBattleType.FREE));
         assertEquals(1, new BattleTypeService().toProto(SceneBattleType.ROOM));

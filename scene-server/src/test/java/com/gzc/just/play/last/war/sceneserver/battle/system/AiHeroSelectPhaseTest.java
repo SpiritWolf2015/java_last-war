@@ -171,7 +171,7 @@ class AiHeroSelectPhaseTest {
         when(manager.addPlayerToBattle(anyLong(), any())).thenReturn(true);
         BattleMessageService messageService =
             new BattleMessageService(manager, mock(GateServerManager.class), new BattlePhaseDurationConfig(), null,
-                new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao());
+                new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(), new BattleTypeService());
 
         CSToSS.CreateBattle.CreateBattleUserInfo ai = CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder()
             .setGuid(AI_GUID_BASE + 2)

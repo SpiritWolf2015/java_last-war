@@ -39,6 +39,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectCo
 @Singleton
 public class PassiveSkillConfigManager implements ProcessService {
 
+    /** 被动技能触发类型查找服务，由编译期图注入。 */
+    private final PassiveSkillTriggerTypeService passiveSkillTriggerTypeService;
+
     private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillConfigManager.class);
 
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
@@ -55,11 +58,14 @@ public class PassiveSkillConfigManager implements ProcessService {
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public PassiveSkillConfigManager() {
         this.processPassiveEffectConfigQueryDao = null;
+        this.passiveSkillTriggerTypeService = null;
     }
 
     /** 由编译期图构造，持有被动效果配置 pojo 的 dao 具名入口。 */
     @Inject
-    public PassiveSkillConfigManager(ProcessPassiveEffectConfigQueryDao processPassiveEffectConfigQueryDao) {
+    public PassiveSkillConfigManager(ProcessPassiveEffectConfigQueryDao processPassiveEffectConfigQueryDao,
+        PassiveSkillTriggerTypeService passiveSkillTriggerTypeService) {
+        this.passiveSkillTriggerTypeService = passiveSkillTriggerTypeService;
         this.processPassiveEffectConfigQueryDao = processPassiveEffectConfigQueryDao;
     }
 
@@ -290,7 +296,7 @@ public class PassiveSkillConfigManager implements ProcessService {
         // lePassiveSkillTriggerType[64]
         int[] triggerCodes = src.triggerType != null ? src.triggerType : new int[0];
         for (int i = 0; i < triggerCodes.length && i < PassiveConsts.C_MAX_TRIGGER; i++) {
-            PassiveSkillTriggerType t = PassiveSkillTriggerTypeService.fromCode(triggerCodes[i]);
+            PassiveSkillTriggerType t = passiveSkillTriggerTypeService.fromCode(triggerCodes[i]);
             if (t != null && t != PassiveSkillTriggerType.NONE && t != PassiveSkillTriggerType.MAX) {
                 PassiveSkillConfigService.addTriggerType(cfg, t);
             }

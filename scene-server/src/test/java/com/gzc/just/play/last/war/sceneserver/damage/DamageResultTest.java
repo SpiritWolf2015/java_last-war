@@ -217,8 +217,10 @@ class DamageResultTest {
 
         long afterTimestamp = System.currentTimeMillis();
 
-        assertTrue(new DamageResultService(new DamageResultWriteDao()).getTimestamp(resultWithTimestamp) >= beforeTimestamp);
-        assertTrue(new DamageResultService(new DamageResultWriteDao()).getTimestamp(resultWithTimestamp) <= afterTimestamp);
+        assertTrue(new DamageResultService(new DamageResultWriteDao()).getTimestamp(resultWithTimestamp)
+            >= beforeTimestamp);
+        assertTrue(new DamageResultService(new DamageResultWriteDao()).getTimestamp(resultWithTimestamp)
+            <= afterTimestamp);
 
         // 手动设置时间戳
         long customTimestamp = 1234567890L;

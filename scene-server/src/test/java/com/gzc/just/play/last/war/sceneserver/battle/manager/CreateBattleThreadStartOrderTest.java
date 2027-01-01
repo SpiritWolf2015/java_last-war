@@ -18,6 +18,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
@@ -62,7 +64,8 @@ class CreateBattleThreadStartOrderTest {
         ProcessSingletonSeed seed = new ProcessSingletonSeed(mock(NavMapManager.class),
             new GuideHurtBuildConfigManager(), new MapObjConfigManager(), new AltarBornNpcConfigManager(),
             new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(), new RobotAiConfigManager(),
-            new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao()),
+            new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
+                new PassiveSkillTriggerTypeService()),
             new SkillConfigManager(), new UnitConfigManager(),
             mock(EnhancedBattleSessionManager.class), mock(BattleFinishProtectConfig.class),
             new MapBaseConfigManager(), mock(BattleService.class), mock(BattleEntryAppService.class),
@@ -130,7 +133,7 @@ class CreateBattleThreadStartOrderTest {
         EnhancedBattleSessionManager manager = newManager();
         BattleMessageService service = new BattleMessageService(manager, mock(GateServerManager.class),
             new BattlePhaseDurationConfig(2, 3, 4), mock(ServerConnectionManager.class),
-            new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao());
+            new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(), new BattleTypeService());
 
         assertTrue(service.handleCreateBattle(null, null, 0, createBattleRequest(9702L).toByteArray()),
             "建战 SHALL 走 CreateBattleResponse 成功路径");
