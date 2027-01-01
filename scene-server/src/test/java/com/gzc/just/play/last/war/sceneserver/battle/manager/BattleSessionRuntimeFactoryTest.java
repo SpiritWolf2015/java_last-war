@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.DaggerBattleRootComponen
 import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
@@ -63,7 +63,8 @@ class BattleSessionRuntimeFactoryTest {
             .singletonSeed(seed)
             .build()
             .battleComponentFactory();
-        BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(new SceneProcessConfig());
+        BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(new SceneProcessConfig(),
+            BattleInfoServices.SERVICE);
         factory.initialize(componentFactory, seed);
         return factory;
     }
@@ -86,7 +87,7 @@ class BattleSessionRuntimeFactoryTest {
         try {
             assertNotNull(runtime.getBattleInfo());
             assertEquals(9401L, runtime.getBattleInfo().getBattleId());
-            assertEquals(BattleState.SELECTING_HERO, new BattleInfoService().getStatus(runtime.getBattleInfo()));
+            assertEquals(BattleState.SELECTING_HERO, BattleInfoServices.SERVICE.getStatus(runtime.getBattleInfo()));
             assertTrue(session.isRunning());
             assertNotNull(session.getProcessingThread());
         } finally {

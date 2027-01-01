@@ -12,7 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
@@ -23,6 +23,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQuery
  * battle entry 应用服务：承接 EnterBattle / 断线重连编排，并复用 assembler 统一组装回包。
  */
 public final class BattleEntryAppService implements ProcessService {
+
+    /** 战斗信息状态与派生计算能力，由编译期图注入。 */
+    private final BattleInfoAccess battleInfoAccess;
     private final ProcessBattleInfoQueryDao processBattleInfoQueryDao;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleEntryAppService.class);
@@ -37,6 +40,7 @@ public final class BattleEntryAppService implements ProcessService {
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public BattleEntryAppService() {
+        this.battleInfoAccess = null;
         this.processBattleInfoQueryDao = null;
     }
 
@@ -46,7 +50,9 @@ public final class BattleEntryAppService implements ProcessService {
         BattlePhaseDurationConfig battlePhaseDurations,
         EnhancedBattleSessionManager enhancedBattleSessionManager,
         BattleReconnectAssembler battleReconnectAssembler,
-        ProcessBattleInfoQueryDao processBattleInfoQueryDao) {
+        ProcessBattleInfoQueryDao processBattleInfoQueryDao, BattleInfoAccess battleInfoAccess) {
+        this.battleInfoAccess = battleInfoAccess;
+
         this.battleService = battleService;
         this.battlePhaseDurations = battlePhaseDurations;
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
@@ -125,13 +131,13 @@ public final class BattleEntryAppService implements ProcessService {
     }
 
     private void autoAdvanceWaitingBattleIfNeeded(BattleInfo battle) {
-        if (battle == null || BattleInfoService.getStatus(battle) != BattleState.SELECTING_HERO) {
+        if (battle == null || battleInfoAccess.getStatus(battle) != BattleState.SELECTING_HERO) {
             return;
         }
 
         long now = System.currentTimeMillis();
-        BattleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
-        BattleInfoService.setStateStartTime(battle, now);
+        battleInfoAccess.setStatus(battle, BattleState.SELECTING_HERO);
+        battleInfoAccess.setStateStartTime(battle, now);
         processBattleInfoQueryDao.setSelectHeroDeadline(battle, now + battlePhaseDurations.getSelectHeroMillis());
         processBattleInfoQueryDao.setSelectRuneDeadline(battle, 0L);
         LOGGER.info("Auto-switch battle {} status from SELECTING_HERO on player enter",

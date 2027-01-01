@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.process.BattleSyncAllBattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
@@ -42,7 +42,7 @@ class BattleSyncAllBattleInfoServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new BattleSyncAllBattleInfoService();
+        service = new BattleSyncAllBattleInfoService(BattleInfoServices.SERVICE);
         inject(service, "serverConnectionManager", connectionManager);
         inject(service, "enhancedBattleSessionManager", enhancedBattleSessionManager);
     }
@@ -99,7 +99,7 @@ class BattleSyncAllBattleInfoServiceTest {
     private static BattleInfo battle(long battleId, BattleState state) {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(battleId);
-        new BattleInfoService().setStatus(battle, state);
+        BattleInfoServices.SERVICE.setStatus(battle, state);
         return battle;
     }
 

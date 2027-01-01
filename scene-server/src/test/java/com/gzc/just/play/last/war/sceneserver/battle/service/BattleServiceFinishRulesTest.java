@@ -31,7 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
@@ -89,6 +89,7 @@ class BattleServiceFinishRulesTest {
         mapNpcManager = mock(BattleMapNpcManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
         setField(svc, "gateServerManager", mock(GateServerManager.class));
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
@@ -111,7 +112,7 @@ class BattleServiceFinishRulesTest {
 
         svc.advanceBattlePhase(battle, System.currentTimeMillis(), null);
 
-        assertSame(BattleState.IN_PROGRESS, new BattleInfoService().getStatus(battle));
+        assertSame(BattleState.IN_PROGRESS, BattleInfoServices.SERVICE.getStatus(battle));
         verify(mgr, never()).endBattle(BATTLE_ID);
     }
 
@@ -126,7 +127,7 @@ class BattleServiceFinishRulesTest {
 
         svc.advanceBattlePhase(battle, System.currentTimeMillis(), null);
 
-        assertSame(BattleState.IN_PROGRESS, new BattleInfoService().getStatus(battle));
+        assertSame(BattleState.IN_PROGRESS, BattleInfoServices.SERVICE.getStatus(battle));
         verify(mgr, never()).endBattle(BATTLE_ID);
     }
 
@@ -184,7 +185,7 @@ class BattleServiceFinishRulesTest {
     private static BattleInfo battleInProgress(long elapsedMillis, boolean offline) {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(BATTLE_ID);
-        new BattleInfoService().setStatus(battle, BattleState.IN_PROGRESS);
+        BattleInfoServices.SERVICE.setStatus(battle, BattleState.IN_PROGRESS);
         battle.setStartTime(System.currentTimeMillis() - elapsedMillis);
         for (int i = 0; i < 2; i++) {
             BattleUserInfo user = new BattleUserInfo();

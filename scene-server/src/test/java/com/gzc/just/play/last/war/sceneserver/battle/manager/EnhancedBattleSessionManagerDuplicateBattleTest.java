@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleSessionRegistry;
@@ -41,16 +41,17 @@ class EnhancedBattleSessionManagerDuplicateBattleTest {
         when(session.actorRuntime()).thenReturn(actorRuntime);
         BattleInfo firstBattle = new BattleInfo();
         firstBattle.setBattleId(9601L);
-        new BattleInfoService().setMapId(firstBattle, 1001);
+        BattleInfoServices.SERVICE.setMapId(firstBattle, 1001);
         BattleRuntime runtime =
             new BattleRuntime(firstBattle, session);
         when(runtimeFactory.createRuntime(anyLong(), any(), any(), anyInt(), any(), any()))
             .thenReturn(runtime);
 
         EnhancedBattleSessionManager manager =
-            new EnhancedBattleSessionManager(new BattleSessionRegistry(), runtimeFactory, new UserNetRegistry(),
+            new EnhancedBattleSessionManager(new BattleSessionRegistry(BattleInfoServices.SERVICE),
+                runtimeFactory, new UserNetRegistry(),
                 mock(GateServerManager.class), new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(),
-                new UserNetInfoService());
+                new UserNetInfoService(), BattleInfoServices.SERVICE);
 
         BattleInfo created = manager.createBattleWithId(9601L, SceneBattleType.MATCH, 1001, 10);
 

@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
@@ -24,6 +24,9 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
  */
 public class BattleSessionRuntimeFactory {
 
+    /** 战斗信息状态与派生计算能力，由编译期图注入。 */
+    private final BattleInfoAccess battleInfoAccess;
+
         private static final Logger LOGGER = LoggerFactory.getLogger(BattleSessionRuntimeFactory.class);
 
     private final SceneProcessConfig config;
@@ -35,7 +38,9 @@ public class BattleSessionRuntimeFactory {
     /**
      * @param config 启动壳配置对象（进程级构造参数）
      */
-    public BattleSessionRuntimeFactory(SceneProcessConfig config) {
+    public BattleSessionRuntimeFactory(SceneProcessConfig config, BattleInfoAccess battleInfoAccess) {
+        this.battleInfoAccess = battleInfoAccess;
+
         this.config = Objects.requireNonNull(config, "config");
     }
 
@@ -89,7 +94,7 @@ public class BattleSessionRuntimeFactory {
         // 全部运行期入参一次性绑定进图，由图初始化阶段读取，SHALL NOT 再经 setter 兜底透传。
         BattleSeed battleSeed = new BattleSeed(battleId, battleName, config.getMiniBattleObjNum(),
             battleType, battleOutbound, battleUnicastOutbound, mapId, battleInfo, randomSeed,
-            navMap, new BattleInfoStatsProvider(battleInfo));
+            navMap, new BattleInfoStatsProvider(battleInfo, battleInfoAccess));
         BattleComponent battleComponent = factory.create(battleSeed);
         BattleSession battleSession = battleComponent.battleSession();
         // 消息路由器由组件出口提供（注入初始化器会形成编译期环），在此接线。
@@ -113,10 +118,10 @@ public class BattleSessionRuntimeFactory {
         Integer mapId,
         Integer maxPlayers) {
         long now = System.currentTimeMillis();
-        BattleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
+        battleInfoAccess.setStatus(battle, BattleState.SELECTING_HERO);
         battle.setBattleType(battleType);
-        BattleInfoService.setMapId(battle, mapId);
-        BattleInfoService.setMaxPlayers(battle, maxPlayers);
+        battleInfoAccess.setMapId(battle, mapId);
+        battleInfoAccess.setMaxPlayers(battle, maxPlayers);
         battle.setStartTime(now);
         battle.setHeartBeatTime(now);
     }

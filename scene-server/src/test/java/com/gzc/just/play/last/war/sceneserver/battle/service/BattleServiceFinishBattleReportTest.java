@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
@@ -81,6 +81,7 @@ class BattleServiceFinishBattleReportTest {
         lenient().when(context.gameUnitTableAccess()).thenReturn(new GameUnitTableDao());
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
@@ -97,7 +98,7 @@ class BattleServiceFinishBattleReportTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(battleId);
-        new BattleInfoService().setStatus(battle, BattleState.IN_PROGRESS);
+        BattleInfoServices.SERVICE.setStatus(battle, BattleState.IN_PROGRESS);
         battle.setWinnerTeamId(2);
         battle.setStartTime(now - 12_000L);
 

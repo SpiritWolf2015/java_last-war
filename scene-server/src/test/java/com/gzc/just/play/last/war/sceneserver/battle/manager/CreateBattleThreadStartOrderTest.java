@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
@@ -82,12 +82,14 @@ class CreateBattleThreadStartOrderTest {
             .singletonSeed(seed)
             .build()
             .battleComponentFactory();
-        BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(new SceneProcessConfig());
+        BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(new SceneProcessConfig(),
+            BattleInfoServices.SERVICE);
         factory.initialize(componentFactory, seed);
         EnhancedBattleSessionManager manager =
-            new EnhancedBattleSessionManager(new BattleSessionRegistry(), factory, new UserNetRegistry(),
+            new EnhancedBattleSessionManager(new BattleSessionRegistry(BattleInfoServices.SERVICE),
+                factory, new UserNetRegistry(),
                 mock(GateServerManager.class), new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(),
-                new UserNetInfoService());
+                new UserNetInfoService(), BattleInfoServices.SERVICE);
         manager.setGlobalActor(new ImmediateGlobalActorCommandSink());
         return manager;
     }
@@ -125,7 +127,7 @@ class CreateBattleThreadStartOrderTest {
             userInfo.setUserId(2L);
             userInfo.setNickname("tester");
             assertTrue(manager.addPlayerToBattle(9701L, userInfo), "装配期加人 SHALL 成功");
-            assertEquals(1, new BattleInfoService().getPlayerCount(battle), "玩家数应已写入");
+            assertEquals(1, BattleInfoServices.SERVICE.getPlayerCount(battle), "玩家数应已写入");
 
             manager.startBattle(9701L);
             assertNotNull(session.getProcessingThread(), "startBattle 后 owner 线程 SHALL 已启动");
@@ -142,7 +144,8 @@ class CreateBattleThreadStartOrderTest {
         EnhancedBattleSessionManager manager = newManager();
         BattleMessageService service = new BattleMessageService(manager, mock(GateServerManager.class),
             new BattlePhaseDurationConfig(2, 3, 4), mock(ServerConnectionManager.class),
-            new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(), new BattleTypeService());
+            new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(), new BattleTypeService(),
+                BattleInfoServices.SERVICE);
 
         assertTrue(service.handleCreateBattle(null, null, 0, createBattleRequest(9702L).toByteArray()),
             "建战 SHALL 走 CreateBattleResponse 成功路径");
@@ -152,7 +155,7 @@ class CreateBattleThreadStartOrderTest {
             assertNotNull(session, "建战 SHALL 登记战斗会话");
             assertTrue(session.isRunning(), "建战完成后 owner 线程 SHALL 已启动");
             assertNotNull(session.getProcessingThread(), "建战完成后线程 SHALL 非 null");
-            assertEquals(1, new BattleInfoService().getPlayerCount(manager.getBattleInfo(9702L)),
+            assertEquals(1, BattleInfoServices.SERVICE.getPlayerCount(manager.getBattleInfo(9702L)),
                 "真人玩家 SHALL 已装配进战斗");
         } finally {
             session.stop();

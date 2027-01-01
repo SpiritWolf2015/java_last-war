@@ -59,7 +59,8 @@ class BattleHeroTypeAssignerWiringTest {
             com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleStateQueryDao.class,
             com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao.class,
             com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService.class,
-            com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService.class);
+            com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService.class,
+            com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess.class);
         assertNotNull(constructor, "BattleService SHALL 由构造注入分配器窄接口");
     }
 

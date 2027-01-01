@@ -31,7 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -50,6 +50,9 @@ public class EnhancedBattleSessionManager
         BattleMappingsClearSink,
         UserNetInfoOwnerSink,
         BattleOutboundOwnerSink {
+
+    /** 战斗信息状态与派生计算能力，由编译期图注入。 */
+    private final BattleInfoAccess battleInfoAccess;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(EnhancedBattleSessionManager.class);
 
@@ -81,7 +84,9 @@ public class EnhancedBattleSessionManager
         GateServerManager gateServerManager,
         ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao,
         ProcessBattleInfoQueryDao processBattleInfoQueryDao,
-        UserNetInfoService userNetInfoService) {
+        UserNetInfoService userNetInfoService, BattleInfoAccess battleInfoAccess) {
+        this.battleInfoAccess = battleInfoAccess;
+
         this.userNetInfoService = userNetInfoService;
         this.sessionRegistry = sessionRegistry;
         this.runtimeFactory = runtimeFactory;
@@ -213,13 +218,13 @@ public class EnhancedBattleSessionManager
             return false;
         }
 
-        if (BattleInfoService.isFull(battle)) {
+        if (battleInfoAccess.isFull(battle)) {
             LOGGER.warn("Battle is full: battleId={}", battleId);
             return false;
         }
 
         // 添加到BattleInfo
-        BattleInfoService.addBattleUser(battle, userInfo);
+        battleInfoAccess.addBattleUser(battle, userInfo);
         sessionRegistry.bindUserToBattle(processBattleUserInfoQueryDao.getUserId(userInfo), battleId);
 
         // 添加到BattleSession
@@ -231,7 +236,7 @@ public class EnhancedBattleSessionManager
         // 装配期 owner 线程尚未启动，靠 Thread.start() 发布边统一可见；日志取值 SHALL 容忍 null。
         Thread ownerThread = session.getProcessingThread();
         LOGGER.info("Player joined battle session: userId={}, battleId={}, playerCount={}, thread={}",
-            processBattleUserInfoQueryDao.getUserId(userInfo), battleId, BattleInfoService.getPlayerCount(battle),
+            processBattleUserInfoQueryDao.getUserId(userInfo), battleId, battleInfoAccess.getPlayerCount(battle),
             ownerThread != null ? ownerThread.getName() : "pending-start");
 
         return true;
@@ -264,7 +269,7 @@ public class EnhancedBattleSessionManager
         }
 
         LOGGER.info("Player left battle session: userId={}, battleId={}, playerCount={}",
-            userId, battleId, battle != null ? BattleInfoService.getPlayerCount(battle) : 0);
+            userId, battleId, battle != null ? battleInfoAccess.getPlayerCount(battle) : 0);
     }
 
     /**
@@ -475,9 +480,9 @@ public class EnhancedBattleSessionManager
 
         // 更新BattleInfo状态
         if (battle != null) {
-            BattleInfoService.setStatus(battle, BattleState.FINISHED);
+            battleInfoAccess.setStatus(battle, BattleState.FINISHED);
             processBattleInfoQueryDao.setEndTime(battle, System.currentTimeMillis());
-            BattleInfoService.setDuration(battle,
+            battleInfoAccess.setDuration(battle,
                 processBattleInfoQueryDao.getEndTime(battle) - processBattleInfoQueryDao.getStartTime(battle));
 
             // 移除所有玩家
@@ -503,7 +508,7 @@ public class EnhancedBattleSessionManager
         submitBattleUnregister(battleId);
 
         LOGGER.info("Battle ended: battleId={}, duration={}ms",
-            battleId, battle != null ? BattleInfoService.getDuration(battle) : 0);
+            battleId, battle != null ? battleInfoAccess.getDuration(battle) : 0);
     }
 
     /** 注册表清理 SHALL 由进程全局线程执行，SHALL NOT 由非 owner 线程就地写。 */

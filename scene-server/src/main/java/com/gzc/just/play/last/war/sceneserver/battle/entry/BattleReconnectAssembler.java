@@ -4,7 +4,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 
 /**
@@ -12,6 +12,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServic
  * 避免 handler 持有状态映射与 protobuf 拼包细节。
  */
 public class BattleReconnectAssembler {
+
+    /** 战斗信息状态与派生计算能力，由编译期图注入。 */
+    private final BattleInfoAccess battleInfoAccess;
+
+    /** 由显式工厂构造注入战斗信息能力。 */
+    public BattleReconnectAssembler(BattleInfoAccess battleInfoAccess) {
+        this.battleInfoAccess = battleInfoAccess;
+    }
 
             /**
      * 进入战斗时下发给该玩家的可选英雄（对齐 C++：选人阶段客户端需要拿到可选列表）。
@@ -52,7 +60,7 @@ public class BattleReconnectAssembler {
     public GSToGC.BattleStateChange buildBattleStateChange(BattleInfo battle) {
         return GSToGC.BattleStateChange.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
-            .setState(mapBattleState(battle != null ? BattleInfoService.getStatus(battle) : null))
+            .setState(mapBattleState(battle != null ? battleInfoAccess.getStatus(battle) : null))
             .setStatetimeleft(estimateStateTimeLeft(battle))
             .build();
     }
@@ -60,7 +68,7 @@ public class BattleReconnectAssembler {
     public GSToGC.NotifyReconnectInfo buildReconnectInfo(BattleInfo battle, BattleUserInfo currentUserInfo) {
         GSToGC.NotifyReconnectInfo.Builder builder = GSToGC.NotifyReconnectInfo.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromCS_NotifyReconnectInfo)
-            .setBattlestate(mapBattleState(battle != null ? BattleInfoService.getStatus(battle) : null))
+            .setBattlestate(mapBattleState(battle != null ? battleInfoAccess.getStatus(battle) : null))
             .setRemainTimes(estimateStateTimeLeft(battle))
             .setIfob(currentUserInfo != null
                 && Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(currentUserInfo)));
@@ -76,7 +84,7 @@ public class BattleReconnectAssembler {
             }
             int seat = info.getPosition() > 0 ? info.getPosition() : fallbackSeat;
             boolean heroSelected = BattleUserInfoService.getHeroChoosed(info)
-                || (BattleInfoService.getStatus(battle) == BattleState.IN_PROGRESS
+                || (battleInfoAccess.getStatus(battle) == BattleState.IN_PROGRESS
                     && info.getCharacterTypeId() != null
                     && info.getCharacterTypeId() > 0);
             builder.addReconnectinfo(GSToGC.NotifyReconnectInfo.ReconnectInfo.newBuilder()
@@ -103,11 +111,11 @@ public class BattleReconnectAssembler {
     }
 
     public int estimateStateTimeLeft(BattleInfo battle) {
-        if (battle == null || BattleInfoService.getStatus(battle) == null) {
+        if (battle == null || battleInfoAccess.getStatus(battle) == null) {
             return 0;
         }
         long now = System.currentTimeMillis();
-        var switchKey = BattleInfoService.getStatus(battle);
+        var switchKey = battleInfoAccess.getStatus(battle);
         if (switchKey == BattleState.SELECTING_HERO) {
             return calcTimeLeft(battle.getSelectHeroDeadline(), now);
         } else if (switchKey == BattleState.SELECTING_RUNE) {

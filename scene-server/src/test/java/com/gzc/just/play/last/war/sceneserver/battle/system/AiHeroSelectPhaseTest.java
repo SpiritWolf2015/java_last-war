@@ -70,7 +70,7 @@ class AiHeroSelectPhaseTest {
     private static BattleInfo battle(long deadline) {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(9701L);
-        new BattleInfoService().setStatus(battle, BattleState.SELECTING_HERO);
+        BattleInfoServices.SERVICE.setStatus(battle, BattleState.SELECTING_HERO);
         battle.setSelectHeroDeadline(deadline);
         addUser(battle, 1L, 1, false, true);
         for (int seat = 2; seat <= 6; seat++) {
@@ -116,7 +116,8 @@ class AiHeroSelectPhaseTest {
     void scenarioB1_aiTrySelectThenFinalSelect() {
         BattleInfo battle = battle(Long.MAX_VALUE);
         BattleService service = service(battle);
-        AiHeroSelectTickSystem system = new AiHeroSelectTickSystem(service, new StubUnitConfigManager());
+        AiHeroSelectTickSystem system = new AiHeroSelectTickSystem(service, new StubUnitConfigManager(),
+            BattleInfoServices.SERVICE);
 
         long now = 1_000_000L;
         system.tick(battle, now, null);
@@ -151,7 +152,8 @@ class AiHeroSelectPhaseTest {
         long now = 1_000_000L;
         BattleInfo battle = battle(now - 1);
         BattleService service = service(battle);
-        AiHeroSelectTickSystem system = new AiHeroSelectTickSystem(service, new StubUnitConfigManager());
+        AiHeroSelectTickSystem system = new AiHeroSelectTickSystem(service, new StubUnitConfigManager(),
+            BattleInfoServices.SERVICE);
 
         system.tick(battle, now, null);
         system.tick(battle, now + 1, null);
@@ -171,7 +173,8 @@ class AiHeroSelectPhaseTest {
         when(manager.addPlayerToBattle(anyLong(), any())).thenReturn(true);
         BattleMessageService messageService =
             new BattleMessageService(manager, mock(GateServerManager.class), new BattlePhaseDurationConfig(), null,
-                new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(), new BattleTypeService());
+                new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(), new BattleTypeService(),
+                    BattleInfoServices.SERVICE);
 
         CSToSS.CreateBattle.CreateBattleUserInfo ai = CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder()
             .setGuid(AI_GUID_BASE + 2)

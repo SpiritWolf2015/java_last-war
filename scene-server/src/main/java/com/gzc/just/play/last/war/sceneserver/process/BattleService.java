@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleServiceConsts
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleServiceFinishSink;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleUserInfoPositionComparator;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiHeroSelectTickSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
@@ -48,6 +48,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
  * 处理战斗相关的业务逻辑
  */
 public class BattleService implements ProcessService, BattlePhaseTickSink {
+
+    /** 战斗信息状态与派生计算能力，由编译期图注入。 */
+    private final BattleInfoAccess battleInfoAccess;
 
     /** 纯函数服务 / dao，由编译期图注入。 */
     private final BattleMathService battleMathService;
@@ -115,6 +118,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         this.processBattleUserInfoQueryDao = null;
         this.processBattleStateQueryDao = null;
         this.userNetInfoService = null;
+        this.battleInfoAccess = null;
     }
 
     /** 由编译期子图经 {@code @BindsInstance} 绑定的运行期依赖构造注入。 */
@@ -128,7 +132,10 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao,
         ProcessBattleInfoQueryDao processBattleInfoQueryDao,
         ProcessBattleStateQueryDao processBattleStateQueryDao, ProcessHeroQueryDao processHeroQueryDao,
-            BattleMathService battleMathService, UserNetInfoService userNetInfoService) {
+            BattleMathService battleMathService, UserNetInfoService userNetInfoService,
+                BattleInfoAccess battleInfoAccess) {
+        this.battleInfoAccess = battleInfoAccess;
+
         this.userNetInfoService = userNetInfoService;
         this.battleMathService = battleMathService;
         this.processHeroQueryDao = processHeroQueryDao;
@@ -138,7 +145,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         this.gateServerManager = gateServerManager;
         this.heroTypeAssigner = heroTypeAssigner;
         this.unitConfig = unitConfig;
-        this.aiHeroSelectSystem = new AiHeroSelectTickSystem(this, unitConfig);
+        this.aiHeroSelectSystem = new AiHeroSelectTickSystem(this, unitConfig, battleInfoAccess);
         this.processBattleInfoQueryDao = processBattleInfoQueryDao;
         this.processBattleUserInfoQueryDao = processBattleUserInfoQueryDao;
         this.processBattleStateQueryDao = processBattleStateQueryDao;
@@ -175,12 +182,12 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             return true;
         }
 
-        if (BattleInfoService.isFull(battle)) {
+        if (battleInfoAccess.isFull(battle)) {
             LOGGER.warn("Battle is full: battleId={}", battleId);
             return false;
         }
 
-        BattleState status = BattleInfoService.getStatus(battle);
+        BattleState status = battleInfoAccess.getStatus(battle);
         // WAITING 状态已删除，用 SELECTING_HERO 替代（对齐 C++ eSSBS_SelectHero）
         if (status != BattleState.SELECTING_HERO) {
             LOGGER.warn("Invalid battle status, cannot join: battleId={}, status={}", battleId, status);
@@ -270,7 +277,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
         LOGGER.info(
             "Player disconnected, marked offline in battle and cleaned up watcher subscriptions: userId={}, battleId={}, status={}",
-            userId, processBattleInfoQueryDao.getBattleId(battle), BattleInfoService.getStatus(battle));
+            userId, processBattleInfoQueryDao.getBattleId(battle), battleInfoAccess.getStatus(battle));
 
     }
 
@@ -294,7 +301,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         if (!canSelectHero(battle, userInfo, heroId, true)) {
             LOGGER.warn(
                 "[BATTLE_FLOW] trySelectHero rejected: battleId={}, status={}, userId={}, heroId={}, heroChoosed={}, currentHero={}",
-                processBattleInfoQueryDao.getBattleId(battle), BattleInfoService.getStatus(battle), userId, heroId,
+                processBattleInfoQueryDao.getBattleId(battle), battleInfoAccess.getStatus(battle), userId, heroId,
                 BattleUserInfoService.getHeroChoosed(userInfo),
                 processBattleUserInfoQueryDao.getCharacterTypeId(userInfo));
             return false;
@@ -348,7 +355,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         if (!canSelectHero(battle, userInfo, heroId, false)) {
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("selectHero rejected: userId={} heroId={} status={}", userId, heroId,
-                    BattleInfoService.getStatus(battle));
+                    battleInfoAccess.getStatus(battle));
             }
             return false;
         }
@@ -381,10 +388,10 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             }
         }
 
-        if (allChosen && BattleInfoService.getStatus(battle) == BattleState.SELECTING_HERO) {
+        if (allChosen && battleInfoAccess.getStatus(battle) == BattleState.SELECTING_HERO) {
             long now = System.currentTimeMillis();
-            BattleInfoService.setStatus(battle, BattleState.SELECTING_RUNE);
-            BattleInfoService.setStateStartTime(battle, now);
+            battleInfoAccess.setStatus(battle, BattleState.SELECTING_RUNE);
+            battleInfoAccess.setStateStartTime(battle, now);
             processBattleInfoQueryDao.setSelectRuneDeadline(battle, now + battlePhaseDurations.getSelectRuneMillis());
             broadcastBattleStateChange(battle, BattleState.SELECTING_RUNE,
                 calcTimeLeftSeconds(processBattleInfoQueryDao.getSelectRuneDeadline(battle), now));
@@ -392,7 +399,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             // 这里经常出现：某个玩家还没选完 or 并发状态已推进（例如 deadline 推进），属于正常竞态，避免刷 WARN
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("Not all players chosen or wrong status: allChosen={}, status={}", allChosen,
-                    BattleInfoService.getStatus(battle));
+                    battleInfoAccess.getStatus(battle));
             }
         }
 
@@ -402,11 +409,11 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
     private boolean canSelectHero(BattleInfo battle, BattleUserInfo userInfo, int heroId, boolean checkChange) {
 
         // 仅在选人阶段允许
-        if (BattleInfoService.getStatus(battle) != BattleState.SELECTING_HERO) {
+        if (battleInfoAccess.getStatus(battle) != BattleState.SELECTING_HERO) {
             // robot/all-in-one 场景下可能出现迟到包（例如 deadline 已推进到 LOADING），不视为异常
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("Cannot select hero: battle {} is in status {}, expected SELECTING_HERO",
-                    processBattleInfoQueryDao.getBattleId(battle), BattleInfoService.getStatus(battle));
+                    processBattleInfoQueryDao.getBattleId(battle), battleInfoAccess.getStatus(battle));
             }
             return false;
         }
@@ -448,7 +455,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         if (battle == null) {
             return;
         }
-        BattleState battleStatus = BattleInfoService.getStatus(battle);
+        BattleState battleStatus = battleInfoAccess.getStatus(battle);
         if (battleStatus == BattleState.SELECTING_HERO) {
             handleSelectHeroPhase(battle, now, context);
         } else if (battleStatus == BattleState.SELECTING_RUNE) {
@@ -477,7 +484,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             return false;
         }
 
-        if (BattleInfoService.getStatus(battle) != BattleState.SELECTING_RUNE) {
+        if (battleInfoAccess.getStatus(battle) != BattleState.SELECTING_RUNE) {
             // 迟到包：状态已推进，忽略即可
             return false;
         }
@@ -514,9 +521,9 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
         if (allSelected) {
             long now = System.currentTimeMillis();
-            BattleInfoService.setStatus(battle, BattleState.LOADING);
-            BattleInfoService.setStateStartTime(battle, now);
-            BattleInfoService.setLoadingDeadline(battle, now + battlePhaseDurations.getLoadingMillis());
+            battleInfoAccess.setStatus(battle, BattleState.LOADING);
+            battleInfoAccess.setStateStartTime(battle, now);
+            battleInfoAccess.setLoadingDeadline(battle, now + battlePhaseDurations.getLoadingMillis());
             broadcastBattleStateChange(battle, BattleState.LOADING,
                 calcTimeLeftSeconds(processBattleInfoQueryDao.getLoadingDeadline(battle), now));
         }
@@ -540,8 +547,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         }
         if ((deadline != null && now >= deadline) || allChosen) {
             // 进入选符文阶段（对齐 C++）
-            BattleInfoService.setStatus(battle, BattleState.SELECTING_RUNE);
-            BattleInfoService.setStateStartTime(battle, now);
+            battleInfoAccess.setStatus(battle, BattleState.SELECTING_RUNE);
+            battleInfoAccess.setStateStartTime(battle, now);
             processBattleInfoQueryDao.setSelectRuneDeadline(battle, now + battlePhaseDurations.getSelectRuneMillis());
             broadcastBattleStateChange(battle, BattleState.SELECTING_RUNE,
                 calcTimeLeftSeconds(processBattleInfoQueryDao.getSelectRuneDeadline(battle), now));
@@ -566,9 +573,9 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
         if (timeout || allSelected) {
             // 进入加载阶段
-            BattleInfoService.setStatus(battle, BattleState.LOADING);
-            BattleInfoService.setStateStartTime(battle, now);
-            BattleInfoService.setLoadingDeadline(battle, now + battlePhaseDurations.getLoadingMillis());
+            battleInfoAccess.setStatus(battle, BattleState.LOADING);
+            battleInfoAccess.setStateStartTime(battle, now);
+            battleInfoAccess.setLoadingDeadline(battle, now + battlePhaseDurations.getLoadingMillis());
             broadcastBattleStateChange(battle, BattleState.LOADING,
                 calcTimeLeftSeconds(processBattleInfoQueryDao.getLoadingDeadline(battle), now));
         }
@@ -639,7 +646,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         }
 
         // C++ 中无 CANCELLED 状态，用 FINISHED + cancelReason 区分
-        if (BattleInfoService.getStatus(battle) == BattleState.FINISHED) {
+        if (battleInfoAccess.getStatus(battle) == BattleState.FINISHED) {
             return;
         }
 
@@ -868,7 +875,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         }
 
         // 幂等保护：避免重复广播，但允许补齐 bootstrap / 启动 tick
-        if (BattleInfoService.getStatus(battle) == BattleState.IN_PROGRESS) {
+        if (battleInfoAccess.getStatus(battle) == BattleState.IN_PROGRESS) {
             bootstrapBattleWorldIfNeeded(battle, "reenter:" + reason, context);
 
             if (context != null) {
@@ -877,7 +884,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             return;
         }
 
-        BattleInfoService.setStatus(battle, BattleState.IN_PROGRESS);
+        battleInfoAccess.setStatus(battle, BattleState.IN_PROGRESS);
         processBattleInfoQueryDao.setStartTime(battle, now);
 
         // 对齐 C++ CSSBattle::CheckLoadingTimeOut（SSBattle.cpp:428-438）：循环内先逐座位
@@ -1294,7 +1301,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                 break;
             }
         }
-        if (allLoaded && BattleInfoService.getStatus(battle) == BattleState.LOADING) {
+        if (allLoaded && battleInfoAccess.getStatus(battle) == BattleState.LOADING) {
             long now = System.currentTimeMillis();
             enterInProgress(battle, now, "loadComplete", context);
         }

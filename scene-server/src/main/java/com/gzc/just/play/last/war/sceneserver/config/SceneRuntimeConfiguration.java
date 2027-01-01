@@ -41,7 +41,7 @@ public class SceneRuntimeConfiguration {
 
     /** 构造战斗会话运行时工厂，注入进程配置值对象。 */
     public BattleSessionRuntimeFactory battleSessionRuntimeFactory(SceneProcessConfig config) {
-        return new BattleSessionRuntimeFactory(config);
+        return new BattleSessionRuntimeFactory(config, component.battleInfoAccess());
     }
 
     /** 构造增强战斗会话管理器，注入运行时组件与 Gate 出口。 */

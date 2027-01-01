@@ -36,7 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetSnapshot;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
@@ -180,7 +180,7 @@ class BattleServiceHeroVarietyBootstrapTest {
     private static BattleInfo buildBattle() {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(BATTLE_ID);
-        new BattleInfoService().setMapId(battle, MAP_ID);
+        BattleInfoServices.SERVICE.setMapId(battle, MAP_ID);
 
         addUser(battle, REAL_USER_ID, 1, 1, false);
         for (int seat = 2; seat <= 6; seat++) {
@@ -192,7 +192,7 @@ class BattleServiceHeroVarietyBootstrapTest {
     private static BattleInfo buildBattleWithObserver(int observerSeat) {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(BATTLE_ID);
-        new BattleInfoService().setMapId(battle, MAP_ID);
+        BattleInfoServices.SERVICE.setMapId(battle, MAP_ID);
 
         for (int seat = 1; seat <= 6; seat++) {
             long userId = (seat == 1) ? REAL_USER_ID : (AI_GUID_BASE + seat);
@@ -223,6 +223,7 @@ class BattleServiceHeroVarietyBootstrapTest {
         BattleHeroTypeAssigner assigner, BattleSession session) {
         BattleService svc = new BattleService();
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
         lenient().when(mgr.submitGlobalCommand(any()))
             .thenAnswer(new ImmediateCommandAnswer());

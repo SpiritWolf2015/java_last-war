@@ -27,7 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
@@ -84,6 +84,7 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
@@ -101,7 +102,7 @@ class BattleServiceSelectRunePhaseTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(123L);
-        new BattleInfoService().setStatus(battle, BattleState.SELECTING_RUNE);
+        BattleInfoServices.SERVICE.setStatus(battle, BattleState.SELECTING_RUNE);
         battle.setSelectRuneDeadline(System.currentTimeMillis() + 60_000L);
 
         long u1 = 101L;
@@ -127,11 +128,11 @@ class BattleServiceSelectRunePhaseTest {
 
         boolean ok1 = svc.selectRunePage(u1, 1);
         assertTrue(ok1);
-        assertEquals(BattleState.SELECTING_RUNE, new BattleInfoService().getStatus(battle), "未全员选择前不应推进状态");
+        assertEquals(BattleState.SELECTING_RUNE, BattleInfoServices.SERVICE.getStatus(battle), "未全员选择前不应推进状态");
 
         boolean ok2 = svc.selectRunePage(u2, 2);
         assertTrue(ok2);
-        assertEquals(BattleState.LOADING, new BattleInfoService().getStatus(battle), "全员选择后应推进到 LOADING");
+        assertEquals(BattleState.LOADING, BattleInfoServices.SERVICE.getStatus(battle), "全员选择后应推进到 LOADING");
         assertTrue(battle.getLoadingDeadline() > 0);
     }
 
@@ -144,6 +145,7 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
@@ -160,7 +162,7 @@ class BattleServiceSelectRunePhaseTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(456L);
-        new BattleInfoService().setStatus(battle, BattleState.SELECTING_RUNE);
+        BattleInfoServices.SERVICE.setStatus(battle, BattleState.SELECTING_RUNE);
         battle.setSelectRuneDeadline(System.currentTimeMillis() - 1L);
 
         long u1 = 101L;
@@ -176,7 +178,7 @@ class BattleServiceSelectRunePhaseTest {
 
         svc.advanceBattlePhase(battle, System.currentTimeMillis(), null);
 
-        assertEquals(BattleState.LOADING, new BattleInfoService().getStatus(battle), "超时后应推进到 LOADING");
+        assertEquals(BattleState.LOADING, BattleInfoServices.SERVICE.getStatus(battle), "超时后应推进到 LOADING");
         assertTrue(battle.getLoadingDeadline() > 0);
     }
 
@@ -189,6 +191,7 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
@@ -198,7 +201,7 @@ class BattleServiceSelectRunePhaseTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(321L);
-        new BattleInfoService().setStatus(battle, BattleState.SELECTING_HERO);
+        BattleInfoServices.SERVICE.setStatus(battle, BattleState.SELECTING_HERO);
 
         when(mgr.getBattleInfo(321L)).thenReturn(battle);
 
@@ -233,6 +236,7 @@ class BattleServiceSelectRunePhaseTest {
         lenient().when(context.gameUnitTableAccess()).thenReturn(new GameUnitTableDao());
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
@@ -243,7 +247,7 @@ class BattleServiceSelectRunePhaseTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(654L);
-        new BattleInfoService().setStatus(battle, BattleState.IN_PROGRESS);
+        BattleInfoServices.SERVICE.setStatus(battle, BattleState.IN_PROGRESS);
 
         long userId = 3001L;
         BattleUserInfo userInfo = new BattleUserInfo();
@@ -272,6 +276,7 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
@@ -281,8 +286,8 @@ class BattleServiceSelectRunePhaseTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(789L);
-        new BattleInfoService().setStatus(battle, BattleState.LOADING);
-        new BattleInfoService().setLoadingDeadline(battle, System.currentTimeMillis() + 60_000L);
+        BattleInfoServices.SERVICE.setStatus(battle, BattleState.LOADING);
+        BattleInfoServices.SERVICE.setLoadingDeadline(battle, System.currentTimeMillis() + 60_000L);
 
         long player = 101L;
         long observer = 202L;
@@ -308,7 +313,7 @@ class BattleServiceSelectRunePhaseTest {
         svc.markPlayerLoadComplete(player, null);
 
         assertTrue(new BattleUserInfoService().getLoadComplete(playerInfo));
-        assertEquals(BattleState.IN_PROGRESS, new BattleInfoService().getStatus(battle), "observer 不应阻塞加载阶段推进");
+        assertEquals(BattleState.IN_PROGRESS, BattleInfoServices.SERVICE.getStatus(battle), "observer 不应阻塞加载阶段推进");
     }
 
     @Test
@@ -320,6 +325,7 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
@@ -329,8 +335,8 @@ class BattleServiceSelectRunePhaseTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(790L);
-        new BattleInfoService().setStatus(battle, BattleState.LOADING);
-        new BattleInfoService().setLoadingDeadline(battle, System.currentTimeMillis() + 60_000L);
+        BattleInfoServices.SERVICE.setStatus(battle, BattleState.LOADING);
+        BattleInfoServices.SERVICE.setLoadingDeadline(battle, System.currentTimeMillis() + 60_000L);
 
         BattleUserInfo playerInfo = new BattleUserInfo();
         playerInfo.setBattleId(790L);
@@ -354,7 +360,7 @@ class BattleServiceSelectRunePhaseTest {
 
         svc.advanceBattlePhase(battle, System.currentTimeMillis(), null);
 
-        assertEquals(BattleState.IN_PROGRESS, new BattleInfoService().getStatus(battle),
+        assertEquals(BattleState.IN_PROGRESS, BattleInfoServices.SERVICE.getStatus(battle),
             "observer 不应参与 LOADING 的 allLoaded 判定");
     }
 }

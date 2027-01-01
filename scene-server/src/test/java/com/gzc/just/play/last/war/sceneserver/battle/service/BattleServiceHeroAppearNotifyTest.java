@@ -39,7 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetSnapshot;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
@@ -130,7 +130,7 @@ class BattleServiceHeroAppearNotifyTest {
     private static BattleInfo buildBattle() {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(BATTLE_ID);
-        new BattleInfoService().setMapId(battle, MAP_ID);
+        BattleInfoServices.SERVICE.setMapId(battle, MAP_ID);
 
         addUser(battle, REAL_USER_ID, 1, 1);
         for (int seat = 2; seat <= 6; seat++) {
@@ -155,6 +155,7 @@ class BattleServiceHeroAppearNotifyTest {
         GateServerManager gateServerManager) {
         BattleService svc = new BattleService();
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
         lenient().when(mgr.submitGlobalCommand(any()))
             .thenAnswer(new ImmediateCommandAnswer());
@@ -427,7 +428,7 @@ class BattleServiceHeroAppearNotifyTest {
         BattleService svc = buildServiceWithAssigner(battle, mgr, gate, assigned);
 
         invokeBootstrap(svc, battle, mgr);
-        new BattleInfoService().setStatus(battle, BattleState.IN_PROGRESS);
+        BattleInfoServices.SERVICE.setStatus(battle, BattleState.IN_PROGRESS);
 
         GSToGC.GOAppear appear = captureGoAppear(gate);
         assertNotNull(appear, "bootstrap SHALL 下发 GOAppear");
@@ -436,7 +437,7 @@ class BattleServiceHeroAppearNotifyTest {
             objTypeByGuid.put(info.getMasterguid(), info.getObjTypeId());
         }
 
-        GSToGC.NotifyReconnectInfo reconnect = new BattleReconnectAssembler()
+        GSToGC.NotifyReconnectInfo reconnect = new BattleReconnectAssembler(BattleInfoServices.SERVICE)
             .buildReconnectInfo(battle, findUser(battle, REAL_USER_ID));
         assertEquals(6, reconnect.getReconnectinfoCount(), "六人 SHALL 各有一条重连信息");
         for (GSToGC.NotifyReconnectInfo.ReconnectInfo info : reconnect.getReconnectinfoList()) {
@@ -459,9 +460,9 @@ class BattleServiceHeroAppearNotifyTest {
         BattleService svc = buildServiceWithAssigner(battle, mgr, gate, assigned);
 
         invokeBootstrap(svc, battle, mgr);
-        new BattleInfoService().setStatus(battle, BattleState.IN_PROGRESS);
+        BattleInfoServices.SERVICE.setStatus(battle, BattleState.IN_PROGRESS);
 
-        GSToGC.NotifyReconnectInfo reconnect = new BattleReconnectAssembler()
+        GSToGC.NotifyReconnectInfo reconnect = new BattleReconnectAssembler(BattleInfoServices.SERVICE)
             .buildReconnectInfo(battle, findUser(battle, REAL_USER_ID));
         assertEquals(6, reconnect.getReconnectinfoCount(), "六人 SHALL 各有一条重连信息");
         for (GSToGC.NotifyReconnectInfo.ReconnectInfo info : reconnect.getReconnectinfoList()) {

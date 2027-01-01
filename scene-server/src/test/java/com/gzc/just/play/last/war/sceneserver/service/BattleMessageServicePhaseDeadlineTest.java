@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -56,6 +56,7 @@ class BattleMessageServicePhaseDeadlineTest {
         setField(svc, "gateServerManager", mock(GateServerManager.class));
         setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig(2, 3, 4));
         setField(svc, "battleTypeService", new BattleTypeService());
+        setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
 
@@ -66,7 +67,7 @@ class BattleMessageServicePhaseDeadlineTest {
 
         assertTrue(svc.handleCreateBattle(null, null, 0, request.toByteArray()), "建战应成功");
 
-        assertEquals(BattleState.SELECTING_HERO, new BattleInfoService().getStatus(battle));
+        assertEquals(BattleState.SELECTING_HERO, BattleInfoServices.SERVICE.getStatus(battle));
         assertEquals(2_000L, battle.getSelectHeroDeadline() - battle.getStartTime(),
             "选英雄 deadline = now + 选英雄时长");
         assertEquals(5_000L, battle.getSelectRuneDeadline() - battle.getStartTime(),

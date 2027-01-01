@@ -64,7 +64,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMess
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeModifierService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeValueService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.DamageResultService;
@@ -393,13 +393,13 @@ class BattleLayerContractTest {
         BattleInfo firstBattle = new BattleInfo();
         BattleInfo secondBattle = new BattleInfo();
         firstBattle.setBattleId(101L);
-        new BattleInfoService().setStatus(firstBattle, BattleState.IN_PROGRESS);
+        BattleInfoServices.SERVICE.setStatus(firstBattle, BattleState.IN_PROGRESS);
         secondBattle.setBattleId(202L);
-        new BattleInfoService().setStatus(secondBattle, BattleState.LOADING);
+        BattleInfoServices.SERVICE.setStatus(secondBattle, BattleState.LOADING);
         assertEquals(101L, firstBattle.getBattleId());
         assertEquals(202L, secondBattle.getBattleId());
-        assertEquals(BattleState.IN_PROGRESS, new BattleInfoService().getStatus(firstBattle));
-        assertEquals(BattleState.LOADING, new BattleInfoService().getStatus(secondBattle));
+        assertEquals(BattleState.IN_PROGRESS, BattleInfoServices.SERVICE.getStatus(firstBattle));
+        assertEquals(BattleState.LOADING, BattleInfoServices.SERVICE.getStatus(secondBattle));
 
         BattleUserInfo firstUser = new BattleUserInfo();
         BattleUserInfo secondUser = new BattleUserInfo();
@@ -901,18 +901,18 @@ class BattleLayerContractTest {
         // BattleInfoService：状态别名、派生与 null 兜底
         BattleInfo battle = new BattleInfo();
         battle.getPlayerInfos().put(7L, new BattleUserInfo());
-        new BattleInfoService().setStatus(battle, BattleState.LOADING);
-        assertEquals(BattleState.LOADING, new BattleInfoService().getStatus(battle));
-        assertEquals(1, new BattleInfoService().getPlayerCount(battle));
-        new BattleInfoService().setMaxPlayers(battle, 1);
-        assertTrue(new BattleInfoService().isFull(battle));
-        new BattleInfoService().setMaxPlayers(battle, null);
+        BattleInfoServices.SERVICE.setStatus(battle, BattleState.LOADING);
+        assertEquals(BattleState.LOADING, BattleInfoServices.SERVICE.getStatus(battle));
+        assertEquals(1, BattleInfoServices.SERVICE.getPlayerCount(battle));
+        BattleInfoServices.SERVICE.setMaxPlayers(battle, 1);
+        assertTrue(BattleInfoServices.SERVICE.isFull(battle));
+        BattleInfoServices.SERVICE.setMaxPlayers(battle, null);
         assertEquals(0, battle.getMaxPlayers());
-        new BattleInfoService().setLoadingDeadline(battle, null);
+        BattleInfoServices.SERVICE.setLoadingDeadline(battle, null);
         assertEquals(0L, battle.getLoadingDeadline());
-        new BattleInfoService().setMapId(battle, null);
+        BattleInfoServices.SERVICE.setMapId(battle, null);
         assertEquals(0, battle.getMapId());
-        assertTrue(new BattleInfoService().getUserBattleInfo(battle, 999L) == null);
+        assertTrue(BattleInfoServices.SERVICE.getUserBattleInfo(battle, 999L) == null);
         // BattleUserInfoService：非标准布尔别名与 null 兜底
         BattleUserInfo info = new BattleUserInfo();
         new BattleUserInfoService().setIsAI(info, true);

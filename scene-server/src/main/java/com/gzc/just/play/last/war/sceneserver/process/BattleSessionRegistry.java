@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 
 /**
  * battle/session/user 三张核心索引表。
@@ -21,9 +21,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 @Singleton
 public class BattleSessionRegistry implements ProcessService, BattleUnregisterSink {
 
+    /** 战斗信息状态与派生计算能力，由编译期图注入。 */
+    private final BattleInfoAccess battleInfoAccess;
+
     /** 由图构造的默认实例。 */
     @Inject
-    public BattleSessionRegistry() {
+    public BattleSessionRegistry(BattleInfoAccess battleInfoAccess) {
+        this.battleInfoAccess = battleInfoAccess;
+
     }
 
         /** 战斗ID到 BattleSession 的映射。 */
@@ -94,7 +99,7 @@ public class BattleSessionRegistry implements ProcessService, BattleUnregisterSi
     public int getActiveBattleCount() {
         int count = 0;
         for (BattleInfo info : battleInfos.values()) {
-            if (BattleInfoService.getStatus(info) == BattleState.IN_PROGRESS) {
+            if (battleInfoAccess.getStatus(info) == BattleState.IN_PROGRESS) {
                 count++;
             }
         }

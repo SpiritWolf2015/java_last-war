@@ -29,20 +29,26 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleService;
  */
 public class AiHeroSelectTickSystem {
 
+    /** 战斗信息状态与派生计算能力，由编译期图注入。 */
+    private final BattleInfoAccess battleInfoAccess;
+
             private static final Logger LOGGER = LoggerFactory.getLogger(AiHeroSelectTickSystem.class);
 
     private final BattleService battleService;
 
     private final UnitConfigManager unitConfig;
 
-    public AiHeroSelectTickSystem(BattleService battleService, UnitConfigManager unitConfig) {
+    public AiHeroSelectTickSystem(BattleService battleService, UnitConfigManager unitConfig,
+        BattleInfoAccess battleInfoAccess) {
+        this.battleInfoAccess = battleInfoAccess;
+
         this.battleService = battleService;
         this.unitConfig = unitConfig;
     }
 
     /** 由 owner 线程在选英雄阶段的 100ms 心跳节拍调用。 */
     public void tick(BattleInfo battle, long nowMillis, BattlePhaseContextAccess context) {
-        if (battle == null || BattleInfoService.getStatus(battle) != BattleState.SELECTING_HERO) {
+        if (battle == null || battleInfoAccess.getStatus(battle) != BattleState.SELECTING_HERO) {
             return;
         }
         Long deadline = battle.getSelectHeroDeadline();

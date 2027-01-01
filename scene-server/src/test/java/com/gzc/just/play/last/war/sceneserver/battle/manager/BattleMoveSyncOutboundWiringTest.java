@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SceneRuntimeConfiguration;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
@@ -74,7 +75,7 @@ class BattleMoveSyncOutboundWiringTest {
     }
 
     private EnhancedBattleSessionManager newManager(GateServerManager gate, UserNetRegistry netRegistry) {
-        return runtimeConfig.enhancedBattleSessionManager(new BattleSessionRegistry(),
-            new BattleSessionRuntimeFactory(new SceneProcessConfig()), netRegistry, gate);
+        return runtimeConfig.enhancedBattleSessionManager(new BattleSessionRegistry(BattleInfoServices.SERVICE),
+            new BattleSessionRuntimeFactory(new SceneProcessConfig(), BattleInfoServices.SERVICE), netRegistry, gate);
     }
 }

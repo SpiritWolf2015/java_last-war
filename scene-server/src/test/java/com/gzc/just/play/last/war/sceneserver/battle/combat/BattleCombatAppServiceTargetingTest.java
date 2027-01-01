@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
@@ -377,12 +377,12 @@ class BattleCombatAppServiceTargetingTest {
         BattleInfo battleInfo = new BattleInfo();
 
         battleInfo.setBattleId(battleId);
-        new BattleInfoService().setStatus(battleInfo, BattleState.IN_PROGRESS);
+        BattleInfoServices.SERVICE.setStatus(battleInfo, BattleState.IN_PROGRESS);
         session.runtimeState().setBattleInfo(battleInfo);
         battleCombatAppService = new BattleCombatAppService(battleService, session.getCapabilityBundle(),
             QuerySupport.unitQuery(), new GameUnitWriteDao(new SkillStateAccessImpl()),
                 new HeroAiStateService(),
-            new BattleInfoService(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            BattleInfoServices.SERVICE, new CampRelationService(new ProcessGameObjectCampQueryDao()),
             new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                 new ProcessGameUnitQueryDao(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),

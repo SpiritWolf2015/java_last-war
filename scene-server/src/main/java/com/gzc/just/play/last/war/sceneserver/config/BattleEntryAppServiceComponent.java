@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManag
  * 显式工厂只做 provision 转发，SHALL NOT 手写 {@code new} 构造第二套实例。
  */
 @Singleton
-@Component
+@Component(modules = SceneMiscModule.class)
 public interface BattleEntryAppServiceComponent {
 
     /** 获取由图构造的入场应用服务。 */

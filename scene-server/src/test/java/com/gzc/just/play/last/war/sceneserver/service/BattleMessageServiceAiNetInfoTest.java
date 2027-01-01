@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -49,6 +50,7 @@ class BattleMessageServiceAiNetInfoTest {
         setField(svc, "gateServerManager", mock(GateServerManager.class));
         setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig(2, 3, 4));
         setField(svc, "battleTypeService", new BattleTypeService());
+        setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
 
         CSToSS.CreateBattle.CreateBattleUserInfo ai = CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder()
             .setGuid(900000003L)

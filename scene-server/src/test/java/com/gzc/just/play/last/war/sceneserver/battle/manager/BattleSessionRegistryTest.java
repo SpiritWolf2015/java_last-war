@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.process.BattleSessionRegistry;
 
 @DisplayName("BattleSessionRegistry：索引壳层")
@@ -16,7 +17,7 @@ class BattleSessionRegistryTest {
     @Test
     @DisplayName("应支持 battle 注册、用户绑定与反注册")
     void shouldRegisterBindAndUnregisterBattle() {
-        BattleSessionRegistry registry = new BattleSessionRegistry();
+        BattleSessionRegistry registry = new BattleSessionRegistry(BattleInfoServices.SERVICE);
         BattleInfo battleInfo = new BattleInfo();
         battleInfo.setBattleId(9301L);
         BattleSession session = BattleSessions.create(9301L, "registry-battle");

@@ -51,7 +51,7 @@ class BattleHeartbeatTickSystemTest {
     private static BattleInfo battleWithOnePlayer(BattleState state, long battleId) {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(battleId);
-        new BattleInfoService().setStatus(battle, state);
+        BattleInfoServices.SERVICE.setStatus(battle, state);
         battle.setStartTime(System.currentTimeMillis() - 1_000L);
         BattleUserInfo user = new BattleUserInfo();
         user.setUserId(battleId * 10);
@@ -71,6 +71,7 @@ class BattleHeartbeatTickSystemTest {
     private static BattleService battleService(EnhancedBattleSessionManager mgr) {
         BattleService svc = new BattleService();
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
         setField(svc, "gateServerManager", mock(GateServerManager.class));
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
@@ -97,7 +98,7 @@ class BattleHeartbeatTickSystemTest {
 
         tickSystemFor(battleService(mgr), battle, mock(BattlePhaseContextAccess.class)).tick(now);
 
-        assertEquals(BattleState.SELECTING_RUNE, new BattleInfoService().getStatus(battle));
+        assertEquals(BattleState.SELECTING_RUNE, BattleInfoServices.SERVICE.getStatus(battle));
     }
 
     @Test
@@ -110,7 +111,7 @@ class BattleHeartbeatTickSystemTest {
 
         tickSystemFor(battleService(mgr), battle, mock(BattlePhaseContextAccess.class)).tick(now);
 
-        assertEquals(BattleState.LOADING, new BattleInfoService().getStatus(battle));
+        assertEquals(BattleState.LOADING, BattleInfoServices.SERVICE.getStatus(battle));
     }
 
     @Test
@@ -119,11 +120,11 @@ class BattleHeartbeatTickSystemTest {
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
         BattleInfo battle = battleWithOnePlayer(BattleState.LOADING, 8103L);
         long now = System.currentTimeMillis();
-        new BattleInfoService().setLoadingDeadline(battle, now - 1L);
+        BattleInfoServices.SERVICE.setLoadingDeadline(battle, now - 1L);
 
         tickSystemFor(battleService(mgr), battle, mock(BattlePhaseContextAccess.class)).tick(now);
 
-        assertEquals(BattleState.IN_PROGRESS, new BattleInfoService().getStatus(battle));
+        assertEquals(BattleState.IN_PROGRESS, BattleInfoServices.SERVICE.getStatus(battle));
     }
 
     @Test

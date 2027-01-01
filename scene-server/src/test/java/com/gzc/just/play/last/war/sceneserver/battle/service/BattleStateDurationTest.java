@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
@@ -79,6 +79,7 @@ class BattleStateDurationTest {
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
         GateServerManager gateServerManager = mock(GateServerManager.class);
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
@@ -95,7 +96,7 @@ class BattleStateDurationTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(123L);
-        new BattleInfoService().setStatus(battle, BattleState.SELECTING_RUNE);
+        BattleInfoServices.SERVICE.setStatus(battle, BattleState.SELECTING_RUNE);
         battle.setSelectRuneDeadline(System.currentTimeMillis() + 60_000L);
 
         long u1 = 101L;
@@ -114,7 +115,7 @@ class BattleStateDurationTest {
         svc.selectRunePage(u1, 1);
         svc.selectRunePage(u2, 2);
 
-        assertEquals(BattleState.LOADING, new BattleInfoService().getStatus(battle), "全员选择后应推进到 LOADING");
+        assertEquals(BattleState.LOADING, BattleInfoServices.SERVICE.getStatus(battle), "全员选择后应推进到 LOADING");
         long loadingDuration = battle.getLoadingDeadline() - before;
         assertTrue(loadingDuration >= 3_000L && loadingDuration < 4_000L,
             "加载 deadline 应按配置的 3 秒计算，实际=" + loadingDuration);

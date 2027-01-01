@@ -4,6 +4,7 @@ import javax.inject.Singleton;
 
 import dagger.Component;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneRuntimeBootstrap;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
@@ -15,8 +16,11 @@ import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
  * 工厂只做 provision 转发，SHALL NOT 手写 {@code new} 构造第二套实例。
  */
 @Singleton
-@Component
+@Component(modules = SceneMiscModule.class)
 public interface SceneRuntimeComponent {
+
+    /** 获取由图构造的战斗信息能力窄接口。 */
+    BattleInfoAccess battleInfoAccess();
 
     /** 获取由图构造的 RobotAiConfigManager。 */
     RobotAiConfigManager robotAiConfigManager();

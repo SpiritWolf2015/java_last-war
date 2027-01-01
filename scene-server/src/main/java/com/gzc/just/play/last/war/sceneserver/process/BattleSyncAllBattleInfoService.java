@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 
 /**
@@ -33,9 +33,14 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfi
 @Singleton
 public class BattleSyncAllBattleInfoService implements ProcessService {
 
+    /** 战斗信息状态与派生计算能力，由编译期图注入。 */
+    private final BattleInfoAccess battleInfoAccess;
+
     /** 由图构造的默认实例。 */
     @Inject
-    public BattleSyncAllBattleInfoService() {
+    public BattleSyncAllBattleInfoService(BattleInfoAccess battleInfoAccess) {
+        this.battleInfoAccess = battleInfoAccess;
+
     }
 
         private static final Logger LOGGER = LoggerFactory.getLogger(BattleSyncAllBattleInfoService.class);
@@ -64,7 +69,7 @@ public class BattleSyncAllBattleInfoService implements ProcessService {
             if (battleId <= 0) {
                 continue;
             }
-            if (BattleInfoService.getStatus(battle) == BattleState.IN_PROGRESS) {
+            if (battleInfoAccess.getStatus(battle) == BattleState.IN_PROGRESS) {
                 builder.addPlaybattle(battleId);
                 playing++;
             }

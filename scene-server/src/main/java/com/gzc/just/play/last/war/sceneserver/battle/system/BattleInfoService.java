@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import javax.inject.Inject;
 
-import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
@@ -16,10 +15,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleInfoWriteDao;
  * 状态字段 {@code battleStatus} 由 Lombok 生成 {@code getBattleStatus/setBattleStatus}，
  * 历史别名 {@code getStatus/setStatus} 及派生结果由本服务承接。
  */
-@BattleScope
-public class BattleInfoService implements InBattleService {
+public final class BattleInfoService implements InBattleService, BattleInfoAccess {
+    /** 战斗信息 pojo 的具名更新入口，由编译期图注入。 */
+    private final BattleInfoWriteDao battleInfoWriteDao;
+
+    /** 由编译期图构造。 */
     @Inject
-    public BattleInfoService() {
+    public BattleInfoService(BattleInfoWriteDao battleInfoWriteDao) {
+        this.battleInfoWriteDao = battleInfoWriteDao;
     }
 
     /**
@@ -28,7 +31,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @return 当前战斗状态
      */
-    public static BattleState getStatus(BattleInfo battle) {
+    public BattleState getStatus(BattleInfo battle) {
         return battle.getBattleStatus();
     }
 
@@ -38,8 +41,8 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @param status 目标战斗状态
      */
-    public static void setStatus(BattleInfo battle, BattleState status) {
-        BattleInfoWriteDao.setBattleStatus(battle, status);
+    public void setStatus(BattleInfo battle, BattleState status) {
+        battleInfoWriteDao.setBattleStatus(battle, status);
     }
 
     /**
@@ -48,7 +51,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @return 满员返回 true
      */
-    public static boolean isFull(BattleInfo battle) {
+    public boolean isFull(BattleInfo battle) {
         return battle.getMaxPlayers() > 0
             && battle.getPlayerInfos().size() >= battle.getMaxPlayers();
     }
@@ -59,7 +62,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @return 玩家数
      */
-    public static int getPlayerCount(BattleInfo battle) {
+    public int getPlayerCount(BattleInfo battle) {
         return battle.getPlayerInfos().size();
     }
 
@@ -69,7 +72,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @param userInfo 待加入的玩家信息
      */
-    public static void addBattleUser(BattleInfo battle, BattleUserInfo userInfo) {
+    public void addBattleUser(BattleInfo battle, BattleUserInfo userInfo) {
         if (userInfo == null) {
             return;
         }
@@ -84,7 +87,7 @@ public class BattleInfoService implements InBattleService {
      * @param userId 玩家 ID
      * @return 对应玩家信息，不存在返回 null
      */
-    public static BattleUserInfo getUserBattleInfo(BattleInfo battle, long userId) {
+    public BattleUserInfo getUserBattleInfo(BattleInfo battle, long userId) {
         return battle.getPlayerInfos().get(userId);
     }
 
@@ -94,7 +97,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @return 战斗时长，无效时返回 0
      */
-    public static long getDuration(BattleInfo battle) {
+    public long getDuration(BattleInfo battle) {
         long startTime = battle.getStartTime();
         long endTime = battle.getEndTime();
         if (startTime > 0 && endTime > 0) {
@@ -109,11 +112,11 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @param duration 战斗时长（毫秒）
      */
-    public static void setDuration(BattleInfo battle, long duration) {
+    public void setDuration(BattleInfo battle, long duration) {
         long normalized = Math.max(0, duration);
         long startTime = battle.getStartTime();
         if (startTime > 0) {
-            BattleInfoWriteDao.setEndTime(battle, startTime + normalized);
+            battleInfoWriteDao.setEndTime(battle, startTime + normalized);
         }
     }
 
@@ -123,8 +126,8 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @param time 状态开始时间（毫秒）
      */
-    public static void setStateStartTime(BattleInfo battle, long time) {
-        BattleInfoWriteDao.setStartTime(battle, time);
+    public void setStateStartTime(BattleInfo battle, long time) {
+        battleInfoWriteDao.setStartTime(battle, time);
     }
 
     /**
@@ -133,8 +136,8 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @param maxPlayers 最大人数，可为 null
      */
-    public static void setMaxPlayers(BattleInfo battle, Integer maxPlayers) {
-        BattleInfoWriteDao.setMaxPlayers(battle, maxPlayers != null ? maxPlayers : 0);
+    public void setMaxPlayers(BattleInfo battle, Integer maxPlayers) {
+        battleInfoWriteDao.setMaxPlayers(battle, maxPlayers != null ? maxPlayers : 0);
     }
 
     /**
@@ -143,8 +146,8 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @param loadingDeadline 加载截止时间（毫秒），可为 null
      */
-    public static void setLoadingDeadline(BattleInfo battle, Long loadingDeadline) {
-        BattleInfoWriteDao.setLoadingDeadline(battle, loadingDeadline != null ? loadingDeadline : 0L);
+    public void setLoadingDeadline(BattleInfo battle, Long loadingDeadline) {
+        battleInfoWriteDao.setLoadingDeadline(battle, loadingDeadline != null ? loadingDeadline : 0L);
     }
 
     /**
@@ -153,7 +156,7 @@ public class BattleInfoService implements InBattleService {
      * @param battle 战斗信息
      * @param mapId 地图 ID，可为 null
      */
-    public static void setMapId(BattleInfo battle, Integer mapId) {
-        BattleInfoWriteDao.setMapId(battle, mapId != null ? mapId : 0);
+    public void setMapId(BattleInfo battle, Integer mapId) {
+        battleInfoWriteDao.setMapId(battle, mapId != null ? mapId : 0);
     }
 }

@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.process.BattleSessionRegistry;
 
 /**
@@ -97,7 +98,7 @@ class BattleConcurrentLifecycleTest {
     @Test
     @DisplayName("战斗结束后经注册表解绑，索引不再残留引用且对象图本身保持完整")
     void finishedBattlesShouldBeReleasedFromRegistry() {
-        BattleSessionRegistry registry = new BattleSessionRegistry();
+        BattleSessionRegistry registry = new BattleSessionRegistry(BattleInfoServices.SERVICE);
         List<BattleSession> sessions = new ArrayList<>();
         for (int i = 0; i < BATTLE_COUNT; i++) {
             long battleId = BASE_BATTLE_ID + i;

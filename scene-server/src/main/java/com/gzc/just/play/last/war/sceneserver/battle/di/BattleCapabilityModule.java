@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.di;
 import dagger.Module;
 import dagger.Provides;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
@@ -206,6 +208,13 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     PassiveSkillConfigAccess providePassiveSkillConfigAccess(PassiveSkillConfigService impl) {
+        return impl;
+    }
+
+    /** 绑定战斗信息能力窄接口到本场 service 实现。 */
+    @Provides
+    @BattleScope
+    BattleInfoAccess provideBattleInfoAccess(BattleInfoService impl) {
         return impl;
     }
 }

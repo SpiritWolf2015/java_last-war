@@ -23,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
@@ -41,6 +41,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQ
  * 负责处理战斗相关的消息，如创建战斗、加入战斗、离开战斗等
  */
 public class BattleMessageService implements ProcessService, CreateBattleSink {
+
+    /** 战斗信息状态与派生计算能力，由编译期图注入。 */
+    private final BattleInfoAccess battleInfoAccess;
 
     /** 战斗类型协议转换服务，由编译期图注入。 */
     private final BattleTypeService battleTypeService;
@@ -61,6 +64,7 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public BattleMessageService() {
+        this.battleInfoAccess = null;
         this.battleTypeService = null;
         this.processBattleInfoQueryDao = null;
         this.processBattleUserInfoQueryDao = null;
@@ -73,7 +77,10 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
         BattlePhaseDurationConfig battlePhaseDurations,
         ServerConnectionManager serverConnectionManager,
         ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao,
-        ProcessBattleInfoQueryDao processBattleInfoQueryDao, BattleTypeService battleTypeService) {
+        ProcessBattleInfoQueryDao processBattleInfoQueryDao, BattleTypeService battleTypeService,
+            BattleInfoAccess battleInfoAccess) {
+        this.battleInfoAccess = battleInfoAccess;
+
         this.battleTypeService = battleTypeService;
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
         this.gateServerManager = gateServerManager;
@@ -126,14 +133,14 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
             BattleInfo battle =
                 enhancedBattleSessionManager.createBattleWithId(battleId, battleType, mapId, maxPlayers);
             long now = System.currentTimeMillis();
-            BattleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
-            BattleInfoService.setStateStartTime(battle, now);
+            battleInfoAccess.setStatus(battle, BattleState.SELECTING_HERO);
+            battleInfoAccess.setStateStartTime(battle, now);
             long selectHeroMillis = battlePhaseDurations.getSelectHeroMillis();
             processBattleInfoQueryDao.setSelectHeroDeadline(battle, now + selectHeroMillis);
             // 符文 deadline 是「选英雄 + 选符文」的叠加，两档时长都来自同一份配置
             processBattleInfoQueryDao.setSelectRuneDeadline(battle,
                 now + selectHeroMillis + battlePhaseDurations.getSelectRuneMillis());
-            BattleInfoService.setLoadingDeadline(battle, null);
+            battleInfoAccess.setLoadingDeadline(battle, null);
             processBattleInfoQueryDao.setStartTime(battle, now);
 
             // 填充玩家/AI；BattleBaseInfo 延后到 owner 线程启动后再下发，避免回包在启动前被 inbox 拒收
