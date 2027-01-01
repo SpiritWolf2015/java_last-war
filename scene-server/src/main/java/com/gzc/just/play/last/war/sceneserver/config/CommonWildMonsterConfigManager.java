@@ -191,7 +191,7 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
         }
     }
 
-    private static String text(Element parent, String tag) {
+    private String text(Element parent, String tag) {
         NodeList nodes = parent.getElementsByTagName(tag);
         if (nodes == null || nodes.getLength() < 1) {
             return "";
@@ -199,7 +199,7 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
         return nodes.item(0).getTextContent();
     }
 
-    private static int parseInt(String value) {
+    private int parseInt(String value) {
         if (value == null || value.isBlank()) {
             return 0;
         }
@@ -210,7 +210,7 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
         }
     }
 
-    private static long parseLong(String value) {
+    private long parseLong(String value) {
         if (value == null || value.isBlank()) {
             return 0L;
         }
@@ -221,7 +221,7 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
         }
     }
 
-    private static List<Integer> parseIntList(String value, String separatorRegex) {
+    private List<Integer> parseIntList(String value, String separatorRegex) {
         List<Integer> list = new ArrayList<>();
         if (value == null || value.isBlank()) {
             return list;
@@ -236,7 +236,7 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
         return list;
     }
 
-    private static Position parsePosition(String value) {
+    private Position parsePosition(String value) {
         if (value == null || value.isBlank()) {
             return new Position(0, 0, 0);
         }
@@ -247,7 +247,7 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
         return new Position(parseDouble(arr[0]), parseDouble(arr[1]), parseDouble(arr[2]));
     }
 
-    private static Vector3 parseVector(String value, Vector3 fallback) {
+    private Vector3 parseVector(String value, Vector3 fallback) {
         if (value == null || value.isBlank()) {
             return fallback;
         }
@@ -258,7 +258,7 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
         return new Vector3(parseDouble(arr[0]), parseDouble(arr[1]), parseDouble(arr[2]));
     }
 
-    private static double parseDouble(String value) {
+    private double parseDouble(String value) {
         if (value == null || value.isBlank()) {
             return 0;
         }

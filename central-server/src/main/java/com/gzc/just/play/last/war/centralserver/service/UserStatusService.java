@@ -374,7 +374,7 @@ public class UserStatusService implements ProcessService {
     }
 
     /** C++ proto string 是 UTF-8，size() 计字节；Java String 需换算成 UTF-8 字节数。 */
-    private static int utf8Length(String value) {
+    private int utf8Length(String value) {
         return value.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
     }
 

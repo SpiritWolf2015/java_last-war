@@ -27,7 +27,7 @@ public class UserNetRegistry implements ProcessDao {
 
     private final HashMap<Long, Long> netInfoToGuid = new HashMap<>();
 
-    private static long packNetInfoKey(int gateServerId, int gameClientNetId) {
+    private long packNetInfoKey(int gateServerId, int gameClientNetId) {
         return (((long) gateServerId) << 32) | (gameClientNetId & 0xffffffffL);
     }
 

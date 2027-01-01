@@ -106,7 +106,7 @@ public class HeroBirthConfigManager implements ProcessDao {
         }
     }
 
-    private static String textOf(Element parent, String tag) {
+    private String textOf(Element parent, String tag) {
         NodeList nodes = parent.getElementsByTagName(tag);
         if (nodes.getLength() == 0) {
             return null;
@@ -114,7 +114,7 @@ public class HeroBirthConfigManager implements ProcessDao {
         return nodes.item(0).getTextContent() == null ? null : nodes.item(0).getTextContent().trim();
     }
 
-    private static Vector3 parseVector3(String text) {
+    private Vector3 parseVector3(String text) {
         if (text == null || text.isEmpty()) {
             return null;
         }
@@ -128,7 +128,7 @@ public class HeroBirthConfigManager implements ProcessDao {
             parseDouble(parts[2].trim()));
     }
 
-    private static int parseInt(String text, int defaultValue) {
+    private int parseInt(String text, int defaultValue) {
         if (text == null || text.isEmpty()) {
             return defaultValue;
         }
@@ -139,7 +139,7 @@ public class HeroBirthConfigManager implements ProcessDao {
         }
     }
 
-    private static double parseDouble(String text) {
+    private double parseDouble(String text) {
         try {
             return Double.parseDouble(text);
         } catch (NumberFormatException e) {

@@ -15,11 +15,14 @@ import org.junit.jupiter.api.Test;
 @DisplayName("地图逻辑配置加载")
 class MapLogicCfgManagerTest {
 
+    /** SplitInt 解析入口的实例承载者。 */
+    private final MapLogicCfgManager configManager = new MapLogicCfgManager();
+
     @Test
     @DisplayName("SplitInt 解析 3V3 为 [3,3]")
     void splitIntParses3v3() {
         int[] buff = new int[10];
-        int found = MapLogicCfgManager.splitInt("3V3", buff);
+        int found = configManager.splitInt("3V3", buff);
 
         assertEquals(2, found);
         assertEquals(3, buff[0]);
@@ -31,12 +34,12 @@ class MapLogicCfgManagerTest {
     void splitIntParsesOtherModels() {
         int[] buff = new int[10];
 
-        assertEquals(2, MapLogicCfgManager.splitInt("1V5", buff));
+        assertEquals(2, configManager.splitInt("1V5", buff));
         assertEquals(1, buff[0]);
         assertEquals(5, buff[1]);
 
         int[] buff2 = new int[10];
-        assertEquals(2, MapLogicCfgManager.splitInt("5V5", buff2));
+        assertEquals(2, configManager.splitInt("5V5", buff2));
         assertEquals(5, buff2[0]);
         assertEquals(5, buff2[1]);
     }
@@ -44,17 +47,17 @@ class MapLogicCfgManagerTest {
     @Test
     @DisplayName("SplitInt 对空串与非数字串返回 0")
     void splitIntHandlesNoDigits() {
-        assertEquals(0, MapLogicCfgManager.splitInt("", new int[10]));
-        assertEquals(0, MapLogicCfgManager.splitInt("ABC", new int[10]));
-        assertEquals(0, MapLogicCfgManager.splitInt(null, new int[10]));
-        assertEquals(0, MapLogicCfgManager.splitInt("3V3", new int[0]));
+        assertEquals(0, configManager.splitInt("", new int[10]));
+        assertEquals(0, configManager.splitInt("ABC", new int[10]));
+        assertEquals(0, configManager.splitInt(null, new int[10]));
+        assertEquals(0, configManager.splitInt("3V3", new int[0]));
     }
 
     @Test
     @DisplayName("SplitInt 处理负号")
     void splitIntHandlesNegative() {
         int[] buff = new int[10];
-        int found = MapLogicCfgManager.splitInt("a-12b3", buff);
+        int found = configManager.splitInt("a-12b3", buff);
 
         assertEquals(2, found);
         assertEquals(-12, buff[0]);

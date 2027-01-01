@@ -167,7 +167,7 @@ public class MapObjConfigManager implements ProcessDao {
         return total;
     }
 
-    private static MapStaticNpcCfg parseInfoElement(Element elem) {
+    private MapStaticNpcCfg parseInfoElement(Element elem) {
         try {
             int mapId = parseIntAttr(elem, "MapID");
             if (mapId <= 0) {
@@ -195,7 +195,7 @@ public class MapObjConfigManager implements ProcessDao {
 
     // ---- XML 解析辅助 ----
 
-    private static String getTagValue(Element parent, String tagName) {
+    private String getTagValue(Element parent, String tagName) {
         NodeList list = parent.getElementsByTagName(tagName);
         if (list.getLength() == 0) {
             return "";
@@ -203,12 +203,12 @@ public class MapObjConfigManager implements ProcessDao {
         return list.item(0).getTextContent().trim();
     }
 
-    private static int parseIntAttr(Element elem, String attrName) {
+    private int parseIntAttr(Element elem, String attrName) {
         String v = elem.getAttribute(attrName);
         return parseInt(v);
     }
 
-    private static int parseInt(String s) {
+    private int parseInt(String s) {
         if (s == null || s.isBlank()) {
             return 0;
         }
@@ -219,7 +219,7 @@ public class MapObjConfigManager implements ProcessDao {
         }
     }
 
-    private static Position parsePosition(String coords) {
+    private Position parsePosition(String coords) {
         if (coords == null || coords.isBlank()) {
             return new Position(0, 0, 0);
         }
@@ -233,7 +233,7 @@ public class MapObjConfigManager implements ProcessDao {
             Integer.parseInt(parts[2].trim()));
     }
 
-    private static Vector3 parseVector3(String dir) {
+    private Vector3 parseVector3(String dir) {
         if (dir == null || dir.isBlank()) {
             return new Vector3(1, 0, 0);
         }

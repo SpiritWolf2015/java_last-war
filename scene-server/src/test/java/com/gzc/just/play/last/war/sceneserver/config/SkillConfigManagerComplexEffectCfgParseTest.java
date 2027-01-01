@@ -245,7 +245,7 @@ class SkillConfigManagerComplexEffectCfgParseTest {
     private static EffectConfig invokeParse(String methodName, Class<?> paramType, Object src) throws Exception {
         Method method = SkillConfigManager.class.getDeclaredMethod(methodName, paramType);
         method.setAccessible(true);
-        return (EffectConfig) method.invoke(null, src);
+        return (EffectConfig) method.invoke(SKILL_CONFIG_MANAGER, src);
     }
 
     private static SkillConfig invokeSkillParse(String methodName, SSNewSkillCfg src) throws Exception {

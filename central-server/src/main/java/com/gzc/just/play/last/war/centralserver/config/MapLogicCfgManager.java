@@ -127,7 +127,7 @@ public class MapLogicCfgManager implements ProcessDao {
      *
      * `"3V3"` → `[3, 3]`；受 `buff` 长度限制，返回实际提取到的个数。
      */
-    public static int splitInt(String str, int[] buff) {
+    public int splitInt(String str, int[] buff) {
         if (str == null || buff == null || buff.length == 0) {
             return 0;
         }
@@ -165,7 +165,7 @@ public class MapLogicCfgManager implements ProcessDao {
         return found;
     }
 
-    private static int atoi(String str, int start) {
+    private int atoi(String str, int start) {
         int i = start;
         boolean negative = false;
         if (i < str.length() && str.charAt(i) == '-') {
@@ -180,15 +180,15 @@ public class MapLogicCfgManager implements ProcessDao {
         return (int) (negative ? -value : value);
     }
 
-    private static boolean isDigit(char c) {
+    private boolean isDigit(char c) {
         return c >= '0' && c <= '9';
     }
 
-    private static boolean isLeadingMinus(String str, int pos) {
+    private boolean isLeadingMinus(String str, int pos) {
         return str.charAt(pos) == '-' && pos + 1 < str.length() && isDigit(str.charAt(pos + 1));
     }
 
-    private static String childText(Element parent, String tag, String defaultValue) {
+    private String childText(Element parent, String tag, String defaultValue) {
         NodeList nodes = parent.getElementsByTagName(tag);
         if (nodes.getLength() == 0 || nodes.item(0) == null) {
             return defaultValue;
@@ -197,7 +197,7 @@ public class MapLogicCfgManager implements ProcessDao {
         return text == null ? defaultValue : text.trim();
     }
 
-    private static int parseIntOrDefault(String text, int defaultValue) {
+    private int parseIntOrDefault(String text, int defaultValue) {
         if (text == null || text.isBlank()) {
             return defaultValue;
         }

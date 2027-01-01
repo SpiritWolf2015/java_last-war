@@ -73,7 +73,7 @@ public class ShopConfigManager implements ProcessDao {
     }
 
     /** SShopCfg → ShopCfg（字段名即契约，不再依赖 struct 字节 offset） */
-    private static ShopCfg toShopConfig(SShopCfg src) {
+    private ShopCfg toShopConfig(SShopCfg src) {
         if (src == null) {
             return null;
         }

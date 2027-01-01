@@ -208,7 +208,7 @@ public class SceneCfgSyncService implements ProcessService,
     }
 
     /** 服务器间消息的发送方：CS→SS 为 CS，GS→SS 为 GS */
-    private static MessagePeer toPeer(ConnectionServerType sourceType) {
+    private MessagePeer toPeer(ConnectionServerType sourceType) {
         if (sourceType == null) {
             return MessagePeer.GS;
         }

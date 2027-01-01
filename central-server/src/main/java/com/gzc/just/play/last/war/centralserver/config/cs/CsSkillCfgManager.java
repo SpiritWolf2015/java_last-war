@@ -533,7 +533,7 @@ public class CsSkillCfgManager implements ProcessDao {
      * 与 C++ 一致：空表不算加载失败（原件只打日志），这里记录 warn 便于排查。
      * 资源缺失或字段非法由 CfgXml 抛异常，不受此方法影响。
      */
-    private static void requireNotEmpty(Map<?, ?> map, String fileName) {
+    private void requireNotEmpty(Map<?, ?> map, String fileName) {
         if (map.isEmpty()) {
             LOGGER.warn("[CsSkillCfgManager] config table is empty: {}", fileName);
         }

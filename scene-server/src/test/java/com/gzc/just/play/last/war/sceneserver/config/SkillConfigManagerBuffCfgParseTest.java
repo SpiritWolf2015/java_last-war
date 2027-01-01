@@ -14,6 +14,9 @@ import com.gzc.just.play.last.war.common.config.cs.SSkillModelBufCfg;
 @DisplayName("SkillConfigManager Buff 配置解析测试")
 class SkillConfigManagerBuffCfgParseTest {
 
+    /** 反射调用解析方法的实例承载者。 */
+    private static final SkillConfigManager MANAGER = new SkillConfigManager();
+
     @Test
     @DisplayName("toBufEffectConfig：应映射 bEffect0ClearWhenDie 与周边字段")
     void toBufEffectConfigShouldMapClearAtDie() throws Exception {
@@ -55,6 +58,6 @@ class SkillConfigManagerBuffCfgParseTest {
     private static EffectConfig invokeToBufEffectConfig(SSkillModelBufCfg src) throws Exception {
         Method method = SkillConfigManager.class.getDeclaredMethod("toBufEffectConfig", SSkillModelBufCfg.class);
         method.setAccessible(true);
-        return (EffectConfig) method.invoke(null, src);
+        return (EffectConfig) method.invoke(MANAGER, src);
     }
 }

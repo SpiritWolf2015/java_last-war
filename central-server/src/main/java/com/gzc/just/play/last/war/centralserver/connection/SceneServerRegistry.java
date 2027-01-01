@@ -186,7 +186,7 @@ public class SceneServerRegistry implements ProcessDao {
         return entry == null ? 0 : entry.battleNum;
     }
 
-    private static boolean isUsable(Entry entry) {
+    private boolean isUsable(Entry entry) {
         return entry != null && entry.channel != null && entry.channel.isActive();
     }
 }

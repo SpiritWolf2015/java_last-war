@@ -103,12 +103,12 @@ public class UserHeroConfigManager implements ProcessDao {
         }
     }
 
-    private static String childText(Element parent, String tag) {
+    private String childText(Element parent, String tag) {
         NodeList nodes = parent.getElementsByTagName(tag);
         return nodes.getLength() > 0 ? nodes.item(0).getTextContent() : "";
     }
 
-    private static int parseInt(String value) {
+    private int parseInt(String value) {
         if (value == null || value.isEmpty()) {
             return 0;
         }

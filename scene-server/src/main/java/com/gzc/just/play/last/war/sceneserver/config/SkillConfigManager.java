@@ -888,7 +888,7 @@ public class SkillConfigManager implements ProcessDao {
     }
 
     /** SSkillModelAccountCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
-    private static EffectConfig toAccountEffectConfig(SSkillModelAccountCfg src) {
+    private EffectConfig toAccountEffectConfig(SSkillModelAccountCfg src) {
         if (src == null || src.skillModelID <= 0) {
             return null;
         }
@@ -956,7 +956,7 @@ public class SkillConfigManager implements ProcessDao {
     }
 
     /** SSkillModelMoveCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
-    private static EffectConfig toMoveEffectConfig(SSkillModelMoveCfg src) {
+    private EffectConfig toMoveEffectConfig(SSkillModelMoveCfg src) {
         if (src == null || src.skillModelID <= 0) {
             return null;
         }
@@ -994,7 +994,7 @@ public class SkillConfigManager implements ProcessDao {
     }
 
     /** SNextSkillEffectCfg[] → 后续效果链（字段名即契约） */
-    private static NextListParsed parseNextList(SNextSkillEffectCfg[] list) {
+    private NextListParsed parseNextList(SNextSkillEffectCfg[] list) {
         List<Integer> ids = new ArrayList<>();
         List<NextEffectCfg> cfgs = new ArrayList<>();
         if (list == null) {
@@ -1020,7 +1020,7 @@ public class SkillConfigManager implements ProcessDao {
         return new NextListParsed(ids, cfgs);
     }
 
-    private static TargetType parseEffectTargetType(int targetTypeCode) {
+    private TargetType parseEffectTargetType(int targetTypeCode) {
         if (targetTypeCode == 1) {
             // 对齐 C++ `eSMTC_Self`：effect 级 camp 过滤实际表示"非敌方/同阵营"，不是严格 `caster==target`。
             return TargetType.ALLY;
@@ -1038,7 +1038,7 @@ public class SkillConfigManager implements ProcessDao {
      * bIfAffectBuilding/Hero/Monster↔ifAffect*、eTargetType↔targetType、
      * n32ReleaseTimeDelay↔releaseTimeDelay。
      */
-    private static void applyBaseEffectCfg(SSkillModelBaseCfg src, EffectConfig cfg) {
+    private void applyBaseEffectCfg(SSkillModelBaseCfg src, EffectConfig cfg) {
         if (cfg == null || src == null) {
             return;
         }
@@ -1060,7 +1060,7 @@ public class SkillConfigManager implements ProcessDao {
     }
 
     /** SSkillModelLeadingCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
-    private static EffectConfig toLeadingEffectConfig(SSkillModelLeadingCfg src) {
+    private EffectConfig toLeadingEffectConfig(SSkillModelLeadingCfg src) {
         if (src == null || src.skillModelID <= 0) {
             return null;
         }
@@ -1097,7 +1097,7 @@ public class SkillConfigManager implements ProcessDao {
     }
 
     /** SSkillModelEmitCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
-    private static EffectConfig toEmitEffectConfig(SSkillModelEmitCfg src) {
+    private EffectConfig toEmitEffectConfig(SSkillModelEmitCfg src) {
         if (src == null || src.skillModelID <= 0) {
             return null;
         }
@@ -1155,7 +1155,7 @@ public class SkillConfigManager implements ProcessDao {
     }
 
     /** SSkillModelRangeCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
-    private static EffectConfig toRangeEffectConfig(SSkillModelRangeCfg src) {
+    private EffectConfig toRangeEffectConfig(SSkillModelRangeCfg src) {
         if (src == null || src.skillModelID <= 0) {
             return null;
         }
@@ -1214,7 +1214,7 @@ public class SkillConfigManager implements ProcessDao {
     }
 
     /** SSkillModuleSummonCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
-    private static EffectConfig toSummonEffectConfig(SSkillModuleSummonCfg src) {
+    private EffectConfig toSummonEffectConfig(SSkillModuleSummonCfg src) {
         if (src == null || src.skillModelID <= 0) {
             return null;
         }
@@ -1260,7 +1260,7 @@ public class SkillConfigManager implements ProcessDao {
     }
 
     /** SSkillModelSwitchCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
-    private static EffectConfig toSwitchEffectConfig(SSkillModelSwitchCfg src) {
+    private EffectConfig toSwitchEffectConfig(SSkillModelSwitchCfg src) {
         if (src == null || src.skillModelID <= 0) {
             return null;
         }
@@ -1287,7 +1287,7 @@ public class SkillConfigManager implements ProcessDao {
     }
 
     /** SSkillModelPurificationCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
-    private static EffectConfig toPurificationEffectConfig(SSkillModelPurificationCfg src) {
+    private EffectConfig toPurificationEffectConfig(SSkillModelPurificationCfg src) {
         if (src == null || src.skillModelID <= 0) {
             return null;
         }
@@ -1318,7 +1318,7 @@ public class SkillConfigManager implements ProcessDao {
     }
 
     /** SSkillModelLinkCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
-    private static EffectConfig toLinkEffectConfig(SSkillModelLinkCfg src) {
+    private EffectConfig toLinkEffectConfig(SSkillModelLinkCfg src) {
         if (src == null || src.skillModelID <= 0) {
             return null;
         }
@@ -1358,7 +1358,7 @@ public class SkillConfigManager implements ProcessDao {
     }
 
     /** SSkillModelBufCfg → EffectConfig（字段名即契约，不再依赖 struct 字节 offset） */
-    private static EffectConfig toBufEffectConfig(SSkillModelBufCfg src) {
+    private EffectConfig toBufEffectConfig(SSkillModelBufCfg src) {
         if (src == null || src.skillModelID <= 0) {
             return null;
         }
@@ -1432,7 +1432,7 @@ public class SkillConfigManager implements ProcessDao {
         return cfg;
     }
 
-    private static void applyEffectCateToConfig(int effectCate, EffectConfig cfg) {
+    private void applyEffectCateToConfig(int effectCate, EffectConfig cfg) {
 
         // 对齐 C++ enum EEffectCate（见 FBAll_Const.h）
         if (effectCate == 1) { // eEffectCate_PhyHurt

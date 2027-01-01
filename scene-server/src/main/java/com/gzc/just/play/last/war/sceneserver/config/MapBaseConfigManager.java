@@ -220,7 +220,7 @@ public class MapBaseConfigManager implements ProcessDao {
         return total;
     }
 
-    private static long parseLong(String s) {
+    private long parseLong(String s) {
         if (s == null || s.isBlank()) {
             return 0L;
         }
@@ -232,7 +232,7 @@ public class MapBaseConfigManager implements ProcessDao {
     }
 
     /** 逗号分隔的整数列表（对齐 C++ boost::split + atoi）。 */
-    private static List<Integer> parseIntList(String s) {
+    private List<Integer> parseIntList(String s) {
         if (s == null || s.isBlank()) {
             return Collections.emptyList();
         }
@@ -248,18 +248,18 @@ public class MapBaseConfigManager implements ProcessDao {
     }
 
     /** 逗号分隔的三元组 → 位置（对齐 C++ SoliderBornPoint）。 */
-    private static Position parsePosition(String s) {
+    private Position parsePosition(String s) {
         double[] v = parseTriple(s);
         return new Position(v[0], v[1], v[2]);
     }
 
     /** 逗号分隔的三元组 → 朝向（对齐 C++ BatmanOrientation）。 */
-    private static Vector3 parseVector(String s) {
+    private Vector3 parseVector(String s) {
         double[] v = parseTriple(s);
         return new Vector3(v[0], v[1], v[2]);
     }
 
-    private static double[] parseTriple(String s) {
+    private double[] parseTriple(String s) {
         if (s == null || s.isBlank()) {
             return new double[]{0, 0, 0};
         }
@@ -275,7 +275,7 @@ public class MapBaseConfigManager implements ProcessDao {
         return result;
     }
 
-    private static String getTagValue(Element parent, String tagName) {
+    private String getTagValue(Element parent, String tagName) {
         NodeList list = parent.getElementsByTagName(tagName);
         if (list.getLength() == 0) {
             return "";
@@ -283,7 +283,7 @@ public class MapBaseConfigManager implements ProcessDao {
         return list.item(0).getTextContent() == null ? "" : list.item(0).getTextContent().trim();
     }
 
-    private static int parseInt(String s) {
+    private int parseInt(String s) {
         if (s == null || s.isBlank()) {
             return 0;
         }
