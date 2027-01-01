@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
@@ -54,8 +55,9 @@ public class AddSightLightCallTest {
                 mockBundle,
                     mockBundle,
                         mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
-                new CssSightMgr());
+                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                    new GameObjectCampService(),
+                new CssSightMgr(), new ProcessGameObjectCampQueryDao());
         // 通过反射获取 cssSightMgr 实例（用于验证）
         // 注意：这里简化，实际测试中可能需要调整访问权限
     }
@@ -175,8 +177,9 @@ public class AddSightLightCallTest {
                 mockBundle,
                     mockBundle,
                         mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
-                new CssSightMgr());
+                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                    new GameObjectCampService(),
+                new CssSightMgr(), new ProcessGameObjectCampQueryDao());
 
         // 调用 onUnitRegistered
         assertDoesNotThrow(() -> sightSystem.onUnitRegistered(mockUnit));
@@ -212,8 +215,9 @@ public class AddSightLightCallTest {
                 mockBundle,
                     mockBundle,
                         mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
-                new CssSightMgr());
+                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                    new GameObjectCampService(),
+                new CssSightMgr(), new ProcessGameObjectCampQueryDao());
 
         // 先注册单位
         sightSystem.onUnitRegistered(mockUnit);

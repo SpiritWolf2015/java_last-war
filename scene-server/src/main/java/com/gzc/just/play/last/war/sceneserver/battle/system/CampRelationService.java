@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import javax.inject.Inject;
 
-import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -15,10 +14,13 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQ
  * change verify-align-cpp-camp-semantics 对齐 C++ CFunction::IfEnemy 的奇偶分组规则。
  * 判定均为静态纯函数，不依赖战斗上下文，调用方无需持有本场 service 实例。
  */
-@BattleScope
 public final class CampRelationService implements InBattleService {
+
+    /** 阵营编码查询 dao，由编译期图注入。 */
+    private final ProcessGameObjectCampQueryDao processGameObjectCampQueryDao;
     @Inject
-    public CampRelationService() {
+    public CampRelationService(ProcessGameObjectCampQueryDao processGameObjectCampQueryDao) {
+        this.processGameObjectCampQueryDao = processGameObjectCampQueryDao;
     }
 
     /**
@@ -28,12 +30,12 @@ public final class CampRelationService implements InBattleService {
      * @param camp2 阵营二
      * @return 是否敌对
      */
-    public static boolean isEnemyCamp(GameObjectCamp camp1, GameObjectCamp camp2) {
+    public boolean isEnemyCamp(GameObjectCamp camp1, GameObjectCamp camp2) {
         if (camp1 == null || camp2 == null) {
             return false;
         }
-        int left = ProcessGameObjectCampQueryDao.getCode(camp1);
-        int right = ProcessGameObjectCampQueryDao.getCode(camp2);
+        int left = processGameObjectCampQueryDao.getCode(camp1);
+        int right = processGameObjectCampQueryDao.getCode(camp2);
         // 对齐 C++：0（ALL_PEACE）为和平、相同阵营不敌对
         if (left == 0 || right == 0 || left == right) {
             return false;
@@ -52,7 +54,7 @@ public final class CampRelationService implements InBattleService {
      * @param camp2 阵营二
      * @return 是否友方
      */
-    public static boolean isAllyCamp(GameObjectCamp camp1, GameObjectCamp camp2) {
+    public boolean isAllyCamp(GameObjectCamp camp1, GameObjectCamp camp2) {
         if (camp1 == null || camp2 == null) {
             return false;
         }
@@ -66,7 +68,7 @@ public final class CampRelationService implements InBattleService {
      * @param other 被判定单位
      * @return 是否敌对
      */
-    public static boolean isEnemyUnits(GameUnit self, GameUnit other) {
+    public boolean isEnemyUnits(GameUnit self, GameUnit other) {
         if (other == null) {
             return false;
         }
@@ -80,7 +82,7 @@ public final class CampRelationService implements InBattleService {
      * @param other 被判定单位
      * @return 是否友方
      */
-    public static boolean isAllyUnits(GameUnit self, GameUnit other) {
+    public boolean isAllyUnits(GameUnit self, GameUnit other) {
         if (other == null) {
             return false;
         }
@@ -100,7 +102,7 @@ public final class CampRelationService implements InBattleService {
      * @param camp2 阵营二
      * @return 是否敌对
      */
-    public static boolean isEnemy(GameObjectCamp camp1, GameObjectCamp camp2) {
+    public boolean isEnemy(GameObjectCamp camp1, GameObjectCamp camp2) {
         return isEnemyCamp(camp1, camp2);
     }
 
@@ -114,7 +116,7 @@ public final class CampRelationService implements InBattleService {
      * @param camp2 阵营二
      * @return 是否友方
      */
-    public static boolean isAlly(GameObjectCamp camp1, GameObjectCamp camp2) {
+    public boolean isAlly(GameObjectCamp camp1, GameObjectCamp camp2) {
         return isAllyCamp(camp1, camp2);
     }
 
@@ -128,7 +130,7 @@ public final class CampRelationService implements InBattleService {
      * @param other 被判定单位
      * @return 是否敌对
      */
-    public static boolean isEnemy(GameUnit self, GameUnit other) {
+    public boolean isEnemy(GameUnit self, GameUnit other) {
         return isEnemyUnits(self, other);
     }
 
@@ -139,7 +141,7 @@ public final class CampRelationService implements InBattleService {
      * @param other 被判定单位
      * @return 是否友方
      */
-    public static boolean isAlly(GameUnit self, GameUnit other) {
+    public boolean isAlly(GameUnit self, GameUnit other) {
         return isAllyUnits(self, other);
     }
 }

@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
@@ -45,6 +46,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -68,7 +70,7 @@ class DamageEffectPassiveTriggerTest {
     }
 
     private static EffectConfig directPhysicalDamage(int effectId, float baseDamage) {
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(effectId);
         cfg.setEffectName("dmg-" + effectId);
         cfg.setEffectType(EffectType.DAMAGE);
@@ -130,7 +132,7 @@ class DamageEffectPassiveTriggerTest {
             1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
                 new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                    new AttributeService()),
+                    new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
                     new AttributeService());
                 dmg.bindAccessFallback(QuerySupport.access());
         dmg.setSourceSkill(normalAttack);
@@ -150,7 +152,7 @@ class DamageEffectPassiveTriggerTest {
             2000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
                 new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                    new AttributeService()),
+                    new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
                     new AttributeService());
                 dmg2.bindAccessFallback(QuerySupport.access());
         dmg2.setSourceSkill(normalAttack);
@@ -198,7 +200,7 @@ class DamageEffectPassiveTriggerTest {
             1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
                 new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                    new AttributeService()),
+                    new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
                     new AttributeService());
                 dmg.bindAccessFallback(QuerySupport.access());
         dmg.setSourceSkill(normalAttack);
@@ -247,7 +249,7 @@ class DamageEffectPassiveTriggerTest {
             1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
                 new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                    new AttributeService()),
+                    new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
                     new AttributeService());
                 dmg.bindAccessFallback(QuerySupport.access());
         dmg.setSourceSkill(skill);

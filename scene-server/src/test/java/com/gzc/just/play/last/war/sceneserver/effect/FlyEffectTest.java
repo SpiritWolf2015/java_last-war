@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFac
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
@@ -34,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 @DisplayName("FlyEffect闭环测试")
@@ -113,7 +115,7 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(92001);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -163,7 +165,7 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(t1);
         session.getCapabilityBundle().registerUnit(t2);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(92002);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -216,7 +218,7 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(t1);
         session.getCapabilityBundle().registerUnit(t2);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(92003);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -265,7 +267,7 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(a);
         session.getCapabilityBundle().registerUnit(b);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(92004);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -313,7 +315,7 @@ class FlyEffectTest {
         when(caster.getDirectionZ()).thenReturn((float) (0));
         session.getCapabilityBundle().registerUnit(caster);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(92005);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -366,7 +368,7 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(t1);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(92006);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -414,7 +416,7 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(t1);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(92031);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -461,7 +463,7 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(inRange);
         session.getCapabilityBundle().registerUnit(outRange);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(92093);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -505,7 +507,7 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(92091);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -553,7 +555,7 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(92191);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -596,7 +598,7 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(92192);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -648,7 +650,7 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(t1);
         session.getCapabilityBundle().registerUnit(t2);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(92092);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -701,7 +703,7 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(building);
         session.getCapabilityBundle().registerUnit(monster);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(92094);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);

@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConsts;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
@@ -26,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 
 /**
  * 覆盖工厂创建的英雄必须绑定本场战斗上下文，否则配置驱动行为树与移动输入都无法工作。
@@ -68,7 +70,8 @@ public class BattleUnitFactoryHeroContextTest {
         hero.setHeroAi(new HeroRobotAiState(hero));
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-            new HeroService(), RobotNodeDeps.create(), new BattleTypeService()).createForHero(hero);
+            new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+                new CampRelationService(new ProcessGameObjectCampQueryDao())).createForHero(hero);
 
         assertNotNull(tree);
         assertEquals("HeroRobotBT-Cfg", tree.getTreeId(), "AI 英雄应使用配置树而非兜底树");

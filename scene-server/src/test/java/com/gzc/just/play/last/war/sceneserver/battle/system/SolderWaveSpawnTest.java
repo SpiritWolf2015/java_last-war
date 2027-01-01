@@ -31,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
@@ -84,7 +85,8 @@ class SolderWaveSpawnTest {
                                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
                                         new SkillStateAccessImpl()),
-                    QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
+                    QuerySupport.unitQuery(), new GameUnitTableDao()),
+                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new NpcService(new BattlePojoQueryDao(),
                             new ProcessNpcQueryDao()),
                         new GameObjectCampService(),
@@ -143,7 +145,8 @@ class SolderWaveSpawnTest {
                                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
                                         new SkillStateAccessImpl()),
-                    QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
+                    QuerySupport.unitQuery(), new GameUnitTableDao()),
+                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new NpcService(new BattlePojoQueryDao(),
                             new ProcessNpcQueryDao()),
                         new GameObjectCampService(),
@@ -193,7 +196,8 @@ class SolderWaveSpawnTest {
                                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
                                         new SkillStateAccessImpl()),
-                    QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
+                    QuerySupport.unitQuery(), new GameUnitTableDao()),
+                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new NpcService(new BattlePojoQueryDao(),
                             new ProcessNpcQueryDao()),
                         new GameObjectCampService(),
@@ -238,7 +242,8 @@ class SolderWaveSpawnTest {
                                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
                                         new SkillStateAccessImpl()),
-                    QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
+                    QuerySupport.unitQuery(), new GameUnitTableDao()),
+                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new NpcService(new BattlePojoQueryDao(),
                             new ProcessNpcQueryDao()),
                         new GameObjectCampService(),
@@ -275,7 +280,8 @@ class SolderWaveSpawnTest {
                                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
                                         new SkillStateAccessImpl()),
-                    QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
+                    QuerySupport.unitQuery(), new GameUnitTableDao()),
+                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new NpcService(new BattlePojoQueryDao(),
                             new ProcessNpcQueryDao()),
                         new GameObjectCampService(),
@@ -309,7 +315,8 @@ class SolderWaveSpawnTest {
                                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
                                         new SkillStateAccessImpl()),
-                    QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
+                    QuerySupport.unitQuery(), new GameUnitTableDao()),
+                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new NpcService(new BattlePojoQueryDao(),
                             new ProcessNpcQueryDao()),
                         new GameObjectCampService(),

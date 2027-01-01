@@ -49,6 +49,7 @@ import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
@@ -160,12 +161,14 @@ class RobotHighFreqNodesSemanticTest {
             session.getCapabilityBundle());
 
         int firstSkillId = 73001;
-        SkillConfig first = new SkillConfig(firstSkillId, "first");
+        SkillConfig first = new SkillConfig(firstSkillId, "first",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         first.setSkillType(SkillType.SINGLE_TARGET);
         session.getCapabilityBundle().getSkillConfig().addSkillConfig(first);
 
         int secondSkillId = 73002;
-        SkillConfig second = new SkillConfig(secondSkillId, "second");
+        SkillConfig second = new SkillConfig(secondSkillId, "second",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         second.setSkillType(SkillType.HEAL);
         session.getCapabilityBundle().getSkillConfig().addSkillConfig(second);
 
@@ -445,7 +448,8 @@ class RobotHighFreqNodesSemanticTest {
         RobotAcquireTargetAction action = new RobotAcquireTargetAction(
             "AcquireTarget",
             new com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService(
-                new com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy()), RobotNodeDeps.create());
+                new com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy(),
+                    new CampRelationService(new ProcessGameObjectCampQueryDao())), RobotNodeDeps.create());
 
         assertEquals(Result.SUCCESS, action.tick(hero, 16));
         assertEquals(playerGuid, gateway.lastPlayerId);
@@ -583,7 +587,8 @@ class RobotHighFreqNodesSemanticTest {
             };
             session.getCapabilityBundle().registerUnit(soldier);
             session.getCapabilityBundle().setLockedTarget(playerGuid, targetGuid);
-            assertTrue(new CampRelationService().isEnemy(soldier, hero), "前置：该 NPC 与英雄确为敌对");
+            assertTrue(new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(soldier, hero),
+                "前置：该 NPC 与英雄确为敌对");
             assertEquals(Result.FAILURE, cond.tick(hero, 16),
                 "敌对但非野怪标记的 NPC 不得被吸附：" + hostileCamp);
             session.getCapabilityBundle().unregisterUnit(targetGuid, "swap");
@@ -826,12 +831,14 @@ class RobotHighFreqNodesSemanticTest {
         session.getCapabilityBundle().registerUnit(hero);
 
         int singleTargetSkillId = 71001;
-        SkillConfig singleTarget = new SkillConfig(singleTargetSkillId, "single");
+        SkillConfig singleTarget = new SkillConfig(singleTargetSkillId, "single",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         singleTarget.setSkillType(SkillType.SINGLE_TARGET);
         session.getCapabilityBundle().getSkillConfig().addSkillConfig(singleTarget);
 
         int healSkillId = 71002;
-        SkillConfig heal = new SkillConfig(healSkillId, "heal");
+        SkillConfig heal = new SkillConfig(healSkillId, "heal",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         heal.setSkillType(SkillType.HEAL);
         session.getCapabilityBundle().getSkillConfig().addSkillConfig(heal);
 
@@ -1098,12 +1105,14 @@ class RobotHighFreqNodesSemanticTest {
         session.getCapabilityBundle().registerUnit(hero);
 
         int enemySkillId = 72001;
-        SkillConfig enemySkill = new SkillConfig(enemySkillId, "enemy");
+        SkillConfig enemySkill = new SkillConfig(enemySkillId, "enemy",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         enemySkill.setSkillTargetCate(SkillTargetCate.ENEMY);
         session.getCapabilityBundle().getSkillConfig().addSkillConfig(enemySkill);
 
         int teamSkillId = 72002;
-        SkillConfig teamSkill = new SkillConfig(teamSkillId, "team");
+        SkillConfig teamSkill = new SkillConfig(teamSkillId, "team",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         teamSkill.setSkillTargetCate(SkillTargetCate.TEAM_MEMBER);
         session.getCapabilityBundle().getSkillConfig().addSkillConfig(teamSkill);
 
@@ -1380,7 +1389,8 @@ class RobotHighFreqNodesSemanticTest {
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
         int skillId = 74001;
-        SkillConfig cfg = new SkillConfig(skillId, "range-check");
+        SkillConfig cfg = new SkillConfig(skillId, "range-check",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setCastRange(15f);
         session.getCapabilityBundle().getSkillConfig().addSkillConfig(cfg);
 

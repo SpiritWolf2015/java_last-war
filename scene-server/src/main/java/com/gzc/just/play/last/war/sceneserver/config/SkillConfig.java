@@ -23,6 +23,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 public class SkillConfig {
 
+    /** 阵营关系判定服务，由构造期传入。 */
+    private final CampRelationService campRelationService;
+
     // 基础信息
 
     private int skillId;                    // 技能ID
@@ -115,7 +118,8 @@ public class SkillConfig {
 
     private float cooldownReduction;        // 冷却缩减
 
-    public SkillConfig() {
+    public SkillConfig(CampRelationService campRelationService) {
+        this.campRelationService = campRelationService;
         this.effects = new ArrayList<>();
         this.intervalEffects = new ArrayList<>();
         this.effectModelIds = new ArrayList<>();
@@ -143,8 +147,8 @@ public class SkillConfig {
         this.cooldownReduction = 0.0f;
     }
 
-    public SkillConfig(int skillId, String skillName) {
-        this();
+    public SkillConfig(int skillId, String skillName, CampRelationService campRelationService) {
+        this(campRelationService);
         this.skillId = skillId;
         this.skillName = skillName;
     }
@@ -472,8 +476,8 @@ public class SkillConfig {
         boolean same = caster.getObjectId() == target.getObjectId();
         GameObjectCamp casterCamp = caster.getCamp();
         GameObjectCamp targetCamp = target.getCamp();
-        boolean enemy = CampRelationService.isEnemyCamp(casterCamp, targetCamp);
-        boolean ally = CampRelationService.isAllyCamp(casterCamp, targetCamp);
+        boolean enemy = campRelationService.isEnemyCamp(casterCamp, targetCamp);
+        boolean ally = campRelationService.isAllyCamp(casterCamp, targetCamp);
 
         if (cate == SkillTargetCate.SELF) {
             return same;

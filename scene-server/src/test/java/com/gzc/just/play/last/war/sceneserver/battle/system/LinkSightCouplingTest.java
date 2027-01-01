@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.LinkEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 @DisplayName("Link 与 Sight 耦合：target 可见性变化触发 Start/Stop")
@@ -92,7 +93,7 @@ class LinkSightCouplingTest {
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(95001);
         cfg.setEffectType(EffectType.LINK);
         cfg.setDuration(10_000);
@@ -174,7 +175,7 @@ class LinkSightCouplingTest {
             session.getPlayerRegistry().getPlayerToHeroObjGuidMap(),
             session.getUnitRegistry().getUnitsMap());
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(95002);
         cfg.setEffectType(EffectType.LINK);
         cfg.setDuration(10_000);

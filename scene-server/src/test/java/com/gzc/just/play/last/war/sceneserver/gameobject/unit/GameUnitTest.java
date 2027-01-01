@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
@@ -41,6 +42,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillConfigQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -725,7 +727,8 @@ class GameUnitTest {
         SkillManager skillManager = session.getCapabilityBundle().getSkillManager(unit.getObjectId());
         assertNotNull(skillManager);
 
-        SkillConfig cfg = new SkillConfig(93001, "normal-attack-dispatch");
+        SkillConfig cfg = new SkillConfig(93001, "normal-attack-dispatch",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.NORMAL_ATTACK);
         cfg.setCooldownTime(1000);
         cfg.setManaCost(0);
@@ -810,7 +813,8 @@ class GameUnitTest {
     }
 
     private static Skill createDeterministicNormalAttackSkill(GameUnit caster) {
-        SkillConfig cfg = new SkillConfig(1001, "test-normal-attack");
+        SkillConfig cfg = new SkillConfig(1001, "test-normal-attack",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.NORMAL_ATTACK);
         cfg.setCooldownTime(1000);
         cfg.setManaCost(0);
@@ -824,7 +828,7 @@ class GameUnitTest {
         cfg.setCanTargetEnemy(true);
         cfg.setRequiresTarget(true);
 
-        EffectConfig damageEffect = new EffectConfig();
+        EffectConfig damageEffect = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         damageEffect.setEffectId(10011);
         damageEffect.setEffectName("test-normal-attack-damage");
         damageEffect.setEffectType(EffectType.DAMAGE);

@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
@@ -35,6 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 @DisplayName("RobotAi：配置驱动行为树")
@@ -142,7 +144,8 @@ class RobotConfigDrivenBehaviorTreeTest {
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-            new HeroService(), RobotNodeDeps.create(), new BattleTypeService()).createForHero(hero);
+            new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+                new CampRelationService(new ProcessGameObjectCampQueryDao())).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         assertTrue(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");
@@ -195,7 +198,8 @@ class RobotConfigDrivenBehaviorTreeTest {
         session.getCapabilityBundle().initHeroRuntime(heroGuid, GameObjectCamp.CAMP_1.getCode(), 1, 0, 0, 0);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-            new HeroService(), RobotNodeDeps.create(), new BattleTypeService()).createForHero(hero);
+            new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+                new CampRelationService(new ProcessGameObjectCampQueryDao())).createForHero(hero);
 
         tree.tick(System.currentTimeMillis());
 
@@ -258,7 +262,8 @@ class RobotConfigDrivenBehaviorTreeTest {
         session.getCapabilityBundle().registerUnit(enemy);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-            new HeroService(), RobotNodeDeps.create(), new BattleTypeService()).createForHero(hero);
+            new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+                new CampRelationService(new ProcessGameObjectCampQueryDao())).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         Long locked = session.getLockedTarget(playerGuid);

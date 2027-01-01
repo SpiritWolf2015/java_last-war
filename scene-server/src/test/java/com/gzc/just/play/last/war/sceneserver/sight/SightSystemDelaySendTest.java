@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
 
@@ -69,8 +70,9 @@ class SightSystemDelaySendTest {
                 mockSession.getCapabilityBundle(),
                     mockSession.getCapabilityBundle(),
                         mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
-                new CssSightMgr()));
+                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                    new GameObjectCampService(),
+                new CssSightMgr(), new ProcessGameObjectCampQueryDao()));
         setField(sightSystem, "cssSightMgr", mockCssSightMgr);
     }
 

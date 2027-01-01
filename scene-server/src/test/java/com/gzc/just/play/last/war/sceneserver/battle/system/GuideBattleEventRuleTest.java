@@ -36,6 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
@@ -70,7 +71,7 @@ class GuideBattleEventRuleTest {
 
     private static EffectConfig directDamage(int effectId, float baseDamage) {
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(effectId);
         cfg.setEffectName("guide-dmg-" + effectId);
         cfg.setEffectType(EffectType.DAMAGE);
@@ -186,7 +187,8 @@ class GuideBattleEventRuleTest {
                     new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
                         new GameUnitQueryService(new SkillStateService(),
                             new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService()), new AttributeService());
+                        new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
+                            new AttributeService());
         session.addEffect(passed, 3000);
         session.getEffectManager().tick(3000, 0);
         assertTrue(defender.getCurrentHealth() < before, "死亡应清理无敌，复活后应恢复受击");
@@ -219,7 +221,8 @@ class GuideBattleEventRuleTest {
                     new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
                         new GameUnitQueryService(new SkillStateService(),
                             new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService()), new AttributeService());
+                        new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
+                            new AttributeService());
         session.addEffect(blocked, 1000);
         session.getEffectManager().tick(1000, 0);
         assertEquals(before, defender.getCurrentHealth(), "无敌开启后不应扣血");
@@ -231,7 +234,8 @@ class GuideBattleEventRuleTest {
                     new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
                         new GameUnitQueryService(new SkillStateService(),
                             new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService()), new AttributeService());
+                        new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
+                            new AttributeService());
         session.addEffect(passed, 2000);
         session.getEffectManager().tick(2000, 0);
         assertTrue(defender.getCurrentHealth() < before, "无敌关闭后应恢复受击");

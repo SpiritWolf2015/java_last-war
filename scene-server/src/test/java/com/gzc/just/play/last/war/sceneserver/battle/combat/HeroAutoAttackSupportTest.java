@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
@@ -17,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.HeroSkillChaseService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -34,12 +36,14 @@ class HeroAutoAttackSupportTest {
     @Test
     @DisplayName("从单位技能槽里挑出 bIfNomalAttack 的技能")
     void pickNormalAttackSkillFromSlots() {
-        SkillConfigManager cfgMgr = new SkillConfigManager();
+        SkillConfigManager cfgMgr = new SkillConfigManager(new CampRelationService(
+            new ProcessGameObjectCampQueryDao()));
         HeroAutoAttackService service = new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
             new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
             QuerySupport.unitQuery(), new HeroAiStateService(), new GameUnitQueryService(new SkillStateService(),
-                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())));
+                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
+                    new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfgMgr.addSkillConfig(skill(1202101, "龙卷风", SkillType.SINGLE_TARGET, false));
         // 反例：skillType 恰好是 NORMAL_ATTACK，但 bIfNomalAttack=0
         // （C++ ESkillType 的 1 是 ESkillType_Plus，不能只看 skillType）
@@ -53,12 +57,14 @@ class HeroAutoAttackSupportTest {
     @Test
     @DisplayName("历史硬编码的 1001 不是普攻技能（配置表里不存在）")
     void legacyHardcodedIdIsNotNormalAttack() {
-        SkillConfigManager cfgMgr = new SkillConfigManager();
+        SkillConfigManager cfgMgr = new SkillConfigManager(new CampRelationService(
+            new ProcessGameObjectCampQueryDao()));
         HeroAutoAttackService service = new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
             new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
             QuerySupport.unitQuery(), new HeroAiStateService(), new GameUnitQueryService(new SkillStateService(),
-                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())));
+                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
+                    new CampRelationService(new ProcessGameObjectCampQueryDao()));
         assertEquals(0, service.pickNormalAttackSkillId(
             new int[]{BattleSystemConsts.NORMAL_ATTACK_SKILL_ID}, cfgMgr));
     }
@@ -66,12 +72,14 @@ class HeroAutoAttackSupportTest {
     @Test
     @DisplayName("槽位为空 / 无普攻技能时返回 0")
     void returnsZeroWhenUnresolved() {
-        SkillConfigManager cfgMgr = new SkillConfigManager();
+        SkillConfigManager cfgMgr = new SkillConfigManager(new CampRelationService(
+            new ProcessGameObjectCampQueryDao()));
         HeroAutoAttackService service = new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
             new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
             QuerySupport.unitQuery(), new HeroAiStateService(), new GameUnitQueryService(new SkillStateService(),
-                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())));
+                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
+                    new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfgMgr.addSkillConfig(skill(1202101, "龙卷风", SkillType.SINGLE_TARGET, false));
         assertEquals(0, service.pickNormalAttackSkillId(new int[]{1202101}, cfgMgr));
         assertEquals(0, service.pickNormalAttackSkillId(null, cfgMgr));
@@ -79,7 +87,7 @@ class HeroAutoAttackSupportTest {
     }
 
     private static SkillConfig skill(int id, String name, SkillType type, boolean normalAttack) {
-        SkillConfig cfg = new SkillConfig(id, name);
+        SkillConfig cfg = new SkillConfig(id, name, new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(type);
         cfg.setNormalAttack(normalAttack);
         return cfg;

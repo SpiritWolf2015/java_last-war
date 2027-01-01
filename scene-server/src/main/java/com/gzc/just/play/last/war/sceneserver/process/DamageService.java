@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -39,6 +40,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDa
  */
 public class DamageService implements ProcessService {
 
+    /** 阵营关系判定服务，由编译期图注入。 */
+    private final CampRelationService campRelationService;
+
     /** 属性计算纯函数服务，由编译期图注入。 */
     private final AttributeService attributeService;
 
@@ -62,7 +66,8 @@ public class DamageService implements ProcessService {
     public DamageService(ProcessDamageResultQueryDao processDamageResultQueryDao,
         ProcessGameUnitQueryDao processGameUnitQueryDao,
                 GameUnitQueryAccess gameUnitQueryAccess,
-            AttributeService attributeService) {
+            AttributeService attributeService, CampRelationService campRelationService) {
+        this.campRelationService = campRelationService;
         this.attributeService = attributeService;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
@@ -98,7 +103,7 @@ public class DamageService implements ProcessService {
         // 对齐主链时，使用 baseValue=baseDamage-1 来抵消 calculateEffectDamage 的 raw+1 逻辑。
         int baseValue = Math.max(0, baseDamage - 1);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(campRelationService);
         cfg.setEffectType(EffectType.DAMAGE);
         cfg.setEffectCategory(EffectCategory.DIRECT);
         cfg.setBaseValue(baseValue);
@@ -157,7 +162,7 @@ public class DamageService implements ProcessService {
         // 基础伤害 = 物攻 * 技能倍率（当前阶段默认按物理技能处理，后续按配置表拆分物理/魔法）
         int baseDamage = Math.round(processGameUnitQueryDao.getPhysicalAttack(attacker) * skillDamageRate);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(campRelationService);
         cfg.setEffectType(EffectType.DAMAGE);
         cfg.setEffectCategory(EffectCategory.DIRECT);
         cfg.setDamageType(EffectDamageType.PHYSICAL);
@@ -202,7 +207,7 @@ public class DamageService implements ProcessService {
         int baseDamage =
             Math.round(processGameUnitQueryDao.getPhysicalAttack(attacker) * (0.8f + rng.nextFloat() * 0.4f));
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(campRelationService);
         cfg.setEffectType(EffectType.DAMAGE);
         cfg.setEffectCategory(EffectCategory.DIRECT);
         cfg.setDamageType(EffectDamageType.PHYSICAL);

@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFac
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -29,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 
 @DisplayName("SwitchEffect/被动技能最小闭环测试")
 class SwitchEffectTest {
@@ -86,7 +88,7 @@ class SwitchEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
 
         // 2) 第一次 SWITCH：开启
-        EffectConfig sw = new EffectConfig();
+        EffectConfig sw = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         sw.setEffectId(93001);
         sw.setEffectType(EffectType.SWITCH);
         sw.setSwitchPassiveSkillIds(List.of(1001));

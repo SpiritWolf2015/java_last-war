@@ -41,11 +41,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 @BattleScope
 public class RobotHeroBehaviorTreeService implements InBattleService {
 
+    /** 阵营关系判定服务，由编译期图注入。 */
+    private final CampRelationService campRelationService;
+
     /** 战斗类型协议转换服务，由编译期图注入。 */
     private final BattleTypeService battleTypeService;
     @Inject
         public RobotHeroBehaviorTreeService(GameUnitQueryService gameUnitQueryService, HeroService heroService,
-        BattleAiNodeDeps deps, BattleTypeService battleTypeService) {
+        BattleAiNodeDeps deps, BattleTypeService battleTypeService, CampRelationService campRelationService) {
+        this.campRelationService = campRelationService;
         this.battleTypeService = battleTypeService;
         this.gameUnitQueryService = gameUnitQueryService;
         this.heroService = heroService;
@@ -239,7 +243,7 @@ public class RobotHeroBehaviorTreeService implements InBattleService {
     private SequenceNode createAcquireTargetBranch() {
         SequenceNode acquireTarget = new SequenceNode("AcquireTarget");
         acquireTarget.addChild(new RobotAlwaysCondition("AlwaysAcquire"));
-        acquireTarget.addChild(new RobotAcquireTargetAction("AcquireTarget", aiNodeDeps));
+        acquireTarget.addChild(new RobotAcquireTargetAction("AcquireTarget", aiNodeDeps, campRelationService));
         return acquireTarget;
     }
 }

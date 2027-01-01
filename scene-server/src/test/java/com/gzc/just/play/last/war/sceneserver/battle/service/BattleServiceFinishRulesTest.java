@@ -47,6 +47,7 @@ import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleStateQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
@@ -94,7 +95,7 @@ class BattleServiceFinishRulesTest {
         BattleFinishRulesService finishRules =
                         new BattleFinishRulesService(new MapBaseConfigManager(),
                 new BattleFinishProtectConfig(), new BattleUserInfoService(), new NpcService(new BattlePojoQueryDao(),
-                    new ProcessNpcQueryDao()));
+                    new ProcessNpcQueryDao()), new ProcessGameObjectCampQueryDao());
         lenient().when(session.getFinishRules()).thenReturn(finishRules);
     }
 

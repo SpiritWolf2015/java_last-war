@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -15,12 +16,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 @DisplayName("TargetSelectionService：普攻只认锁定目标（对齐 C++ CheckAttackTarget）")
 class TargetSelectionServiceTest {
 
-    private final TargetSelectionService targetSelectionService = new TargetSelectionService(new DefaultHatePolicy());
+    private final TargetSelectionService targetSelectionService =
+        new TargetSelectionService(new DefaultHatePolicy(), new CampRelationService(
+        new ProcessGameObjectCampQueryDao()));
 
     private static final double SCAN_RANGE = 60.0;
 

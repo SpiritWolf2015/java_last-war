@@ -27,14 +27,16 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 @BattleScope
 public class TargetSelectionService implements InBattleService {
 
-    private final CampRelationService campRelationService = new CampRelationService();
+    /** 阵营关系判定服务，由编译期图注入。 */
+    private final CampRelationService campRelationService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TargetSelectionService.class);
 
     private final HatePolicy hatePolicy;
 
     @Inject
-    public TargetSelectionService(HatePolicy hatePolicy) {
+    public TargetSelectionService(HatePolicy hatePolicy, CampRelationService campRelationService) {
+        this.campRelationService = campRelationService;
         this.hatePolicy = Objects.requireNonNull(hatePolicy, "hatePolicy");
     }
 

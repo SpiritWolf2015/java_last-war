@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
@@ -44,6 +45,7 @@ import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectConfigQueryDao;
 import com.gzc.just.play.last.war.sceneserver.service.BattleMessageService;
 
@@ -66,7 +68,8 @@ class CreateBattleThreadStartOrderTest {
             new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(), new RobotAiConfigManager(),
             new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
                 new PassiveSkillTriggerTypeService()),
-            new SkillConfigManager(), new UnitConfigManager(),
+            new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao())),
+                new UnitConfigManager(),
             mock(EnhancedBattleSessionManager.class), mock(BattleFinishProtectConfig.class),
             new MapBaseConfigManager(), mock(BattleService.class), mock(BattleEntryAppService.class),
             mock(GateServerManager.class), new SceneFunctionSwitchManager());

@@ -28,6 +28,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 @BattleScope
 public class HeroAutoAttackService implements InBattleService {
 
+    /** 阵营关系判定服务，由编译期图注入。 */
+    private final CampRelationService campRelationService;
+
     /** 单位运行态查询窄接口，由编译期图注入。 */
     private final GameUnitQueryAccess gameUnitQueryAccess;
 
@@ -42,7 +45,9 @@ public class HeroAutoAttackService implements InBattleService {
     @Inject
     public HeroAutoAttackService(HeroSkillChaseService heroSkillChaseService,
         GameUnitQueryService gameUnitQueryService,
-        HeroAiStateService heroAiStateService, GameUnitQueryAccess gameUnitQueryAccess) {
+        HeroAiStateService heroAiStateService, GameUnitQueryAccess gameUnitQueryAccess,
+            CampRelationService campRelationService) {
+        this.campRelationService = campRelationService;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.heroSkillChaseService = heroSkillChaseService;
         this.gameUnitQueryService = gameUnitQueryService;
@@ -216,7 +221,7 @@ public class HeroAutoAttackService implements InBattleService {
 
         GameUnit target = lookup.getUnit(desiredTargetObjGuid);
         if (target == null || target.isDead() || target.isReliving()
-            || !CampRelationService.isEnemy(attacker.getCamp(), target.getCamp())) {
+            || !campRelationService.isEnemy(attacker.getCamp(), target.getCamp())) {
             return null;
         }
 

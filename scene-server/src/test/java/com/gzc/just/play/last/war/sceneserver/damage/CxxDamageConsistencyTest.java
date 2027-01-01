@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
@@ -25,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
@@ -48,7 +50,7 @@ public class CxxDamageConsistencyTest {
     }
 
     private static EffectConfig basePhysicalEffect(int baseValue) {
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectType(EffectType.DAMAGE);
         cfg.setEffectCategory(EffectCategory.DIRECT);
         cfg.setDamageType(EffectDamageType.PHYSICAL);
@@ -76,7 +78,9 @@ public class CxxDamageConsistencyTest {
                                     new GameUnitQueryService(new SkillStateService(),
                                         new GameObjectService(new ProcessGameObjectQueryDao(),
                                             new GameObjectWriteDao())),
-                                new AttributeService()).calculateEffectDamage(atk,
+                                new AttributeService(),
+                                    new CampRelationService(
+                                        new ProcessGameObjectCampQueryDao())).calculateEffectDamage(atk,
                         def,
                     cfg,
                 false);
@@ -105,7 +109,9 @@ public class CxxDamageConsistencyTest {
                                     new GameUnitQueryService(new SkillStateService(),
                                         new GameObjectService(new ProcessGameObjectQueryDao(),
                                             new GameObjectWriteDao())),
-                                new AttributeService()).calculateEffectDamage(atk,
+                                new AttributeService(),
+                                    new CampRelationService(
+                                        new ProcessGameObjectCampQueryDao())).calculateEffectDamage(atk,
                         def,
                     cfg,
                 false);
@@ -135,7 +141,9 @@ public class CxxDamageConsistencyTest {
                                     new GameUnitQueryService(new SkillStateService(),
                                         new GameObjectService(new ProcessGameObjectQueryDao(),
                                             new GameObjectWriteDao())),
-                                new AttributeService()).calculateEffectDamage(atk,
+                                new AttributeService(),
+                                    new CampRelationService(
+                                        new ProcessGameObjectCampQueryDao())).calculateEffectDamage(atk,
                         def,
                     cfg,
                 false);
@@ -166,7 +174,9 @@ public class CxxDamageConsistencyTest {
                                     new GameUnitQueryService(new SkillStateService(),
                                         new GameObjectService(new ProcessGameObjectQueryDao(),
                                             new GameObjectWriteDao())),
-                                new AttributeService()).calculateEffectDamage(atk,
+                                new AttributeService(),
+                                    new CampRelationService(
+                                        new ProcessGameObjectCampQueryDao())).calculateEffectDamage(atk,
                         def,
                     cfg,
                 true);
@@ -198,7 +208,9 @@ public class CxxDamageConsistencyTest {
                                     new GameUnitQueryService(new SkillStateService(),
                                         new GameObjectService(new ProcessGameObjectQueryDao(),
                                             new GameObjectWriteDao())),
-                                new AttributeService()).calculateEffectDamage(atk,
+                                new AttributeService(),
+                                    new CampRelationService(
+                                        new ProcessGameObjectCampQueryDao())).calculateEffectDamage(atk,
                         def,
                     cfg,
                 false);
@@ -230,7 +242,9 @@ public class CxxDamageConsistencyTest {
                                     new GameUnitQueryService(new SkillStateService(),
                                         new GameObjectService(new ProcessGameObjectQueryDao(),
                                             new GameObjectWriteDao())),
-                                new AttributeService()).calculateEffectDamage(atk,
+                                new AttributeService(),
+                                    new CampRelationService(
+                                        new ProcessGameObjectCampQueryDao())).calculateEffectDamage(atk,
                         def,
                     cfg,
                 false);
@@ -274,7 +288,9 @@ public class CxxDamageConsistencyTest {
                                         new GameUnitQueryService(new SkillStateService(),
                                             new GameObjectService(new ProcessGameObjectQueryDao(),
                                                 new GameObjectWriteDao())),
-                                    new AttributeService()).calculateEffectDamage(atk,
+                                    new AttributeService(),
+                                        new CampRelationService(
+                                            new ProcessGameObjectCampQueryDao())).calculateEffectDamage(atk,
                             def,
                         cfg,
                     false);
@@ -318,7 +334,9 @@ public class CxxDamageConsistencyTest {
                                         new GameUnitQueryService(new SkillStateService(),
                                             new GameObjectService(new ProcessGameObjectQueryDao(),
                                                 new GameObjectWriteDao())),
-                                    new AttributeService()).calculateEffectDamage(atk,
+                                    new AttributeService(),
+                                        new CampRelationService(
+                                            new ProcessGameObjectCampQueryDao())).calculateEffectDamage(atk,
                             def,
                         cfg,
                     false);
@@ -330,7 +348,9 @@ public class CxxDamageConsistencyTest {
                                         new GameUnitQueryService(new SkillStateService(),
                                             new GameObjectService(new ProcessGameObjectQueryDao(),
                                                 new GameObjectWriteDao())),
-                                    new AttributeService()).calculateEffectDamage(atk,
+                                    new AttributeService(),
+                                        new CampRelationService(
+                                            new ProcessGameObjectCampQueryDao())).calculateEffectDamage(atk,
                             def,
                         cfg,
                     false);
@@ -399,21 +419,21 @@ public class CxxDamageConsistencyTest {
         com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager cfgMgr = session.getCapabilityBundle()
             .getSkillConfig();
 
-        EffectConfig a = new EffectConfig();
+        EffectConfig a = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         a.setEffectId(71001);
         a.setEffectType(EffectType.HEAL);
         a.setEffectName("dep-owner-A");
         a.setBaseValue(0);
         a.setTriggerChance(1.0f);
 
-        EffectConfig b = new EffectConfig();
+        EffectConfig b = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         b.setEffectId(71002);
         b.setEffectType(EffectType.HEAL);
         b.setEffectName("dep-owner-B");
         b.setBaseValue(0);
         b.setTriggerChance(1.0f);
 
-        EffectConfig x = new EffectConfig();
+        EffectConfig x = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         x.setEffectId(71003);
         x.setEffectType(EffectType.HEAL);
         x.setEffectName("dep-X");
@@ -489,14 +509,14 @@ public class CxxDamageConsistencyTest {
         com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager cfgMgr = session.getCapabilityBundle()
             .getSkillConfig();
 
-        EffectConfig owner = new EffectConfig();
+        EffectConfig owner = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         owner.setEffectId(71011);
         owner.setEffectType(EffectType.HEAL);
         owner.setEffectName("dep-owner");
         owner.setBaseValue(0);
         owner.setTriggerChance(1.0f);
 
-        EffectConfig dep = new EffectConfig();
+        EffectConfig dep = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         dep.setEffectId(71012);
         dep.setEffectType(EffectType.HEAL);
         dep.setEffectName("dep");

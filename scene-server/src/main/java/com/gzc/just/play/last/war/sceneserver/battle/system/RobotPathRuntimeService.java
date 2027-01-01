@@ -23,8 +23,12 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQ
  */
 @BattleScope
 public class RobotPathRuntimeService implements InBattleService {
+
+    /** 阵营编码查询 dao，由编译期图注入。 */
+    private final ProcessGameObjectCampQueryDao processGameObjectCampQueryDao;
     @Inject
-    public RobotPathRuntimeService() {
+    public RobotPathRuntimeService(ProcessGameObjectCampQueryDao processGameObjectCampQueryDao) {
+        this.processGameObjectCampQueryDao = processGameObjectCampQueryDao;
     }
 
     public PathSelection selectInitialPathTarget(BattleIdentityAccess identity, BattleConfigLookup config,
@@ -133,7 +137,7 @@ public class RobotPathRuntimeService implements InBattleService {
         Integer mapIdObj = identity.getMapId();
         int mapId = mapIdObj != null ? mapIdObj : 0;
         GameObjectCamp camp = unit.getCamp();
-        int campId = camp != null ? ProcessGameObjectCampQueryDao.getCode(camp) : 0;
+        int campId = camp != null ? processGameObjectCampQueryDao.getCode(camp) : 0;
         return config.getRobotAiConfig().getPathVec(mapId, campId);
     }
 

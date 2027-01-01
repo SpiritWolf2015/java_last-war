@@ -55,6 +55,7 @@ import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManag
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectConfigQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -114,7 +115,7 @@ class GoodsAbsorbTest {
                     new AbsorbFpChangeService(new GameUnitWriteDao(
                         new SkillStateAccessImpl()), QuerySupport.unitQuery(),
                     new GameUnitTableDao()),
-                new HeroService(), new CampRelationService());
+                new HeroService(), new CampRelationService(new ProcessGameObjectCampQueryDao()));
         specialActionHandler = new BattleSpecialActionMessageService(battleSpecialActionAppService);
 
         battleCombatAppService =

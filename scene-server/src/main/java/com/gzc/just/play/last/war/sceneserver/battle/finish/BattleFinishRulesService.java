@@ -36,6 +36,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQ
 @BattleScope
 public class BattleFinishRulesService implements InBattleService {
 
+    /** 阵营编码查询 dao，由编译期图注入。 */
+    private final ProcessGameObjectCampQueryDao processGameObjectCampQueryDao;
+
     private final BattleUserInfoService battleUserInfoService;
 
     private final NpcAccess npcService;
@@ -60,7 +63,9 @@ public class BattleFinishRulesService implements InBattleService {
     @Inject
 
     public BattleFinishRulesService(MapBaseConfigManager mapBaseConfig,
-        BattleFinishProtectConfig protectConfig, BattleUserInfoService battleUserInfoService, NpcAccess npcService) {
+        BattleFinishProtectConfig protectConfig, BattleUserInfoService battleUserInfoService, NpcAccess npcService,
+            ProcessGameObjectCampQueryDao processGameObjectCampQueryDao) {
+        this.processGameObjectCampQueryDao = processGameObjectCampQueryDao;
         this.battleUserInfoService = battleUserInfoService;
         this.npcService = npcService;
         this.mapBaseConfig = mapBaseConfig;
@@ -99,7 +104,7 @@ public class BattleFinishRulesService implements InBattleService {
         }
 
         GameObjectCamp camp = killer.getCamp();
-        int winnerCamp = camp != null ? ProcessGameObjectCampQueryDao.getCode(camp) : 0;
+        int winnerCamp = camp != null ? processGameObjectCampQueryDao.getCode(camp) : 0;
         LOGGER.info("[BATTLE_FINISH] base destroyed: battleId={}, objIdx={}, pathId={}, winnerCamp={}",
             session.getBattleId(), objIdx, pathId, winnerCamp);
         return winnerCamp;

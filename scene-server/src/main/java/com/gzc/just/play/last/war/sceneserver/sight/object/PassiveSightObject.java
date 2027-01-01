@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.sight.object;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
@@ -12,11 +13,15 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
  */
 public final class PassiveSightObject implements ISSightObject {
 
+    /** 阵营关系判定服务，由编译期图注入。 */
+    private final CampRelationService campRelationService;
+
     private final long sightGuid;
 
     private final PassiveSkillInstance passive;
 
-    public PassiveSightObject(long sightGuid, PassiveSkillInstance passive) {
+    public PassiveSightObject(long sightGuid, PassiveSkillInstance passive, CampRelationService campRelationService) {
+        this.campRelationService = campRelationService;
         this.sightGuid = sightGuid;
         this.passive = passive;
     }
@@ -68,7 +73,7 @@ public final class PassiveSightObject implements ISSightObject {
         if (parentObjGuid <= 0) {
             return false;
         }
-        return new GameUnitSightAdapter(parentObjGuid).isInvisibleTo(watcherGuid, ctx);
+        return new GameUnitSightAdapter(parentObjGuid, campRelationService).isInvisibleTo(watcherGuid, ctx);
     }
 
     @Override
@@ -77,7 +82,7 @@ public final class PassiveSightObject implements ISSightObject {
         if (parentObjGuid <= 0) {
             return false;
         }
-        return new GameUnitSightAdapter(parentObjGuid).isInSightContainer(sight, ctx);
+        return new GameUnitSightAdapter(parentObjGuid, campRelationService).isInSightContainer(sight, ctx);
     }
 
     @Override
@@ -86,7 +91,7 @@ public final class PassiveSightObject implements ISSightObject {
         if (parentObjGuid <= 0) {
             return false;
         }
-        return new GameUnitSightAdapter(parentObjGuid).isAlwaysVisibleTo(watcherGuid, ctx);
+        return new GameUnitSightAdapter(parentObjGuid, campRelationService).isAlwaysVisibleTo(watcherGuid, ctx);
     }
 
     @Override

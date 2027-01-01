@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
@@ -21,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
@@ -43,7 +45,7 @@ class SkillDamageCritFallbackTest {
         new GameUnitWriteDao(new SkillStateAccessImpl()).setCritRate(atk, 10000);
         new GameUnitWriteDao(new SkillStateAccessImpl()).setCritDamage(atk, 0);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectType(EffectType.DAMAGE);
         cfg.setEffectCategory(EffectCategory.DIRECT);
         cfg.setDamageType(EffectDamageType.PHYSICAL);
@@ -60,7 +62,9 @@ class SkillDamageCritFallbackTest {
                                     new GameUnitQueryService(new SkillStateService(),
                                         new GameObjectService(new ProcessGameObjectQueryDao(),
                                             new GameObjectWriteDao())),
-                                new AttributeService()).calculateEffectDamage(atk,
+                                new AttributeService(),
+                                    new CampRelationService(
+                                        new ProcessGameObjectCampQueryDao())).calculateEffectDamage(atk,
                         def,
                     cfg,
                 false);

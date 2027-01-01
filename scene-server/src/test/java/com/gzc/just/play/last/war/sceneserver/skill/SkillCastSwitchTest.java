@@ -13,11 +13,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 /**
@@ -56,7 +58,9 @@ class SkillCastSwitchTest {
         when(owner.isDisarmed()).thenReturn(false);
         when(owner.isStunned()).thenReturn(false);
 
-        skillManager = new SkillManager(owner, null, new SkillConfigManager(), QuerySupport.skillFactory(),
+        skillManager = new SkillManager(owner, null,
+            new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao())),
+                QuerySupport.skillFactory(),
             new ProcessGameUnitQueryDao());
         // 正在运行的技能：非瞬发、前摇 1 秒，保持 running 且状态为 PREPARING
         runningSkill = new Skill(castSwitchConfig(801, "running-skill", false), owner, QuerySupport.access());
@@ -121,7 +125,7 @@ class SkillCastSwitchTest {
     }
 
     private static SkillConfig castSwitchConfig(int skillId, String name, boolean instant) {
-        SkillConfig cfg = new SkillConfig(skillId, name);
+        SkillConfig cfg = new SkillConfig(skillId, name, new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(instant ? SkillType.SINGLE_TARGET : SkillType.SINGLE_TARGET);
         cfg.setSkillLevel(1);
         cfg.setManaCost(0);

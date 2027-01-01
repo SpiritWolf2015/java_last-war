@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.config.DebuffType;
@@ -20,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 
 @DisplayName("Buff 互斥/覆盖/堆叠规则测试")
 class BuffRuleTest {
@@ -56,7 +58,7 @@ class BuffRuleTest {
     }
 
     private static EffectConfig newBuffCfg(int effectId, int durationMs) {
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(effectId);
         cfg.setEffectName("buff#" + effectId);
         cfg.setEffectType(EffectType.BUFF);
@@ -67,7 +69,7 @@ class BuffRuleTest {
     }
 
     private static EffectConfig newControlCfg(int effectId, int durationMs, DebuffType debuffType) {
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(effectId);
         cfg.setEffectName("control#" + effectId);
         cfg.setEffectType(EffectType.CONTROL);

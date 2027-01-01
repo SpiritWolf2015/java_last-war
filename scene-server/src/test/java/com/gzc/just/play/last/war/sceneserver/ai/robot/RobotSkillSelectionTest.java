@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
@@ -38,6 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -139,7 +141,8 @@ class RobotSkillSelectionTest {
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-            new HeroService(), RobotNodeDeps.create(), new BattleTypeService()).createForHero(hero);
+            new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+                new CampRelationService(new ProcessGameObjectCampQueryDao())).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         boolean sent = gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE);
@@ -175,7 +178,8 @@ class RobotSkillSelectionTest {
         hero.setCurrentHealth(200);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-            new HeroService(), RobotNodeDeps.create(), new BattleTypeService()).createForHero(hero);
+            new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+                new CampRelationService(new ProcessGameObjectCampQueryDao())).createForHero(hero);
         assertEquals(Result.SUCCESS, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, gateway.lastMessageId, "低血且无敌时应优先回城");
         assertEquals(RobotAiConstants.TRANS_HOME_SKILL_ID,
@@ -225,7 +229,8 @@ class RobotSkillSelectionTest {
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-            new HeroService(), RobotNodeDeps.create(), new BattleTypeService()).createForHero(hero);
+            new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+                new CampRelationService(new ProcessGameObjectCampQueryDao())).createForHero(hero);
         assertEquals(Result.RUNNING, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, gateway.lastMessageId, "低血且附近有敌时应优先路径撤退");
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(gateway.lastMessageBytes);
@@ -272,7 +277,8 @@ class RobotSkillSelectionTest {
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-            new HeroService(), RobotNodeDeps.create(), new BattleTypeService()).createForHero(hero);
+            new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+                new CampRelationService(new ProcessGameObjectCampQueryDao())).createForHero(hero);
         assertEquals(Result.RUNNING, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, gateway.lastMessageId, "技能超距时应进入追击分支而不是直接放技能");
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(gateway.lastMessageBytes);
@@ -321,7 +327,8 @@ class RobotSkillSelectionTest {
         session.getCapabilityBundle().setAutoAttack(playerGuid, enemyGuid, System.currentTimeMillis());
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-            new HeroService(), RobotNodeDeps.create(), new BattleTypeService()).createForHero(hero);
+            new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+                new CampRelationService(new ProcessGameObjectCampQueryDao())).createForHero(hero);
         assertEquals(Result.RUNNING, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, gateway.lastMessageId, "自动普攻运行态应优先续打，不应改走追击移动");
         assertFalse(gateway.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE),
@@ -332,7 +339,8 @@ class RobotSkillSelectionTest {
     }
 
     private static void ensureEnemySkill(BattleSession session, long heroGuid, int skillId, float castRange) {
-        SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId);
+        SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId,
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setSkillTargetCate(SkillTargetCate.ENEMY);
         cfg.setAffectHero(true);

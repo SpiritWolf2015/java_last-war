@@ -34,6 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
@@ -58,6 +59,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
@@ -90,7 +92,9 @@ class SkillManagerTest {
         when(mockOwner.getCurrentHealth()).thenReturn(1000);
         when(mockCombatAccess.consumeHealth(any(), anyInt(), any())).thenReturn(true);
 
-        skillManager = new SkillManager(mockOwner, null, new SkillConfigManager(), QuerySupport.skillFactory(),
+        skillManager = new SkillManager(mockOwner, null,
+            new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao())),
+                QuerySupport.skillFactory(),
             new ProcessGameUnitQueryDao());
 
         testSkill1 = createSkill(1, "火球术", SkillType.SINGLE_TARGET, 1, 50, 5000);
@@ -104,7 +108,7 @@ class SkillManagerTest {
     }
 
     private Skill createSkill(int id, String name, SkillType type, int level, int manaCost, int cooldownMs) {
-        SkillConfig cfg = new SkillConfig(id, name);
+        SkillConfig cfg = new SkillConfig(id, name, new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(type);
         cfg.setSkillLevel(level);
         cfg.setManaCost(manaCost);
@@ -170,7 +174,8 @@ class SkillManagerTest {
         int usingMs,
         int lastingMs,
         List<EffectConfig> effects) {
-        SkillConfig cfg = new SkillConfig(skillId, "skill-" + skillId);
+        SkillConfig cfg = new SkillConfig(skillId, "skill-" + skillId,
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(0);
         cfg.setHealthCost(0);
@@ -187,7 +192,7 @@ class SkillManagerTest {
     }
 
     private static EffectConfig buildSelfHealEffect(int effectId, boolean cooldownEnabled) {
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(effectId);
         cfg.setEffectName("heal-" + effectId);
         cfg.setEffectType(EffectType.HEAL);
@@ -203,7 +208,7 @@ class SkillManagerTest {
     }
 
     private static EffectConfig buildLeadingEffect(int effectId, int durationMs, boolean checkTargetState) {
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(effectId);
         cfg.setEffectName("leading-" + effectId);
         cfg.setEffectType(EffectType.LEADING);
@@ -307,7 +312,8 @@ class SkillManagerTest {
         when(lowManaOwner.getCurrentMana()).thenReturn(10);
         when(lowManaOwner.getCurrentHealth()).thenReturn(1000);
         SkillManager lowManaSkillManager = new SkillManager(lowManaOwner, null,
-            new SkillConfigManager(), QuerySupport.skillFactory(), new ProcessGameUnitQueryDao());
+            new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao())),
+                QuerySupport.skillFactory(), new ProcessGameUnitQueryDao());
 
         Skill lowManaSkill = createSkill(1, "火球术", SkillType.SINGLE_TARGET, 1, 50, 5000);
         lowManaSkillManager.learnSkill(lowManaSkill);
@@ -335,7 +341,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("对齐 C++ DoCoolDown：非普攻技能支持冷却缩减（eEffectCate_CooldownReduce）")
     void testSkillCooldownReducePermille() {
-        SkillConfig cfg = new SkillConfig(11, "减CD技能");
+        SkillConfig cfg = new SkillConfig(11, "减CD技能", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(1000);
         cfg.setManaCost(0);
@@ -358,7 +364,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("对齐 C++ DoCoolDown：普攻 CD 在短窗口内累加整周期")
     void testNormalAttackCooldownAccumulateWithinWindow() {
-        SkillConfig cfg = new SkillConfig(12, "普攻");
+        SkillConfig cfg = new SkillConfig(12, "普攻", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.NORMAL_ATTACK);
         cfg.setCooldownTime(1000);
         cfg.setManaCost(0);
@@ -444,7 +450,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("运行中技能：进入Reliving被动态后按取消矩阵结束")
     void testRunningSkillCanceledWhenOwnerReliving() {
-        SkillConfig cfg = new SkillConfig(201, "持续施法");
+        SkillConfig cfg = new SkillConfig(201, "持续施法", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -470,7 +476,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("运行中普攻：进入Disarm后按取消矩阵结束")
     void testRunningNormalAttackCanceledWhenDisarmed() {
-        SkillConfig cfg = new SkillConfig(202, "普攻持续段");
+        SkillConfig cfg = new SkillConfig(202, "普攻持续段", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.NORMAL_ATTACK);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -496,7 +502,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("普攻释放：被致盲时应拒绝起手（对齐 CheckStatus）")
     void testNormalAttackCannotStartWhenBlinded() {
-        SkillConfig cfg = new SkillConfig(204, "普攻");
+        SkillConfig cfg = new SkillConfig(204, "普攻", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.NORMAL_ATTACK);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -518,7 +524,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("运行中普攻：进入Blind后按取消矩阵结束")
     void testRunningNormalAttackCanceledWhenBlinded() {
-        SkillConfig cfg = new SkillConfig(205, "普攻持续段");
+        SkillConfig cfg = new SkillConfig(205, "普攻持续段", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.NORMAL_ATTACK);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -544,7 +550,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("SkillTargetCate.SELF：无显式目标时应自动锁定自己")
     void testSelfTargetCateAutoLocksCaster() {
-        SkillConfig cfg = new SkillConfig(206, "自目标技能");
+        SkillConfig cfg = new SkillConfig(206, "自目标技能", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.BUFF);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -567,7 +573,8 @@ class SkillManagerTest {
     @Test
     @DisplayName("SkillTargetCate.TEAM_MEMBER：应拒绝选择自己")
     void testTeamMemberRejectsSelfTarget() {
-        SkillConfig cfg = new SkillConfig(207, "队友技能(不含自己)");
+        SkillConfig cfg = new SkillConfig(207, "队友技能(不含自己)",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.HEAL);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -588,7 +595,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("SkillTargetCate.ALL_FRIEND_UNIT：允许对自己释放")
     void testAllFriendUnitAllowsSelfTarget() {
-        SkillConfig cfg = new SkillConfig(208, "友军技能");
+        SkillConfig cfg = new SkillConfig(208, "友军技能", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.HEAL);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -610,7 +617,7 @@ class SkillManagerTest {
     @DisplayName("SkillTargetCate.ALL_OBJECT：允许敌方目标")
     void testAllObjectAllowsEnemyTarget() {
         BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
-        SkillConfig cfg = new SkillConfig(209, "全体目标技能");
+        SkillConfig cfg = new SkillConfig(209, "全体目标技能", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -643,7 +650,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("SkillTargetCate.NONE + AUTO：无目标也可起手（对齐 C++ CheckAndSetTarget）")
     void testNoneTargetCateWithAutoReleaseWayAllowsNullTarget() {
-        SkillConfig cfg = new SkillConfig(210, "自动索敌技能");
+        SkillConfig cfg = new SkillConfig(210, "自动索敌技能", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -665,7 +672,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("SkillTargetCate.NONE + NEED_TARGET：无目标应拒绝起手")
     void testNoneTargetCateWithNeedTargetReleaseWayRejectsNullTarget() {
-        SkillConfig cfg = new SkillConfig(211, "锁定目标技能");
+        SkillConfig cfg = new SkillConfig(211, "锁定目标技能", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -687,7 +694,7 @@ class SkillManagerTest {
     @DisplayName("SkillTargetCate.NONE + NO_TARGET：应强制无目标（忽略传入target）")
     void testNoneTargetCateWithNoTargetReleaseWayForcesNullTarget() {
         BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
-        SkillConfig cfg = new SkillConfig(212, "无目标地面技能");
+        SkillConfig cfg = new SkillConfig(212, "无目标地面技能", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.AOE);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -717,7 +724,7 @@ class SkillManagerTest {
     @DisplayName("CheckTargetTypeCamp：AffectHero=false 时应拒绝英雄目标")
     void testTargetTypeFilterRejectsHeroWhenAffectHeroFalse() {
         BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
-        SkillConfig cfg = new SkillConfig(213, "禁英雄目标技能");
+        SkillConfig cfg = new SkillConfig(213, "禁英雄目标技能", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -742,7 +749,7 @@ class SkillManagerTest {
     @DisplayName("CheckTargetTypeCamp：AffectMonster=false 时应拒绝怪物/NPC目标")
     void testTargetTypeFilterRejectsMonsterWhenAffectMonsterFalse() {
         BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
-        SkillConfig cfg = new SkillConfig(214, "禁怪物目标技能");
+        SkillConfig cfg = new SkillConfig(214, "禁怪物目标技能", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -767,7 +774,7 @@ class SkillManagerTest {
     @DisplayName("CheckTargetTypeCamp：AffectBuilding=false 时应拒绝建筑目标")
     void testTargetTypeFilterRejectsBuildingWhenAffectBuildingFalse() {
         BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
-        SkillConfig cfg = new SkillConfig(215, "禁建筑目标技能");
+        SkillConfig cfg = new SkillConfig(215, "禁建筑目标技能", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -810,7 +817,7 @@ class SkillManagerTest {
         when(heroCaster.getCurrentHealth()).thenReturn(1000);
         session.getCapabilityBundle().registerUnit(heroCaster);
 
-        SkillConfig cfg = new SkillConfig(216, "怒气技能1");
+        SkillConfig cfg = new SkillConfig(216, "怒气技能1", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -848,7 +855,7 @@ class SkillManagerTest {
         when(heroCaster.getCurrentHealth()).thenReturn(1000);
         session.getCapabilityBundle().registerUnit(heroCaster);
 
-        SkillConfig cfg = new SkillConfig(217, "怒气技能2");
+        SkillConfig cfg = new SkillConfig(217, "怒气技能2", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -869,7 +876,7 @@ class SkillManagerTest {
     void testCastStateCancelsWhenTargetMovesOutOfRange() {
         BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
 
-        SkillConfig cfg = new SkillConfig(206, "距离约束技能");
+        SkillConfig cfg = new SkillConfig(206, "距离约束技能", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -914,7 +921,7 @@ class SkillManagerTest {
     @DisplayName("USING 且不可停：移动前置校验应拒绝且技能保持运行")
     void testTryPrepareForMoveRejectWhenUsingCannotStop() {
 
-        SkillConfig cfg = new SkillConfig(203, "不可停引导");
+        SkillConfig cfg = new SkillConfig(203, "不可停引导", new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);
@@ -926,7 +933,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setRequiresTarget(false);
 
-        EffectConfig leadingCfg = new EffectConfig();
+        EffectConfig leadingCfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         leadingCfg.setEffectId(93003);
         leadingCfg.setEffectType(EffectType.LEADING);
         leadingCfg.setDuration(5000);
@@ -1011,7 +1018,8 @@ class SkillManagerTest {
         session.getCapabilityBundle().registerUnit(target);
         session.getCapabilityBundle().setLockedTarget(playerGuid, target.getObjectId());
 
-        SkillConfig cfg = new SkillConfig(98111, "leading-target-death-skill");
+        SkillConfig cfg = new SkillConfig(98111, "leading-target-death-skill",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(0);
         cfg.setHealthCost(0);
@@ -1088,7 +1096,8 @@ class SkillManagerTest {
         session.getCapabilityBundle().registerUnit(otherTarget);
         session.getCapabilityBundle().setLockedTarget(playerGuid, target.getObjectId());
 
-        SkillConfig cfg = new SkillConfig(98112, "leading-locked-target-skill");
+        SkillConfig cfg = new SkillConfig(98112, "leading-locked-target-skill",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(0);
         cfg.setHealthCost(0);
@@ -1136,7 +1145,8 @@ class SkillManagerTest {
         Hero hero = createBattleHero(98202L, 18202L, session);
         hero.setCurrentHealth(1000);
 
-        SkillConfig cfg = new SkillConfig(98211, "release-resource-skill");
+        SkillConfig cfg = new SkillConfig(98211, "release-resource-skill",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(30);
         cfg.setHealthCost(40);
@@ -1150,7 +1160,9 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setEffects(List.of());
 
-        SkillManager manager = new SkillManager(hero, null, new SkillConfigManager(), QuerySupport.skillFactory(),
+        SkillManager manager = new SkillManager(hero, null,
+            new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao())),
+                QuerySupport.skillFactory(),
             new ProcessGameUnitQueryDao());
         Skill skill = new Skill(cfg, hero, QuerySupport.access());
         manager.learnSkill(skill);
@@ -1176,7 +1188,8 @@ class SkillManagerTest {
         Hero hero = createBattleHero(98212L, 18212L, session);
         hero.setCurrentHealth(40);
 
-        SkillConfig cfg = new SkillConfig(98213, "equal-health-cost-skill");
+        SkillConfig cfg = new SkillConfig(98213, "equal-health-cost-skill",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(0);
         cfg.setHealthCost(40);
@@ -1209,7 +1222,8 @@ class SkillManagerTest {
         new GameUnitWriteDao(new SkillStateAccessImpl()).setTeamCp(hero, 8);
         session.getCapabilityBundle().registerUnit(hero);
 
-        SkillConfig cfg = new SkillConfig(98223, "release-cp-skill");
+        SkillConfig cfg = new SkillConfig(98223, "release-cp-skill",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setConsumeCp(20);
         cfg.setManaCost(0);
@@ -1254,7 +1268,8 @@ class SkillManagerTest {
         Hero hero = createBattleHero(98224L, 18224L, session);
         new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 9);
 
-        SkillConfig cfg = new SkillConfig(98225, "lack-cp-skill");
+        SkillConfig cfg = new SkillConfig(98225, "lack-cp-skill",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setConsumeCp(10);
         cfg.setManaCost(0);
@@ -1269,7 +1284,9 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setEffects(List.of());
 
-        SkillManager manager = new SkillManager(hero, null, new SkillConfigManager(), QuerySupport.skillFactory(),
+        SkillManager manager = new SkillManager(hero, null,
+            new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao())),
+                QuerySupport.skillFactory(),
             new ProcessGameUnitQueryDao());
         Skill skill = new Skill(cfg, hero, QuerySupport.access());
         manager.learnSkill(skill);
@@ -1282,7 +1299,8 @@ class SkillManagerTest {
     @Test
     @DisplayName("普攻 release 中攻速变化：应动态回写前摇完成点并影响后续 CD")
     void testNormalAttackReleaseRewritesWhenAttackSpeedChanges() {
-        SkillConfig cfg = new SkillConfig(98226, "normal-attack-release-rewrite");
+        SkillConfig cfg = new SkillConfig(98226, "normal-attack-release-rewrite",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.NORMAL_ATTACK);
         cfg.setCooldownTime(1000);
         cfg.setManaCost(0);
@@ -1317,7 +1335,8 @@ class SkillManagerTest {
     @Test
     @DisplayName("普攻冷却中攻速变化：应动态回写 remaining cooldown")
     void testNormalAttackCooldownRewritesWhenAttackSpeedChanges() {
-        SkillConfig cfg = new SkillConfig(98227, "normal-attack-cd-rewrite");
+        SkillConfig cfg = new SkillConfig(98227, "normal-attack-cd-rewrite",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.NORMAL_ATTACK);
         cfg.setCooldownTime(1000);
         cfg.setManaCost(0);

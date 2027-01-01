@@ -23,12 +23,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 @DisplayName("LinkEffect最小闭环测试")
@@ -79,7 +81,7 @@ class LinkEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(94001);
         cfg.setEffectType(EffectType.LINK);
         cfg.setDuration(5000);
@@ -147,7 +149,7 @@ class LinkEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(94002);
         cfg.setEffectType(EffectType.LINK);
         cfg.setDuration(1000);
@@ -222,7 +224,7 @@ class LinkEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(94003);
         cfg.setEffectType(EffectType.LINK);
         cfg.setDuration(5000);
@@ -289,7 +291,7 @@ class LinkEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(94004);
         cfg.setEffectType(EffectType.LINK);
         cfg.setDuration(1000);
@@ -360,7 +362,7 @@ class LinkEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(94005);
         cfg.setEffectType(EffectType.LINK);
         cfg.setDuration(5000);

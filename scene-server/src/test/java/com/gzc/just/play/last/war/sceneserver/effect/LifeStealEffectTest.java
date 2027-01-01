@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
@@ -27,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
@@ -34,7 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDa
 class LifeStealEffectTest {
 
     private static EffectConfig directDamage(int effectId, EffectDamageType damageType, float baseDamage) {
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(effectId);
         cfg.setEffectName("dmg-" + effectId);
         cfg.setEffectType(EffectType.DAMAGE);
@@ -77,7 +79,7 @@ class LifeStealEffectTest {
                 1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService(),
                         new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService()),
+                        new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
                         new AttributeService());
             session.addEffect(dmg, 1000);
             session.getEffectManager().tick(1000, 0);
@@ -126,7 +128,7 @@ class LifeStealEffectTest {
                 1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService(),
                         new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService()),
+                        new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
                         new AttributeService());
             session.addEffect(dmg, 1000);
             session.getEffectManager().tick(1000, 0);
@@ -164,7 +166,7 @@ class LifeStealEffectTest {
                 1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService(),
                         new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService()),
+                        new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
                         new AttributeService());
             session.addEffect(dmg, 1000);
             session.getEffectManager().tick(1000, 0);

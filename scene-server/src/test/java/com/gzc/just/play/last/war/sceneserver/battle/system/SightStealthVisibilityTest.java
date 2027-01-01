@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 
 @DisplayName("视野 AOI：隐身(stealth)可见性")
 class SightStealthVisibilityTest {
@@ -44,7 +45,7 @@ class SightStealthVisibilityTest {
     }
 
     private static EffectConfig newStealthBuffCfg(int effectId, int durationMs) {
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(effectId);
         cfg.setEffectName("stealth#" + effectId);
         cfg.setEffectType(EffectType.BUFF);

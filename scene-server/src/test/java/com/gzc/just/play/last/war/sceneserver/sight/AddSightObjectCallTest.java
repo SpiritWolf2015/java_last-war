@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampServic
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
@@ -42,8 +43,9 @@ public class AddSightObjectCallTest {
                 mockBundle,
                     mockBundle,
                         mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(), new GameObjectCampService(),
-                new CssSightMgr());
+                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                    new GameObjectCampService(),
+                new CssSightMgr(), new ProcessGameObjectCampQueryDao());
         testSight = new CssSight();
     }
 

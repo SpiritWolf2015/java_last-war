@@ -20,9 +20,13 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
 /** SightObjectSource：由 SightSystem 拆出的顶层 ObjectSource 实现。 */
 public class SightObjectSource implements ObjectSource {
 
+    /** 阵营关系判定服务，由编译期图注入。 */
+    private final CampRelationService campRelationService;
+
     private final SightSystem owner;
 
-    public SightObjectSource(SightSystem owner) {
+    public SightObjectSource(SightSystem owner, CampRelationService campRelationService) {
+        this.campRelationService = campRelationService;
         this.owner = owner;
     }
 

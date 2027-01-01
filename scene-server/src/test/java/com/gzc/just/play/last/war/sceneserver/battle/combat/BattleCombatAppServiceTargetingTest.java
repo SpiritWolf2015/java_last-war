@@ -44,6 +44,7 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.HeroSkillChaseService;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -377,17 +378,19 @@ class BattleCombatAppServiceTargetingTest {
         battleCombatAppService = new BattleCombatAppService(battleService, session.getCapabilityBundle(),
             QuerySupport.unitQuery(), new GameUnitWriteDao(new SkillStateAccessImpl()),
                 new HeroAiStateService(),
-            new BattleInfoService(), new CampRelationService(),
+            new BattleInfoService(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
             new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                 new ProcessGameUnitQueryDao(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
                     QuerySupport.unitQuery(),
                 new HeroAiStateService(), new GameUnitQueryService(new SkillStateService(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()))),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
+                        new CampRelationService(new ProcessGameObjectCampQueryDao())),
             new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao(),
                         new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                new TargetSelectionService(new DefaultHatePolicy()));
+                new TargetSelectionService(new DefaultHatePolicy(),
+                    new CampRelationService(new ProcessGameObjectCampQueryDao())));
         return session;
     }
 
@@ -405,7 +408,8 @@ class BattleCombatAppServiceTargetingTest {
 
     private void registerSkill(BattleSession session, int skillId,
         java.util.function.Consumer<SkillConfig> configurer) {
-        SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId);
+        SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId,
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         if (configurer != null) {
             configurer.accept(cfg);
         }

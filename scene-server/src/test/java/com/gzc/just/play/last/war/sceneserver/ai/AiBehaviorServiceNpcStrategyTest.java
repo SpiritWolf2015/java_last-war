@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
@@ -33,6 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
@@ -501,7 +503,8 @@ class AiBehaviorServiceNpcStrategyTest {
     }
 
     private static SkillConfig enemySkill(int skillId) {
-        SkillConfig cfg = new SkillConfig(skillId, "enemy-skill-" + skillId);
+        SkillConfig cfg = new SkillConfig(skillId, "enemy-skill-" + skillId,
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(0);
         cfg.setHealthCost(0);
@@ -518,7 +521,8 @@ class AiBehaviorServiceNpcStrategyTest {
     }
 
     private static SkillConfig selfSpecialSkill(int skillId) {
-        SkillConfig cfg = new SkillConfig(skillId, "self-special-" + skillId);
+        SkillConfig cfg = new SkillConfig(skillId, "self-special-" + skillId,
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.UTILITY);
         cfg.setManaCost(0);
         cfg.setHealthCost(0);

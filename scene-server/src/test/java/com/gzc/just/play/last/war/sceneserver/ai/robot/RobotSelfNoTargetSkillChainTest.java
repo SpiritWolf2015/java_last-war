@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
@@ -25,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 
@@ -72,7 +74,8 @@ class RobotSelfNoTargetSkillChainTest {
 
         int noTargetSkillId = 932401;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig noTargetSkill =
-            new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(noTargetSkillId, "测试用 no-target 物品技能");
+            new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(noTargetSkillId, "测试用 no-target 物品技能",
+                new CampRelationService(new ProcessGameObjectCampQueryDao()));
         noTargetSkill.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.AOE);
         noTargetSkill.setCooldownTime(0);
         noTargetSkill.setManaCost(0);

@@ -12,9 +12,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 
 @DisplayName("SkillEffect.ForceStop 语义对齐测试")
 class SkillEffectForceStopTest {
@@ -25,7 +27,7 @@ class SkillEffectForceStopTest {
         GameUnit caster = mock(GameUnit.class);
         when(caster.getObjectId()).thenReturn(10001L);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(91011);
         cfg.setEffectType(EffectType.DAMAGE);
         cfg.setEffectName("forceStop-test");

@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 
 /**
@@ -83,7 +84,9 @@ class RemoveUserFromSightTest {
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
-                new CampRelationService(), new GameObjectCampService(), new CssSightMgr());
+                new CampRelationService(new ProcessGameObjectCampQueryDao()), new GameObjectCampService(),
+                    new CssSightMgr(),
+                    new ProcessGameObjectCampQueryDao());
 
         // 模拟 session 的行为
         org.mockito.Mockito.lenient().when(session.getPlayerRegistry()).thenReturn(playerRegistry);

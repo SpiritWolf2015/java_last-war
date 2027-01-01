@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -36,6 +37,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 
 @DisplayName("Skill 主链父英雄重映射回归测试")
 class SkillMasterRemapTest {
@@ -152,7 +154,8 @@ class SkillMasterRemapTest {
         session.getCapabilityBundle().registerUnit(summon);
 
         int intervalEffectId = 98211;
-        SkillConfig cfg = new SkillConfig(98231, "channel-interval-remap");
+        SkillConfig cfg = new SkillConfig(98231, "channel-interval-remap",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(0);
         cfg.setHealthCost(0);
@@ -219,7 +222,8 @@ class SkillMasterRemapTest {
 
     private static SkillConfig instantSelfSkill(int skillId, String skillName, List<EffectConfig> effects) {
 
-        SkillConfig cfg = new SkillConfig(skillId, skillName);
+        SkillConfig cfg = new SkillConfig(skillId, skillName,
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(0);
         cfg.setHealthCost(0);
@@ -236,7 +240,7 @@ class SkillMasterRemapTest {
     }
 
     private static EffectConfig healEffect(int effectId, String effectName) {
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(effectId);
         cfg.setEffectType(EffectType.HEAL);
         cfg.setEffectName(effectName);

@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFac
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
@@ -40,6 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 @DisplayName("RangeEffect最小闭环测试")
@@ -152,7 +154,7 @@ class RangeEffectTest {
         session.getCapabilityBundle().registerUnit(inRange);
         session.getCapabilityBundle().registerUnit(outRange);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(91001);
         cfg.setEffectType(EffectType.RANGE);
         cfg.setTargetType(TargetType.ENEMY);
@@ -210,7 +212,7 @@ class RangeEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(inRange);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(91002);
         cfg.setEffectType(EffectType.RANGE);
         cfg.setTargetType(TargetType.ENEMY);
@@ -268,7 +270,7 @@ class RangeEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(inRange);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(91003);
         cfg.setEffectType(EffectType.RANGE);
         cfg.setTargetType(TargetType.ENEMY);
@@ -328,7 +330,7 @@ class RangeEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(inRange);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(91004);
         cfg.setEffectType(EffectType.RANGE);
         cfg.setTargetType(TargetType.ENEMY);
@@ -382,7 +384,7 @@ class RangeEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(inRange);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(91005);
         cfg.setEffectType(EffectType.RANGE);
         cfg.setTargetType(TargetType.ENEMY);
@@ -445,7 +447,7 @@ class RangeEffectTest {
         session.getCapabilityBundle().getPassiveSkillConfig().register(passive);
         session.getPassiveSkillManager().addPassiveSkill(caster, 97001, 1000);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(91006);
         cfg.setEffectType(EffectType.RANGE);
         cfg.setTargetType(TargetType.ENEMY);
@@ -499,7 +501,7 @@ class RangeEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(targetAtCenter);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(91010);
         cfg.setEffectType(EffectType.RANGE);
         cfg.setTargetType(TargetType.ENEMY);
@@ -554,7 +556,7 @@ class RangeEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(inRange);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(91011);
         cfg.setEffectType(EffectType.RANGE);
         cfg.setTargetType(TargetType.ENEMY);
@@ -625,7 +627,7 @@ class RangeEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(inRange);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(91012);
         cfg.setEffectType(EffectType.RANGE);
         cfg.setTargetType(TargetType.ENEMY);
@@ -713,7 +715,7 @@ class RangeEffectTest {
         session.getCapabilityBundle().registerUnit(building);
         session.getCapabilityBundle().registerUnit(monster);
 
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(91013);
         cfg.setEffectType(EffectType.RANGE);
         cfg.setTargetType(TargetType.ENEMY);

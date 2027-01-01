@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultWriteDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
@@ -71,7 +72,7 @@ public final class QuerySupport {
         DamageService damage = new DamageService(new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
             new GameUnitQueryService(new SkillStateService(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                    new AttributeService());
+                    new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao()));
         damage.bindCombatService(combatService());
         effectFactory.bindDamageService(damage);
         return new BuffManagerFactory(effectFactory);
@@ -90,7 +91,7 @@ public final class QuerySupport {
         DamageService damage = new DamageService(new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
             new GameUnitQueryService(new SkillStateService(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                    new AttributeService());
+                    new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao()));
         damage.bindCombatService(combatService());
         factory.bindDamageService(damage);
         return factory;
@@ -168,7 +169,8 @@ public final class QuerySupport {
             combat, behavior, movement,
             new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                 new SkillStateService(), new BattleMathService(), dao(),
-            effectFactory, new Vector3Service(new Vector3WriteDao()), new CampRelationService(), new PositionService(),
+            effectFactory, new Vector3Service(new Vector3WriteDao()),
+                new CampRelationService(new ProcessGameObjectCampQueryDao()), new PositionService(),
             new AttributeService(), new GameUnitWriteDao(new SkillStateAccessImpl()),
                 new HeroService());
         behavior.bindCombatService(combat);
@@ -177,7 +179,7 @@ public final class QuerySupport {
         DamageService damage = new DamageService(new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
             new GameUnitQueryService(new SkillStateService(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                    new AttributeService());
+                    new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao()));
         damage.bindCombatService(combat);
         effectFactory.bindDamageService(damage);
         return access;

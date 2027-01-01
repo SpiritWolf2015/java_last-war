@@ -57,6 +57,9 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
 @BattleScope
 public class SightSystem implements InBattleService {
 
+    /** 阵营编码查询 dao，由编译期图注入。 */
+    private final ProcessGameObjectCampQueryDao processGameObjectCampQueryDao;
+
     private final GameUnitQueryService gameUnitQueryService;
 
     private final CampRelationService campRelationService;
@@ -191,7 +194,8 @@ public class SightSystem implements InBattleService {
         BattleEffectChainAccess effectChain, BattlePlayerLookup playerLookup,
                 UnitRegistry unitRegistry, GameUnitQueryService gameUnitQueryService,
             CampRelationService campRelationService, GameObjectCampService gameObjectCampService,
-            CssSightMgr cssSightMgr) {
+            CssSightMgr cssSightMgr, ProcessGameObjectCampQueryDao processGameObjectCampQueryDao) {
+        this.processGameObjectCampQueryDao = processGameObjectCampQueryDao;
         this.gameUnitQueryService = gameUnitQueryService;
         this.campRelationService = campRelationService;
         this.gameObjectCampService = gameObjectCampService;
@@ -214,7 +218,7 @@ public class SightSystem implements InBattleService {
         this.watcherSource = new SightWatcherSource(this);
 
         // 初始化 objectSource（引用 currentObjectGuids / currentUnits / sightRegistryCenter）
-        this.objectSource = new SightObjectSource(this);
+        this.objectSource = new SightObjectSource(this, campRelationService);
 
         // 初始化 legacySink
         this.legacySink = new SightEventSink(this);
@@ -248,7 +252,7 @@ public class SightSystem implements InBattleService {
         if (objGuid <= 0) {
             return;
         }
-        GameUnitSightAdapter sightObject = new GameUnitSightAdapter(objGuid);
+        GameUnitSightAdapter sightObject = new GameUnitSightAdapter(objGuid, campRelationService);
 
         // 对齐 C++ CSSightMgr::AddSightObject：注册为视野对象并立即向可见观察者发送 Appear 消息
         addSightObject(sightObject);
@@ -332,7 +336,8 @@ public class SightSystem implements InBattleService {
             buffIdToChildObjGuid.put(buff.getBuffId(), buffChild);
         }
         long childObjGuid = buffChild;
-        BuffSightObject sightObject = new BuffSightObject(childObjGuid, buff);
+        BuffSightObject sightObject = new BuffSightObject(childObjGuid, buff,
+            campRelationService);
         buffChildObjects.put(childObjGuid, sightObject);
         sightRegistryCenter.registerObject(sightObject);
         cssSightMgr.bindChild(parentObjGuid, childObjGuid);
@@ -417,7 +422,8 @@ public class SightSystem implements InBattleService {
             passiveUniqueIdToChildObjGuid.put(passive.getUniqueId(), passiveChild);
         }
         long childObjGuid = passiveChild;
-        PassiveSightObject sightObject = new PassiveSightObject(childObjGuid, passive);
+        PassiveSightObject sightObject = new PassiveSightObject(childObjGuid, passive,
+            campRelationService);
         passiveChildObjects.put(childObjGuid, sightObject);
         sightRegistryCenter.registerObject(sightObject);
         bindChildSightObject(parentObjGuid, childObjGuid, null);
@@ -1670,7 +1676,7 @@ public class SightSystem implements InBattleService {
             GameUnit caster = unitRegistry.getUnitsMap().get(casterGuid);
             GameObjectCamp camp = caster != null ? caster.getCamp() : null;
             if (camp != null && camp != GameObjectCamp.ALL_PEACE) {
-                campGroup = ProcessGameObjectCampQueryDao.getCode(camp);
+                campGroup = processGameObjectCampQueryDao.getCode(camp);
             }
         }
 
@@ -1976,7 +1982,7 @@ public class SightSystem implements InBattleService {
             return null;
         }
 
-        Integer campCode = ProcessGameObjectCampQueryDao.getCode(camp);
+        Integer campCode = processGameObjectCampQueryDao.getCode(camp);
         CssSight sight = campToSight.get(campCode);
 
         if (sight != null) {
@@ -2018,7 +2024,7 @@ public class SightSystem implements InBattleService {
             return;
         }
 
-        Integer campCode = ProcessGameObjectCampQueryDao.getCode(camp);
+        Integer campCode = processGameObjectCampQueryDao.getCode(camp);
         CssSight sight = campToSight.get(campCode);
 
         // 对齐 C++：如果视野不存在，直接返回（无操作）

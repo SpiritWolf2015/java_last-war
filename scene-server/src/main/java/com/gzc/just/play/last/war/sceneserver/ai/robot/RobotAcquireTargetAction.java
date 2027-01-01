@@ -31,8 +31,9 @@ public class RobotAcquireTargetAction extends ActionNode {
      */
     private final TargetSelectionService targetSelectionService;
 
-    public RobotAcquireTargetAction(String name, BattleAiNodeDeps deps) {
-        this(name, new TargetSelectionService(new DefaultHatePolicy()), deps);
+    public RobotAcquireTargetAction(String name, BattleAiNodeDeps deps,
+        CampRelationService campRelationService) {
+        this(name, new TargetSelectionService(new DefaultHatePolicy(), campRelationService), deps);
     }
 
     RobotAcquireTargetAction(String name, TargetSelectionService targetSelectionService, BattleAiNodeDeps deps) {

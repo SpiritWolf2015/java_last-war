@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 
 @DisplayName("RobotAiSystem：总节拍节流")
 class RobotAiSystemTest {
@@ -26,7 +27,8 @@ class RobotAiSystemTest {
             new RobotAiSystem(session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
                                 new HeroService(), new HeroAiStateService(),
                                         new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-                        new HeroService(), RobotNodeDeps.create(), new BattleTypeService()));
+                        new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+                            new CampRelationService(new ProcessGameObjectCampQueryDao())));
 
         Hero hero = new Hero(18001L, 901L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         session.getCapabilityBundle().registerUnit(hero);

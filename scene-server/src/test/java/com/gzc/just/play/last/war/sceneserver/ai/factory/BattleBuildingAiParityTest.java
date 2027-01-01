@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -38,6 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleNpc;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 /** 建筑 AI 开火节流来自普攻技能 CD、释放距离计入目标原始碰撞半径且严格小于的门禁。 */
@@ -228,7 +230,8 @@ class BattleBuildingAiParityTest {
     }
 
     private void registerSkill(int skillId, boolean normalAttack, int cooldownMs) {
-        SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId);
+        SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId,
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setNormalAttack(normalAttack);
         cfg.setCooldownTime(cooldownMs);
         skillConfigManager.addSkillConfig(cfg);

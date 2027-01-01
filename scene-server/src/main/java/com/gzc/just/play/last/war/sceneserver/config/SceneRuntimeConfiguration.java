@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRuntimeFactory;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.HatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
@@ -53,8 +54,9 @@ public class SceneRuntimeConfiguration {
     }
 
     /** 构造目标选择服务，注入仇恨策略。 */
-    public TargetSelectionService targetSelectionService(HatePolicy hatePolicy) {
-        return new TargetSelectionService(hatePolicy);
+    public TargetSelectionService targetSelectionService(HatePolicy hatePolicy,
+        CampRelationService campRelationService) {
+        return new TargetSelectionService(hatePolicy, campRelationService);
     }
 
     /** 构造导航地图管理器。 */

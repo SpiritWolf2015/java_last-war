@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
@@ -35,6 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillConfigQueryDao;
 
@@ -306,7 +308,7 @@ class PassiveSkillSystemTest {
 
         session.getCapabilityBundle().registerUnit(owner);
 
-        EffectConfig buffCfg = new EffectConfig();
+        EffectConfig buffCfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         buffCfg.setEffectId(70011);
         buffCfg.setEffectName("passive-buff");
         buffCfg.setEffectType(EffectType.BUFF);
@@ -344,7 +346,7 @@ class PassiveSkillSystemTest {
 
         session.getCapabilityBundle().registerUnit(owner);
 
-        EffectConfig buffCfg = new EffectConfig();
+        EffectConfig buffCfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         buffCfg.setEffectId(70012);
         buffCfg.setEffectName("passive-buff-reset");
         buffCfg.setEffectType(EffectType.BUFF);

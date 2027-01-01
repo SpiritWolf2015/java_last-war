@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchTestSupport;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
@@ -66,7 +67,7 @@ class BattleSpawnSystemTickTest {
                         new AbsorbFpChangeService(new GameUnitWriteDao(
                             new SkillStateAccessImpl()),
                             QuerySupport.unitQuery(),
-                        new GameUnitTableDao()), new CampRelationService(),
+                        new GameUnitTableDao()), new CampRelationService(new ProcessGameObjectCampQueryDao()),
                     new NpcService(new BattlePojoQueryDao(),
                                 new ProcessNpcQueryDao()),
                             new GameObjectCampService(),

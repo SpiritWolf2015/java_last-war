@@ -7,8 +7,10 @@ import java.util.Collections;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 @DisplayName("战斗效果调度器测试")
@@ -49,7 +51,8 @@ class BattleEffectManagerTest {
     void delayedEffectWaitingAndActivation() {
         BattleEffectManager mgr = new BattleEffectManager(null);
 
-        EffectConfig cfg = new EffectConfig(1001, "DelayTest", EffectType.DAMAGE);
+        EffectConfig cfg = new EffectConfig(1001, "DelayTest", EffectType.DAMAGE,
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setTriggerDelay(500);
 
         long t0 = 1000;
@@ -85,7 +88,8 @@ class BattleEffectManagerTest {
     void delayedEffectStartTimeUsesActualTickTime() {
         BattleEffectManager mgr = new BattleEffectManager(null);
 
-        EffectConfig cfg = new EffectConfig(1002, "DelayStartTime", EffectType.HEAL);
+        EffectConfig cfg = new EffectConfig(1002, "DelayStartTime", EffectType.HEAL,
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setTriggerDelay(500);
 
         long t0 = 1000;

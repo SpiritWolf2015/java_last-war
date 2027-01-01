@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.sight.object.BuffSightObject;
 
 @DisplayName("视野 ChildSightObject：Buff 快照同步测试")
@@ -45,7 +46,7 @@ class SightBuffSyncTest {
     }
 
     private static EffectConfig newBuffCfg(int effectId, int durationMs) {
-        EffectConfig cfg = new EffectConfig();
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setEffectId(effectId);
         cfg.setSkillModelBufCfg(true);
         cfg.setEffectName("buff#" + effectId);
@@ -236,7 +237,7 @@ class SightBuffSyncTest {
         session.getCapabilityBundle().registerUnit(target);
 
         // 模拟 applyEffectCateToConfig 把 SkillModelAccountCfg 落到 EffectType.BUFF 的情形
-        EffectConfig nonBufCfg = new EffectConfig();
+        EffectConfig nonBufCfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
         nonBufCfg.setEffectId(91001);
         nonBufCfg.setEffectName("SkillModelAccount#91001");
         nonBufCfg.setEffectType(EffectType.BUFF);

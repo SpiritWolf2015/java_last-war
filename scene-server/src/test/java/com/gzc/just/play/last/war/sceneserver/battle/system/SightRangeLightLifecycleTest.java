@@ -27,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightConsts;
 
 @DisplayName("视野 AOI：Range 作为 SightLight 的生命周期")
@@ -119,7 +120,8 @@ class SightRangeLightLifecycleTest {
 
         // 注册一个带范围参数的 effectId，供 Range 作为 Light 取 radius。
         int effectId = 99001;
-        EffectConfig cfg = new EffectConfig(effectId, "test-range-light", EffectType.RANGE);
+        EffectConfig cfg = new EffectConfig(effectId, "test-range-light", EffectType.RANGE,
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setRangeShapeType(RangeShapeType.CIRCLE);
         cfg.setRangePar1(200f);
         cfg.setRange(200f);
@@ -223,7 +225,8 @@ class SightRangeLightLifecycleTest {
         BattleSession session = BattleSessions.create(17L, "range-seed-sight-limit");
 
         int effectId = 99002;
-        EffectConfig cfg = new EffectConfig(effectId, "range-sight-limit", EffectType.RANGE);
+        EffectConfig cfg = new EffectConfig(effectId, "range-sight-limit", EffectType.RANGE,
+            new CampRelationService(new ProcessGameObjectCampQueryDao()));
         cfg.setRangeShapeType(RangeShapeType.CIRCLE);
         cfg.setRangePar1(200f);
         cfg.setRange(200f);

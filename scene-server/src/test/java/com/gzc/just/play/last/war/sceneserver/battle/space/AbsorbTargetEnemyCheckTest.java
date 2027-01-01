@@ -24,13 +24,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 /**
  * 吸附野怪目标两层判定的对抗测试。
  * <p>
  * 5 处吸附 / 野怪条件在既有野怪标记（对齐 C++ {@code IfWildNPC()} 的 Java 阵营近似）之后追加
- * {@code new CampRelationService().isEnemy(target, hero)} 敌对校验（对齐 C++ {@code CFunction::IfEnemy}，
+ * {@code new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(target,
+     hero)} 敌对校验（对齐 C++ {@code CFunction::IfEnemy}，
  * {@code SSAI_Hero.cpp:338}），完整复刻两层，而非把野怪标记替换成敌对判定。
  * <p>
  * 纯语义用例锁住 {@code CFunction::IfEnemy} 的奇偶分组边界；真实 {@code tick()} 端点用例锁住
@@ -80,7 +82,8 @@ class AbsorbTargetEnemyCheckTest {
         GameUnit wildMonster = unitWithCamp(GameObjectCamp.ALL_ENEMY);
         for (GameObjectCamp camp : GameObjectCamp.values()) {
             if (camp.getCode() >= 1 && camp.getCode() <= 6) {
-                assertTrue(new CampRelationService().isEnemy(wildMonster, unitWithCamp(camp)),
+                assertTrue(new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(wildMonster,
+                    unitWithCamp(camp)),
                     "ALL_ENEMY 野怪应与 " + camp + " 英雄敌对");
             }
         }
@@ -89,33 +92,33 @@ class AbsorbTargetEnemyCheckTest {
     @Test
     @DisplayName("同奇偶不同阵营目标不敌对（对齐 C++ 奇偶分组）")
     void sameParityCampsShouldNotBeEnemy() {
-        assertFalse(new CampRelationService().isEnemy(
+        assertFalse(new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(
             unitWithCamp(GameObjectCamp.CAMP_1), unitWithCamp(GameObjectCamp.CAMP_3)));
-        assertFalse(new CampRelationService().isEnemy(
+        assertFalse(new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(
             unitWithCamp(GameObjectCamp.CAMP_1), unitWithCamp(GameObjectCamp.CAMP_5)));
-        assertFalse(new CampRelationService().isEnemy(
+        assertFalse(new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(
             unitWithCamp(GameObjectCamp.CAMP_2), unitWithCamp(GameObjectCamp.CAMP_4)));
-        assertFalse(new CampRelationService().isEnemy(
+        assertFalse(new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(
             unitWithCamp(GameObjectCamp.CAMP_2), unitWithCamp(GameObjectCamp.CAMP_6)));
     }
 
     @Test
     @DisplayName("ALL_PEACE / 同阵营 / 两侧 ALL_ENEMY 自反均不敌对")
     void neutralSameCampAndBothAllEnemyShouldNotBeEnemy() {
-        assertFalse(new CampRelationService().isEnemy(
+        assertFalse(new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(
             unitWithCamp(GameObjectCamp.ALL_PEACE), unitWithCamp(GameObjectCamp.CAMP_1)));
-        assertFalse(new CampRelationService().isEnemy(
+        assertFalse(new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(
             unitWithCamp(GameObjectCamp.CAMP_1), unitWithCamp(GameObjectCamp.CAMP_1)));
-        assertFalse(new CampRelationService().isEnemy(
+        assertFalse(new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(
             unitWithCamp(GameObjectCamp.ALL_ENEMY), unitWithCamp(GameObjectCamp.ALL_ENEMY)));
     }
 
     @Test
     @DisplayName("普通阵营敌对关系按 C++ 奇偶分组判定")
     void plainCampEnemyRelationShouldFollowCppIfEnemy() {
-        assertTrue(new CampRelationService().isEnemy(
+        assertTrue(new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(
             unitWithCamp(GameObjectCamp.CAMP_2), unitWithCamp(GameObjectCamp.CAMP_1)));
-        assertFalse(new CampRelationService().isEnemy(
+        assertFalse(new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(
             unitWithCamp(GameObjectCamp.CAMP_2), unitWithCamp(GameObjectCamp.CAMP_2)));
     }
 
@@ -139,7 +142,8 @@ class AbsorbTargetEnemyCheckTest {
             NPC enemyNpc = newNpc(session, 2960L + camp.getCode(), 30010, camp);
             session.getCapabilityBundle().registerUnit(enemyNpc);
             session.getCapabilityBundle().setLockedTarget(PLAYER_GUID, enemyNpc.getObjectId());
-            assertTrue(new CampRelationService().isEnemy(enemyNpc, hero), camp + " 应与 CAMP_1 英雄敌对");
+            assertTrue(new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(enemyNpc, hero),
+                camp + " 应与 CAMP_1 英雄敌对");
             assertEquals(Result.FAILURE, cond.tick(hero, 16),
                 camp + " 敌对但非野怪标记，仍应被野怪标记层拒绝");
         }
@@ -166,7 +170,8 @@ class AbsorbTargetEnemyCheckTest {
         NPC enemyNpc = newNpc(session, 2971L, typeId, GameObjectCamp.CAMP_2);
         session.getCapabilityBundle().registerUnit(enemyNpc);
         session.getCapabilityBundle().setLockedTarget(PLAYER_GUID, enemyNpc.getObjectId());
-        assertTrue(new CampRelationService().isEnemy(enemyNpc, hero), "CAMP_2 目标应与 CAMP_1 英雄敌对");
+        assertTrue(new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(enemyNpc, hero),
+            "CAMP_2 目标应与 CAMP_1 英雄敌对");
         assertEquals(Result.FAILURE, cond.tick(hero, 16),
             "CP 充足但非野怪标记，仍应被野怪标记层拒绝");
     }
@@ -192,7 +197,8 @@ class AbsorbTargetEnemyCheckTest {
         NPC enemyNpc = newNpc(session, 2981L, typeId, GameObjectCamp.CAMP_2);
         session.getCapabilityBundle().registerUnit(enemyNpc);
         session.getCapabilityBundle().setLockedTarget(PLAYER_GUID, enemyNpc.getObjectId());
-        assertTrue(new CampRelationService().isEnemy(enemyNpc, hero), "CAMP_2 目标应与 CAMP_1 英雄敌对");
+        assertTrue(new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(enemyNpc, hero),
+            "CAMP_2 目标应与 CAMP_1 英雄敌对");
         assertEquals(Result.FAILURE, cond.tick(hero, 16),
             "体型匹配但非野怪标记，仍应被野怪标记层拒绝");
     }

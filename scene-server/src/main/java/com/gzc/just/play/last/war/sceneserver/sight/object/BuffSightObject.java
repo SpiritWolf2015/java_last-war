@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.sight.object;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
@@ -11,11 +12,15 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
  */
 public final class BuffSightObject implements ISSightObject {
 
+    /** 阵营关系判定服务，由编译期图注入。 */
+    private final CampRelationService campRelationService;
+
     private final long sightGuid;
 
     private final BuffInstance buff;
 
-    public BuffSightObject(long sightGuid, BuffInstance buff) {
+    public BuffSightObject(long sightGuid, BuffInstance buff, CampRelationService campRelationService) {
+        this.campRelationService = campRelationService;
         this.sightGuid = sightGuid;
         this.buff = buff;
     }
@@ -66,7 +71,7 @@ public final class BuffSightObject implements ISSightObject {
         if (parentObjGuid <= 0) {
             return false;
         }
-        return new GameUnitSightAdapter(parentObjGuid).isInvisibleTo(watcherGuid, ctx);
+        return new GameUnitSightAdapter(parentObjGuid, campRelationService).isInvisibleTo(watcherGuid, ctx);
     }
 
     @Override
@@ -75,7 +80,7 @@ public final class BuffSightObject implements ISSightObject {
         if (parentObjGuid <= 0) {
             return false;
         }
-        return new GameUnitSightAdapter(parentObjGuid).isInSightContainer(sight, ctx);
+        return new GameUnitSightAdapter(parentObjGuid, campRelationService).isInSightContainer(sight, ctx);
     }
 
     @Override
@@ -84,7 +89,7 @@ public final class BuffSightObject implements ISSightObject {
         if (parentObjGuid <= 0) {
             return false;
         }
-        return new GameUnitSightAdapter(parentObjGuid).isAlwaysVisibleTo(watcherGuid, ctx);
+        return new GameUnitSightAdapter(parentObjGuid, campRelationService).isAlwaysVisibleTo(watcherGuid, ctx);
     }
 
     @Override

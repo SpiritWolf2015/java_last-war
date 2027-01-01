@@ -20,6 +20,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
  */
 public class EffectConfig {
 
+    /** 阵营关系判定服务，由构造期传入。 */
+    private final CampRelationService campRelationService;
+
     // 基础信息
     private int effectId;                   // 效果ID
 
@@ -338,7 +341,8 @@ public class EffectConfig {
     /** Link自然结束(Finish)时触发的结构化链路（包含 delay/dependedArr）。 */
     private List<NextEffectCfg> linkFinishNextEffects;
 
-    public EffectConfig() {
+    public EffectConfig(CampRelationService campRelationService) {
+        this.campRelationService = campRelationService;
         this.additiveModifiers = new ArrayList<>();
         this.multiplicativeModifiers = new ArrayList<>();
 
@@ -449,8 +453,9 @@ public class EffectConfig {
 
     }
 
-    public EffectConfig(int effectId, String effectName, EffectType effectType) {
-        this();
+    public EffectConfig(int effectId, String effectName, EffectType effectType,
+        CampRelationService campRelationService) {
+        this(campRelationService);
         this.effectId = effectId;
         this.effectName = effectName;
         this.effectType = effectType;
@@ -757,10 +762,10 @@ public class EffectConfig {
         }
         TargetType targetType = getTargetType();
         if (targetType == TargetType.ENEMY) {
-            return CampRelationService.isEnemyUnits(caster, target);
+            return campRelationService.isEnemyUnits(caster, target);
         }
         if (targetType == TargetType.ALLY) {
-            return caster == target || CampRelationService.isAllyUnits(caster, target);
+            return caster == target || campRelationService.isAllyUnits(caster, target);
         }
         if (targetType == TargetType.SELF) {
             return caster == target;
