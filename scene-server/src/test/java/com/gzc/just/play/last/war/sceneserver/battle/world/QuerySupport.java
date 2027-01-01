@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
@@ -85,7 +86,9 @@ public final class QuerySupport {
                 new ProcessWorldPointWriteDao()),
             new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
                 new ProcessWorldPointWriteDao(),
-                new AStarPathFinder(new ProcessAStarPathResultWriteDao())), new ProcessNpcQueryDao());
+                new AStarPathFinder(new ProcessAStarPathResultWriteDao()),
+                new GameUnitNotifyService()),
+            new ProcessNpcQueryDao(), new GameUnitNotifyService());
     }
 
     public static BattleUnitAccessFallbackService access() {
@@ -98,7 +101,7 @@ public final class QuerySupport {
         BattleUnitMovementService movement =
             new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
                 new ProcessWorldPointWriteDao(),
-                new AStarPathFinder(new ProcessAStarPathResultWriteDao()));
+                new AStarPathFinder(new ProcessAStarPathResultWriteDao()), new GameUnitNotifyService());
         BattleUnitAccessFallbackService access = new BattleUnitAccessFallbackService(
             combat, behavior, movement,
             new GameObjectService(), new SkillStateService(), new BattleMathService(), dao(),

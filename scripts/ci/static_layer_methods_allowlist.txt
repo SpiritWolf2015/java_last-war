@@ -10,7 +10,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUserInfoService.java|12|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/CampRelationService.java|8|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GameObjectService.java|8|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GameUnitNotifyService.java|7|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GameUnitQueryService.java|45|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/HeroService.java|35|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/PassiveEffectConfigService.java|9|里程碑存量，待逐批改 DI 实例方法后销项

@@ -14,7 +14,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMoveConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -24,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -59,6 +59,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWrite
  */
 @BattleScope
 public class BattleUnitMovementService implements ProcessService, BattleMovementAccess {
+
+    /** 单位事件通知窄接口，由编译期图注入本场实现。 */
+    private final GameUnitNotifyAccess gameUnitNotifyAccess;
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitMovementService.class);
 
     private final Options aStarOptions = createAStarOptions();
@@ -76,7 +79,8 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
     public BattleUnitMovementService(UnitCapabilityProvider capabilityProvider,
             ProcessAStarPathResultQueryDao pathResultQueryDao,
             ProcessWorldPointWriteDao processWorldPointWriteDao,
-            AStarPathFinder pathFinder) {
+            AStarPathFinder pathFinder, GameUnitNotifyAccess gameUnitNotifyAccess) {
+        this.gameUnitNotifyAccess = gameUnitNotifyAccess;
         this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
             "capabilityProvider");
         this.pathResultQueryDao = pathResultQueryDao;
@@ -184,7 +188,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         GameObjectService.setPosition(unit, finalPos);
         // Teleport 会打断已有移动（尤其是技能 FORCE 位移），对齐 C++：不应视为“正常结束”。
         stopMove(unit, false);
-        GameUnitNotifyService.notifyMoved(unit);
+        gameUnitNotifyAccess.notifyMoved(unit);
     }
 
     /** 标记寻路失败时间，对齐迁移前 GameUnit.markPathFindFailed(long)。 */
@@ -242,7 +246,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
             }
         }
 
-        GameUnitNotifyService.notifyMoved(unit);
+        gameUnitNotifyAccess.notifyMoved(unit);
 
         // 对齐 C++：OnStartMove -> 触发 Move 类被动
         if (state.moving) {
@@ -301,7 +305,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
             }
         }
 
-        GameUnitNotifyService.notifyMoved(unit);
+        gameUnitNotifyAccess.notifyMoved(unit);
 
         // 对齐 C++：OnStartMove -> 触发 Move 类被动
         if (state.moving) {
@@ -364,7 +368,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
             }
         }
 
-        GameUnitNotifyService.notifyMoved(unit);
+        gameUnitNotifyAccess.notifyMoved(unit);
 
         // 对齐 C++：OnStartMove -> 触发 Move 类被动
         if (state.moving) {
@@ -446,7 +450,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
             }
         }
 
-        GameUnitNotifyService.notifyMoved(unit);
+        gameUnitNotifyAccess.notifyMoved(unit);
 
         LOGGER.debug(
             "Unit {} started forced displacement (FORCE), effectId={}, dir={}, speed={}, durationMs={}, ifImpact={}",
@@ -475,7 +479,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
             if (state.forceMoveEndTimeMillis > 0 && currentTime >= state.forceMoveEndTimeMillis) {
                 // 对齐 C++：FORCE 位移时间到属于“正常结束”，允许下发 StopForceMove 协议。
                 stopMove(unit, true);
-                GameUnitNotifyService.notifyMoved(unit);
+                gameUnitNotifyAccess.notifyMoved(unit);
                 return;
             }
 
@@ -519,7 +523,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
             // 只有在“终点直追模式”才判断到达终点。
             if (state.movePath == null && d2 <= 0.04) { // 0.2m 以内视为到达
                 stopMove(unit);
-                GameUnitNotifyService.notifyMoved(unit);
+                gameUnitNotifyAccess.notifyMoved(unit);
                 return;
             }
 
@@ -562,7 +566,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                 if (state.moveMode == MoveMode.DIR) {
                     if (!tryTurnDirForBlocked(unit, spd, session, checkStatic, checkDynamic)) {
                         stopMove(unit);
-                        GameUnitNotifyService.notifyMoved(unit);
+                        gameUnitNotifyAccess.notifyMoved(unit);
                         return;
                     }
                     // 方向可能已被转向，刷新一下。
@@ -574,12 +578,12 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                         return;
                     }
                     stopMove(unit);
-                    GameUnitNotifyService.notifyMoved(unit);
+                    gameUnitNotifyAccess.notifyMoved(unit);
                     return;
                 } else {
                     // FORCE：若做碰撞检测则遇阻直接停止。
                     stopMove(unit);
-                    GameUnitNotifyService.notifyMoved(unit);
+                    gameUnitNotifyAccess.notifyMoved(unit);
                     return;
                 }
             }
@@ -620,7 +624,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
             ProcessGameUnitQueryDao.setPosY(unit, rawY);
             ProcessGameUnitQueryDao.setPosZ(unit, newZ);
             stopMove(unit);
-            GameUnitNotifyService.notifyMoved(unit);
+            gameUnitNotifyAccess.notifyMoved(unit);
             return;
         }
 
@@ -645,7 +649,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                 if (!repathOk) {
                     stopMove(unit);
                 }
-                GameUnitNotifyService.notifyMoved(unit);
+                gameUnitNotifyAccess.notifyMoved(unit);
                 return;
             }
         }
@@ -669,7 +673,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                 if (!repathOk) {
                     stopMove(unit);
                 }
-                GameUnitNotifyService.notifyMoved(unit);
+                gameUnitNotifyAccess.notifyMoved(unit);
                 return;
             }
         }
@@ -678,7 +682,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         ProcessGameUnitQueryDao.setPosY(unit, rawY);
         ProcessGameUnitQueryDao.setPosZ(unit, newZ);
 
-        GameUnitNotifyService.notifyMoved(unit);
+        gameUnitNotifyAccess.notifyMoved(unit);
     }
 
     private boolean predictStepBlocked(GameUnit unit, Vector3 dir,

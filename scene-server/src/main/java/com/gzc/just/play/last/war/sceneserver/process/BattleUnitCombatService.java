@@ -14,7 +14,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -24,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -48,6 +48,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 @BattleScope
 public class BattleUnitCombatService implements ProcessService, BattleCombatAccess {
 
+    /** 单位事件通知窄接口，由编译期图注入本场实现。 */
+    private final GameUnitNotifyAccess gameUnitNotifyAccess;
+
     private final ProcessNpcQueryDao processNpcQueryDao;
 
     private final UnitCapabilityProvider capabilityProvider;
@@ -61,7 +64,8 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
     @Inject
     public BattleUnitCombatService(UnitCapabilityProvider capabilityProvider,
         BattleUnitBehaviorService behaviorService, BattleUnitMovementService movementService,
-        ProcessNpcQueryDao processNpcQueryDao) {
+        ProcessNpcQueryDao processNpcQueryDao, GameUnitNotifyAccess gameUnitNotifyAccess) {
+        this.gameUnitNotifyAccess = gameUnitNotifyAccess;
         this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
             "capabilityProvider");
         this.behaviorService = behaviorService;
@@ -192,7 +196,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
 
         BattleUnitAccessRouting.behaviorAccess(unit, behaviorService)
             .recordDamageTakenForRobotAi(unit, actualDamage, attacker, now);
-        GameUnitNotifyService.notifyDamageTaken(unit, actualDamage);
+        gameUnitNotifyAccess.notifyDamageTaken(unit, actualDamage);
 
         boolean died = false;
         if (ProcessGameUnitQueryDao.getCurrentHealth(unit) <= 0) {
@@ -320,7 +324,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         if (actualDamage > 0) {
             BattleUnitAccessRouting.behaviorAccess(unit, behaviorService)
                 .recordDamageTakenForRobotAi(unit, actualDamage, attacker, now);
-            GameUnitNotifyService.notifyDamageTaken(unit, actualDamage);
+            gameUnitNotifyAccess.notifyDamageTaken(unit, actualDamage);
         }
 
         // 对齐 C++ 被动触发链（ApplyHurt 的末尾触发）。
@@ -380,7 +384,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         int actualHeal = ProcessGameUnitQueryDao.getCurrentHealth(unit) - oldHealth;
         if (actualHeal > 0) {
             GameUnitTableDao.updateLastHpChangeReason(unit, GSToGC.HPMPChangeReason.RecoverHurt);
-            GameUnitNotifyService.notifyHealthRestored(unit, actualHeal);
+            gameUnitNotifyAccess.notifyHealthRestored(unit, actualHeal);
         }
     }
 
@@ -416,7 +420,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         GameUnitWriteDao.setRooted(unit, false, 0);
         GameUnitWriteDao.setBlinded(unit, false, 0);
         GameUnitTableDao.updateLastHpChangeReason(unit, GSToGC.HPMPChangeReason.NormalHurt);
-        GameUnitNotifyService.notifyDead(unit, killer);
+        gameUnitNotifyAccess.notifyDead(unit, killer);
         if (unit instanceof Hero hero) {
             BattleUnitAccessRouting.behaviorAccess(hero, behaviorService).resetKillStreak(hero);
         }
@@ -450,7 +454,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         GameUnitTableDao.updateReliveEndTimeMillis(unit, 0);
         GameUnitTableDao.updateLastHpChangeReason(unit, GSToGC.HPMPChangeReason.RecoverHurt);
         GameUnitTableDao.updateLastMpChangeReason(unit, GSToGC.HPMPChangeReason.RecoverHurt);
-        GameUnitNotifyService.notifyRevived(unit);
+        gameUnitNotifyAccess.notifyRevived(unit);
     }
 
     /** 复活到指定 HP/MP，对齐迁移前 GameUnit.reviveTo(int, int)。 */
@@ -482,7 +486,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         GameUnitTableDao.updateReliveEndTimeMillis(unit, 0);
         GameUnitTableDao.updateLastHpChangeReason(unit, GSToGC.HPMPChangeReason.RecoverHurt);
         GameUnitTableDao.updateLastMpChangeReason(unit, GSToGC.HPMPChangeReason.RecoverHurt);
-        GameUnitNotifyService.notifyRevived(unit);
+        gameUnitNotifyAccess.notifyRevived(unit);
     }
 
     /** 复活后修正落点，对齐 C++ ResetPos（session 为空的 standalone 单位跳过）。 */
@@ -599,7 +603,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
             LOGGER.debug("Unit {} restored {} HP, current HP {}", ProcessGameUnitQueryDao.getObjectId(unit),
                 actualRestore,
                 ProcessGameUnitQueryDao.getCurrentHealth(unit));
-            GameUnitNotifyService.notifyHealthRestored(unit, actualRestore);
+            gameUnitNotifyAccess.notifyHealthRestored(unit, actualRestore);
         }
     }
 
@@ -620,7 +624,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         GameUnitTableDao.updateLastHealthRecoverTime(unit, now);
         GameUnitTableDao.updateCurrentHealth(unit, ProcessGameUnitQueryDao.getCurrentHealth(unit) - amount);
         GameUnitTableDao.updateLastHpChangeReason(unit, reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume);
-        GameUnitNotifyService.notifyDamageTaken(unit, amount);
+        gameUnitNotifyAccess.notifyDamageTaken(unit, amount);
         if (ProcessGameUnitQueryDao.getCurrentHealth(unit) <= 0) {
             die(unit);
         }
@@ -657,7 +661,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
             LOGGER.debug("Unit {} mana changed by {}, current mana {}", ProcessGameUnitQueryDao.getObjectId(unit),
                 delta,
                 ProcessGameUnitQueryDao.getCurrentMana(unit));
-            GameUnitNotifyService.notifyManaRestored(unit, delta);
+            gameUnitNotifyAccess.notifyManaRestored(unit, delta);
         }
     }
 
@@ -828,7 +832,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         LOGGER.debug("Unit {} killed {}, total kills: {}", ProcessGameUnitQueryDao.getObjectId(unit),
             ProcessGameUnitQueryDao.getObjectId(victim),
             ProcessGameUnitQueryDao.getKillCount(unit));
-        GameUnitNotifyService.notifyKillAchieved(unit, victim);
+        gameUnitNotifyAccess.notifyKillAchieved(unit, victim);
     }
 
     /** 记录击杀，对齐迁移前 GameUnit.recordKillIfNeeded。 */
