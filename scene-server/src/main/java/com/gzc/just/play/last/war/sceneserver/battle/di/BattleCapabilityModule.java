@@ -4,6 +4,7 @@ import dagger.Module;
 import dagger.Provides;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitNotifyService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
@@ -21,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityG
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3Access;
 
 /**
  * 能力域窄接口绑定：把由图构造的具名承载者绑定到 {@code BattleCapabilityBundle} 的构造器参数。
@@ -99,6 +101,13 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     GameUnitNotifyAccess provideGameUnitNotifyAccess(GameUnitNotifyService impl) {
+        return impl;
+    }
+
+    /** 绑定向量运算窄接口到本场 service 实现。 */
+    @Provides
+    @BattleScope
+    Vector3Access provideVector3Access(Vector3Service impl) {
         return impl;
     }
 }

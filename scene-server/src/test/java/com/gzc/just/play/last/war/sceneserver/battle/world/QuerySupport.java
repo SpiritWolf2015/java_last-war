@@ -87,7 +87,7 @@ public final class QuerySupport {
             new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
                 new ProcessWorldPointWriteDao(),
                 new AStarPathFinder(new ProcessAStarPathResultWriteDao()),
-                new GameUnitNotifyService()),
+                new GameUnitNotifyService(), new Vector3Service()),
             new ProcessNpcQueryDao(), new GameUnitNotifyService());
     }
 
@@ -101,7 +101,8 @@ public final class QuerySupport {
         BattleUnitMovementService movement =
             new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
                 new ProcessWorldPointWriteDao(),
-                new AStarPathFinder(new ProcessAStarPathResultWriteDao()), new GameUnitNotifyService());
+                new AStarPathFinder(new ProcessAStarPathResultWriteDao()), new GameUnitNotifyService(),
+                    new Vector3Service());
         BattleUnitAccessFallbackService access = new BattleUnitAccessFallbackService(
             combat, behavior, movement,
             new GameObjectService(), new SkillStateService(), new BattleMathService(), dao(),

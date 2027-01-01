@@ -5,6 +5,7 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3Access;
 import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3WriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
@@ -15,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  * 返回新对象的运算 SHALL NOT 修改入参；{@code normalize} 为唯一的原地修改入口。
  */
 @BattleScope
-public class Vector3Service implements InBattleService {
+public class Vector3Service implements InBattleService, Vector3Access {
     @Inject
     public Vector3Service() {
     }
@@ -27,7 +28,7 @@ public class Vector3Service implements InBattleService {
      * @param other 加数，可为 null
      * @return 相加结果
      */
-    public static Vector3 add(Vector3 self, Vector3 other) {
+    public Vector3 add(Vector3 self, Vector3 other) {
         if (other == null) {
             return BattleValueFactoryDao.vector3(self.getX(), self.getY(), self.getZ());
         }
@@ -42,7 +43,7 @@ public class Vector3Service implements InBattleService {
      * @param other 减数，可为 null
      * @return 相减结果
      */
-    public static Vector3 subtract(Vector3 self, Vector3 other) {
+    public Vector3 subtract(Vector3 self, Vector3 other) {
         if (other == null) {
             return BattleValueFactoryDao.vector3(self.getX(), self.getY(), self.getZ());
         }
@@ -57,7 +58,7 @@ public class Vector3Service implements InBattleService {
      * @param other 另一个向量，可为 null
      * @return 点积
      */
-    public static double dot(Vector3 self, Vector3 other) {
+    public double dot(Vector3 self, Vector3 other) {
         if (other == null) {
             return 0.0;
         }
@@ -73,7 +74,7 @@ public class Vector3Service implements InBattleService {
      * @param other 另一个向量，可为 null
      * @return 叉积结果
      */
-    public static Vector3 cross(Vector3 self, Vector3 other) {
+    public Vector3 cross(Vector3 self, Vector3 other) {
         if (other == null) {
             return BattleValueFactoryDao.vector3(0.0, 0.0, 0.0);
         }
@@ -90,7 +91,7 @@ public class Vector3Service implements InBattleService {
      * @param scalar 缩放系数
      * @return 缩放结果
      */
-    public static Vector3 scale(Vector3 self, float scalar) {
+    public Vector3 scale(Vector3 self, float scalar) {
         return BattleValueFactoryDao.vector3(self.getX() * scalar, self.getY() * scalar, self.getZ() * scalar);
     }
 
@@ -101,7 +102,7 @@ public class Vector3Service implements InBattleService {
      * @param scalar 缩放系数
      * @return 相乘结果
      */
-    public static Vector3 multiply(Vector3 self, float scalar) {
+    public Vector3 multiply(Vector3 self, float scalar) {
         return scale(self, scalar);
     }
 
@@ -112,7 +113,7 @@ public class Vector3Service implements InBattleService {
      * @param scalar 缩放系数
      * @return 相乘结果
      */
-    public static Vector3 multiply(Vector3 self, double scalar) {
+    public Vector3 multiply(Vector3 self, double scalar) {
         return BattleValueFactoryDao.vector3(self.getX() * scalar, self.getY() * scalar, self.getZ() * scalar);
     }
 
@@ -122,7 +123,7 @@ public class Vector3Service implements InBattleService {
      * @param self 源向量
      * @return 单位向量
      */
-    public static Vector3 normalized(Vector3 self) {
+    public Vector3 normalized(Vector3 self) {
         Vector3 v = BattleValueFactoryDao.vector3(self.getX(), self.getY(), self.getZ());
         normalize(v);
         return v;
@@ -134,7 +135,7 @@ public class Vector3Service implements InBattleService {
      * @param self 源向量
      * @return 向量长度
      */
-    public static double length(Vector3 self) {
+    public double length(Vector3 self) {
         return Math.sqrt(self.getX() * self.getX()
             + self.getY() * self.getY()
             + self.getZ() * self.getZ());
@@ -145,7 +146,7 @@ public class Vector3Service implements InBattleService {
      *
      * @param self 待修改的向量
      */
-    public static void normalize(Vector3 self) {
+    public void normalize(Vector3 self) {
         double len = length(self);
         if (len > 0) {
             Vector3WriteDao.setX(self, self.getX() / len);
@@ -161,7 +162,7 @@ public class Vector3Service implements InBattleService {
      * @param other 另一个向量，可为 null
      * @return 夹角弧度
      */
-    public static double angleTo(Vector3 self, Vector3 other) {
+    public double angleTo(Vector3 self, Vector3 other) {
         if (other == null) {
             return 0.0;
         }
@@ -181,7 +182,7 @@ public class Vector3Service implements InBattleService {
      * @param self 源向量
      * @return 含三个分量的展示串
      */
-    public static String toDebugString(Vector3 self) {
+    public String toDebugString(Vector3 self) {
         return String.format("Vector3{x=%.2f, y=%.2f, z=%.2f}",
             self.getX(), self.getY(), self.getZ());
     }

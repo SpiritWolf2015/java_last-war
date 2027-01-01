@@ -15,7 +15,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMoveConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -25,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3Access;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -60,6 +60,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWrite
 @BattleScope
 public class BattleUnitMovementService implements ProcessService, BattleMovementAccess {
 
+    /** 向量运算窄接口，由编译期图注入本场实现。 */
+    private final Vector3Access vector3Access;
+
     /** 单位事件通知窄接口，由编译期图注入本场实现。 */
     private final GameUnitNotifyAccess gameUnitNotifyAccess;
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitMovementService.class);
@@ -79,7 +82,8 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
     public BattleUnitMovementService(UnitCapabilityProvider capabilityProvider,
             ProcessAStarPathResultQueryDao pathResultQueryDao,
             ProcessWorldPointWriteDao processWorldPointWriteDao,
-            AStarPathFinder pathFinder, GameUnitNotifyAccess gameUnitNotifyAccess) {
+            AStarPathFinder pathFinder, GameUnitNotifyAccess gameUnitNotifyAccess, Vector3Access vector3Access) {
+        this.vector3Access = vector3Access;
         this.gameUnitNotifyAccess = gameUnitNotifyAccess;
         this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
             "capabilityProvider");
@@ -223,7 +227,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         state.forceMoveSpeed = 0;
 
         state.moveSpeed = Math.min(speed, state.speed);
-        Vector3Service.normalize(direction);
+        vector3Access.normalize(direction);
         Vector3 normalized = BattleValueFactoryDao.vector3(direction.x, direction.y, direction.z);
         GameObjectService.setDirection(unit, normalized);
 
@@ -431,7 +435,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         state.forceMoveEffectId = effectId;
 
         Vector3 dir = BattleValueFactoryDao.vector3(direction.x, direction.y, direction.z);
-        Vector3Service.normalize(dir);
+        vector3Access.normalize(dir);
         state.forceMoveDirection = dir;
         state.forceMoveSpeed = Math.max(0, speed);
         state.forceMoveEndTimeMillis = System.currentTimeMillis() + durationMillis;
@@ -609,7 +613,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         double startY = ProcessGameUnitQueryDao.getPosY(unit);
         double startZ = ProcessGameUnitQueryDao.getPosZ(unit);
 
-        Vector3 movement = Vector3Service.scale(dir, (float) moveDistance);
+        Vector3 movement = vector3Access.scale(dir, (float) moveDistance);
 
         double rawX = startX + movement.getX();
         double rawY = startY + movement.getY();
