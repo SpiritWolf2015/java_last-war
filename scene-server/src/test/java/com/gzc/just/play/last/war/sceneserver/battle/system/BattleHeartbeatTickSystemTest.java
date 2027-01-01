@@ -72,6 +72,7 @@ class BattleHeartbeatTickSystemTest {
     private static BattleService battleService(EnhancedBattleSessionManager mgr) {
         BattleService svc = new BattleService();
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "heroServiceAccess", HeroServices.SERVICE);
         setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);

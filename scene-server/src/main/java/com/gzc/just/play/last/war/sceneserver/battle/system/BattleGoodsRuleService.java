@@ -42,13 +42,18 @@ public class BattleGoodsRuleService implements InBattleService {
 
     private final GoodsSlotTable goodsSlots;
 
+    /** 英雄贫血化业务能力，由编译期图注入。 */
+    private final HeroServiceAccess heroServiceAccess;
+
     /** 本场单位查询服务，由编译期图注入。 */
     private final GameUnitQueryService gameUnitQueryService;
 
     @Inject
     public BattleGoodsRuleService(BattleConfigLookup configLookup,
         BattleEffectChainAccess effectChain, BattleUnitSpaceLookup unitSpace, GoodsSlotTable goodsSlots,
-        GameUnitQueryService gameUnitQueryService, HeroGoodsSlotAccess heroGoodsSlotAccess) {
+        GameUnitQueryService gameUnitQueryService, HeroGoodsSlotAccess heroGoodsSlotAccess,
+        HeroServiceAccess heroServiceAccess) {
+        this.heroServiceAccess = heroServiceAccess;
         this.heroGoodsSlotAccess = heroGoodsSlotAccess;
         this.configLookup = configLookup;
         this.effectChain = effectChain;
@@ -119,12 +124,13 @@ public class BattleGoodsRuleService implements InBattleService {
     }
 
     public GoodsMutationResult sellGoods(long heroId, int goodsPos) {
-        if (!goodsSlots.contains(heroId) || goodsPos < 0 || goodsPos >= goodsSlots.getGoodsSlotSize(heroId)) {
+        if (!goodsSlots.contains(heroId) || goodsPos < 0 || goodsPos >= goodsSlots.getGoodsSlotSize(heroId,
+            heroServiceAccess)) {
             return GoodsMutationResult.noop();
         }
 
-        int goodsTypeId = goodsSlots.getGoodsTypeIdAt(heroId, goodsPos);
-        int goodsCount = goodsSlots.getGoodsCountAt(heroId, goodsPos);
+        int goodsTypeId = goodsSlots.getGoodsTypeIdAt(heroId, goodsPos, heroServiceAccess);
+        int goodsCount = goodsSlots.getGoodsCountAt(heroId, goodsPos, heroServiceAccess);
         if (goodsTypeId <= 0 || goodsCount <= 0) {
             return GoodsMutationResult.noop();
         }
@@ -151,12 +157,12 @@ public class BattleGoodsRuleService implements InBattleService {
         if (heroId <= 0
             || fromPos < 0
             || toPos < 0
-            || fromPos >= goodsSlots.getGoodsSlotSize(heroId)
-            || toPos >= goodsSlots.getGoodsSlotSize(heroId)
+            || fromPos >= goodsSlots.getGoodsSlotSize(heroId, heroServiceAccess)
+            || toPos >= goodsSlots.getGoodsSlotSize(heroId, heroServiceAccess)
             || fromPos == toPos) {
             return GoodsMutationResult.noop();
         }
-        if (!goodsSlots.hasGoodsAt(heroId, fromPos)) {
+        if (!goodsSlots.hasGoodsAt(heroId, fromPos, heroServiceAccess)) {
             return GoodsMutationResult.noop();
         }
 
@@ -166,13 +172,13 @@ public class BattleGoodsRuleService implements InBattleService {
 
     public GoodsUseResult useGoods(long heroId, int goodsPos) {
         if (!goodsSlots.contains(heroId) || goodsSlots.isDead(heroId) || goodsPos < 0
-            || goodsPos >= goodsSlots.getGoodsSlotSize(heroId)) {
+            || goodsPos >= goodsSlots.getGoodsSlotSize(heroId, heroServiceAccess)) {
             return GoodsUseResult.noop();
         }
 
-        int skillId = goodsSlots.getGoodsSkillIdAt(heroId, goodsPos);
-        if (skillId <= 0 || !goodsSlots.hasGoodsAt(heroId, goodsPos)
-            || goodsSlots.isGoodsInvalidButNotDestroyAt(heroId, goodsPos)) {
+        int skillId = goodsSlots.getGoodsSkillIdAt(heroId, goodsPos, heroServiceAccess);
+        if (skillId <= 0 || !goodsSlots.hasGoodsAt(heroId, goodsPos, heroServiceAccess)
+            || goodsSlots.isGoodsInvalidButNotDestroyAt(heroId, goodsPos, heroServiceAccess)) {
             return GoodsUseResult.noop();
         }
 
@@ -220,13 +226,13 @@ public class BattleGoodsRuleService implements InBattleService {
             return true;
         }
 
-        for (int i = 0; i < goodsSlots.getGoodsSlotSize(heroId); i++) {
+        for (int i = 0; i < goodsSlots.getGoodsSlotSize(heroId, heroServiceAccess); i++) {
             int projectedCount = getProjectedGoodsCount(heroId, i, consumeSlots);
             if (projectedCount <= 0) {
                 continue;
             }
 
-            int projectedTypeId = goodsSlots.getGoodsTypeIdAt(heroId, i);
+            int projectedTypeId = goodsSlots.getGoodsTypeIdAt(heroId, i, heroServiceAccess);
             if (finalGoods.uniqueId && projectedTypeId == finalGoods.goodsTypeId) {
                 return true;
             }
@@ -251,13 +257,13 @@ public class BattleGoodsRuleService implements InBattleService {
 
         int finalSpecialFlag = resolveGoodsSpecialFlag(finalGoods);
         int maxOverlap = Math.max(1, finalGoods.overlapTimes);
-        for (int i = 0; i < goodsSlots.getGoodsSlotSize(heroId); i++) {
+        for (int i = 0; i < goodsSlots.getGoodsSlotSize(heroId, heroServiceAccess); i++) {
             int projectedCount = getProjectedGoodsCount(heroId, i, consumeSlots);
             if (projectedCount <= 0) {
                 continue;
             }
-            if (goodsSlots.getGoodsTypeIdAt(heroId, i) == finalGoods.goodsTypeId
-                && goodsSlots.getGoodsSpecialFlagAt(heroId, i)
+            if (goodsSlots.getGoodsTypeIdAt(heroId, i, heroServiceAccess) == finalGoods.goodsTypeId
+                && goodsSlots.getGoodsSpecialFlagAt(heroId, i, heroServiceAccess)
                     == HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
                 && finalSpecialFlag == HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
                 && projectedCount < maxOverlap) {
@@ -265,7 +271,7 @@ public class BattleGoodsRuleService implements InBattleService {
             }
         }
 
-        for (int i = 0; i < goodsSlots.getGoodsSlotSize(heroId); i++) {
+        for (int i = 0; i < goodsSlots.getGoodsSlotSize(heroId, heroServiceAccess); i++) {
             if (getProjectedGoodsCount(heroId, i, consumeSlots) <= 0) {
                 return i;
             }
@@ -274,10 +280,11 @@ public class BattleGoodsRuleService implements InBattleService {
     }
 
     private int getProjectedGoodsCount(long heroId, int slot, Set<Integer> consumeSlots) {
-        if (!goodsSlots.contains(heroId) || slot < 0 || slot >= goodsSlots.getGoodsSlotSize(heroId)) {
+        if (!goodsSlots.contains(heroId) || slot < 0 || slot >= goodsSlots.getGoodsSlotSize(heroId,
+            heroServiceAccess)) {
             return 0;
         }
-        int currentCount = goodsSlots.getGoodsCountAt(heroId, slot);
+        int currentCount = goodsSlots.getGoodsCountAt(heroId, slot, heroServiceAccess);
         if (consumeSlots != null && consumeSlots.contains(slot) && currentCount > 0) {
             return currentCount - 1;
         }
@@ -316,13 +323,13 @@ public class BattleGoodsRuleService implements InBattleService {
 
     private void insertBoughtGoods(long heroId, int slot, GoodsBuyConfig goodsCfg, boolean composed) {
         if (!goodsSlots.contains(heroId) || goodsCfg == null || slot < 0
-            || slot >= goodsSlots.getGoodsSlotSize(heroId)) {
+            || slot >= goodsSlots.getGoodsSlotSize(heroId, heroServiceAccess)) {
             return;
         }
 
-        int currentCount = goodsSlots.getGoodsCountAt(heroId, slot);
-        int currentTypeId = goodsSlots.getGoodsTypeIdAt(heroId, slot);
-        int currentSpecialFlag = goodsSlots.getGoodsSpecialFlagAt(heroId, slot);
+        int currentCount = goodsSlots.getGoodsCountAt(heroId, slot, heroServiceAccess);
+        int currentTypeId = goodsSlots.getGoodsTypeIdAt(heroId, slot, heroServiceAccess);
+        int currentSpecialFlag = goodsSlots.getGoodsSpecialFlagAt(heroId, slot, heroServiceAccess);
         int newSpecialFlag = resolveGoodsSpecialFlag(goodsCfg);
         int newSkillId = resolveGoodsSkillId(goodsCfg);
         int maxOverlap = Math.max(1, goodsCfg.overlapTimes);
@@ -353,7 +360,7 @@ public class BattleGoodsRuleService implements InBattleService {
             return;
         }
         goodsSlots.mountPassiveSkills(heroId, goodsCfg, effectChain.getPassiveSkillManager(),
-            behaviorAccess(heroId));
+            behaviorAccess(heroId), heroServiceAccess);
     }
 
     private void unmountGoodsPassiveSkills(long heroId, GoodsBuyConfig goodsCfg) {
@@ -375,12 +382,13 @@ public class BattleGoodsRuleService implements InBattleService {
         if (!goodsSlots.contains(heroId) || passiveSkillId <= 0) {
             return false;
         }
-        for (int i = 0; i < goodsSlots.getGoodsSlotSize(heroId); i++) {
-            if (!goodsSlots.hasGoodsAt(heroId, i)) {
+        for (int i = 0; i < goodsSlots.getGoodsSlotSize(heroId, heroServiceAccess); i++) {
+            if (!goodsSlots.hasGoodsAt(heroId, i, heroServiceAccess)) {
                 continue;
             }
             GoodsBuyConfig slotCfg =
-                configLookup.getUnitConfig().getGoodsBuyConfig(goodsSlots.getGoodsTypeIdAt(heroId, i));
+                configLookup.getUnitConfig().getGoodsBuyConfig(goodsSlots.getGoodsTypeIdAt(heroId, i,
+                    heroServiceAccess));
             if (slotCfg != null && slotCfg.passiveSkillIds != null
                 && slotCfg.passiveSkillIds.contains(passiveSkillId)) {
                 return true;
@@ -424,15 +432,15 @@ public class BattleGoodsRuleService implements InBattleService {
     }
 
     private void decreaseGoodsInSlot(long heroId, int slot, GoodsDecreaseReason reason) {
-        if (!goodsSlots.contains(heroId) || slot < 0 || slot >= goodsSlots.getGoodsSlotSize(heroId)
-            || !goodsSlots.hasGoodsAt(heroId, slot)) {
+        if (!goodsSlots.contains(heroId) || slot < 0 || slot >= goodsSlots.getGoodsSlotSize(heroId, heroServiceAccess)
+            || !goodsSlots.hasGoodsAt(heroId, slot, heroServiceAccess)) {
             return;
         }
 
-        int currentCount = goodsSlots.getGoodsCountAt(heroId, slot);
-        int currentTypeId = goodsSlots.getGoodsTypeIdAt(heroId, slot);
-        int currentSkillId = goodsSlots.getGoodsSkillIdAt(heroId, slot);
-        int specialFlag = goodsSlots.getGoodsSpecialFlagAt(heroId, slot);
+        int currentCount = goodsSlots.getGoodsCountAt(heroId, slot, heroServiceAccess);
+        int currentTypeId = goodsSlots.getGoodsTypeIdAt(heroId, slot, heroServiceAccess);
+        int currentSkillId = goodsSlots.getGoodsSkillIdAt(heroId, slot, heroServiceAccess);
+        int specialFlag = goodsSlots.getGoodsSpecialFlagAt(heroId, slot, heroServiceAccess);
         GoodsBuyConfig goodsCfg = configLookup.getUnitConfig().getGoodsBuyConfig(currentTypeId);
 
         if (reason == GoodsDecreaseReason.USE) {
@@ -440,7 +448,7 @@ public class BattleGoodsRuleService implements InBattleService {
                 return;
             }
             if (specialFlag == HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE) {
-                goodsSlots.setGoodsComposedAt(heroId, slot, false);
+                goodsSlots.setGoodsComposedAt(heroId, slot, false, heroServiceAccess);
                 goodsSlots.resetGoodsStateAt(heroId, slot, behaviorAccess(heroId));
                 return;
             }

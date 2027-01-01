@@ -276,6 +276,7 @@ Java 源文件规模（单个类 SHALL NOT 超过 2000 有效行、单个方法 
 
 `InBattle*` / `Process*` / `TcpSession*` 的 controller / service / dao 类
 SHALL NOT 声明 `static` 方法；作用域内的实例 SHALL 由编译期 DI 图构造并
-经构造器注入，调用方 SHALL 持有注入的实例。存量由
-`scripts/ci/check_static_layer_methods.py`（`check_all.py` 第 19 步）的
-只减不增基线逐批销项，细则见 `.codebuddy/rules/BattleSession拆分开发规则.md` 第 11 节。
+经构造器注入，调用方 SHALL 持有注入的实例。由
+`scripts/ci/check_static_layer_methods.py`（`check_all.py` 第 19 步）以
+纯全量硬门禁直接阻断（基线已清零删除），细则见
+`.codebuddy/rules/BattleSession拆分开发规则.md` 第 11 节。

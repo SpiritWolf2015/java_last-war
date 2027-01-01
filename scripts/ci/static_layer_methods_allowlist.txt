@@ -1,7 +1,0 @@
-# 三族 controller/service/dao 的 static 方法存量基线（只减不增）。
-# 每行：<模块>/<相对 src/main/java 的路径>|<static 方法数>|<reason>
-# 计数只减不增：实测超过登记报 STATIC_METHODS_INCREASE，实测低于登记报
-# STALE_COUNTS，已无 static 方法报 STALE 强制销项，未登记文件报 UNDECLARED_STATIC_METHODS。
-# SHALL NOT 追加新文件或抬高计数放行新增违规。
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/HeroService.java|35|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/HeroWriteDao.java|15|里程碑存量，待逐批改 DI 实例方法后销项

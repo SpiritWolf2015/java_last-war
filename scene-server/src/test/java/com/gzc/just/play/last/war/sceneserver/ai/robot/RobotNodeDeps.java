@@ -7,7 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotPathRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
@@ -45,7 +45,7 @@ public final class RobotNodeDeps {
                         new BattleMathService(BattleValueFactoryServices.DAO), BattleValueFactoryServices.DAO),
                         new CampRelationService(new ProcessGameObjectCampQueryDao())),
             new CampRelationService(new ProcessGameObjectCampQueryDao()),
-            new HeroService(), new GameUnitWriteDao(new SkillStateAccessImpl()),
+            HeroServices.SERVICE, new GameUnitWriteDao(new SkillStateAccessImpl()),
                 new NpcService(new BattlePojoQueryDao(),
                 new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
             new NpcAiKindService(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),

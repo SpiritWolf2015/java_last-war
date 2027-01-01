@@ -27,7 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
@@ -65,7 +65,7 @@ class RobotHighFreqNodesSemanticTest {
 
     /** 英雄道具槽写入规则的实例承载者。 */
     private static final HeroGoodsSlotAccess HERO_GOODS_SLOT_ACCESS =
-        new HeroGoodsSlotService(new ProcessHeroQueryDao());
+        new HeroGoodsSlotService(new ProcessHeroQueryDao(), HeroServices.SERVICE);
 
     /** 配置 payload 编解码器：SS 侧由 Spring 注入，单测里显式注入 */
     private static final ConfigPayloadCodec CODEC = new ConfigPayloadCodec();
@@ -523,7 +523,7 @@ class RobotHighFreqNodesSemanticTest {
             RobotNodeDeps.create());
         assertEquals(Result.FAILURE, cond.tick(hero, 16));
 
-        new HeroService().setAbsorbSlot(hero, 1, 31001, 7001);
+        HeroServices.SERVICE.setAbsorbSlot(hero, 1, 31001, 7001);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
     }
 
@@ -921,7 +921,7 @@ class RobotHighFreqNodesSemanticTest {
             session.getCapabilityBundle());
         RobotFullFuryCondition cond = new RobotFullFuryCondition("FullFury", RobotNodeDeps.create());
 
-        new HeroService().setFuryRunState(hero, false);
+        HeroServices.SERVICE.setFuryRunState(hero, false);
         hero.setCurrentMana(100);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16), "非怒气态且资源满值应成功");
 
@@ -929,7 +929,7 @@ class RobotHighFreqNodesSemanticTest {
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "资源未满应失败");
 
         hero.setCurrentMana(100);
-        new HeroService().setFuryRunState(hero, true);
+        HeroServices.SERVICE.setFuryRunState(hero, true);
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "怒气运行态应失败");
     }
 

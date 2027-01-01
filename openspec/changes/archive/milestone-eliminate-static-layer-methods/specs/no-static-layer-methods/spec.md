@@ -2,7 +2,7 @@
 
 ## ADDED Requirements
 
-### Requirement: 四层类 SHALL NOT 声明 static 方法
+### Requirement: 里程碑收官 SHALL 锁定四层禁 static 与逐批销项结论
 
 `InBattle*` / `Process*` / `TcpSession*` 的 controller / service / dao 类
 SHALL NOT 声明 `static` 方法；作用域内实例 SHALL 由编译期 DI 图构造并经

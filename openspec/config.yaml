@@ -213,7 +213,7 @@ context: |
     eliminate-static-layer-methods): InBattle*/Process*/TcpSession* controller/service/dao
     classes SHALL NOT declare static methods; scoped instances SHALL be constructed by the
     compile-time Dagger graph and injected. Enforced by scripts/ci/check_static_layer_methods.py
-    as step 19 of check_all.py with a shrink-only baseline and StaticLayerMethodContractTest.
+    as step 19 of check_all.py as a no-baseline full hard gate and StaticLayerMethodContractTest.
   - Never git push; local commits only.
 
 # Per-artifact rules (optional)
@@ -229,8 +229,8 @@ rules:
     - >-
       A design adding a controller/service/dao method SHALL make it an instance method
       injected through the compile-time DI graph; SHALL NOT declare static methods in
-      four-layer classes, and SHALL NOT add files or raise counts in
-      static_layer_methods_allowlist.txt.
+      four-layer classes; step 19 is a no-baseline full hard gate with no
+      allowlist to extend.
     - >-
       A design touching Process* classes SHALL state how the call-level P1-P4 gates in
       scripts/ci/check_process_layer_access.py (check_all.py step 15) are satisfied: no

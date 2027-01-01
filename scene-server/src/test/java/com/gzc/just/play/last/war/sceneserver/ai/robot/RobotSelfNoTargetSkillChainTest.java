@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
@@ -38,7 +39,7 @@ class RobotSelfNoTargetSkillChainTest {
 
     /** 英雄道具槽写入规则的实例承载者。 */
     private static final HeroGoodsSlotAccess HERO_GOODS_SLOT_ACCESS =
-        new HeroGoodsSlotService(new ProcessHeroQueryDao());
+        new HeroGoodsSlotService(new ProcessHeroQueryDao(), HeroServices.SERVICE);
 
     private static final class RecordingGateway implements BattleMessageGateway {
         private final List<Integer> msgIds = new ArrayList<>();

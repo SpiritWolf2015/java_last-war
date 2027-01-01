@@ -165,7 +165,7 @@ class SceneFunctionSwitchGateTest {
                     session.getCapabilityBundle(),
                         session.getCapabilityBundle(),
                                 session.getPlayerRegistry(), session.getUnitRegistry(), manager,
-                    QuerySupport.unitQuery(), new HeroService(),
+                    QuerySupport.unitQuery(), HeroServices.SERVICE,
                         new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                             BattleValueFactoryServices.DAO),
                                         new AbsorbFpChangeService(new GameUnitWriteDao(

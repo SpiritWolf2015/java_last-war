@@ -8,7 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
@@ -142,7 +142,8 @@ public final class QuerySupport {
                                 BattleValueFactoryServices.DAO),
                                 new BattleMathService(BattleValueFactoryServices.DAO), BattleValueFactoryServices.DAO),
                         new GameUnitTableDao(),
-                            new GameUnitWriteDao(new SkillStateAccessImpl()), BattleValueFactoryServices.DAO),
+                            new GameUnitWriteDao(new SkillStateAccessImpl()), BattleValueFactoryServices.DAO,
+                                HeroServices.SERVICE),
             new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
                 new ProcessWorldPointWriteDao(),
                 new AStarPathFinder(new ProcessAStarPathResultWriteDao()),
@@ -198,7 +199,8 @@ public final class QuerySupport {
                             BattleValueFactoryServices.DAO),
                             new BattleMathService(BattleValueFactoryServices.DAO), BattleValueFactoryServices.DAO),
                         new GameUnitTableDao(),
-                        new GameUnitWriteDao(new SkillStateAccessImpl()), BattleValueFactoryServices.DAO);
+                        new GameUnitWriteDao(new SkillStateAccessImpl()), BattleValueFactoryServices.DAO,
+                            HeroServices.SERVICE);
         BattleUnitMovementService movement =
             new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
                 new ProcessWorldPointWriteDao(),
@@ -224,7 +226,7 @@ public final class QuerySupport {
                     new PositionService(BattleValueFactoryServices.DAO),
             new AttributeService(new BattleMathService(BattleValueFactoryServices.DAO)),
                 new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new HeroService());
+                HeroServices.SERVICE);
         behavior.bindCombatService(combat);
         behavior.bindMovementService(movement);
         effectFactory.bindAccessFallback(access);

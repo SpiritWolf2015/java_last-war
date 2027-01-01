@@ -43,3 +43,12 @@ Controller 与 TcpSession 族零命中。这些静态入口是 C++ 移植过程�
   不作 hotfix patch。
 - 文档：纯 Java 架构收口，无 C++ 语义变更，
   按 `.codebuddy/rules/移植文档沉淀规则.md` §4 不适用知识库回写。
+
+
+## 归档说明（2027-01-02）
+
+S-0 与 S-1 ~ S-34 共 34 个子 change 完成，88 类 / 795 个 `static` 方法全部改为
+实例方法 + 编译期 DI 注入；`static_layer_methods_allowlist.txt` 已清零删除，
+第 19 步转为 `evaluate(hits)` 纯全量硬门禁（`VIOLATION STATIC_LAYER_METHODS`），
+`StaticLayerMethodContractTest` 与 `--self-test` 九组具名真红锁定无基线形态。
+主 spec `openspec/specs/no-static-layer-methods/spec.md` 已建立，六处执行点同步。

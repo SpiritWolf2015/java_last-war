@@ -15,7 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
@@ -227,19 +227,19 @@ class HeroTest {
         QuerySupport.unitQuery().getCombatAccess(hero).die(hero);
         hero.setGems(20);
 
-        assertEquals(HeroConsts.FIRST_BUY_REBORN_COST, new HeroService().getBuyRebornCost(hero));
-        assertTrue(new HeroService().canBuyRebornWithCost(hero, new HeroService().getBuyRebornCost(hero)));
+        assertEquals(HeroConsts.FIRST_BUY_REBORN_COST, HeroServices.SERVICE.getBuyRebornCost(hero));
+        assertTrue(HeroServices.SERVICE.canBuyRebornWithCost(hero, HeroServices.SERVICE.getBuyRebornCost(hero)));
         QuerySupport.unitQuery().getBehaviorAccess(hero).applyBuyRebornSuccess(hero,
-            new HeroService().getBuyRebornCost(hero));
+            HeroServices.SERVICE.getBuyRebornCost(hero));
         assertEquals(1, hero.getDiamondUsed());
         assertEquals(HeroConsts.BASE_REBORN_TIMES - 1, hero.getHeroRebornTimes());
         assertEquals(2, hero.getBuyRebornTimes());
-        assertEquals(HeroConsts.SECOND_BUY_REBORN_COST, new HeroService().getBuyRebornCost(hero));
+        assertEquals(HeroConsts.SECOND_BUY_REBORN_COST, HeroServices.SERVICE.getBuyRebornCost(hero));
 
         Hero vipHero = new Hero(22345L, 200001L, 2, "Vip Hero", "VipPlayer", GameObjectCamp.CAMP_2, 1000, 500);
         QuerySupport.unitQuery().getCombatAccess(vipHero).die(vipHero);
         vipHero.setVipLevel(2);
-        assertEquals(HeroConsts.VIP_FIRST_BUY_REBORN_COST, new HeroService().getBuyRebornCost(vipHero));
+        assertEquals(HeroConsts.VIP_FIRST_BUY_REBORN_COST, HeroServices.SERVICE.getBuyRebornCost(vipHero));
     }
 
     @Test
@@ -340,7 +340,7 @@ class HeroTest {
     @Test
     @DisplayName("测试英雄toString方法")
     void testHeroToString() {
-        String heroString = new HeroService().toDebugString(hero);
+        String heroString = HeroServices.SERVICE.toDebugString(hero);
 
         // 验证字符串包含关键信息
         assertTrue(heroString.contains("id=12345"));

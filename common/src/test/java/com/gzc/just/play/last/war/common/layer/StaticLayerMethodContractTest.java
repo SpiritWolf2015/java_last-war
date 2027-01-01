@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 /**
  * 四层类禁 static 方法门禁的源码语义锁（里程碑 eliminate-static-layer-methods）。
  *
- * <p>锁定九类契约判定面、只减不增基线形态、具名真红与第 19 步执行点。
+ * <p>锁定九类契约判定面、纯全量硬门禁无基线形态、具名真红与第 19 步执行点。
  * 真红验证：删掉脚本判据或回添未登记静态函数，本测试与第 19 步 SHALL 同时 FAIL。
  */
 @DisplayName("四层类禁 static 方法：源码语义锁")
@@ -39,8 +39,8 @@ class StaticLayerMethodContractTest {
         for (int i = 0; i < layers.length; i++) {
             assertTrue(gate.contains(layers[i]), "契约族 SHALL 纳入判定面：" + layers[i]);
         }
-        assertTrue(gate.contains("STATIC_METHOD_RE") && gate.contains("UNDECLARED_STATIC_METHODS"),
-            "static 方法检出与未登记阻断 SHALL 齐备");
+        assertTrue(gate.contains("STATIC_METHOD_RE") && gate.contains("VIOLATION STATIC_LAYER_METHODS"),
+            "static 方法检出与纯全量阻断 SHALL 齐备");
         assertTrue(gate.contains("--self-test"), "脚本 SHALL 提供具名真红自测");
     }
 
@@ -49,9 +49,9 @@ class StaticLayerMethodContractTest {
     @DisplayName("S1 具名真红 SHALL 覆盖 static 方法与基线形态")
     void s1NamedTrueRedCasesShallBeDeclared() throws IOException {
         String gate = readRepo(GATE);
-        String[] cases = {"STATIC_CAPTURED", "NON_LAYER_EXCLUDED", "UNDECLARED_TRUE_RED",
-            "ALLOWLIST_GREEN", "INCREASE_TRUE_RED", "STALE_COUNTS_TRUE_RED",
-            "STALE_TRUE_RED", "POJO_OUT_OF_SCOPE", "NINE_LAYERS"};
+        String[] cases = {"STATIC_CAPTURED", "NON_LAYER_EXCLUDED", "PURE_GATE_TRUE_RED",
+            "PURE_GATE_GREEN", "EVALUATE_HAS_NO_BASELINE_PARAM", "GATE_HAS_NO_BASELINE_LOAD",
+            "ALLOWLIST_FILE_GONE", "POJO_OUT_OF_SCOPE", "NINE_LAYERS"};
         for (int i = 0; i < cases.length; i++) {
             assertTrue(gate.contains(cases[i]), "真红 / 绿色用例 SHALL 保留：" + cases[i]);
         }
@@ -61,25 +61,16 @@ class StaticLayerMethodContractTest {
         assertEquals(1, countOf(checkAll, "[19/19]"), "第 19 步 SHALL 唯一");
     }
 
-    /** S1：存量基线 SHALL 只减不增、三字段且每条有理由。 */
+    /** S1：销项至零后 SHALL 为纯全量硬门禁（无基线文件、无基线读取、无销项分支）。 */
     @Test
-    @DisplayName("S1 存量基线 SHALL 只减不增且形态固定")
-    void s1AllowlistShallStayShrinkOnly() throws IOException {
-        String allowlist = readRepo(ALLOWLIST);
-        int entries = 0;
-        String[] lines = allowlist.split("\n");
-        for (int i = 0; i < lines.length; i++) {
-            String line = lines[i].trim();
-            if (line.isEmpty() || line.startsWith("#")) {
-                continue;
-            }
-            String[] parts = line.split("\\|");
-            assertEquals(3, parts.length, "基线条目 SHALL 为 3 字段：" + line);
-            assertTrue(parts[1].trim().matches("\\d+"), "方法数 SHALL 为数字：" + line);
-            assertFalse(parts[2].isEmpty(), "reason SHALL NOT 为空：" + line);
-            entries++;
-        }
-        assertTrue(entries <= 88, "基线 SHALL 只减不增，实测 " + entries + " 条");
+    @DisplayName("S1 纯全量硬门禁 SHALL 无基线形态")
+    void s1PureFullGateShallHaveNoBaseline() throws IOException {
+        assertFalse(Files.exists(Path.of(ALLOWLIST)), "基线文件 SHALL 随清零删除");
+        String gate = readRepo(GATE);
+        assertFalse(gate.contains("def load_allowlist("), "脚本 SHALL NOT 读取基线");
+        assertFalse(gate.contains("STALE "), "脚本 SHALL NOT 保留销项分支");
+        assertTrue(gate.contains("mode=full"), "脚本 SHALL 声明纯全量模式");
+        assertEquals(0, countOf(gate, "ALLOWLIST_NAME"), "脚本 SHALL NOT 声明基线常量");
     }
 
     /** S1：执行点 SHALL 挂到 config / workflow / 规则文档，SHALL NOT 只留在脚本里。 */

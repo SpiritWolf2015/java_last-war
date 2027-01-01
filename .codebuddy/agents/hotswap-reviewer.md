@@ -100,4 +100,4 @@ Java 源文件规模（单类 2000 / 单方法 200 有效行，只剔除注释�
   本次要走 patch 时才是阻断项，且必须在 `why` 里写明这个前提。
 - 保守检测可能漏掉跨行方法签名与深层泛型；拿不准的写进 `uncertain`，不要臆测。
 
-**四层禁 static 方法（里程碑 `eliminate-static-layer-methods`）**：新增/修改 InBattle*/Process*/TcpSession* 的 controller/service/dao 类 SHALL NOT 声明 `static` 方法，作用域内实例 SHALL 由编译期 DI 图构造并经构造器注入（`scripts/ci/check_static_layer_methods.py`，`check_all.py` 第 19 步）；存量基线 `static_layer_methods_allowlist.txt` 只减不增，新写类或抬高计数即阻断。
+**四层禁 static 方法（里程碑 `eliminate-static-layer-methods`）**：新增/修改 InBattle*/Process*/TcpSession* 的 controller/service/dao 类 SHALL NOT 声明 `static` 方法，作用域内实例 SHALL 由编译期 DI 图构造并经构造器注入（`scripts/ci/check_static_layer_methods.py`，`check_all.py` 第 19 步）；第 19 步为纯全量硬门禁（基线已清零删除），任何 `static` 方法即阻断。

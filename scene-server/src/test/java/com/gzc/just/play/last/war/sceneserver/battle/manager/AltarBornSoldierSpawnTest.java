@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -81,7 +81,7 @@ class AltarBornSoldierSpawnTest {
             session.getCapabilityBundle());
         hero.setPosX(0);
         hero.setPosZ(0);
-        new HeroService().setAbsorbSlot(hero, 0, ALTAR_SOLDIER_TYPE, 91001);
+        HeroServices.SERVICE.setAbsorbSlot(hero, 0, ALTAR_SOLDIER_TYPE, 91001);
 
         // 静态建筑按 objIdx 生成 objguid（对齐 C++ AddNPC）；上报侧传的是裸 objIdx（ALTAR_GUID）
         NPC altar = new NPC(session.getCapabilityBundle().nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",
@@ -96,8 +96,8 @@ class AltarBornSoldierSpawnTest {
         session.getCapabilityBundle().registerUnit(altar);
 
         assertTrue(session.reportAltarStrawSolder(PLAYER_GUID, ALTAR_GUID, ALTAR_SOLDIER_TYPE));
-        assertEquals(0, new HeroService().getAbsorbMonsterTypeId(hero, 0));
-        assertEquals(0, new HeroService().getAbsorbSkillId(hero, 0));
+        assertEquals(0, HeroServices.SERVICE.getAbsorbMonsterTypeId(hero, 0));
+        assertEquals(0, HeroServices.SERVICE.getAbsorbSkillId(hero, 0));
         assertTrue(session.hasAltarBornSoldierState(ALTAR_GUID));
         assertTrue(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
             new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).hasHoldNpcState(altar));
@@ -136,7 +136,7 @@ class AltarBornSoldierSpawnTest {
             session.getCapabilityBundle());
         hero.setPosX(0);
         hero.setPosZ(0);
-        new HeroService().setAbsorbSlot(hero, 0, ALTAR_SOLDIER_TYPE, 91001);
+        HeroServices.SERVICE.setAbsorbSlot(hero, 0, ALTAR_SOLDIER_TYPE, 91001);
 
         // 静态建筑按 objIdx 生成 objguid（对齐 C++ AddNPC）；上报侧传的是裸 objIdx（ALTAR_GUID）
         NPC altar = new NPC(session.getCapabilityBundle().nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",

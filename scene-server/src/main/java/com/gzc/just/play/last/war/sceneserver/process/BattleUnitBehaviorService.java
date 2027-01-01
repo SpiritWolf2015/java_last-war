@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServiceAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -47,6 +47,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  */
 @BattleScope
 public class BattleUnitBehaviorService implements ProcessService, BattleUnitBehaviorAccess {
+
+    /** 英雄贫血化业务能力，由编译期图注入。 */
+    private final HeroServiceAccess heroServiceAccess;
 
     /** 战斗内值对象构造能力，由编译期图注入。 */
     private final BattleValueFactoryAccess battleValueFactoryAccess;
@@ -81,7 +84,10 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
             ProcessGameUnitQueryDao processGameUnitQueryDao,
                     ProcessHeroQueryDao processHeroQueryDao,
                 GameUnitQueryAccess gameUnitQueryAccess, GameUnitTableAccess gameUnitTableAccess,
-                    GameUnitWriteAccess gameUnitWriteAccess, BattleValueFactoryAccess battleValueFactoryAccess) {
+                    GameUnitWriteAccess gameUnitWriteAccess, BattleValueFactoryAccess battleValueFactoryAccess,
+                        HeroServiceAccess heroServiceAccess) {
+        this.heroServiceAccess = heroServiceAccess;
+
         this.battleValueFactoryAccess = battleValueFactoryAccess;
 
         this.gameUnitWriteAccess = gameUnitWriteAccess;
@@ -343,7 +349,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
 
     @Override
     public void resetGoodsStateAt(GameUnit unit, int pos) {
-        HeroService.setGoodsStateAt((Hero) unit, pos, HeroConsts.GOODS_STATE_FREE, 0L);
+        heroServiceAccess.setGoodsStateAt((Hero) unit, pos, HeroConsts.GOODS_STATE_FREE, 0L);
     }
 
     @Override
@@ -388,7 +394,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
         Hero hero = (Hero) unit;
         processHeroQueryDao.setFuryRuntimeInitialized(hero, true);
         processHeroQueryDao.setFuryValue(hero, 0);
-        HeroService.setFuryState(hero, HeroConsts.FURY_STATE_NULL);
+        heroServiceAccess.setFuryState(hero, HeroConsts.FURY_STATE_NULL);
         processHeroQueryDao.setFuryRunStartTimeMillis(hero, 0L);
         clearSkillSyncState(unit);
     }
@@ -401,11 +407,11 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
     @Override
     public boolean tryEnterFuryRunState(GameUnit unit, long currentTime) {
         Hero hero = (Hero) unit;
-        if (hero.isDead() || HeroService.isFuryRunState(hero) || !HeroService.hasFullFuryValue(hero)) {
+        if (hero.isDead() || heroServiceAccess.isFuryRunState(hero) || !heroServiceAccess.hasFullFuryValue(hero)) {
             return false;
         }
         processHeroQueryDao.setFuryRuntimeInitialized(hero, true);
-        HeroService.setFuryState(hero, HeroConsts.FURY_STATE_RUN);
+        heroServiceAccess.setFuryState(hero, HeroConsts.FURY_STATE_RUN);
         processHeroQueryDao.setFuryValue(hero, 0);
         processHeroQueryDao.setFuryRunStartTimeMillis(hero,
             currentTime > 0L ? currentTime : System.currentTimeMillis());
@@ -416,7 +422,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
     @Override
     public boolean checkFuryRunTimeout(GameUnit unit, long currentTime) {
         Hero hero = (Hero) unit;
-        if (!HeroService.isFuryRunState(hero)) {
+        if (!heroServiceAccess.isFuryRunState(hero)) {
             return false;
         }
         long now = currentTime > 0L ? currentTime : System.currentTimeMillis();
@@ -429,7 +435,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
         }
         processHeroQueryDao.setFuryRuntimeInitialized(hero, true);
         processHeroQueryDao.setFuryValue(hero, 0);
-        HeroService.setFuryState(hero, HeroConsts.FURY_STATE_NULL);
+        heroServiceAccess.setFuryState(hero, HeroConsts.FURY_STATE_NULL);
         processHeroQueryDao.setFuryRunStartTimeMillis(hero, 0L);
         resetSelfSkillCooldowns(unit);
         return true;

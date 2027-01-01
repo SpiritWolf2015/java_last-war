@@ -5,7 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServiceAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
@@ -34,6 +34,9 @@ public class RobotUseSkillAction extends ActionNode {
 
     private final CampRelationService campRelationService;
 
+    /** 英雄贫血化业务能力，由编译期图注入。 */
+    private final HeroServiceAccess heroServiceAccess;
+
     /** 对齐 C++ `m_parameters[0]`：目标语义。 */
     private final int targetMode;
 
@@ -47,6 +50,7 @@ public class RobotUseSkillAction extends ActionNode {
         this.gameUnitQueryService = deps.getGameUnitQueryService();
         this.gameUnitWriteDao = deps.getGameUnitWriteDao();
         this.campRelationService = deps.getCampRelationService();
+        this.heroServiceAccess = deps.getHeroService();
         this.targetMode = targetMode;
     }
 
@@ -141,13 +145,13 @@ public class RobotUseSkillAction extends ActionNode {
     /**
      * 对齐 C++ `Hero::GetGoodsSkillMap()`：如果该 skillId 来自物品槽，则返回 goodspos；否则返回 -1。
      */
-    private static int resolveGoodsPosIfAny(GameUnit unit, int skillId) {
+    private int resolveGoodsPosIfAny(GameUnit unit, int skillId) {
         if (!(unit instanceof Hero hero) || skillId <= 0) {
             return -1;
         }
-        for (int pos = 0; pos < HeroService.getGoodsSlotSize(hero); pos++) {
-            if (HeroService.getGoodsSkillIdAt(hero, pos) == skillId
-                && HeroService.getGoodsCountAt(hero, pos) > 0) {
+        for (int pos = 0; pos < heroServiceAccess.getGoodsSlotSize(hero); pos++) {
+            if (heroServiceAccess.getGoodsSkillIdAt(hero, pos) == skillId
+                && heroServiceAccess.getGoodsCountAt(hero, pos) > 0) {
                 return pos;
             }
         }

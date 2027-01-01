@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMess
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
@@ -65,7 +65,7 @@ class RebornTest {
 
         BattleRecoveryAppService battleRecoveryAppService =
             new BattleRecoveryAppService(notifyService, battleSession.getCapabilityBundle(),
-                QuerySupport.unitQuery(), new GameUnitTableDao(), new HeroService(),
+                QuerySupport.unitQuery(), new GameUnitTableDao(), HeroServices.SERVICE,
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                     BattleValueFactoryServices.DAO),
                     BattleValueFactoryServices.DAO);

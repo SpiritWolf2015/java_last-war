@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
@@ -85,6 +86,7 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "heroServiceAccess", HeroServices.SERVICE);
         setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
@@ -148,6 +150,7 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "heroServiceAccess", HeroServices.SERVICE);
         setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
@@ -196,6 +199,7 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "heroServiceAccess", HeroServices.SERVICE);
         setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
@@ -243,6 +247,7 @@ class BattleServiceSelectRunePhaseTest {
         lenient().when(context.gameUnitTableAccess()).thenReturn(new GameUnitTableDao());
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "heroServiceAccess", HeroServices.SERVICE);
         setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
@@ -285,6 +290,7 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "heroServiceAccess", HeroServices.SERVICE);
         setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
@@ -336,6 +342,7 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "heroServiceAccess", HeroServices.SERVICE);
         setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);

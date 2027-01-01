@@ -11,6 +11,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServiceAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigAccess;
@@ -233,6 +235,13 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     BattleValueFactoryAccess provideBattleValueFactoryAccess(BattleValueFactoryDao impl) {
+        return impl;
+    }
+
+    /** 绑定英雄贫血化业务能力窄接口到本场 service 实现。 */
+    @Provides
+    @BattleScope
+    HeroServiceAccess provideHeroServiceAccess(HeroService impl) {
         return impl;
     }
 }

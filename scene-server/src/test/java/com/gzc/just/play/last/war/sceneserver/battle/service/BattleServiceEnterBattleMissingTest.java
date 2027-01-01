@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
@@ -47,6 +48,7 @@ class BattleServiceEnterBattleMissingTest {
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
         when(mgr.getBattleInfo(anyLong())).thenReturn(null);
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "heroServiceAccess", HeroServices.SERVICE);
         setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
@@ -65,6 +67,7 @@ class BattleServiceEnterBattleMissingTest {
         existing.setBattleId(9902L);
         when(mgr.getBattleInfo(9902L)).thenReturn(existing);
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "heroServiceAccess", HeroServices.SERVICE);
         setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);

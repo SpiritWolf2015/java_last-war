@@ -26,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
@@ -147,7 +147,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-            new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+            HeroServices.SERVICE, RobotNodeDeps.create(), new BattleTypeService(),
                 new CampRelationService(new ProcessGameObjectCampQueryDao())).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
@@ -202,7 +202,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         session.getCapabilityBundle().initHeroRuntime(heroGuid, GameObjectCamp.CAMP_1.getCode(), 1, 0, 0, 0);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-            new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+            HeroServices.SERVICE, RobotNodeDeps.create(), new BattleTypeService(),
                 new CampRelationService(new ProcessGameObjectCampQueryDao())).createForHero(hero);
 
         tree.tick(System.currentTimeMillis());
@@ -268,7 +268,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         session.getCapabilityBundle().registerUnit(enemy);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-            new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+            HeroServices.SERVICE, RobotNodeDeps.create(), new BattleTypeService(),
                 new CampRelationService(new ProcessGameObjectCampQueryDao())).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 

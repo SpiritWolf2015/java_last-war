@@ -30,7 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
@@ -55,7 +55,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
     /** 英雄道具槽写入规则的实例承载者。 */
     private static final HeroGoodsSlotAccess HERO_GOODS_SLOT_ACCESS =
-        new HeroGoodsSlotService(new ProcessHeroQueryDao());
+        new HeroGoodsSlotService(new ProcessHeroQueryDao(), HeroServices.SERVICE);
 
     /** 配置 payload 编解码器：SS 侧由 Spring 注入，单测里显式注入 */
     private static final ConfigPayloadCodec CODEC = new ConfigPayloadCodec();
@@ -193,7 +193,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.getCapabilityBundle().registerUnit(hero);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-            new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+            HeroServices.SERVICE, RobotNodeDeps.create(), new BattleTypeService(),
                 new CampRelationService(new ProcessGameObjectCampQueryDao())).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
@@ -235,7 +235,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
             BattleValueFactoryServices.DAO).setPosition(hero,
             new Position(0, 0, 0));
         // 让 slot1(索引=1) 非空，按 C++ 语义应选择 removeid=1
-        new HeroService().setAbsorbSlot(hero, 1, 30001, 40001);
+        HeroServices.SERVICE.setAbsorbSlot(hero, 1, 30001, 40001);
 
         NPC monster = new NPC(monsterGuid, 30001, "M", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 0, 1,
             session.getCapabilityBundle()) {
@@ -252,7 +252,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.getCapabilityBundle().setLockedTarget(playerGuid, monsterGuid);
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-            new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+            HeroServices.SERVICE, RobotNodeDeps.create(), new BattleTypeService(),
                 new CampRelationService(new ProcessGameObjectCampQueryDao())).createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
@@ -327,14 +327,14 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         hero.setLevel(3);
         assertEquals(Result.SUCCESS, cond.tick(hero, 0), "3 级应开放第一吸附槽");
 
-        new HeroService().setAbsorbSlot(hero, 0, 30001, 40001);
+        HeroServices.SERVICE.setAbsorbSlot(hero, 0, 30001, 40001);
         hero.setLevel(6);
         assertEquals(Result.FAILURE, cond.tick(hero, 0), "7 级前占用一个槽后不应再有空槽");
 
         hero.setLevel(7);
         assertEquals(Result.SUCCESS, cond.tick(hero, 0), "7 级应开放第二吸附槽");
 
-        new HeroService().setAbsorbSlot(hero, 1, 30002, 40002);
+        HeroServices.SERVICE.setAbsorbSlot(hero, 1, 30002, 40002);
         assertEquals(Result.FAILURE, cond.tick(hero, 0), "两个槽都占用后应判定无空槽");
     }
 
@@ -511,7 +511,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill", RobotNodeDeps.create());
 
         // 非 fury：取 slot0/1
-        new HeroService().setFuryRunState(hero, false);
+        HeroServices.SERVICE.setFuryRunState(hero, false);
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
         assertEquals(Result.SUCCESS, cond.tick(hero, 0));
         var mem = session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid);
@@ -520,7 +520,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         assertFalse(mem.getCandidates().contains(skillB), "非 fury 时不应包含 fury 槽位技能");
 
         // fury：取 slot2/3
-        new HeroService().setFuryRunState(hero, true);
+        HeroServices.SERVICE.setFuryRunState(hero, true);
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
         assertEquals(Result.SUCCESS, cond.tick(hero, 0));
         mem = session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid);
@@ -563,7 +563,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             session.getCapabilityBundle());
         HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 0, goodsTypeId, goodsSkillId, 1);
-        new HeroService().setAbsorbSlot(hero, 0, 30001, absorbSkillId);
+        HeroServices.SERVICE.setAbsorbSlot(hero, 0, 30001, absorbSkillId);
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
@@ -640,7 +640,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
         session.getCapabilityBundle().registerUnit(hero);
 
-        new HeroService().setFuryRunState(hero, false);
+        HeroServices.SERVICE.setFuryRunState(hero, false);
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill", RobotNodeDeps.create());

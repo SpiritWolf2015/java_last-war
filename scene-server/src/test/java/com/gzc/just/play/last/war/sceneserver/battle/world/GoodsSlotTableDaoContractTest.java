@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
@@ -35,13 +36,13 @@ class GoodsSlotTableDaoContractTest {
 
         table.setGoodsSlot(1001L, 0, 5566, 9566, 1, false,
             HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL,
-            new HeroGoodsSlotService(new ProcessHeroQueryDao()));
-        assertEquals(5566, table.getGoodsTypeIdAt(1001L, 0));
-        assertEquals(9566, table.getGoodsSkillIdAt(1001L, 0));
-        assertEquals(1, table.getGoodsCountAt(1001L, 0));
-        assertTrue(table.hasGoodsAt(1001L, 0));
+            new HeroGoodsSlotService(new ProcessHeroQueryDao(), HeroServices.SERVICE));
+        assertEquals(5566, table.getGoodsTypeIdAt(1001L, 0, HeroServices.SERVICE));
+        assertEquals(9566, table.getGoodsSkillIdAt(1001L, 0, HeroServices.SERVICE));
+        assertEquals(1, table.getGoodsCountAt(1001L, 0, HeroServices.SERVICE));
+        assertTrue(table.hasGoodsAt(1001L, 0, HeroServices.SERVICE));
 
         table.clearGoodsSlot(1001L, 0, QuerySupport.unitQuery().getBehaviorAccess(hero));
-        assertFalse(table.hasGoodsAt(1001L, 0), "具名清槽入口 SHALL 只影响该主键的该槽位");
+        assertFalse(table.hasGoodsAt(1001L, 0, HeroServices.SERVICE), "具名清槽入口 SHALL 只影响该主键的该槽位");
     }
 }

@@ -63,3 +63,12 @@ SHALL NOT 靠扩基线、抬计数或改判据放行。
 
 A2 / A4 / A5 / A10 满足：依赖沿 DI 图单向、判据单点收口、
 语义锁与执行点同步、无新文件主体之外的结构。
+
+
+## 归档说明（2027-01-02）
+
+D1 / D3 的只减不增基线形态已按计划退场：基线删除、脚本改为纯全量 `VIOLATION`、
+`--self-test` 保留 `EVALUATE_HAS_NO_BASELINE_PARAM` / `GATE_HAS_NO_BASELINE_LOAD` /
+`ALLOWLIST_FILE_GONE` 等形态锁。实施过程形成六类可复用范式：
+零调用点整类去 static、只读窄接口 + `@Provides`、@Singleton 经共享 module 的
+provision 链、unscoped 纯函数通道、显式工厂/bind 委托链、dao 调用方方法参数传递。

@@ -34,7 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
@@ -529,7 +529,7 @@ class BattleMapNpcManagerTest {
         BattleNotifyService notifyService = new BattleNotifyService(mockSession.getCapabilityBundle(), null,
                 mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
                                         mockSession.getPlayerRegistry(), QuerySupport.unitQuery(),
-                        new HeroService(),
+                        HeroServices.SERVICE,
                                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                                         BattleValueFactoryServices.DAO),
                                 new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
@@ -564,7 +564,7 @@ class BattleMapNpcManagerTest {
         BattleNotifyService notifyService = new BattleNotifyService(mockSession.getCapabilityBundle(), null,
                 mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
                                         mockSession.getPlayerRegistry(), QuerySupport.unitQuery(),
-                        new HeroService(),
+                        HeroServices.SERVICE,
                                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                                         BattleValueFactoryServices.DAO),
                                 new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),

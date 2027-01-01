@@ -2,9 +2,9 @@
 """三族 controller/service/dao 禁止 static 方法门禁（里程碑 eliminate-static-layer-methods）。
 
 按 `implements` 识别 InBattle*/Process*/TcpSession* 的 controller/service/dao 九类契约，
-全库词法检出 `static` 方法声明（不含 static 字段 / 常量 / 嵌套类型），与只减不增基线
-比对：未登记文件 / 方法数增加 / STALE 均阻断。四层作用域内的实例 SHALL 由编译期 DI 图
-构造并注入，SHALL NOT 用 static 方法跳过 DI。
+全库词法检出 `static` 方法声明（不含 static 字段 / 常量 / 嵌套类型），任何命中直接报
+VIOLATION 并以非零码阻断（纯全量硬门禁，无基线 / 无销项分支）。四层作用域内的实例
+SHALL 由编译期 DI 图构造并注入，SHALL NOT 用 static 方法跳过 DI。
 
 用法：
     python scripts/ci/check_static_layer_methods.py [--root <repo>] [--report] [--self-test]
@@ -31,15 +31,6 @@ STATIC_METHOD_RE = re.compile(
 BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
 LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 STR_LIT_RE = re.compile(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'')
-ALLOWLIST_NAME = "static_layer_methods_allowlist.txt"
-ALLOWLIST_HEADER = (
-    "# 三族 controller/service/dao 的 static 方法存量基线（只减不增）。\n"
-    "# 每行：<模块>/<相对 src/main/java 的路径>|<static 方法数>|<reason>\n"
-    "# 计数只减不增：实测超过登记报 STATIC_METHODS_INCREASE，实测低于登记报\n"
-    "# STALE_COUNTS，已无 static 方法报 STALE 强制销项，未登记文件报 UNDECLARED_STATIC_METHODS。\n"
-    "# SHALL NOT 追加新文件或抬高计数放行新增违规。\n"
-)
-
 
 def strip_comments(text: str) -> str:
     """去掉注释与字符串字面量，避免注释里的示例代码被计入。"""
@@ -69,58 +60,31 @@ def measure(root: Path) -> dict[str, list[str]]:
     return result
 
 
-def load_allowlist(path: Path) -> dict[str, tuple[int, str]]:
-    entries: dict[str, tuple[int, str]] = {}
-    if not path.is_file():
-        return entries
-    for line in io.open(path, encoding="utf-8", errors="replace").read().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        parts = line.split("|")
-        if len(parts) != 3 or not parts[1].strip().isdigit():
-            continue
-        entries[parts[0].strip()] = (int(parts[1].strip()), parts[2].strip())
-    return entries
-
-
-def evaluate(hits: dict[str, list[str]],
-             entries: dict[str, tuple[int, str]]) -> list[str]:
+def evaluate(hits: dict[str, list[str]]) -> list[str]:
+    """纯全量硬门禁：任何违规直接报 VIOLATION，无基线 / 无销项分支。"""
     violations: list[str] = []
-    for key in sorted(set(hits) - set(entries)):
-        violations.append("VIOLATION UNDECLARED_STATIC_METHODS %s count=%d；"
-                          "SHALL NOT 追加新文件放行" % (key, len(hits[key])))
-    for key in sorted(set(hits) & set(entries)):
-        measured = len(hits[key])
-        declared = entries[key][0]
-        if measured > declared:
-            violations.append("VIOLATION STATIC_METHODS_INCREASE %s declared=%d measured=%d"
-                              % (key, declared, measured))
-        elif measured < declared:
-            violations.append("STALE_COUNTS %s declared=%d measured=%d SHALL 同步下调"
-                              % (key, declared, measured))
-    for key in sorted(set(entries) - set(hits)):
-        violations.append("STALE %s 已无 static 方法，SHALL 从 %s 销项" % (key, ALLOWLIST_NAME))
+    for key in sorted(hits):
+        violations.append("VIOLATION STATIC_LAYER_METHODS %s count=%d SHALL 改为 DI 实例方法"
+                          % (key, len(hits[key])))
     return violations
 
 
 def run(root: Path, report: bool = False) -> int:
     hits = measure(root)
-    entries = load_allowlist(Path(__file__).with_name(ALLOWLIST_NAME))
-    violations = evaluate(hits, entries)
+    violations = evaluate(hits)
     if report:
         for key in sorted(hits):
             print("  %s count=%d %s" % (key, len(hits[key]), ",".join(hits[key])))
     for v in violations:
         print(v)
-    print("static-layer-methods: scanned=%d files=%d methods=%d allowlist=%d violations=%d"
+    print("static-layer-methods: scanned=%d files=%d methods=%d violations=%d mode=full"
           % (len(java_files(root)), len(hits), sum(len(v) for v in hits.values()),
-             len(entries), len(violations)))
+             len(violations)))
     return 1 if violations else 0
 
 
 def self_test() -> int:
-    """具名真红：检出、未登记阻断、计数增加、STALE 销项、绿色对照。"""
+    """具名真红：检出、非契约排除、纯全量阻断与无基线形态。"""
     cases: list[tuple[str, bool]] = []
     with tempfile.TemporaryDirectory() as td:
         root = Path(td)
@@ -136,26 +100,20 @@ def self_test() -> int:
             "package a;\npublic class PlainService {\n"
             "    public static int calc() { return 1; }\n}\n", encoding="utf-8")
         cases.append(("NON_LAYER_EXCLUDED", measure(root) == {rel: ["calc"]}))
-        cases.append(("UNDECLARED_TRUE_RED",
-                      any(v.startswith("VIOLATION UNDECLARED_STATIC_METHODS")
-                          for v in evaluate(hits, {}))))
-        entry = {rel: (1, "stock")}
-        cases.append(("ALLOWLIST_GREEN", evaluate(hits, entry) == []))
-        more = dict(hits)
-        more[rel] = ["calc", "calc2"]
-        cases.append(("INCREASE_TRUE_RED",
-                      any(v.startswith("VIOLATION STATIC_METHODS_INCREASE")
-                          for v in evaluate(more, entry))))
-        cases.append(("STALE_COUNTS_TRUE_RED",
-                      any(v.startswith("STALE_COUNTS") for v in evaluate(hits, {rel: (2, "stock")}))))
-        cases.append(("STALE_TRUE_RED",
-                      any(v.startswith("STALE ") for v in evaluate({}, entry))))
+        cases.append(("PURE_GATE_TRUE_RED",
+                      len(evaluate({rel: ["calc"]})) == 1
+                      and evaluate({rel: ["calc"]})[0].startswith("VIOLATION STATIC_LAYER_METHODS")))
+        cases.append(("PURE_GATE_GREEN", evaluate({}) == []))
         cases.append(("POJO_OUT_OF_SCOPE",
                       "ProcessPojo" not in LAYERS and "InBattlePojo" not in LAYERS))
     cases.append(("NINE_LAYERS", len(LAYERS) == 9))
+    cases.append(("EVALUATE_HAS_NO_BASELINE_PARAM", "entries" not in evaluate.__code__.co_varnames))
+    cases.append(("GATE_HAS_NO_BASELINE_LOAD", "load_allowlist" not in globals()))
+    cases.append(("ALLOWLIST_FILE_GONE",
+                  not (Path(__file__).with_name("static_layer_methods_allowlist.txt")).is_file()))
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
-        print("SELFTEST %-28s %s" % (name, "OK" if ok else "FAIL"))
+        print("SELFTEST %-30s %s" % (name, "OK" if ok else "FAIL"))
     print("static-layer-methods-self-test: cases=%d failed=%d" % (len(cases), len(failed)))
     return 1 if failed else 0
 
@@ -165,20 +123,10 @@ def main() -> int:
     parser.add_argument("--root", default=".")
     parser.add_argument("--report", action="store_true")
     parser.add_argument("--self-test", action="store_true")
-    parser.add_argument("--generate-allowlist", action="store_true")
     args = parser.parse_args()
     if args.self_test:
         return self_test()
     root = Path(args.root).resolve()
-    if args.generate_allowlist:
-        hits = measure(root)
-        lines = [ALLOWLIST_HEADER]
-        for key in sorted(hits):
-            lines.append("%s|%d|里程碑存量，待逐批改 DI 实例方法后销项\n" % (key, len(hits[key])))
-        io.open(str(Path(__file__).with_name(ALLOWLIST_NAME)), "w", encoding="utf-8",
-                newline="\n").write("".join(lines))
-        print("generated %d entries" % len(hits))
-        return 0
     return run(root, args.report)
 
 

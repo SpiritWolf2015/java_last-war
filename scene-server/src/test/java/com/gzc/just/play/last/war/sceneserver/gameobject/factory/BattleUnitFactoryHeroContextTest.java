@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConsts;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
@@ -72,7 +72,7 @@ public class BattleUnitFactoryHeroContextTest {
         hero.setHeroAi(new HeroRobotAiState(hero));
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-            new HeroService(), RobotNodeDeps.create(), new BattleTypeService(),
+            HeroServices.SERVICE, RobotNodeDeps.create(), new BattleTypeService(),
                 new CampRelationService(new ProcessGameObjectCampQueryDao())).createForHero(hero);
 
         assertNotNull(tree);

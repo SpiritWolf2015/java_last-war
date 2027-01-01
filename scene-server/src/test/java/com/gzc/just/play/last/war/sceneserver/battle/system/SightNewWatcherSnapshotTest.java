@@ -185,9 +185,9 @@ class SightNewWatcherSnapshotTest {
         hero1.setPosZ(0);
         hero1.setLevel(7);
         hero1.setExperience(345);
-        new HeroService().setFuryRunState(hero1, true);
-        new HeroService().setAbsorbSlot(hero1, 0, 501, 0);
-        new HeroService().setAbsorbSlot(hero1, 1, 502, 0);
+        HeroServices.SERVICE.setFuryRunState(hero1, true);
+        HeroServices.SERVICE.setAbsorbSlot(hero1, 0, 501, 0);
+        HeroServices.SERVICE.setAbsorbSlot(hero1, 1, 502, 0);
 
         Hero hero2 = new Hero(h2, p2, 11002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200,
             session.getCapabilityBundle());

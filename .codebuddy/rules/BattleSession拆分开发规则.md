@@ -340,11 +340,9 @@ TCP 会话级（`TcpSessionController` / `TcpSessionService` / `TcpSessionDao` /
   `static` 嵌套类型由 H1 管，不在本节判定面）。
 - 新增或改造四层方法 SHALL 为实例方法，调用方 SHALL 经 `@Inject` 构造器 /
   `@Provides` 取得实例；SHALL NOT 把调用点改成 `ClassName.method(...)` 静态形式。
-- 存量由 `scripts/ci/check_static_layer_methods.py`（`check_all.py` 第 19 步）
-  以 `static_layer_methods_allowlist.txt` 只减不增基线逐批销项：
-  未登记文件报 `UNDECLARED_STATIC_METHODS`、计数增加报
-  `STATIC_METHODS_INCREASE`、计数下降报 `STALE_COUNTS`、清零报 `STALE`。
-  SHALL NOT 追加新文件、抬高计数或改判据放行。
+- `scripts/ci/check_static_layer_methods.py`（`check_all.py` 第 19 步）现为
+  纯全量硬门禁：存量基线已清零删除，任何命中直接报
+  `VIOLATION STATIC_LAYER_METHODS` 并以非零码阻断，无销项分支、无豁免清单。
 - 形态由 `StaticLayerMethodContractTest` 与 `--self-test` 九组具名真红锁定；
   执行点六处：`openspec/config.yaml`、`.codebuddy/workflows/change-review.js` 的
   `no-static-layer-methods` 维度、四个 agent 检查表、

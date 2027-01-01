@@ -34,6 +34,9 @@ public class BattleHeroAssistService implements InBattleService {
 
     private final BattleUnicastOutbound unicastOutbound;
 
+    /** 英雄状态具名更新入口，由编译期图注入。 */
+    private final HeroWriteDao heroWriteDao;
+
     private LongFunction<BattleUserInfo> playerBattleStatsProvider;
 
     /**
@@ -47,13 +50,15 @@ public class BattleHeroAssistService implements InBattleService {
     @Inject
         public BattleHeroAssistService(BattlePlayerLookup playerLookup, BattleUnitLookup unitLookup,
                 BattleUnitEventBridgeService unitEventBridgeService, BattleSeed seed,
-            BattleUnitAccessFallbackService accessFallback) {
-        this(playerLookup, unitLookup, unitEventBridgeService, seed.getBattleUnicastOutbound(), accessFallback);
+            BattleUnitAccessFallbackService accessFallback, HeroWriteDao heroWriteDao) {
+        this(playerLookup, unitLookup, unitEventBridgeService, seed.getBattleUnicastOutbound(),
+            accessFallback, heroWriteDao);
     }
 
     public BattleHeroAssistService(BattlePlayerLookup playerLookup, BattleUnitLookup unitLookup,
                 BattleUnitEventBridgeService unitEventBridgeService, BattleUnicastOutbound unicastOutbound,
-            BattleUnitAccessFallbackService accessFallback) {
+            BattleUnitAccessFallbackService accessFallback, HeroWriteDao heroWriteDao) {
+        this.heroWriteDao = heroWriteDao;
         this.playerLookup = playerLookup;
         this.unitLookup = unitLookup;
         this.unitEventBridgeService = unitEventBridgeService;
@@ -82,7 +87,7 @@ public class BattleHeroAssistService implements InBattleService {
             unitEventBridgeService.recordAssist(playerStats);
             assistCount = Math.max(0, playerStats.getAssists());
             if (hero != null) {
-                HeroWriteDao.setAssistCount(hero, assistCount);
+                heroWriteDao.setAssistCount(hero, assistCount);
             }
         } else if (hero != null) {
             accessFallback.getBehaviorAccess(hero).addAssist(hero);

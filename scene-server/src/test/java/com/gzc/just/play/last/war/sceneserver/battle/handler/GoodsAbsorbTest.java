@@ -27,7 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGoodsRuleServi
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
@@ -67,7 +67,7 @@ class GoodsAbsorbTest {
 
     /** 英雄道具槽写入规则的实例承载者。 */
     private static final HeroGoodsSlotAccess HERO_GOODS_SLOT_ACCESS =
-        new HeroGoodsSlotService(new ProcessHeroQueryDao());
+        new HeroGoodsSlotService(new ProcessHeroQueryDao(), HeroServices.SERVICE);
 
     @Mock
     private BattleService battleService;
@@ -116,7 +116,7 @@ class GoodsAbsorbTest {
                     new AbsorbFpChangeService(new GameUnitWriteDao(
                         new SkillStateAccessImpl()), QuerySupport.unitQuery(),
                     new GameUnitTableDao()),
-                new HeroService(), new CampRelationService(new ProcessGameObjectCampQueryDao()));
+                HeroServices.SERVICE, new CampRelationService(new ProcessGameObjectCampQueryDao()));
         specialActionHandler = new BattleSpecialActionMessageService(battleSpecialActionAppService);
 
         battleCombatAppService =
@@ -140,7 +140,8 @@ class GoodsAbsorbTest {
                 battleSession.getCapabilityBundle(),
                 battleSession.getCapabilityBundle(),
                 new GoodsSlotTable(unitTable, new GameUnitWriteDao(new SkillStateAccessImpl())),
-                QuerySupport.unitQuery(), new HeroGoodsSlotService(new ProcessHeroQueryDao()));
+                QuerySupport.unitQuery(), new HeroGoodsSlotService(new ProcessHeroQueryDao(), HeroServices.SERVICE),
+                    HeroServices.SERVICE);
         BattleGoodsService battleGoodsService = new BattleGoodsService(
             goodsRuleService, battleSession.getCapabilityBundle(), notifyService);
         goodsHandler = new BattleGoodsMessageService(battleGoodsService, battleCombatAppService);
@@ -165,9 +166,9 @@ class GoodsAbsorbTest {
 
         goodsHandler.handleBuyGoods(1L, 5566);
 
-        assertEquals(5566, new HeroService().getGoodsTypeIdAt(hero, 0));
-        assertEquals(9566, new HeroService().getGoodsSkillIdAt(hero, 0));
-        assertEquals(1, new HeroService().getGoodsCountAt(hero, 0));
+        assertEquals(5566, HeroServices.SERVICE.getGoodsTypeIdAt(hero, 0));
+        assertEquals(9566, HeroServices.SERVICE.getGoodsSkillIdAt(hero, 0));
+        assertEquals(1, HeroServices.SERVICE.getGoodsCountAt(hero, 0));
 
         assertEquals(1, hero.getPersonalCp());
         verify(notifyService).notifyCurCp(1001L, 1, 0);
@@ -218,7 +219,7 @@ class GoodsAbsorbTest {
 
         assertEquals(115, hero.getPhysicalAttack(), "物品 `sGoodsEffect[PhyAttack]` 应在买入时生效");
         assertEquals(1120, hero.getMaxHealth(), "物品 `sGoodsEffect[MaxHP]` 应在买入时抬高最大生命值");
-        assertTrue(new HeroService().getGoodsPassiveUniqueId(hero, passiveSkillId) > 0,
+        assertTrue(HeroServices.SERVICE.getGoodsPassiveUniqueId(hero, passiveSkillId) > 0,
             "goods passive uniqueId 应写入 Hero 运行态");
         assertEquals(1, realPassiveManager.snapshotInstances().size(),
             "goods passive 应通过 PassiveSkillManager 真正挂到英雄身上");
@@ -228,7 +229,7 @@ class GoodsAbsorbTest {
 
         assertEquals(100, hero.getPhysicalAttack(), "卖出最后一件后，物品攻击加成应回退");
         assertEquals(1000, hero.getMaxHealth(), "卖出最后一件后，物品生命加成应回退");
-        assertEquals(0L, new HeroService().getGoodsPassiveUniqueId(hero, passiveSkillId),
+        assertEquals(0L, HeroServices.SERVICE.getGoodsPassiveUniqueId(hero, passiveSkillId),
             "最后一件离槽后 goods passive uniqueId 应被清理");
         assertEquals(0, realPassiveManager.snapshotInstances().size(), "最后一件离槽后 goods passive 应从管理器卸载");
     }
@@ -311,12 +312,12 @@ class GoodsAbsorbTest {
         goodsHandler.handleSellGoods(1L, 0);
         realPassiveManager.tick(System.currentTimeMillis(), 0);
         assertEquals(1, realPassiveManager.snapshotInstances().size(), "仍有同被动物品在背包里时，不应提前卸载被动");
-        assertTrue(new HeroService().getGoodsPassiveUniqueId(hero, passiveSkillId) > 0);
+        assertTrue(HeroServices.SERVICE.getGoodsPassiveUniqueId(hero, passiveSkillId) > 0);
 
         goodsHandler.handleSellGoods(1L, 1);
         realPassiveManager.tick(System.currentTimeMillis(), 0);
         assertEquals(0, realPassiveManager.snapshotInstances().size(), "最后一件离槽后才应卸载 goods passive");
-        assertEquals(0L, new HeroService().getGoodsPassiveUniqueId(hero, passiveSkillId));
+        assertEquals(0L, HeroServices.SERVICE.getGoodsPassiveUniqueId(hero, passiveSkillId));
     }
 
     @Test
@@ -365,12 +366,12 @@ class GoodsAbsorbTest {
 
         goodsHandler.handleBuyGoods(1L, 6101);
 
-        assertEquals(7101, new HeroService().getGoodsTypeIdAt(hero, 0));
-        assertEquals(97101, new HeroService().getGoodsSkillIdAt(hero, 0));
-        assertEquals(1, new HeroService().getGoodsCountAt(hero, 0));
+        assertEquals(7101, HeroServices.SERVICE.getGoodsTypeIdAt(hero, 0));
+        assertEquals(97101, HeroServices.SERVICE.getGoodsSkillIdAt(hero, 0));
+        assertEquals(1, HeroServices.SERVICE.getGoodsCountAt(hero, 0));
 
-        assertEquals(0, new HeroService().getGoodsCountAt(hero, 1));
-        assertEquals(0, new HeroService().getGoodsCountAt(hero, 2));
+        assertEquals(0, HeroServices.SERVICE.getGoodsCountAt(hero, 1));
+        assertEquals(0, HeroServices.SERVICE.getGoodsCountAt(hero, 2));
         assertEquals(0, hero.getPersonalCp(), "应按补差价 3 点扣个人 CP");
         verify(notifyService).notifyCurCp(1001L, 0, 0);
         verify(notifyService).notifyGoodsInfoChanged(1001L);
@@ -404,9 +405,9 @@ class GoodsAbsorbTest {
 
         goodsHandler.handleBuyGoods(1L, 8202);
 
-        assertEquals(8201, new HeroService().getGoodsTypeIdAt(hero, 0));
-        assertEquals(98201, new HeroService().getGoodsSkillIdAt(hero, 0));
-        assertEquals(1, new HeroService().getGoodsCountAt(hero, 0));
+        assertEquals(8201, HeroServices.SERVICE.getGoodsTypeIdAt(hero, 0));
+        assertEquals(98201, HeroServices.SERVICE.getGoodsSkillIdAt(hero, 0));
+        assertEquals(1, HeroServices.SERVICE.getGoodsCountAt(hero, 0));
 
         assertEquals(5, hero.getPersonalCp(), "唯一类型冲突时不应扣 CP");
         verify(battleSession.getCapabilityBundle(), never()).notifyCurCp(1001L, 3, 0);
@@ -430,7 +431,7 @@ class GoodsAbsorbTest {
         verify(battleCombatAppService).attack(1L,
             9001);
 
-        assertEquals(1, new HeroService().getGoodsCountAt(hero, 2));
+        assertEquals(1, HeroServices.SERVICE.getGoodsCountAt(hero, 2));
         verify(notifyService).notifyGoodsInfoChanged(1001L);
         verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
 
@@ -443,7 +444,7 @@ class GoodsAbsorbTest {
         HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 2, 9902, 9002, 1, true,
             HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE);
 
-        new HeroService().setGoodsStateAt(hero, 2, SkillState.USING.getValue(), 1234L);
+        HeroServices.SERVICE.setGoodsStateAt(hero, 2, SkillState.USING.getValue(), 1234L);
 
         lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
@@ -454,10 +455,10 @@ class GoodsAbsorbTest {
         verify(battleCombatAppService).attack(1L,
             9002);
 
-        assertEquals(1, new HeroService().getGoodsCountAt(hero, 2));
-        assertEquals(HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE, new HeroService().getGoodsSpecialFlagAt(hero, 2));
-        assertFalse(new HeroService().isGoodsComposedAt(hero, 2));
-        assertEquals(HeroConsts.GOODS_STATE_FREE, new HeroService().getGoodsStateAt(hero, 2));
+        assertEquals(1, HeroServices.SERVICE.getGoodsCountAt(hero, 2));
+        assertEquals(HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE, HeroServices.SERVICE.getGoodsSpecialFlagAt(hero, 2));
+        assertFalse(HeroServices.SERVICE.isGoodsComposedAt(hero, 2));
+        assertEquals(HeroConsts.GOODS_STATE_FREE, HeroServices.SERVICE.getGoodsStateAt(hero, 2));
         verify(notifyService).notifyGoodsInfoChanged(1001L);
         verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
     }
@@ -478,9 +479,9 @@ class GoodsAbsorbTest {
         verify(battleCombatAppService, never())
             .attack(1L, 9003);
 
-        assertEquals(1, new HeroService().getGoodsCountAt(hero, 2));
+        assertEquals(1, HeroServices.SERVICE.getGoodsCountAt(hero, 2));
         assertEquals(HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY,
-            new HeroService().getGoodsSpecialFlagAt(hero, 2));
+            HeroServices.SERVICE.getGoodsSpecialFlagAt(hero, 2));
         verify(notifyService, never()).notifyGoodsInfoChanged(1001L);
         verify(battleSession.getCapabilityBundle(), never()).notifyHeroInfoChanged(1001L);
     }
@@ -492,7 +493,7 @@ class GoodsAbsorbTest {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 1);
         HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 3, 9931, 9301, 2, true);
-        new HeroService().setGoodsStateAt(hero, 3, SkillState.USING.getValue(), System.currentTimeMillis());
+        HeroServices.SERVICE.setGoodsStateAt(hero, 3, SkillState.USING.getValue(), System.currentTimeMillis());
 
         GoodsBuyConfig goodsCfg = new GoodsBuyConfig();
         goodsCfg.skillId = 9301;
@@ -506,10 +507,10 @@ class GoodsAbsorbTest {
 
         goodsHandler.handleSellGoods(1L, 3);
 
-        assertEquals(1, new HeroService().getGoodsCountAt(hero, 3));
+        assertEquals(1, HeroServices.SERVICE.getGoodsCountAt(hero, 3));
         assertEquals(3, hero.getPersonalCp(), "应返还原价一半的个人 CP");
-        assertFalse(new HeroService().isGoodsComposedAt(hero, 3), "卖出后保留的同槽物品不应继续带 composed 展示态");
-        assertEquals(HeroConsts.GOODS_STATE_FREE, new HeroService().getGoodsStateAt(hero, 3));
+        assertFalse(HeroServices.SERVICE.isGoodsComposedAt(hero, 3), "卖出后保留的同槽物品不应继续带 composed 展示态");
+        assertEquals(HeroConsts.GOODS_STATE_FREE, HeroServices.SERVICE.getGoodsStateAt(hero, 3));
         verify(notifyService).notifyCurCp(1001L, 3, 0);
         verify(notifyService).notifyGoodsInfoChanged(1001L);
         verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
@@ -521,9 +522,9 @@ class GoodsAbsorbTest {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 1, 9941, 9401, 1, true,
             HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE);
-        new HeroService().setGoodsStateAt(hero, 1, SkillState.USING.getValue(), 1111L);
+        HeroServices.SERVICE.setGoodsStateAt(hero, 1, SkillState.USING.getValue(), 1111L);
         HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 4, 9942, 9402, 2);
-        new HeroService().setGoodsStateAt(hero, 4, SkillState.RELEASING.getValue(), 2222L);
+        HeroServices.SERVICE.setGoodsStateAt(hero, 4, SkillState.RELEASING.getValue(), 2222L);
 
         lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
@@ -531,20 +532,20 @@ class GoodsAbsorbTest {
 
         goodsHandler.handleMoveGoods(1L, 1, 4);
 
-        assertEquals(9942, new HeroService().getGoodsTypeIdAt(hero, 1));
-        assertEquals(9402, new HeroService().getGoodsSkillIdAt(hero, 1));
-        assertEquals(2, new HeroService().getGoodsCountAt(hero, 1));
-        assertFalse(new HeroService().isGoodsComposedAt(hero, 1));
-        assertEquals(SkillState.RELEASING.getValue(), new HeroService().getGoodsStateAt(hero, 1));
-        assertEquals(2222L, new HeroService().getGoodsStateBeginTimeMillisAt(hero, 1));
+        assertEquals(9942, HeroServices.SERVICE.getGoodsTypeIdAt(hero, 1));
+        assertEquals(9402, HeroServices.SERVICE.getGoodsSkillIdAt(hero, 1));
+        assertEquals(2, HeroServices.SERVICE.getGoodsCountAt(hero, 1));
+        assertFalse(HeroServices.SERVICE.isGoodsComposedAt(hero, 1));
+        assertEquals(SkillState.RELEASING.getValue(), HeroServices.SERVICE.getGoodsStateAt(hero, 1));
+        assertEquals(2222L, HeroServices.SERVICE.getGoodsStateBeginTimeMillisAt(hero, 1));
 
-        assertEquals(9941, new HeroService().getGoodsTypeIdAt(hero, 4));
-        assertEquals(9401, new HeroService().getGoodsSkillIdAt(hero, 4));
-        assertEquals(1, new HeroService().getGoodsCountAt(hero, 4));
-        assertTrue(new HeroService().isGoodsComposedAt(hero, 4));
-        assertEquals(HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE, new HeroService().getGoodsSpecialFlagAt(hero, 4));
-        assertEquals(SkillState.USING.getValue(), new HeroService().getGoodsStateAt(hero, 4));
-        assertEquals(1111L, new HeroService().getGoodsStateBeginTimeMillisAt(hero, 4));
+        assertEquals(9941, HeroServices.SERVICE.getGoodsTypeIdAt(hero, 4));
+        assertEquals(9401, HeroServices.SERVICE.getGoodsSkillIdAt(hero, 4));
+        assertEquals(1, HeroServices.SERVICE.getGoodsCountAt(hero, 4));
+        assertTrue(HeroServices.SERVICE.isGoodsComposedAt(hero, 4));
+        assertEquals(HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE, HeroServices.SERVICE.getGoodsSpecialFlagAt(hero, 4));
+        assertEquals(SkillState.USING.getValue(), HeroServices.SERVICE.getGoodsStateAt(hero, 4));
+        assertEquals(1111L, HeroServices.SERVICE.getGoodsStateBeginTimeMillisAt(hero, 4));
 
         verify(notifyService).notifyGoodsInfoChanged(1001L);
         verify(battleSession.getCapabilityBundle(), never()).notifyHeroInfoChanged(1001L);
@@ -573,8 +574,8 @@ class GoodsAbsorbTest {
 
         specialActionHandler.handleAbsorbMonster(1L, 1);
 
-        assertEquals(33001, new HeroService().getAbsorbMonsterTypeId(hero, 1));
-        assertEquals(93001, new HeroService().getAbsorbSkillId(hero, 1));
+        assertEquals(33001, HeroServices.SERVICE.getAbsorbMonsterTypeId(hero, 1));
+        assertEquals(93001, HeroServices.SERVICE.getAbsorbSkillId(hero, 1));
         assertEquals(2, hero.getPersonalCp());
         verify(battleSession.getCapabilityBundle()).unregisterUnit(2001L, "ask-absorb-monster");
         verify(notifyService).notifyCurCp(1001L, 2, 0);
@@ -596,10 +597,10 @@ class GoodsAbsorbTest {
         specialActionHandler.handleGasExplosion(1L);
 
         assertEquals(100, hero.getCurrentMana(), "独立 Fury runtime 不应再误消费 MP");
-        assertEquals(0, new HeroService().furyValueOf(hero));
-        assertEquals(HeroConsts.FURY_STATE_RUN, new HeroService().getFuryState(hero));
+        assertEquals(0, HeroServices.SERVICE.furyValueOf(hero));
+        assertEquals(HeroConsts.FURY_STATE_RUN, HeroServices.SERVICE.getFuryState(hero));
         assertEquals(SkillState.FREE, hero.getSkillSyncState());
-        assertEquals(true, new HeroService().isFuryRunState(hero));
+        assertEquals(true, HeroServices.SERVICE.isFuryRunState(hero));
         verify(battleSession.getCapabilityBundle()).notifyHeroInfoChanged(1001L);
     }
 
@@ -607,35 +608,35 @@ class GoodsAbsorbTest {
     @DisplayName("Hero Fury：18 秒运行态结束后应回到 NullState 并清空 FuryValue")
     void furyRunStateShouldTimeoutAfter18Seconds() {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 100);
-        new HeroService().setCurrentFuryValue(hero, 100);
+        HeroServices.SERVICE.setCurrentFuryValue(hero, 100);
 
         long start = 10_000L;
         assertEquals(true, QuerySupport.unitQuery().getBehaviorAccess(hero).tryEnterFuryRunState(hero, start));
         assertEquals(false, QuerySupport.unitQuery().getBehaviorAccess(hero)
             .checkFuryRunTimeout(hero, start + HeroConsts.FURY_RUN_DURATION_MS - 1));
-        assertEquals(true, new HeroService().isFuryRunState(hero));
+        assertEquals(true, HeroServices.SERVICE.isFuryRunState(hero));
 
         assertEquals(true, QuerySupport.unitQuery().getBehaviorAccess(hero)
             .checkFuryRunTimeout(hero, start + HeroConsts.FURY_RUN_DURATION_MS));
-        assertEquals(0, new HeroService().furyValueOf(hero));
-        assertEquals(HeroConsts.FURY_STATE_NULL, new HeroService().getFuryState(hero));
-        assertEquals(false, new HeroService().isFuryRunState(hero));
+        assertEquals(0, HeroServices.SERVICE.furyValueOf(hero));
+        assertEquals(HeroConsts.FURY_STATE_NULL, HeroServices.SERVICE.getFuryState(hero));
+        assertEquals(false, HeroServices.SERVICE.isFuryRunState(hero));
     }
 
     @Test
     @DisplayName("Hero Fury：入场重置应清空 FuryValue/State")
     void resetFuryOnEnterBattleShouldClearFuryValueAndState() {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 100);
-        new HeroService().setCurrentFuryValue(hero, 100);
-        new HeroService().setFuryRunState(hero, true);
+        HeroServices.SERVICE.setCurrentFuryValue(hero, 100);
+        HeroServices.SERVICE.setFuryRunState(hero, true);
         new GameUnitWriteDao(new SkillStateAccessImpl()).setSkillSyncState(hero,
             SkillState.USING, 99001, 2001L);
 
         QuerySupport.unitQuery().getBehaviorAccess(hero).resetFuryOnEnterBattle(hero);
 
-        assertEquals(0, new HeroService().furyValueOf(hero));
-        assertEquals(HeroConsts.FURY_STATE_NULL, new HeroService().getFuryState(hero));
-        assertEquals(false, new HeroService().isFuryRunState(hero));
+        assertEquals(0, HeroServices.SERVICE.furyValueOf(hero));
+        assertEquals(HeroConsts.FURY_STATE_NULL, HeroServices.SERVICE.getFuryState(hero));
+        assertEquals(false, HeroServices.SERVICE.isFuryRunState(hero));
         assertEquals(SkillState.FREE, hero.getSkillSyncState());
     }
 
@@ -655,7 +656,7 @@ class GoodsAbsorbTest {
 
         assertEquals(40, hero.getCurrentMana());
         assertEquals(SkillState.USING, hero.getSkillSyncState());
-        assertEquals(false, new HeroService().isFuryRunState(hero));
+        assertEquals(false, HeroServices.SERVICE.isFuryRunState(hero));
         verify(battleSession.getCapabilityBundle(), never()).notifyFuryStateChanged(1001L);
         verify(notifyService, never()).notifyFuryValueChanged(1001L);
         verify(battleSession.getCapabilityBundle(), never()).notifySkillInfoChanged(1001L);

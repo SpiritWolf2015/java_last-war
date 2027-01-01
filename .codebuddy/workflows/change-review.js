@@ -252,7 +252,7 @@ const DIMENSIONS = [
 ' +
       '核对 scripts/ci/check_static_layer_methods.py（check_all.py 第 19 步）与
 ' +
-      'static_layer_methods_allowlist.txt 只减不增基线，新增类或抬高计数 SHALL 阻断；
+      '纯全量硬门禁（基线已清零删除），任何 static 方法 SHALL 直接阻断；
 ' +
       '每条 finding 带真实 文件:行号 证据并在 why 写明违反的判据编号；已核对项写进 checked_and_clean。',
   },

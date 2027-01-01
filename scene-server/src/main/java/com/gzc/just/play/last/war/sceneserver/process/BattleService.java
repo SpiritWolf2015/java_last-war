@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AiHeroSelectTickSyst
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServiceAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
@@ -48,6 +48,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
  * 处理战斗相关的业务逻辑
  */
 public class BattleService implements ProcessService, BattlePhaseTickSink {
+
+    /** 英雄贫血化业务能力，由编译期图注入。 */
+    private final HeroServiceAccess heroServiceAccess;
 
     /** 战斗内值对象构造能力，由编译期图注入。 */
     private final BattleValueFactoryAccess battleValueFactoryAccess;
@@ -118,6 +121,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public BattleService() {
+        this.heroServiceAccess = null;
+
         this.battleValueFactoryAccess = null;
 
         this.battleMathService = null;
@@ -143,7 +148,9 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         ProcessBattleStateQueryDao processBattleStateQueryDao, ProcessHeroQueryDao processHeroQueryDao,
             BattleMathService battleMathService, UserNetInfoService userNetInfoService,
                 BattleInfoAccess battleInfoAccess, BattleUserInfoAccess battleUserInfoAccess,
-                    BattleValueFactoryAccess battleValueFactoryAccess) {
+                    BattleValueFactoryAccess battleValueFactoryAccess, HeroServiceAccess heroServiceAccess) {
+        this.heroServiceAccess = heroServiceAccess;
+
         this.battleValueFactoryAccess = battleValueFactoryAccess;
 
         this.battleUserInfoAccess = battleUserInfoAccess;
@@ -1132,10 +1139,10 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                         processBattleUserInfoQueryDao.getSpeed(u) != null ? processBattleUserInfoQueryDao.getSpeed(u)
                             : BattleServiceConsts.DEFAULT_HERO_MOVE_SPEED);
                     // 对齐 C++ SSGUParameterMgr.cpp:55：复活时长来自单位战斗属性 n32ReliveSecond，不硬编码。
-                    HeroService.setReliveTimeMillis(heroUnit, resolveReliveTimeMillis(heroTypeId));
+                    heroServiceAccess.setReliveTimeMillis(heroUnit, resolveReliveTimeMillis(heroTypeId));
                     context.gameUnitWriteAccess().setAttackDist(heroUnit, resolveAttackDist(heroTypeId));
                     // 对齐 C++ CSSHero::GetHeroBornPos：入场时定下出生点，复活时按它复位。
-                    HeroService.setBornPos(heroUnit, x, y, z, angle);
+                    heroServiceAccess.setBornPos(heroUnit, x, y, z, angle);
                     processHeroQueryDao.getBattleSession(heroUnit).resetFuryOnEnterBattle(heroUnit);
 
                     if (!context.capabilityBundle().registerUnit(heroUnit)) {

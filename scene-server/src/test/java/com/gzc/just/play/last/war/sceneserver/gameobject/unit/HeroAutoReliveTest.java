@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 
@@ -28,7 +28,7 @@ class HeroAutoReliveTest {
     void staysDeadBeforeReliveTime() {
         BattleSession session = BattleSessions.create(98301L, "auto-relive-wait");
         Hero hero = createHero(session, 1301L, 501L);
-        new HeroService().setReliveTimeMillis(hero, 60_000L);
+        HeroServices.SERVICE.setReliveTimeMillis(hero, 60_000L);
 
         QuerySupport.unitQuery().getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
@@ -44,8 +44,8 @@ class HeroAutoReliveTest {
     void revivesAfterReliveTimeElapsed() {
         BattleSession session = BattleSessions.create(98302L, "auto-relive-done");
         Hero hero = createHero(session, 1302L, 502L);
-        new HeroService().setReliveTimeMillis(hero, 10L);
-        new HeroService().setBornPos(hero, 5000.0, 6000.0, 7000.0, 90.0);
+        HeroServices.SERVICE.setReliveTimeMillis(hero, 10L);
+        HeroServices.SERVICE.setBornPos(hero, 5000.0, 6000.0, 7000.0, 90.0);
 
         QuerySupport.unitQuery().getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());

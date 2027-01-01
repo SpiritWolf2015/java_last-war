@@ -7,6 +7,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServiceAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigAccess;
@@ -50,6 +52,12 @@ public final class SceneMiscModule {
     /** 绑定战斗内值对象构造能力窄接口。 */
     @Provides
     static BattleValueFactoryAccess provideBattleValueFactoryAccess(BattleValueFactoryDao impl) {
+        return impl;
+    }
+
+    /** 绑定英雄贫血化业务能力窄接口。 */
+    @Provides
+    static HeroServiceAccess provideHeroServiceAccess(HeroService impl) {
         return impl;
     }
 }

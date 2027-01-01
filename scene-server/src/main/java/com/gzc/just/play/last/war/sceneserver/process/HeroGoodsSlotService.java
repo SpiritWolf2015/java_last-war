@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.process;
 import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServiceAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
@@ -17,12 +17,17 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
  */
 public class HeroGoodsSlotService implements ProcessService, HeroGoodsSlotAccess {
 
+    /** 英雄贫血化业务能力，由编译期图注入。 */
+    private final HeroServiceAccess heroServiceAccess;
+
     /** Hero pojo 的 dao 具名查询入口，由编译期图注入。 */
     private final ProcessHeroQueryDao processHeroQueryDao;
 
     /** 由编译期图构造，承接道具槽写入规则。 */
     @Inject
-    public HeroGoodsSlotService(ProcessHeroQueryDao processHeroQueryDao) {
+    public HeroGoodsSlotService(ProcessHeroQueryDao processHeroQueryDao, HeroServiceAccess heroServiceAccess) {
+        this.heroServiceAccess = heroServiceAccess;
+
         this.processHeroQueryDao = processHeroQueryDao;
     }
 
@@ -75,7 +80,7 @@ public class HeroGoodsSlotService implements ProcessService, HeroGoodsSlotAccess
 
         boolean keepRuntime = processHeroQueryDao.getGoodsTypeIds(hero)[pos] == normalizedGoodsTypeId
             && processHeroQueryDao.getGoodsSkillIds(hero)[pos] == normalizedSkillId
-            && HeroService.hasGoodsAt(hero, pos);
+            && heroServiceAccess.hasGoodsAt(hero, pos);
         processHeroQueryDao.getGoodsTypeIds(hero)[pos] = normalizedGoodsTypeId;
         processHeroQueryDao.getGoodsSkillIds(hero)[pos] = normalizedSkillId;
         processHeroQueryDao.getGoodsCounts(hero)[pos] = normalizedCount;
@@ -84,7 +89,7 @@ public class HeroGoodsSlotService implements ProcessService, HeroGoodsSlotAccess
             processHeroQueryDao.getGoodsStates(hero)[pos] = HeroConsts.GOODS_STATE_FREE;
             processHeroQueryDao.getGoodsStateBeginTimeMillis(hero)[pos] = 0L;
         }
-        processHeroQueryDao.getGoodsComposedFlags(hero)[pos] = ifComposed && HeroService.hasGoodsAt(hero, pos);
+        processHeroQueryDao.getGoodsComposedFlags(hero)[pos] = ifComposed && heroServiceAccess.hasGoodsAt(hero, pos);
     }
 
     /** 清空槽位，与 BattleUnitBehaviorService.clearGoodsSlot 逐字等价。 */

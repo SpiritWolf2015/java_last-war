@@ -157,7 +157,7 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
                         movementSyncSystem, QuerySupport.unitQuery(),
                             new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new HeroService(), new HeroAiStateService(),
+                HeroServices.SERVICE, new HeroAiStateService(),
                     new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao(),
@@ -215,7 +215,7 @@ class BattleUnitTickSystemTickTest {
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
-        new HeroService().setCurrentFuryValue(hero, 100);
+        HeroServices.SERVICE.setCurrentFuryValue(hero, 100);
         QuerySupport.unitQuery().getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1L);
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -232,8 +232,8 @@ class BattleUnitTickSystemTickTest {
 
         system.tick(HeroConsts.FURY_RUN_DURATION_MS + 2L, 50L);
 
-        assertFalse(new HeroService().isFuryRunState(hero));
-        assertEquals(HeroConsts.FURY_STATE_NULL, new HeroService().getFuryState(hero));
+        assertFalse(HeroServices.SERVICE.isFuryRunState(hero));
+        assertEquals(HeroConsts.FURY_STATE_NULL, HeroServices.SERVICE.getFuryState(hero));
         List<GSToGC.FuryState> stateMsgs = furyStates.get(playerGuid);
         assertNotNull(stateMsgs);
         assertEquals(1, stateMsgs.size());
@@ -305,7 +305,7 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
                         movementSyncSystem, QuerySupport.unitQuery(),
                             new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new HeroService(), new HeroAiStateService(),
+                HeroServices.SERVICE, new HeroAiStateService(),
                     new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao(),
@@ -520,7 +520,7 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
                         movementSyncSystem, QuerySupport.unitQuery(),
                             new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new HeroService(), new HeroAiStateService(),
+                HeroServices.SERVICE, new HeroAiStateService(),
                     new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao(),
@@ -600,7 +600,7 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
                         movementSyncSystem, QuerySupport.unitQuery(),
                             new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new HeroService(), new HeroAiStateService(),
+                HeroServices.SERVICE, new HeroAiStateService(),
                     new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao(),
@@ -669,7 +669,7 @@ class BattleUnitTickSystemTickTest {
                     session.getCapabilityBundle(),
                         session.getCapabilityBundle(),
                                 session.getUnitRegistry(), null, null, null, null, QuerySupport.unitQuery(),
-                    new GameUnitWriteDao(new SkillStateAccessImpl()), new HeroService(),
+                    new GameUnitWriteDao(new SkillStateAccessImpl()), HeroServices.SERVICE,
                         new HeroAiStateService(),
                     new CampRelationService(new ProcessGameObjectCampQueryDao()),
                     new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),

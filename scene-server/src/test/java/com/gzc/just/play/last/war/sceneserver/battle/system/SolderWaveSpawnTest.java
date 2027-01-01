@@ -83,7 +83,7 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
+                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
                                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                                     BattleValueFactoryServices.DAO),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
@@ -145,7 +145,7 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
+                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
                                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                                     BattleValueFactoryServices.DAO),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
@@ -197,7 +197,7 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
+                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
                                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                                     BattleValueFactoryServices.DAO),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
@@ -244,7 +244,7 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
+                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
                                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                                     BattleValueFactoryServices.DAO),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
@@ -283,7 +283,7 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
+                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
                                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                                     BattleValueFactoryServices.DAO),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
@@ -319,7 +319,7 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
+                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
                                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                                     BattleValueFactoryServices.DAO),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(

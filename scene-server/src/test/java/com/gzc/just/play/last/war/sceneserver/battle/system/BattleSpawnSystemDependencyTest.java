@@ -45,7 +45,7 @@ class BattleSpawnSystemDependencyTest {
                 bundle,
                     bundle,
                         playerLookup, unitLookup, SceneFunctionSwitchTestSupport.allEnabled(),
-                QuerySupport.unitQuery(), new HeroService(), new GameObjectService(new ProcessGameObjectQueryDao(),
+                QuerySupport.unitQuery(), HeroServices.SERVICE, new GameObjectService(new ProcessGameObjectQueryDao(),
                     new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
                                 new AbsorbFpChangeService(new GameUnitWriteDao(
                                     new SkillStateAccessImpl()),
