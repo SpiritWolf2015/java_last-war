@@ -16,6 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
@@ -43,6 +44,7 @@ class BattleServiceEnterBattleMissingTest {
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
         when(mgr.getBattleInfo(anyLong())).thenReturn(null);
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "userNetInfoService", new UserNetInfoService());
 
         assertNull(svc.findBattleForEnter(9901L, 555L), "战斗缺失时 SHALL 返回空");
         verify(mgr, never()).createBattleWithId(anyLong(), any(), any(), anyInt());

@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
@@ -100,6 +101,9 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
     private final ProcessBattleStateQueryDao processBattleStateQueryDao;
 
+    /** 用户网络信息有效性判定服务，由编译期图注入。 */
+    private final UserNetInfoService userNetInfoService;
+
     @Named(SceneConnectionManagerConfig.BEAN_NAME)
     private ServerConnectionManager serverConnectionManager;
 
@@ -110,6 +114,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         this.processBattleInfoQueryDao = null;
         this.processBattleUserInfoQueryDao = null;
         this.processBattleStateQueryDao = null;
+        this.userNetInfoService = null;
     }
 
     /** 由编译期子图经 {@code @BindsInstance} 绑定的运行期依赖构造注入。 */
@@ -123,7 +128,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao,
         ProcessBattleInfoQueryDao processBattleInfoQueryDao,
         ProcessBattleStateQueryDao processBattleStateQueryDao, ProcessHeroQueryDao processHeroQueryDao,
-            BattleMathService battleMathService) {
+            BattleMathService battleMathService, UserNetInfoService userNetInfoService) {
+        this.userNetInfoService = userNetInfoService;
         this.battleMathService = battleMathService;
         this.processHeroQueryDao = processHeroQueryDao;
         this.battlePhaseDurations = battlePhaseDurations;
@@ -747,7 +753,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             return;
         }
         enhancedBattleSessionManager.submitGlobalCommand(new SendToSingleUserCommand(
-            enhancedBattleSessionManager, userId, msg, otherMsgId));
+            enhancedBattleSessionManager, userId, msg, otherMsgId, userNetInfoService));
     }
 
     private void reportFinishBattleToCentral(BattleInfo battle, long now, String reason,
@@ -1391,6 +1397,6 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             return;
         }
         enhancedBattleSessionManager.submitGlobalCommand(new BroadcastToBattleCommand(
-            enhancedBattleSessionManager, battle, msg, otherMsgId));
+            enhancedBattleSessionManager, battle, msg, otherMsgId, userNetInfoService));
     }
 }

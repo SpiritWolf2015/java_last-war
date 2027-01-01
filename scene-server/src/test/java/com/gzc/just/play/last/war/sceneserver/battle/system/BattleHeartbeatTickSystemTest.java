@@ -71,6 +71,7 @@ class BattleHeartbeatTickSystemTest {
     private static BattleService battleService(EnhancedBattleSessionManager mgr) {
         BattleService svc = new BattleService();
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "userNetInfoService", new UserNetInfoService());
         setField(svc, "gateServerManager", mock(GateServerManager.class));
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());

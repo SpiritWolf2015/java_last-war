@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactServ
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
@@ -85,7 +86,8 @@ class CreateBattleThreadStartOrderTest {
         factory.initialize(componentFactory, seed);
         EnhancedBattleSessionManager manager =
             new EnhancedBattleSessionManager(new BattleSessionRegistry(), factory, new UserNetRegistry(),
-                mock(GateServerManager.class), new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao());
+                mock(GateServerManager.class), new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(),
+                new UserNetInfoService());
         manager.setGlobalActor(new ImmediateGlobalActorCommandSink());
         return manager;
     }

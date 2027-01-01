@@ -39,6 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
@@ -222,6 +223,7 @@ class BattleServiceHeroVarietyBootstrapTest {
         BattleHeroTypeAssigner assigner, BattleSession session) {
         BattleService svc = new BattleService();
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "userNetInfoService", new UserNetInfoService());
         lenient().when(mgr.submitGlobalCommand(any()))
             .thenAnswer(new ImmediateCommandAnswer());
         setField(svc, "gateServerManager", gateServerManager);

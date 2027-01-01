@@ -23,11 +23,15 @@ public class SendToSingleUserCommand implements ProcessGlobalCommand {
     /** 待下发消息。 */
     private final Message msg;
 
+    /** 用户网络信息有效性判定服务，由创建者传入。 */
+    private final UserNetInfoService userNetInfoService;
+
     /** 客户端消息 ID。 */
     private final int otherMsgId;
 
     public SendToSingleUserCommand(BattleOutboundOwnerSink sink,
-        long userId, Message msg, int otherMsgId) {
+        long userId, Message msg, int otherMsgId, UserNetInfoService userNetInfoService) {
+        this.userNetInfoService = userNetInfoService;
         this.sink = sink;
         this.userId = userId;
         this.msg = msg;
@@ -40,7 +44,7 @@ public class SendToSingleUserCommand implements ProcessGlobalCommand {
             return;
         }
         UserNetSnapshot netInfo = sink.queryUserNetSnapshotInOwnerThread(userId);
-        if (!UserNetInfoService.isValidSnapshot(netInfo)) {
+        if (!userNetInfoService.isValidSnapshot(netInfo)) {
             return;
         }
         int gateServerId = netInfo.getGateServerId();

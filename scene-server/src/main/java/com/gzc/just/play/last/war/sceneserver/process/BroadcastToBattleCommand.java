@@ -34,11 +34,15 @@ public class BroadcastToBattleCommand implements ProcessGlobalCommand {
     /** 待下发消息。 */
     private final Message msg;
 
+    /** 用户网络信息有效性判定服务，由创建者传入。 */
+    private final UserNetInfoService userNetInfoService;
+
     /** 客户端消息 ID。 */
     private final int otherMsgId;
 
     public BroadcastToBattleCommand(BattleOutboundOwnerSink sink,
-        BattleInfo battle, Message msg, int otherMsgId) {
+        BattleInfo battle, Message msg, int otherMsgId, UserNetInfoService userNetInfoService) {
+        this.userNetInfoService = userNetInfoService;
         this.sink = sink;
         this.battle = battle;
         this.msg = msg;
@@ -64,7 +68,7 @@ public class BroadcastToBattleCommand implements ProcessGlobalCommand {
             long guid = u.getUserId();
 
             UserNetSnapshot netInfo = sink.queryUserNetSnapshotInOwnerThread(guid);
-            if (!UserNetInfoService.isValidSnapshot(netInfo)) {
+            if (!userNetInfoService.isValidSnapshot(netInfo)) {
                 missingNetInfo++;
                 continue;
             }

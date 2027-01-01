@@ -68,6 +68,9 @@ public class EnhancedBattleSessionManager
 
     private final UserNetRegistry userNetRegistry;
 
+    /** 用户网络信息有效性判定服务，由编译期图注入。 */
+    private final UserNetInfoService userNetInfoService;
+
     // ==================== 心跳相关 ====================
 
     /** 由编译期子图经 {@code @BindsInstance} 绑定的运行期依赖构造注入。 */
@@ -77,7 +80,9 @@ public class EnhancedBattleSessionManager
         UserNetRegistry userNetRegistry,
         GateServerManager gateServerManager,
         ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao,
-        ProcessBattleInfoQueryDao processBattleInfoQueryDao) {
+        ProcessBattleInfoQueryDao processBattleInfoQueryDao,
+        UserNetInfoService userNetInfoService) {
+        this.userNetInfoService = userNetInfoService;
         this.sessionRegistry = sessionRegistry;
         this.runtimeFactory = runtimeFactory;
         this.userNetRegistry = userNetRegistry;
@@ -333,7 +338,7 @@ public class EnhancedBattleSessionManager
         }
 
         UserNetSnapshot netInfo = queryUserNetSnapshot(guid);
-        if (!UserNetInfoService.isValidSnapshot(netInfo)) {
+        if (!userNetInfoService.isValidSnapshot(netInfo)) {
             return false;
         }
 
@@ -386,7 +391,7 @@ public class EnhancedBattleSessionManager
             }
             long guid = u.getUserId();
             UserNetSnapshot netInfo = queryUserNetSnapshot(guid);
-            if (!UserNetInfoService.isValidSnapshot(netInfo)) {
+            if (!userNetInfoService.isValidSnapshot(netInfo)) {
                 missingNetInfo++;
                 continue;
             }
