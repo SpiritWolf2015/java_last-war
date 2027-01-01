@@ -53,16 +53,17 @@ public abstract class MessageDeserializerFactory {
      * @param messageId 消息ID
      * @return 反序列化器，如果不支持则返回null
      */
-    public <T> MessageDeserializer<T> createDeserializer(int messageId) {
-        return MessageDeserializerRegistry.getDeserializer(getModuleName(), messageId);
+    public <T> MessageDeserializer<T> createDeserializer(int messageId,
+        MessageDeserializerRegistry registry) {
+        return registry.getDeserializer(getModuleName(), messageId);
     }
 
     /**
      * 获取支持的所有消息ID
      * @return 消息ID数组
      */
-    public int[] getSupportedMessageIds() {
-        return MessageDeserializerRegistry.getSupportedMessageIds(getModuleName());
+    public int[] getSupportedMessageIds(MessageDeserializerRegistry registry) {
+        return registry.getSupportedMessageIds(getModuleName());
     }
 
     /**
@@ -70,7 +71,7 @@ public abstract class MessageDeserializerFactory {
      * @param messageId 消息ID
      * @return 是否支持
      */
-    public boolean supportsMessage(int messageId) {
-        return MessageDeserializerRegistry.supportsMessage(getModuleName(), messageId);
+    public boolean supportsMessage(int messageId, MessageDeserializerRegistry registry) {
+        return registry.supportsMessage(getModuleName(), messageId);
     }
 }

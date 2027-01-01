@@ -31,7 +31,7 @@ public class MessageDeserializerRegistry implements ProcessDao {
      * @param messageId 消息ID
      * @param deserializer 反序列化器
      */
-    public static void register(String module, int messageId,
+    public void register(String module, int messageId,
         com.gzc.just.play.last.war.common.serializer.MessageDeserializer deserializer) {
         // 获取或创建模块的反序列化器映射
         Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> moduleDeserializers =
@@ -52,7 +52,7 @@ public class MessageDeserializerRegistry implements ProcessDao {
      * 使用注解注册反序列化器
      * @param deserializerClass 反序列化器类
      */
-    public static void register(Class<?> deserializerClass) {
+    public void register(Class<?> deserializerClass) {
         MessageDeserializer annotation = deserializerClass.getAnnotation(MessageDeserializer.class);
         if (annotation == null) {
             LOGGER.warn("Class {} is not annotated with @MessageDeserializer", deserializerClass.getName());
@@ -102,7 +102,7 @@ public class MessageDeserializerRegistry implements ProcessDao {
      * @param messageId 消息ID
      * @return 反序列化器，如果不存在则返回null
      */
-    public static com.gzc.just.play.last.war.common.serializer.MessageDeserializer getDeserializer(String module,
+    public com.gzc.just.play.last.war.common.serializer.MessageDeserializer getDeserializer(String module,
         int messageId) {
         Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> moduleDeserializers =
             REGISTRY.get(module);
@@ -117,7 +117,7 @@ public class MessageDeserializerRegistry implements ProcessDao {
      * @param messageId 消息ID
      * @return 反序列化器，如果不存在则返回null
      */
-    public static com.gzc.just.play.last.war.common.serializer.MessageDeserializer getDeserializer(int messageId) {
+    public com.gzc.just.play.last.war.common.serializer.MessageDeserializer getDeserializer(int messageId) {
         String module = MESSAGE_ID_TO_MODULE.get(messageId);
         if (module == null) {
             return null;
@@ -131,7 +131,7 @@ public class MessageDeserializerRegistry implements ProcessDao {
      * @param messageId 消息ID
      * @return 是否支持
      */
-    public static boolean supportsMessage(String module, int messageId) {
+    public boolean supportsMessage(String module, int messageId) {
         Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> moduleDeserializers =
             REGISTRY.get(module);
         if (moduleDeserializers == null) {
@@ -145,7 +145,7 @@ public class MessageDeserializerRegistry implements ProcessDao {
      * @param messageId 消息ID
      * @return 是否支持
      */
-    public static boolean supportsMessage(int messageId) {
+    public boolean supportsMessage(int messageId) {
         return MESSAGE_ID_TO_MODULE.containsKey(messageId);
     }
 
@@ -154,7 +154,7 @@ public class MessageDeserializerRegistry implements ProcessDao {
      * @param module 模块名称
      * @return 消息ID数组
      */
-    public static int[] getSupportedMessageIds(String module) {
+    public int[] getSupportedMessageIds(String module) {
         Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> moduleDeserializers =
             REGISTRY.get(module);
         if (moduleDeserializers == null) {
@@ -172,7 +172,7 @@ public class MessageDeserializerRegistry implements ProcessDao {
     /**
      * 清空注册表
      */
-    public static void clear() {
+    public void clear() {
         REGISTRY.clear();
         MESSAGE_ID_TO_MODULE.clear();
     }
