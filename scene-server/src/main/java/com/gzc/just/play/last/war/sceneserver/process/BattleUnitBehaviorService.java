@@ -15,12 +15,13 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -46,11 +47,19 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  */
 @BattleScope
 public class BattleUnitBehaviorService implements ProcessService, BattleUnitBehaviorAccess {
+
+    /** NPC 就近业务规则窄接口，由编译期图注入。 */
+    private final NpcAccess npcAccess;
+
+    /** 战斗内 pojo 只读查询窄接口，由编译期图注入。 */
+    private final BattlePojoAccess battlePojoAccess;
     @Inject
     public BattleUnitBehaviorService(NpcAiKindService npcAiKindService,
         ProcessNpcQueryDao processNpcQueryDao,
         ProcessWorldPointQueryDao processWorldPointQueryDao,
-        ProcessWorldPointWriteDao processWorldPointWriteDao) {
+        ProcessWorldPointWriteDao processWorldPointWriteDao, BattlePojoAccess battlePojoAccess, NpcAccess npcAccess) {
+        this.npcAccess = npcAccess;
+        this.battlePojoAccess = battlePojoAccess;
         this.npcAiKindService = npcAiKindService;
         this.processNpcQueryDao = processNpcQueryDao;
         this.processWorldPointQueryDao = processWorldPointQueryDao;
@@ -410,7 +419,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
     @Override
     public void demoteRobotAi(GameUnit unit) {
         Hero hero = (Hero) unit;
-        if (BattlePojoQueryDao.getHeroAi(hero) instanceof HeroRobotAiState) {
+        if (battlePojoAccess.getHeroAi(hero) instanceof HeroRobotAiState) {
             ProcessHeroQueryDao.setHeroAi(hero, BattleValueFactoryDao.heroAiState(hero));
         }
     }
@@ -418,25 +427,25 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
     @Override
     public HeroRobotAiState ensureRobotAi(GameUnit unit) {
         Hero hero = (Hero) unit;
-        if (!(BattlePojoQueryDao.getHeroAi(hero) instanceof HeroRobotAiState)) {
+        if (!(battlePojoAccess.getHeroAi(hero) instanceof HeroRobotAiState)) {
             ProcessHeroQueryDao.setHeroAi(hero, new HeroRobotAiState(hero));
         }
-        return (HeroRobotAiState) BattlePojoQueryDao.getHeroAi(hero);
+        return (HeroRobotAiState) battlePojoAccess.getHeroAi(hero);
     }
 
     @Override
     public void clearHoldNpcState(GameUnit unit) {
-        NpcService.setHoldNpcState((NPC) unit, false, 0, 0L);
+        npcAccess.setHoldNpcState((NPC) unit, false, 0, 0L);
     }
 
     @Override
     public void applyOccupyPathMoveIfNeeded(GameUnit unit) {
         NPC npc = (NPC) unit;
-        if (NpcService.getOccupyPath(npc) == null || NpcService.getOccupyPath(npc).isEmpty()) {
+        if (npcAccess.getOccupyPath(npc) == null || npcAccess.getOccupyPath(npc).isEmpty()) {
             return;
         }
-        List<WorldPoint> waypoints = new ArrayList<>(NpcService.getOccupyPath(npc).size());
-        for (Position p : NpcService.getOccupyPath(npc)) {
+        List<WorldPoint> waypoints = new ArrayList<>(npcAccess.getOccupyPath(npc).size());
+        for (Position p : npcAccess.getOccupyPath(npc)) {
             if (p == null) {
                 continue;
             }

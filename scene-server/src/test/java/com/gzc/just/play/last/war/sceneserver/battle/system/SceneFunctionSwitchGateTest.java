@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcWriteDao;
@@ -160,7 +161,7 @@ class SceneFunctionSwitchGateTest {
                     QuerySupport.unitQuery(), new HeroService(), new GameObjectService(),
                                         new AbsorbFpChangeService(new GameUnitWriteDao(),
                         QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                        new NpcService(),
+                        new NpcService(new BattlePojoQueryDao()),
                     new GameObjectCampService(), new NpcWriteDao());
         }
 

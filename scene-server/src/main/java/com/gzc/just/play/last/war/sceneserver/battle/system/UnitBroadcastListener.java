@@ -6,16 +6,19 @@ import java.util.Set;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 
 /** UnitBroadcastListener：由 BattleUnitEventBridgeService 拆出的顶层监听器。 */
 public class UnitBroadcastListener implements GameUnitListener {
+
+    /** NPC 就近业务规则窄接口，由编译期图注入。 */
+    private final NpcAccess npcAccess;
 
     private final BattleUnitAccessFallbackService accessFallback;
 
@@ -24,7 +27,8 @@ public class UnitBroadcastListener implements GameUnitListener {
     private final long objGuid;
 
     public UnitBroadcastListener(BattleUnitEventBridgeService owner, long objGuid,
-        BattleUnitAccessFallbackService accessFallback) {
+        BattleUnitAccessFallbackService accessFallback, NpcAccess npcAccess) {
+        this.npcAccess = npcAccess;
         this.accessFallback = accessFallback;
         this.owner = owner;
         this.objGuid = objGuid;
@@ -130,7 +134,7 @@ public class UnitBroadcastListener implements GameUnitListener {
         // 基地被摧毁：对齐 C++ SSNPC::BeginAction_Dead -> CSSBattle::CheckBattleFinish
         // （SSNPC.cpp:391 / SSBattle_Func.cpp:314-330）。命中则以摧毁者阵营结束战斗。
         BattleFinishRulesService finishRules = owner.lifecycle.getFinishRules();
-        if (finishRules != null && NpcService.isBaseBuilding(npc)) {
+        if (finishRules != null && npcAccess.isBaseBuilding(npc)) {
             int winnerCamp = finishRules.checkBaseDestroyed(owner.identity, npc, killer);
             owner.mapNpcManager.doNpcBuildDead(npc, killer);
             if (winnerCamp > 0) {
@@ -146,7 +150,7 @@ public class UnitBroadcastListener implements GameUnitListener {
             }
             return;
         }
-        if (NpcService.isAltarBuildingForIcon(npc)) {
+        if (npcAccess.isAltarBuildingForIcon(npc)) {
             owner.spawnSystem.removeAltarBornSoldierState((int) npc.getObjectId());
             // 对齐 C++ `DoNPCBuildDead()`：祭坛本身死亡，清理祭坛信息
             if (owner.mapNpcManager != null) {

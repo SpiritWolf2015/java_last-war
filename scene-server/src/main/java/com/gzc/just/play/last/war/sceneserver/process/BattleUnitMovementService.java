@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
@@ -60,6 +60,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWrite
 @BattleScope
 public class BattleUnitMovementService implements ProcessService, BattleMovementAccess {
 
+    /** 战斗内 pojo 只读查询窄接口，由编译期图注入。 */
+    private final BattlePojoAccess battlePojoAccess;
+
     /** 向量运算窄接口，由编译期图注入本场实现。 */
     private final Vector3Access vector3Access;
 
@@ -82,7 +85,11 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
     public BattleUnitMovementService(UnitCapabilityProvider capabilityProvider,
             ProcessAStarPathResultQueryDao pathResultQueryDao,
             ProcessWorldPointWriteDao processWorldPointWriteDao,
-            AStarPathFinder pathFinder, GameUnitNotifyAccess gameUnitNotifyAccess, Vector3Access vector3Access) {
+            AStarPathFinder pathFinder,
+                        GameUnitNotifyAccess gameUnitNotifyAccess,
+                    Vector3Access vector3Access,
+                BattlePojoAccess battlePojoAccess) {
+        this.battlePojoAccess = battlePojoAccess;
         this.vector3Access = vector3Access;
         this.gameUnitNotifyAccess = gameUnitNotifyAccess;
         this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
@@ -202,7 +209,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
     }
 
     public void startMove(GameUnit unit, Vector3 direction, double speed) {
-        UnitMovementState state = BattlePojoQueryDao.getMovement(unit);
+        UnitMovementState state = battlePojoAccess.getMovement(unit);
         if (!unit.isAlive() || unit.isDead()) {
             return;
         }
@@ -263,7 +270,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
     }
 
     public void moveToPosition(GameUnit unit, double targetX, double targetZ, double speed) {
-        UnitMovementState state = BattlePojoQueryDao.getMovement(unit);
+        UnitMovementState state = battlePojoAccess.getMovement(unit);
         if (!unit.isAlive() || unit.isDead()) {
             return;
         }
@@ -326,7 +333,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         double targetX,
         double targetZ,
         double speed) {
-        UnitMovementState state = BattlePojoQueryDao.getMovement(unit);
+        UnitMovementState state = battlePojoAccess.getMovement(unit);
         if (!unit.isAlive() || unit.isDead()) {
             return;
         }
@@ -408,7 +415,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         long durationMillis,
         boolean ifImpact,
         MoveHolder holder) {
-        UnitMovementState state = BattlePojoQueryDao.getMovement(unit);
+        UnitMovementState state = battlePojoAccess.getMovement(unit);
         if (!unit.isAlive() || unit.isDead()) {
             return false;
         }
@@ -464,7 +471,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
     @Override
     public void updateMove(GameUnit unit, long currentTime, long deltaTime) {
-        UnitMovementState state = BattlePojoQueryDao.getMovement(unit);
+        UnitMovementState state = battlePojoAccess.getMovement(unit);
         if (!state.moving) {
             return;
         }
@@ -694,7 +701,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         BattleUnitLookup session,
         boolean checkStatic,
         boolean checkDynamic) {
-        UnitMovementState state = BattlePojoQueryDao.getMovement(unit);
+        UnitMovementState state = battlePojoAccess.getMovement(unit);
         if (dir == null) {
             return false;
         }
@@ -744,7 +751,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
     private double[] adjustMoveByStaticCollision(GameUnit unit, double startX, double startZ, double endX,
         double endZ) {
-        UnitMovementState state = BattlePojoQueryDao.getMovement(unit);
+        UnitMovementState state = battlePojoAccess.getMovement(unit);
         if (state.navMap == null) {
             return new double[]{endX, endZ};
         }
@@ -861,7 +868,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
     }
 
     private boolean repathToMoveTarget(GameUnit unit, BattleUnitLookup session, long nowMillis) {
-        UnitMovementState state = BattlePojoQueryDao.getMovement(unit);
+        UnitMovementState state = battlePojoAccess.getMovement(unit);
         if (session == null || !state.hasMoveTarget) {
             return false;
         }
@@ -989,7 +996,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
     }
 
     private boolean isStaticBlockedAt(GameUnit unit, double worldX, double worldZ) {
-        UnitMovementState state = BattlePojoQueryDao.getMovement(unit);
+        UnitMovementState state = battlePojoAccess.getMovement(unit);
         if (state.navMap == null) {
             return false;
         }
@@ -997,22 +1004,22 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
     }
 
     private double mapMinX(GameUnit unit) {
-        UnitMovementState state = BattlePojoQueryDao.getMovement(unit);
+        UnitMovementState state = battlePojoAccess.getMovement(unit);
         return state.navMap != null ? state.navMap.getOriginX() : AStarConsts.FALLBACK_ORIGIN_X;
     }
 
     private double mapMaxX(GameUnit unit) {
-        UnitMovementState state = BattlePojoQueryDao.getMovement(unit);
+        UnitMovementState state = battlePojoAccess.getMovement(unit);
         return state.navMap != null ? state.navMap.getMaxWorldX() : AStarConsts.FALLBACK_WORLD_MAX_X;
     }
 
     private double mapMinZ(GameUnit unit) {
-        UnitMovementState state = BattlePojoQueryDao.getMovement(unit);
+        UnitMovementState state = battlePojoAccess.getMovement(unit);
         return state.navMap != null ? state.navMap.getOriginZ() : AStarConsts.FALLBACK_ORIGIN_Z;
     }
 
     private double mapMaxZ(GameUnit unit) {
-        UnitMovementState state = BattlePojoQueryDao.getMovement(unit);
+        UnitMovementState state = battlePojoAccess.getMovement(unit);
         return state.navMap != null ? state.navMap.getMaxWorldZ() : AStarConsts.FALLBACK_WORLD_MAX_Z;
     }
 }

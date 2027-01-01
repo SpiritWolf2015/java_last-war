@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAcce
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
@@ -48,6 +48,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 @BattleScope
 public class BattleUnitCombatService implements ProcessService, BattleCombatAccess {
 
+    /** 战斗内 pojo 只读查询窄接口，由编译期图注入。 */
+    private final BattlePojoAccess battlePojoAccess;
+
     /** 单位事件通知窄接口，由编译期图注入本场实现。 */
     private final GameUnitNotifyAccess gameUnitNotifyAccess;
 
@@ -64,7 +67,10 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
     @Inject
     public BattleUnitCombatService(UnitCapabilityProvider capabilityProvider,
         BattleUnitBehaviorService behaviorService, BattleUnitMovementService movementService,
-        ProcessNpcQueryDao processNpcQueryDao, GameUnitNotifyAccess gameUnitNotifyAccess) {
+        ProcessNpcQueryDao processNpcQueryDao,
+                GameUnitNotifyAccess gameUnitNotifyAccess,
+            BattlePojoAccess battlePojoAccess) {
+        this.battlePojoAccess = battlePojoAccess;
         this.gameUnitNotifyAccess = gameUnitNotifyAccess;
         this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
             "capabilityProvider");
@@ -1055,7 +1061,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         }
         recoverHealth(unit, currentTime, deltaTime);
         recoverMana(unit, currentTime, deltaTime);
-        if (BattlePojoQueryDao.getMovement(unit).moving) {
+        if (battlePojoAccess.getMovement(unit).moving) {
             BattleUnitAccessRouting.movementAccess(unit, movementService).updateMove(unit, currentTime, deltaTime);
         }
         checkDeadState(unit);

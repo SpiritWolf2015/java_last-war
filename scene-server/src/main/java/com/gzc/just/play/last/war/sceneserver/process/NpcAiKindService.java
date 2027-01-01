@@ -4,6 +4,7 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -21,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 @BattleScope
 public final class NpcAiKindService implements ProcessService {
     @Inject
-    public NpcAiKindService(NpcService npcService,
+    public NpcAiKindService(NpcAccess npcService,
         ProcessNpcQueryDao processNpcQueryDao) {
         this.npcService = npcService;
         this.processNpcQueryDao = processNpcQueryDao;
@@ -29,7 +30,7 @@ public final class NpcAiKindService implements ProcessService {
 
     private final ProcessNpcQueryDao processNpcQueryDao;
 
-    private final NpcService npcService;
+    private final NpcAccess npcService;
 
     /**
      * 判定 NPC 的 AI 类型（对齐 C++ `CSSAI_Soldier` / `CSSAI_Wild` 的分派）。

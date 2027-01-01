@@ -29,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbou
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -63,7 +64,7 @@ class BattleBuildingSightSyncTest {
         outbound = mock(BattleOutboundGateway.class);
         when(outbound.getBattleUnicastOutboundInternal()).thenReturn(unicast);
         service = new SightNotifyService(outbound, mock(SightSystem.class), new ProcessNpcQueryDao(),
-            new ProcessPassiveSkillConfigQueryDao());
+            new ProcessPassiveSkillConfigQueryDao(), new NpcService(new BattlePojoQueryDao()));
     }
 
     private NPC npc(long objGuid, int typeId, int cate, int cateChild) {
@@ -84,7 +85,7 @@ class BattleBuildingSightSyncTest {
             {21008, 10}, {21009, 10}, {21014, 0}, {21015, 0}};
         for (int[] pair : cfgPairs) {
             NPC npc = npc(pair[0], pair[0], UnitCfgConsts.NPC_CATE_BUILDING, pair[1]);
-            assertTrue(new NpcService().isNotNeedSynSight(npc),
+            assertTrue(new NpcService(new BattlePojoQueryDao()).isNotNeedSynSight(npc),
                 "objTypeId=" + pair[0] + " SHALL 被抑制（eNPCCate=3 且非召唤物）");
         }
     }
@@ -92,14 +93,14 @@ class BattleBuildingSightSyncTest {
     @Test
     @DisplayName("isNotNeedSynSight：召唤物与野怪/士兵不被抑制")
     void summonAndNonBuildingAreNotSuppressed() {
-        assertFalse(new NpcService().isNotNeedSynSight(
+        assertFalse(new NpcService(new BattlePojoQueryDao()).isNotNeedSynSight(
             npc(30, 20030, UnitCfgConsts.NPC_CATE_BUILDING, UnitCfgConsts.NPC_CATE_CHILD_SUMMON)));
-        assertFalse(new NpcService().isNotNeedSynSight(
+        assertFalse(new NpcService(new BattlePojoQueryDao()).isNotNeedSynSight(
             npc(31, 20031, UnitCfgConsts.NPC_CATE_BUILDING, UnitCfgConsts.NPC_CATE_CHILD_SUMMON_END)));
-        assertFalse(new NpcService().isNotNeedSynSight(npc(32, 20001, 1, 0)));
-        assertFalse(new NpcService().isNotNeedSynSight(npc(33, 20010, 2, 0)));
+        assertFalse(new NpcService(new BattlePojoQueryDao()).isNotNeedSynSight(npc(32, 20001, 1, 0)));
+        assertFalse(new NpcService(new BattlePojoQueryDao()).isNotNeedSynSight(npc(33, 20010, 2, 0)));
         when(unitConfig.getNpcConfigByTypeId(29999)).thenReturn(null);
-        assertFalse(new NpcService().isNotNeedSynSight(
+        assertFalse(new NpcService(new BattlePojoQueryDao()).isNotNeedSynSight(
             new BattleNpc(34, 29999, "unknown", GameObjectCamp.CAMP_1, 1, 1, 1, 1, 1, bundle)));
     }
 
@@ -163,10 +164,10 @@ class BattleBuildingSightSyncTest {
         assertTrue(consts.contains("NPC_CATE_CHILD_SUMMON_END = 30"));
         String utils =
             read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/NpcService.java");
-        assertTrue(utils.contains("public static boolean isNotNeedSynSight(NPC npc)"));
+        assertTrue(utils.contains("public boolean isNotNeedSynSight(NPC npc)"));
         String notify = read(
             "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/SightNotifyService.java");
-        assertTrue(notify.contains("unit instanceof NPC npc && NpcService.isNotNeedSynSight(npc)"));
+        assertTrue(notify.contains("unit instanceof NPC npc && npcAccess.isNotNeedSynSight(npc)"));
         assertTrue(notify.contains("if (isSightSyncSuppressed(unit))"));
         assertEquals(2, count(notify, "builder.addInfo(buildAppearInfo(unit))"),
             "两个 GOAppear 组包出口 SHALL 都在抑制判定之后");

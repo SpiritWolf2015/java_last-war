@@ -11,12 +11,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 
 /**
@@ -38,7 +38,7 @@ public class BattleFinishRulesService implements InBattleService {
 
     private final BattleUserInfoService battleUserInfoService;
 
-    private final NpcService npcService;
+    private final NpcAccess npcService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleFinishRulesService.class);
 
@@ -60,7 +60,7 @@ public class BattleFinishRulesService implements InBattleService {
     @Inject
 
     public BattleFinishRulesService(MapBaseConfigManager mapBaseConfig,
-        BattleFinishProtectConfig protectConfig, BattleUserInfoService battleUserInfoService, NpcService npcService) {
+        BattleFinishProtectConfig protectConfig, BattleUserInfoService battleUserInfoService, NpcAccess npcService) {
         this.battleUserInfoService = battleUserInfoService;
         this.npcService = npcService;
         this.mapBaseConfig = mapBaseConfig;

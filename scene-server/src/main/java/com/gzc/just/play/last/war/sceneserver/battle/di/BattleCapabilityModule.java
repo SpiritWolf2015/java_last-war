@@ -17,12 +17,16 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayH
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3Access;
+import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 
 /**
  * 能力域窄接口绑定：把由图构造的具名承载者绑定到 {@code BattleCapabilityBundle} 的构造器参数。
@@ -108,6 +112,20 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     Vector3Access provideVector3Access(Vector3Service impl) {
+        return impl;
+    }
+
+    /** 绑定战斗内 pojo 只读查询窄接口到本场 dao 实现。 */
+    @Provides
+    @BattleScope
+    BattlePojoAccess provideBattlePojoAccess(BattlePojoQueryDao impl) {
+        return impl;
+    }
+
+    /** 绑定 NPC 就近业务规则窄接口到本场 service 实现。 */
+    @Provides
+    @BattleScope
+    NpcAccess provideNpcAccess(NpcService impl) {
         return impl;
     }
 }

@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -95,7 +96,7 @@ class AltarBornSoldierSpawnTest {
         assertEquals(0, new HeroService().getAbsorbMonsterTypeId(hero, 0));
         assertEquals(0, new HeroService().getAbsorbSkillId(hero, 0));
         assertTrue(session.hasAltarBornSoldierState(ALTAR_GUID));
-        assertTrue(new NpcService().hasHoldNpcState(altar));
+        assertTrue(new NpcService(new BattlePojoQueryDao()).hasHoldNpcState(altar));
         assertEquals(ALTAR_SOLDIER_TYPE, altar.getHoldNpcObjectType());
 
         assertFalse(altarIcons.isEmpty(), "16397 成功后应广播祭坛 icon Add");
@@ -162,7 +163,7 @@ class AltarBornSoldierSpawnTest {
             }
         }
         assertNotNull(bornNpc, "到时应生成归属到祭坛的士兵 NPC");
-        assertFalse(new NpcService().getOccupyPath(bornNpc).isEmpty(), "祭坛兵出生后应挂上占位路径");
+        assertFalse(new NpcService(new BattlePojoQueryDao()).getOccupyPath(bornNpc).isEmpty(), "祭坛兵出生后应挂上占位路径");
 
         GSToGC.BornSoler bornMsg = bornMsgs.get(bornMsgs.size() - 1);
         assertEquals(ALTAR_SOLDIER_TYPE, bornMsg.getType());

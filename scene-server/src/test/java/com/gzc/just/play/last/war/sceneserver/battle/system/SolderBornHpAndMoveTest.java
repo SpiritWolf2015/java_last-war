@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcWriteDao;
@@ -96,7 +97,7 @@ class SolderBornHpAndMoveTest {
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                new NpcService(), new GameObjectCampService(), new NpcWriteDao());
+                new NpcService(new BattlePojoQueryDao()), new GameObjectCampService(), new NpcWriteDao());
         system.initSolderBorn(MAP_ID);
         // 首次 tick 只重挂首兵 CD（对齐 C++ m_bIsCanRushNpc），不出兵；第二次到点才出兵
         system.processSolderBorn(system.getSolderNextBornCdMillis() - 1);
@@ -178,7 +179,7 @@ class SolderBornHpAndMoveTest {
             .filter(n -> n.getNpcTypeId() == 20010)
             .findFirst()
             .orElseThrow(() -> new AssertionError("Expected 20010 soldiers"));
-        List<Position> path = new NpcService().getOccupyPath(npc);
+        List<Position> path = new NpcService(new BattlePojoQueryDao()).getOccupyPath(npc);
         assertFalse(path.isEmpty(), "小兵应挂上兵线路径");
 
         Position startPos = new Position(npc.getPosX(), npc.getPosY(), npc.getPosZ());

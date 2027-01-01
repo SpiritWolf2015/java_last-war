@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcCfg;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
@@ -40,7 +41,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 
 /**
  * 出生/刷新系统：集中管理 Guide 出兵、祭坛正式出兵、通用野怪刷新与死亡回写。
@@ -61,7 +61,7 @@ public class BattleSpawnSystem implements InBattleService {
 
     private final CampRelationService campRelationService;
 
-    private final NpcService npcService;
+    private final NpcAccess npcService;
 
     private final GameObjectCampService gameObjectCampService;
 
@@ -138,7 +138,7 @@ public class BattleSpawnSystem implements InBattleService {
                 SceneFunctionSwitchManager functionSwitch, GameUnitQueryService gameUnitQueryService,
             HeroService heroService, GameObjectService gameObjectService,
             AbsorbFpChangeService absorbFpChangeService, CampRelationService campRelationService,
-            NpcService npcService, GameObjectCampService gameObjectCampService, NpcWriteDao npcWriteDao) {
+            NpcAccess npcService, GameObjectCampService gameObjectCampService, NpcWriteDao npcWriteDao) {
         this.npcWriteDao = npcWriteDao;
         this.gameUnitQueryService = gameUnitQueryService;
         this.heroService = heroService;

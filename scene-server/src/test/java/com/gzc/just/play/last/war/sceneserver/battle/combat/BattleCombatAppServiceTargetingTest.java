@@ -27,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
@@ -370,8 +371,10 @@ class BattleCombatAppServiceTargetingTest {
         battleCombatAppService = new BattleCombatAppService(battleService, session.getCapabilityBundle(),
             QuerySupport.unitQuery(), new GameUnitWriteDao(), new HeroAiStateService(),
             new BattleInfoService(), new CampRelationService(),
-            new HeroAutoAttackService(new HeroSkillChaseService(), QuerySupport.unitQuery(), new HeroAiStateService()),
-            new HeroSkillChaseService(), new TargetSelectionService(new DefaultHatePolicy()));
+            new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao()),
+                    QuerySupport.unitQuery(),
+                new HeroAiStateService()),
+            new HeroSkillChaseService(new BattlePojoQueryDao()), new TargetSelectionService(new DefaultHatePolicy()));
         return session;
     }
 

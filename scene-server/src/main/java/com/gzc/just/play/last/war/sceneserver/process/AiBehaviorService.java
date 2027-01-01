@@ -27,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
@@ -61,7 +62,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
 
     private final CampRelationService campRelationService;
 
-    private final NpcService npcService;
+    private final NpcAccess npcService;
 
     private final HeroAutoAttackService heroAutoAttackService;
 

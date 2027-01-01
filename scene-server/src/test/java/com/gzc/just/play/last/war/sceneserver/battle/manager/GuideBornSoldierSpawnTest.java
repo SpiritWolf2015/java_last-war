@@ -11,6 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -35,7 +36,7 @@ class GuideBornSoldierSpawnTest {
 
         GameUnit first = session.getCapabilityBundle().getAllUnits().iterator().next();
         NPC npc = assertInstanceOf(NPC.class, first);
-        assertFalse(new NpcService().getOccupyPath(npc).isEmpty());
+        assertFalse(new NpcService(new BattlePojoQueryDao()).getOccupyPath(npc).isEmpty());
         assertTrue(QuerySupport.unitQuery().isMoving(npc));
 
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 1000);
@@ -60,8 +61,8 @@ class GuideBornSoldierSpawnTest {
         NPC npc = assertInstanceOf(NPC.class, first);
         assertEquals(GameObjectType.MONSTER, npc.getObjectType());
         assertEquals(21027, npc.getBelongPoint());
-        assertEquals(npc.getPosX(), new NpcService().getWmBornPos(npc).getX(), 0.001);
-        assertEquals(npc.getPosZ(), new NpcService().getWmBornPos(npc).getZ(), 0.001);
+        assertEquals(npc.getPosX(), new NpcService(new BattlePojoQueryDao()).getWmBornPos(npc).getX(), 0.001);
+        assertEquals(npc.getPosZ(), new NpcService(new BattlePojoQueryDao()).getWmBornPos(npc).getZ(), 0.001);
         assertEquals(1, session.getGuideWildMonsterAliveCount(21027));
 
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 5000);

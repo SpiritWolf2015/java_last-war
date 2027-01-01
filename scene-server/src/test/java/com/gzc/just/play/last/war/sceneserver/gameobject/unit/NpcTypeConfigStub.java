@@ -16,13 +16,13 @@ public final class NpcTypeConfigStub {
     private NpcTypeConfigStub() {
     }
 
-    /** 让 new NpcService().isAltarBuildingForIcon(npc) 返回 true。 */
+    /** 让 new NpcService(new BattlePojoQueryDao()).isAltarBuildingForIcon(npc) 返回 true。 */
     public static void stubAltarBuilding(NPC npc) {
         stubConfig(npc, UnitCfgConsts.NPC_CATE_CHILD_ALTAR);
         when(npc.getObjectType()).thenReturn(GameObjectType.BUILDING);
     }
 
-    /** 让 new NpcService().isBaseBuilding(npc) 返回 true。 */
+    /** 让 new NpcService(new BattlePojoQueryDao()).isBaseBuilding(npc) 返回 true。 */
     public static void stubBaseBuilding(NPC npc) {
         stubConfig(npc, UnitCfgConsts.NPC_CATE_CHILD_BASE);
     }

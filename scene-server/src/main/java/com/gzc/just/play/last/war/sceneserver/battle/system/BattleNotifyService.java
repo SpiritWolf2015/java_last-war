@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -20,7 +21,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 
 /**
@@ -38,7 +38,7 @@ public class BattleNotifyService implements InBattleService {
 
     private final GameObjectService gameObjectService;
 
-    private final NpcService npcService;
+    private final NpcAccess npcService;
 
     private final BattleMathService battleMathService;
 
@@ -58,7 +58,7 @@ public class BattleNotifyService implements InBattleService {
         UnitRegistry unitRegistry,
         UnitConfigManager unitConfig,
                 BattlePlayerLookup playerLookup, GameUnitQueryService gameUnitQueryService,
-            HeroService heroService, GameObjectService gameObjectService, NpcService npcService,
+            HeroService heroService, GameObjectService gameObjectService, NpcAccess npcService,
             BattleMathService battleMathService) {
         this.gameUnitQueryService = gameUnitQueryService;
         this.heroService = heroService;

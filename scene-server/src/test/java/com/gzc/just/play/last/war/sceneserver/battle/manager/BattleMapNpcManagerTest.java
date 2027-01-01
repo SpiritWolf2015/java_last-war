@@ -36,6 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampServic
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -105,7 +106,7 @@ class BattleMapNpcManagerTest {
                 mockSession.getCapabilityBundle(),
                     mockSession.getCapabilityBundle(),
                         mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem, null,
-                new GameUnitWriteDao(), new GameObjectService(), new NpcService(),
+                new GameUnitWriteDao(), new GameObjectService(), new NpcService(new BattlePojoQueryDao()),
                 new GameObjectCampService(), new GridNavMapFactory());
     }
 
@@ -518,7 +519,10 @@ class BattleMapNpcManagerTest {
         BattleNotifyService notifyService = new BattleNotifyService(mockSession.getCapabilityBundle(), null,
                 mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
                                         mockSession.getPlayerRegistry(), QuerySupport.unitQuery(),
-                        new HeroService(), new GameObjectService(), new NpcService(), new BattleMathService());
+                        new HeroService(),
+                                    new GameObjectService(),
+                                new NpcService(new BattlePojoQueryDao()),
+                            new BattleMathService());
 
         // mock sendMsgToAllWatcher 以捕获发送的消息
         BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
@@ -548,7 +552,10 @@ class BattleMapNpcManagerTest {
         BattleNotifyService notifyService = new BattleNotifyService(mockSession.getCapabilityBundle(), null,
                 mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
                                         mockSession.getPlayerRegistry(), QuerySupport.unitQuery(),
-                        new HeroService(), new GameObjectService(), new NpcService(), new BattleMathService());
+                        new HeroService(),
+                                    new GameObjectService(),
+                                new NpcService(new BattlePojoQueryDao()),
+                            new BattleMathService());
 
         BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
         doAnswer(inv -> {
@@ -609,7 +616,7 @@ class BattleMapNpcManagerTest {
                 mockSession.getCapabilityBundle(),
                 mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem,
                                         navMapManager, new GameUnitWriteDao(), new GameObjectService(),
-                        new NpcService(), new GameObjectCampService(), new GridNavMapFactory());
+                        new NpcService(new BattlePojoQueryDao()), new GameObjectCampService(), new GridNavMapFactory());
 
         assertTrue(injected.loadMapData(1001));
 

@@ -14,8 +14,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotPathRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.process.NpcAiKindService;
-import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 
 /**
  * 本场机器人行为树节点的依赖集合：由图构造为战斗级单例，经配置管理器传入每个节点。
@@ -38,7 +38,7 @@ public final class BattleAiNodeDeps implements InBattleService {
 
     private final GameUnitWriteDao gameUnitWriteDao;
 
-    private final NpcService npcService;
+    private final NpcAccess npcService;
 
     private final NpcAiKindService npcAiKindService;
 
@@ -50,7 +50,7 @@ public final class BattleAiNodeDeps implements InBattleService {
     public BattleAiNodeDeps(GameUnitQueryService gameUnitQueryService, AiConfigFactory aiConfigFactory,
         HeroAutoAttackService heroAutoAttackService,
         CampRelationService campRelationService, HeroService heroService,
-        GameUnitWriteDao gameUnitWriteDao, NpcService npcService,
+        GameUnitWriteDao gameUnitWriteDao, NpcAccess npcService,
         NpcAiKindService npcAiKindService, RobotPathRuntimeService robotPathRuntimeService,
         BattleConfigLookup configLookup) {
         this.gameUnitQueryService = gameUnitQueryService;

@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -40,6 +41,9 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
 @BattleScope
 public final class SightNotifyService implements ProcessService {
 
+    /** NPC 就近业务规则窄接口，由编译期图注入。 */
+    private final NpcAccess npcAccess;
+
     private static final Logger LOGGER = LoggerFactory.getLogger(SightNotifyService.class);
 
     private final ProcessNpcQueryDao processNpcQueryDao;
@@ -54,7 +58,8 @@ public final class SightNotifyService implements ProcessService {
     @Inject
     public SightNotifyService(BattleOutboundGateway outbound, SightSystem sightSystem,
         ProcessNpcQueryDao processNpcQueryDao,
-        ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao) {
+        ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao, NpcAccess npcAccess) {
+        this.npcAccess = npcAccess;
         this.outbound = Objects.requireNonNull(outbound, "outbound");
         this.sightSystem = sightSystem;
         this.processNpcQueryDao = processNpcQueryDao;
@@ -589,7 +594,7 @@ public final class SightNotifyService implements ProcessService {
      * @return 需要抑制时返回 true
      */
     private boolean isSightSyncSuppressed(GameUnit unit) {
-        return unit instanceof NPC npc && NpcService.isNotNeedSynSight(npc);
+        return unit instanceof NPC npc && npcAccess.isNotNeedSynSight(npc);
     }
 
     /**

@@ -5,7 +5,7 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -22,8 +22,12 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 @BattleScope
 public final class HeroSkillChaseService implements ProcessService {
 
+    /** 战斗内 pojo 只读查询窄接口，由编译期图注入。 */
+    private final BattlePojoAccess battlePojoAccess;
+
     @Inject
-    public HeroSkillChaseService() {
+    public HeroSkillChaseService(BattlePojoAccess battlePojoAccess) {
+        this.battlePojoAccess = battlePojoAccess;
     }
 
     public boolean isSkillRequestAllowed(GameUnit attacker, Skill skill, SkillManager skillManager,
@@ -31,7 +35,7 @@ public final class HeroSkillChaseService implements ProcessService {
         if (attacker == null || skill == null || skillManager == null || attacker.isDead()) {
             return false;
         }
-        if ((BattlePojoQueryDao.getMovement(attacker) != null && BattlePojoQueryDao.getMovement(attacker).underControl)
+        if ((battlePojoAccess.getMovement(attacker) != null && battlePojoAccess.getMovement(attacker).underControl)
             || attacker.isStunned()) {
             return false;
         }

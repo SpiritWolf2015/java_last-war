@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -63,7 +64,7 @@ class BattleNotifyServiceTest {
         BattleNotifyService notifyService = new BattleNotifyService(session.getCapabilityBundle(), null,
                                 session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
-                    new GameObjectService(), new NpcService(), new BattleMathService());
+                    new GameObjectService(), new NpcService(new BattlePojoQueryDao()), new BattleMathService());
         Hero hero = new Hero(8801L, 501L, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
             session.getCapabilityBundle());
         QuerySupport.unitQuery().getCombatAccess(hero).die(hero);
@@ -144,7 +145,7 @@ class BattleNotifyServiceTest {
             session.getCapabilityBundle().getSightSystem(),
                                 session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
-                    new GameObjectService(), new NpcService(), new BattleMathService());
+                    new GameObjectService(), new NpcService(new BattlePojoQueryDao()), new BattleMathService());
         notifyService.notifyFuryStateChanged(ownerHeroGuid);
         notifyService.notifyFuryValueChanged(ownerHeroGuid);
 
@@ -278,7 +279,7 @@ class BattleNotifyServiceTest {
             session.getCapabilityBundle().getSightSystem(),
                                 session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
-                    new GameObjectService(), new NpcService(), new BattleMathService());
+                    new GameObjectService(), new NpcService(new BattlePojoQueryDao()), new BattleMathService());
         notifyService.notifyCurCp(ownerHeroGuid, 23, 45);
         notifyService.notifyGoodsInfoChanged(ownerHeroGuid);
 
@@ -329,7 +330,7 @@ class BattleNotifyServiceTest {
             session.getCapabilityBundle().getSightSystem(),
                                 session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
-                    new GameObjectService(), new NpcService(), new BattleMathService());
+                    new GameObjectService(), new NpcService(new BattlePojoQueryDao()), new BattleMathService());
         notifyService.sendFuryValueSnapshotToWatcher(playerGuid, hero);
         notifyService.sendFuryStateSnapshotToWatcher(playerGuid, hero);
 
@@ -414,7 +415,7 @@ class BattleNotifyServiceTest {
             session.getCapabilityBundle().getSightSystem(),
                                 session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
-                    new GameObjectService(), new NpcService(), new BattleMathService());
+                    new GameObjectService(), new NpcService(new BattlePojoQueryDao()), new BattleMathService());
 
         notifyService.sendSkillInfoSnapshotToWatcher(playerGuid, hero);
         notifyService.sendGoodsInfoSnapshotToWatcher(playerGuid, hero);
@@ -513,7 +514,7 @@ class BattleNotifyServiceTest {
         altarIcons.clear();
         session.getCapabilityBundle().updateAltarHeldNpcIcon(altarGuid, holdNpcType, heroGuid, true);
 
-        assertTrue(new NpcService().hasHoldNpcState(altar), "启用后应写入祭坛持有图标状态");
+        assertTrue(new NpcService(new BattlePojoQueryDao()).hasHoldNpcState(altar), "启用后应写入祭坛持有图标状态");
         assertEquals(holdNpcType, altar.getHoldNpcObjectType());
         List<GSToGC.NotifyAltarBSIco> addMsgs = altarIcons.get(playerGuid);
         assertNotNull(addMsgs, "可见 watcher 应收到 icon add 广播");
@@ -525,7 +526,7 @@ class BattleNotifyServiceTest {
         altarIcons.clear();
         session.getCapabilityBundle().updateAltarHeldNpcIcon(altarGuid, 0, 0, false);
 
-        assertFalse(new NpcService().hasHoldNpcState(altar), "关闭后应清空祭坛持有图标状态");
+        assertFalse(new NpcService(new BattlePojoQueryDao()).hasHoldNpcState(altar), "关闭后应清空祭坛持有图标状态");
         List<GSToGC.NotifyAltarBSIco> delMsgs = altarIcons.get(playerGuid);
         assertNotNull(delMsgs, "可见 watcher 应收到 icon del 广播");
         GSToGC.NotifyAltarBSIco delMsg = delMsgs.get(delMsgs.size() - 1);
@@ -571,7 +572,7 @@ class BattleNotifyServiceTest {
             session.getCapabilityBundle().getSightSystem(),
                                 session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
-                    new GameObjectService(), new NpcService(), new BattleMathService());
+                    new GameObjectService(), new NpcService(new BattlePojoQueryDao()), new BattleMathService());
         notifyService.notifyExpChanged(ownerHeroGuid);
 
         List<GSToGC.Exp> ownerMsgs = expMsgs.get(ownerPlayerGuid);
@@ -625,7 +626,7 @@ class BattleNotifyServiceTest {
             session.getCapabilityBundle().getSightSystem(),
                                 session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
-                    new GameObjectService(), new NpcService(), new BattleMathService());
+                    new GameObjectService(), new NpcService(new BattlePojoQueryDao()), new BattleMathService());
         notifyService.notifyKillNPCChanged(ownerHeroGuid);
 
         List<GSToGC.NotifyKillNPC> ownerMsgs = killNpcMsgs.get(ownerPlayerGuid);
@@ -674,7 +675,7 @@ class BattleNotifyServiceTest {
             session.getCapabilityBundle().getSightSystem(),
                                 session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
-                    new GameObjectService(), new NpcService(), new BattleMathService());
+                    new GameObjectService(), new NpcService(new BattlePojoQueryDao()), new BattleMathService());
         notifyService.notifyHeroReborn(ownerHeroGuid);
 
         assertTrue(rebornMsgCount.containsKey(ownerPlayerGuid), "英雄本人应收到复活消息");
@@ -722,7 +723,7 @@ class BattleNotifyServiceTest {
             session.getCapabilityBundle().getSightSystem(),
                                 session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
-                    new GameObjectService(), new NpcService(), new BattleMathService());
+                    new GameObjectService(), new NpcService(new BattlePojoQueryDao()), new BattleMathService());
         notifyService.notifyBuyRebornSuccess(ownerHeroGuid);
 
         List<GSToGC.RebornSuccess> ownerMsgs = rebornSuccessMsgs.get(ownerPlayerGuid);

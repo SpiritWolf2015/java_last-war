@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
@@ -55,7 +56,10 @@ class StaticBuildingSpawnTest {
                     session.getCapabilityBundle(),
             session.getCapabilityBundle(), mock(BattleWorldLifecycleService.class),
                                 mock(BattleSpawnSystem.class), null, new GameUnitWriteDao(),
-                    new GameObjectService(), new NpcService(), new GameObjectCampService(), new GridNavMapFactory());
+                    new GameObjectService(),
+                                new NpcService(new BattlePojoQueryDao()),
+                            new GameObjectCampService(),
+                        new GridNavMapFactory());
 
         int created = manager.loadMapConfigNpc();
 
@@ -88,7 +92,10 @@ class StaticBuildingSpawnTest {
                     session.getCapabilityBundle(),
             session.getCapabilityBundle(), mock(BattleWorldLifecycleService.class),
                                 mock(BattleSpawnSystem.class), null, new GameUnitWriteDao(),
-                    new GameObjectService(), new NpcService(), new GameObjectCampService(), new GridNavMapFactory());
+                    new GameObjectService(),
+                                new NpcService(new BattlePojoQueryDao()),
+                            new GameObjectCampService(),
+                        new GridNavMapFactory());
         manager.loadMapConfigNpc();
 
         // 阵营 2 获胜时，败方基地是阵营 1 的基地（objIdx 1）

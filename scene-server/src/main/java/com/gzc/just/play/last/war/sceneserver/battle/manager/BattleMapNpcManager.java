@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcCfg;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
@@ -37,7 +38,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
-import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 
 /**
  * 地图与 NPC 管理器：覆盖 C++ `CSSBattle` 5.9 节中未实现的 5 个函数。
@@ -68,7 +68,7 @@ public class BattleMapNpcManager implements InBattleService {
 
     private final GameObjectService gameObjectService;
 
-    private final NpcService npcService;
+    private final NpcAccess npcService;
 
     private final GameObjectCampService gameObjectCampService;
 
@@ -124,7 +124,7 @@ public class BattleMapNpcManager implements InBattleService {
         BattleLifecycleAccess lifecycle,
         BattleWorldLifecycleService worldLifecycleService,
                 BattleSpawnSystem spawnSystem, NavMapManager navMapManager, GameUnitWriteDao gameUnitWriteDao,
-            GameObjectService gameObjectService, NpcService npcService,
+            GameObjectService gameObjectService, NpcAccess npcService,
             GameObjectCampService gameObjectCampService, GridNavMapFactory gridNavMapFactory) {
         this.gridNavMapFactory = gridNavMapFactory;
         this.gameUnitWriteDao = gameUnitWriteDao;

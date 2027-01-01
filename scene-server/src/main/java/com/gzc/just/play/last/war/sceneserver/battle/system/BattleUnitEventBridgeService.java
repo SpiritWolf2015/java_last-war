@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUserInfoWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 
 /**
@@ -28,6 +29,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
  */
 @BattleScope
 public class BattleUnitEventBridgeService implements InBattleService {
+
+    /** NPC 就近业务规则窄接口，由编译期图注入。 */
+    private final NpcAccess npcAccess;
 
     private static final LongFunction<BattleUserInfo> EMPTY_PLAYER_BATTLE_STATS_PROVIDER =
         new NullPlayerBattleStatsProvider();
@@ -64,7 +68,8 @@ public class BattleUnitEventBridgeService implements InBattleService {
         BattleIdentityAccess identity,
         BattleNotifyService notifyService,
         GuideKillNotifyService guideKillNotify,
-        BattleSpawnSystem spawnSystem, BattleUnitAccessFallbackService accessFallback) {
+        BattleSpawnSystem spawnSystem, BattleUnitAccessFallbackService accessFallback, NpcAccess npcAccess) {
+        this.npcAccess = npcAccess;
         this.accessFallback = accessFallback;
         this.unitSpace = unitSpace;
         this.guideAccess = guideAccess;
@@ -110,7 +115,7 @@ public class BattleUnitEventBridgeService implements InBattleService {
     }
 
     public GameUnitListener createListener(long objGuid) {
-        return new UnitBroadcastListener(this, objGuid, accessFallback);
+        return new UnitBroadcastListener(this, objGuid, accessFallback, npcAccess);
     }
 
 }

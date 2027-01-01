@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -57,7 +58,9 @@ class NormalAttackDistanceTest {
         when(attacker.getAttackDist()).thenReturn(100);
         setPosition(target, 200, 0);
 
-        assertTrue(new HeroSkillChaseService().isTargetOutOfRange(normalAttackSkill, attacker, target),
+        assertTrue(new HeroSkillChaseService(new BattlePojoQueryDao()).isTargetOutOfRange(normalAttackSkill,
+                attacker,
+            target),
             "普攻 SHALL 用单位 AttackDist 判定，而不是技能 castRange");
     }
 
@@ -67,7 +70,8 @@ class NormalAttackDistanceTest {
         when(attacker.getAttackDist()).thenReturn(100);
         setPosition(target, 50, 0);
 
-        assertFalse(new HeroSkillChaseService().isTargetOutOfRange(normalAttackSkill, attacker, target));
+        assertFalse(new HeroSkillChaseService(new BattlePojoQueryDao()).isTargetOutOfRange(normalAttackSkill,
+            attacker, target));
     }
 
     @Test
@@ -76,7 +80,8 @@ class NormalAttackDistanceTest {
         when(attacker.getAttackDist()).thenReturn(100);
         setPosition(target, 200, 0);
 
-        assertFalse(new HeroSkillChaseService().isTargetOutOfRange(singleTargetSkill, attacker, target),
+        assertFalse(new HeroSkillChaseService(new BattlePojoQueryDao()).isTargetOutOfRange(singleTargetSkill,
+            attacker, target),
             "非普攻 SHALL NOT 被单位 AttackDist 覆盖");
     }
 
@@ -86,7 +91,8 @@ class NormalAttackDistanceTest {
         when(attacker.getAttackDist()).thenReturn(0);
         setPosition(target, 200, 0);
 
-        assertFalse(new HeroSkillChaseService().isTargetOutOfRange(normalAttackSkill, attacker, target),
+        assertFalse(new HeroSkillChaseService(new BattlePojoQueryDao()).isTargetOutOfRange(normalAttackSkill,
+            attacker, target),
             "AttackDist 为 0 时 SHALL 回退，SHALL NOT 把普攻距离判成 0");
     }
 

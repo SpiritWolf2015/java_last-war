@@ -7,10 +7,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 
 /**
  * 对齐 C++ `SSBTreeCon_HasSelfAltar(80028)`：
@@ -29,7 +29,7 @@ public class RobotHasSelfAltarCondition extends ConditionNode {
 
     private final CampRelationService campRelationService;
 
-    private final NpcService npcService;
+    private final NpcAccess npcService;
 
     private final int radiusFactor;
 
