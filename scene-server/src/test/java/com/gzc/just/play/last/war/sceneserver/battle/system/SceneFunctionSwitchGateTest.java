@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchTestSupport;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 /**
  * SSFuncSwitch 三路门控与首兵总闸的验收测试。
@@ -161,7 +162,7 @@ class SceneFunctionSwitchGateTest {
                     QuerySupport.unitQuery(), new HeroService(), new GameObjectService(),
                                         new AbsorbFpChangeService(new GameUnitWriteDao(),
                         QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                        new NpcService(new BattlePojoQueryDao()),
+                        new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
                     new GameObjectCampService(), new NpcWriteDao());
         }
 

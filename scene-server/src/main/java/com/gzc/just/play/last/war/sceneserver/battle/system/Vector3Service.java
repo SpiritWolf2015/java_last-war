@@ -17,8 +17,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  */
 @BattleScope
 public class Vector3Service implements InBattleService, Vector3Access {
+
+    /** 向量 pojo 的 dao 具名写入入口，由编译期图注入。 */
+    private final Vector3WriteDao vector3WriteDao;
     @Inject
-    public Vector3Service() {
+    public Vector3Service(Vector3WriteDao vector3WriteDao) {
+        this.vector3WriteDao = vector3WriteDao;
     }
 
     /**
@@ -149,9 +153,9 @@ public class Vector3Service implements InBattleService, Vector3Access {
     public void normalize(Vector3 self) {
         double len = length(self);
         if (len > 0) {
-            Vector3WriteDao.setX(self, self.getX() / len);
-            Vector3WriteDao.setY(self, self.getY() / len);
-            Vector3WriteDao.setZ(self, self.getZ() / len);
+            vector3WriteDao.setX(self, self.getX() / len);
+            vector3WriteDao.setY(self, self.getY() / len);
+            vector3WriteDao.setZ(self, self.getZ() / len);
         }
     }
 

@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcTypeConfigStub;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 /**
  * 战斗结束规则判定（对齐 C++ CheckBattleFinish / CheckPlayTimeout）。
@@ -49,7 +50,8 @@ class BattleFinishRulesServiceTest {
     @BeforeEach
     void setUp() {
                 rules = new BattleFinishRulesService(new MapBaseConfigManager(),
-            new BattleFinishProtectConfig(), new BattleUserInfoService(), new NpcService(new BattlePojoQueryDao()));
+            new BattleFinishProtectConfig(), new BattleUserInfoService(), new NpcService(new BattlePojoQueryDao(),
+                new ProcessNpcQueryDao()));
         session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         lenient().when(session.getCapabilityBundle().getBattleId()).thenReturn(BATTLE_ID);
         lenient().when(session.getCapabilityBundle().getMapId()).thenReturn(MAP_ID);

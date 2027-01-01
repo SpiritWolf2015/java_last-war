@@ -27,8 +27,9 @@ public final class RobotNodeDeps {
                 new ProcessGameUnitQueryDao()), QuerySupport.unitQuery(),
                 new HeroAiStateService()),
             new CampRelationService(),
-            new HeroService(), new GameUnitWriteDao(), new NpcService(new BattlePojoQueryDao()),
-            new NpcAiKindService(new NpcService(new BattlePojoQueryDao()),
+            new HeroService(), new GameUnitWriteDao(), new NpcService(new BattlePojoQueryDao(),
+                new ProcessNpcQueryDao()),
+            new NpcAiKindService(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
                     new ProcessNpcQueryDao(), new ProcessGameUnitQueryDao()),
                 new RobotPathRuntimeService(), null);
     }

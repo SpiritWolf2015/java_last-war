@@ -94,6 +94,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3WriteDao;
 import com.gzc.just.play.last.war.sceneserver.damage.CombatResult;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageType;
@@ -953,17 +954,21 @@ class BattleLayerContractTest {
         Vector3 dir = new PositionService().directionTo(origin, target);
         assertEquals(0.6, dir.getX(), 0.0001);
         assertEquals(0.8, dir.getY(), 0.0001);
-        assertEquals(0.0, new Vector3Service().length(new PositionService().directionTo(origin, origin)), 0.0001);
+        assertEquals(0.0,
+                new Vector3Service(new Vector3WriteDao()).length(new PositionService().directionTo(origin,
+            origin)), 0.0001);
         // Vector3Service：运算、标准化与调试展示串
         Vector3 v1 = new Vector3(3, 4, 0);
-        assertEquals(5.0, new Vector3Service().length(v1), 0.0001);
-        assertEquals(25.0, new Vector3Service().dot(v1, v1), 0.0001);
-        Vector3 sum = new Vector3Service().add(new Vector3(1, 2, 3), new Vector3(4, 5, 6));
+        assertEquals(5.0, new Vector3Service(new Vector3WriteDao()).length(v1), 0.0001);
+        assertEquals(25.0, new Vector3Service(new Vector3WriteDao()).dot(v1, v1), 0.0001);
+        Vector3 sum = new Vector3Service(new Vector3WriteDao()).add(new Vector3(1, 2, 3), new Vector3(4, 5, 6));
         assertEquals(5.0, sum.getX(), 0.0001);
         assertEquals(7.0, sum.getY(), 0.0001);
         assertEquals(9.0, sum.getZ(), 0.0001);
-        assertEquals(1.0, new Vector3Service().length(new Vector3Service().normalized(v1)), 0.0001);
-        assertEquals("Vector3{x=3.00, y=4.00, z=0.00}", new Vector3Service().toDebugString(v1));
+        assertEquals(1.0,
+            new Vector3Service(new Vector3WriteDao()).length(
+                new Vector3Service(new Vector3WriteDao()).normalized(v1)), 0.0001);
+        assertEquals("Vector3{x=3.00, y=4.00, z=0.00}", new Vector3Service(new Vector3WriteDao()).toDebugString(v1));
         // AttributeValueService：派生最终值与百分比 [-1.0, 1.0] 截断
         AttributeValue value = new AttributeValue(AttributeType.ATTACK, 100);
         new AttributeValueService(new AttributeValueWriteDao()).addModificationValue(value, 50);

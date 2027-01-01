@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 /**
  * NPC类的单元测试
@@ -191,7 +192,7 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC toString方法")
     void testNPCToString() {
-        String npcString = new NpcService(new BattlePojoQueryDao()).toDebugString(npc);
+        String npcString = new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()).toDebugString(npc);
 
         // 验证字符串包含关键信息
         assertTrue(npcString.contains("id=54321"));
@@ -204,7 +205,7 @@ class NPCTest {
 
         // 启用AI后再测试
         QuerySupport.unitQuery().getBehaviorAccess(npc).enableAI(npc);
-        npcString = new NpcService(new BattlePojoQueryDao()).toDebugString(npc);
+        npcString = new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()).toDebugString(npc);
         assertTrue(npcString.contains("hasAI=true"));
     }
 

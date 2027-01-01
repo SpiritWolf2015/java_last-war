@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 /**
  * 小兵「血量可见」与「沿兵线推进」的定向回归。
@@ -97,7 +98,10 @@ class SolderBornHpAndMoveTest {
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                new NpcService(new BattlePojoQueryDao()), new GameObjectCampService(), new NpcWriteDao());
+                new NpcService(new BattlePojoQueryDao(),
+                            new ProcessNpcQueryDao()),
+                        new GameObjectCampService(),
+                    new NpcWriteDao());
         system.initSolderBorn(MAP_ID);
         // 首次 tick 只重挂首兵 CD（对齐 C++ m_bIsCanRushNpc），不出兵；第二次到点才出兵
         system.processSolderBorn(system.getSolderNextBornCdMillis() - 1);
@@ -179,7 +183,7 @@ class SolderBornHpAndMoveTest {
             .filter(n -> n.getNpcTypeId() == 20010)
             .findFirst()
             .orElseThrow(() -> new AssertionError("Expected 20010 soldiers"));
-        List<Position> path = new NpcService(new BattlePojoQueryDao()).getOccupyPath(npc);
+        List<Position> path = new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()).getOccupyPath(npc);
         assertFalse(path.isEmpty(), "小兵应挂上兵线路径");
 
         Position startPos = new Position(npc.getPosX(), npc.getPosY(), npc.getPosZ());

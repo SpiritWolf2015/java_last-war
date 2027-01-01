@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.NpcWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchTestSupport;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 @DisplayName("BattleSpawnSystem tick 编排拆分回归")
 class BattleSpawnSystemTickTest {
@@ -60,7 +61,10 @@ class BattleSpawnSystemTickTest {
                                         new GameObjectService(),
                         new AbsorbFpChangeService(new GameUnitWriteDao(), QuerySupport.unitQuery(),
                         new GameUnitTableDao()), new CampRelationService(),
-                    new NpcService(new BattlePojoQueryDao()), new GameObjectCampService(), new NpcWriteDao());
+                    new NpcService(new BattlePojoQueryDao(),
+                                new ProcessNpcQueryDao()),
+                            new GameObjectCampService(),
+                        new NpcWriteDao());
             this.failGuideStage = failGuideStage;
         }
 

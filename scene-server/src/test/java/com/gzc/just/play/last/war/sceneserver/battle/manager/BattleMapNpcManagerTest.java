@@ -56,6 +56,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 /**
  * {@link BattleMapNpcManager} 单元测试。
@@ -106,7 +107,8 @@ class BattleMapNpcManagerTest {
                 mockSession.getCapabilityBundle(),
                     mockSession.getCapabilityBundle(),
                         mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem, null,
-                new GameUnitWriteDao(), new GameObjectService(), new NpcService(new BattlePojoQueryDao()),
+                new GameUnitWriteDao(), new GameObjectService(), new NpcService(new BattlePojoQueryDao(),
+                    new ProcessNpcQueryDao()),
                 new GameObjectCampService(), new GridNavMapFactory());
     }
 
@@ -521,7 +523,7 @@ class BattleMapNpcManagerTest {
                                         mockSession.getPlayerRegistry(), QuerySupport.unitQuery(),
                         new HeroService(),
                                     new GameObjectService(),
-                                new NpcService(new BattlePojoQueryDao()),
+                                new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
                             new BattleMathService());
 
         // mock sendMsgToAllWatcher 以捕获发送的消息
@@ -554,7 +556,7 @@ class BattleMapNpcManagerTest {
                                         mockSession.getPlayerRegistry(), QuerySupport.unitQuery(),
                         new HeroService(),
                                     new GameObjectService(),
-                                new NpcService(new BattlePojoQueryDao()),
+                                new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
                             new BattleMathService());
 
         BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
@@ -616,7 +618,9 @@ class BattleMapNpcManagerTest {
                 mockSession.getCapabilityBundle(),
                 mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem,
                                         navMapManager, new GameUnitWriteDao(), new GameObjectService(),
-                        new NpcService(new BattlePojoQueryDao()), new GameObjectCampService(), new GridNavMapFactory());
+                        new NpcService(new BattlePojoQueryDao(),
+                                new ProcessNpcQueryDao()),
+                            new GameObjectCampService(), new GridNavMapFactory());
 
         assertTrue(injected.loadMapData(1001));
 

@@ -29,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 @DisplayName("兵线小兵出兵（对齐 C++ OnBornNPCFunc / SSSolderSev）")
 class SolderWaveSpawnTest {
@@ -79,7 +80,10 @@ class SolderWaveSpawnTest {
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                new NpcService(new BattlePojoQueryDao()), new GameObjectCampService(), new NpcWriteDao());
+                new NpcService(new BattlePojoQueryDao(),
+                            new ProcessNpcQueryDao()),
+                        new GameObjectCampService(),
+                    new NpcWriteDao());
 
         assertEquals(0L, system.getSolderNextBornCdMillis(), "未 init 前 CD 为 0，恒不出兵");
         system.processSolderBorn(System.currentTimeMillis() + 60_000);
@@ -111,7 +115,8 @@ class SolderWaveSpawnTest {
 
         // 出兵后应挂上兵线路径并沿路巡线
         for (NPC npc : born) {
-            assertFalse(new NpcService(new BattlePojoQueryDao()).getOccupyPath(npc).isEmpty(), "小兵出生后应挂上兵线路径");
+            assertFalse(new NpcService(new BattlePojoQueryDao(),
+                new ProcessNpcQueryDao()).getOccupyPath(npc).isEmpty(), "小兵出生后应挂上兵线路径");
         }
 
         assertEquals(cd + 1000L, system.getSolderNextBornCdMillis(), "未出满一轮时 CD 走 SingleBatmanInterval");
@@ -132,7 +137,10 @@ class SolderWaveSpawnTest {
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                new NpcService(new BattlePojoQueryDao()), new GameObjectCampService(), new NpcWriteDao());
+                new NpcService(new BattlePojoQueryDao(),
+                            new ProcessNpcQueryDao()),
+                        new GameObjectCampService(),
+                    new NpcWriteDao());
         system.initSolderBorn(MAP_ID);
 
         // 进入 Playing 的首次 tick（早于首兵 CD，首兵延迟仍以建战时刻起算）
@@ -177,7 +185,10 @@ class SolderWaveSpawnTest {
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                new NpcService(new BattlePojoQueryDao()), new GameObjectCampService(), new NpcWriteDao());
+                new NpcService(new BattlePojoQueryDao(),
+                            new ProcessNpcQueryDao()),
+                        new GameObjectCampService(),
+                    new NpcWriteDao());
         system.initSolderBorn(MAP_ID);
 
         // 进入 Playing 的首次 tick
@@ -217,7 +228,10 @@ class SolderWaveSpawnTest {
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                new NpcService(new BattlePojoQueryDao()), new GameObjectCampService(), new NpcWriteDao());
+                new NpcService(new BattlePojoQueryDao(),
+                            new ProcessNpcQueryDao()),
+                        new GameObjectCampService(),
+                    new NpcWriteDao());
         system.initSolderBorn(MAP_ID);
         long cd = system.getSolderNextBornCdMillis();
 
@@ -249,7 +263,10 @@ class SolderWaveSpawnTest {
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                new NpcService(new BattlePojoQueryDao()), new GameObjectCampService(), new NpcWriteDao());
+                new NpcService(new BattlePojoQueryDao(),
+                            new ProcessNpcQueryDao()),
+                        new GameObjectCampService(),
+                    new NpcWriteDao());
 
         system.initSolderBorn(MAP_ID);
         system.processSolderBorn(system.getSolderNextBornCdMillis() + 60_000);
@@ -278,7 +295,10 @@ class SolderWaveSpawnTest {
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                new NpcService(new BattlePojoQueryDao()), new GameObjectCampService(), new NpcWriteDao());
+                new NpcService(new BattlePojoQueryDao(),
+                            new ProcessNpcQueryDao()),
+                        new GameObjectCampService(),
+                    new NpcWriteDao());
         system.initSolderBorn(MAP_ID);
 
         long cd = system.getSolderNextBornCdMillis();

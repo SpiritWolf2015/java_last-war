@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.NpcWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchTestSupport;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 /**
  * BattleSpawnSystem 构造依赖的回归守卫：构造 SHALL NOT 回调战斗上下文取 registry 句柄。
@@ -40,7 +41,8 @@ class BattleSpawnSystemDependencyTest {
                         playerLookup, unitLookup, SceneFunctionSwitchTestSupport.allEnabled(),
                 QuerySupport.unitQuery(), new HeroService(), new GameObjectService(),
                                 new AbsorbFpChangeService(new GameUnitWriteDao(), QuerySupport.unitQuery(),
-                    new GameUnitTableDao()), new CampRelationService(), new NpcService(new BattlePojoQueryDao()),
+                    new GameUnitTableDao()), new CampRelationService(), new NpcService(new BattlePojoQueryDao(),
+                        new ProcessNpcQueryDao()),
                 new GameObjectCampService(), new NpcWriteDao());
         verify(session, never()).getPlayerRegistry();
         verify(session, never()).getUnitRegistry();

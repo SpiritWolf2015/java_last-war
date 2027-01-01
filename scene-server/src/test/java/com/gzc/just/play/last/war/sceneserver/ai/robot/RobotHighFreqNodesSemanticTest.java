@@ -48,6 +48,7 @@ import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -666,7 +667,11 @@ class RobotHighFreqNodesSemanticTest {
             1, 2, RobotNodeDeps.create());
         assertEquals(Result.FAILURE, needHasMonster.tick(hero, 16), "己方祭坛无怪时应失败");
 
-        new NpcService(new BattlePojoQueryDao()).setHoldNpcState(allyAltar, true, 31001, playerGuid);
+        new NpcService(new BattlePojoQueryDao(),
+                        new ProcessNpcQueryDao()).setHoldNpcState(allyAltar,
+                    true,
+                31001,
+            playerGuid);
         assertEquals(Result.SUCCESS, needHasMonster.tick(hero, 16), "己方祭坛有怪时应成功");
         assertEquals(allyAltarGuid, session.getLockedTarget(playerGuid), "应锁定己方祭坛，不应选敌方祭坛");
 

@@ -114,7 +114,7 @@ class AiBehaviorServiceNpcStrategyTest {
             QuerySupport.unitQuery().getAiController(building).getNpcStrategyType());
 
         assertEquals(GameObjectType.MONSTER, altarWild.getObjectType(), "祭坛归属野怪仍保留 MONSTER 类型");
-        assertTrue(new NpcAiKindService(new NpcService(new BattlePojoQueryDao()),
+        assertTrue(new NpcAiKindService(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
             new ProcessNpcQueryDao(), new ProcessGameUnitQueryDao()).isSoldier(altarWild),
             "祭坛归属野怪应按 Soldier 语义处理");
         assertEquals(NpcStrategyType.SOLDIER,
@@ -129,7 +129,7 @@ class AiBehaviorServiceNpcStrategyTest {
         NPC soldier = newNpc(52001L, 92011, GameObjectCamp.CAMP_1, session);
         soldier.setObjectType(GameObjectType.SOLDIER);
         new GameObjectService().setPosition(soldier, new Position(0, 0, 0));
-        new NpcService(new BattlePojoQueryDao()).setOccupyPath(soldier, List.of(
+        new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()).setOccupyPath(soldier, List.of(
             new Position(20, 0, 0),
             new Position(40, 0, 0)));
 
@@ -161,7 +161,7 @@ class AiBehaviorServiceNpcStrategyTest {
         NPC wild = newNpc(53001L, 93011, GameObjectCamp.CAMP_1, session);
         wild.setObjectType(GameObjectType.MONSTER);
         new GameObjectService().setPosition(wild, new Position(0, 0, 0));
-        new NpcService(new BattlePojoQueryDao()).setWmBornPos(wild, new Position(0, 0, 0));
+        new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()).setWmBornPos(wild, new Position(0, 0, 0));
 
         Hero enemy = new Hero(53002L, 2L, 901, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
             session.getCapabilityBundle());

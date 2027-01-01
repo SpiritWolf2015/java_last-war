@@ -45,6 +45,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQuery
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleStateQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 /**
  * 战斗结束规则在 BattleService 侧的行为：C++ 只有推基地 / 全员离线 / GM 三类结束条件，
@@ -89,7 +90,8 @@ class BattleServiceFinishRulesTest {
         setField(svc, "serverConnectionManager", mock(ServerConnectionManager.class));
         BattleFinishRulesService finishRules =
                         new BattleFinishRulesService(new MapBaseConfigManager(),
-                new BattleFinishProtectConfig(), new BattleUserInfoService(), new NpcService(new BattlePojoQueryDao()));
+                new BattleFinishProtectConfig(), new BattleUserInfoService(), new NpcService(new BattlePojoQueryDao(),
+                    new ProcessNpcQueryDao()));
         lenient().when(session.getFinishRules()).thenReturn(finishRules);
     }
 
