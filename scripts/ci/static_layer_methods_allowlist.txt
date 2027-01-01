@@ -5,9 +5,7 @@
 # SHALL NOT 追加新文件或抬高计数放行新增违规。
 common/src/main/java/com/gzc/just/play/last/war/common/config/ProcessConfigFactoryDao.java|3|里程碑存量，待逐批改 DI 实例方法后销项
 common/src/main/java/com/gzc/just/play/last/war/common/serializer/MessageDeserializerRegistry.java|8|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/AttributeModifierService.java|2|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/AttributeService.java|14|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/AttributeValueService.java|4|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleInfoService.java|12|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleMathService.java|7|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleTypeService.java|4|里程碑存量，待逐批改 DI 实例方法后销项
@@ -27,8 +25,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/StatusTypeService.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/UserNetInfoService.java|2|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/Vector3Service.java|12|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/AttributeModifierWriteDao.java|1|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/AttributeValueWriteDao.java|2|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleInfoWriteDao.java|6|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattlePojoQueryDao.java|3|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleUserInfoWriteDao.java|15|里程碑存量，待逐批改 DI 实例方法后销项

@@ -10,14 +10,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
  * AttributeModifier 状态具名更新入口（dao 独占 pojo 所有权）。
  */
 @BattleScope
-public class AttributeModifierWriteDao implements InBattleDao {
+public final class AttributeModifierWriteDao implements InBattleDao {
 
     @Inject
     public AttributeModifierWriteDao() {
     }
 
     /** setActive 的具名更新入口。 */
-    public static void setActive(AttributeModifier pojo, boolean value) {
+    public void setActive(AttributeModifier pojo, boolean value) {
         pojo.setActive(value);
     }
 

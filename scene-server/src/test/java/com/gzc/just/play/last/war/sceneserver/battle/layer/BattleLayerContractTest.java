@@ -86,6 +86,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.StatusTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
+import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeModifierWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeValueWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -731,12 +733,12 @@ class BattleLayerContractTest {
         assertFalse(new SkillStateService().canBeInterrupted(SkillState.FREE));
         AttributeModifier mod = new AttributeModifier("m", "m", AttributeType.ATTACK,
             50, 100, 0L);
-        assertTrue(new AttributeModifierService().update(mod, 50L));
-        assertFalse(new AttributeModifierService().update(mod, 100L));
+        assertTrue(new AttributeModifierService(new AttributeModifierWriteDao()).update(mod, 50L));
+        assertFalse(new AttributeModifierService(new AttributeModifierWriteDao()).update(mod, 100L));
         assertFalse(mod.isActive());
         AttributeModifier manual = new AttributeModifier("n", "n", AttributeType.ATTACK,
             50, 100, 0L);
-        new AttributeModifierService().deactivate(manual);
+        new AttributeModifierService(new AttributeModifierWriteDao()).deactivate(manual);
         assertFalse(manual.isActive());
     }
 
@@ -962,15 +964,15 @@ class BattleLayerContractTest {
         assertEquals("Vector3{x=3.00, y=4.00, z=0.00}", new Vector3Service().toDebugString(v1));
         // AttributeValueService：派生最终值与百分比 [-1.0, 1.0] 截断
         AttributeValue value = new AttributeValue(AttributeType.ATTACK, 100);
-        new AttributeValueService().addModificationValue(value, 50);
-        assertEquals(150.0, new AttributeValueService().getFinalValue(value), 0.0001);
-        new AttributeValueService().setPercentModification(value, 5.0);
+        new AttributeValueService(new AttributeValueWriteDao()).addModificationValue(value, 50);
+        assertEquals(150.0, new AttributeValueService(new AttributeValueWriteDao()).getFinalValue(value), 0.0001);
+        new AttributeValueService(new AttributeValueWriteDao()).setPercentModification(value, 5.0);
         assertEquals(1.0, value.getPercentModification(), 0.0001);
-        new AttributeValueService().setPercentModification(value, -5.0);
+        new AttributeValueService(new AttributeValueWriteDao()).setPercentModification(value, -5.0);
         assertEquals(-1.0, value.getPercentModification(), 0.0001);
-        new AttributeValueService().addPercentModification(value, 0.5);
+        new AttributeValueService(new AttributeValueWriteDao()).addPercentModification(value, 0.5);
         assertEquals(-0.5, value.getPercentModification(), 0.0001);
-        assertEquals(75.0, new AttributeValueService().getFinalValue(value), 0.0001);
+        assertEquals(75.0, new AttributeValueService(new AttributeValueWriteDao()).getFinalValue(value), 0.0001);
     }
 
     @Test

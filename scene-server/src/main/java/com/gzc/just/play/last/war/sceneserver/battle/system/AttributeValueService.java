@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeValueWriteDao;
@@ -11,14 +13,23 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeValueWriteDa
  * 百分比加成 SHALL 始终被截断在 [-1.0, 1.0]。
  */
 public class AttributeValueService implements InBattleService {
+
+    /** 属性值 pojo 的 dao 具名写入入口，由编译期图注入。 */
+    private final AttributeValueWriteDao attributeValueWriteDao;
+
+    /** 由编译期图构造，承接属性值派生计算。 */
+    @Inject
+    public AttributeValueService(AttributeValueWriteDao attributeValueWriteDao) {
+        this.attributeValueWriteDao = attributeValueWriteDao;
+    }
     /**
      * 累加固定值加成。
      *
      * @param value 属性值
      * @param delta 增量
      */
-    public static void addModificationValue(AttributeValue value, double delta) {
-        AttributeValueWriteDao.setModificationValue(value, value.getModificationValue() + delta);
+    public void addModificationValue(AttributeValue value, double delta) {
+        attributeValueWriteDao.setModificationValue(value, value.getModificationValue() + delta);
     }
 
     /**
@@ -27,8 +38,8 @@ public class AttributeValueService implements InBattleService {
      * @param value 属性值
      * @param percent 百分比加成
      */
-    public static void setPercentModification(AttributeValue value, double percent) {
-        AttributeValueWriteDao.setPercentModification(value, Math.max(-1.0, Math.min(1.0, percent)));
+    public void setPercentModification(AttributeValue value, double percent) {
+        attributeValueWriteDao.setPercentModification(value, Math.max(-1.0, Math.min(1.0, percent)));
     }
 
     /**
@@ -37,7 +48,7 @@ public class AttributeValueService implements InBattleService {
      * @param value 属性值
      * @param delta 增量
      */
-    public static void addPercentModification(AttributeValue value, double delta) {
+    public void addPercentModification(AttributeValue value, double delta) {
         setPercentModification(value, value.getPercentModification() + delta);
     }
 
@@ -47,7 +58,7 @@ public class AttributeValueService implements InBattleService {
      * @param value 属性值
      * @return 最终属性值
      */
-    public static double getFinalValue(AttributeValue value) {
+    public double getFinalValue(AttributeValue value) {
         double temp = value.getBaseValue() + value.getModificationValue();
         return temp * (1.0 + value.getPercentModification());
     }

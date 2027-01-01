@@ -11,6 +11,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeModifierService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeValueService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeModifierWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeValueWriteDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAttributeTypeQueryDao;
 
 /**
@@ -24,7 +28,9 @@ class HeroAttributeTest {
 
     @BeforeEach
     void setUp() {
-        heroAttribute = new HeroAttribute(1, new ProcessAttributeTypeQueryDao());
+        heroAttribute = new HeroAttribute(1, new ProcessAttributeTypeQueryDao(),
+            new AttributeValueService(new AttributeValueWriteDao()),
+            new AttributeModifierService(new AttributeModifierWriteDao()));
     }
 
     // ========== 属性初始化 ==========

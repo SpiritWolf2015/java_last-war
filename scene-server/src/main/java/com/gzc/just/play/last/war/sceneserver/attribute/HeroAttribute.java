@@ -38,6 +38,11 @@ public class HeroAttribute implements InBattleService {
     /** 属性类型 pojo 的 dao 具名查询入口，由构造器注入。 */
     private final ProcessAttributeTypeQueryDao processAttributeTypeQueryDao;
 
+    /** 属性值派生与修改器状态判定服务，由构造器注入。 */
+    private final AttributeValueService attributeValueService;
+
+    private final AttributeModifierService attributeModifierService;
+
     private final Map<AttributeType, AttributeValue> attributes = new HashMap<>();
 
     private final List<AttributeModifier> modifiers = new ArrayList<>();
@@ -51,10 +56,15 @@ public class HeroAttribute implements InBattleService {
      *
      * @param objectId 对象ID
      * @param processAttributeTypeQueryDao 属性类型 pojo 的 dao 具名查询入口
+     * @param attributeValueService 属性值派生服务
+     * @param attributeModifierService 属性修改器状态判定服务
      */
-    public HeroAttribute(long objectId, ProcessAttributeTypeQueryDao processAttributeTypeQueryDao) {
+    public HeroAttribute(long objectId, ProcessAttributeTypeQueryDao processAttributeTypeQueryDao,
+        AttributeValueService attributeValueService, AttributeModifierService attributeModifierService) {
         this.objectId = objectId;
         this.processAttributeTypeQueryDao = processAttributeTypeQueryDao;
+        this.attributeValueService = attributeValueService;
+        this.attributeModifierService = attributeModifierService;
         this.lastUpdateTime = System.currentTimeMillis();
         initializeDefaultAttributes();
     }
@@ -116,9 +126,9 @@ public class HeroAttribute implements InBattleService {
         AttributeValue attrValue;
         if (attributes.containsKey(type)) {
             attrValue = attributes.get(type);
-            double oldValue = AttributeValueService.getFinalValue(attrValue);
+            double oldValue = attributeValueService.getFinalValue(attrValue);
             attrValue.setBaseValue(value);
-            notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(attrValue));
+            notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(attrValue));
         } else {
             attrValue = BattleValueFactoryDao.attributeValue(type, value);
             attributes.put(type, attrValue);
@@ -137,7 +147,7 @@ public class HeroAttribute implements InBattleService {
             LOGGER.warn("Attribute not found: name={}", processAttributeTypeQueryDao.getDisplayName(type));
             return 0;
         }
-        return AttributeValueService.getFinalValue(value);
+        return attributeValueService.getFinalValue(value);
     }
 
     /**
@@ -171,9 +181,9 @@ public class HeroAttribute implements InBattleService {
             return;
         }
 
-        double oldValue = AttributeValueService.getFinalValue(value);
+        double oldValue = attributeValueService.getFinalValue(value);
         value.setBaseValue(value.getBaseValue() + delta);
-        notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(value));
+        notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(value));
     }
 
     /**
@@ -194,7 +204,7 @@ public class HeroAttribute implements InBattleService {
             return;
         }
 
-        double oldValue = AttributeValueService.getFinalValue(value);
+        double oldValue = attributeValueService.getFinalValue(value);
 
         // 应用修改器
         modifiers.add(modifier);
@@ -202,18 +212,18 @@ public class HeroAttribute implements InBattleService {
         // 根据修改器类型应用修改
         ModifierType modifierType = modifier.getModifierType();
         if (modifierType == ModifierType.MIXED) {
-            AttributeValueService.addModificationValue(value, modifier.getValue());
-            AttributeValueService.addPercentModification(value, modifier.getPercentValue());
+            attributeValueService.addModificationValue(value, modifier.getValue());
+            attributeValueService.addPercentModification(value, modifier.getPercentValue());
         } else if (modifierType == ModifierType.FIXED_VALUE) {
-            AttributeValueService.addModificationValue(value, modifier.getValue());
+            attributeValueService.addModificationValue(value, modifier.getValue());
         } else if (modifierType == ModifierType.PERCENT) {
-            AttributeValueService.addPercentModification(value, modifier.getPercentValue());
+            attributeValueService.addPercentModification(value, modifier.getPercentValue());
         }
 
         LOGGER.debug("Applied modifier '{}' to attribute '{}'", modifier.getName(),
             processAttributeTypeQueryDao.getDisplayName(type));
         notifyModifierApplied(modifier, true);
-        notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(value));
+        notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(value));
     }
 
     /**
@@ -238,23 +248,23 @@ public class HeroAttribute implements InBattleService {
             AttributeType type = modifier.getAttributeType();
             AttributeValue value = attributes.get(type);
             if (value != null) {
-                double oldValue = AttributeValueService.getFinalValue(value);
+                double oldValue = attributeValueService.getFinalValue(value);
 
                 // 反向应用修改
                 ModifierType modifierType = modifier.getModifierType();
                 if (modifierType == ModifierType.MIXED) {
-                    AttributeValueService.addModificationValue(value, -modifier.getValue());
-                    AttributeValueService.addPercentModification(value, -modifier.getPercentValue());
+                    attributeValueService.addModificationValue(value, -modifier.getValue());
+                    attributeValueService.addPercentModification(value, -modifier.getPercentValue());
                 } else if (modifierType == ModifierType.FIXED_VALUE) {
-                    AttributeValueService.addModificationValue(value, -modifier.getValue());
+                    attributeValueService.addModificationValue(value, -modifier.getValue());
                 } else if (modifierType == ModifierType.PERCENT) {
-                    AttributeValueService.addPercentModification(value, -modifier.getPercentValue());
+                    attributeValueService.addPercentModification(value, -modifier.getPercentValue());
                 }
 
                 LOGGER.debug("Removed modifier '{}' from attribute '{}'", modifier.getName(),
                     processAttributeTypeQueryDao.getDisplayName(type));
                 notifyModifierApplied(modifier, false);
-                notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(value));
+                notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(value));
             }
         }
     }
@@ -268,7 +278,7 @@ public class HeroAttribute implements InBattleService {
         List<AttributeModifier> toRemove = new ArrayList<>();
 
         for (AttributeModifier modifier : modifiers) {
-            if (!AttributeModifierService.update(modifier, currentTime)) {
+            if (!attributeModifierService.update(modifier, currentTime)) {
                 toRemove.add(modifier);
             }
         }
