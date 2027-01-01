@@ -5,6 +5,7 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -32,6 +33,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
 @BattleScope
 public class BattleEffectFactory implements InBattleService {
 
+    /** 属性计算纯函数服务，由编译期图注入。 */
+    private final AttributeService attributeService;
+
     /** 单位运行态查询窄接口，由编译期图注入。 */
     private final GameUnitQueryAccess gameUnitQueryAccess;
     private final SkillEffectFactory effectFactoryDelegate = new SkillEffectFactory();
@@ -39,7 +43,10 @@ public class BattleEffectFactory implements InBattleService {
     private final UnitCapabilityProvider capabilityProvider;
 
     @Inject
-    public BattleEffectFactory(UnitCapabilityProvider capabilityProvider, GameUnitQueryAccess gameUnitQueryAccess) {
+    public BattleEffectFactory(UnitCapabilityProvider capabilityProvider,
+            GameUnitQueryAccess gameUnitQueryAccess,
+        AttributeService attributeService) {
+        this.attributeService = attributeService;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.capabilityProvider = capabilityProvider;
         effectFactoryDelegate.bindCapabilityProvider(capabilityProvider);
@@ -66,6 +73,8 @@ public class BattleEffectFactory implements InBattleService {
     /** 装配期把本场伤害计算服务逐级下传给技能效果工厂。 */
     public void bindDamageService(DamageService damageService) {
         effectFactoryDelegate.bindDamageService(damageService);
+
+        effectFactoryDelegate.bindAttributeService(attributeService);
     }
 
     /**

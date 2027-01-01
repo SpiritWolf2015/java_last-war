@@ -67,7 +67,9 @@ public class CxxDamageConsistencyTest {
 
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
-                            new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(atk,
+                            new ProcessGameUnitQueryDao(),
+                                    new GameUnitQueryService(),
+                                new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
                 false);
@@ -92,7 +94,9 @@ public class CxxDamageConsistencyTest {
 
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
-                            new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(atk,
+                            new ProcessGameUnitQueryDao(),
+                                    new GameUnitQueryService(),
+                                new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
                 false);
@@ -117,7 +121,9 @@ public class CxxDamageConsistencyTest {
 
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
-                            new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(atk,
+                            new ProcessGameUnitQueryDao(),
+                                    new GameUnitQueryService(),
+                                new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
                 false);
@@ -144,7 +150,9 @@ public class CxxDamageConsistencyTest {
 
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
-                            new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(atk,
+                            new ProcessGameUnitQueryDao(),
+                                    new GameUnitQueryService(),
+                                new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
                 true);
@@ -172,7 +180,9 @@ public class CxxDamageConsistencyTest {
 
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
-                            new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(atk,
+                            new ProcessGameUnitQueryDao(),
+                                    new GameUnitQueryService(),
+                                new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
                 false);
@@ -200,7 +210,9 @@ public class CxxDamageConsistencyTest {
 
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
-                            new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(atk,
+                            new ProcessGameUnitQueryDao(),
+                                    new GameUnitQueryService(),
+                                new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
                 false);
@@ -240,7 +252,9 @@ public class CxxDamageConsistencyTest {
             EffectConfig cfg = basePhysicalEffect(100);
             DamageResult r = new DamageService(
                 new ProcessDamageResultQueryDao(),
-                                new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(atk,
+                                new ProcessGameUnitQueryDao(),
+                                        new GameUnitQueryService(),
+                                    new AttributeService()).calculateEffectDamage(atk,
                             def,
                         cfg,
                     false);
@@ -280,7 +294,9 @@ public class CxxDamageConsistencyTest {
             session.setRandomSeed(42L);
             DamageResult r1 = new DamageService(
                 new ProcessDamageResultQueryDao(),
-                                new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(atk,
+                                new ProcessGameUnitQueryDao(),
+                                        new GameUnitQueryService(),
+                                    new AttributeService()).calculateEffectDamage(atk,
                             def,
                         cfg,
                     false);
@@ -288,7 +304,9 @@ public class CxxDamageConsistencyTest {
             session.setRandomSeed(42L);
             DamageResult r2 = new DamageService(
                 new ProcessDamageResultQueryDao(),
-                                new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(atk,
+                                new ProcessGameUnitQueryDao(),
+                                        new GameUnitQueryService(),
+                                    new AttributeService()).calculateEffectDamage(atk,
                             def,
                         cfg,
                     false);

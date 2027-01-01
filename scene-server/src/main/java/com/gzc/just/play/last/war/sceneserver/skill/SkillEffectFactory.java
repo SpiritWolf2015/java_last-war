@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
+import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -37,6 +38,9 @@ public class SkillEffectFactory {
     /** 本场战斗的单位能力域访问回退服务，由装配期绑定，供创建的技能效果取用。 */
     private BattleUnitAccessFallbackService accessFallback;
 
+    /** 本场属性计算服务，由装配期绑定，供伤害效果取用。 */
+    private AttributeService attributeService;
+
     /** 本场战斗的伤害计算服务，由装配期逐级绑定，供伤害效果取用。 */
     private DamageService damageService;
 
@@ -55,6 +59,11 @@ public class SkillEffectFactory {
     /** 装配期绑定本场战斗的伤害计算服务，供伤害效果取用。 */
     public void bindDamageService(DamageService damageService) {
         this.damageService = damageService;
+    }
+
+    /** 装配期绑定本场属性计算服务。 */
+    public void bindAttributeService(AttributeService attributeService) {
+        this.attributeService = attributeService;
     }
 
     /**
@@ -131,7 +140,8 @@ public class SkillEffectFactory {
         List<GameUnit> targets, long currentTime) {
         EffectType effectType = config.getEffectType();
         if (effectType == EffectType.DAMAGE) {
-            return new DamageEffect(config, caster, targets, currentTime, accessFallback(), damageService);
+            return new DamageEffect(config, caster, targets, currentTime, accessFallback(), damageService,
+                attributeService);
         }
         if (effectType == EffectType.HEAL) {
             return new HealEffect(config, caster, targets, currentTime, accessFallback());

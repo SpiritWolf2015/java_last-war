@@ -39,6 +39,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDa
  */
 public class DamageService implements ProcessService {
 
+    /** 属性计算纯函数服务，由编译期图注入。 */
+    private final AttributeService attributeService;
+
     /** 单位运行态查询窄接口，由编译期图注入。 */
     private final GameUnitQueryAccess gameUnitQueryAccess;
 
@@ -57,7 +60,10 @@ public class DamageService implements ProcessService {
     /** 由编译期图构造，承接伤害计算规则。 */
     @Inject
     public DamageService(ProcessDamageResultQueryDao processDamageResultQueryDao,
-        ProcessGameUnitQueryDao processGameUnitQueryDao, GameUnitQueryAccess gameUnitQueryAccess) {
+        ProcessGameUnitQueryDao processGameUnitQueryDao,
+                GameUnitQueryAccess gameUnitQueryAccess,
+            AttributeService attributeService) {
+        this.attributeService = attributeService;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.processDamageResultQueryDao = processDamageResultQueryDao;
@@ -291,7 +297,7 @@ public class DamageService implements ProcessService {
             raw = effectConfig.getBaseValue();
 
             // 兼容旧实现：属性加成计算（仅支持“施法者自身属性”）
-            raw = AttributeService.calculateFinalAttribute(
+            raw = attributeService.calculateFinalAttribute(
                 raw,
                 convertToAttributeModifiers(effectConfig.getAdditiveModifiers()),
                 convertToAttributeModifiers(effectConfig.getMultiplicativeModifiers()),
@@ -309,7 +315,7 @@ public class DamageService implements ProcessService {
         // 2) 闪避（Java 保留；C++ 并不在 ApplyHurt 内处理闪避）
 
         if (effectConfig.isCanDodge()) {
-            boolean dodged = AttributeService.calculateDodge(processGameUnitQueryDao.getDodgeRate(defender), rng);
+            boolean dodged = attributeService.calculateDodge(processGameUnitQueryDao.getDodgeRate(defender), rng);
 
             if (dodged) {
                 return BattleValueFactoryDao.damageResult(attackerId, defenderId,
@@ -371,25 +377,25 @@ public class DamageService implements ProcessService {
         // 6) 防御减伤（含穿透）
         float afterDefense;
         if (effectConfig.getDamageType() == EffectDamageType.PHYSICAL) {
-            afterDefense = AttributeService.calculateDamageReductionCxx(
+            afterDefense = attributeService.calculateDamageReductionCxx(
                 hurtValue,
                 processGameUnitQueryDao.getPhysicalDefense(defender),
                 processGameUnitQueryDao.getArmorPenetration(attacker),
                 processGameUnitQueryDao.getArmorPenetrationPercentPermille(attacker));
         } else if (effectConfig.getDamageType() == EffectDamageType.MAGIC) {
-            afterDefense = AttributeService.calculateDamageReductionCxx(
+            afterDefense = attributeService.calculateDamageReductionCxx(
                 hurtValue,
                 processGameUnitQueryDao.getMagicDefense(defender),
                 processGameUnitQueryDao.getMagicPenetration(attacker),
                 processGameUnitQueryDao.getMagicPenetrationPercentPermille(attacker));
         } else if (effectConfig.getDamageType() == EffectDamageType.MIXED) {
             // C++ 没有 MIXED 类型，这里保留 50/50 近似（P0 验收以 PHYSICAL/MAGIC/TRUE 为主）。
-            float physicalPart = AttributeService.calculateDamageReductionCxx(
+            float physicalPart = attributeService.calculateDamageReductionCxx(
                 hurtValue * 0.5f,
                 processGameUnitQueryDao.getPhysicalDefense(defender),
                 processGameUnitQueryDao.getArmorPenetration(attacker),
                 processGameUnitQueryDao.getArmorPenetrationPercentPermille(attacker));
-            float magicalPart = AttributeService.calculateDamageReductionCxx(
+            float magicalPart = attributeService.calculateDamageReductionCxx(
                 hurtValue * 0.5f,
                 processGameUnitQueryDao.getMagicDefense(defender),
                 processGameUnitQueryDao.getMagicPenetration(attacker),
@@ -647,10 +653,10 @@ public class DamageService implements ProcessService {
             if (processDamageResultQueryDao.getDamageType(damageResult) == DamageType.PHYSICAL ||
                 processDamageResultQueryDao.getDamageType(damageResult) == DamageType.MIXED) {
                 lifeSteal =
-                    AttributeService.calculateLifeSteal(actualDamage, processGameUnitQueryDao.getLifeSteal(attacker));
+                    attributeService.calculateLifeSteal(actualDamage, processGameUnitQueryDao.getLifeSteal(attacker));
             } else if (processDamageResultQueryDao.getDamageType(damageResult) == DamageType.MAGICAL) {
                 lifeSteal =
-                    AttributeService.calculateSpellVamp(actualDamage, processGameUnitQueryDao.getSpellVamp(attacker));
+                    attributeService.calculateSpellVamp(actualDamage, processGameUnitQueryDao.getSpellVamp(attacker));
             }
 
             if (lifeSteal > 0) {

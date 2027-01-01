@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
@@ -50,7 +51,9 @@ class SkillDamageCritFallbackTest {
 
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
-                            new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(atk,
+                            new ProcessGameUnitQueryDao(),
+                                    new GameUnitQueryService(),
+                                new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
                 false);

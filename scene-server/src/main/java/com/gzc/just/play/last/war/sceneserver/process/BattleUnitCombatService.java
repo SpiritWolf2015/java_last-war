@@ -48,6 +48,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 @BattleScope
 public class BattleUnitCombatService implements ProcessService, BattleCombatAccess {
 
+    /** 属性计算纯函数服务，由编译期图注入。 */
+    private final AttributeService attributeService;
+
     /** 单位运行态查询窄接口，由编译期图注入。 */
     private final GameUnitQueryAccess gameUnitQueryAccess;
 
@@ -79,7 +82,10 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         ProcessNpcQueryDao processNpcQueryDao,
                 GameUnitNotifyAccess gameUnitNotifyAccess,
             BattlePojoAccess battlePojoAccess, ProcessGameUnitQueryDao processGameUnitQueryDao,
-            ProcessHeroQueryDao processHeroQueryDao, GameUnitQueryAccess gameUnitQueryAccess) {
+            ProcessHeroQueryDao processHeroQueryDao,
+                    GameUnitQueryAccess gameUnitQueryAccess,
+                AttributeService attributeService) {
+        this.attributeService = attributeService;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.processHeroQueryDao = processHeroQueryDao;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
@@ -136,7 +142,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         int penetrationPercentPermille =
             (attacker != null) ? processGameUnitQueryDao.getArmorPenetrationPercentPermille(attacker) : 0;
 
-        float afterDefense = AttributeService.calculateDamageReductionCxx(
+        float afterDefense = attributeService.calculateDamageReductionCxx(
             rawDamage,
             processGameUnitQueryDao.getPhysicalDefense(unit),
             penetration,

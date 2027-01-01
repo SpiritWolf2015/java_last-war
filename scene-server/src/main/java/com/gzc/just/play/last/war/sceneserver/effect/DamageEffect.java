@@ -30,6 +30,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 public class DamageEffect extends SkillEffect {
 
+    /** 属性计算纯函数服务，由工厂构造期传入。 */
+    private final AttributeService attributeService;
+
     private final BattleUnitAccessFallbackService accessFallback;
 
     private final DamageService damageService;
@@ -41,8 +44,11 @@ public class DamageEffect extends SkillEffect {
     private int triggerCount;
 
         public DamageEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime,
-        BattleUnitAccessFallbackService accessFallback, DamageService damageService) {
+        BattleUnitAccessFallbackService accessFallback,
+                DamageService damageService,
+            AttributeService attributeService) {
         super(config, caster, targets, startTime);
+        this.attributeService = attributeService;
         this.accessFallback = accessFallback;
         this.damageService = damageService;
         this.lastTriggerTime = startTime;
@@ -218,7 +224,7 @@ public class DamageEffect extends SkillEffect {
         // 生命偷取（对齐 C++：以实际造成的 hurtValue 为基准；按千分比计算并向 0 截断）
         if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.PHYSICAL) {
             float lifeStealPermille = caster.getLifeSteal();
-            int healAmount = AttributeService.calculateLifeSteal(actualDamage, lifeStealPermille);
+            int healAmount = attributeService.calculateLifeSteal(actualDamage, lifeStealPermille);
             if (healAmount > 0) {
                 (accessFallback != null ? accessFallback.getCombatAccess(caster)
                     : caster.getBattleSession()).restoreHealth(caster,
@@ -230,7 +236,7 @@ public class DamageEffect extends SkillEffect {
         // 法术吸血（按千分比计算并向 0 截断）
         if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.MAGICAL) {
             float spellVampPermille = caster.getSpellVamp();
-            int healAmount = AttributeService.calculateSpellVamp(actualDamage, spellVampPermille);
+            int healAmount = attributeService.calculateSpellVamp(actualDamage, spellVampPermille);
             if (healAmount > 0) {
                 (accessFallback != null ? accessFallback.getCombatAccess(caster)
                     : caster.getBattleSession()).restoreHealth(caster,
