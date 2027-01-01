@@ -32,6 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
@@ -599,7 +600,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         int transHomeSkillId = 100001;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig transHomeCfg =
             new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(transHomeSkillId, "脚本回城技能",
-                new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+                new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                    new SkillTypeService());
         transHomeCfg.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
         transHomeCfg.setCooldownTime(0);
         transHomeCfg.setManaCost(0);
@@ -659,7 +661,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         int expensiveSkillId = 931601;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig expensiveSkill =
             new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(expensiveSkillId, "高耗蓝技能",
-                new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+                new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                    new SkillTypeService());
         expensiveSkill.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
         expensiveSkill.setCooldownTime(0);
         expensiveSkill.setManaCost(120);
@@ -672,7 +675,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         int affordableSkillId = 931602;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig affordableSkill =
             new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(affordableSkillId, "低耗蓝技能",
-                new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+                new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                    new SkillTypeService());
         affordableSkill.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
         affordableSkill.setCooldownTime(0);
         affordableSkill.setManaCost(20);
@@ -736,7 +740,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         int healthCostSkillId = 931603;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig healthCostSkill =
             new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(healthCostSkillId, "等血量耗血技能",
-                new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+                new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                    new SkillTypeService());
         healthCostSkill.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
         healthCostSkill.setCooldownTime(0);
         healthCostSkill.setManaCost(0);
@@ -838,7 +843,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig cfg =
             new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(skillId, name,
-                new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+                new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                    new SkillTypeService());
         cfg.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
         cfg.setManaCost(0);

@@ -23,6 +23,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 public class SkillConfig {
 
+    /** 技能类型查找服务，由构造期传入。 */
+    private final SkillTypeService skillTypeService;
+
     /** 纯函数服务 / dao，由构造期传入。 */
     private final BattleUnitImpactService battleUnitImpactService;
 
@@ -121,7 +124,9 @@ public class SkillConfig {
 
     private float cooldownReduction;        // 冷却缩减
 
-    public SkillConfig(CampRelationService campRelationService, BattleUnitImpactService battleUnitImpactService) {
+    public SkillConfig(CampRelationService campRelationService, BattleUnitImpactService battleUnitImpactService,
+        SkillTypeService skillTypeService) {
+        this.skillTypeService = skillTypeService;
         this.battleUnitImpactService = battleUnitImpactService;
         this.campRelationService = campRelationService;
         this.effects = new ArrayList<>();
@@ -152,8 +157,8 @@ public class SkillConfig {
     }
 
     public SkillConfig(int skillId, String skillName, CampRelationService campRelationService,
-        BattleUnitImpactService battleUnitImpactService) {
-        this(campRelationService, battleUnitImpactService);
+        BattleUnitImpactService battleUnitImpactService, SkillTypeService skillTypeService) {
+        this(campRelationService, battleUnitImpactService, skillTypeService);
         this.skillId = skillId;
         this.skillName = skillName;
     }
@@ -718,7 +723,7 @@ public class SkillConfig {
      * 获取技能类型枚举
      */
     public SkillType getSkillType() {
-        return SkillTypeService.typeOf(skillType);
+        return skillTypeService.typeOf(skillType);
     }
 
     /**

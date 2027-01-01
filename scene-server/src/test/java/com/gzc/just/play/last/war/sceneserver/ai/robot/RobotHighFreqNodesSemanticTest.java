@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactServ
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
@@ -164,13 +165,15 @@ class RobotHighFreqNodesSemanticTest {
 
         int firstSkillId = 73001;
         SkillConfig first = new SkillConfig(firstSkillId, "first",
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         first.setSkillType(SkillType.SINGLE_TARGET);
         session.getCapabilityBundle().getSkillConfig().addSkillConfig(first);
 
         int secondSkillId = 73002;
         SkillConfig second = new SkillConfig(secondSkillId, "second",
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         second.setSkillType(SkillType.HEAL);
         session.getCapabilityBundle().getSkillConfig().addSkillConfig(second);
 
@@ -834,13 +837,15 @@ class RobotHighFreqNodesSemanticTest {
 
         int singleTargetSkillId = 71001;
         SkillConfig singleTarget = new SkillConfig(singleTargetSkillId, "single",
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         singleTarget.setSkillType(SkillType.SINGLE_TARGET);
         session.getCapabilityBundle().getSkillConfig().addSkillConfig(singleTarget);
 
         int healSkillId = 71002;
         SkillConfig heal = new SkillConfig(healSkillId, "heal",
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         heal.setSkillType(SkillType.HEAL);
         session.getCapabilityBundle().getSkillConfig().addSkillConfig(heal);
 
@@ -1108,13 +1113,15 @@ class RobotHighFreqNodesSemanticTest {
 
         int enemySkillId = 72001;
         SkillConfig enemySkill = new SkillConfig(enemySkillId, "enemy",
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         enemySkill.setSkillTargetCate(SkillTargetCate.ENEMY);
         session.getCapabilityBundle().getSkillConfig().addSkillConfig(enemySkill);
 
         int teamSkillId = 72002;
         SkillConfig teamSkill = new SkillConfig(teamSkillId, "team",
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         teamSkill.setSkillTargetCate(SkillTargetCate.TEAM_MEMBER);
         session.getCapabilityBundle().getSkillConfig().addSkillConfig(teamSkill);
 
@@ -1392,7 +1399,8 @@ class RobotHighFreqNodesSemanticTest {
 
         int skillId = 74001;
         SkillConfig cfg = new SkillConfig(skillId, "range-check",
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         cfg.setCastRange(15f);
         session.getCapabilityBundle().getSkillConfig().addSkillConfig(cfg);
 

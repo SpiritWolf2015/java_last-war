@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -233,7 +234,8 @@ class BattleBuildingAiParityTest {
 
     private void registerSkill(int skillId, boolean normalAttack, int cooldownMs) {
         SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         cfg.setNormalAttack(normalAttack);
         cfg.setCooldownTime(cooldownMs);
         skillConfigManager.addSkillConfig(cfg);

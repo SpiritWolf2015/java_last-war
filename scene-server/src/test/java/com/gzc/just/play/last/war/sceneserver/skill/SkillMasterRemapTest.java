@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -156,7 +157,8 @@ class SkillMasterRemapTest {
 
         int intervalEffectId = 98211;
         SkillConfig cfg = new SkillConfig(98231, "channel-interval-remap",
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(0);
         cfg.setHealthCost(0);
@@ -224,7 +226,8 @@ class SkillMasterRemapTest {
     private static SkillConfig instantSelfSkill(int skillId, String skillName, List<EffectConfig> effects) {
 
         SkillConfig cfg = new SkillConfig(skillId, skillName,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(0);
         cfg.setHealthCost(0);

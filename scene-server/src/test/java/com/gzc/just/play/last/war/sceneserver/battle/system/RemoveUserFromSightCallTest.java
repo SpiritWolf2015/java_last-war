@@ -55,7 +55,7 @@ class RemoveUserFromSightCallTest {
         // 通过 addUserToSight 注册
         Hero hero = new Hero(2001L, playerGuid, 10001, "hero", "test", camp, 1000, 100);
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(new CampRelationService(
-            new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService()),
+            new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(), new SkillTypeService()),
             () -> session.getCapabilityBundle().getBattleId(),
                         QuerySupport.skillFactory(), new UnitTable(),
                 QuerySupport.unitQuery(), new GameUnitWriteDao(new SkillStateAccessImpl()),
@@ -99,7 +99,7 @@ class RemoveUserFromSightCallTest {
 
         Hero hero = new Hero(2001L, playerGuid, 10001, "hero", "test", camp, 1000, 100);
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(new CampRelationService(
-            new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService()),
+            new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(), new SkillTypeService()),
             () -> session.getCapabilityBundle().getBattleId(),
                         QuerySupport.skillFactory(), new UnitTable(),
                 QuerySupport.unitQuery(), new GameUnitWriteDao(new SkillStateAccessImpl()),

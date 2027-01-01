@@ -29,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
@@ -415,7 +416,8 @@ class BattleCombatAppServiceTargetingTest {
     private void registerSkill(BattleSession session, int skillId,
         java.util.function.Consumer<SkillConfig> configurer) {
         SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         if (configurer != null) {
             configurer.accept(cfg);
         }

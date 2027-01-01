@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
@@ -341,7 +342,8 @@ class RobotSkillSelectionTest {
 
     private static void ensureEnemySkill(BattleSession session, long heroGuid, int skillId, float castRange) {
         SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setSkillTargetCate(SkillTargetCate.ENEMY);
         cfg.setAffectHero(true);

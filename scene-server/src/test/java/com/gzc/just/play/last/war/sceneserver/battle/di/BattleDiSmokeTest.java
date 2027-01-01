@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -77,7 +78,7 @@ class BattleDiSmokeTest {
             new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
                 new PassiveSkillTriggerTypeService()),
             new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                new BattleUnitImpactService()),
+                new BattleUnitImpactService(), new SkillTypeService()),
                 new UnitConfigManager(),
             mock(EnhancedBattleSessionManager.class), mock(BattleFinishProtectConfig.class),
             new MapBaseConfigManager(), mock(BattleService.class), mock(BattleEntryAppService.class),

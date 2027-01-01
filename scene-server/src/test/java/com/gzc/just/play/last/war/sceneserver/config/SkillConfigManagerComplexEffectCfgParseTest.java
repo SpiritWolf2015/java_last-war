@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.common.config.cs.SSkillModelLinkCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModelRangeCfg;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -26,7 +27,7 @@ class SkillConfigManagerComplexEffectCfgParseTest {
 
     /** 该用例只验证解析方法本身，进程级单例在容器场景由 Spring 注入；这里显式 new 一份专供本用例。 */
     private static final SkillConfigManager SKILL_CONFIG_MANAGER = new SkillConfigManager(new CampRelationService(
-        new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+        new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(), new SkillTypeService());
 
     @Test
     @DisplayName("toEmitEffectConfig：应解析 AUTO_FIND 与投射物关键字段")

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModelBufCfg;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 
 @DisplayName("SkillConfigManager Buff 配置解析测试")
@@ -19,7 +20,7 @@ class SkillConfigManagerBuffCfgParseTest {
 
     /** 反射调用解析方法的实例承载者。 */
     private static final SkillConfigManager MANAGER = new SkillConfigManager(new CampRelationService(
-        new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+        new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(), new SkillTypeService());
 
     @Test
     @DisplayName("toBufEffectConfig：应映射 bEffect0ClearWhenDie 与周边字段")

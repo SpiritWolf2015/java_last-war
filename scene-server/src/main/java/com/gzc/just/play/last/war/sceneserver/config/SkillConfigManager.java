@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 /**
@@ -44,6 +45,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 @Singleton
 public class SkillConfigManager implements ProcessDao {
+
+    /** 技能类型查找服务，由编译期图注入。 */
+    private final SkillTypeService skillTypeService;
 
     /** 纯函数服务，由编译期图注入。 */
     private final BattleUnitImpactService battleUnitImpactService;
@@ -69,7 +73,8 @@ public class SkillConfigManager implements ProcessDao {
 
     @Inject
     public SkillConfigManager(CampRelationService campRelationService,
-        BattleUnitImpactService battleUnitImpactService) {
+        BattleUnitImpactService battleUnitImpactService, SkillTypeService skillTypeService) {
+        this.skillTypeService = skillTypeService;
         this.battleUnitImpactService = battleUnitImpactService;
         this.campRelationService = campRelationService;
         initializeDefaultConfigs();
@@ -83,6 +88,7 @@ public class SkillConfigManager implements ProcessDao {
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public SkillConfigManager() {
+        this.skillTypeService = null;
         this.battleUnitImpactService = null;
         this.campRelationService = null;
     }
@@ -101,7 +107,8 @@ public class SkillConfigManager implements ProcessDao {
      */
     private void createDefaultSkillConfigs() {
         // 1. 普通攻击
-        SkillConfig normalAttack = new SkillConfig(1001, "普通攻击", campRelationService, battleUnitImpactService);
+        SkillConfig normalAttack = new SkillConfig(1001, "普通攻击", campRelationService,
+            battleUnitImpactService, skillTypeService);
         normalAttack.setSkillType(SkillType.NORMAL_ATTACK);
         normalAttack.setPrepareDuration(200);
         normalAttack.setReleaseDuration(100);
@@ -132,7 +139,8 @@ public class SkillConfigManager implements ProcessDao {
         addSkillConfig(normalAttack);
 
         // 2. 火球术
-        SkillConfig fireball = new SkillConfig(2001, "火球术", campRelationService, battleUnitImpactService);
+        SkillConfig fireball = new SkillConfig(2001, "火球术", campRelationService,
+            battleUnitImpactService, skillTypeService);
         fireball.setSkillType(SkillType.SINGLE_TARGET);
         fireball.setPrepareDuration(800);
         fireball.setReleaseDuration(200);
@@ -179,7 +187,7 @@ public class SkillConfigManager implements ProcessDao {
         addSkillConfig(fireball);
 
         // 3. 治疗术
-        SkillConfig heal = new SkillConfig(3001, "治疗术", campRelationService, battleUnitImpactService);
+        SkillConfig heal = new SkillConfig(3001, "治疗术", campRelationService, battleUnitImpactService, skillTypeService);
         heal.setSkillType(SkillType.HEAL);
         heal.setPrepareDuration(500);
         heal.setReleaseDuration(100);
@@ -206,7 +214,8 @@ public class SkillConfigManager implements ProcessDao {
         addSkillConfig(heal);
 
         // 4. 火焰风暴（AOE技能）
-        SkillConfig flameStorm = new SkillConfig(4001, "火焰风暴", campRelationService, battleUnitImpactService);
+        SkillConfig flameStorm = new SkillConfig(4001, "火焰风暴", campRelationService,
+            battleUnitImpactService, skillTypeService);
         flameStorm.setSkillType(SkillType.AOE);
         flameStorm.setPrepareDuration(1200);
         flameStorm.setReleaseDuration(300);
@@ -254,7 +263,8 @@ public class SkillConfigManager implements ProcessDao {
         addSkillConfig(flameStorm);
 
         // 5. 力量祝福（Buff技能）
-        SkillConfig strengthBless = new SkillConfig(5001, "力量祝福", campRelationService, battleUnitImpactService);
+        SkillConfig strengthBless = new SkillConfig(5001, "力量祝福", campRelationService,
+            battleUnitImpactService, skillTypeService);
         strengthBless.setSkillType(SkillType.BUFF);
         strengthBless.setPrepareDuration(300);
         strengthBless.setReleaseDuration(100);
@@ -461,7 +471,8 @@ public class SkillConfigManager implements ProcessDao {
 
         NextListParsed rootEffects = parseNextList(src.skillModelList);
 
-        SkillConfig cfg = new SkillConfig(skillId, "Skill#" + skillId, campRelationService, battleUnitImpactService);
+        SkillConfig cfg = new SkillConfig(skillId, "Skill#" + skillId, campRelationService,
+            battleUnitImpactService, skillTypeService);
         cfg.setSkillType(normalAttack ? SkillType.NORMAL_ATTACK.getCode() : skillTypeCode);
         // 对齐 C++ SSNewSkillCfg::bIfNomalAttack：单位普攻技能靠这个标志位识别，
         // 不能只看 skillType（C++ ESkillType 的 1 是 ESkillType_Plus，会和普攻撞车）。

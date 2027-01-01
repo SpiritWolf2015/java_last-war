@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -118,7 +119,8 @@ class SkillEffectCooldownTimingTest {
 
     private static SkillConfig buildSelfSkill(int skillId, int cooldownMs, List<EffectConfig> effects) {
         SkillConfig cfg = new SkillConfig(skillId, "skill-" + skillId,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(0);
         cfg.setHealthCost(0);

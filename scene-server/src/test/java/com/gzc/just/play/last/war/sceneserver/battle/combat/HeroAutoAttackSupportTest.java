@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -40,7 +41,7 @@ class HeroAutoAttackSupportTest {
     @DisplayName("从单位技能槽里挑出 bIfNomalAttack 的技能")
     void pickNormalAttackSkillFromSlots() {
         SkillConfigManager cfgMgr = new SkillConfigManager(new CampRelationService(
-            new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(), new SkillTypeService());
         HeroAutoAttackService service = new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
             new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
@@ -63,7 +64,7 @@ class HeroAutoAttackSupportTest {
     @DisplayName("历史硬编码的 1001 不是普攻技能（配置表里不存在）")
     void legacyHardcodedIdIsNotNormalAttack() {
         SkillConfigManager cfgMgr = new SkillConfigManager(new CampRelationService(
-            new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(), new SkillTypeService());
         HeroAutoAttackService service = new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
             new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
@@ -80,7 +81,7 @@ class HeroAutoAttackSupportTest {
     @DisplayName("槽位为空 / 无普攻技能时返回 0")
     void returnsZeroWhenUnresolved() {
         SkillConfigManager cfgMgr = new SkillConfigManager(new CampRelationService(
-            new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(), new SkillTypeService());
         HeroAutoAttackService service = new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
             new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
@@ -97,7 +98,7 @@ class HeroAutoAttackSupportTest {
 
     private static SkillConfig skill(int id, String name, SkillType type, boolean normalAttack) {
         SkillConfig cfg = new SkillConfig(id, name, new CampRelationService(new ProcessGameObjectCampQueryDao()),
-            new BattleUnitImpactService());
+            new BattleUnitImpactService(), new SkillTypeService());
         cfg.setSkillType(type);
         cfg.setNormalAttack(normalAttack);
         return cfg;

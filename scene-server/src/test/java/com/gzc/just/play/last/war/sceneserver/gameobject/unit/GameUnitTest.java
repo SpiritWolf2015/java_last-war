@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
@@ -733,7 +734,8 @@ class GameUnitTest {
         assertNotNull(skillManager);
 
         SkillConfig cfg = new SkillConfig(93001, "normal-attack-dispatch",
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         cfg.setSkillType(SkillType.NORMAL_ATTACK);
         cfg.setCooldownTime(1000);
         cfg.setManaCost(0);
@@ -819,7 +821,8 @@ class GameUnitTest {
 
     private static Skill createDeterministicNormalAttackSkill(GameUnit caster) {
         SkillConfig cfg = new SkillConfig(1001, "test-normal-attack",
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         cfg.setSkillType(SkillType.NORMAL_ATTACK);
         cfg.setCooldownTime(1000);
         cfg.setManaCost(0);

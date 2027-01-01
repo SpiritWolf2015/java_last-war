@@ -298,7 +298,7 @@ public class UnitConfigManager implements ProcessDao {
         }
     }
 
-    private static GameObjectType resolveNpcObjectType(NPC npc, UnitConfig cfg) {
+    private GameObjectType resolveNpcObjectType(NPC npc, UnitConfig cfg) {
         if (npc == null || cfg == null) {
             return npc != null ? npc.getObjectType() : null;
         }
@@ -445,7 +445,7 @@ public class UnitConfigManager implements ProcessDao {
     }
 
     /** SHeroCfg → UnitConfig（字段名即契约，不再依赖 struct 字节 offset） */
-    private static UnitConfig toUnitConfig(SHeroCfg src) {
+    private UnitConfig toUnitConfig(SHeroCfg src) {
         UnitConfig cfg = new UnitConfig();
         cfg.collisionRadius = toWorldRadius(src.collideRadius);
         cfg.magicCate = src.magicCate;
@@ -468,7 +468,7 @@ public class UnitConfigManager implements ProcessDao {
     }
 
     /** SGoodsCfg → GoodsBuyConfig（字段名即契约，不再依赖 struct 字节 offset） */
-    private static ParsedGoodsCfg toGoodsConfig(SGoodsCfg src) {
+    private ParsedGoodsCfg toGoodsConfig(SGoodsCfg src) {
         if (src == null || src.eOT <= 0) {
             return null;
         }
@@ -521,7 +521,7 @@ public class UnitConfigManager implements ProcessDao {
     }
 
     /** SNPCCfg → UnitConfig（字段名即契约，不再依赖 struct 字节 offset） */
-    private static ParsedNpcCfg toNpcConfig(SNPCCfg src) {
+    private ParsedNpcCfg toNpcConfig(SNPCCfg src) {
         if (src == null || src.eOT <= 0) {
             return null;
         }
@@ -689,7 +689,7 @@ public class UnitConfigManager implements ProcessDao {
     }
 
     /** 按 HeroService.getGoodsTypeIdAt 的等价语义读取槽位物品类型。 */
-    private static int goodsTypeIdAt(Hero hero, int pos) {
+    private int goodsTypeIdAt(Hero hero, int pos) {
         int[] typeIds = hero.getGoodsTypeIds();
         if (pos < 0 || pos >= typeIds.length) {
             return 0;
@@ -698,7 +698,7 @@ public class UnitConfigManager implements ProcessDao {
     }
 
     /** 按 HeroService.getGoodsCountAt 的等价语义读取槽位物品数量。 */
-    private static int goodsCountAt(Hero hero, int pos) {
+    private int goodsCountAt(Hero hero, int pos) {
         int[] counts = hero.getGoodsCounts();
         if (pos < 0 || pos >= counts.length) {
             return 0;
@@ -724,7 +724,7 @@ public class UnitConfigManager implements ProcessDao {
     }
 
     /** SFightProperty → int[20]，字段顺序与 C++ struct 一致（见 SFightProperty 的类注释） */
-    private static int[] toFightPropertyArray(SFightProperty src) {
+    private int[] toFightPropertyArray(SFightProperty src) {
         int[] target = new int[UnitCfgConsts.FIGHT_PROPERTY_FIELD_COUNT];
         if (src == null) {
             return target;
@@ -753,14 +753,14 @@ public class UnitConfigManager implements ProcessDao {
     }
 
     /** float[3] → Vector3（配置加载阶段已做过 /1000，值与 C++ struct 中一致） */
-    private static Vector3 toVector3(float[] src) {
+    private Vector3 toVector3(float[] src) {
         if (src == null || src.length < 3) {
             return new Vector3(0, 0, 0);
         }
         return new Vector3(src[0], src[1], src[2]);
     }
 
-    private static double toWorldRadius(int collideRadiusRaw) {
+    private double toWorldRadius(int collideRadiusRaw) {
         if (collideRadiusRaw <= 0) {
             return 0.0;
         }

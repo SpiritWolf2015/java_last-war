@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
@@ -76,7 +77,8 @@ class RobotSelfNoTargetSkillChainTest {
         int noTargetSkillId = 932401;
         com.gzc.just.play.last.war.sceneserver.config.SkillConfig noTargetSkill =
             new com.gzc.just.play.last.war.sceneserver.config.SkillConfig(noTargetSkillId, "测试用 no-target 物品技能",
-                new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+                new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                    new SkillTypeService());
         noTargetSkill.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.AOE);
         noTargetSkill.setCooldownTime(0);
         noTargetSkill.setManaCost(0);

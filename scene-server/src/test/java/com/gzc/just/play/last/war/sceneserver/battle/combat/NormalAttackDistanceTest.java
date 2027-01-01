@@ -16,6 +16,7 @@ import org.mockito.quality.Strictness;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -118,7 +119,8 @@ class NormalAttackDistanceTest {
 
     private static SkillConfig castRangeConfig(int skillId, SkillType type, float castRange) {
         SkillConfig cfg = new SkillConfig(skillId, "dist-skill-" + skillId,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
+                new SkillTypeService());
         cfg.setSkillType(type);
         cfg.setCastRange(castRange);
         return cfg;

@@ -595,7 +595,7 @@ class BattleUnitTickSystemTickTest {
 
     private static void registerSkillConfig(BattleSession session, int skillId, int cooldownMs) {
         SkillConfig cfg = new SkillConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
-            new BattleUnitImpactService());
+            new BattleUnitImpactService(), new SkillTypeService());
         cfg.setSkillId(skillId);
         cfg.setSkillName("test-skill-" + skillId);
         cfg.setCooldownTime(cooldownMs);
@@ -606,7 +606,7 @@ class BattleUnitTickSystemTickTest {
 
     private static void registerNormalAttackConfig(BattleSession session, float castRange, int cooldownMs) {
         SkillConfig cfg = new SkillConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
-            new BattleUnitImpactService());
+            new BattleUnitImpactService(), new SkillTypeService());
         cfg.setSkillId(1001);
         cfg.setSkillName("test-normal-attack");
         cfg.setSkillType(com.gzc.just.play.last.war.sceneserver.skill.SkillType.NORMAL_ATTACK);

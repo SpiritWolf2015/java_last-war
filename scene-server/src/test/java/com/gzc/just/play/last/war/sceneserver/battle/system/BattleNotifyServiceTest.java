@@ -781,7 +781,7 @@ class BattleNotifyServiceTest {
 
     private static void registerSkillConfig(BattleSession session, int skillId, int cooldownMs) {
         SkillConfig cfg = new SkillConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
-            new BattleUnitImpactService());
+            new BattleUnitImpactService(), new SkillTypeService());
         cfg.setSkillId(skillId);
         cfg.setSkillName("test-skill-" + skillId);
         cfg.setCooldownTime(cooldownMs);
