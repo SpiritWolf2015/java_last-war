@@ -6,7 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.FreeStateSyncBridge;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -17,6 +17,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 @BattleScope
 public class BattleRecoveryAppService implements InBattleService {
+
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
 
     private final GameUnitQueryService gameUnitQueryService;
 
@@ -42,7 +45,10 @@ public class BattleRecoveryAppService implements InBattleService {
     public BattleRecoveryAppService(BattleNotifyService notifyService,
         BattleCapabilityBundle capabilityBundle,
         GameUnitQueryService gameUnitQueryService, GameUnitTableDao gameUnitTableDao,
-        HeroService heroService, GameObjectService gameObjectService) {
+        HeroService heroService, GameObjectService gameObjectService,
+            BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.gameUnitQueryService = gameUnitQueryService;
         this.gameUnitTableDao = gameUnitTableDao;
         this.heroService = heroService;
@@ -76,10 +82,10 @@ public class BattleRecoveryAppService implements InBattleService {
         // 出生点以英雄入场时写入的为准（HeroRuntime 的 born 从未被赋值，不能作为唯一依据）。
         if (hero.isBornPosInitialized()) {
             gameObjectService.setPosition(hero,
-                BattleValueFactoryDao.position(hero.getBornX(), hero.getBornY(), hero.getBornZ()));
+                battleValueFactoryAccess.position(hero.getBornX(), hero.getBornY(), hero.getBornZ()));
             double radians = Math.toRadians(hero.getBornAngle());
             gameObjectService.setDirection(hero,
-                BattleValueFactoryDao.vector3(Math.cos(radians), 0.0, Math.sin(radians)));
+                battleValueFactoryAccess.vector3(Math.cos(radians), 0.0, Math.sin(radians)));
             targetAngle = normalizeAngleDeg((int) Math.round(hero.getBornAngle()));
         }
 
@@ -120,10 +126,10 @@ public class BattleRecoveryAppService implements InBattleService {
             (int) Math.round(Math.toDegrees(gameUnitQueryService.getDirectionAngle(hero))));
         if (heroRuntime != null) {
             gameObjectService.setPosition(hero,
-                BattleValueFactoryDao.position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
+                battleValueFactoryAccess.position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
             double radians = Math.toRadians(heroRuntime.getBornAngle());
             gameObjectService.setDirection(hero,
-                BattleValueFactoryDao.vector3(Math.cos(radians), 0.0, Math.sin(radians)));
+                battleValueFactoryAccess.vector3(Math.cos(radians), 0.0, Math.sin(radians)));
             targetAngle = normalizeAngleDeg(heroRuntime.getBornAngle());
         }
 

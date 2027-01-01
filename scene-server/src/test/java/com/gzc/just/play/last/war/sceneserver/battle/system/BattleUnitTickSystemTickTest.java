@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -117,16 +118,19 @@ class BattleUnitTickSystemTickTest {
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
                 QuerySupport.unitQuery(), new GameObjectService(new ProcessGameObjectQueryDao(),
-                    new GameObjectWriteDao()), new BattleMathService());
+                    new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
+                        new BattleMathService(BattleValueFactoryServices.DAO));
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(),
                         session.getCapabilityBundle().getSightSystem(), QuerySupport.unitQuery(),
-                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                    new BattleMathService(), new SkillStateService());
+                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                    BattleValueFactoryServices.DAO),
+                    new BattleMathService(BattleValueFactoryServices.DAO), new SkillStateService());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session.getCapabilityBundle(),
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
                 QuerySupport.unitQuery(), new GameObjectService(new ProcessGameObjectQueryDao(),
-                    new GameObjectWriteDao()), new BattleMathService());
+                    new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
+                        new BattleMathService(BattleValueFactoryServices.DAO));
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
             session.getCapabilityBundle(),
             session.getCapabilityBundle(),
@@ -157,17 +161,21 @@ class BattleUnitTickSystemTickTest {
                     new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                            BattleValueFactoryServices.DAO),
                             new ProcessPositionQueryDao()),
                     QuerySupport.unitQuery(),
                                 new HeroAiStateService(),
                             new GameUnitQueryService(new SkillStateService(),
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                                    new BattleMathService()),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                                    BattleValueFactoryServices.DAO),
+                                    new BattleMathService(BattleValueFactoryServices.DAO),
+                                        BattleValueFactoryServices.DAO),
                                     new CampRelationService(new ProcessGameObjectCampQueryDao())),
                         new RobotPathRuntimeService(new ProcessGameObjectCampQueryDao()),
                 new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                        BattleValueFactoryServices.DAO),
                         new ProcessPositionQueryDao()));
 
         long playerGuid = 901L;
@@ -258,16 +266,19 @@ class BattleUnitTickSystemTickTest {
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
                 QuerySupport.unitQuery(), new GameObjectService(new ProcessGameObjectQueryDao(),
-                    new GameObjectWriteDao()), new BattleMathService());
+                    new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
+                        new BattleMathService(BattleValueFactoryServices.DAO));
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(),
                         session.getCapabilityBundle().getSightSystem(), QuerySupport.unitQuery(),
-                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                    new BattleMathService(), new SkillStateService());
+                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                    BattleValueFactoryServices.DAO),
+                    new BattleMathService(BattleValueFactoryServices.DAO), new SkillStateService());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session.getCapabilityBundle(),
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
                 QuerySupport.unitQuery(), new GameObjectService(new ProcessGameObjectQueryDao(),
-                    new GameObjectWriteDao()), new BattleMathService());
+                    new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
+                        new BattleMathService(BattleValueFactoryServices.DAO));
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
             session.getCapabilityBundle(),
             session.getCapabilityBundle(),
@@ -298,17 +309,21 @@ class BattleUnitTickSystemTickTest {
                     new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                            BattleValueFactoryServices.DAO),
                             new ProcessPositionQueryDao()),
                     QuerySupport.unitQuery(),
                                 new HeroAiStateService(),
                             new GameUnitQueryService(new SkillStateService(),
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                                    new BattleMathService()),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                                    BattleValueFactoryServices.DAO),
+                                    new BattleMathService(BattleValueFactoryServices.DAO),
+                                        BattleValueFactoryServices.DAO),
                                     new CampRelationService(new ProcessGameObjectCampQueryDao())),
                         new RobotPathRuntimeService(new ProcessGameObjectCampQueryDao()),
                 new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                        BattleValueFactoryServices.DAO),
                         new ProcessPositionQueryDao()));
 
         long playerGuid = 981L;
@@ -466,16 +481,19 @@ class BattleUnitTickSystemTickTest {
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
                 QuerySupport.unitQuery(), new GameObjectService(new ProcessGameObjectQueryDao(),
-                    new GameObjectWriteDao()), new BattleMathService());
+                    new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
+                        new BattleMathService(BattleValueFactoryServices.DAO));
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(),
                         session.getCapabilityBundle().getSightSystem(), QuerySupport.unitQuery(),
-                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                    new BattleMathService(), new SkillStateService());
+                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                    BattleValueFactoryServices.DAO),
+                    new BattleMathService(BattleValueFactoryServices.DAO), new SkillStateService());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session.getCapabilityBundle(),
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
                 QuerySupport.unitQuery(), new GameObjectService(new ProcessGameObjectQueryDao(),
-                    new GameObjectWriteDao()), new BattleMathService());
+                    new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
+                        new BattleMathService(BattleValueFactoryServices.DAO));
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
             session.getCapabilityBundle(),
             session.getCapabilityBundle(),
@@ -506,17 +524,21 @@ class BattleUnitTickSystemTickTest {
                     new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                            BattleValueFactoryServices.DAO),
                             new ProcessPositionQueryDao()),
                     QuerySupport.unitQuery(),
                                 new HeroAiStateService(),
                             new GameUnitQueryService(new SkillStateService(),
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                                    new BattleMathService()),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                                    BattleValueFactoryServices.DAO),
+                                    new BattleMathService(BattleValueFactoryServices.DAO),
+                                        BattleValueFactoryServices.DAO),
                                     new CampRelationService(new ProcessGameObjectCampQueryDao())),
                         new RobotPathRuntimeService(new ProcessGameObjectCampQueryDao()),
                 new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                        BattleValueFactoryServices.DAO),
                         new ProcessPositionQueryDao()));
 
         NPC summon = new NPC(303L, 21023, "summon", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
@@ -539,16 +561,19 @@ class BattleUnitTickSystemTickTest {
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
                 QuerySupport.unitQuery(), new GameObjectService(new ProcessGameObjectQueryDao(),
-                    new GameObjectWriteDao()), new BattleMathService());
+                    new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
+                        new BattleMathService(BattleValueFactoryServices.DAO));
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(),
                         session.getCapabilityBundle().getSightSystem(), QuerySupport.unitQuery(),
-                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                    new BattleMathService(), new SkillStateService());
+                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                    BattleValueFactoryServices.DAO),
+                    new BattleMathService(BattleValueFactoryServices.DAO), new SkillStateService());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session.getCapabilityBundle(),
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
                 QuerySupport.unitQuery(), new GameObjectService(new ProcessGameObjectQueryDao(),
-                    new GameObjectWriteDao()), new BattleMathService());
+                    new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
+                        new BattleMathService(BattleValueFactoryServices.DAO));
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
             session.getCapabilityBundle(),
             session.getCapabilityBundle(),
@@ -579,17 +604,21 @@ class BattleUnitTickSystemTickTest {
                     new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                            BattleValueFactoryServices.DAO),
                             new ProcessPositionQueryDao()),
                     QuerySupport.unitQuery(),
                                 new HeroAiStateService(),
                             new GameUnitQueryService(new SkillStateService(),
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                                    new BattleMathService()),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                                    BattleValueFactoryServices.DAO),
+                                    new BattleMathService(BattleValueFactoryServices.DAO),
+                                        BattleValueFactoryServices.DAO),
                                     new CampRelationService(new ProcessGameObjectCampQueryDao())),
                         new RobotPathRuntimeService(new ProcessGameObjectCampQueryDao()),
                 new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                        BattleValueFactoryServices.DAO),
                         new ProcessPositionQueryDao()));
     }
 
@@ -645,16 +674,19 @@ class BattleUnitTickSystemTickTest {
                     new CampRelationService(new ProcessGameObjectCampQueryDao()),
                     new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                         new ProcessGameUnitQueryDao(),
-                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                                BattleValueFactoryServices.DAO),
                                 new ProcessPositionQueryDao()),
                         QuerySupport.unitQuery(),
                         new HeroAiStateService(), new GameUnitQueryService(new SkillStateService(),
-                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                                new BattleMathService()),
+                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                                BattleValueFactoryServices.DAO),
+                                new BattleMathService(BattleValueFactoryServices.DAO), BattleValueFactoryServices.DAO),
                                 new CampRelationService(new ProcessGameObjectCampQueryDao())),
                     new RobotPathRuntimeService(new ProcessGameObjectCampQueryDao()),
                     new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao(),
-                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                            BattleValueFactoryServices.DAO),
                             new ProcessPositionQueryDao()));
             this.autoRemoveObjGuid = autoRemoveObjGuid;
             this.failFirstUnitSkill = failFirstUnitSkill;

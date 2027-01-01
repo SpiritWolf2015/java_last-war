@@ -26,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -41,6 +41,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQ
  * 负责处理战斗相关的消息，如创建战斗、加入战斗、离开战斗等
  */
 public class BattleMessageService implements ProcessService, CreateBattleSink {
+
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
 
     /** 战斗中用户信息别名与兜底写入能力，由编译期图注入。 */
     private final BattleUserInfoAccess battleUserInfoAccess;
@@ -67,6 +70,8 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public BattleMessageService() {
+        this.battleValueFactoryAccess = null;
+
         this.battleInfoAccess = null;
         this.battleUserInfoAccess = null;
         this.battleTypeService = null;
@@ -82,7 +87,10 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
         ServerConnectionManager serverConnectionManager,
         ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao,
         ProcessBattleInfoQueryDao processBattleInfoQueryDao, BattleTypeService battleTypeService,
-            BattleInfoAccess battleInfoAccess, BattleUserInfoAccess battleUserInfoAccess) {
+            BattleInfoAccess battleInfoAccess, BattleUserInfoAccess battleUserInfoAccess,
+                BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.battleUserInfoAccess = battleUserInfoAccess;
 
         this.battleInfoAccess = battleInfoAccess;
@@ -152,7 +160,7 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
             // 填充玩家/AI；BattleBaseInfo 延后到 owner 线程启动后再下发，避免回包在启动前被 inbox 拒收
             List<CSToSS.CreateBattle.CreateBattleUserInfo> pendingBaseInfo = new ArrayList<>();
             for (CSToSS.CreateBattle.CreateBattleUserInfo u : createBattle.getUserinfoList()) {
-                BattleUserInfo bu = BattleValueFactoryDao.battleUserInfo();
+                BattleUserInfo bu = battleValueFactoryAccess.battleUserInfo();
                 processBattleUserInfoQueryDao.setBattleId(bu, processBattleInfoQueryDao.getBattleId(battle));
                 // 移植 C++ SSBattleMgr_CSMsg.cpp:97 AddCanUseHeroID
                 processBattleUserInfoQueryDao.getCanUseHeroList(bu).addAll(u.getCanUseHeroListList());

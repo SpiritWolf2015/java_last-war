@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -49,9 +50,11 @@ class HeroWantUseSkillChaseTest {
             .orElseThrow(() -> new IllegalStateException("No enemy-target skill config for chase-cast test"));
 
         float castRange = cfg.getCastRange();
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(hero,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(hero,
             new Position(0, 0, 0));
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(enemy,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(enemy,
             new Position(castRange + 20.0f, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -71,7 +74,8 @@ class HeroWantUseSkillChaseTest {
         assertTrue(QuerySupport.unitQuery().isMoving(hero), "距离不足时应进入持续追击移动");
         assertTrue(session.heroAiQueryService().isChasingSkill(playerGuid), "追击施法运行态应保留");
 
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(hero,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(hero,
             new Position(enemy.getPosX() - Math.max(1.0, castRange / 2.0), 0, 0));
         QuerySupport.unitQuery().getMovementAccess(hero).stopMove(hero, false);
 

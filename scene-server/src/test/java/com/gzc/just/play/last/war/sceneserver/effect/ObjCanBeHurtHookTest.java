@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -84,12 +85,14 @@ class ObjCanBeHurtHookTest {
                 Collections.singletonList(defender), 1000, QuerySupport.access(), new DamageService(
                     new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
                         new GameUnitQueryService(new SkillStateService(),
-                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                                new BattleMathService()),
-                        new AttributeService(new BattleMathService()),
+                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                                BattleValueFactoryServices.DAO),
+                                new BattleMathService(BattleValueFactoryServices.DAO), BattleValueFactoryServices.DAO),
+                        new AttributeService(new BattleMathService(BattleValueFactoryServices.DAO)),
                             new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                            new BattleMathService(), new BattleUnitImpactService()),
-                            new AttributeService(new BattleMathService()));
+                            new BattleMathService(BattleValueFactoryServices.DAO), new BattleUnitImpactService(),
+                                BattleValueFactoryServices.DAO),
+                            new AttributeService(new BattleMathService(BattleValueFactoryServices.DAO)));
         session.addEffect(dmg, 1000);
         session.getEffectManager().tick(1000, 0);
 
@@ -117,7 +120,8 @@ class ObjCanBeHurtHookTest {
         int before = target.getCurrentHealth();
 
                 HealEffect heal = new HealEffect(directHeal(93002, 200), healer,
-            Collections.singletonList(target), 1000, QuerySupport.access(), new BattleMathService());
+            Collections.singletonList(target), 1000, QuerySupport.access(),
+                new BattleMathService(BattleValueFactoryServices.DAO));
         session.addEffect(heal, 1000);
         session.getEffectManager().tick(1000, 0);
 

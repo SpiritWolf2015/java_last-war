@@ -9,7 +9,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -29,6 +29,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDa
 @BattleScope
 public final class NpcService implements ProcessService, NpcAccess {
 
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
+
     /** 纯函数服务 / dao，由编译期图注入。 */
     private final ProcessPositionQueryDao processPositionQueryDao;
 
@@ -39,7 +42,9 @@ public final class NpcService implements ProcessService, NpcAccess {
     private final BattlePojoAccess battlePojoAccess;
     @Inject
     public NpcService(BattlePojoAccess battlePojoAccess, ProcessNpcQueryDao processNpcQueryDao,
-        ProcessPositionQueryDao processPositionQueryDao) {
+        ProcessPositionQueryDao processPositionQueryDao, BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.processPositionQueryDao = processPositionQueryDao;
         this.processNpcQueryDao = processNpcQueryDao;
         this.battlePojoAccess = battlePojoAccess;
@@ -48,17 +53,17 @@ public final class NpcService implements ProcessService, NpcAccess {
     /** 取野怪出生点（防御性拷贝）。 */
     public Position getWmBornPos(NPC npc) {
         Position p = battlePojoAccess.getWmBornPos(npc);
-        return p == null ? BattleValueFactoryDao.position(0, 0, 0)
-            : BattleValueFactoryDao.position(p.getX(), p.getY(), p.getZ());
+        return p == null ? battleValueFactoryAccess.position(0, 0, 0)
+            : battleValueFactoryAccess.position(p.getX(), p.getY(), p.getZ());
     }
 
     /** 写野怪出生点（防御性拷贝，null 归零）。 */
     public void setWmBornPos(NPC npc, Position wmBornPos) {
         if (wmBornPos == null) {
-            processNpcQueryDao.setWmBornPos(npc, BattleValueFactoryDao.position(0, 0, 0));
+            processNpcQueryDao.setWmBornPos(npc, battleValueFactoryAccess.position(0, 0, 0));
             return;
         }
-        processNpcQueryDao.setWmBornPos(npc, BattleValueFactoryDao.position(processPositionQueryDao.getX(wmBornPos),
+        processNpcQueryDao.setWmBornPos(npc, battleValueFactoryAccess.position(processPositionQueryDao.getX(wmBornPos),
             processPositionQueryDao.getY(wmBornPos), processPositionQueryDao.getZ(wmBornPos)));
     }
 
@@ -73,7 +78,7 @@ public final class NpcService implements ProcessService, NpcAccess {
             if (p == null) {
                 continue;
             }
-            copy.add(BattleValueFactoryDao.position(p.getX(), p.getY(), p.getZ()));
+            copy.add(battleValueFactoryAccess.position(p.getX(), p.getY(), p.getZ()));
         }
         return Collections.unmodifiableList(copy);
     }
@@ -89,7 +94,7 @@ public final class NpcService implements ProcessService, NpcAccess {
             if (p == null) {
                 continue;
             }
-            copy.add(BattleValueFactoryDao.position(p.getX(), p.getY(), p.getZ()));
+            copy.add(battleValueFactoryAccess.position(p.getX(), p.getY(), p.getZ()));
         }
         processNpcQueryDao.setOccupyPath(npc,
             copy.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(copy));

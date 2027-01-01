@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -60,7 +61,7 @@ class RemoveUserFromSightCallTest {
                         QuerySupport.skillFactory(), new UnitTable(),
                 QuerySupport.unitQuery(), new GameUnitWriteDao(new SkillStateAccessImpl()),
                     new ProcessStatusTypeQueryDao(),
-                    new ProcessGameUnitQueryDao(), new StatusTypeService());
+                    new ProcessGameUnitQueryDao(), new StatusTypeService(), BattleValueFactoryServices.DAO);
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
@@ -104,7 +105,7 @@ class RemoveUserFromSightCallTest {
                         QuerySupport.skillFactory(), new UnitTable(),
                 QuerySupport.unitQuery(), new GameUnitWriteDao(new SkillStateAccessImpl()),
                     new ProcessStatusTypeQueryDao(),
-                    new ProcessGameUnitQueryDao(), new StatusTypeService());
+                    new ProcessGameUnitQueryDao(), new StatusTypeService(), BattleValueFactoryServices.DAO);
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());

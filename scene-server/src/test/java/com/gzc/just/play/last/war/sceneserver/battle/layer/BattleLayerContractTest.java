@@ -87,6 +87,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeModifierWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeValueWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.DamageResultWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
@@ -951,26 +952,31 @@ class BattleLayerContractTest {
         // PositionService：距离、方向与 null / 重合兜底
         Position origin = new Position(0, 0, 0);
         Position target = new Position(3, 4, 0);
-        assertEquals(5.0, new PositionService().distance(origin, target), 0.0001);
-        assertEquals(0.0, new PositionService().distance(origin, null), 0.0001);
-        Vector3 dir = new PositionService().directionTo(origin, target);
+        assertEquals(5.0, new PositionService(BattleValueFactoryServices.DAO).distance(origin, target), 0.0001);
+        assertEquals(0.0, new PositionService(BattleValueFactoryServices.DAO).distance(origin, null), 0.0001);
+        Vector3 dir = new PositionService(BattleValueFactoryServices.DAO).directionTo(origin, target);
         assertEquals(0.6, dir.getX(), 0.0001);
         assertEquals(0.8, dir.getY(), 0.0001);
         assertEquals(0.0,
-                new Vector3Service(new Vector3WriteDao()).length(new PositionService().directionTo(origin,
+                new Vector3Service(new Vector3WriteDao(),
+                    BattleValueFactoryServices.DAO).length(new PositionService(
+                        BattleValueFactoryServices.DAO).directionTo(origin,
             origin)), 0.0001);
         // Vector3Service：运算、标准化与调试展示串
         Vector3 v1 = new Vector3(3, 4, 0);
-        assertEquals(5.0, new Vector3Service(new Vector3WriteDao()).length(v1), 0.0001);
-        assertEquals(25.0, new Vector3Service(new Vector3WriteDao()).dot(v1, v1), 0.0001);
-        Vector3 sum = new Vector3Service(new Vector3WriteDao()).add(new Vector3(1, 2, 3), new Vector3(4, 5, 6));
+        assertEquals(5.0, new Vector3Service(new Vector3WriteDao(), BattleValueFactoryServices.DAO).length(v1), 0.0001);
+        assertEquals(25.0, new Vector3Service(new Vector3WriteDao(), BattleValueFactoryServices.DAO).dot(v1, v1),
+            0.0001);
+        Vector3 sum = new Vector3Service(new Vector3WriteDao(), BattleValueFactoryServices.DAO).add(new Vector3(1,
+            2, 3), new Vector3(4, 5, 6));
         assertEquals(5.0, sum.getX(), 0.0001);
         assertEquals(7.0, sum.getY(), 0.0001);
         assertEquals(9.0, sum.getZ(), 0.0001);
         assertEquals(1.0,
-            new Vector3Service(new Vector3WriteDao()).length(
-                new Vector3Service(new Vector3WriteDao()).normalized(v1)), 0.0001);
-        assertEquals("Vector3{x=3.00, y=4.00, z=0.00}", new Vector3Service(new Vector3WriteDao()).toDebugString(v1));
+            new Vector3Service(new Vector3WriteDao(), BattleValueFactoryServices.DAO).length(
+                new Vector3Service(new Vector3WriteDao(), BattleValueFactoryServices.DAO).normalized(v1)), 0.0001);
+        assertEquals("Vector3{x=3.00, y=4.00, z=0.00}", new Vector3Service(new Vector3WriteDao(),
+            BattleValueFactoryServices.DAO).toDebugString(v1));
         // AttributeValueService：派生最终值与百分比 [-1.0, 1.0] 截断
         AttributeValue value = new AttributeValue(AttributeType.ATTACK, 100);
         new AttributeValueService(new AttributeValueWriteDao()).addModificationValue(value, 50);
@@ -1002,32 +1008,39 @@ class BattleLayerContractTest {
         // GameObjectService：位置/方向派生、距离、展示串与活跃判定
         GameObject obj = new GameObject(1L, GameObjectType.HERO, GameObjectCamp.CAMP_1) {
         };
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(obj,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(obj,
             new Position(3, 4, 5));
         assertEquals(3.0, obj.getPosX(), 0.0001);
         assertEquals(4.0, obj.getPosY(), 0.0001);
         assertEquals(5.0, obj.getPosZ(), 0.0001);
         assertEquals(3.0, new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).getPosition(obj).getX(), 0.0001);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setDirection(obj,
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).getPosition(obj).getX(), 0.0001);
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setDirection(obj,
             new Vector3(1, 0, 0));
         assertEquals(1.0f, obj.getDirectionX(), 0.0001f);
         GameObject other = new GameObject(2L, GameObjectType.HERO, GameObjectCamp.CAMP_1) {
         };
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(other,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(other,
             new Position(3, 4, 8));
         assertEquals(3.0, new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).getDistance(obj, other), 0.0001);
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).getDistance(obj, other), 0.0001);
         assertTrue(new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).getDebugString(obj).contains("id=1"));
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).getDebugString(obj).contains("id=1"));
         assertEquals(new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).getDebugString(obj), new GameObjectService(new ProcessGameObjectQueryDao(),
-                new GameObjectWriteDao()).toDebugString(obj));
-        assertFalse(new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).isAlive(obj));
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).getDebugString(obj),
+                new GameObjectService(new ProcessGameObjectQueryDao(),
+                new GameObjectWriteDao(), BattleValueFactoryServices.DAO).toDebugString(obj));
+        assertFalse(new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).isAlive(obj));
         obj.setActive(true);
-        assertTrue(new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).isAlive(obj));
+        assertTrue(new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).isAlive(obj));
         obj.setDestroyed(true);
-        assertFalse(new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).isAlive(obj));
+        assertFalse(new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).isAlive(obj));
     }
 
     @Test

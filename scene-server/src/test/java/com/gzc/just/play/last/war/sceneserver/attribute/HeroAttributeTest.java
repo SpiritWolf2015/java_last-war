@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeModifierSer
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeValueService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeModifierWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeValueWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAttributeTypeQueryDao;
 
 /**
@@ -30,7 +31,7 @@ class HeroAttributeTest {
     void setUp() {
         heroAttribute = new HeroAttribute(1, new ProcessAttributeTypeQueryDao(),
             new AttributeValueService(new AttributeValueWriteDao()),
-            new AttributeModifierService(new AttributeModifierWriteDao()));
+            new AttributeModifierService(new AttributeModifierWriteDao()), BattleValueFactoryServices.DAO);
     }
 
     // ========== 属性初始化 ==========

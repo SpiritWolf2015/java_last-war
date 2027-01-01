@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -65,7 +66,7 @@ class TeleportResetPosTest {
             QuerySupport.unitQuery().getMovementAccess(u).teleportTo(u, desired);
 
             Position actual = new GameObjectService(new ProcessGameObjectQueryDao(),
-                new GameObjectWriteDao()).getPosition(u);
+                new GameObjectWriteDao(), BattleValueFactoryServices.DAO).getPosition(u);
             assertNotNull(actual);
 
             // 不能仍在阻挡格

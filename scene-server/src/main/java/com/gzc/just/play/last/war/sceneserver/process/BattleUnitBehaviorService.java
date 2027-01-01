@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
@@ -47,6 +47,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  */
 @BattleScope
 public class BattleUnitBehaviorService implements ProcessService, BattleUnitBehaviorAccess {
+
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
 
     /** 单位运行态具名写入窄接口，由编译期图注入。 */
     private final GameUnitWriteAccess gameUnitWriteAccess;
@@ -78,7 +81,9 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
             ProcessGameUnitQueryDao processGameUnitQueryDao,
                     ProcessHeroQueryDao processHeroQueryDao,
                 GameUnitQueryAccess gameUnitQueryAccess, GameUnitTableAccess gameUnitTableAccess,
-                    GameUnitWriteAccess gameUnitWriteAccess) {
+                    GameUnitWriteAccess gameUnitWriteAccess, BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.gameUnitTableAccess = gameUnitTableAccess;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
@@ -446,7 +451,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
     public void demoteRobotAi(GameUnit unit) {
         Hero hero = (Hero) unit;
         if (battlePojoAccess.getHeroAi(hero) instanceof HeroRobotAiState) {
-            processHeroQueryDao.setHeroAi(hero, BattleValueFactoryDao.heroAiState(hero));
+            processHeroQueryDao.setHeroAi(hero, battleValueFactoryAccess.heroAiState(hero));
         }
     }
 

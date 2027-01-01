@@ -6,7 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMoveConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 
 /**
  * 移动方向纯计算服务：参数校验与方向归一化，不触碰战斗状态。
@@ -16,8 +16,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao
  */
 @BattleScope
 public class MoveDirCalcService implements InBattleService {
+
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
     @Inject
-    public MoveDirCalcService() {
+    public MoveDirCalcService(BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
     }
 
     /**
@@ -30,7 +35,7 @@ public class MoveDirCalcService implements InBattleService {
      * @return 归一化后的移动结果（含错误码）
      */
     public MoveDirResult normalizeMoveDir(Long userId, Double dirX, Double dirZ, double defaultSpeed) {
-        MoveDirResult result = BattleValueFactoryDao.moveDirResult();
+        MoveDirResult result = battleValueFactoryAccess.moveDirResult();
         result.setErrorCode(BattleMoveConsts.ERR_OK);
 
         if (userId == null || userId <= 0) {

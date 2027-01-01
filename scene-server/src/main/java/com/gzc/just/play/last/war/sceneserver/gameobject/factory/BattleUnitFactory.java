@@ -6,7 +6,7 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -23,11 +23,16 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 @BattleScope
 public final class BattleUnitFactory implements ProcessService {
 
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
+
     private final BattleCapabilityBundle battleContext;
 
     @Inject
 
-    public BattleUnitFactory(BattleCapabilityBundle battleContext) {
+    public BattleUnitFactory(BattleCapabilityBundle battleContext, BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.battleContext = Objects.requireNonNull(battleContext, "battleContext");
     }
 
@@ -46,7 +51,7 @@ public final class BattleUnitFactory implements ProcessService {
      */
     public Hero createHero(long objectId, long userId, int heroTypeId, String heroName, String nickname,
         GameObjectCamp camp, int maxHealth, int maxMana) {
-        return BattleValueFactoryDao.hero(objectId, userId, heroTypeId, heroName, nickname, camp, maxHealth, maxMana,
+        return battleValueFactoryAccess.hero(objectId, userId, heroTypeId, heroName, nickname, camp, maxHealth, maxMana,
             battleContext);
     }
 

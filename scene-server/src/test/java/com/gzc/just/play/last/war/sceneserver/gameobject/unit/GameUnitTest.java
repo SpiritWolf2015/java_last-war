@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -182,7 +183,7 @@ class GameUnitTest {
     void testTakeDamage() {
         int beforeHp = gameUnit.getCurrentHealth();
         int expectedDamage = Math.max(1, Math.round(
-            new AttributeService(new BattleMathService()).calculateDamageReduction(100,
+            new AttributeService(new BattleMathService(BattleValueFactoryServices.DAO)).calculateDamageReduction(100,
                 gameUnit.getPhysicalDefense(), 0)));
 
         QuerySupport.unitQuery().getCombatAccess(gameUnit).takeDamage(gameUnit, 100);

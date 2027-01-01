@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
@@ -72,7 +73,8 @@ class CreateBattleThreadStartOrderTest {
             new GuideHurtBuildConfigManager(), new MapObjConfigManager(), new AltarBornNpcConfigManager(),
             new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(), new RobotAiConfigManager(),
             new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
-                new PassiveSkillTriggerTypeService(), PassiveConfigServices.EFFECT, PassiveConfigServices.SKILL),
+                new PassiveSkillTriggerTypeService(), PassiveConfigServices.EFFECT, PassiveConfigServices.SKILL,
+                    BattleValueFactoryServices.DAO),
             new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new BattleUnitImpactService(), new SkillTypeService()),
                 new UnitConfigManager(),
@@ -146,7 +148,7 @@ class CreateBattleThreadStartOrderTest {
         BattleMessageService service = new BattleMessageService(manager, mock(GateServerManager.class),
             new BattlePhaseDurationConfig(2, 3, 4), mock(ServerConnectionManager.class),
             new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(), new BattleTypeService(),
-                BattleInfoServices.SERVICE, BattleUserInfoServices.SERVICE);
+                BattleInfoServices.SERVICE, BattleUserInfoServices.SERVICE, BattleValueFactoryServices.DAO);
 
         assertTrue(service.handleCreateBattle(null, null, 0, createBattleRequest(9702L).toByteArray()),
             "建战 SHALL 走 CreateBattleResponse 成功路径");

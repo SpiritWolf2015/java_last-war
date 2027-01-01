@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -40,7 +41,7 @@ public class BattleUnitFactoryHeroContextTest {
     @DisplayName("工厂创建的 Hero SHALL 与 createNpc 一样绑定 BattleCapabilityBundle")
     void createdHeroIsBoundToBattleContext() {
         BattleCapabilityBundle bundle = mock(BattleCapabilityBundle.class);
-        BattleUnitFactory factory = new BattleUnitFactory(bundle);
+        BattleUnitFactory factory = new BattleUnitFactory(bundle, BattleValueFactoryServices.DAO);
 
         Hero hero = factory.createHero(113L, 900000002L, 10001, "Hero_10001", "ai2",
             GameObjectCamp.CAMP_1, 1000, 100);
@@ -65,7 +66,8 @@ public class BattleUnitFactoryHeroContextTest {
         BattleCapabilityBundle bundle = mock(BattleCapabilityBundle.class);
         when(bundle.getRobotAiConfig()).thenReturn(config);
 
-        Hero hero = new BattleUnitFactory(bundle).createHero(114L, 900000003L, 10001, "Hero_10001", "ai3",
+        Hero hero = new BattleUnitFactory(bundle, BattleValueFactoryServices.DAO).createHero(114L, 900000003L,
+            10001, "Hero_10001", "ai3",
             GameObjectCamp.CAMP_1, 1000, 100);
         hero.setHeroAi(new HeroRobotAiState(hero));
 

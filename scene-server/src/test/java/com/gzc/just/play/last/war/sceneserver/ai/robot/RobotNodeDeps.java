@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotPathRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -34,19 +35,21 @@ public final class RobotNodeDeps {
         return new BattleAiNodeDeps(QuerySupport.unitQuery(), new AiConfigFactory(),
             new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                 new ProcessGameUnitQueryDao(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                        BattleValueFactoryServices.DAO),
                         new ProcessPositionQueryDao()),
                         QuerySupport.unitQuery(),
                 new HeroAiStateService(), new GameUnitQueryService(new SkillStateService(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                        new BattleMathService()),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                        BattleValueFactoryServices.DAO),
+                        new BattleMathService(BattleValueFactoryServices.DAO), BattleValueFactoryServices.DAO),
                         new CampRelationService(new ProcessGameObjectCampQueryDao())),
             new CampRelationService(new ProcessGameObjectCampQueryDao()),
             new HeroService(), new GameUnitWriteDao(new SkillStateAccessImpl()),
                 new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
             new NpcAiKindService(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                new ProcessPositionQueryDao()),
+                new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
                     new ProcessNpcQueryDao(), new ProcessGameUnitQueryDao()),
                 new RobotPathRuntimeService(new ProcessGameObjectCampQueryDao()), null);
     }

@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -52,15 +53,18 @@ class MoveEffectInstantPathLandingTest {
         Hero caster = new Hero(9400101L, 1L, 1, "Caster", "caster", GameObjectCamp.CAMP_1, 1000, 100,
             session.getCapabilityBundle());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(caster, map);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(caster,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(caster,
             new Position(0.5, 0, 0.5));
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setDirection(caster,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setDirection(caster,
             new Vector3(1, 0, 0));
         session.getCapabilityBundle().registerUnit(caster);
 
         Hero target = new Hero(9400102L, 2L, 1, "Target", "target", GameObjectCamp.CAMP_2, 1000, 100,
             session.getCapabilityBundle());
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(target,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(target,
             new Position(2.5, 0, 0.5));
 
         try {

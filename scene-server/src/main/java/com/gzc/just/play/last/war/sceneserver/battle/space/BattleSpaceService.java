@@ -7,7 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -21,6 +21,9 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 @BattleScope
 public class BattleSpaceService implements InBattleService {
 
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
+
     private final GameUnitQueryService gameUnitQueryService;
 
     private final BattleUnitImpactService battleUnitImpactService;
@@ -32,7 +35,10 @@ public class BattleSpaceService implements InBattleService {
     @Inject
 
         public BattleSpaceService(BattleUnitSpaceLookup session, UnitRegistry unitRegistry,
-        GameUnitQueryService gameUnitQueryService, BattleUnitImpactService battleUnitImpactService) {
+        GameUnitQueryService gameUnitQueryService, BattleUnitImpactService battleUnitImpactService,
+            BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.gameUnitQueryService = gameUnitQueryService;
         this.battleUnitImpactService = battleUnitImpactService;
         this.session = session;
@@ -165,7 +171,7 @@ public class BattleSpaceService implements InBattleService {
             end.getZ(),
             checkStatic,
             checkDynamic);
-        return BattleValueFactoryDao.position(fixed[0], end.getY(), fixed[1]);
+        return battleValueFactoryAccess.position(fixed[0], end.getY(), fixed[1]);
     }
 
     public Position getFirstFreePosByPath(Position start,
@@ -177,7 +183,7 @@ public class BattleSpaceService implements InBattleService {
             return null;
         }
         if (!ifPosImpact(start.getX(), start.getZ(), ignoreObjGuid, checkStatic, checkDynamic)) {
-            return BattleValueFactoryDao.position(start.getX(), start.getY(), start.getZ());
+            return battleValueFactoryAccess.position(start.getX(), start.getY(), start.getZ());
         }
 
         double startX = start.getX();
@@ -206,7 +212,7 @@ public class BattleSpaceService implements InBattleService {
             if (!ifPosImpact(x, z, ignoreObjGuid, checkStatic, checkDynamic)) {
                 double[] fixed =
                     refineFirstFreePoint(blockedX, blockedZ, x, z, ignoreObjGuid, checkStatic, checkDynamic);
-                return BattleValueFactoryDao.position(fixed[0], start.getY(), fixed[1]);
+                return battleValueFactoryAccess.position(fixed[0], start.getY(), fixed[1]);
             }
             blockedX = x;
             blockedZ = z;
@@ -486,7 +492,7 @@ public class BattleSpaceService implements InBattleService {
             return null;
         }
 
-        Position cand = BattleValueFactoryDao.position(wx, desired.getY(), wz);
+        Position cand = battleValueFactoryAccess.position(wx, desired.getY(), wz);
         if (currentBest == null) {
             return cand;
         }

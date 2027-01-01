@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -42,6 +42,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  * @since 2025-11-22
  */
 public class SkillManager implements ProcessService {
+
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
 
     /** GameUnit 运行态查询窄接口，由构造期传入。 */
     private final ProcessGameUnitQueryAccess processGameUnitQueryDao;
@@ -85,7 +88,9 @@ public class SkillManager implements ProcessService {
         java.util.function.Supplier<java.util.Collection<GameUnit>> worldUnitsSupplier,
         SkillConfigManager skillConfig,
                 BattleSkillFactory skillFactory,
-            ProcessGameUnitQueryAccess processGameUnitQueryDao) {
+            ProcessGameUnitQueryAccess processGameUnitQueryDao, BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.owner = owner;
         this.worldUnitsSupplier = worldUnitsSupplier;
@@ -641,7 +646,7 @@ public class SkillManager implements ProcessService {
         GameObjectService objects = skillFactory.accessFallback().gameObjectService();
         Vector3 shapeDir = math.normalizeXZ(objects.getDirection(caster));
         if (shapeDir == null) {
-            shapeDir = BattleValueFactoryDao.vector3(1, 0, 0);
+            shapeDir = battleValueFactoryAccess.vector3(1, 0, 0);
         }
 
         java.util.ArrayList<TargetWithDist> tmp = new java.util.ArrayList<>();

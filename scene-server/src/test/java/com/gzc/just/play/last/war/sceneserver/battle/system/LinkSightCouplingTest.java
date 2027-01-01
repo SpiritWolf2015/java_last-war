@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -103,7 +104,8 @@ class LinkSightCouplingTest {
         cfg.setLinkUseCasterPosAsStartPoint(true);
 
         LinkEffect link = new LinkEffect(cfg, hero1, Collections.singletonList(hero2), 1000,
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO));
         session.addEffect(link, 1000);
         session.getEffectManager().tick(1000, 100);
 
@@ -186,7 +188,8 @@ class LinkSightCouplingTest {
         cfg.setLinkUseCasterPosAsStartPoint(true);
 
         LinkEffect link = new LinkEffect(cfg, hero1, Collections.singletonList(hero2), 1000,
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO));
         session.addEffect(link, 1000);
         session.getEffectManager().tick(1000, 100);
 

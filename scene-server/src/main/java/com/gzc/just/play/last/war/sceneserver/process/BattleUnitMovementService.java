@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
@@ -59,6 +59,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWrite
  */
 @BattleScope
 public class BattleUnitMovementService implements ProcessService, BattleMovementAccess {
+
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
 
     /** 纯函数服务 / dao，由编译期图注入。 */
     private final BattleUnitImpactService battleUnitImpactService;
@@ -110,7 +113,10 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                         ProcessGameUnitQueryDao processGameUnitQueryDao,
                     GameUnitQueryAccess gameUnitQueryAccess, GameUnitWriteAccess gameUnitWriteAccess,
                         GameObjectAccess gameObjectAccess, ProcessPositionQueryDao processPositionQueryDao,
-                            BattleUnitImpactService battleUnitImpactService) {
+                            BattleUnitImpactService battleUnitImpactService,
+                                BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.battleUnitImpactService = battleUnitImpactService;
         this.processPositionQueryDao = processPositionQueryDao;
         this.gameObjectAccess = gameObjectAccess;
@@ -166,7 +172,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         if (prevMode == MoveMode.FORCE) {
             BattleUnitSpaceLookup session = processGameUnitQueryDao.getBattleSession(unit);
             if (session != null) {
-                Position desired = BattleValueFactoryDao.position(processGameUnitQueryDao.getPosX(unit),
+                Position desired = battleValueFactoryAccess.position(processGameUnitQueryDao.getPosX(unit),
                     processGameUnitQueryDao.getPosY(unit), processGameUnitQueryDao.getPosZ(unit));
                 boolean checkDynamic = prevForceImpact;
                 Position fixed =
@@ -190,7 +196,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
             BattleNotifyGateway session = processGameUnitQueryDao.getBattleSession(unit);
             if (session != null) {
                 session.notifySkillModelStartForceMoveStop(processGameUnitQueryDao.getObjectId(unit), effectId,
-                    BattleValueFactoryDao.position(processGameUnitQueryDao.getPosX(unit),
+                    battleValueFactoryAccess.position(processGameUnitQueryDao.getPosX(unit),
                         processGameUnitQueryDao.getPosY(unit), processGameUnitQueryDao.getPosZ(unit)));
             }
         }
@@ -263,7 +269,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
         state.moveSpeed = Math.min(speed, state.speed);
         vector3Access.normalize(direction);
-        Vector3 normalized = BattleValueFactoryDao.vector3(direction.x, direction.y, direction.z);
+        Vector3 normalized = battleValueFactoryAccess.vector3(direction.x, direction.y, direction.z);
         gameObjectAccess.setDirection(unit, normalized);
 
         LOGGER.debug("Unit {} started moving (DIR), dir: {}, speed: {}", processGameUnitQueryDao.getObjectId(unit),
@@ -469,7 +475,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         capabilityProvider.setMoveHolder(unit, holder);
         state.forceMoveEffectId = effectId;
 
-        Vector3 dir = BattleValueFactoryDao.vector3(direction.x, direction.y, direction.z);
+        Vector3 dir = battleValueFactoryAccess.vector3(direction.x, direction.y, direction.z);
         vector3Access.normalize(dir);
         state.forceMoveDirection = dir;
         state.forceMoveSpeed = Math.max(0, speed);
@@ -570,7 +576,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                 double d = Math.sqrt(d2);
                 // 记录到当前目标点的剩余距离：后面用于把本 tick 的步长截断在目标点上（见下方 clamp）。
                 targetRemainDistance = d;
-                Vector3 dir = BattleValueFactoryDao.vector3((float) (dx / d), 0f, (float) (dz / d));
+                Vector3 dir = battleValueFactoryAccess.vector3((float) (dx / d), 0f, (float) (dz / d));
                 gameObjectAccess.setDirection(unit, dir);
             }
         }
@@ -767,7 +773,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         for (double a : candidates) {
             double nx = Math.cos(a);
             double nz = Math.sin(a);
-            Vector3 ndir = BattleValueFactoryDao.vector3((float) nx, 0f, (float) nz);
+            Vector3 ndir = battleValueFactoryAccess.vector3((float) nx, 0f, (float) nz);
             // 复用预测规则：100ms 后不撞墙/不撞动态阻挡即可认为可用。
             if (!predictStepBlocked(unit, ndir, speed, session, checkStatic, checkDynamic)) {
                 gameObjectAccess.setDirection(unit, ndir);

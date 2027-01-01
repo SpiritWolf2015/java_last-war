@@ -32,6 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
@@ -84,20 +85,21 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
-        setField(svc, "battleMathService", new BattleMathService());
+        setField(svc, "battleMathService", new BattleMathService(BattleValueFactoryServices.DAO));
         setField(svc, "processHeroQueryDao", new ProcessHeroQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         // 无容器场景：进程级单例由用例显式构造后注入（禁止手写单例/字段兜底）
         setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig());
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
-        setField(svc, "battleMathService", new BattleMathService());
+        setField(svc, "battleMathService", new BattleMathService(BattleValueFactoryServices.DAO));
         setField(svc, "processHeroQueryDao", new ProcessHeroQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
 
@@ -146,19 +148,20 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
-        setField(svc, "battleMathService", new BattleMathService());
+        setField(svc, "battleMathService", new BattleMathService(BattleValueFactoryServices.DAO));
         setField(svc, "processHeroQueryDao", new ProcessHeroQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         // 无容器场景：进程级单例由用例显式构造后注入（禁止手写单例/字段兜底）
         setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig());
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
-        setField(svc, "battleMathService", new BattleMathService());
+        setField(svc, "battleMathService", new BattleMathService(BattleValueFactoryServices.DAO));
         setField(svc, "processHeroQueryDao", new ProcessHeroQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
 
@@ -193,12 +196,13 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
-        setField(svc, "battleMathService", new BattleMathService());
+        setField(svc, "battleMathService", new BattleMathService(BattleValueFactoryServices.DAO));
         setField(svc, "processHeroQueryDao", new ProcessHeroQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
 
@@ -239,12 +243,13 @@ class BattleServiceSelectRunePhaseTest {
         lenient().when(context.gameUnitTableAccess()).thenReturn(new GameUnitTableDao());
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
-        setField(svc, "battleMathService", new BattleMathService());
+        setField(svc, "battleMathService", new BattleMathService(BattleValueFactoryServices.DAO));
         setField(svc, "processHeroQueryDao", new ProcessHeroQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         when(mgr.submitGlobalCommand(any())).thenAnswer(new ImmediateCommandAnswer());
@@ -280,12 +285,13 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
-        setField(svc, "battleMathService", new BattleMathService());
+        setField(svc, "battleMathService", new BattleMathService(BattleValueFactoryServices.DAO));
         setField(svc, "processHeroQueryDao", new ProcessHeroQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
 
@@ -330,12 +336,13 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
-        setField(svc, "battleMathService", new BattleMathService());
+        setField(svc, "battleMathService", new BattleMathService(BattleValueFactoryServices.DAO));
         setField(svc, "processHeroQueryDao", new ProcessHeroQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
 

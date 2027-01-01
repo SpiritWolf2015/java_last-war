@@ -4,7 +4,7 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
@@ -15,8 +15,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  */
 @BattleScope
 public class PositionService implements InBattleService {
+
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
     @Inject
-    public PositionService() {
+    public PositionService(BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
     }
 
     /**
@@ -45,15 +50,15 @@ public class PositionService implements InBattleService {
      */
     public Vector3 directionTo(Position self, Position other) {
         if (other == null) {
-            return BattleValueFactoryDao.vector3(0, 0, 0);
+            return battleValueFactoryAccess.vector3(0, 0, 0);
         }
         double dx = other.getX() - self.getX();
         double dy = other.getY() - self.getY();
         double dz = other.getZ() - self.getZ();
         double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (dist == 0) {
-            return BattleValueFactoryDao.vector3(0, 0, 0);
+            return battleValueFactoryAccess.vector3(0, 0, 0);
         }
-        return BattleValueFactoryDao.vector3((float) (dx / dist), (float) (dy / dist), (float) (dz / dist));
+        return battleValueFactoryAccess.vector3((float) (dx / dist), (float) (dy / dist), (float) (dz / dist));
     }
 }

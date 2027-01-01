@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -36,12 +37,14 @@ class AiBehaviorServiceChaseBoundaryTest {
         long enemyGuid = 3002L;
 
         Hero owner = new Hero(ownerGuid, 901L, 1, "O", "o", GameObjectCamp.CAMP_1, 1000, 500);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(owner,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(owner,
             new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 902L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 500);
         // 距离=8（attackRange=5 之外，但在 detectionRange 内）
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(enemy,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(enemy,
             new Position(8, 0, 0));
 
         AIConfig cfg = new AiConfigFactory().createDefault();

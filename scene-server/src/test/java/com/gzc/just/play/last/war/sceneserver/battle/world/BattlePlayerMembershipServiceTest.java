@@ -32,7 +32,8 @@ class BattlePlayerMembershipServiceTest {
     void shouldManagePlayerMembershipAndCleanupOnRemove() {
         BattlePlayerRuntimeService runtimeService = new BattlePlayerRuntimeService(new PlayerBindingTable());
         BattlePlayerMembershipService service =
-            new BattlePlayerMembershipService(runtimeService, sightSystem, robotAiSystem);
+            new BattlePlayerMembershipService(runtimeService, sightSystem, robotAiSystem,
+                BattleValueFactoryServices.DAO);
         long battleId = 9001L;
         long playerGuid = 101L;
         long heroGuid = 1001L;
@@ -59,7 +60,7 @@ class BattlePlayerMembershipServiceTest {
     void shouldRejectDuplicateOrNonPreparingPlayers() {
         BattlePlayerMembershipService service =
             new BattlePlayerMembershipService(new BattlePlayerRuntimeService(new PlayerBindingTable()),
-                sightSystem, robotAiSystem);
+                sightSystem, robotAiSystem, BattleValueFactoryServices.DAO);
         long battleId = 9002L;
         long playerGuid = 102L;
 
@@ -74,7 +75,7 @@ class BattlePlayerMembershipServiceTest {
     void shouldDelegateAiFlagsToRobotAiSystem() {
         BattlePlayerMembershipService service =
             new BattlePlayerMembershipService(new BattlePlayerRuntimeService(new PlayerBindingTable()),
-                sightSystem, robotAiSystem);
+                sightSystem, robotAiSystem, BattleValueFactoryServices.DAO);
         long playerGuid = 103L;
 
         service.setPlayerIsAi(playerGuid, true);

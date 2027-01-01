@@ -34,6 +34,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAcc
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableAccess;
@@ -224,6 +226,13 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     BattleUserInfoAccess provideBattleUserInfoAccess(BattleUserInfoService impl) {
+        return impl;
+    }
+
+    /** 绑定战斗内值对象构造能力窄接口到本场 dao 实现。 */
+    @Provides
+    @BattleScope
+    BattleValueFactoryAccess provideBattleValueFactoryAccess(BattleValueFactoryDao impl) {
         return impl;
     }
 }

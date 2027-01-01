@@ -35,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -100,7 +101,9 @@ class BattleMovementAppServiceTest {
         battleMovementAppService = new BattleMovementAppService(unitLookup, playerRuntimeService,
                         moveRejectStateSyncService, navigationService, guid -> battleUserInfo,
                 QuerySupport.dao(), QuerySupport.access(),
-            new HeroAiStateService(), new MoveDirResultService(), new MoveDirCalcService(), BattleUserInfoServices.DAO);
+            new HeroAiStateService(), new MoveDirResultService(),
+                new MoveDirCalcService(BattleValueFactoryServices.DAO), BattleUserInfoServices.DAO,
+                BattleValueFactoryServices.DAO);
 
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
         lenient().when(battleSession.getCapabilityBundle().getBattleId()).thenReturn(101L);

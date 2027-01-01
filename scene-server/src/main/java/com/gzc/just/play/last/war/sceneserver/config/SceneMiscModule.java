@@ -11,6 +11,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigA
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 
 /**
  * 进程级杂项子图的窄接口绑定：把无状态纯函数承载者绑定到跨族调用方持有的窄接口。
@@ -42,6 +44,12 @@ public final class SceneMiscModule {
     /** 绑定战斗中用户信息能力窄接口。 */
     @Provides
     static BattleUserInfoAccess provideBattleUserInfoAccess(BattleUserInfoService impl) {
+        return impl;
+    }
+
+    /** 绑定战斗内值对象构造能力窄接口。 */
+    @Provides
+    static BattleValueFactoryAccess provideBattleValueFactoryAccess(BattleValueFactoryDao impl) {
         return impl;
     }
 }

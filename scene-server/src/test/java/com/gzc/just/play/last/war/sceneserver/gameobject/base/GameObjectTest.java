@@ -12,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
@@ -69,7 +70,8 @@ class GameObjectTest {
     void testPositionOperations() {
         // 设置新位置
         Position newPos = new Position(100.0, 200.0, 300.0);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(gameObject,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(gameObject,
             newPos);
 
         // 验证位置已更新
@@ -77,14 +79,14 @@ class GameObjectTest {
         assertEquals(200.0, gameObject.getPosY(), 0.001);
         assertEquals(300.0, gameObject.getPosZ(), 0.001);
         assertEquals(newPos, new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).getPosition(gameObject));
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).getPosition(gameObject));
 
         // 验证更新时间已更新（应该大于等于创建时间）
         assertTrue(gameObject.getLastUpdateTime() >= gameObject.getCreateTime());
 
         // 测试位置获取
         Position retrievedPos = new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).getPosition(gameObject);
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).getPosition(gameObject);
         assertEquals(100.0, retrievedPos.getX(), 0.001);
         assertEquals(200.0, retrievedPos.getY(), 0.001);
         assertEquals(300.0, retrievedPos.getZ(), 0.001);
@@ -95,7 +97,8 @@ class GameObjectTest {
     void testDirectionOperations() {
         // 设置新方向
         Vector3 newDir = new Vector3(0.5f, 0.0f, 0.5f);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setDirection(gameObject,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setDirection(gameObject,
             newDir);
 
         // 验证方向已更新
@@ -103,7 +106,7 @@ class GameObjectTest {
         assertEquals(0.0f, gameObject.getDirectionY(), 0.001f);
         assertEquals(0.5f, gameObject.getDirectionZ(), 0.001f);
         assertEquals(newDir, new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).getDirection(gameObject));
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).getDirection(gameObject));
     }
 
     @Test
@@ -111,7 +114,7 @@ class GameObjectTest {
     void testLifecycle() {
         // 初始状态
         assertFalse(new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).isAlive(gameObject));
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).isAlive(gameObject));
         assertFalse(gameObject.isDestroyed());
         assertFalse(gameObject.isActive());
 
@@ -120,7 +123,7 @@ class GameObjectTest {
         gameObject.setLastUpdateTime(System.currentTimeMillis());
         assertTrue(gameObject.isActive());
         assertTrue(new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).isAlive(gameObject));
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).isAlive(gameObject));
         assertFalse(gameObject.isDestroyed());
         long activatedTime = gameObject.getLastUpdateTime();
 
@@ -134,7 +137,7 @@ class GameObjectTest {
         gameObject.setLastUpdateTime(System.currentTimeMillis());
         assertFalse(gameObject.isActive());
         assertFalse(new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).isAlive(gameObject));
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).isAlive(gameObject));
         assertFalse(gameObject.isDestroyed());
         assertTrue(gameObject.getLastUpdateTime() > activatedTime);
 
@@ -142,7 +145,7 @@ class GameObjectTest {
         gameObject.destroy();
         assertFalse(gameObject.isActive());
         assertFalse(new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).isAlive(gameObject));
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).isAlive(gameObject));
         assertTrue(gameObject.isDestroyed());
     }
 
@@ -192,19 +195,19 @@ class GameObjectTest {
 
         // 计算距离
         double distance = new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).getDistance(gameObject, other);
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).getDistance(gameObject, other);
         assertEquals(5.0, distance, 0.001);
 
         // 测试自身距离（应为0）
         assertEquals(0.0, new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).getDistance(gameObject, gameObject), 0.001);
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).getDistance(gameObject, gameObject), 0.001);
     }
 
     @Test
     @DisplayName("测试调试字符串")
     void testDebugString() {
         String debugString = new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).getDebugString(gameObject);
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).getDebugString(gameObject);
 
         // 验证字符串包含关键信息
         assertTrue(debugString.contains("id=12345"));
@@ -216,7 +219,7 @@ class GameObjectTest {
 
         // toString应返回调试字符串
         assertEquals(debugString, new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).toDebugString(gameObject));
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).toDebugString(gameObject));
     }
 
     @Test
@@ -254,7 +257,8 @@ class GameObjectTest {
         }
 
         public void onHeartBeat(long currentTime, long deltaTime) {
-            if (new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).isAlive(this)) {
+            if (new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO).isAlive(this)) {
                 setLastUpdateTime(currentTime);
             }
         }

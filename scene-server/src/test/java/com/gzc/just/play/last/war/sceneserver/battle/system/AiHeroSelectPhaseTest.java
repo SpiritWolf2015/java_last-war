@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -174,7 +175,7 @@ class AiHeroSelectPhaseTest {
         BattleMessageService messageService =
             new BattleMessageService(manager, mock(GateServerManager.class), new BattlePhaseDurationConfig(), null,
                 new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(), new BattleTypeService(),
-                    BattleInfoServices.SERVICE, BattleUserInfoServices.SERVICE);
+                    BattleInfoServices.SERVICE, BattleUserInfoServices.SERVICE, BattleValueFactoryServices.DAO);
 
         CSToSS.CreateBattle.CreateBattleUserInfo ai = CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder()
             .setGuid(AI_GUID_BASE + 2)

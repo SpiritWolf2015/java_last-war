@@ -32,6 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -72,10 +73,11 @@ class BattleBuildingSightSyncTest {
         when(outbound.getBattleUnicastOutboundInternal()).thenReturn(unicast);
         service = new SightNotifyService(outbound, mock(SightSystem.class), new ProcessNpcQueryDao(),
             new ProcessPassiveSkillConfigQueryDao(), new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                new ProcessPositionQueryDao()),
+                new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
                 new ProcessGameUnitQueryDao(), new ProcessHeroQueryDao(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                        new BattleMathService());
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                        BattleValueFactoryServices.DAO),
+                        new BattleMathService(BattleValueFactoryServices.DAO));
     }
 
     private NPC npc(long objGuid, int typeId, int cate, int cateChild) {
@@ -97,7 +99,7 @@ class BattleBuildingSightSyncTest {
         for (int[] pair : cfgPairs) {
             NPC npc = npc(pair[0], pair[0], UnitCfgConsts.NPC_CATE_BUILDING, pair[1]);
             assertTrue(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                new ProcessPositionQueryDao()).isNotNeedSynSight(npc),
+                new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).isNotNeedSynSight(npc),
                 "objTypeId=" + pair[0] + " SHALL 被抑制（eNPCCate=3 且非召唤物）");
         }
     }
@@ -106,20 +108,22 @@ class BattleBuildingSightSyncTest {
     @DisplayName("isNotNeedSynSight：召唤物与野怪/士兵不被抑制")
     void summonAndNonBuildingAreNotSuppressed() {
         assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()).isNotNeedSynSight(
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).isNotNeedSynSight(
             npc(30, 20030, UnitCfgConsts.NPC_CATE_BUILDING, UnitCfgConsts.NPC_CATE_CHILD_SUMMON)));
         assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()).isNotNeedSynSight(
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).isNotNeedSynSight(
             npc(31, 20031, UnitCfgConsts.NPC_CATE_BUILDING, UnitCfgConsts.NPC_CATE_CHILD_SUMMON_END)));
         assertFalse(new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao(), new ProcessPositionQueryDao()).isNotNeedSynSight(npc(32,
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(),
+                    BattleValueFactoryServices.DAO).isNotNeedSynSight(npc(32,
             20001, 1, 0)));
         assertFalse(new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao(), new ProcessPositionQueryDao()).isNotNeedSynSight(npc(33,
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(),
+                    BattleValueFactoryServices.DAO).isNotNeedSynSight(npc(33,
             20010, 2, 0)));
         when(unitConfig.getNpcConfigByTypeId(29999)).thenReturn(null);
         assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()).isNotNeedSynSight(
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).isNotNeedSynSight(
             new BattleNpc(34, 29999, "unknown", GameObjectCamp.CAMP_1, 1, 1, 1, 1, 1, bundle)));
     }
 

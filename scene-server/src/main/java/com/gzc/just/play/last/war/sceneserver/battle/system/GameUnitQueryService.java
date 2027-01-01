@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemor
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
@@ -40,6 +40,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 @BattleScope
 public class GameUnitQueryService implements InBattleService, GameUnitQueryAccess {
 
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
+
     /** 纯函数服务 / dao，由编译期图注入。 */
     private final BattleMathService battleMathService;
 
@@ -54,7 +57,9 @@ public class GameUnitQueryService implements InBattleService, GameUnitQueryAcces
 
     @Inject
     public GameUnitQueryService(SkillStateService skillStateService, GameObjectAccess gameObjectAccess,
-        BattleMathService battleMathService) {
+        BattleMathService battleMathService, BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.battleMathService = battleMathService;
         this.gameObjectAccess = gameObjectAccess;
         this.skillStateService = skillStateService;
@@ -67,7 +72,7 @@ public class GameUnitQueryService implements InBattleService, GameUnitQueryAcces
 
     private UnitMovementState movementOf(GameUnit unit) {
         UnitMovementState movement = unit.getMovement();
-        return movement != null ? movement : BattleValueFactoryDao.unitMovementState();
+        return movement != null ? movement : battleValueFactoryAccess.unitMovementState();
     }
 
 /** 归一化偏移向量：null 兜底为零向量并复制值，供位置派生使用。 */
@@ -75,7 +80,7 @@ public class GameUnitQueryService implements InBattleService, GameUnitQueryAcces
         if (offset == null) {
             return Vector3.ZERO;
         }
-        return BattleValueFactoryDao.vector3(offset.getX(), offset.getY(), offset.getZ());
+        return battleValueFactoryAccess.vector3(offset.getX(), offset.getY(), offset.getZ());
     }
 /** 将偏移叠加到基准坐标：基准为 null 时返回 null。 */
     public Position applyPositionOffset(Position basePos, Vector3 offset) {
@@ -83,7 +88,7 @@ public class GameUnitQueryService implements InBattleService, GameUnitQueryAcces
             return null;
         }
         Vector3 safeOffset = sanitizeOffset(offset);
-        return BattleValueFactoryDao.position(
+        return battleValueFactoryAccess.position(
             basePos.getX() + safeOffset.getX(),
             basePos.getY() + safeOffset.getY(),
             basePos.getZ() + safeOffset.getZ());

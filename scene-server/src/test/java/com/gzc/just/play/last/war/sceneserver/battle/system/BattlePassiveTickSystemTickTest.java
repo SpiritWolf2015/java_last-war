@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -64,7 +65,8 @@ class BattlePassiveTickSystemTickTest {
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
                 QuerySupport.unitQuery(), new GameObjectService(new ProcessGameObjectQueryDao(),
-                    new GameObjectWriteDao()), new BattleMathService());
+                    new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
+                        new BattleMathService(BattleValueFactoryServices.DAO));
         BattlePassiveTickSystem system = new BattlePassiveTickSystem(
             session.getCapabilityBundle(),
             session.getPassiveSkillManager(),

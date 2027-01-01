@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
@@ -63,6 +63,9 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
  */
 @BattleScope
 public class BattleMapNpcManager implements InBattleService {
+
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
 
     private final GameUnitWriteDao gameUnitWriteDao;
 
@@ -125,7 +128,10 @@ public class BattleMapNpcManager implements InBattleService {
         BattleWorldLifecycleService worldLifecycleService,
                 BattleSpawnSystem spawnSystem, NavMapManager navMapManager, GameUnitWriteDao gameUnitWriteDao,
             GameObjectService gameObjectService, NpcAccess npcService,
-            GameObjectCampService gameObjectCampService, GridNavMapFactory gridNavMapFactory) {
+            GameObjectCampService gameObjectCampService, GridNavMapFactory gridNavMapFactory,
+                BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.gridNavMapFactory = gridNavMapFactory;
         this.gameUnitWriteDao = gameUnitWriteDao;
         this.gameObjectService = gameObjectService;
@@ -274,11 +280,11 @@ public class BattleMapNpcManager implements InBattleService {
             }
 
             // 设置位置和方向
-            Position spawnPos = cfg.bornPos() != null ? cfg.bornPos() : BattleValueFactoryDao.position(0, 0, 0);
+            Position spawnPos = cfg.bornPos() != null ? cfg.bornPos() : battleValueFactoryAccess.position(0, 0, 0);
             Position fixed = space.resetPos(spawnPos, objGuid, true, true, 8);
             gameObjectService.setPosition(npc, fixed != null ? fixed : spawnPos);
             gameObjectService.setDirection(npc,
-                cfg.bornDir() != null ? cfg.bornDir() : BattleValueFactoryDao.vector3(1, 0, 0));
+                cfg.bornDir() != null ? cfg.bornDir() : battleValueFactoryAccess.vector3(1, 0, 0));
 
             // 注册到战斗世界（对齐 C++ `AddNPC`）
             if (!space.registerUnit(npc)) {

@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUserInfoWriteDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -33,6 +33,9 @@ import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
  */
 @BattleScope
 public class BattleMovementAppService implements InBattleService {
+
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
 
     /** 战斗中用户信息 pojo 的具名更新入口，由编译期图注入。 */
     private final BattleUserInfoWriteDao battleUserInfoWriteDao;
@@ -63,11 +66,12 @@ public class BattleMovementAppService implements InBattleService {
             BattleUnitAccessFallbackService accessFallback,
         HeroAiStateService heroAiStateService,
         MoveDirResultService moveDirResultService, MoveDirCalcService moveDirCalcService,
-            BattleUserInfoWriteDao battleUserInfoWriteDao) {
+            BattleUserInfoWriteDao battleUserInfoWriteDao, BattleValueFactoryAccess battleValueFactoryAccess) {
         this(unitLookup, playerRuntimeService, rejectSync, navigationService,
             seed.getPlayerBattleStatsProvider() != null ? seed.getPlayerBattleStatsProvider()
                 : new NullPlayerBattleStatsProvider(), queryDao, accessFallback,
-            heroAiStateService, moveDirResultService, moveDirCalcService, battleUserInfoWriteDao);
+            heroAiStateService, moveDirResultService, moveDirCalcService, battleUserInfoWriteDao,
+                battleValueFactoryAccess);
     }
     public BattleMovementAppService(BattleUnitLookup unitLookup,
         BattlePlayerRuntimeService playerRuntimeService,
@@ -77,7 +81,9 @@ public class BattleMovementAppService implements InBattleService {
             BattleUnitAccessFallbackService accessFallback,
         HeroAiStateService heroAiStateService,
         MoveDirResultService moveDirResultService, MoveDirCalcService moveDirCalcService,
-        BattleUserInfoWriteDao battleUserInfoWriteDao) {
+        BattleUserInfoWriteDao battleUserInfoWriteDao, BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.battleUserInfoWriteDao = battleUserInfoWriteDao;
         this.unitLookup = unitLookup;
         this.playerRuntimeService = playerRuntimeService;
@@ -179,7 +185,7 @@ public class BattleMovementAppService implements InBattleService {
         }
 
         accessFallback.getMovementAccess(unit).startMove(unit,
-            BattleValueFactoryDao.vector3((float) normalizedDirX, 0f, (float) normalizedDirZ), speed);
+            battleValueFactoryAccess.vector3((float) normalizedDirX, 0f, (float) normalizedDirZ), speed);
     }
 
     private void markUserActive(long userId) {

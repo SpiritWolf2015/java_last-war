@@ -4,7 +4,7 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3Access;
 import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3WriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -18,10 +18,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 @BattleScope
 public class Vector3Service implements InBattleService, Vector3Access {
 
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
+
     /** 向量 pojo 的 dao 具名写入入口，由编译期图注入。 */
     private final Vector3WriteDao vector3WriteDao;
     @Inject
-    public Vector3Service(Vector3WriteDao vector3WriteDao) {
+    public Vector3Service(Vector3WriteDao vector3WriteDao, BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.vector3WriteDao = vector3WriteDao;
     }
 
@@ -34,9 +39,9 @@ public class Vector3Service implements InBattleService, Vector3Access {
      */
     public Vector3 add(Vector3 self, Vector3 other) {
         if (other == null) {
-            return BattleValueFactoryDao.vector3(self.getX(), self.getY(), self.getZ());
+            return battleValueFactoryAccess.vector3(self.getX(), self.getY(), self.getZ());
         }
-        return BattleValueFactoryDao.vector3(self.getX() + other.getX(),
+        return battleValueFactoryAccess.vector3(self.getX() + other.getX(),
             self.getY() + other.getY(), self.getZ() + other.getZ());
     }
 
@@ -49,9 +54,9 @@ public class Vector3Service implements InBattleService, Vector3Access {
      */
     public Vector3 subtract(Vector3 self, Vector3 other) {
         if (other == null) {
-            return BattleValueFactoryDao.vector3(self.getX(), self.getY(), self.getZ());
+            return battleValueFactoryAccess.vector3(self.getX(), self.getY(), self.getZ());
         }
-        return BattleValueFactoryDao.vector3(self.getX() - other.getX(),
+        return battleValueFactoryAccess.vector3(self.getX() - other.getX(),
             self.getY() - other.getY(), self.getZ() - other.getZ());
     }
 
@@ -80,9 +85,9 @@ public class Vector3Service implements InBattleService, Vector3Access {
      */
     public Vector3 cross(Vector3 self, Vector3 other) {
         if (other == null) {
-            return BattleValueFactoryDao.vector3(0.0, 0.0, 0.0);
+            return battleValueFactoryAccess.vector3(0.0, 0.0, 0.0);
         }
-        return BattleValueFactoryDao.vector3(
+        return battleValueFactoryAccess.vector3(
             self.getY() * other.getZ() - self.getZ() * other.getY(),
             self.getZ() * other.getX() - self.getX() * other.getZ(),
             self.getX() * other.getY() - self.getY() * other.getX());
@@ -96,7 +101,7 @@ public class Vector3Service implements InBattleService, Vector3Access {
      * @return 缩放结果
      */
     public Vector3 scale(Vector3 self, float scalar) {
-        return BattleValueFactoryDao.vector3(self.getX() * scalar, self.getY() * scalar, self.getZ() * scalar);
+        return battleValueFactoryAccess.vector3(self.getX() * scalar, self.getY() * scalar, self.getZ() * scalar);
     }
 
     /**
@@ -118,7 +123,7 @@ public class Vector3Service implements InBattleService, Vector3Access {
      * @return 相乘结果
      */
     public Vector3 multiply(Vector3 self, double scalar) {
-        return BattleValueFactoryDao.vector3(self.getX() * scalar, self.getY() * scalar, self.getZ() * scalar);
+        return battleValueFactoryAccess.vector3(self.getX() * scalar, self.getY() * scalar, self.getZ() * scalar);
     }
 
     /**
@@ -128,7 +133,7 @@ public class Vector3Service implements InBattleService, Vector3Access {
      * @return 单位向量
      */
     public Vector3 normalized(Vector3 self) {
-        Vector3 v = BattleValueFactoryDao.vector3(self.getX(), self.getY(), self.getZ());
+        Vector3 v = battleValueFactoryAccess.vector3(self.getX(), self.getY(), self.getZ());
         normalize(v);
         return v;
     }

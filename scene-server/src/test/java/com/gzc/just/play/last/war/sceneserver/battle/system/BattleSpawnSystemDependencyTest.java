@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundl
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -45,14 +46,14 @@ class BattleSpawnSystemDependencyTest {
                     bundle,
                         playerLookup, unitLookup, SceneFunctionSwitchTestSupport.allEnabled(),
                 QuerySupport.unitQuery(), new HeroService(), new GameObjectService(new ProcessGameObjectQueryDao(),
-                    new GameObjectWriteDao()),
+                    new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
                                 new AbsorbFpChangeService(new GameUnitWriteDao(
                                     new SkillStateAccessImpl()),
                                     QuerySupport.unitQuery(),
                     new GameUnitTableDao()), new CampRelationService(new ProcessGameObjectCampQueryDao()),
                         new NpcService(new BattlePojoQueryDao(),
-                        new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
-                new GameObjectCampService(), new NpcWriteDao());
+                        new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new GameObjectCampService(), new NpcWriteDao(), BattleValueFactoryServices.DAO);
         verify(session, never()).getPlayerRegistry();
         verify(session, never()).getUnitRegistry();
     }

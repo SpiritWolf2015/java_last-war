@@ -37,6 +37,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -85,7 +86,7 @@ class BattleMapNpcManagerTest {
         mockSession = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
         lenient().when(bundle.getUnitFactory())
-            .thenReturn(new BattleUnitFactory(bundle));
+            .thenReturn(new BattleUnitFactory(bundle, BattleValueFactoryServices.DAO));
         mockWorldLifecycleService = mock(BattleWorldLifecycleService.class);
         mockSpawnSystem = mock(BattleSpawnSystem.class);
         mockNotifyService = mock(BattleNotifyService.class);
@@ -112,10 +113,11 @@ class BattleMapNpcManagerTest {
                     mockSession.getCapabilityBundle(),
                         mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem, null,
                 new GameUnitWriteDao(new SkillStateAccessImpl()),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                        BattleValueFactoryServices.DAO),
                     new NpcService(new BattlePojoQueryDao(),
-                    new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
-                new GameObjectCampService(), new GridNavMapFactory());
+                    new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new GameObjectCampService(), new GridNavMapFactory(), BattleValueFactoryServices.DAO);
     }
 
     // ------------------------------------------------------------------------
@@ -528,10 +530,11 @@ class BattleMapNpcManagerTest {
                 mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
                                         mockSession.getPlayerRegistry(), QuerySupport.unitQuery(),
                         new HeroService(),
-                                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                                        BattleValueFactoryServices.DAO),
                                 new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                                    new ProcessPositionQueryDao()),
-                            new BattleMathService());
+                                    new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                            new BattleMathService(BattleValueFactoryServices.DAO));
 
         // mock sendMsgToAllWatcher 以捕获发送的消息
         BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
@@ -562,10 +565,11 @@ class BattleMapNpcManagerTest {
                 mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
                                         mockSession.getPlayerRegistry(), QuerySupport.unitQuery(),
                         new HeroService(),
-                                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                                        BattleValueFactoryServices.DAO),
                                 new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                                    new ProcessPositionQueryDao()),
-                            new BattleMathService());
+                                    new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                            new BattleMathService(BattleValueFactoryServices.DAO));
 
         BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
         doAnswer(inv -> {
@@ -628,10 +632,11 @@ class BattleMapNpcManagerTest {
                                         navMapManager,
                                             new GameUnitWriteDao(new SkillStateAccessImpl()),
                                             new GameObjectService(new ProcessGameObjectQueryDao(),
-                                                new GameObjectWriteDao()),
+                                                new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
                         new NpcService(new BattlePojoQueryDao(),
-                                new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
-                            new GameObjectCampService(), new GridNavMapFactory());
+                                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(),
+                                    BattleValueFactoryServices.DAO),
+                            new GameObjectCampService(), new GridNavMapFactory(), BattleValueFactoryServices.DAO);
 
         assertTrue(injected.loadMapData(1001));
 

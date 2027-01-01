@@ -37,6 +37,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServic
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
@@ -89,13 +90,14 @@ class BattleServiceFinishRulesTest {
         mapNpcManager = mock(BattleMapNpcManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
         setField(svc, "gateServerManager", mock(GateServerManager.class));
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
-        setField(svc, "battleMathService", new BattleMathService());
+        setField(svc, "battleMathService", new BattleMathService(BattleValueFactoryServices.DAO));
         setField(svc, "processHeroQueryDao", new ProcessHeroQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         setField(svc, "serverConnectionManager", mock(ServerConnectionManager.class));
@@ -103,7 +105,8 @@ class BattleServiceFinishRulesTest {
                         new BattleFinishRulesService(new MapBaseConfigManager(),
                 new BattleFinishProtectConfig(), BattleUserInfoServices.SERVICE,
                     new NpcService(new BattlePojoQueryDao(),
-                    new ProcessNpcQueryDao(), new ProcessPositionQueryDao()), new ProcessGameObjectCampQueryDao());
+                    new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                        new ProcessGameObjectCampQueryDao());
         lenient().when(session.getFinishRules()).thenReturn(finishRules);
     }
 

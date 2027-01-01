@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -101,15 +102,16 @@ class SolderBornHpAndMoveTest {
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                                    BattleValueFactoryServices.DAO),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
                                         new SkillStateAccessImpl()),
                     QuerySupport.unitQuery(), new GameUnitTableDao()),
                         new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
                         new GameObjectCampService(),
-                    new NpcWriteDao());
+                    new NpcWriteDao(), BattleValueFactoryServices.DAO);
         system.initSolderBorn(MAP_ID);
         // 首次 tick 只重挂首兵 CD（对齐 C++ m_bIsCanRushNpc），不出兵；第二次到点才出兵
         system.processSolderBorn(system.getSolderNextBornCdMillis() - 1);
@@ -192,7 +194,7 @@ class SolderBornHpAndMoveTest {
             .findFirst()
             .orElseThrow(() -> new AssertionError("Expected 20010 soldiers"));
         List<Position> path = new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()).getOccupyPath(npc);
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).getOccupyPath(npc);
         assertFalse(path.isEmpty(), "小兵应挂上兵线路径");
 
         Position startPos = new Position(npc.getPosX(), npc.getPosY(), npc.getPosZ());

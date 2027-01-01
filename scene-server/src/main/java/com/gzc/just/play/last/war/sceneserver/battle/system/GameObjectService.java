@@ -4,7 +4,7 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
@@ -22,6 +22,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQuery
 @BattleScope
 public class GameObjectService implements InBattleService, GameObjectAccess {
 
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
+
     /** 场景对象只读查询 dao，由编译期图注入。 */
     private final ProcessGameObjectQueryDao processGameObjectQueryDao;
 
@@ -31,7 +34,9 @@ public class GameObjectService implements InBattleService, GameObjectAccess {
     /** 由编译期图构造。 */
     @Inject
     public GameObjectService(ProcessGameObjectQueryDao processGameObjectQueryDao,
-        GameObjectWriteDao gameObjectWriteDao) {
+        GameObjectWriteDao gameObjectWriteDao, BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.processGameObjectQueryDao = processGameObjectQueryDao;
         this.gameObjectWriteDao = gameObjectWriteDao;
     }
@@ -43,7 +48,7 @@ public class GameObjectService implements InBattleService, GameObjectAccess {
      * @return 当前位置
      */
     public Position getPosition(GameObject obj) {
-        return BattleValueFactoryDao.position(
+        return battleValueFactoryAccess.position(
             processGameObjectQueryDao.getPosX(obj),
             processGameObjectQueryDao.getPosY(obj),
             processGameObjectQueryDao.getPosZ(obj));
@@ -68,7 +73,7 @@ public class GameObjectService implements InBattleService, GameObjectAccess {
      * @return 当前方向
      */
     public Vector3 getDirection(GameObject obj) {
-        return BattleValueFactoryDao.vector3(
+        return battleValueFactoryAccess.vector3(
             processGameObjectQueryDao.getDirectionX(obj),
             processGameObjectQueryDao.getDirectionY(obj),
             processGameObjectQueryDao.getDirectionZ(obj));

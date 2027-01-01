@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
 
@@ -23,6 +23,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQuery
  * battle entry 应用服务：承接 EnterBattle / 断线重连编排，并复用 assembler 统一组装回包。
  */
 public final class BattleEntryAppService implements ProcessService {
+
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
 
     /** 战斗中用户信息别名与兜底写入能力，由编译期图注入。 */
     private final BattleUserInfoAccess battleUserInfoAccess;
@@ -43,6 +46,8 @@ public final class BattleEntryAppService implements ProcessService {
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public BattleEntryAppService() {
+        this.battleValueFactoryAccess = null;
+
         this.battleInfoAccess = null;
         this.battleUserInfoAccess = null;
         this.processBattleInfoQueryDao = null;
@@ -55,7 +60,9 @@ public final class BattleEntryAppService implements ProcessService {
         EnhancedBattleSessionManager enhancedBattleSessionManager,
         BattleReconnectAssembler battleReconnectAssembler,
         ProcessBattleInfoQueryDao processBattleInfoQueryDao, BattleInfoAccess battleInfoAccess,
-            BattleUserInfoAccess battleUserInfoAccess) {
+            BattleUserInfoAccess battleUserInfoAccess, BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.battleUserInfoAccess = battleUserInfoAccess;
 
         this.battleInfoAccess = battleInfoAccess;
@@ -74,7 +81,7 @@ public final class BattleEntryAppService implements ProcessService {
         Long clientTimeMillis,
         BattleCommandAccess commandAccess) {
         EnterBattleResult result =
-            BattleValueFactoryDao.enterBattleResult();
+            battleValueFactoryAccess.enterBattleResult();
         result.setErrorCode(BattleEntryConsts.ERR_OK);
 
         if (battleId == null || battleId <= 0) {

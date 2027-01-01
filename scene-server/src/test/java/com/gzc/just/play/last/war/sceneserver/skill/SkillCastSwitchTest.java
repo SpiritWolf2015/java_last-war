@@ -16,6 +16,7 @@ import org.mockito.quality.Strictness;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -64,7 +65,7 @@ class SkillCastSwitchTest {
             new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new BattleUnitImpactService(), new SkillTypeService()),
                 QuerySupport.skillFactory(),
-            new ProcessGameUnitQueryDao());
+            new ProcessGameUnitQueryDao(), BattleValueFactoryServices.DAO);
         // 正在运行的技能：非瞬发、前摇 1 秒，保持 running 且状态为 PREPARING
         runningSkill = new Skill(castSwitchConfig(801, "running-skill", false), owner, QuerySupport.access());
         // 本次请求的技能：瞬发，便于断言是否被施放

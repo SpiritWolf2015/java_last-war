@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -68,14 +69,17 @@ class TargetSelectionServiceTest {
         BattleSession session = BattleSessions.create(30001L, "target-lock-priority");
         long playerGuid = 701L;
         Hero attacker = new Hero(1701L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(attacker,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(attacker,
             new Position(0, 0, 0));
         Hero lockedHero = new Hero(2701L, 9001L, 2, "EH", "e", GameObjectCamp.CAMP_2, 1000, 0);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(lockedHero,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(lockedHero,
             new Position(30, 0, 0));
         TestUnit nearSoldier =
             new TestUnit(2801L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2, 1000, false, true, false);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(nearSoldier,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(nearSoldier,
             new Position(5, 0, 0));
 
         session.getCapabilityBundle().registerUnit(attacker);
@@ -97,17 +101,20 @@ class TargetSelectionServiceTest {
         BattleSession session = BattleSessions.create(30002L, "target-no-lock");
         long playerGuid = 702L;
         Hero attacker = new Hero(1702L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(attacker,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(attacker,
             new Position(0, 0, 0));
 
         Hero engagedEnemyHero = new Hero(2702L, 9002L, 2, "EH", "e", GameObjectCamp.CAMP_2, 1000, 0);
         new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).setPosition(engagedEnemyHero, new Position(25, 0, 0));
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).setPosition(engagedEnemyHero,
+                new Position(25, 0, 0));
         engagedEnemyHero.setCurrentAttackerObjGuid(attacker.getObjectId());
 
         TestUnit nearBuilding =
             new TestUnit(2802L, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(nearBuilding,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(nearBuilding,
             new Position(5, 0, 0));
 
         session.getCapabilityBundle().registerUnit(attacker);
@@ -126,11 +133,13 @@ class TargetSelectionServiceTest {
         BattleSession session = BattleSessions.create(30003L, "target-locked-dead");
         long playerGuid = 703L;
         Hero attacker = new Hero(1703L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(attacker,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(attacker,
             new Position(0, 0, 0));
 
         Hero lockedHero = new Hero(2703L, 9003L, 2, "EH", "e", GameObjectCamp.CAMP_2, 1000, 0);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(lockedHero,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(lockedHero,
             new Position(30, 0, 0));
 
         session.getCapabilityBundle().registerUnit(attacker);
@@ -150,11 +159,13 @@ class TargetSelectionServiceTest {
         BattleSession session = BattleSessions.create(30004L, "target-locked-ally");
         long playerGuid = 704L;
         Hero attacker = new Hero(1704L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(attacker,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(attacker,
             new Position(0, 0, 0));
 
         Hero allyHero = new Hero(2704L, 9004L, 5, "AH", "a", GameObjectCamp.CAMP_1, 1000, 0);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(allyHero,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(allyHero,
             new Position(20, 0, 0));
 
         session.getCapabilityBundle().registerUnit(attacker);
@@ -172,7 +183,8 @@ class TargetSelectionServiceTest {
         BattleSession session = BattleSessions.create(30005L, "target-locked-missing");
         long playerGuid = 705L;
         Hero attacker = new Hero(1705L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(attacker,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(attacker,
             new Position(0, 0, 0));
 
         session.getCapabilityBundle().registerUnit(attacker);
@@ -189,17 +201,20 @@ class TargetSelectionServiceTest {
         BattleSession session = BattleSessions.create(30006L, "robot-acquire-hate-priority");
         long playerGuid = 706L;
         Hero attacker = new Hero(1706L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(attacker,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(attacker,
             new Position(0, 0, 0));
 
         Hero engagedEnemyHero = new Hero(2706L, 9006L, 2, "EH", "e", GameObjectCamp.CAMP_2, 1000, 0);
         new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).setPosition(engagedEnemyHero, new Position(25, 0, 0));
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).setPosition(engagedEnemyHero,
+                new Position(25, 0, 0));
         engagedEnemyHero.setCurrentAttackerObjGuid(attacker.getObjectId());
 
         TestUnit nearBuilding =
             new TestUnit(2806L, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(nearBuilding,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(nearBuilding,
             new Position(5, 0, 0));
 
         session.getCapabilityBundle().registerUnit(attacker);
@@ -217,11 +232,13 @@ class TargetSelectionServiceTest {
         BattleSession session = BattleSessions.create(30007L, "robot-acquire-out-of-range");
         long playerGuid = 707L;
         Hero attacker = new Hero(1707L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(attacker,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(attacker,
             new Position(0, 0, 0));
 
         Hero farEnemyHero = new Hero(2707L, 9007L, 2, "EH", "e", GameObjectCamp.CAMP_2, 1000, 0);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(farEnemyHero,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(farEnemyHero,
             new Position(500, 0, 0));
 
         session.getCapabilityBundle().registerUnit(attacker);

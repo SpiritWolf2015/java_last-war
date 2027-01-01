@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -106,11 +107,14 @@ class AiBehaviorServiceNpcStrategyTest {
         NPC altarWild = newNpc(51003L, 91013, GameObjectCamp.CAMP_1, session);
         altarWild.setBelongAltar(7);
 
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(soldier,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(soldier,
             new Position(0, 0, 0));
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(building,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(building,
             new Position(5, 0, 0));
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(altarWild,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(altarWild,
             new Position(10, 0, 0));
 
         session.getCapabilityBundle().registerUnit(soldier);
@@ -126,7 +130,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         assertEquals(GameObjectType.MONSTER, altarWild.getObjectType(), "祭坛归属野怪仍保留 MONSTER 类型");
         assertTrue(new NpcAiKindService(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()),
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
             new ProcessNpcQueryDao(), new ProcessGameUnitQueryDao()).isSoldier(altarWild),
             "祭坛归属野怪应按 Soldier 语义处理");
         assertEquals(NpcStrategyType.SOLDIER,
@@ -140,10 +144,11 @@ class AiBehaviorServiceNpcStrategyTest {
 
         NPC soldier = newNpc(52001L, 92011, GameObjectCamp.CAMP_1, session);
         soldier.setObjectType(GameObjectType.SOLDIER);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(soldier,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(soldier,
             new Position(0, 0, 0));
         new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()).setOccupyPath(soldier, List.of(
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).setOccupyPath(soldier, List.of(
             new Position(20, 0, 0),
             new Position(40, 0, 0)));
 
@@ -175,15 +180,17 @@ class AiBehaviorServiceNpcStrategyTest {
 
         NPC wild = newNpc(53001L, 93011, GameObjectCamp.CAMP_1, session);
         wild.setObjectType(GameObjectType.MONSTER);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(wild,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(wild,
             new Position(0, 0, 0));
         new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()).setWmBornPos(wild, new Position(0, 0, 0));
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).setWmBornPos(wild, new Position(0, 0, 0));
 
         Hero enemy = new Hero(53002L, 2L, 901, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
             session.getCapabilityBundle());
 
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(enemy,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(enemy,
             new Position(20, 0, 0));
 
         AIConfig cfg = new AiConfigFactory().createWildDefault();
@@ -210,9 +217,11 @@ class AiBehaviorServiceNpcStrategyTest {
         QuerySupport.unitQuery().getCombatAccess(wild).onHeartBeat(wild, 2000L, 1000L);
         assertEquals(enemy, controller.getCurrentTarget(), "受击后 Wild 应锁定攻击者");
 
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(wild,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(wild,
             new Position(40, 0, 0));
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(enemy,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(enemy,
             new Position(80, 0, 0));
         for (int i = 0; i < 15; i++) {
             QuerySupport.unitQuery().getCombatAccess(wild).onHeartBeat(wild, 3000L + i * 1000L, 1000L);
@@ -229,12 +238,14 @@ class AiBehaviorServiceNpcStrategyTest {
 
         NPC wild = newNpc(54001L, 94011, GameObjectCamp.CAMP_1, session);
         wild.setObjectType(GameObjectType.MONSTER);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(wild,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(wild,
             new Position(0, 0, 0));
 
         NPC attackerNpc = newNpc(54002L, 94012, GameObjectCamp.CAMP_2, session);
         attackerNpc.setObjectType(GameObjectType.MONSTER);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(attackerNpc,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(attackerNpc,
             new Position(10, 0, 0));
 
         AIConfig cfg = new AiConfigFactory().createWildDefault();
@@ -267,12 +278,14 @@ class AiBehaviorServiceNpcStrategyTest {
 
         NPC building = newNpc(55001L, 95011, GameObjectCamp.CAMP_1, session);
         building.setObjectType(GameObjectType.BUILDING);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(building,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(building,
             new Position(0, 0, 0));
 
         Hero enemy = new Hero(55002L, 3L, 902, "enemy2", "enemy2", GameObjectCamp.CAMP_2, 1000, 500,
             session.getCapabilityBundle());
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(enemy,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(enemy,
             new Position(80, 0, 0));
 
         AIConfig cfg = new AiConfigFactory().createDefault();
@@ -309,12 +322,14 @@ class AiBehaviorServiceNpcStrategyTest {
 
         NPC building = newNpc(56001L, 96011, GameObjectCamp.CAMP_1, session);
         building.setObjectType(GameObjectType.BUILDING);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(building,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(building,
             new Position(0, 0, 0));
 
         NPC wildEnemy = newNpc(56002L, 96012, GameObjectCamp.CAMP_2, session);
         wildEnemy.setObjectType(GameObjectType.MONSTER);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(wildEnemy,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(wildEnemy,
             new Position(8, 0, 0));
 
         AIConfig cfg = new AiConfigFactory().createBuildingDefault();
@@ -343,18 +358,21 @@ class AiBehaviorServiceNpcStrategyTest {
 
         Hero ownerHero = new Hero(57000L, 10L, 903, "owner", "owner", GameObjectCamp.CAMP_1, 1000, 500,
             session.getCapabilityBundle());
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(ownerHero,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(ownerHero,
             new Position(0, 0, -5));
 
         NPC summonedBuilding = newNpc(57001L, 97011, GameObjectCamp.CAMP_1, session);
         summonedBuilding.setObjectType(GameObjectType.BUILDING);
         summonedBuilding.setMasterGuid(ownerHero.getObjectId());
         new GameObjectService(new ProcessGameObjectQueryDao(),
-            new GameObjectWriteDao()).setPosition(summonedBuilding, new Position(0, 0, 0));
+            new GameObjectWriteDao(), BattleValueFactoryServices.DAO).setPosition(summonedBuilding, new Position(0,
+                0, 0));
 
         NPC wildEnemy = newNpc(57002L, 97012, GameObjectCamp.CAMP_2, session);
         wildEnemy.setObjectType(GameObjectType.MONSTER);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(wildEnemy,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(wildEnemy,
             new Position(8, 0, 0));
 
         AIConfig cfg = new AiConfigFactory().createBuildingDefault();
@@ -383,12 +401,14 @@ class AiBehaviorServiceNpcStrategyTest {
         BattleSession session = BattleSessions.create(21008L, "npc-threat-decay");
 
         NPC owner = newNpc(58001L, 98011, GameObjectCamp.CAMP_1, session);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(owner,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(owner,
             new Position(0, 0, 0));
 
         Hero enemy = new Hero(58002L, 20L, 904, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
             session.getCapabilityBundle());
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(enemy,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(enemy,
             new Position(6, 0, 0));
 
         AIConfig cfg = new AiConfigFactory().createDefault();
@@ -413,7 +433,8 @@ class AiBehaviorServiceNpcStrategyTest {
         assertTrue(visibleThreat > 0f, "可见目标应保留正向 threat 基线");
         assertEquals(enemy, controller.getCurrentTarget(), "可见目标不应被衰减到不可选");
 
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(enemy,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(enemy,
             new Position(200, 0, 0));
         for (int i = 0; i < 4; i++) {
             QuerySupport.unitQuery().getCombatAccess(owner).onHeartBeat(owner, 2000L + i * 100L, 100L);
@@ -429,12 +450,14 @@ class AiBehaviorServiceNpcStrategyTest {
         BattleSession session = BattleSessions.create(21009L, "npc-special-skill-priority");
 
         NPC owner = newNpc(59001L, 99011, GameObjectCamp.CAMP_1, session);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(owner,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(owner,
             new Position(0, 0, 0));
 
         Hero enemy = new Hero(59002L, 21L, 905, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
             session.getCapabilityBundle());
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(enemy,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(enemy,
             new Position(5, 0, 0));
 
         AIConfig cfg = new AiConfigFactory().createDefault();
@@ -473,12 +496,14 @@ class AiBehaviorServiceNpcStrategyTest {
         BattleSession session = BattleSessions.create(21010L, "npc-state-boundary");
 
         StateAwareNpc owner = new StateAwareNpc(60001L, 100011, "state-aware", GameObjectCamp.CAMP_1, session);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(owner,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(owner,
             new Position(0, 0, 0));
 
         Hero enemy = new Hero(60002L, 22L, 906, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
             session.getCapabilityBundle());
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(enemy,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(enemy,
             new Position(5, 0, 0));
 
         AIConfig cfg = new AiConfigFactory().createDefault();

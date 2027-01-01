@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -385,16 +386,19 @@ class BattleCombatAppServiceTargetingTest {
             BattleInfoServices.SERVICE, new CampRelationService(new ProcessGameObjectCampQueryDao()),
             new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                 new ProcessGameUnitQueryDao(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                        BattleValueFactoryServices.DAO),
                         new ProcessPositionQueryDao()),
                     QuerySupport.unitQuery(),
                 new HeroAiStateService(), new GameUnitQueryService(new SkillStateService(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                        new BattleMathService()),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                        BattleValueFactoryServices.DAO),
+                        new BattleMathService(BattleValueFactoryServices.DAO), BattleValueFactoryServices.DAO),
                         new CampRelationService(new ProcessGameObjectCampQueryDao())),
             new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                            BattleValueFactoryServices.DAO),
                             new ProcessPositionQueryDao()),
                 new TargetSelectionService(new DefaultHatePolicy(),
                     new CampRelationService(new ProcessGameObjectCampQueryDao())));
@@ -408,7 +412,8 @@ class BattleCombatAppServiceTargetingTest {
         double x,
         double z) {
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H" + heroGuid, "P" + playerGuid, camp, 1000, 1000);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(hero,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(hero,
             new Position(x, 0, z));
         return hero;
     }

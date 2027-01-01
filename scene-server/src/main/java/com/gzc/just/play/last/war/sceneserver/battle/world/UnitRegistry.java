@@ -38,6 +38,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 public class UnitRegistry implements BattleUnitLookup, InBattleService {
 
     /** 状态类型判定服务，由编译期图注入。 */
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
+
     private final StatusTypeService statusTypeService;
 
     /** GameUnit 运行态查询窄接口，由编译期图注入。 */
@@ -72,7 +75,8 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
                 BattleSkillFactory skillFactory, UnitTable unitTable,
             GameUnitQueryService gameUnitQueryService, GameUnitWriteDao gameUnitWriteDao,
             ProcessStatusTypeQueryDao statusTypeQueryDao, ProcessGameUnitQueryAccess processGameUnitQueryAccess,
-                StatusTypeService statusTypeService) {
+                StatusTypeService statusTypeService, BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
         this.statusTypeService = statusTypeService;
         this.processGameUnitQueryAccess = processGameUnitQueryAccess;
         this.gameUnitQueryService = gameUnitQueryService;
@@ -159,7 +163,7 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
                                 new AllUnitsSupplier(this),
                             skillConfig,
                         skillFactory,
-                    processGameUnitQueryAccess));
+                    processGameUnitQueryAccess, battleValueFactoryAccess));
         }
         if (!unitStatusEffectManagers.containsKey(objGuid)) {
             unitStatusEffectManagers.put(objGuid,

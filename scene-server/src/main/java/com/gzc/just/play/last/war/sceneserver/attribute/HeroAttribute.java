@@ -11,7 +11,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeModifierService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeValueService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAttributeTypeQueryDao;
 
 /**
@@ -30,6 +30,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAttributeTypeQu
  * @since 2025-11-22
  */
 public class HeroAttribute implements InBattleService {
+
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
 
             private static final Logger LOGGER = LoggerFactory.getLogger(HeroAttribute.class);
 
@@ -60,7 +63,10 @@ public class HeroAttribute implements InBattleService {
      * @param attributeModifierService 属性修改器状态判定服务
      */
     public HeroAttribute(long objectId, ProcessAttributeTypeQueryDao processAttributeTypeQueryDao,
-        AttributeValueService attributeValueService, AttributeModifierService attributeModifierService) {
+        AttributeValueService attributeValueService, AttributeModifierService attributeModifierService,
+            BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.objectId = objectId;
         this.processAttributeTypeQueryDao = processAttributeTypeQueryDao;
         this.attributeValueService = attributeValueService;
@@ -130,7 +136,7 @@ public class HeroAttribute implements InBattleService {
             attrValue.setBaseValue(value);
             notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(attrValue));
         } else {
-            attrValue = BattleValueFactoryDao.attributeValue(type, value);
+            attrValue = battleValueFactoryAccess.attributeValue(type, value);
             attributes.put(type, attrValue);
         }
     }

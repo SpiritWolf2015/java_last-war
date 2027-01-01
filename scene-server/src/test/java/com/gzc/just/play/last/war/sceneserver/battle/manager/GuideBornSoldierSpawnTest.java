@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -39,7 +40,7 @@ class GuideBornSoldierSpawnTest {
         GameUnit first = session.getCapabilityBundle().getAllUnits().iterator().next();
         NPC npc = assertInstanceOf(NPC.class, first);
         assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()).getOccupyPath(npc).isEmpty());
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).getOccupyPath(npc).isEmpty());
         assertTrue(QuerySupport.unitQuery().isMoving(npc));
 
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 1000);
@@ -66,10 +67,12 @@ class GuideBornSoldierSpawnTest {
         assertEquals(21027, npc.getBelongPoint());
         assertEquals(npc.getPosX(),
                 new NpcService(new BattlePojoQueryDao(),
-            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()).getWmBornPos(npc).getX(), 0.001);
+            new ProcessNpcQueryDao(), new ProcessPositionQueryDao(),
+                BattleValueFactoryServices.DAO).getWmBornPos(npc).getX(), 0.001);
         assertEquals(npc.getPosZ(),
                 new NpcService(new BattlePojoQueryDao(),
-            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()).getWmBornPos(npc).getZ(), 0.001);
+            new ProcessNpcQueryDao(), new ProcessPositionQueryDao(),
+                BattleValueFactoryServices.DAO).getWmBornPos(npc).getZ(), 0.001);
         assertEquals(1, session.getGuideWildMonsterAliveCount(21027));
 
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 5000);

@@ -25,6 +25,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 @BattleScope
 public class BattlePlayerMembershipService implements InBattleService {
 
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
+
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePlayerMembershipService.class);
 
     private final Map<Long, BattlePlayer> players = new HashMap<>();
@@ -39,7 +42,9 @@ public class BattlePlayerMembershipService implements InBattleService {
 
     public BattlePlayerMembershipService(BattlePlayerRuntimeService playerRuntimeService,
         SightSystem sightSystem,
-        RobotAiSystem robotAiSystem) {
+        RobotAiSystem robotAiSystem, BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.playerRuntimeService = playerRuntimeService;
         this.sightSystem = sightSystem;
         this.robotAiSystem = robotAiSystem;
@@ -59,7 +64,7 @@ public class BattlePlayerMembershipService implements InBattleService {
             return false;
         }
 
-        BattlePlayer player = BattleValueFactoryDao.battlePlayer(playerId, playerName);
+        BattlePlayer player = battleValueFactoryAccess.battlePlayer(playerId, playerName);
         players.put(playerId, player);
         LOGGER.info("Added player {} to battle {}", playerName, battleId);
         return true;

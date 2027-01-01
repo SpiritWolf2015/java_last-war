@@ -45,6 +45,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServic
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -155,6 +156,7 @@ class BattleServiceHeroAppearNotifyTest {
         GateServerManager gateServerManager) {
         BattleService svc = new BattleService();
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleValueFactoryAccess", BattleValueFactoryServices.DAO);
         setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
@@ -163,7 +165,7 @@ class BattleServiceHeroAppearNotifyTest {
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
-        setField(svc, "battleMathService", new BattleMathService());
+        setField(svc, "battleMathService", new BattleMathService(BattleValueFactoryServices.DAO));
         setField(svc, "processHeroQueryDao", new ProcessHeroQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         // 无容器场景：进程级单例由用例显式构造后注入（禁止手写单例/字段兜底）
@@ -172,7 +174,7 @@ class BattleServiceHeroAppearNotifyTest {
         BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         BattleCapabilityBundle bundle = session.getCapabilityBundle();
         lenient().when(bundle.getUnitFactory())
-            .thenReturn(new BattleUnitFactory(bundle));
+            .thenReturn(new BattleUnitFactory(bundle, BattleValueFactoryServices.DAO));
         when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
         when(mgr.queryUserNetSnapshot(anyLong())).thenReturn(null);
         when(mgr.queryUserNetSnapshotInOwnerThread(anyLong())).thenReturn(null);

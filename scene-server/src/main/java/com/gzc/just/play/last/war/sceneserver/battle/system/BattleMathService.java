@@ -3,12 +3,17 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 public final class BattleMathService implements InBattleService {
+
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
     @Inject
-    public BattleMathService() {
+    public BattleMathService(BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
     }
 
     /**
@@ -129,7 +134,7 @@ public final class BattleMathService implements InBattleService {
         if (len <= 1e-9) {
             return null;
         }
-        return BattleValueFactoryDao.vector3(x / len, 0, z / len);
+        return battleValueFactoryAccess.vector3(x / len, 0, z / len);
     }
 
     // ==================== 数值/取整（对齐 C++ float->int 截断口径） ====================

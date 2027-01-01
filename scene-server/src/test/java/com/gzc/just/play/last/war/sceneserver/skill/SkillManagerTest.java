@@ -41,6 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -98,7 +99,7 @@ class SkillManagerTest {
             new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new BattleUnitImpactService(), new SkillTypeService()),
                 QuerySupport.skillFactory(),
-            new ProcessGameUnitQueryDao());
+            new ProcessGameUnitQueryDao(), BattleValueFactoryServices.DAO);
 
         testSkill1 = createSkill(1, "火球术", SkillType.SINGLE_TARGET, 1, 50, 5000);
         testSkill2 = createSkill(2, "治疗术", SkillType.HEAL, 1, 30, 3000);
@@ -321,7 +322,7 @@ class SkillManagerTest {
         SkillManager lowManaSkillManager = new SkillManager(lowManaOwner, null,
             new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new BattleUnitImpactService(), new SkillTypeService()),
-                QuerySupport.skillFactory(), new ProcessGameUnitQueryDao());
+                QuerySupport.skillFactory(), new ProcessGameUnitQueryDao(), BattleValueFactoryServices.DAO);
 
         Skill lowManaSkill = createSkill(1, "火球术", SkillType.SINGLE_TARGET, 1, 50, 5000);
         lowManaSkillManager.learnSkill(lowManaSkill);
@@ -1051,9 +1052,11 @@ class SkillManagerTest {
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(hero,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(hero,
             new Position(0, 0, 0));
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(target,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(target,
             new Position(10, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
@@ -1127,11 +1130,14 @@ class SkillManagerTest {
         otherTarget.setVisible(true);
         otherTarget.setActive(true);
         otherTarget.setCurrentMana(100);
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(hero,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(hero,
             new Position(0, 0, 0));
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(target,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(target,
             new Position(10, 0, 0));
-        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(otherTarget,
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+            BattleValueFactoryServices.DAO).setPosition(otherTarget,
             new Position(12, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
@@ -1210,7 +1216,7 @@ class SkillManagerTest {
             new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new BattleUnitImpactService(), new SkillTypeService()),
                 QuerySupport.skillFactory(),
-            new ProcessGameUnitQueryDao());
+            new ProcessGameUnitQueryDao(), BattleValueFactoryServices.DAO);
         Skill skill = new Skill(cfg, hero, QuerySupport.access());
         manager.learnSkill(skill);
 
@@ -1338,7 +1344,7 @@ class SkillManagerTest {
             new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new BattleUnitImpactService(), new SkillTypeService()),
                 QuerySupport.skillFactory(),
-            new ProcessGameUnitQueryDao());
+            new ProcessGameUnitQueryDao(), BattleValueFactoryServices.DAO);
         Skill skill = new Skill(cfg, hero, QuerySupport.access());
         manager.learnSkill(skill);
 

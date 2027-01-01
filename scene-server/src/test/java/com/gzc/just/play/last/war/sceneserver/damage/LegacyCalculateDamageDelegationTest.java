@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
@@ -62,11 +63,15 @@ class LegacyCalculateDamageDelegationTest {
                                 new ProcessGameUnitQueryDao(),
                                         new GameUnitQueryService(new SkillStateService(),
                                             new GameObjectService(new ProcessGameObjectQueryDao(),
-                                                new GameObjectWriteDao()), new BattleMathService()),
-                                    new AttributeService(new BattleMathService()),
+                                                new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
+                                                    new BattleMathService(BattleValueFactoryServices.DAO),
+                                                    BattleValueFactoryServices.DAO),
+                                    new AttributeService(new BattleMathService(BattleValueFactoryServices.DAO)),
                                         new CampRelationService(
-                                            new ProcessGameObjectCampQueryDao()), new BattleMathService(),
-                                                new BattleUnitImpactService()).calculateDamage(atk,
+                                            new ProcessGameObjectCampQueryDao()),
+                                                new BattleMathService(BattleValueFactoryServices.DAO),
+                                                new BattleUnitImpactService(),
+                                                    BattleValueFactoryServices.DAO).calculateDamage(atk,
                             def,
                         101,
                     DamageType.PHYSICAL);
@@ -85,11 +90,15 @@ class LegacyCalculateDamageDelegationTest {
                                 new ProcessGameUnitQueryDao(),
                                         new GameUnitQueryService(new SkillStateService(),
                                             new GameObjectService(new ProcessGameObjectQueryDao(),
-                                                new GameObjectWriteDao()), new BattleMathService()),
-                                    new AttributeService(new BattleMathService()),
+                                                new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
+                                                    new BattleMathService(BattleValueFactoryServices.DAO),
+                                                    BattleValueFactoryServices.DAO),
+                                    new AttributeService(new BattleMathService(BattleValueFactoryServices.DAO)),
                                         new CampRelationService(
-                                            new ProcessGameObjectCampQueryDao()), new BattleMathService(),
-                                                new BattleUnitImpactService()).calculateEffectDamage(atk,
+                                            new ProcessGameObjectCampQueryDao()),
+                                                new BattleMathService(BattleValueFactoryServices.DAO),
+                                                new BattleUnitImpactService(),
+                                                    BattleValueFactoryServices.DAO).calculateEffectDamage(atk,
                             def,
                         cfg,
                     false);

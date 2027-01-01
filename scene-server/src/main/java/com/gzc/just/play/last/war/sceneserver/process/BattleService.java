@@ -28,7 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoAccess
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBornPos;
@@ -48,6 +48,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
  * 处理战斗相关的业务逻辑
  */
 public class BattleService implements ProcessService, BattlePhaseTickSink {
+
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
 
     /** 战斗中用户信息别名与兜底写入能力，由编译期图注入。 */
     private final BattleUserInfoAccess battleUserInfoAccess;
@@ -115,6 +118,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public BattleService() {
+        this.battleValueFactoryAccess = null;
+
         this.battleMathService = null;
         this.processHeroQueryDao = null;
         this.processBattleInfoQueryDao = null;
@@ -137,7 +142,10 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         ProcessBattleInfoQueryDao processBattleInfoQueryDao,
         ProcessBattleStateQueryDao processBattleStateQueryDao, ProcessHeroQueryDao processHeroQueryDao,
             BattleMathService battleMathService, UserNetInfoService userNetInfoService,
-                BattleInfoAccess battleInfoAccess, BattleUserInfoAccess battleUserInfoAccess) {
+                BattleInfoAccess battleInfoAccess, BattleUserInfoAccess battleUserInfoAccess,
+                    BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.battleUserInfoAccess = battleUserInfoAccess;
 
         this.battleInfoAccess = battleInfoAccess;
@@ -201,7 +209,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         }
 
         // 对齐 AskEnterBattle：WAITING 可在入场时切到 SELECTING_HERO，补位玩家仍允许在选人阶段入场。
-        BattleUserInfo userInfo = BattleValueFactoryDao.battleUserInfo();
+        BattleUserInfo userInfo = battleValueFactoryAccess.battleUserInfo();
         processBattleUserInfoQueryDao.setBattleId(userInfo, battleId);
         processBattleUserInfoQueryDao.setUserId(userInfo, userId);
         processBattleUserInfoQueryDao.setNickname(userInfo, nickname);

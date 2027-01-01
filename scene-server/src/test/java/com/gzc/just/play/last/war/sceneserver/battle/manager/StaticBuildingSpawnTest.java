@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -62,11 +63,12 @@ class StaticBuildingSpawnTest {
             session.getCapabilityBundle(), mock(BattleWorldLifecycleService.class),
                                 mock(BattleSpawnSystem.class), null,
                                     new GameUnitWriteDao(new SkillStateAccessImpl()),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                        BattleValueFactoryServices.DAO),
                                 new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                                    new ProcessPositionQueryDao()),
+                                    new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
                             new GameObjectCampService(),
-                        new GridNavMapFactory());
+                        new GridNavMapFactory(), BattleValueFactoryServices.DAO);
 
         int created = manager.loadMapConfigNpc();
 
@@ -100,11 +102,12 @@ class StaticBuildingSpawnTest {
             session.getCapabilityBundle(), mock(BattleWorldLifecycleService.class),
                                 mock(BattleSpawnSystem.class), null,
                                     new GameUnitWriteDao(new SkillStateAccessImpl()),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                        BattleValueFactoryServices.DAO),
                                 new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                                    new ProcessPositionQueryDao()),
+                                    new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
                             new GameObjectCampService(),
-                        new GridNavMapFactory());
+                        new GridNavMapFactory(), BattleValueFactoryServices.DAO);
         manager.loadMapConfigNpc();
 
         // 阵营 2 获胜时，败方基地是阵营 1 的基地（objIdx 1）

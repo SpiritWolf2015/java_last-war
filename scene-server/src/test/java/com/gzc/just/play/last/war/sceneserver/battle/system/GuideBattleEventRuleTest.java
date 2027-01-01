@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -187,12 +188,14 @@ class GuideBattleEventRuleTest {
                 Collections.singletonList(defender), 3000, QuerySupport.access(), new DamageService(
                     new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
                         new GameUnitQueryService(new SkillStateService(),
-                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                                new BattleMathService()),
-                        new AttributeService(new BattleMathService()),
+                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                                BattleValueFactoryServices.DAO),
+                                new BattleMathService(BattleValueFactoryServices.DAO), BattleValueFactoryServices.DAO),
+                        new AttributeService(new BattleMathService(BattleValueFactoryServices.DAO)),
                             new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                            new BattleMathService(), new BattleUnitImpactService()),
-                            new AttributeService(new BattleMathService()));
+                            new BattleMathService(BattleValueFactoryServices.DAO), new BattleUnitImpactService(),
+                                BattleValueFactoryServices.DAO),
+                            new AttributeService(new BattleMathService(BattleValueFactoryServices.DAO)));
         session.addEffect(passed, 3000);
         session.getEffectManager().tick(3000, 0);
         assertTrue(defender.getCurrentHealth() < before, "死亡应清理无敌，复活后应恢复受击");
@@ -224,12 +227,14 @@ class GuideBattleEventRuleTest {
                 Collections.singletonList(defender), 1000, QuerySupport.access(), new DamageService(
                     new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
                         new GameUnitQueryService(new SkillStateService(),
-                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                                new BattleMathService()),
-                        new AttributeService(new BattleMathService()),
+                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                                BattleValueFactoryServices.DAO),
+                                new BattleMathService(BattleValueFactoryServices.DAO), BattleValueFactoryServices.DAO),
+                        new AttributeService(new BattleMathService(BattleValueFactoryServices.DAO)),
                             new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                            new BattleMathService(), new BattleUnitImpactService()),
-                            new AttributeService(new BattleMathService()));
+                            new BattleMathService(BattleValueFactoryServices.DAO), new BattleUnitImpactService(),
+                                BattleValueFactoryServices.DAO),
+                            new AttributeService(new BattleMathService(BattleValueFactoryServices.DAO)));
         session.addEffect(blocked, 1000);
         session.getEffectManager().tick(1000, 0);
         assertEquals(before, defender.getCurrentHealth(), "无敌开启后不应扣血");
@@ -240,12 +245,14 @@ class GuideBattleEventRuleTest {
                 Collections.singletonList(defender), 2000, QuerySupport.access(), new DamageService(
                     new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
                         new GameUnitQueryService(new SkillStateService(),
-                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                                new BattleMathService()),
-                        new AttributeService(new BattleMathService()),
+                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                                BattleValueFactoryServices.DAO),
+                                new BattleMathService(BattleValueFactoryServices.DAO), BattleValueFactoryServices.DAO),
+                        new AttributeService(new BattleMathService(BattleValueFactoryServices.DAO)),
                             new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                            new BattleMathService(), new BattleUnitImpactService()),
-                            new AttributeService(new BattleMathService()));
+                            new BattleMathService(BattleValueFactoryServices.DAO), new BattleUnitImpactService(),
+                                BattleValueFactoryServices.DAO),
+                            new AttributeService(new BattleMathService(BattleValueFactoryServices.DAO)));
         session.addEffect(passed, 2000);
         session.getEffectManager().tick(2000, 0);
         assertTrue(defender.getCurrentHealth() < before, "无敌关闭后应恢复受击");

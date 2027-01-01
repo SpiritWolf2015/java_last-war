@@ -27,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactServ
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -127,7 +128,8 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO), new BattleMathService(BattleValueFactoryServices.DAO));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -181,7 +183,8 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO), new BattleMathService(BattleValueFactoryServices.DAO));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -235,7 +238,8 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO), new BattleMathService(BattleValueFactoryServices.DAO));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -284,7 +288,8 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(a, b), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO), new BattleMathService(BattleValueFactoryServices.DAO));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -332,7 +337,8 @@ class FlyEffectTest {
         cfg.setRange(100);
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO), new BattleMathService(BattleValueFactoryServices.DAO));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
         assertEquals(1, session.getEffectManager().getActiveEffectCount());
@@ -390,7 +396,8 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO), new BattleMathService(BattleValueFactoryServices.DAO));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -437,7 +444,8 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO), new BattleMathService(BattleValueFactoryServices.DAO));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -483,7 +491,8 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO), new BattleMathService(BattleValueFactoryServices.DAO));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -527,7 +536,8 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO), new BattleMathService(BattleValueFactoryServices.DAO));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -576,7 +586,8 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO), new BattleMathService(BattleValueFactoryServices.DAO));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -623,7 +634,8 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO), new BattleMathService(BattleValueFactoryServices.DAO));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -676,7 +688,8 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO), new BattleMathService(BattleValueFactoryServices.DAO));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -732,7 +745,8 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO), new BattleMathService(BattleValueFactoryServices.DAO));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 

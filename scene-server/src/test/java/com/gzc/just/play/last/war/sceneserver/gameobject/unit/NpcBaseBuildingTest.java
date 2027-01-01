@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -33,9 +34,9 @@ class NpcBaseBuildingTest {
     void baseChild_shouldBeBaseBuilding() {
         NPC base = registerNpc(21006, 3, UnitCfgConsts.NPC_CATE_CHILD_BASE);
         assertTrue(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()).isBaseBuilding(base));
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).isBaseBuilding(base));
         assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()).isAltarBuildingForIcon(base));
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).isAltarBuildingForIcon(base));
     }
 
     @Test
@@ -43,9 +44,9 @@ class NpcBaseBuildingTest {
     void altarChild_shouldNotBeBaseBuilding() {
         NPC altar = registerNpc(21008, 3, UnitCfgConsts.NPC_CATE_CHILD_ALTAR);
         assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()).isBaseBuilding(altar));
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).isBaseBuilding(altar));
         assertTrue(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()).isAltarBuildingForIcon(altar));
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).isAltarBuildingForIcon(altar));
     }
 
     @Test
@@ -53,7 +54,7 @@ class NpcBaseBuildingTest {
     void shopChild_shouldNotBeBaseBuilding() {
         NPC shop = registerNpc(21002, 3, 12);
         assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()).isBaseBuilding(shop));
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).isBaseBuilding(shop));
     }
 
     @Test
@@ -74,7 +75,7 @@ class NpcBaseBuildingTest {
         // 野怪的 objectType 不是 BUILDING，注册与否都不应被判成基地
 
         assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()).isBaseBuilding(monster));
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).isBaseBuilding(monster));
     }
 
     /** NPC 是抽象类（与 BattleMapNpcManager#createStaticNpc 一致，用匿名实现）。 */

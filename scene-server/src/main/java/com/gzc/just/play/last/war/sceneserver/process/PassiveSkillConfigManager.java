@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveConsts;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
@@ -38,6 +38,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectCo
  */
 @Singleton
 public class PassiveSkillConfigManager implements ProcessService {
+
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
 
     /** 被动效果配置约束能力，由编译期图注入。 */
     private final PassiveEffectConfigAccess passiveEffectConfigAccess;
@@ -63,6 +66,8 @@ public class PassiveSkillConfigManager implements ProcessService {
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public PassiveSkillConfigManager() {
+        this.battleValueFactoryAccess = null;
+
         this.processPassiveEffectConfigQueryDao = null;
         this.passiveSkillTriggerTypeService = null;
         this.passiveEffectConfigAccess = null;
@@ -74,7 +79,9 @@ public class PassiveSkillConfigManager implements ProcessService {
     public PassiveSkillConfigManager(ProcessPassiveEffectConfigQueryDao processPassiveEffectConfigQueryDao,
         PassiveSkillTriggerTypeService passiveSkillTriggerTypeService,
         PassiveEffectConfigAccess passiveEffectConfigAccess,
-        PassiveSkillConfigAccess passiveSkillConfigAccess) {
+        PassiveSkillConfigAccess passiveSkillConfigAccess, BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.passiveSkillTriggerTypeService = passiveSkillTriggerTypeService;
         this.processPassiveEffectConfigQueryDao = processPassiveEffectConfigQueryDao;
         this.passiveEffectConfigAccess = passiveEffectConfigAccess;
@@ -273,7 +280,7 @@ public class PassiveSkillConfigManager implements ProcessService {
             return null;
         }
 
-        PassiveSkillConfig cfg = BattleValueFactoryDao.passiveSkillConfig();
+        PassiveSkillConfig cfg = battleValueFactoryAccess.passiveSkillConfig();
         cfg.setPassiveSkillId(src.passiveSkillID);
         // 射程类型（XML 键 eEffectiveAttackWay）：SS 侧承接后供挂载过滤使用，缺省 0=ALL。
         cfg.setRangeType(src.rangeType);
@@ -361,7 +368,7 @@ public class PassiveSkillConfigManager implements ProcessService {
             return null;
         }
 
-        PassiveEffectConfig cfg = BattleValueFactoryDao.passiveEffectConfig();
+        PassiveEffectConfig cfg = battleValueFactoryAccess.passiveEffectConfig();
         processPassiveEffectConfigQueryDao.setEffectId(cfg, src.passitiveEffectID);
         processPassiveEffectConfigQueryDao.setType(cfg, type);
         processPassiveEffectConfigQueryDao.setBase(cfg, src.baseValue);
@@ -378,7 +385,7 @@ public class PassiveSkillConfigManager implements ProcessService {
             return null;
         }
 
-        PassiveEffectConfig cfg = BattleValueFactoryDao.passiveEffectConfig();
+        PassiveEffectConfig cfg = battleValueFactoryAccess.passiveEffectConfig();
         processPassiveEffectConfigQueryDao.setEffectId(cfg, src.passitiveEffectID);
         processPassiveEffectConfigQueryDao.setType(cfg, PassiveEffectType.RELIVE);
         passiveEffectConfigAccess.setWaitMillis(cfg, src.waitMilSec);

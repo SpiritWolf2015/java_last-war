@@ -20,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
@@ -196,7 +197,7 @@ class NPCTest {
     @DisplayName("测试NPC toString方法")
     void testNPCToString() {
         String npcString = new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()).toDebugString(npc);
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).toDebugString(npc);
 
         // 验证字符串包含关键信息
         assertTrue(npcString.contains("id=54321"));
@@ -210,7 +211,7 @@ class NPCTest {
         // 启用AI后再测试
         QuerySupport.unitQuery().getBehaviorAccess(npc).enableAI(npc);
         npcString = new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao()).toDebugString(npc);
+            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).toDebugString(npc);
         assertTrue(npcString.contains("hasAI=true"));
     }
 

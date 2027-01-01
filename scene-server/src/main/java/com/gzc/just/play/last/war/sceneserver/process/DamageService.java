@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCaculateCate;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCaculateModifier;
@@ -40,6 +40,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDa
  * @since 2025-11-22
  */
 public class DamageService implements ProcessService {
+
+    /** 战斗内值对象构造能力，由编译期图注入。 */
+    private final BattleValueFactoryAccess battleValueFactoryAccess;
 
     /** 纯函数服务，由编译期图注入。 */
     private final BattleUnitImpactService battleUnitImpactService;
@@ -74,7 +77,10 @@ public class DamageService implements ProcessService {
         ProcessGameUnitQueryDao processGameUnitQueryDao,
                 GameUnitQueryAccess gameUnitQueryAccess,
             AttributeService attributeService, CampRelationService campRelationService,
-                BattleMathService battleMathService, BattleUnitImpactService battleUnitImpactService) {
+                BattleMathService battleMathService, BattleUnitImpactService battleUnitImpactService,
+                    BattleValueFactoryAccess battleValueFactoryAccess) {
+        this.battleValueFactoryAccess = battleValueFactoryAccess;
+
         this.battleUnitImpactService = battleUnitImpactService;
         this.battleMathService = battleMathService;
         this.campRelationService = campRelationService;
@@ -160,7 +166,7 @@ public class DamageService implements ProcessService {
         long defenderId = defender != null ? processGameUnitQueryDao.getObjectId(defender) : 0;
 
         if (attacker == null || defender == null) {
-            DamageResult result = BattleValueFactoryDao.damageResult(attackerId, defenderId,
+            DamageResult result = battleValueFactoryAccess.damageResult(attackerId, defenderId,
                 0, 0, 0, 0,
                 DamageType.PHYSICAL, false, 1.0f,
                 false, false, false,
@@ -202,7 +208,7 @@ public class DamageService implements ProcessService {
         if (attacker == null || defender == null) {
             long attackerId = attacker != null ? processGameUnitQueryDao.getObjectId(attacker) : 0;
             long defenderId = defender != null ? processGameUnitQueryDao.getObjectId(defender) : 0;
-            DamageResult result = BattleValueFactoryDao.damageResult(attackerId, defenderId,
+            DamageResult result = battleValueFactoryAccess.damageResult(attackerId, defenderId,
                 0, 0, 0, 0,
                 DamageType.PHYSICAL, false, 1.0f,
                 false, false, false,
@@ -236,7 +242,7 @@ public class DamageService implements ProcessService {
      * 计算真实伤害（不能被防御）
      */
     public DamageResult calculateTrueDamage(GameUnit attacker, GameUnit defender, int damage) {
-        DamageResult result = BattleValueFactoryDao.damageResult(processGameUnitQueryDao.getObjectId(attacker),
+        DamageResult result = battleValueFactoryAccess.damageResult(processGameUnitQueryDao.getObjectId(attacker),
             processGameUnitQueryDao.getObjectId(defender),
             damage, damage, damage, damage,
             DamageType.TRUE_DAMAGE, false, 1.0f, false, false, false,
@@ -271,7 +277,7 @@ public class DamageService implements ProcessService {
         long defenderId = defender != null ? processGameUnitQueryDao.getObjectId(defender) : 0;
 
         if (attacker == null || defender == null) {
-            return BattleValueFactoryDao.damageResult(attackerId, defenderId,
+            return battleValueFactoryAccess.damageResult(attackerId, defenderId,
                 0, 0, 0, 0,
                 DamageType.PHYSICAL, false, 1.0f,
                 false, false, false,
@@ -279,7 +285,7 @@ public class DamageService implements ProcessService {
         }
 
         if (effectConfig == null || !effectConfig.isDamageEffect()) {
-            return BattleValueFactoryDao.damageResult(attackerId, defenderId,
+            return battleValueFactoryAccess.damageResult(attackerId, defenderId,
                 0, 0, 0, 0,
                 DamageType.PHYSICAL, false, 1.0f,
                 false, false, false,
@@ -294,7 +300,7 @@ public class DamageService implements ProcessService {
         BattleUnitSpaceLookup space = processGameUnitQueryDao.getBattleSession(attacker);
         BattleIdentityAccess identity = processGameUnitQueryDao.getBattleSession(attacker);
         if (space != null && !space.checkObjCanBeHurt(defender, attacker)) {
-            return BattleValueFactoryDao.damageResult(attackerId, defenderId,
+            return battleValueFactoryAccess.damageResult(attackerId, defenderId,
                 0, 0, 0, 0,
                 damageType, false, 1.0f,
                 false, true, false,
@@ -333,7 +339,7 @@ public class DamageService implements ProcessService {
             boolean dodged = attributeService.calculateDodge(processGameUnitQueryDao.getDodgeRate(defender), rng);
 
             if (dodged) {
-                return BattleValueFactoryDao.damageResult(attackerId, defenderId,
+                return battleValueFactoryAccess.damageResult(attackerId, defenderId,
                     battleMathService.truncToInt(raw), battleMathService.truncToInt(raw), 0, 0,
 
                     damageType, false, 1.0f,
@@ -382,7 +388,7 @@ public class DamageService implements ProcessService {
         int hurtValue = battleMathService.truncToInt(afterCrit);
 
         if (hurtValue <= 0) {
-            return BattleValueFactoryDao.damageResult(attackerId, defenderId,
+            return battleValueFactoryAccess.damageResult(attackerId, defenderId,
                 0, 0, 0, 0,
                 damageType, critical, critMultiplier,
                 false, false, false,
@@ -470,7 +476,7 @@ public class DamageService implements ProcessService {
             }
         }
 
-        return BattleValueFactoryDao.damageResult(attackerId, defenderId,
+        return battleValueFactoryAccess.damageResult(attackerId, defenderId,
             hurtValue,
             hurtValue,
             afterDefenseInt,
@@ -680,7 +686,7 @@ public class DamageService implements ProcessService {
             }
         }
 
-        return BattleValueFactoryDao.combatResult(damageResult, lifeSteal, defender.isDead());
+        return battleValueFactoryAccess.combatResult(damageResult, lifeSteal, defender.isDead());
     }
 
     /**
@@ -704,11 +710,11 @@ public class DamageService implements ProcessService {
      */
     public DamageResult calculateHealing(GameUnit healer, GameUnit target, int healAmount) {
         if (healer == null || target == null) {
-            return BattleValueFactoryDao.damageResult();
+            return battleValueFactoryAccess.damageResult();
         }
 
         int amount = Math.max(0, healAmount);
-        DamageResult result = BattleValueFactoryDao.damageResult(healer, target, 0, -amount);
+        DamageResult result = battleValueFactoryAccess.damageResult(healer, target, 0, -amount);
         result.setFinalDamage(-amount);
         result.setDamageType(DamageType.HEAL);
         result.setCritical(false);
