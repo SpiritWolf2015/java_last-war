@@ -26,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackServic
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -55,6 +55,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * @since 2025-01-07
  */
 public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
+
+    /** 单位运行态具名写入窄接口，由构造期传入。 */
+    private final GameUnitWriteAccess gameUnitWriteAccess;
 
     /** GameUnit 运行态查询窄接口，由构造期传入。 */
     private final ProcessGameUnitQueryAccess processGameUnitQueryDao;
@@ -116,7 +119,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
     public AiBehaviorService(GameUnit owner,
                 AIConfig config,
             BattleAiNodeDeps deps,
-        ProcessGameUnitQueryAccess processGameUnitQueryDao) {
+        ProcessGameUnitQueryAccess processGameUnitQueryDao, GameUnitWriteAccess gameUnitWriteAccess) {
+        this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.gameUnitQueryService = deps.getGameUnitQueryService();
         this.aiConfigFactory = deps.getAiConfigFactory();
@@ -367,7 +371,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
             || !campRelationService.isEnemy(processGameUnitQueryDao.getCamp(owner),
                 processGameUnitQueryDao.getCamp(candidate))
             || !gameUnitQueryService.isHero(candidate)) {
-            GameUnitWriteDao.setCurrentEnemyObjGuid(owner, 0);
+            gameUnitWriteAccess.setCurrentEnemyObjGuid(owner, 0);
             currentTarget = null;
             return;
         }
@@ -606,7 +610,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         currentTarget = null;
         threatTable.clear();
         if (clearEnemyGuid) {
-            GameUnitWriteDao.setCurrentEnemyObjGuid(owner, 0);
+            gameUnitWriteAccess.setCurrentEnemyObjGuid(owner, 0);
         }
     }
 

@@ -31,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
@@ -218,6 +219,7 @@ class BattleServiceSelectRunePhaseTest {
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
         GateServerManager gateServerManager = mock(GateServerManager.class);
         BattlePhaseContextAccess context = mock(BattlePhaseContextAccess.class);
+        lenient().when(context.gameUnitWriteAccess()).thenReturn(new GameUnitWriteDao());
         lenient().when(context.gameUnitTableAccess()).thenReturn(new GameUnitTableDao());
 
         setField(svc, "enhancedBattleSessionManager", mgr);

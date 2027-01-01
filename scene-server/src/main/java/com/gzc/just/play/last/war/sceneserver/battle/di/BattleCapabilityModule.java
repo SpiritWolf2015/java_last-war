@@ -28,6 +28,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3Access;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
@@ -162,6 +164,13 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     GameUnitTableAccess provideGameUnitTableAccess(GameUnitTableDao impl) {
+        return impl;
+    }
+
+    /** 绑定单位运行态具名写入窄接口到本场 dao 实现。 */
+    @Provides
+    @BattleScope
+    GameUnitWriteAccess provideGameUnitWriteAccess(GameUnitWriteDao impl) {
         return impl;
     }
 }

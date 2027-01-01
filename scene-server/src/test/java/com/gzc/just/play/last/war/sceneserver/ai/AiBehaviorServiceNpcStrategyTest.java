@@ -139,7 +139,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setCanUseSkills(false);
 
         AiBehaviorService controller = new AiBehaviorService(soldier, cfg, RobotNodeDeps.create(),
-            new ProcessGameUnitQueryDao());
+            new ProcessGameUnitQueryDao(), new GameUnitWriteDao());
         new GameUnitWriteDao().setAiController(soldier, controller);
         session.getCapabilityBundle().registerUnit(soldier);
 
@@ -176,7 +176,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setCanUseSkills(false);
 
         AiBehaviorService controller = new AiBehaviorService(wild, cfg, RobotNodeDeps.create(),
-            new ProcessGameUnitQueryDao());
+            new ProcessGameUnitQueryDao(), new GameUnitWriteDao());
         new GameUnitWriteDao().setAiController(wild, controller);
 
         session.getCapabilityBundle().registerUnit(wild);
@@ -221,7 +221,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setCanUseSkills(false);
 
         AiBehaviorService controller = new AiBehaviorService(wild, cfg, RobotNodeDeps.create(),
-            new ProcessGameUnitQueryDao());
+            new ProcessGameUnitQueryDao(), new GameUnitWriteDao());
         new GameUnitWriteDao().setAiController(wild, controller);
 
         session.getCapabilityBundle().registerUnit(wild);
@@ -260,7 +260,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setCanUseSkills(false);
 
         AiBehaviorService controller = new AiBehaviorService(building, cfg, RobotNodeDeps.create(),
-            new ProcessGameUnitQueryDao());
+            new ProcessGameUnitQueryDao(), new GameUnitWriteDao());
         new GameUnitWriteDao().setAiController(building, controller);
 
         session.getCapabilityBundle().registerUnit(building);
@@ -294,7 +294,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setCanUseSkills(false);
 
         AiBehaviorService controller = new AiBehaviorService(building, cfg, RobotNodeDeps.create(),
-            new ProcessGameUnitQueryDao());
+            new ProcessGameUnitQueryDao(), new GameUnitWriteDao());
         new GameUnitWriteDao().setAiController(building, controller);
 
         session.getCapabilityBundle().registerUnit(building);
@@ -330,7 +330,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setCanUseSkills(false);
 
         AiBehaviorService controller = new AiBehaviorService(summonedBuilding, cfg, RobotNodeDeps.create(),
-            new ProcessGameUnitQueryDao());
+            new ProcessGameUnitQueryDao(), new GameUnitWriteDao());
         new GameUnitWriteDao().setAiController(summonedBuilding, controller);
 
         session.getCapabilityBundle().registerUnit(ownerHero);
@@ -363,7 +363,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setThreatDecayRate(0.1f);
 
         AiBehaviorService controller = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(),
-            new ProcessGameUnitQueryDao());
+            new ProcessGameUnitQueryDao(), new GameUnitWriteDao());
         new GameUnitWriteDao().setAiController(owner, controller);
 
         session.getCapabilityBundle().registerUnit(owner);
@@ -407,7 +407,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setAttackRange(10f);
 
         AiBehaviorService controller = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(),
-            new ProcessGameUnitQueryDao());
+            new ProcessGameUnitQueryDao(), new GameUnitWriteDao());
         new GameUnitWriteDao().setAiController(owner, controller);
 
         session.getCapabilityBundle().registerUnit(owner);
@@ -446,7 +446,7 @@ class AiBehaviorServiceNpcStrategyTest {
         cfg.setAttackRange(10f);
 
         AiBehaviorService controller = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(),
-            new ProcessGameUnitQueryDao());
+            new ProcessGameUnitQueryDao(), new GameUnitWriteDao());
         new GameUnitWriteDao().setAiController(owner, controller);
 
         session.getCapabilityBundle().registerUnit(owner);

@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAcc
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -48,6 +48,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 @BattleScope
 public class BattleUnitBehaviorService implements ProcessService, BattleUnitBehaviorAccess {
 
+    /** 单位运行态具名写入窄接口，由编译期图注入。 */
+    private final GameUnitWriteAccess gameUnitWriteAccess;
+
     /** 单位运行态具名更新窄接口，由编译期图注入。 */
     private final GameUnitTableAccess gameUnitTableAccess;
 
@@ -74,7 +77,9 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
                 NpcAccess npcAccess,
             ProcessGameUnitQueryDao processGameUnitQueryDao,
                     ProcessHeroQueryDao processHeroQueryDao,
-                GameUnitQueryAccess gameUnitQueryAccess, GameUnitTableAccess gameUnitTableAccess) {
+                GameUnitQueryAccess gameUnitQueryAccess, GameUnitTableAccess gameUnitTableAccess,
+                    GameUnitWriteAccess gameUnitWriteAccess) {
+        this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.gameUnitTableAccess = gameUnitTableAccess;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.processHeroQueryDao = processHeroQueryDao;
@@ -155,7 +160,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
 
     @Override
     public void clearSkillSyncState(GameUnit unit) {
-        GameUnitWriteDao.setSkillSyncState(unit, SkillState.FREE, 0, 0);
+        gameUnitWriteAccess.setSkillSyncState(unit, SkillState.FREE, 0, 0);
     }
 
     @Override

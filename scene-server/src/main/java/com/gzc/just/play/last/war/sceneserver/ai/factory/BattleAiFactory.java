@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -29,10 +30,15 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAc
 @BattleScope
 public class BattleAiFactory implements InBattleService {
 
+    /** 单位运行态具名写入窄接口，由编译期图注入。 */
+    private final GameUnitWriteAccess gameUnitWriteAccess;
+
     /** GameUnit 运行态查询窄接口，由编译期图注入。 */
     private final ProcessGameUnitQueryAccess processGameUnitQueryAccess;
     @Inject
-    public BattleAiFactory(BattleAiNodeDeps deps, ProcessGameUnitQueryAccess processGameUnitQueryAccess) {
+    public BattleAiFactory(BattleAiNodeDeps deps, ProcessGameUnitQueryAccess processGameUnitQueryAccess,
+        GameUnitWriteAccess gameUnitWriteAccess) {
+        this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.processGameUnitQueryAccess = processGameUnitQueryAccess;
         this.gameUnitQueryService = deps.getGameUnitQueryService();
         this.aiConfigFactory = deps.getAiConfigFactory();
@@ -52,9 +58,11 @@ public class BattleAiFactory implements InBattleService {
      */
     public AiBehaviorService createForUnit(GameUnit owner) {
         if (owner instanceof NPC npc) {
-            return new AiBehaviorService(owner, buildNpcConfig(npc), nodeDeps, processGameUnitQueryAccess);
+            return new AiBehaviorService(owner, buildNpcConfig(npc), nodeDeps, processGameUnitQueryAccess,
+                gameUnitWriteAccess);
         }
-        return new AiBehaviorService(owner, aiConfigFactory.createDefault(), nodeDeps, processGameUnitQueryAccess);
+        return new AiBehaviorService(owner, aiConfigFactory.createDefault(), nodeDeps, processGameUnitQueryAccess,
+            gameUnitWriteAccess);
     }
 
     private AIConfig buildNpcConfig(NPC npc) {

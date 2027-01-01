@@ -7,7 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFall
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -15,6 +15,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 用于记录和恢复单位属性的修改
  */
 public class AttributeModificationRecord {
+
+    /** 单位运行态具名写入窄接口，由构造期传入。 */
+    private final GameUnitWriteAccess gameUnitWriteAccess;
 
     /** 单位运行态具名更新窄接口，由构造期传入。 */
     private final GameUnitTableAccess gameUnitTableAccess;
@@ -43,7 +46,9 @@ public class AttributeModificationRecord {
 
     /** 构造函数 */
     public AttributeModificationRecord(BattleUnitAccessFallbackService accessFallback,
-        GameUnitQueryAccess gameUnitQueryAccess, GameUnitTableAccess gameUnitTableAccess) {
+        GameUnitQueryAccess gameUnitQueryAccess, GameUnitTableAccess gameUnitTableAccess,
+            GameUnitWriteAccess gameUnitWriteAccess) {
+        this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.gameUnitTableAccess = gameUnitTableAccess;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.accessFallback = accessFallback;
@@ -77,7 +82,7 @@ public class AttributeModificationRecord {
 
         // 恢复移动速度
         if (moveSpeedModification != 0.0) {
-            GameUnitWriteDao.setMoveSpeed(unit, gameUnitQueryAccess.getMoveSpeed(unit) - moveSpeedModification);
+            gameUnitWriteAccess.setMoveSpeed(unit, gameUnitQueryAccess.getMoveSpeed(unit) - moveSpeedModification);
             LOGGER.debug("Restored move speed of unit {}: -{}", unit.getObjectId(), moveSpeedModification);
         }
 
@@ -89,7 +94,7 @@ public class AttributeModificationRecord {
 
         // 恢复暴击率
         if (critRateModification != 0) {
-            GameUnitWriteDao.setCritRate(unit, unit.getCritRate() - critRateModification);
+            gameUnitWriteAccess.setCritRate(unit, unit.getCritRate() - critRateModification);
             LOGGER.debug("Restored crit rate of unit {}: -{}", unit.getObjectId(), critRateModification);
         }
     }

@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -46,7 +47,7 @@ class BattleBuildingAiRangeTest {
     void setUp() {
         session = BattleSessions.create(9001L, "building-ai-range");
         unitConfigManager = session.getCapabilityBundle().getUnitConfig();
-        factory = new BattleAiFactory(RobotNodeDeps.create(), new ProcessGameUnitQueryDao());
+        factory = new BattleAiFactory(RobotNodeDeps.create(), new ProcessGameUnitQueryDao(), new GameUnitWriteDao());
     }
 
     @Test

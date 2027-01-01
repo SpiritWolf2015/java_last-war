@@ -8,7 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.config.DebuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -26,6 +26,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
  * @since 2025-01-07
  */
 public class BuffInstance {
+
+    /** 单位运行态具名写入窄接口，由构造期传入。 */
+    private final GameUnitWriteAccess gameUnitWriteAccess;
 
     /** 单位运行态具名更新窄接口，由构造期传入。 */
     private final GameUnitTableAccess gameUnitTableAccess;
@@ -91,7 +94,8 @@ public class BuffInstance {
         GameUnit startSkillUnit,
         Skill sourceSkill,
         BattleUnitAccessFallbackService accessFallback, GameUnitQueryAccess gameUnitQueryAccess,
-        GameUnitTableAccess gameUnitTableAccess) {
+        GameUnitTableAccess gameUnitTableAccess, GameUnitWriteAccess gameUnitWriteAccess) {
+        this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.gameUnitTableAccess = gameUnitTableAccess;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.buffId = buffId;
@@ -115,7 +119,7 @@ public class BuffInstance {
         this.expired = false;
         this.passiveSkillUniqueId = 0L;
         this.modificationRecord = new AttributeModificationRecord(accessFallback,
-            gameUnitQueryAccess, gameUnitTableAccess);
+            gameUnitQueryAccess, gameUnitTableAccess, gameUnitWriteAccess);
     }
 
     /** 解析本场战斗能力域，未下传回退服务时落到单位所属战斗。 */
@@ -251,7 +255,7 @@ public class BuffInstance {
         } else if (buffType == BuffType.SPEED_BOOST) {
             double delta = effectConfig.getBaseValue();
             modificationRecord.recordMoveSpeed(delta);
-            GameUnitWriteDao.setMoveSpeed(target, gameUnitQueryAccess.getMoveSpeed(target) + delta);
+            gameUnitWriteAccess.setMoveSpeed(target, gameUnitQueryAccess.getMoveSpeed(target) + delta);
         } else if (buffType == BuffType.ATTACK_SPEED_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordAttackSpeed(delta);
@@ -259,7 +263,7 @@ public class BuffInstance {
         } else if (buffType == BuffType.CRIT_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordCritRate(delta);
-            GameUnitWriteDao.setCritRate(target, target.getCritRate() + delta);
+            gameUnitWriteAccess.setCritRate(target, target.getCritRate() + delta);
         }
     }
 
@@ -287,13 +291,13 @@ public class BuffInstance {
             double oldValue = gameUnitQueryAccess.getMoveSpeed(target);
             double newValue = Math.max(0, oldValue - effectConfig.getBaseValue());
             modificationRecord.recordMoveSpeed(newValue - oldValue);
-            GameUnitWriteDao.setMoveSpeed(target, newValue);
+            gameUnitWriteAccess.setMoveSpeed(target, newValue);
         } else if (debuffType == DebuffType.STUN) {
-            GameUnitWriteDao.setStunned(target, true, startTime + effectConfig.getDuration());
+            gameUnitWriteAccess.setStunned(target, true, startTime + effectConfig.getDuration());
         } else if (debuffType == DebuffType.SILENCE) {
-            GameUnitWriteDao.setSilenced(target, true, startTime + effectConfig.getDuration());
+            gameUnitWriteAccess.setSilenced(target, true, startTime + effectConfig.getDuration());
         } else if (debuffType == DebuffType.ROOT) {
-            GameUnitWriteDao.setRooted(target, true, startTime + effectConfig.getDuration());
+            gameUnitWriteAccess.setRooted(target, true, startTime + effectConfig.getDuration());
         }
     }
 
@@ -318,11 +322,11 @@ public class BuffInstance {
         DebuffType debuffType = effectConfig.getDebuffType();
 
         if (debuffType == DebuffType.STUN) {
-            GameUnitWriteDao.setStunned(target, false, 0);
+            gameUnitWriteAccess.setStunned(target, false, 0);
         } else if (debuffType == DebuffType.SILENCE) {
-            GameUnitWriteDao.setSilenced(target, false, 0);
+            gameUnitWriteAccess.setSilenced(target, false, 0);
         } else if (debuffType == DebuffType.ROOT) {
-            GameUnitWriteDao.setRooted(target, false, 0);
+            gameUnitWriteAccess.setRooted(target, false, 0);
         }
     }
 
@@ -518,11 +522,11 @@ public class BuffInstance {
         if (applied && effectConfig != null && effectConfig.isDebuffEffect()) {
             DebuffType debuffType = effectConfig.getDebuffType();
             if (debuffType == DebuffType.STUN) {
-                GameUnitWriteDao.setStunned(target, true, endTime);
+                gameUnitWriteAccess.setStunned(target, true, endTime);
             } else if (debuffType == DebuffType.SILENCE) {
-                GameUnitWriteDao.setSilenced(target, true, endTime);
+                gameUnitWriteAccess.setSilenced(target, true, endTime);
             } else if (debuffType == DebuffType.ROOT) {
-                GameUnitWriteDao.setRooted(target, true, endTime);
+                gameUnitWriteAccess.setRooted(target, true, endTime);
             }
         }
 

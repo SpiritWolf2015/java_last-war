@@ -23,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3Access;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -59,6 +59,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWrite
  */
 @BattleScope
 public class BattleUnitMovementService implements ProcessService, BattleMovementAccess {
+
+    /** 单位运行态具名写入窄接口，由编译期图注入。 */
+    private final GameUnitWriteAccess gameUnitWriteAccess;
 
     /** 单位运行态查询窄接口，由编译期图注入。 */
     private final GameUnitQueryAccess gameUnitQueryAccess;
@@ -96,7 +99,8 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                     Vector3Access vector3Access,
                 BattlePojoAccess battlePojoAccess,
                         ProcessGameUnitQueryDao processGameUnitQueryDao,
-                    GameUnitQueryAccess gameUnitQueryAccess) {
+                    GameUnitQueryAccess gameUnitQueryAccess, GameUnitWriteAccess gameUnitWriteAccess) {
+        this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.battlePojoAccess = battlePojoAccess;
@@ -133,16 +137,16 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         int effectId = gameUnitQueryAccess.getForceMoveEffectId(unit);
         MoveHolder holder = capabilityProvider.getMoveHolder(unit);
 
-        GameUnitWriteDao.setMoving(unit, false);
-        GameUnitWriteDao.setMoveMode(unit, MoveMode.NONE);
-        GameUnitWriteDao.setHasMoveTarget(unit, false);
+        gameUnitWriteAccess.setMoving(unit, false);
+        gameUnitWriteAccess.setMoveMode(unit, MoveMode.NONE);
+        gameUnitWriteAccess.setHasMoveTarget(unit, false);
         boolean prevForceImpact = gameUnitQueryAccess.isForceMoveImpact(unit);
 
-        GameUnitWriteDao.setForceMoveEndTimeMillis(unit, 0);
-        GameUnitWriteDao.setForceMoveSpeed(unit, 0);
-        GameUnitWriteDao.setForceMoveImpact(unit, true);
-        GameUnitWriteDao.setMovePath(unit, null);
-        GameUnitWriteDao.setMovePathIndex(unit, 0);
+        gameUnitWriteAccess.setForceMoveEndTimeMillis(unit, 0);
+        gameUnitWriteAccess.setForceMoveSpeed(unit, 0);
+        gameUnitWriteAccess.setForceMoveImpact(unit, true);
+        gameUnitWriteAccess.setMovePath(unit, null);
+        gameUnitWriteAccess.setMovePathIndex(unit, 0);
 
         // 对齐 C++：FORCE 位移结束（包含遇阻/被打断）时，最终落点需要做 ResetPos。
         if (prevMode == MoveMode.FORCE) {
@@ -163,8 +167,8 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
         // 对齐 C++ EndAction_Controled：FORCE 位移结束后回收 Controlled 状态。
         if (prevMode == MoveMode.FORCE && gameUnitQueryAccess.isForceMoveAppliedControl(unit)) {
-            GameUnitWriteDao.setUnderControl(unit, false);
-            GameUnitWriteDao.setForceMoveAppliedControl(unit, false);
+            gameUnitWriteAccess.setUnderControl(unit, false);
+            gameUnitWriteAccess.setForceMoveAppliedControl(unit, false);
         }
 
         // 对齐 C++ NotifyStopMoveToGC：StopForceMove 只在“正常结束”时下发。
@@ -187,7 +191,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
             }
         }
 
-        GameUnitWriteDao.setForceMoveEffectId(unit, 0);
+        gameUnitWriteAccess.setForceMoveEffectId(unit, 0);
         capabilityProvider.setMoveHolder(unit, null);
 
         LOGGER.debug("Unit {} stopped moving (prevMode={}, finished={})", processGameUnitQueryDao.getObjectId(unit),
@@ -215,7 +219,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
     /** 标记寻路失败时间，对齐迁移前 GameUnit.markPathFindFailed(long)。 */
     @Override
     public void markPathFindFailed(GameUnit unit, long nowMillis) {
-        GameUnitWriteDao.setLastPathFailStartTimeMillis(unit, nowMillis);
+        gameUnitWriteAccess.setLastPathFailStartTimeMillis(unit, nowMillis);
     }
 
     public void startMove(GameUnit unit, Vector3 direction, double speed) {

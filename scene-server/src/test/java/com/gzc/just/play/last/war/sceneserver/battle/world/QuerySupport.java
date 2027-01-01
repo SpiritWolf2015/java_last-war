@@ -58,7 +58,7 @@ public final class QuerySupport {
     public static BuffManagerFactory buffManagerFactory() {
         BattleEffectFactory effectFactory =
             new BattleEffectFactory(new UnitCapabilityProvider(new ProcessGameUnitQueryDao()),
-                new GameUnitQueryService(), new AttributeService(), new GameUnitTableDao());
+                new GameUnitQueryService(), new AttributeService(), new GameUnitTableDao(), new GameUnitWriteDao());
         effectFactory.bindAccessFallback(access());
         DamageService damage = new DamageService(new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
             new GameUnitQueryService(), new AttributeService());
@@ -70,7 +70,7 @@ public final class QuerySupport {
     /** 携带已绑定能力域提供者与访问回退服务的效果运行时工厂。 */
     public static BattleEffectFactory factory() {
         BattleEffectFactory factory = new BattleEffectFactory(provider(), new GameUnitQueryService(),
-            new AttributeService(), new GameUnitTableDao());
+            new AttributeService(), new GameUnitTableDao(), new GameUnitWriteDao());
         factory.bindAccessFallback(access());
         DamageService damage = new DamageService(new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
             new GameUnitQueryService(), new AttributeService());
@@ -95,21 +95,21 @@ public final class QuerySupport {
                 new ProcessWorldPointWriteDao(), new BattlePojoQueryDao(), new NpcService(new BattlePojoQueryDao(),
                     new ProcessNpcQueryDao()),
                     new ProcessGameUnitQueryDao(), new ProcessHeroQueryDao(), new GameUnitQueryService(),
-                        new GameUnitTableDao()),
+                        new GameUnitTableDao(), new GameUnitWriteDao()),
             new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
                 new ProcessWorldPointWriteDao(),
                 new AStarPathFinder(new ProcessAStarPathResultWriteDao()),
                 new GameUnitNotifyService(), new Vector3Service(new Vector3WriteDao()), new BattlePojoQueryDao(),
-                    new ProcessGameUnitQueryDao(), new GameUnitQueryService()),
+                    new ProcessGameUnitQueryDao(), new GameUnitQueryService(), new GameUnitWriteDao()),
             new ProcessNpcQueryDao(), new GameUnitNotifyService(), new BattlePojoQueryDao(),
                 new ProcessGameUnitQueryDao(), new ProcessHeroQueryDao(), new GameUnitQueryService(),
-                    new AttributeService(), new GameUnitTableDao());
+                    new AttributeService(), new GameUnitTableDao(), new GameUnitWriteDao());
     }
 
     public static BattleUnitAccessFallbackService access() {
         UnitCapabilityProvider provider = new UnitCapabilityProvider(new ProcessGameUnitQueryDao());
         BattleEffectFactory effectFactory = new BattleEffectFactory(provider, new GameUnitQueryService(),
-            new AttributeService(), new GameUnitTableDao());
+            new AttributeService(), new GameUnitTableDao(), new GameUnitWriteDao());
         BattleUnitCombatService combat = combatService();
         BattleUnitBehaviorService behavior = new BattleUnitBehaviorService(
             new NpcAiKindService(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
@@ -119,13 +119,14 @@ public final class QuerySupport {
                 new NpcService(new BattlePojoQueryDao(),
                             new ProcessNpcQueryDao()),
                         new ProcessGameUnitQueryDao(),
-                    new ProcessHeroQueryDao(), new GameUnitQueryService(), new GameUnitTableDao());
+                    new ProcessHeroQueryDao(), new GameUnitQueryService(), new GameUnitTableDao(),
+                        new GameUnitWriteDao());
         BattleUnitMovementService movement =
             new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
                 new ProcessWorldPointWriteDao(),
                 new AStarPathFinder(new ProcessAStarPathResultWriteDao()), new GameUnitNotifyService(),
                     new Vector3Service(new Vector3WriteDao()), new BattlePojoQueryDao(), new ProcessGameUnitQueryDao(),
-                        new GameUnitQueryService());
+                        new GameUnitQueryService(), new GameUnitWriteDao());
         BattleUnitAccessFallbackService access = new BattleUnitAccessFallbackService(
             combat, behavior, movement,
             new GameObjectService(), new SkillStateService(), new BattleMathService(), dao(),

@@ -50,7 +50,7 @@ class AIManagerTest {
         cfg.setCanPatrol(false);
 
         AiBehaviorService controller = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(),
-            new ProcessGameUnitQueryDao());
+            new ProcessGameUnitQueryDao(), new GameUnitWriteDao());
         new GameUnitWriteDao().setAiController(owner, controller);
 
         session.getCapabilityBundle().registerUnit(owner);

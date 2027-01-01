@@ -45,7 +45,8 @@ class AiBehaviorServiceChaseBoundaryTest {
         cfg.setAttackRange(5f);
         cfg.setChaseRange(10f);
 
-        AiBehaviorService ai = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(), new ProcessGameUnitQueryDao());
+        AiBehaviorService ai = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(), new ProcessGameUnitQueryDao(),
+                new GameUnitWriteDao());
         new GameUnitWriteDao().setAiController(owner, ai);
 
         session.getCapabilityBundle().registerUnit(owner);

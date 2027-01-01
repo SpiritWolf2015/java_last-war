@@ -44,6 +44,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServic
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
@@ -93,6 +94,7 @@ class BattleServiceHeroAppearNotifyTest {
 
     private static BattlePhaseContextAccess contextFor(EnhancedBattleSessionManager mgr) {
         BattlePhaseContextAccess context = mock(BattlePhaseContextAccess.class);
+        lenient().when(context.gameUnitWriteAccess()).thenReturn(new GameUnitWriteDao());
         lenient().when(context.gameUnitTableAccess()).thenReturn(new GameUnitTableDao());
         BattleSession session = mgr.getBattleSession(BATTLE_ID);
         if (session != null) {

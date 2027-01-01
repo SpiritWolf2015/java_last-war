@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleSeedDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
@@ -128,6 +129,7 @@ class BattleHeartbeatTickSystemTest {
         BattleInfo battle = battleWithOnePlayer(BattleState.IN_PROGRESS, 8104L);
         long now = 9_000L;
         BattlePhaseContextAccess context = mock(BattlePhaseContextAccess.class);
+        lenient().when(context.gameUnitWriteAccess()).thenReturn(new GameUnitWriteDao());
         lenient().when(context.gameUnitTableAccess()).thenReturn(new GameUnitTableDao());
 
         tickSystemFor(svc, battle, context).tick(now);

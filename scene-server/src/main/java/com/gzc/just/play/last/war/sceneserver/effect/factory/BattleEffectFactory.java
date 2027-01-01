@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -34,6 +35,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
 @BattleScope
 public class BattleEffectFactory implements InBattleService {
 
+    /** 单位运行态具名写入窄接口，由编译期图注入。 */
+    private final GameUnitWriteAccess gameUnitWriteAccess;
+
     /** 单位运行态具名更新窄接口，由编译期图注入。 */
     private final GameUnitTableAccess gameUnitTableAccess;
 
@@ -49,7 +53,9 @@ public class BattleEffectFactory implements InBattleService {
     @Inject
     public BattleEffectFactory(UnitCapabilityProvider capabilityProvider,
             GameUnitQueryAccess gameUnitQueryAccess,
-        AttributeService attributeService, GameUnitTableAccess gameUnitTableAccess) {
+        AttributeService attributeService, GameUnitTableAccess gameUnitTableAccess,
+            GameUnitWriteAccess gameUnitWriteAccess) {
+        this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.gameUnitTableAccess = gameUnitTableAccess;
         this.attributeService = attributeService;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
@@ -124,7 +130,7 @@ public class BattleEffectFactory implements InBattleService {
     public BuffInstance createBuffInstance(int buffId, EffectConfig effectConfig, GameUnit caster, GameUnit target,
         long startTime, GameUnit startSkillUnit, Skill sourceSkill) {
         return new BuffInstance(buffId, effectConfig, caster, target, startTime, startSkillUnit,
-            sourceSkill, accessFallback, gameUnitQueryAccess, gameUnitTableAccess);
+            sourceSkill, accessFallback, gameUnitQueryAccess, gameUnitTableAccess, gameUnitWriteAccess);
     }
 
     /**

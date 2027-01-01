@@ -28,7 +28,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServic
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBornPos;
@@ -1096,12 +1095,12 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                         processBattleUserInfoQueryDao.getDefense(u) != null
                             ? processBattleUserInfoQueryDao.getDefense(u)
                             : 20);
-                    GameUnitWriteDao.setSpeed(heroUnit,
+                    context.gameUnitWriteAccess().setSpeed(heroUnit,
                         processBattleUserInfoQueryDao.getSpeed(u) != null ? processBattleUserInfoQueryDao.getSpeed(u)
                             : BattleServiceConsts.DEFAULT_HERO_MOVE_SPEED);
                     // 对齐 C++ SSGUParameterMgr.cpp:55：复活时长来自单位战斗属性 n32ReliveSecond，不硬编码。
                     HeroService.setReliveTimeMillis(heroUnit, resolveReliveTimeMillis(heroTypeId));
-                    GameUnitWriteDao.setAttackDist(heroUnit, resolveAttackDist(heroTypeId));
+                    context.gameUnitWriteAccess().setAttackDist(heroUnit, resolveAttackDist(heroTypeId));
                     // 对齐 C++ CSSHero::GetHeroBornPos：入场时定下出生点，复活时按它复位。
                     HeroService.setBornPos(heroUnit, x, y, z, angle);
                     processHeroQueryDao.getBattleSession(heroUnit).resetFuryOnEnterBattle(heroUnit);
@@ -1114,7 +1113,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                     }
                     // 对齐 C++ SSBattle.cpp:404-408：AddHero 后 ChangeCP(400*1000) 与 SyncCpToCl()。
                     // CurCP 未下发时客户端 CP 标签会保留 UI 初始文本，且购买因 personalCp=0 被拒。
-                    GameUnitWriteDao.setPersonalCp(heroUnit, BattleServiceConsts.DEFAULT_PERSONAL_CP);
+                    context.gameUnitWriteAccess().setPersonalCp(heroUnit, BattleServiceConsts.DEFAULT_PERSONAL_CP);
                     context.notifyCurCp(objGuid, processHeroQueryDao.getPersonalCp(heroUnit),
                         processHeroQueryDao.getTeamCp(heroUnit));
                     // masterGuid 与出生点直接落日志：客户端建不出 LocalPlayer 时可一眼看出是不是它们

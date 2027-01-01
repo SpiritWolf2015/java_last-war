@@ -675,7 +675,7 @@ class GameUnitTest {
         cfg.setSkillUseProbability(0);
 
         AiBehaviorService controller = new AiBehaviorService(ai, cfg, RobotNodeDeps.create(),
-            new ProcessGameUnitQueryDao());
+            new ProcessGameUnitQueryDao(), new GameUnitWriteDao());
         new GameUnitWriteDao().setAiController(ai, controller);
 
         SkillManager sm = session.getCapabilityBundle().getSkillManager(ai.getObjectId());

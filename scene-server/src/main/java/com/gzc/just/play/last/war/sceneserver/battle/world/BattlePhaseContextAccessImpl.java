@@ -54,6 +54,9 @@ public class BattlePhaseContextAccessImpl implements BattlePhaseContextAccess, I
     /** 本场单位表具名更新窄接口，由编译期图注入。 */
     private final GameUnitTableAccess gameUnitTableAccess;
 
+    /** 本场单位运行态具名写入窄接口，由编译期图注入。 */
+    private final GameUnitWriteAccess gameUnitWriteAccess;
+
     /** 由 Dagger 战斗对象图构造注入本场承载者。 */
     @Inject
     public BattlePhaseContextAccessImpl(BattleLifecycleCoordinator lifecycleCoordinator,
@@ -63,7 +66,9 @@ public class BattlePhaseContextAccessImpl implements BattlePhaseContextAccess, I
         BattleReconnectSnapshotService reconnectSnapshotService,
         BattleLifecycleAccessImpl lifecycleAccess,
         BattleOutboundGateway outboundGateway,
-        BattleRuntimeContext runtimeContext, GameUnitTableAccess gameUnitTableAccess) {
+        BattleRuntimeContext runtimeContext, GameUnitTableAccess gameUnitTableAccess,
+            GameUnitWriteAccess gameUnitWriteAccess) {
+        this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.gameUnitTableAccess = gameUnitTableAccess;
         this.lifecycleCoordinator = Objects.requireNonNull(lifecycleCoordinator, "lifecycleCoordinator");
         this.capabilityBundle = Objects.requireNonNull(capabilityBundle, "capabilityBundle");
@@ -186,5 +191,10 @@ public class BattlePhaseContextAccessImpl implements BattlePhaseContextAccess, I
     @Override
     public GameUnitTableAccess gameUnitTableAccess() {
         return gameUnitTableAccess;
+    }
+
+    @Override
+    public GameUnitWriteAccess gameUnitWriteAccess() {
+        return gameUnitWriteAccess;
     }
 }

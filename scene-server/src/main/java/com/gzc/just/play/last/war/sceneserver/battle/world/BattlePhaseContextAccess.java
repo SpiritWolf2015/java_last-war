@@ -67,4 +67,7 @@ public interface BattlePhaseContextAccess {
 
     /** 本场单位表具名更新能力。 */
     GameUnitTableAccess gameUnitTableAccess();
+
+    /** 本场单位运行态具名写入能力。 */
+    GameUnitWriteAccess gameUnitWriteAccess();
 }

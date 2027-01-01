@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -67,7 +68,7 @@ class BattleBuildingAiParityTest {
         session = BattleSessions.create(9100L, "building-ai-parity");
         unitConfigManager = session.getCapabilityBundle().getUnitConfig();
         skillConfigManager = session.getCapabilityBundle().getSkillConfig();
-        factory = new BattleAiFactory(RobotNodeDeps.create(), new ProcessGameUnitQueryDao());
+        factory = new BattleAiFactory(RobotNodeDeps.create(), new ProcessGameUnitQueryDao(), new GameUnitWriteDao());
     }
 
     @Test
@@ -141,7 +142,8 @@ class BattleBuildingAiParityTest {
         AIConfig cfg = new AiConfigFactory().createBuildingDefault();
         cfg.setAttackRange(ATTACK_RANGE);
         NPC owner = newNpc(4L, BUILDING_TYPE_ID, GameObjectType.BUILDING);
-        AiBehaviorService ai = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(), new ProcessGameUnitQueryDao());
+        AiBehaviorService ai = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(), new ProcessGameUnitQueryDao(),
+                new GameUnitWriteDao());
         assertEquals(NpcStrategyType.BUILDING, ai.getNpcStrategyType());
         NPC target = newNpc(9L, TARGET_TYPE_ID, GameObjectType.SOLDIER);
 
@@ -166,7 +168,8 @@ class BattleBuildingAiParityTest {
         AIConfig cfg = new AiConfigFactory().createSoldierDefault();
         cfg.setAttackRange(20f);
         NPC owner = newNpc(120L, SOLDIER_TYPE_ID, GameObjectType.SOLDIER);
-        AiBehaviorService ai = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(), new ProcessGameUnitQueryDao());
+        AiBehaviorService ai = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(), new ProcessGameUnitQueryDao(),
+                new GameUnitWriteDao());
         assertEquals(NpcStrategyType.SOLDIER, ai.getNpcStrategyType());
         NPC target = newNpc(121L, TARGET_TYPE_ID, GameObjectType.SOLDIER);
 
