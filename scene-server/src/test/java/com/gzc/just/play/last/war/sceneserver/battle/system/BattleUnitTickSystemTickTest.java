@@ -146,7 +146,10 @@ class BattleUnitTickSystemTickTest {
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
                 new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao()),
-                    QuerySupport.unitQuery(), new HeroAiStateService()), new RobotPathRuntimeService(),
+                    QuerySupport.unitQuery(),
+                                new HeroAiStateService(),
+                            new GameUnitQueryService()),
+                        new RobotPathRuntimeService(),
                 new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao()));
 
         long playerGuid = 901L;
@@ -271,7 +274,10 @@ class BattleUnitTickSystemTickTest {
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
                 new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao()),
-                    QuerySupport.unitQuery(), new HeroAiStateService()), new RobotPathRuntimeService(),
+                    QuerySupport.unitQuery(),
+                                new HeroAiStateService(),
+                            new GameUnitQueryService()),
+                        new RobotPathRuntimeService(),
                 new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao()));
 
         long playerGuid = 981L;
@@ -463,7 +469,10 @@ class BattleUnitTickSystemTickTest {
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
                 new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao()),
-                    QuerySupport.unitQuery(), new HeroAiStateService()), new RobotPathRuntimeService(),
+                    QuerySupport.unitQuery(),
+                                new HeroAiStateService(),
+                            new GameUnitQueryService()),
+                        new RobotPathRuntimeService(),
                 new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao()));
 
         NPC summon = new NPC(303L, 21023, "summon", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
@@ -520,7 +529,10 @@ class BattleUnitTickSystemTickTest {
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
                 new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao()),
-                    QuerySupport.unitQuery(), new HeroAiStateService()), new RobotPathRuntimeService(),
+                    QuerySupport.unitQuery(),
+                                new HeroAiStateService(),
+                            new GameUnitQueryService()),
+                        new RobotPathRuntimeService(),
                 new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao()));
     }
 
@@ -574,7 +586,7 @@ class BattleUnitTickSystemTickTest {
                     new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                         new ProcessGameUnitQueryDao()),
                         QuerySupport.unitQuery(),
-                        new HeroAiStateService()),
+                        new HeroAiStateService(), new GameUnitQueryService()),
                     new RobotPathRuntimeService(),
                     new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao()));
             this.autoRemoveObjGuid = autoRemoveObjGuid;

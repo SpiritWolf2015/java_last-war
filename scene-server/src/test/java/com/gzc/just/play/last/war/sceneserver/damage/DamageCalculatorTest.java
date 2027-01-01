@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -52,7 +53,7 @@ class DamageCalculatorTest {
         EffectConfig cfg = directDamage(2001, 100, EffectDamageType.PHYSICAL);
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
-                    new ProcessGameUnitQueryDao()).calculateEffectDamage(attacker,
+                    new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
         // 100 / (1 + 100/100) = 50
@@ -72,7 +73,7 @@ class DamageCalculatorTest {
         EffectConfig cfg = directDamage(2002, 100, EffectDamageType.PHYSICAL);
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
-                    new ProcessGameUnitQueryDao()).calculateEffectDamage(attacker,
+                    new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
         // 对齐 C++：正数 value++（base=100 => 101）
@@ -94,7 +95,7 @@ class DamageCalculatorTest {
         EffectConfig cfg = directDamage(2003, 100, EffectDamageType.PHYSICAL);
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
-                    new ProcessGameUnitQueryDao()).calculateEffectDamage(attacker,
+                    new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
         // 对齐 C++：正数 value++（base=100 => 101）
@@ -116,7 +117,7 @@ class DamageCalculatorTest {
         EffectConfig cfg = directDamage(2004, 100, EffectDamageType.PHYSICAL);
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
-                    new ProcessGameUnitQueryDao()).calculateEffectDamage(attacker,
+                    new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
         // def = -50*(1+0.5)-10 = -85
@@ -143,7 +144,7 @@ class DamageCalculatorTest {
         EffectConfig cfg = directDamage(2005, 100, EffectDamageType.PHYSICAL);
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
-                    new ProcessGameUnitQueryDao()).calculateEffectDamage(attacker,
+                    new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
         // 对齐 C++：正数 value++（base=100 => 101）

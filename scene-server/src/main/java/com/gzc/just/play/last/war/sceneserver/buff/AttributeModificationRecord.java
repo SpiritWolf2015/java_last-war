@@ -4,7 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
@@ -15,6 +15,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 用于记录和恢复单位属性的修改
  */
 public class AttributeModificationRecord {
+
+    /** 单位运行态查询窄接口，由构造期传入。 */
+    private final GameUnitQueryAccess gameUnitQueryAccess;
 
                 private static final Logger LOGGER = LoggerFactory.getLogger(AttributeModificationRecord.class);
 
@@ -36,7 +39,9 @@ public class AttributeModificationRecord {
     private final BattleUnitAccessFallbackService accessFallback;
 
     /** 构造函数 */
-    public AttributeModificationRecord(BattleUnitAccessFallbackService accessFallback) {
+    public AttributeModificationRecord(BattleUnitAccessFallbackService accessFallback,
+        GameUnitQueryAccess gameUnitQueryAccess) {
+        this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.accessFallback = accessFallback;
     }
 
@@ -68,7 +73,7 @@ public class AttributeModificationRecord {
 
         // 恢复移动速度
         if (moveSpeedModification != 0.0) {
-            GameUnitWriteDao.setMoveSpeed(unit, GameUnitQueryService.getMoveSpeed(unit) - moveSpeedModification);
+            GameUnitWriteDao.setMoveSpeed(unit, gameUnitQueryAccess.getMoveSpeed(unit) - moveSpeedModification);
             LOGGER.debug("Restored move speed of unit {}: -{}", unit.getObjectId(), moveSpeedModification);
         }
 

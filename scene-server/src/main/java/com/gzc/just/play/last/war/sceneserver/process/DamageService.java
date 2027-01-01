@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
@@ -39,6 +39,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDa
  */
 public class DamageService implements ProcessService {
 
+    /** 单位运行态查询窄接口，由编译期图注入。 */
+    private final GameUnitQueryAccess gameUnitQueryAccess;
+
     /** GameUnit 运行态查询 dao，由编译期图注入。 */
     private final ProcessGameUnitQueryDao processGameUnitQueryDao;
 
@@ -54,7 +57,8 @@ public class DamageService implements ProcessService {
     /** 由编译期图构造，承接伤害计算规则。 */
     @Inject
     public DamageService(ProcessDamageResultQueryDao processDamageResultQueryDao,
-        ProcessGameUnitQueryDao processGameUnitQueryDao) {
+        ProcessGameUnitQueryDao processGameUnitQueryDao, GameUnitQueryAccess gameUnitQueryAccess) {
+        this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.processDamageResultQueryDao = processDamageResultQueryDao;
     }
@@ -537,7 +541,7 @@ public class DamageService implements ProcessService {
                 : 0;
         }
         if (cate == EffectCaculateCate.SELF_MOVE_SPEED) {
-            return master != null ? (float) GameUnitQueryService.getMoveSpeed(master) : 0;
+            return master != null ? (float) gameUnitQueryAccess.getMoveSpeed(master) : 0;
         }
         // 目标
         if (cate == EffectCaculateCate.TAR_PHY_ATTACK) {
@@ -579,7 +583,7 @@ public class DamageService implements ProcessService {
                 : 0;
         }
         if (cate == EffectCaculateCate.TAR_MOVE_SPEED) {
-            return target != null ? (float) GameUnitQueryService.getMoveSpeed(target) : 0;
+            return target != null ? (float) gameUnitQueryAccess.getMoveSpeed(target) : 0;
         }
         return 0;
     }

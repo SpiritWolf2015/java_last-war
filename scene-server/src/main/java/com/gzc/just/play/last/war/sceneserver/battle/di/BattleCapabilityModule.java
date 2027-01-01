@@ -4,6 +4,8 @@ import dagger.Module;
 import dagger.Provides;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitNotifyService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -144,6 +146,13 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     HeroGoodsSlotAccess provideHeroGoodsSlotAccess(HeroGoodsSlotService impl) {
+        return impl;
+    }
+
+    /** 绑定单位运行态查询窄接口到本场 service 实现。 */
+    @Provides
+    @BattleScope
+    GameUnitQueryAccess provideGameUnitQueryAccess(GameUnitQueryService impl) {
         return impl;
     }
 }

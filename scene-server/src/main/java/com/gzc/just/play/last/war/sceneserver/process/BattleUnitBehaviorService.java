@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
@@ -48,6 +48,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 @BattleScope
 public class BattleUnitBehaviorService implements ProcessService, BattleUnitBehaviorAccess {
 
+    /** 单位运行态查询窄接口，由编译期图注入。 */
+    private final GameUnitQueryAccess gameUnitQueryAccess;
+
     /** Hero pojo 的 dao 具名查询入口，由编译期图注入。 */
     private final ProcessHeroQueryDao processHeroQueryDao;
 
@@ -66,7 +69,10 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
         ProcessWorldPointWriteDao processWorldPointWriteDao,
                     BattlePojoAccess battlePojoAccess,
                 NpcAccess npcAccess,
-            ProcessGameUnitQueryDao processGameUnitQueryDao, ProcessHeroQueryDao processHeroQueryDao) {
+            ProcessGameUnitQueryDao processGameUnitQueryDao,
+                    ProcessHeroQueryDao processHeroQueryDao,
+                GameUnitQueryAccess gameUnitQueryAccess) {
+        this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.processHeroQueryDao = processHeroQueryDao;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.npcAccess = npcAccess;
@@ -275,7 +281,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
         power += processHeroQueryDao.getMaxMana(hero) * 0.05;
         power += processHeroQueryDao.getAttack(hero) * 2.0;
         power += processHeroQueryDao.getDefense(hero) * 1.5;
-        power += GameUnitQueryService.getSpeed(hero) * 1.0;
+        power += gameUnitQueryAccess.getSpeed(hero) * 1.0;
         power += processHeroQueryDao.getLevel(hero) * 10;
         power += processHeroQueryDao.getGoldSpent(hero) * 0.5;
         processHeroQueryDao.setBattlePower(hero, power);
@@ -468,7 +474,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
         WorldPoint target = waypoints.get(waypoints.size() - 1);
         BattleUnitAccessRouting.movementAccess(unit, movementService).moveToPositionWithPath(unit, waypoints,
             processWorldPointQueryDao.x(target), processWorldPointQueryDao.z(target),
-            Math.max(0.1, GameUnitQueryService.getMoveSpeed(unit)));
+            Math.max(0.1, gameUnitQueryAccess.getMoveSpeed(unit)));
     }
 
     @Override
@@ -504,7 +510,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
         if (npcAiKindService.isSoldier(attacker)) {
             return 2;
         }
-        if (GameUnitQueryService.isHero(attacker)) {
+        if (gameUnitQueryAccess.isHero(attacker)) {
             return 3;
         }
         if (processGameUnitQueryDao.getObjectType(attacker) == GameObjectType.BUILDING) {

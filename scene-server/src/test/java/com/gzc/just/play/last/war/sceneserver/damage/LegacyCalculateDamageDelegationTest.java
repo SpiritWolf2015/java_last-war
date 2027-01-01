@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -48,7 +49,7 @@ class LegacyCalculateDamageDelegationTest {
             // legacy 入口的 baseDamage 语义：这里使用 101，对齐主链的 raw+1 后 baseDamage=101
             DamageResult legacy = new DamageService(
                 new ProcessDamageResultQueryDao(),
-                                new ProcessGameUnitQueryDao()).calculateDamage(atk,
+                                new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateDamage(atk,
                             def,
                         101,
                     DamageType.PHYSICAL);
@@ -63,7 +64,7 @@ class LegacyCalculateDamageDelegationTest {
 
             DamageResult expected = new DamageService(
                 new ProcessDamageResultQueryDao(),
-                                new ProcessGameUnitQueryDao()).calculateEffectDamage(atk,
+                                new ProcessGameUnitQueryDao(), new GameUnitQueryService()).calculateEffectDamage(atk,
                             def,
                         cfg,
                     false);

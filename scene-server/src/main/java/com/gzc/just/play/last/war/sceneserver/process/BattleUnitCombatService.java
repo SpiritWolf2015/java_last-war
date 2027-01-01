@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -48,6 +48,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 @BattleScope
 public class BattleUnitCombatService implements ProcessService, BattleCombatAccess {
 
+    /** 单位运行态查询窄接口，由编译期图注入。 */
+    private final GameUnitQueryAccess gameUnitQueryAccess;
+
     /** Hero pojo 的 dao 具名查询入口，由编译期图注入。 */
     private final ProcessHeroQueryDao processHeroQueryDao;
 
@@ -76,7 +79,8 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         ProcessNpcQueryDao processNpcQueryDao,
                 GameUnitNotifyAccess gameUnitNotifyAccess,
             BattlePojoAccess battlePojoAccess, ProcessGameUnitQueryDao processGameUnitQueryDao,
-            ProcessHeroQueryDao processHeroQueryDao) {
+            ProcessHeroQueryDao processHeroQueryDao, GameUnitQueryAccess gameUnitQueryAccess) {
+        this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.processHeroQueryDao = processHeroQueryDao;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.battlePojoAccess = battlePojoAccess;
@@ -200,7 +204,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         GameUnitTableDao.updateLastHpChangeReason(unit, GSToGC.HPMPChangeReason.SkillHurt);
 
         // 对齐 C++ CSSNPC::ChangeCurHP：NPC 在“被扣血但未死亡”时，会把 CurEnemyGUID 记为伤害来源。
-        if (attacker != null && actualDamage > 0 && GameUnitQueryService.isNPC(unit)
+        if (attacker != null && actualDamage > 0 && gameUnitQueryAccess.isNPC(unit)
             && processGameUnitQueryDao.getCurrentHealth(unit) > 0) {
             GameUnitWriteDao.setCurrentEnemyObjGuid(unit, processGameUnitQueryDao.getObjectId(attacker));
         }
@@ -697,7 +701,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         } else if (type == AttributeType.DEFENSE) {
             GameUnitTableDao.updateDefense(unit, processGameUnitQueryDao.getDefense(unit) + delta);
         } else if (type == AttributeType.SPEED) {
-            GameUnitWriteDao.setSpeed(unit, GameUnitQueryService.getSpeed(unit) + delta);
+            GameUnitWriteDao.setSpeed(unit, gameUnitQueryAccess.getSpeed(unit) + delta);
         } else if (type == AttributeType.MAX_HEALTH) {
             GameUnitTableDao.updateMaxHealth(unit,
                 Math.max(1, (int) (processGameUnitQueryDao.getMaxHealth(unit) + delta)));
@@ -795,12 +799,12 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
 
     @Override
     public void addMoveSpeed(GameUnit unit, int value) {
-        GameUnitWriteDao.setMoveSpeed(unit, GameUnitQueryService.getMoveSpeed(unit) + value);
+        GameUnitWriteDao.setMoveSpeed(unit, gameUnitQueryAccess.getMoveSpeed(unit) + value);
     }
 
     @Override
     public void multiplyMoveSpeed(GameUnit unit, float multiplier) {
-        GameUnitWriteDao.setMoveSpeed(unit, GameUnitQueryService.getMoveSpeed(unit) * multiplier);
+        GameUnitWriteDao.setMoveSpeed(unit, gameUnitQueryAccess.getMoveSpeed(unit) * multiplier);
     }
 
     @Override
@@ -947,8 +951,8 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
     /** 战斗心跳，对齐迁移前 GameUnit.heartBeat。 */
     @Override
     public void heartBeat(GameUnit unit, long currentTime, int tickSpan) {
-        if (GameUnitQueryService.getBuffManager(unit) != null) {
-            GameUnitQueryService.getBuffManager(unit).heartBeat(currentTime, tickSpan);
+        if (gameUnitQueryAccess.getBuffManager(unit) != null) {
+            gameUnitQueryAccess.getBuffManager(unit).heartBeat(currentTime, tickSpan);
         }
         GameUnitWriteDao.updateShieldState(unit, currentTime);
         updateControlStates(unit, currentTime);
@@ -971,8 +975,8 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         if (unit.isDisarmed() && currentTime >= processGameUnitQueryDao.getDisarmEndTime(unit)) {
             GameUnitWriteDao.setDisarmed(unit, false, 0L);
         }
-        if (GameUnitQueryService.isMoving(unit) && GameUnitQueryService.getMoveMode(unit) != MoveMode.FORCE) {
-            if (GameUnitQueryService.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
+        if (gameUnitQueryAccess.isMoving(unit) && gameUnitQueryAccess.getMoveMode(unit) != MoveMode.FORCE) {
+            if (gameUnitQueryAccess.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
                 BattleUnitAccessRouting.movementAccess(unit, movementService).stopMove(unit, false);
             }
         }
@@ -1031,7 +1035,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
                 return;
             }
             heartbeatCommon(unit, currentTime, deltaTime);
-            AiBehaviorAccess ai = GameUnitQueryService.getAiController(npc);
+            AiBehaviorAccess ai = gameUnitQueryAccess.getAiController(npc);
             if (ai != null) {
                 try {
                     int tickSpan = (deltaTime > Integer.MAX_VALUE) ? Integer.MAX_VALUE

@@ -118,14 +118,14 @@ class ConsumerSiteNarrowingTest {
         String source = read(GAME_UNIT_UTILS);
         String[] signatures = new String[]{
             "public BattleUnitLookup getUnitLookup(GameUnit unit)",
-            "public static BattleUnitSpaceLookup getUnitSpace(GameUnit unit)",
-            "public static BattleMessageGateway getMessageGateway(GameUnit unit)",
-            "public static BattlePlayerIntentLookup getPlayerIntent(GameUnit unit)",
-            "public static BattleIdentityAccess getIdentity(GameUnit unit)",
+            "public BattleUnitSpaceLookup getUnitSpace(GameUnit unit)",
+            "public BattleMessageGateway getMessageGateway(GameUnit unit)",
+            "public BattlePlayerIntentLookup getPlayerIntent(GameUnit unit)",
+            "public BattleIdentityAccess getIdentity(GameUnit unit)",
             "public BattleConfigLookup getConfigLookup(GameUnit unit)",
-            "public static BattleRobotSkillMemoryAccess getRobotSkillMemory(GameUnit unit)",
-            "public static BattleEffectChainAccess getEffectChain(GameUnit unit)",
-            "public static BattleNotifyGateway getNotifyGateway(GameUnit unit)",
+            "public BattleRobotSkillMemoryAccess getRobotSkillMemory(GameUnit unit)",
+            "public BattleEffectChainAccess getEffectChain(GameUnit unit)",
+            "public BattleNotifyGateway getNotifyGateway(GameUnit unit)",
         };
         for (String signature : signatures) {
             assertTrue(source.contains(signature), "typed getter SHALL 存在：" + signature);

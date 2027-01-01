@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Random;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
@@ -24,6 +24,9 @@ import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
  * 被动技能运行时实例（对齐 C++ CSSPassiveSkill）。
  */
 public class PassiveSkillInstance {
+
+    /** 单位运行态查询窄接口，由构造期传入。 */
+    private final GameUnitQueryAccess gameUnitQueryAccess;
 
                 private final PassiveSkillConfig cfg;
 
@@ -54,7 +57,10 @@ public class PassiveSkillInstance {
 
     public PassiveSkillInstance(PassiveSkillConfig cfg,
         BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway,
-        UnitCapabilityProvider capabilityProvider, BattleUnitAccessFallbackService accessFallback) {
+        UnitCapabilityProvider capabilityProvider,
+                BattleUnitAccessFallbackService accessFallback,
+            GameUnitQueryAccess gameUnitQueryAccess) {
+        this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.cfg = cfg;
         this.effectChain = effectChain;
         this.notifyGateway = notifyGateway;
@@ -217,7 +223,7 @@ public class PassiveSkillInstance {
         int consumeCp = cfg.getConsumeCp();
         int consumeMp = cfg.getConsumeMp();
         int consumeHp = cfg.getConsumeHp();
-        if (GameUnitQueryService.isHero(owner)) {
+        if (gameUnitQueryAccess.isHero(owner)) {
             if (consumeCp > 0 && owner.getPersonalCp() < consumeCp) {
                 return;
             }
@@ -238,7 +244,7 @@ public class PassiveSkillInstance {
         triggerTimesCounter = 0;
 
         // 扣除资源（仅 Hero；对齐 C++）
-        if (GameUnitQueryService.isHero(owner)) {
+        if (gameUnitQueryAccess.isHero(owner)) {
             if (consumeCp > 0) {
                 combatAccess(owner).changePersonalCp(owner, -consumeCp);
                 notifyGateway.notifyCurCp(owner.getObjectId(), owner.getPersonalCp(), owner.getTeamCp());
@@ -329,7 +335,7 @@ public class PassiveSkillInstance {
         if (type == GameObjectType.BUILDING && !cfg.isAffectBuilding()) {
             return false;
         }
-        if (GameUnitQueryService.isHero(triggerTarget) && !cfg.isAffectHero()) {
+        if (gameUnitQueryAccess.isHero(triggerTarget) && !cfg.isAffectHero()) {
             return false;
         }
         boolean isMonsterLike = type == GameObjectType.MONSTER || type == GameObjectType.NPC;

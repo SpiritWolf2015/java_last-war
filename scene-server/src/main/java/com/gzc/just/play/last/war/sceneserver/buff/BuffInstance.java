@@ -4,7 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
@@ -26,6 +26,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
  * @since 2025-01-07
  */
 public class BuffInstance {
+
+    /** 单位运行态查询窄接口，由构造期传入。 */
+    private final GameUnitQueryAccess gameUnitQueryAccess;
 
                 private static final Logger LOGGER = LoggerFactory.getLogger(BuffInstance.class);
 
@@ -84,7 +87,8 @@ public class BuffInstance {
         long startTime,
         GameUnit startSkillUnit,
         Skill sourceSkill,
-        BattleUnitAccessFallbackService accessFallback) {
+        BattleUnitAccessFallbackService accessFallback, GameUnitQueryAccess gameUnitQueryAccess) {
+        this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.buffId = buffId;
         this.effectConfig = effectConfig;
         this.caster = caster;
@@ -105,7 +109,7 @@ public class BuffInstance {
         this.applied = false;
         this.expired = false;
         this.passiveSkillUniqueId = 0L;
-        this.modificationRecord = new AttributeModificationRecord(accessFallback);
+        this.modificationRecord = new AttributeModificationRecord(accessFallback, gameUnitQueryAccess);
     }
 
     /** 解析本场战斗能力域，未下传回退服务时落到单位所属战斗。 */
@@ -213,7 +217,7 @@ public class BuffInstance {
     }
 
     private boolean shouldExpireBecauseDeadCaster() {
-        return caster != null && caster.isDead() && !GameUnitQueryService.isHero(caster);
+        return caster != null && caster.isDead() && !gameUnitQueryAccess.isHero(caster);
     }
 
     private boolean shouldExpireBecauseDeadTarget() {
@@ -241,7 +245,7 @@ public class BuffInstance {
         } else if (buffType == BuffType.SPEED_BOOST) {
             double delta = effectConfig.getBaseValue();
             modificationRecord.recordMoveSpeed(delta);
-            GameUnitWriteDao.setMoveSpeed(target, GameUnitQueryService.getMoveSpeed(target) + delta);
+            GameUnitWriteDao.setMoveSpeed(target, gameUnitQueryAccess.getMoveSpeed(target) + delta);
         } else if (buffType == BuffType.ATTACK_SPEED_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordAttackSpeed(delta);
@@ -274,7 +278,7 @@ public class BuffInstance {
             modificationRecord.recordPhysicalDefense(newValue - oldValue);
             GameUnitTableDao.updatePhysicalDefense(target, newValue);
         } else if (debuffType == DebuffType.SPEED_REDUCTION) {
-            double oldValue = GameUnitQueryService.getMoveSpeed(target);
+            double oldValue = gameUnitQueryAccess.getMoveSpeed(target);
             double newValue = Math.max(0, oldValue - effectConfig.getBaseValue());
             modificationRecord.recordMoveSpeed(newValue - oldValue);
             GameUnitWriteDao.setMoveSpeed(target, newValue);

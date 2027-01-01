@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
@@ -375,7 +376,7 @@ class BattleCombatAppServiceTargetingTest {
             new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                 new ProcessGameUnitQueryDao()),
                     QuerySupport.unitQuery(),
-                new HeroAiStateService()),
+                new HeroAiStateService(), new GameUnitQueryService()),
             new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao()),
                 new TargetSelectionService(new DefaultHatePolicy()));

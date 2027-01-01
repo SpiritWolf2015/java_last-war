@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
@@ -32,7 +33,7 @@ class HeroAutoAttackSupportTest {
         SkillConfigManager cfgMgr = new SkillConfigManager();
         HeroAutoAttackService service = new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
             new ProcessGameUnitQueryDao()),
-            QuerySupport.unitQuery(), new HeroAiStateService());
+            QuerySupport.unitQuery(), new HeroAiStateService(), new GameUnitQueryService());
         cfgMgr.addSkillConfig(skill(1202101, "龙卷风", SkillType.SINGLE_TARGET, false));
         // 反例：skillType 恰好是 NORMAL_ATTACK，但 bIfNomalAttack=0
         // （C++ ESkillType 的 1 是 ESkillType_Plus，不能只看 skillType）
@@ -49,7 +50,7 @@ class HeroAutoAttackSupportTest {
         SkillConfigManager cfgMgr = new SkillConfigManager();
         HeroAutoAttackService service = new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
             new ProcessGameUnitQueryDao()),
-            QuerySupport.unitQuery(), new HeroAiStateService());
+            QuerySupport.unitQuery(), new HeroAiStateService(), new GameUnitQueryService());
         assertEquals(0, service.pickNormalAttackSkillId(
             new int[]{BattleSystemConsts.NORMAL_ATTACK_SKILL_ID}, cfgMgr));
     }
@@ -60,7 +61,7 @@ class HeroAutoAttackSupportTest {
         SkillConfigManager cfgMgr = new SkillConfigManager();
         HeroAutoAttackService service = new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
             new ProcessGameUnitQueryDao()),
-            QuerySupport.unitQuery(), new HeroAiStateService());
+            QuerySupport.unitQuery(), new HeroAiStateService(), new GameUnitQueryService());
         cfgMgr.addSkillConfig(skill(1202101, "龙卷风", SkillType.SINGLE_TARGET, false));
         assertEquals(0, service.pickNormalAttackSkillId(new int[]{1202101}, cfgMgr));
         assertEquals(0, service.pickNormalAttackSkillId(null, cfgMgr));
