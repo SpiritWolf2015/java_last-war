@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -36,9 +35,9 @@ class PassiveEffectValueTruncationTest {
         PassiveEffectConfig cfg = new PassiveEffectConfig();
         cfg.setType(PassiveEffectType.BLOOD_SEEK);
         cfg.setBase(0);
-        new PassiveEffectConfigService().setPercentPermille(cfg, 1);
-        new PassiveEffectConfigService().setTargetMaxHpPercentPermille(cfg, 0);
-        new PassiveEffectConfigService().setSelfMaxHpPercentPermille(cfg, 0);
+        PassiveConfigServices.EFFECT.setPercentPermille(cfg, 1);
+        PassiveConfigServices.EFFECT.setTargetMaxHpPercentPermille(cfg, 0);
+        PassiveConfigServices.EFFECT.setSelfMaxHpPercentPermille(cfg, 0);
 
         PassiveEffectBloodSeek pe = new PassiveEffectBloodSeek(cfg, QuerySupport.access());
 
@@ -63,9 +62,9 @@ class PassiveEffectValueTruncationTest {
         PassiveEffectConfig cfg = new PassiveEffectConfig();
         cfg.setType(PassiveEffectType.REBOUND);
         cfg.setBase(0);
-        new PassiveEffectConfigService().setPercentPermille(cfg, 0);
-        new PassiveEffectConfigService().setTargetMaxHpPercentPermille(cfg, 0);
-        new PassiveEffectConfigService().setSelfMaxHpPercentPermille(cfg, 1000);
+        PassiveConfigServices.EFFECT.setPercentPermille(cfg, 0);
+        PassiveConfigServices.EFFECT.setTargetMaxHpPercentPermille(cfg, 0);
+        PassiveConfigServices.EFFECT.setSelfMaxHpPercentPermille(cfg, 1000);
 
         PassiveEffectRebound pe = new PassiveEffectRebound(cfg, QuerySupport.access());
 

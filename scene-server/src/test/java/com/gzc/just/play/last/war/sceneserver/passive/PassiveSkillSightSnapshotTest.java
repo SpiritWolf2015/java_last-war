@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -76,7 +75,7 @@ class PassiveSkillSightSnapshotTest {
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveSkillId);
         cfg.setHasStartEffect(hasStartEffect);
-        new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
+        PassiveConfigServices.SKILL.addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
         session.getCapabilityBundle().getPassiveSkillConfig().register(cfg);
     }
 

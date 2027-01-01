@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveConfigServices;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
@@ -109,18 +110,18 @@ class BattlePassiveTickSystemTickTest {
         PassiveEffectConfig effect = new PassiveEffectConfig();
         effect.setEffectId(1);
         effect.setType(PassiveEffectType.RELIVE);
-        new PassiveEffectConfigService().setWaitMillis(effect, 200);
-        new PassiveEffectConfigService().setHpBase(effect, 100);
-        new PassiveEffectConfigService().setHpPercentPermille(effect, 500);
-        new PassiveEffectConfigService().setMpBase(effect, 0);
-        new PassiveEffectConfigService().setMpPercentPermille(effect, 500);
+        PassiveConfigServices.EFFECT.setWaitMillis(effect, 200);
+        PassiveConfigServices.EFFECT.setHpBase(effect, 100);
+        PassiveConfigServices.EFFECT.setHpPercentPermille(effect, 500);
+        PassiveConfigServices.EFFECT.setMpBase(effect, 0);
+        PassiveConfigServices.EFFECT.setMpPercentPermille(effect, 500);
 
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveId);
-        new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.DIE);
-        new PassiveSkillConfigService().setTriggerRatePermille(cfg, 1000);
+        PassiveConfigServices.SKILL.addTriggerType(cfg, PassiveSkillTriggerType.DIE);
+        PassiveConfigServices.SKILL.setTriggerRatePermille(cfg, 1000);
         cfg.setEffectWhenDead(true);
-        new PassiveSkillConfigService().addPassiveEffect(cfg, effect);
+        PassiveConfigServices.SKILL.addPassiveEffect(cfg, effect);
         session.getCapabilityBundle().getPassiveSkillConfig().register(cfg);
     }
 

@@ -10,7 +10,7 @@ import java.util.Random;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -53,6 +53,9 @@ public class PassiveSkillInstance {
     private boolean expired;
 
     /** effectId -> effect instance（对齐 C++ Create/Reuse PassiveEffect by effectId）。 */
+    /** 被动技能配置约束能力，由工厂传入。 */
+    private final PassiveSkillConfigAccess passiveSkillConfigAccess;
+
     private final Map<Integer, PassiveEffect> passiveEffectInstances = new HashMap<>();
 
     /** keeped long-time effects（对齐 C++ m_lKeepedEffects[]）。 */
@@ -62,7 +65,9 @@ public class PassiveSkillInstance {
         BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway,
         UnitCapabilityProvider capabilityProvider,
                 BattleUnitAccessFallbackService accessFallback,
-            GameUnitQueryAccess gameUnitQueryAccess, PassiveEffectService passiveEffectService) {
+            GameUnitQueryAccess gameUnitQueryAccess, PassiveEffectService passiveEffectService,
+        PassiveSkillConfigAccess passiveSkillConfigAccess) {
+        this.passiveSkillConfigAccess = passiveSkillConfigAccess;
         this.passiveEffectService = passiveEffectService;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.cfg = cfg;
@@ -300,7 +305,7 @@ public class PassiveSkillInstance {
         }
 
         // 4) 触发“被动效果对象”（SSPassitiveEffect_*）
-        List<PassiveEffectConfig> peList = PassiveSkillConfigService.getPassiveEffects(cfg);
+        List<PassiveEffectConfig> peList = passiveSkillConfigAccess.getPassiveEffects(cfg);
         if (!peList.isEmpty()) {
             for (PassiveEffectConfig pec : peList) {
                 if (pec == null) {

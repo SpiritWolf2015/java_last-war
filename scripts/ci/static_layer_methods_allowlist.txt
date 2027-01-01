@@ -6,12 +6,8 @@
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleInfoService.java|12|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUserInfoService.java|12|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/HeroService.java|35|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/PassiveEffectConfigService.java|9|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/PassiveSkillConfigService.java|15|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/UserNetInfoService.java|2|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleInfoWriteDao.java|6|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleUserInfoWriteDao.java|15|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleValueFactoryDao.java|19|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/HeroWriteDao.java|15|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/PassiveEffectConfigWriteDao.java|8|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/PassiveSkillConfigWriteDao.java|11|里程碑存量，待逐批改 DI 实例方法后销项

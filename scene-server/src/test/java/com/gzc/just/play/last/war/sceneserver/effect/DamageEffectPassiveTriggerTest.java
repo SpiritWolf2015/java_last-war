@@ -30,7 +30,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactServ
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
@@ -42,6 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveConfigServices;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
@@ -65,9 +65,9 @@ class DamageEffectPassiveTriggerTest {
     private static PassiveSkillConfig passive(int id, PassiveSkillTriggerType trigger, int effectId) {
         PassiveSkillConfig ps = new PassiveSkillConfig();
         ps.setPassiveSkillId(id);
-        new PassiveSkillConfigService().addTriggerType(ps, trigger);
-        new PassiveSkillConfigService().setTargetType(ps, PassiveSkillTargetType.SELF);
-        new PassiveSkillConfigService().setTriggerNextEffectIds(ps, List.of(effectId));
+        PassiveConfigServices.SKILL.addTriggerType(ps, trigger);
+        PassiveConfigServices.SKILL.setTargetType(ps, PassiveSkillTargetType.SELF);
+        PassiveConfigServices.SKILL.setTriggerNextEffectIds(ps, List.of(effectId));
         return ps;
     }
 

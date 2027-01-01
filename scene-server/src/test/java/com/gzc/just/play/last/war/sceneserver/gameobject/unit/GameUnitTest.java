@@ -23,7 +23,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
@@ -41,6 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveConfigServices;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
@@ -102,7 +102,7 @@ class GameUnitTest {
 
         RecordingPassiveSkillManager(BattleCapabilityBundle bundle) {
             super(bundle, bundle, bundle, bundle, QuerySupport.unitQuery(),
-                new PassiveSkillConfigService(), new ProcessPassiveSkillConfigQueryDao(),
+                PassiveConfigServices.SKILL, new ProcessPassiveSkillConfigQueryDao(),
                 new ProcessGameUnitQueryDao());
         }
 

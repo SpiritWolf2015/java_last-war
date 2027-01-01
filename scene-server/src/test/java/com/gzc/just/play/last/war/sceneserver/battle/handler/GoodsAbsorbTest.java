@@ -28,7 +28,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
@@ -47,6 +46,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveConfigServices;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
@@ -125,7 +125,7 @@ class GoodsAbsorbTest {
         lenient().when(battleSession.getCapabilityBundle()
             .getPassiveSkillConfig()).thenReturn(
                 new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
-                    new PassiveSkillTriggerTypeService()));
+                    new PassiveSkillTriggerTypeService(), PassiveConfigServices.EFFECT, PassiveConfigServices.SKILL));
         lenient().when(battleSession.getCapabilityBundle().getUnitConfig()).thenReturn(unitCfg);
 
         battleSession.getCapabilityBundle().getPassiveSkillConfig().clearAll();
@@ -188,7 +188,7 @@ class GoodsAbsorbTest {
         int passiveSkillId = 98501;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(passiveSkillId);
-        new PassiveSkillConfigService().addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
+        PassiveConfigServices.SKILL.addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
         battleSession.getCapabilityBundle().getPassiveSkillConfig().register(passiveCfg);
 
         GoodsBuyConfig goodsCfg = new GoodsBuyConfig();
@@ -277,7 +277,7 @@ class GoodsAbsorbTest {
         int passiveSkillId = 98502;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(passiveSkillId);
-        new PassiveSkillConfigService().addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
+        PassiveConfigServices.SKILL.addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
         battleSession.getCapabilityBundle().getPassiveSkillConfig().register(passiveCfg);
 
         GoodsBuyConfig firstGoodsCfg = new GoodsBuyConfig();

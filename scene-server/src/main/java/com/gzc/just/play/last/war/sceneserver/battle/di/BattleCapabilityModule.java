@@ -7,6 +7,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -189,6 +193,19 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     GameObjectAccess provideGameObjectAccess(GameObjectService impl) {
+        return impl;
+    }
+
+    /** 绑定被动效果配置约束窄接口到纯函数 service 实现。 */
+    @Provides
+    @BattleScope
+    PassiveEffectConfigAccess providePassiveEffectConfigAccess(PassiveEffectConfigService impl) {
+        return impl;
+    }
+    /** 绑定被动技能配置约束窄接口到纯函数 service 实现。 */
+    @Provides
+    @BattleScope
+    PassiveSkillConfigAccess providePassiveSkillConfigAccess(PassiveSkillConfigService impl) {
         return impl;
     }
 }

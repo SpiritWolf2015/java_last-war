@@ -26,7 +26,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
@@ -40,6 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveConfigServices;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
@@ -446,10 +446,10 @@ class RangeEffectTest {
 
         PassiveSkillConfig passive = new PassiveSkillConfig();
         passive.setPassiveSkillId(97001);
-        new PassiveSkillConfigService().addTriggerType(passive, PassiveSkillTriggerType.SKILL_ATTACK);
-        new PassiveSkillConfigService().setTriggerRatePermille(passive, 1000);
-        new PassiveSkillConfigService().setTargetType(passive, PassiveSkillTargetType.SELF);
-        new PassiveSkillConfigService().setTriggerNextEffectIds(passive, List.of(99001));
+        PassiveConfigServices.SKILL.addTriggerType(passive, PassiveSkillTriggerType.SKILL_ATTACK);
+        PassiveConfigServices.SKILL.setTriggerRatePermille(passive, 1000);
+        PassiveConfigServices.SKILL.setTargetType(passive, PassiveSkillTargetType.SELF);
+        PassiveConfigServices.SKILL.setTriggerNextEffectIds(passive, List.of(99001));
 
         session.getCapabilityBundle().getPassiveSkillConfig().register(passive);
         session.getPassiveSkillManager().addPassiveSkill(caster, 97001, 1000);

@@ -5,7 +5,6 @@ import java.util.Collections;
 import java.util.List;
 import javax.inject.Inject;
 
-import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PassiveSkillConfigWriteDao;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveConsts;
@@ -20,10 +19,14 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig
  * <p>{@link PassiveSkillConfig} 是纯数据载体，其数值下限、触发率截断、null 兜底、
  * 只读视图与列表增删约束按贫血化判据落在服务层。
  */
-@BattleScope
-public final class PassiveSkillConfigService implements InBattleService {
+public final class PassiveSkillConfigService implements InBattleService, PassiveSkillConfigAccess {
+    /** 被动技能配置 pojo 的具名更新入口，由编译期图注入。 */
+    private final PassiveSkillConfigWriteDao passiveSkillConfigWriteDao;
+
+    /** 由编译期图构造。 */
     @Inject
-    public PassiveSkillConfigService() {
+    public PassiveSkillConfigService(PassiveSkillConfigWriteDao passiveSkillConfigWriteDao) {
+        this.passiveSkillConfigWriteDao = passiveSkillConfigWriteDao;
     }
 
     /**
@@ -32,7 +35,7 @@ public final class PassiveSkillConfigService implements InBattleService {
      * @param cfg 被动技能配置
      * @return 不可修改的触发条件列表
      */
-    public static List<PassiveSkillTriggerType> getTriggerTypes(PassiveSkillConfig cfg) {
+    public List<PassiveSkillTriggerType> getTriggerTypes(PassiveSkillConfig cfg) {
         return Collections.unmodifiableList(cfg.getTriggerTypes());
     }
 
@@ -42,7 +45,7 @@ public final class PassiveSkillConfigService implements InBattleService {
      * @param cfg 被动技能配置
      * @return 不可修改的被动效果列表
      */
-    public static List<PassiveEffectConfig> getPassiveEffects(PassiveSkillConfig cfg) {
+    public List<PassiveEffectConfig> getPassiveEffects(PassiveSkillConfig cfg) {
         List<PassiveEffectConfig> effects = cfg.getPassiveEffects();
         return effects != null ? Collections.unmodifiableList(effects) : Collections.emptyList();
     }
@@ -53,7 +56,7 @@ public final class PassiveSkillConfigService implements InBattleService {
      * @param cfg 被动技能配置
      * @param type 触发条件
      */
-    public static void addTriggerType(PassiveSkillConfig cfg, PassiveSkillTriggerType type) {
+    public void addTriggerType(PassiveSkillConfig cfg, PassiveSkillTriggerType type) {
         if (type == null || type == PassiveSkillTriggerType.NONE) {
             return;
         }
@@ -66,8 +69,8 @@ public final class PassiveSkillConfigService implements InBattleService {
      * @param cfg 被动技能配置
      * @param value 原始值
      */
-    public static void setCooldownMs(PassiveSkillConfig cfg, int value) {
-        PassiveSkillConfigWriteDao.setCooldownMs(cfg, Math.max(0, value));
+    public void setCooldownMs(PassiveSkillConfig cfg, int value) {
+        passiveSkillConfigWriteDao.setCooldownMs(cfg, Math.max(0, value));
     }
 
     /**
@@ -76,8 +79,8 @@ public final class PassiveSkillConfigService implements InBattleService {
      * @param cfg 被动技能配置
      * @param value 原始值
      */
-    public static void setTriggerRatePermille(PassiveSkillConfig cfg, int value) {
-        PassiveSkillConfigWriteDao.setTriggerRatePermille(cfg,
+    public void setTriggerRatePermille(PassiveSkillConfig cfg, int value) {
+        passiveSkillConfigWriteDao.setTriggerRatePermille(cfg,
             Math.max(0, Math.min(PassiveConsts.PERMILLE_MAX, value)));
     }
 
@@ -87,8 +90,8 @@ public final class PassiveSkillConfigService implements InBattleService {
      * @param cfg 被动技能配置
      * @param value 原始值
      */
-    public static void setTriggerInterval(PassiveSkillConfig cfg, int value) {
-        PassiveSkillConfigWriteDao.setTriggerInterval(cfg, Math.max(1, value));
+    public void setTriggerInterval(PassiveSkillConfig cfg, int value) {
+        passiveSkillConfigWriteDao.setTriggerInterval(cfg, Math.max(1, value));
     }
 
     /**
@@ -97,8 +100,8 @@ public final class PassiveSkillConfigService implements InBattleService {
      * @param cfg 被动技能配置
      * @param type 目标类型
      */
-    public static void setTargetType(PassiveSkillConfig cfg, PassiveSkillTargetType type) {
-        PassiveSkillConfigWriteDao.setTargetType(cfg, type != null ? type : PassiveSkillTargetType.SELF);
+    public void setTargetType(PassiveSkillConfig cfg, PassiveSkillTargetType type) {
+        passiveSkillConfigWriteDao.setTargetType(cfg, type != null ? type : PassiveSkillTargetType.SELF);
     }
 
     /**
@@ -107,8 +110,8 @@ public final class PassiveSkillConfigService implements InBattleService {
      * @param cfg 被动技能配置
      * @param value 原始值
      */
-    public static void setConsumeCp(PassiveSkillConfig cfg, int value) {
-        PassiveSkillConfigWriteDao.setConsumeCp(cfg, Math.max(0, value));
+    public void setConsumeCp(PassiveSkillConfig cfg, int value) {
+        passiveSkillConfigWriteDao.setConsumeCp(cfg, Math.max(0, value));
     }
 
     /**
@@ -117,8 +120,8 @@ public final class PassiveSkillConfigService implements InBattleService {
      * @param cfg 被动技能配置
      * @param value 原始值
      */
-    public static void setConsumeHp(PassiveSkillConfig cfg, int value) {
-        PassiveSkillConfigWriteDao.setConsumeHp(cfg, Math.max(0, value));
+    public void setConsumeHp(PassiveSkillConfig cfg, int value) {
+        passiveSkillConfigWriteDao.setConsumeHp(cfg, Math.max(0, value));
     }
 
     /**
@@ -127,8 +130,8 @@ public final class PassiveSkillConfigService implements InBattleService {
      * @param cfg 被动技能配置
      * @param value 原始值
      */
-    public static void setConsumeMp(PassiveSkillConfig cfg, int value) {
-        PassiveSkillConfigWriteDao.setConsumeMp(cfg, Math.max(0, value));
+    public void setConsumeMp(PassiveSkillConfig cfg, int value) {
+        passiveSkillConfigWriteDao.setConsumeMp(cfg, Math.max(0, value));
     }
 
     /**
@@ -137,8 +140,8 @@ public final class PassiveSkillConfigService implements InBattleService {
      * @param cfg 被动技能配置
      * @param effects 被动效果列表
      */
-    public static void setPassiveEffects(PassiveSkillConfig cfg, List<PassiveEffectConfig> effects) {
-        PassiveSkillConfigWriteDao.setPassiveEffects(cfg, effects != null ? effects : new ArrayList<>());
+    public void setPassiveEffects(PassiveSkillConfig cfg, List<PassiveEffectConfig> effects) {
+        passiveSkillConfigWriteDao.setPassiveEffects(cfg, effects != null ? effects : new ArrayList<>());
     }
 
     /**
@@ -147,12 +150,12 @@ public final class PassiveSkillConfigService implements InBattleService {
      * @param cfg 被动技能配置
      * @param effectCfg 被动效果配置
      */
-    public static void addPassiveEffect(PassiveSkillConfig cfg, PassiveEffectConfig effectCfg) {
+    public void addPassiveEffect(PassiveSkillConfig cfg, PassiveEffectConfig effectCfg) {
         if (effectCfg == null) {
             return;
         }
         if (cfg.getPassiveEffects() == null) {
-            PassiveSkillConfigWriteDao.setPassiveEffects(cfg, new ArrayList<>());
+            passiveSkillConfigWriteDao.setPassiveEffects(cfg, new ArrayList<>());
         }
         cfg.getPassiveEffects().add(effectCfg);
     }
@@ -163,8 +166,8 @@ public final class PassiveSkillConfigService implements InBattleService {
      * @param cfg 被动技能配置
      * @param ids 效果 ID 列表
      */
-    public static void setStartNextEffectIds(PassiveSkillConfig cfg, List<Integer> ids) {
-        PassiveSkillConfigWriteDao.setStartNextEffectIds(cfg, ids != null ? ids : new ArrayList<>());
+    public void setStartNextEffectIds(PassiveSkillConfig cfg, List<Integer> ids) {
+        passiveSkillConfigWriteDao.setStartNextEffectIds(cfg, ids != null ? ids : new ArrayList<>());
     }
 
     /**
@@ -173,8 +176,8 @@ public final class PassiveSkillConfigService implements InBattleService {
      * @param cfg 被动技能配置
      * @param ids 效果 ID 列表
      */
-    public static void setEndNextEffectIds(PassiveSkillConfig cfg, List<Integer> ids) {
-        PassiveSkillConfigWriteDao.setEndNextEffectIds(cfg, ids != null ? ids : new ArrayList<>());
+    public void setEndNextEffectIds(PassiveSkillConfig cfg, List<Integer> ids) {
+        passiveSkillConfigWriteDao.setEndNextEffectIds(cfg, ids != null ? ids : new ArrayList<>());
     }
 
     /**
@@ -183,7 +186,7 @@ public final class PassiveSkillConfigService implements InBattleService {
      * @param cfg 被动技能配置
      * @param ids 效果 ID 列表
      */
-    public static void setTriggerNextEffectIds(PassiveSkillConfig cfg, List<Integer> ids) {
-        PassiveSkillConfigWriteDao.setTriggerNextEffectIds(cfg, ids != null ? ids : new ArrayList<>());
+    public void setTriggerNextEffectIds(PassiveSkillConfig cfg, List<Integer> ids) {
+        passiveSkillConfigWriteDao.setTriggerNextEffectIds(cfg, ids != null ? ids : new ArrayList<>());
     }
 }

@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveConfigServices;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitMovementService;
@@ -71,7 +72,7 @@ public final class QuerySupport {
                     new GameUnitWriteDao(new SkillStateAccessImpl()),
                     new PassiveEffectService(),
                         new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                            new BattleMathService());
+                            new BattleMathService(), PassiveConfigServices.SKILL);
         effectFactory.bindAccessFallback(access());
         DamageService damage = new DamageService(new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
             new GameUnitQueryService(new SkillStateService(),
@@ -95,7 +96,7 @@ public final class QuerySupport {
                 new GameUnitWriteDao(new SkillStateAccessImpl()),
                 new PassiveEffectService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                        new BattleMathService());
+                        new BattleMathService(), PassiveConfigServices.SKILL);
         factory.bindAccessFallback(access());
         DamageService damage = new DamageService(new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
             new GameUnitQueryService(new SkillStateService(),
@@ -161,7 +162,7 @@ public final class QuerySupport {
                 new GameUnitWriteDao(new SkillStateAccessImpl()),
                 new PassiveEffectService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                        new BattleMathService());
+                        new BattleMathService(), PassiveConfigServices.SKILL);
         BattleUnitCombatService combat = combatService();
         BattleUnitBehaviorService behavior = new BattleUnitBehaviorService(
             new NpcAiKindService(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),

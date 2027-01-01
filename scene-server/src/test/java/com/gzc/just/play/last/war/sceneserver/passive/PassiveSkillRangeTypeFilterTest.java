@@ -23,7 +23,6 @@ import com.gzc.just.play.last.war.common.config.cs.SPassiveSkillCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -60,7 +59,7 @@ class PassiveSkillRangeTypeFilterTest {
     void scenarioS1_configRangeTypeIsCarried() {
         PassiveSkillConfigManager passive =
             new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
-                new PassiveSkillTriggerTypeService());
+                new PassiveSkillTriggerTypeService(), PassiveConfigServices.EFFECT, PassiveConfigServices.SKILL);
         ReflectionTestUtils.setField(passive, "codec", CODEC);
 
         SPassiveSkillCfg skill = new SPassiveSkillCfg();
@@ -108,7 +107,7 @@ class PassiveSkillRangeTypeFilterTest {
         PassiveSkillManager noUnitMgr = new PassiveSkillManager(session.getCapabilityBundle(),
             noUnitLookup,
                         session.getCapabilityBundle(), session.getCapabilityBundle(),
-                QuerySupport.unitQuery(), new PassiveSkillConfigService(),
+                QuerySupport.unitQuery(), PassiveConfigServices.SKILL,
                 new ProcessPassiveSkillConfigQueryDao(), new ProcessGameUnitQueryDao());
         assertTrue(noUnitMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null getUnitConfig() must not block mounting");
@@ -121,7 +120,7 @@ class PassiveSkillRangeTypeFilterTest {
         PassiveSkillManager noCfgMgr = new PassiveSkillManager(session.getCapabilityBundle(),
             noCfgLookup,
                         session.getCapabilityBundle(), session.getCapabilityBundle(),
-                QuerySupport.unitQuery(), new PassiveSkillConfigService(),
+                QuerySupport.unitQuery(), PassiveConfigServices.SKILL,
                 new ProcessPassiveSkillConfigQueryDao(), new ProcessGameUnitQueryDao());
         assertTrue(noCfgMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null UnitConfig must not block mounting and must not throw");
@@ -174,11 +173,11 @@ class PassiveSkillRangeTypeFilterTest {
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(PASSIVE_ID);
         cfg.setRangeType(rangeType);
-        new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.SKILL_HURT);
-        new PassiveSkillConfigService().setTriggerRatePermille(cfg, 1000);
+        PassiveConfigServices.SKILL.addTriggerType(cfg, PassiveSkillTriggerType.SKILL_HURT);
+        PassiveConfigServices.SKILL.setTriggerRatePermille(cfg, 1000);
         PassiveSkillConfigManager cfgMgr =
             new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
-                new PassiveSkillTriggerTypeService());
+                new PassiveSkillTriggerTypeService(), PassiveConfigServices.EFFECT, PassiveConfigServices.SKILL);
         cfgMgr.register(cfg);
         return cfgMgr;
     }
@@ -198,7 +197,7 @@ class PassiveSkillRangeTypeFilterTest {
         when(lookup.getUnitConfig()).thenReturn(unitCfgMgr);
         return new PassiveSkillManager(session.getCapabilityBundle(), lookup,
                         session.getCapabilityBundle(), session.getCapabilityBundle(),
-                QuerySupport.unitQuery(), new PassiveSkillConfigService(),
+                QuerySupport.unitQuery(), PassiveConfigServices.SKILL,
                 new ProcessPassiveSkillConfigQueryDao(), new ProcessGameUnitQueryDao());
     }
 

@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
@@ -58,6 +59,9 @@ public class BattleEffectFactory implements InBattleService {
 
     /** 单位运行态查询窄接口，由编译期图注入。 */
     private final GameUnitQueryAccess gameUnitQueryAccess;
+
+    /** 被动技能配置约束窄接口，由编译期图注入。 */
+    private final PassiveSkillConfigAccess passiveSkillConfigAccess;
     private final SkillEffectFactory effectFactoryDelegate = new SkillEffectFactory();
 
     private final UnitCapabilityProvider capabilityProvider;
@@ -67,7 +71,9 @@ public class BattleEffectFactory implements InBattleService {
             GameUnitQueryAccess gameUnitQueryAccess,
         AttributeService attributeService, GameUnitTableAccess gameUnitTableAccess,
             GameUnitWriteAccess gameUnitWriteAccess, PassiveEffectService passiveEffectService,
-                GameObjectAccess gameObjectAccess, BattleMathService battleMathService) {
+                GameObjectAccess gameObjectAccess, BattleMathService battleMathService,
+        PassiveSkillConfigAccess passiveSkillConfigAccess) {
+        this.passiveSkillConfigAccess = passiveSkillConfigAccess;
         this.battleMathService = battleMathService;
         this.gameObjectAccess = gameObjectAccess;
         this.passiveEffectService = passiveEffectService;
@@ -161,6 +167,6 @@ public class BattleEffectFactory implements InBattleService {
     public PassiveSkillInstance createPassiveSkillInstance(PassiveSkillConfig cfg,
         BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway) {
         return new PassiveSkillInstance(cfg, effectChain, notifyGateway, capabilityProvider, accessFallback,
-            gameUnitQueryAccess, passiveEffectService);
+            gameUnitQueryAccess, passiveEffectService, passiveSkillConfigAccess);
     }
 }

@@ -1,0 +1,31 @@
+package com.gzc.just.play.last.war.sceneserver.config;
+
+import dagger.Module;
+import dagger.Provides;
+
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
+
+/**
+ * 进程级杂项子图的窄接口绑定：把无状态纯函数承载者绑定到跨族调用方持有的窄接口。
+ */
+@Module
+public final class SceneMiscModule {
+
+    private SceneMiscModule() {
+    }
+
+    /** 绑定被动效果配置约束窄接口。 */
+    @Provides
+    static PassiveEffectConfigAccess providePassiveEffectConfigAccess(PassiveEffectConfigService impl) {
+        return impl;
+    }
+
+    /** 绑定被动技能配置约束窄接口。 */
+    @Provides
+    static PassiveSkillConfigAccess providePassiveSkillConfigAccess(PassiveSkillConfigService impl) {
+        return impl;
+    }
+}

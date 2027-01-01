@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -43,7 +43,7 @@ public class PassiveSkillManager implements ProcessService {
 
     private final GameUnitQueryService gameUnitQueryService;
 
-    private final PassiveSkillConfigService passiveSkillConfigService;
+    private final PassiveSkillConfigAccess passiveSkillConfigService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillManager.class);
 
@@ -80,7 +80,7 @@ public class PassiveSkillManager implements ProcessService {
     @Inject
     public PassiveSkillManager(BattleIdentityAccess identity, BattleConfigLookup configLookup,
         BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway,
-        GameUnitQueryService gameUnitQueryService, PassiveSkillConfigService passiveSkillConfigService,
+        GameUnitQueryService gameUnitQueryService, PassiveSkillConfigAccess passiveSkillConfigService,
         ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao,
             ProcessGameUnitQueryDao processGameUnitQueryDao) {
         this.processGameUnitQueryDao = processGameUnitQueryDao;

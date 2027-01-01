@@ -18,8 +18,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
@@ -98,7 +96,7 @@ class PassiveSkillSystemTest {
             session = BattleSessions.create(battleId, battleName);
             BattleCapabilityBundle bundle = session.getCapabilityBundle();
             pm = new PassiveSkillManager(bundle, bundle, bundle, bundle, QuerySupport.unitQuery(),
-                new PassiveSkillConfigService(), new ProcessPassiveSkillConfigQueryDao(),
+                PassiveConfigServices.SKILL, new ProcessPassiveSkillConfigQueryDao(),
                     new ProcessGameUnitQueryDao());
             // 效果链录制与 PassiveSkillManager 替换经同一处后置 bind 完成。
             BattleEffectChainFacade facadeSpy = spy(session.getEffectChainFacade());
@@ -159,16 +157,16 @@ class PassiveSkillSystemTest {
         pe.setEffectId(1);
         pe.setType(PassiveEffectType.BLOOD_SEEK);
         pe.setBase(0);
-        new PassiveEffectConfigService().setPercentPermille(pe, 100); // 10%
-        new PassiveEffectConfigService().setTargetMaxHpPercentPermille(pe, 0);
-        new PassiveEffectConfigService().setSelfMaxHpPercentPermille(pe, 0);
+        PassiveConfigServices.EFFECT.setPercentPermille(pe, 100); // 10%
+        PassiveConfigServices.EFFECT.setTargetMaxHpPercentPermille(pe, 0);
+        PassiveConfigServices.EFFECT.setSelfMaxHpPercentPermille(pe, 0);
 
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveId);
-        new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.SKILL_HURT);
-        new PassiveSkillConfigService().setTriggerRatePermille(cfg, 1000);
-        new PassiveSkillConfigService().setCooldownMs(cfg, 0);
-        new PassiveSkillConfigService().addPassiveEffect(cfg, pe);
+        PassiveConfigServices.SKILL.addTriggerType(cfg, PassiveSkillTriggerType.SKILL_HURT);
+        PassiveConfigServices.SKILL.setTriggerRatePermille(cfg, 1000);
+        PassiveConfigServices.SKILL.setCooldownMs(cfg, 0);
+        PassiveConfigServices.SKILL.addPassiveEffect(cfg, pe);
         cfgMgr.register(cfg);
 
         long now = 1000;
@@ -191,15 +189,15 @@ class PassiveSkillSystemTest {
         pe.setEffectId(1);
         pe.setType(PassiveEffectType.REBOUND);
         pe.setBase(0);
-        new PassiveEffectConfigService().setPercentPermille(pe, 1000); // 100%
-        new PassiveEffectConfigService().setTargetMaxHpPercentPermille(pe, 0);
-        new PassiveEffectConfigService().setSelfMaxHpPercentPermille(pe, 0);
+        PassiveConfigServices.EFFECT.setPercentPermille(pe, 1000); // 100%
+        PassiveConfigServices.EFFECT.setTargetMaxHpPercentPermille(pe, 0);
+        PassiveConfigServices.EFFECT.setSelfMaxHpPercentPermille(pe, 0);
 
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveId);
-        new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.HURTED);
-        new PassiveSkillConfigService().setTriggerRatePermille(cfg, 1000);
-        new PassiveSkillConfigService().addPassiveEffect(cfg, pe);
+        PassiveConfigServices.SKILL.addTriggerType(cfg, PassiveSkillTriggerType.HURTED);
+        PassiveConfigServices.SKILL.setTriggerRatePermille(cfg, 1000);
+        PassiveConfigServices.SKILL.addPassiveEffect(cfg, pe);
         cfgMgr.register(cfg);
 
         long now = 1000;
@@ -220,18 +218,18 @@ class PassiveSkillSystemTest {
         PassiveEffectConfig pe = new PassiveEffectConfig();
         pe.setEffectId(1);
         pe.setType(PassiveEffectType.RELIVE);
-        new PassiveEffectConfigService().setWaitMillis(pe, 200);
-        new PassiveEffectConfigService().setHpBase(pe, 100);
-        new PassiveEffectConfigService().setHpPercentPermille(pe, 500); // 50%
-        new PassiveEffectConfigService().setMpBase(pe, 0);
-        new PassiveEffectConfigService().setMpPercentPermille(pe, 500); // 50%
+        PassiveConfigServices.EFFECT.setWaitMillis(pe, 200);
+        PassiveConfigServices.EFFECT.setHpBase(pe, 100);
+        PassiveConfigServices.EFFECT.setHpPercentPermille(pe, 500); // 50%
+        PassiveConfigServices.EFFECT.setMpBase(pe, 0);
+        PassiveConfigServices.EFFECT.setMpPercentPermille(pe, 500); // 50%
 
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveId);
-        new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.DIE);
-        new PassiveSkillConfigService().setTriggerRatePermille(cfg, 1000);
+        PassiveConfigServices.SKILL.addTriggerType(cfg, PassiveSkillTriggerType.DIE);
+        PassiveConfigServices.SKILL.setTriggerRatePermille(cfg, 1000);
         cfg.setEffectWhenDead(true); // 死亡后仍允许触发
-        new PassiveSkillConfigService().addPassiveEffect(cfg, pe);
+        PassiveConfigServices.SKILL.addPassiveEffect(cfg, pe);
         cfgMgr.register(cfg);
 
         long now = 1000;
@@ -269,18 +267,18 @@ class PassiveSkillSystemTest {
         PassiveEffectConfig pe = new PassiveEffectConfig();
         pe.setEffectId(1);
         pe.setType(PassiveEffectType.RELIVE);
-        new PassiveEffectConfigService().setWaitMillis(pe, 200);
-        new PassiveEffectConfigService().setHpBase(pe, 100);
-        new PassiveEffectConfigService().setHpPercentPermille(pe, 500);
-        new PassiveEffectConfigService().setMpBase(pe, 0);
-        new PassiveEffectConfigService().setMpPercentPermille(pe, 500);
+        PassiveConfigServices.EFFECT.setWaitMillis(pe, 200);
+        PassiveConfigServices.EFFECT.setHpBase(pe, 100);
+        PassiveConfigServices.EFFECT.setHpPercentPermille(pe, 500);
+        PassiveConfigServices.EFFECT.setMpBase(pe, 0);
+        PassiveConfigServices.EFFECT.setMpPercentPermille(pe, 500);
 
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveId);
-        new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.DIE);
-        new PassiveSkillConfigService().setTriggerRatePermille(cfg, 1000);
+        PassiveConfigServices.SKILL.addTriggerType(cfg, PassiveSkillTriggerType.DIE);
+        PassiveConfigServices.SKILL.setTriggerRatePermille(cfg, 1000);
         cfg.setEffectWhenDead(true);
-        new PassiveSkillConfigService().addPassiveEffect(cfg, pe);
+        PassiveConfigServices.SKILL.addPassiveEffect(cfg, pe);
         cfgMgr.register(cfg);
 
         long now = 1000;
@@ -301,10 +299,10 @@ class PassiveSkillSystemTest {
 
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveId);
-        new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.MOVE);
-        new PassiveSkillConfigService().setTriggerRatePermille(cfg, 1000);
-        new PassiveSkillConfigService().setTargetType(cfg, PassiveSkillTargetType.SELF);
-        new PassiveSkillConfigService().setTriggerNextEffectIds(cfg, java.util.List.of(99001));
+        PassiveConfigServices.SKILL.addTriggerType(cfg, PassiveSkillTriggerType.MOVE);
+        PassiveConfigServices.SKILL.setTriggerRatePermille(cfg, 1000);
+        PassiveConfigServices.SKILL.setTargetType(cfg, PassiveSkillTargetType.SELF);
+        PassiveConfigServices.SKILL.setTriggerNextEffectIds(cfg, java.util.List.of(99001));
         cfgMgr.register(cfg);
 
         session.getCapabilityBundle().registerUnit(owner);
@@ -342,8 +340,8 @@ class PassiveSkillSystemTest {
 
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveId);
-        new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.USE_SKILL);
-        new PassiveSkillConfigService().setTriggerRatePermille(cfg, 1000);
+        PassiveConfigServices.SKILL.addTriggerType(cfg, PassiveSkillTriggerType.USE_SKILL);
+        PassiveConfigServices.SKILL.setTriggerRatePermille(cfg, 1000);
         cfgMgr.register(cfg);
 
         session.getCapabilityBundle().registerUnit(owner);
@@ -377,11 +375,11 @@ class PassiveSkillSystemTest {
 
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveId);
-        new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.MOVE);
-        new PassiveSkillConfigService().setTriggerRatePermille(cfg, 1000);
-        new PassiveSkillConfigService().setTargetType(cfg, PassiveSkillTargetType.TRIGGER);
+        PassiveConfigServices.SKILL.addTriggerType(cfg, PassiveSkillTriggerType.MOVE);
+        PassiveConfigServices.SKILL.setTriggerRatePermille(cfg, 1000);
+        PassiveConfigServices.SKILL.setTargetType(cfg, PassiveSkillTargetType.TRIGGER);
         cfg.setAffectHero(false);
-        new PassiveSkillConfigService().setTriggerNextEffectIds(cfg, java.util.List.of(99121));
+        PassiveConfigServices.SKILL.setTriggerNextEffectIds(cfg, java.util.List.of(99121));
         cfgMgr.register(cfg);
 
         long now = 1000;
@@ -405,12 +403,12 @@ class PassiveSkillSystemTest {
         int soldierPassiveId = 9022;
         PassiveSkillConfig soldierCfg = new PassiveSkillConfig();
         soldierCfg.setPassiveSkillId(soldierPassiveId);
-        new PassiveSkillConfigService().addTriggerType(soldierCfg, PassiveSkillTriggerType.MOVE);
-        new PassiveSkillConfigService().setTriggerRatePermille(soldierCfg, 1000);
-        new PassiveSkillConfigService().setConsumeHp(soldierCfg, 9999);
-        new PassiveSkillConfigService().setConsumeMp(soldierCfg, 9999);
-        new PassiveSkillConfigService().setTargetType(soldierCfg, PassiveSkillTargetType.SELF);
-        new PassiveSkillConfigService().setTriggerNextEffectIds(soldierCfg, java.util.List.of(99122));
+        PassiveConfigServices.SKILL.addTriggerType(soldierCfg, PassiveSkillTriggerType.MOVE);
+        PassiveConfigServices.SKILL.setTriggerRatePermille(soldierCfg, 1000);
+        PassiveConfigServices.SKILL.setConsumeHp(soldierCfg, 9999);
+        PassiveConfigServices.SKILL.setConsumeMp(soldierCfg, 9999);
+        PassiveConfigServices.SKILL.setTargetType(soldierCfg, PassiveSkillTargetType.SELF);
+        PassiveConfigServices.SKILL.setTriggerNextEffectIds(soldierCfg, java.util.List.of(99122));
         cfgMgr.register(soldierCfg);
 
         pm.addPassiveSkill(soldier, soldierPassiveId, now);
@@ -422,12 +420,12 @@ class PassiveSkillSystemTest {
         int heroPassiveId = 9023;
         PassiveSkillConfig heroCfg = new PassiveSkillConfig();
         heroCfg.setPassiveSkillId(heroPassiveId);
-        new PassiveSkillConfigService().addTriggerType(heroCfg, PassiveSkillTriggerType.MOVE);
-        new PassiveSkillConfigService().setTriggerRatePermille(heroCfg, 1000);
-        new PassiveSkillConfigService().setConsumeHp(heroCfg, 100);
-        new PassiveSkillConfigService().setConsumeMp(heroCfg, 50);
-        new PassiveSkillConfigService().setTargetType(heroCfg, PassiveSkillTargetType.SELF);
-        new PassiveSkillConfigService().setTriggerNextEffectIds(heroCfg, java.util.List.of(99123));
+        PassiveConfigServices.SKILL.addTriggerType(heroCfg, PassiveSkillTriggerType.MOVE);
+        PassiveConfigServices.SKILL.setTriggerRatePermille(heroCfg, 1000);
+        PassiveConfigServices.SKILL.setConsumeHp(heroCfg, 100);
+        PassiveConfigServices.SKILL.setConsumeMp(heroCfg, 50);
+        PassiveConfigServices.SKILL.setTargetType(heroCfg, PassiveSkillTargetType.SELF);
+        PassiveConfigServices.SKILL.setTriggerNextEffectIds(heroCfg, java.util.List.of(99123));
         cfgMgr.register(heroCfg);
 
         owner.setCurrentHealth(100);
@@ -447,13 +445,13 @@ class PassiveSkillSystemTest {
 
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveId);
-        new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.MOVE);
-        new PassiveSkillConfigService().setTriggerRatePermille(cfg, 1000);
-        new PassiveSkillConfigService().setCooldownMs(cfg, 500);
-        new PassiveSkillConfigService().setConsumeCp(cfg, 30);
+        PassiveConfigServices.SKILL.addTriggerType(cfg, PassiveSkillTriggerType.MOVE);
+        PassiveConfigServices.SKILL.setTriggerRatePermille(cfg, 1000);
+        PassiveConfigServices.SKILL.setCooldownMs(cfg, 500);
+        PassiveConfigServices.SKILL.setConsumeCp(cfg, 30);
         cfg.setHasReleaseEffect(true);
-        new PassiveSkillConfigService().setTargetType(cfg, PassiveSkillTargetType.SELF);
-        new PassiveSkillConfigService().setTriggerNextEffectIds(cfg, java.util.List.of(99124));
+        PassiveConfigServices.SKILL.setTargetType(cfg, PassiveSkillTargetType.SELF);
+        PassiveConfigServices.SKILL.setTriggerNextEffectIds(cfg, java.util.List.of(99124));
         cfgMgr.register(cfg);
 
         new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(owner, 100);
