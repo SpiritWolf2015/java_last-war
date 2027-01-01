@@ -69,14 +69,19 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
     private final ProcessWorldPointWriteDao processWorldPointWriteDao;
 
+    /** A* 寻路算法实例，由编译期图注入，替代原有静态调用入口。 */
+    private final AStarPathFinder pathFinder;
+
     @Inject
     public BattleUnitMovementService(UnitCapabilityProvider capabilityProvider,
             ProcessAStarPathResultQueryDao pathResultQueryDao,
-            ProcessWorldPointWriteDao processWorldPointWriteDao) {
+            ProcessWorldPointWriteDao processWorldPointWriteDao,
+            AStarPathFinder pathFinder) {
         this.capabilityProvider = java.util.Objects.requireNonNull(capabilityProvider,
             "capabilityProvider");
         this.pathResultQueryDao = pathResultQueryDao;
         this.processWorldPointWriteDao = processWorldPointWriteDao;
+        this.pathFinder = pathFinder;
     }
 
     private Options createAStarOptions() {
@@ -919,7 +924,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         tx = fixedTarget[0];
         ty = fixedTarget[1];
 
-        AStarPathResult result = AStarPathFinder.findPath(map, sx, sy, tx, ty, true, dynamic, aStarOptions);
+        AStarPathResult result = pathFinder.findPath(map, sx, sy, tx, ty, true, dynamic, aStarOptions);
         if (!result.isSuccess()) {
             return false;
         }

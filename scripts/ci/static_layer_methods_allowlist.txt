@@ -55,12 +55,10 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SkillCo
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UnitConfigManager.java|9|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UserHeroConfigManager.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/connection/SceneCfgSyncService.java|1|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/AStarPathFinder.java|8|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/HeroGoodsSlotService.java|9|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/NpcService.java|11|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/SkillManager.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/UserNetRegistry.java|1|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessAStarPathResultWriteDao.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessAttributeTypeQueryDao.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessGameObjectCampQueryDao.java|1|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessGameObjectQueryDao.java|11|里程碑存量，待逐批改 DI 实例方法后销项

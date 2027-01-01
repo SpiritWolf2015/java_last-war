@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
 import com.gzc.just.play.last.war.sceneserver.move.astar.Cell;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.Options;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultWriteDao;
 
 @DisplayName("移动系统稳定性语义测试")
 class GameUnitMovementStabilityTest {
@@ -279,7 +280,7 @@ class GameUnitMovementStabilityTest {
         blocked.set(5 + 5 * w, Boolean.TRUE);
         GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
 
-        AStarPathFinder finder = new AStarPathFinder();
+        AStarPathFinder finder = new AStarPathFinder(new ProcessAStarPathResultWriteDao());
         Options opt = new Options();
 
         AStarPathResult r = finder.findPath(map,

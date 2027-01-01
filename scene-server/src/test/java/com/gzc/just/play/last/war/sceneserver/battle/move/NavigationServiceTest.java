@@ -32,6 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultWriteDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWriteDao;
 
 @ExtendWith(MockitoExtension.class)
@@ -58,7 +59,8 @@ class NavigationServiceTest {
     void setUp() {
         lenient().when(unit.getBattleSession()).thenReturn(movementAccess);
         battlePathCacheService = new BattlePathCacheService();
-        navigationService = new NavigationService(battlePathCacheService, new AStarPathFinder(),
+        navigationService = new NavigationService(battlePathCacheService,
+            new AStarPathFinder(new ProcessAStarPathResultWriteDao()),
             capabilityBundle, new BattleUnitImpactService(), QuerySupport.dao(), QuerySupport.access(),
             new ProcessAStarPathResultQueryDao(), new ProcessWorldPointWriteDao());
     }

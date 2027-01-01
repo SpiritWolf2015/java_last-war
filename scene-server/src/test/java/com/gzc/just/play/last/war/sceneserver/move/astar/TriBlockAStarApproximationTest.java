@@ -10,6 +10,8 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultWriteDao;
+
 @DisplayName("tri-block：寻路近似 vs 移动精确判定（验收回归）")
 class TriBlockAStarApproximationTest {
 
@@ -39,7 +41,7 @@ class TriBlockAStarApproximationTest {
         }
 
         // 3) A* 寻路：应成功穿过这些格子
-        AStarPathFinder finder = new AStarPathFinder();
+        AStarPathFinder finder = new AStarPathFinder(new ProcessAStarPathResultWriteDao());
         Options opt = new Options();
         AStarPathResult r = finder.findPath(map, 0, 0, w - 1, 0, true, (cx, cy) -> false, opt);
         assertTrue(r.isSuccess());

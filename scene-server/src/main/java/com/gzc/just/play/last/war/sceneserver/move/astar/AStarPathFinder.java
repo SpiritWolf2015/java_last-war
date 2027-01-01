@@ -30,19 +30,23 @@ public final class AStarPathFinder implements ProcessService {
 
     private static final ImmutableList<Integer> NCOST = ImmutableList.of(10, 10, 10, 10, 14, 14, 14, 14);
 
+    /** 寻路结果值对象的 dao 具名创建入口，由编译期图注入。 */
+    private final ProcessAStarPathResultWriteDao pathResultWriteDao;
+
     /** 由编译期图构造，承接 A* 寻路算法。 */
     @Inject
-    public AStarPathFinder() {
+    public AStarPathFinder(ProcessAStarPathResultWriteDao pathResultWriteDao) {
+        this.pathResultWriteDao = pathResultWriteDao;
     }
 
-    public static AStarPathResult findPath(GridNavMap map,
+    public AStarPathResult findPath(GridNavMap map,
         int startX, int startY,
         int targetX, int targetY,
         boolean ifToTarget,
         DynamicBlockProvider dynamic,
         Options options) {
         if (map == null) {
-            return ProcessAStarPathResultWriteDao.create(false, List.of(), 0);
+            return pathResultWriteDao.create(false, List.of(), 0);
         }
         if (options == null) {
             options = new Options();
@@ -52,7 +56,7 @@ public final class AStarPathFinder implements ProcessService {
         }
 
         if (!map.isInside(startX, startY) || !map.isInside(targetX, targetY)) {
-            return ProcessAStarPathResultWriteDao.create(false, List.of(), 0);
+            return pathResultWriteDao.create(false, List.of(), 0);
         }
 
         int sx = startX;
@@ -64,7 +68,7 @@ public final class AStarPathFinder implements ProcessService {
         if (isBlocked(map, dynamic, sx, sy)) {
             int[] near = findNearestFreeCell(map, dynamic, sx, sy, 6);
             if (near == null) {
-                return ProcessAStarPathResultWriteDao.create(false, List.of(), 0);
+                return pathResultWriteDao.create(false, List.of(), 0);
             }
             sx = near[0];
             sy = near[1];
@@ -73,7 +77,7 @@ public final class AStarPathFinder implements ProcessService {
         if (isBlocked(map, dynamic, tx, ty)) {
             int[] near = findNearestFreeCell(map, dynamic, tx, ty, 6);
             if (near == null) {
-                return ProcessAStarPathResultWriteDao.create(false, List.of(), 0);
+                return pathResultWriteDao.create(false, List.of(), 0);
             }
             tx = near[0];
             ty = near[1];
@@ -148,20 +152,20 @@ public final class AStarPathFinder implements ProcessService {
         }
 
         if (found == null) {
-            return ProcessAStarPathResultWriteDao.create(false, List.of(), expanded);
+            return pathResultWriteDao.create(false, List.of(), expanded);
         }
 
         List<Cell> raw = reconstruct(found);
         if (raw.size() > options.maxPathLength) {
             // 对齐 C++ “单次搜索路径长度有限” 的保护策略
-            return ProcessAStarPathResultWriteDao.create(false, List.of(), expanded);
+            return pathResultWriteDao.create(false, List.of(), expanded);
         }
 
         List<Cell> compressed = compress(raw);
-        return ProcessAStarPathResultWriteDao.create(true, compressed, expanded);
+        return pathResultWriteDao.create(true, compressed, expanded);
     }
 
-    private static boolean isGoal(int x, int y, int tx, int ty, boolean ifToTarget, int nearDist) {
+    private boolean isGoal(int x, int y, int tx, int ty, boolean ifToTarget, int nearDist) {
         if (ifToTarget) {
             return x == tx && y == ty;
         }
@@ -169,7 +173,7 @@ public final class AStarPathFinder implements ProcessService {
         return md <= nearDist;
     }
 
-    private static int heuristic(int x, int y, int tx, int ty) {
+    private int heuristic(int x, int y, int tx, int ty) {
         int dx = Math.abs(tx - x);
         int dy = Math.abs(ty - y);
         int mini = Math.min(dx, dy);
@@ -177,7 +181,7 @@ public final class AStarPathFinder implements ProcessService {
         return mini * 14 + (maxi - mini) * 10;
     }
 
-    private static boolean isBlocked(GridNavMap map, DynamicBlockProvider dynamic, int x, int y) {
+    private boolean isBlocked(GridNavMap map, DynamicBlockProvider dynamic, int x, int y) {
         return map.isStaticBlocked(x, y) || dynamic.isBlocked(x, y);
     }
 
@@ -186,7 +190,7 @@ public final class AStarPathFinder implements ProcessService {
      * <p>
      * 说明：对齐 C++ 的 GetAroundFreePos 思路（ring 搜索），避免起点/终点落在阻挡格导致寻路直接失败。
      */
-    private static int[] findNearestFreeCell(GridNavMap map, DynamicBlockProvider dynamic, int baseX, int baseY,
+    private int[] findNearestFreeCell(GridNavMap map, DynamicBlockProvider dynamic, int baseX, int baseY,
         int maxRadius) {
         if (map == null || dynamic == null) {
             return null;
@@ -261,7 +265,7 @@ public final class AStarPathFinder implements ProcessService {
         return null;
     }
 
-    private static boolean isStepAllowed(GridNavMap map, DynamicBlockProvider dynamic,
+    private boolean isStepAllowed(GridNavMap map, DynamicBlockProvider dynamic,
         int fromX, int fromY, int toX, int toY) {
         if (isBlocked(map, dynamic, toX, toY)) {
             return false;
@@ -279,7 +283,7 @@ public final class AStarPathFinder implements ProcessService {
         return true;
     }
 
-    private static List<Cell> reconstruct(Node end) {
+    private List<Cell> reconstruct(Node end) {
         ArrayList<Cell> list = new ArrayList<>();
         Node cur = end;
         while (cur != null) {
@@ -293,7 +297,7 @@ public final class AStarPathFinder implements ProcessService {
     /**
      * 路径压缩：合并同方向节点，仅保留拐点与终点。
      */
-    private static List<Cell> compress(List<Cell> path) {
+    private List<Cell> compress(List<Cell> path) {
         if (path == null || path.size() <= 2) {
             return path != null ? path : List.of();
         }

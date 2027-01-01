@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.PositionService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
+import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitMovementService;
@@ -19,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.process.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultWriteDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointQueryDao;
@@ -82,7 +84,8 @@ public final class QuerySupport {
                 new ProcessNpcQueryDao(), new ProcessWorldPointQueryDao(),
                 new ProcessWorldPointWriteDao()),
             new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
-                new ProcessWorldPointWriteDao()), new ProcessNpcQueryDao());
+                new ProcessWorldPointWriteDao(),
+                new AStarPathFinder(new ProcessAStarPathResultWriteDao())), new ProcessNpcQueryDao());
     }
 
     public static BattleUnitAccessFallbackService access() {
@@ -94,7 +97,8 @@ public final class QuerySupport {
             new ProcessWorldPointQueryDao(), new ProcessWorldPointWriteDao());
         BattleUnitMovementService movement =
             new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
-                new ProcessWorldPointWriteDao());
+                new ProcessWorldPointWriteDao(),
+                new AStarPathFinder(new ProcessAStarPathResultWriteDao()));
         BattleUnitAccessFallbackService access = new BattleUnitAccessFallbackService(
             combat, behavior, movement,
             new GameObjectService(), new SkillStateService(), new BattleMathService(), dao(),
