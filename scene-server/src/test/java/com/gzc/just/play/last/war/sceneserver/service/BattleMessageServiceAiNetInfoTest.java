@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
@@ -51,6 +52,7 @@ class BattleMessageServiceAiNetInfoTest {
         setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig(2, 3, 4));
         setField(svc, "battleTypeService", new BattleTypeService());
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
+        setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
 
         CSToSS.CreateBattle.CreateBattleUserInfo ai = CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder()
             .setGuid(900000003L)

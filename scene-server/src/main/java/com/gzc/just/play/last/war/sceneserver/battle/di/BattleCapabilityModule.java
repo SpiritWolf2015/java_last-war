@@ -5,6 +5,8 @@ import dagger.Provides;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
@@ -215,6 +217,13 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     BattleInfoAccess provideBattleInfoAccess(BattleInfoService impl) {
+        return impl;
+    }
+
+    /** 绑定战斗中用户信息能力窄接口到本场 service 实现。 */
+    @Provides
+    @BattleScope
+    BattleUserInfoAccess provideBattleUserInfoAccess(BattleUserInfoService impl) {
         return impl;
     }
 }

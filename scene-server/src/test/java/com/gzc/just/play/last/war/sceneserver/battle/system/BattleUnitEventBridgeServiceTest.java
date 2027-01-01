@@ -68,7 +68,7 @@ class BattleUnitEventBridgeServiceTest {
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(), notifyService, guideKillNotify, spawnSystem,
                 QuerySupport.access(), new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                    new ProcessPositionQueryDao()));
+                    new ProcessPositionQueryDao()), BattleUserInfoServices.DAO);
         statsByUserId = new HashMap<>();
         service.setPlayerBattleStatsProvider(statsByUserId::get);
     }

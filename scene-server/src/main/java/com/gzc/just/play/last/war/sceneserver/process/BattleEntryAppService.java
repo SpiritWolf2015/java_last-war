@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
@@ -23,6 +23,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQuery
  * battle entry 应用服务：承接 EnterBattle / 断线重连编排，并复用 assembler 统一组装回包。
  */
 public final class BattleEntryAppService implements ProcessService {
+
+    /** 战斗中用户信息别名与兜底写入能力，由编译期图注入。 */
+    private final BattleUserInfoAccess battleUserInfoAccess;
 
     /** 战斗信息状态与派生计算能力，由编译期图注入。 */
     private final BattleInfoAccess battleInfoAccess;
@@ -41,6 +44,7 @@ public final class BattleEntryAppService implements ProcessService {
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public BattleEntryAppService() {
         this.battleInfoAccess = null;
+        this.battleUserInfoAccess = null;
         this.processBattleInfoQueryDao = null;
     }
 
@@ -50,7 +54,10 @@ public final class BattleEntryAppService implements ProcessService {
         BattlePhaseDurationConfig battlePhaseDurations,
         EnhancedBattleSessionManager enhancedBattleSessionManager,
         BattleReconnectAssembler battleReconnectAssembler,
-        ProcessBattleInfoQueryDao processBattleInfoQueryDao, BattleInfoAccess battleInfoAccess) {
+        ProcessBattleInfoQueryDao processBattleInfoQueryDao, BattleInfoAccess battleInfoAccess,
+            BattleUserInfoAccess battleUserInfoAccess) {
+        this.battleUserInfoAccess = battleUserInfoAccess;
+
         this.battleInfoAccess = battleInfoAccess;
 
         this.battleService = battleService;
@@ -105,10 +112,10 @@ public final class BattleEntryAppService implements ProcessService {
             userInfo.setNickname(nickname);
         }
         if (characterId != null) {
-            BattleUserInfoService.setCharacterId(userInfo, characterId);
+            battleUserInfoAccess.setCharacterId(userInfo, characterId);
         }
 
-        boolean isReconnect = Boolean.TRUE.equals(BattleUserInfoService.getOffline(userInfo));
+        boolean isReconnect = Boolean.TRUE.equals(battleUserInfoAccess.getOffline(userInfo));
         userInfo.setOffline(false);
         userInfo.setReconnected(isReconnect);
         userInfo.setOfflineTime(null);

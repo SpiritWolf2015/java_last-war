@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import javax.inject.Inject;
 
-import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUserInfoWriteDao;
@@ -15,10 +14,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUserInfoWriteDa
  * {@code isXxx/setXxx}，历史 {@code getXxx/setIsXxx} 别名及包装类型入参的 null 兜底
  * 由本服务承接。
  */
-@BattleScope
-public class BattleUserInfoService implements InBattleService {
+public final class BattleUserInfoService implements InBattleService, BattleUserInfoAccess {
+    /** 战斗中用户信息 pojo 的具名更新入口，由编译期图注入。 */
+    private final BattleUserInfoWriteDao battleUserInfoWriteDao;
+
+    /** 由编译期图构造。 */
     @Inject
-    public BattleUserInfoService() {
+    public BattleUserInfoService(BattleUserInfoWriteDao battleUserInfoWriteDao) {
+        this.battleUserInfoWriteDao = battleUserInfoWriteDao;
     }
 
     /**
@@ -27,7 +30,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @return 是否离线
      */
-    public static boolean getOffline(BattleUserInfo info) {
+    public boolean getOffline(BattleUserInfo info) {
         return info.isOffline();
     }
 
@@ -37,7 +40,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @return 是否已重连
      */
-    public static boolean getReconnected(BattleUserInfo info) {
+    public boolean getReconnected(BattleUserInfo info) {
         return info.isReconnected();
     }
 
@@ -47,7 +50,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @return 是否 AI
      */
-    public static boolean getIsAI(BattleUserInfo info) {
+    public boolean getIsAI(BattleUserInfo info) {
         return info.isAI();
     }
 
@@ -57,7 +60,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @return 是否观战
      */
-    public static boolean getIsObserver(BattleUserInfo info) {
+    public boolean getIsObserver(BattleUserInfo info) {
         return info.isObserver();
     }
 
@@ -67,7 +70,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @return 是否 GM
      */
-    public static boolean getIsGM(BattleUserInfo info) {
+    public boolean getIsGM(BattleUserInfo info) {
         return info.isGM();
     }
 
@@ -77,7 +80,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @return 是否已选英雄
      */
-    public static boolean getHeroChoosed(BattleUserInfo info) {
+    public boolean getHeroChoosed(BattleUserInfo info) {
         return info.isHeroChoosed();
     }
 
@@ -87,7 +90,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @return 是否加载完成
      */
-    public static boolean getLoadComplete(BattleUserInfo info) {
+    public boolean getLoadComplete(BattleUserInfo info) {
         return info.isLoadComplete();
     }
 
@@ -97,8 +100,8 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @param value 目标值
      */
-    public static void setIsAI(BattleUserInfo info, boolean value) {
-        BattleUserInfoWriteDao.setAI(info, value);
+    public void setIsAI(BattleUserInfo info, boolean value) {
+        battleUserInfoWriteDao.setAI(info, value);
     }
 
     /**
@@ -107,8 +110,8 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @param value 目标值
      */
-    public static void setIsObserver(BattleUserInfo info, boolean value) {
-        BattleUserInfoWriteDao.setObserver(info, value);
+    public void setIsObserver(BattleUserInfo info, boolean value) {
+        battleUserInfoWriteDao.setObserver(info, value);
     }
 
     /**
@@ -117,8 +120,8 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @param value 目标值
      */
-    public static void setIsGM(BattleUserInfo info, boolean value) {
-        BattleUserInfoWriteDao.setGM(info, value);
+    public void setIsGM(BattleUserInfo info, boolean value) {
+        battleUserInfoWriteDao.setGM(info, value);
     }
 
     /**
@@ -127,8 +130,8 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @param characterId 角色 ID，可为 null
      */
-    public static void setCharacterId(BattleUserInfo info, Long characterId) {
-        BattleUserInfoWriteDao.setCharacterId(info, characterId != null ? characterId.intValue() : 0);
+    public void setCharacterId(BattleUserInfo info, Long characterId) {
+        battleUserInfoWriteDao.setCharacterId(info, characterId != null ? characterId.intValue() : 0);
     }
 
     /**
@@ -137,7 +140,7 @@ public class BattleUserInfoService implements InBattleService {
      * @param info 用户信息
      * @param position 座位号，可为 null
      */
-    public static void setPosition(BattleUserInfo info, Integer position) {
-        BattleUserInfoWriteDao.setPosition(info, position != null ? position : 0);
+    public void setPosition(BattleUserInfo info, Integer position) {
+        battleUserInfoWriteDao.setPosition(info, position != null ? position : 0);
     }
 }

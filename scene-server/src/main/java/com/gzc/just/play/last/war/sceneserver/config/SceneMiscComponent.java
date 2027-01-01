@@ -5,6 +5,7 @@ import javax.inject.Singleton;
 import dagger.Component;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.process.BattleSessionRegistry;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
@@ -25,6 +26,9 @@ public interface SceneMiscComponent {
 
     /** 获取由图构造的战斗信息能力窄接口。 */
     BattleInfoAccess battleInfoAccess();
+
+    /** 获取由图构造的战斗中用户信息能力窄接口。 */
+    BattleUserInfoAccess battleUserInfoAccess();
 
     /** 获取由图构造的 PassiveSkillConfigManager。 */
     PassiveSkillConfigManager passiveSkillConfigManager();

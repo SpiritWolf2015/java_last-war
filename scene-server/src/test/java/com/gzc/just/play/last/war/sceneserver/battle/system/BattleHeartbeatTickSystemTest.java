@@ -56,7 +56,7 @@ class BattleHeartbeatTickSystemTest {
         BattleUserInfo user = new BattleUserInfo();
         user.setUserId(battleId * 10);
         user.setBattleId(battleId);
-        new BattleUserInfoService().setIsObserver(user, false);
+        BattleUserInfoServices.SERVICE.setIsObserver(user, false);
         battle.getPlayerInfos().put(user.getUserId(), user);
         return battle;
     }
@@ -71,6 +71,7 @@ class BattleHeartbeatTickSystemTest {
     private static BattleService battleService(EnhancedBattleSessionManager mgr) {
         BattleService svc = new BattleService();
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
         setField(svc, "gateServerManager", mock(GateServerManager.class));

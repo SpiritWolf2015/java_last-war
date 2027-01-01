@@ -82,8 +82,8 @@ class AiHeroSelectPhaseTest {
     private static void addUser(BattleInfo battle, long guid, int seat, boolean ai, boolean loadComplete) {
         BattleUserInfo user = new BattleUserInfo();
         user.setUserId(guid);
-        new BattleUserInfoService().setPosition(user, seat);
-        new BattleUserInfoService().setIsAI(user, ai);
+        BattleUserInfoServices.SERVICE.setPosition(user, seat);
+        BattleUserInfoServices.SERVICE.setIsAI(user, ai);
         user.setLoadComplete(loadComplete);
         user.setHeroChoosed(!ai);
         battle.getPlayerInfos().put(guid, user);
@@ -117,7 +117,7 @@ class AiHeroSelectPhaseTest {
         BattleInfo battle = battle(Long.MAX_VALUE);
         BattleService service = service(battle);
         AiHeroSelectTickSystem system = new AiHeroSelectTickSystem(service, new StubUnitConfigManager(),
-            BattleInfoServices.SERVICE);
+            BattleInfoServices.SERVICE, BattleUserInfoServices.SERVICE);
 
         long now = 1_000_000L;
         system.tick(battle, now, null);
@@ -138,8 +138,8 @@ class AiHeroSelectPhaseTest {
             assertTrue(id >= 10001 && id <= 10005, "英雄 SHALL 取自机器人池，实际=" + id);
         }
         for (BattleUserInfo user : battle.getPlayerInfos().values()) {
-            if (Boolean.TRUE.equals(new BattleUserInfoService().getIsAI(user))) {
-                assertTrue(Boolean.TRUE.equals(new BattleUserInfoService().getHeroChoosed(user)),
+            if (Boolean.TRUE.equals(BattleUserInfoServices.SERVICE.getIsAI(user))) {
+                assertTrue(Boolean.TRUE.equals(BattleUserInfoServices.SERVICE.getHeroChoosed(user)),
                     "AI SHALL 最终锁定英雄");
             }
         }
@@ -153,7 +153,7 @@ class AiHeroSelectPhaseTest {
         BattleInfo battle = battle(now - 1);
         BattleService service = service(battle);
         AiHeroSelectTickSystem system = new AiHeroSelectTickSystem(service, new StubUnitConfigManager(),
-            BattleInfoServices.SERVICE);
+            BattleInfoServices.SERVICE, BattleUserInfoServices.SERVICE);
 
         system.tick(battle, now, null);
         system.tick(battle, now + 1, null);
@@ -174,7 +174,7 @@ class AiHeroSelectPhaseTest {
         BattleMessageService messageService =
             new BattleMessageService(manager, mock(GateServerManager.class), new BattlePhaseDurationConfig(), null,
                 new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(), new BattleTypeService(),
-                    BattleInfoServices.SERVICE);
+                    BattleInfoServices.SERVICE, BattleUserInfoServices.SERVICE);
 
         CSToSS.CreateBattle.CreateBattleUserInfo ai = CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder()
             .setGuid(AI_GUID_BASE + 2)
@@ -192,8 +192,8 @@ class AiHeroSelectPhaseTest {
         ArgumentCaptor<BattleUserInfo> captor = ArgumentCaptor.forClass(BattleUserInfo.class);
         verify(manager).addPlayerToBattle(anyLong(), captor.capture());
         BattleUserInfo added = captor.getValue();
-        assertTrue(Boolean.TRUE.equals(new BattleUserInfoService().getIsAI(added)));
-        assertFalse(Boolean.TRUE.equals(new BattleUserInfoService().getHeroChoosed(added)),
+        assertTrue(Boolean.TRUE.equals(BattleUserInfoServices.SERVICE.getIsAI(added)));
+        assertFalse(Boolean.TRUE.equals(BattleUserInfoServices.SERVICE.getHeroChoosed(added)),
             "AI SHALL 由选英雄阶段驱动选定，建战时不直接标记已选");
         assertTrue(added.isLoadComplete(), "AI 无客户端加载过程，SHALL 直接视为已加载");
     }

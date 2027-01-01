@@ -30,6 +30,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 @BattleScope
 public class BattleUnitEventBridgeService implements InBattleService {
 
+    /** 战斗中用户信息 pojo 的具名更新入口，由编译期图注入。 */
+    private final BattleUserInfoWriteDao battleUserInfoWriteDao;
+
     /** NPC 就近业务规则窄接口，由编译期图注入。 */
     private final NpcAccess npcAccess;
 
@@ -68,7 +71,10 @@ public class BattleUnitEventBridgeService implements InBattleService {
         BattleIdentityAccess identity,
         BattleNotifyService notifyService,
         GuideKillNotifyService guideKillNotify,
-        BattleSpawnSystem spawnSystem, BattleUnitAccessFallbackService accessFallback, NpcAccess npcAccess) {
+        BattleSpawnSystem spawnSystem, BattleUnitAccessFallbackService accessFallback, NpcAccess npcAccess,
+            BattleUserInfoWriteDao battleUserInfoWriteDao) {
+        this.battleUserInfoWriteDao = battleUserInfoWriteDao;
+
         this.npcAccess = npcAccess;
         this.accessFallback = accessFallback;
         this.unitSpace = unitSpace;
@@ -91,27 +97,27 @@ public class BattleUnitEventBridgeService implements InBattleService {
 
     /** 记录一次击杀。 */
     public void recordKill(BattleUserInfo stats) {
-        BattleUserInfoWriteDao.setKills(stats, stats.getKills() + 1);
+        battleUserInfoWriteDao.setKills(stats, stats.getKills() + 1);
     }
 
     /** 记录一次死亡。 */
     public void recordDeath(BattleUserInfo stats) {
-        BattleUserInfoWriteDao.setDeaths(stats, stats.getDeaths() + 1);
+        battleUserInfoWriteDao.setDeaths(stats, stats.getDeaths() + 1);
     }
 
     /** 记录一次助攻。 */
     public void recordAssist(BattleUserInfo stats) {
-        BattleUserInfoWriteDao.setAssists(stats, stats.getAssists() + 1);
+        battleUserInfoWriteDao.setAssists(stats, stats.getAssists() + 1);
     }
 
     /** 记录一次摧毁建筑。 */
     public void recordDestroyBuilding(BattleUserInfo stats) {
-        BattleUserInfoWriteDao.setDestroyBuildingCount(stats, stats.getDestroyBuildingCount() + 1);
+        battleUserInfoWriteDao.setDestroyBuildingCount(stats, stats.getDestroyBuildingCount() + 1);
     }
 
     /** 记录一次最后一击。 */
     public void recordLastHit(BattleUserInfo stats) {
-        BattleUserInfoWriteDao.setLastHitCount(stats, stats.getLastHitCount() + 1);
+        battleUserInfoWriteDao.setLastHitCount(stats, stats.getLastHitCount() + 1);
     }
 
     public GameUnitListener createListener(long objGuid) {

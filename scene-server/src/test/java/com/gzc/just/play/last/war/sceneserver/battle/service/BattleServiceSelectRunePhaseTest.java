@@ -29,7 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
@@ -84,6 +84,7 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
         setField(svc, "gateServerManager", gateServerManager);
@@ -111,12 +112,12 @@ class BattleServiceSelectRunePhaseTest {
         BattleUserInfo bu1 = new BattleUserInfo();
         bu1.setBattleId(123L);
         bu1.setUserId(u1);
-        new BattleUserInfoService().setIsObserver(bu1, false);
+        BattleUserInfoServices.SERVICE.setIsObserver(bu1, false);
 
         BattleUserInfo bu2 = new BattleUserInfo();
         bu2.setBattleId(123L);
         bu2.setUserId(u2);
-        new BattleUserInfoService().setIsObserver(bu2, false);
+        BattleUserInfoServices.SERVICE.setIsObserver(bu2, false);
 
         battle.getPlayerInfos().put(u1, bu1);
         battle.getPlayerInfos().put(u2, bu2);
@@ -145,6 +146,7 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
@@ -169,7 +171,7 @@ class BattleServiceSelectRunePhaseTest {
         BattleUserInfo bu1 = new BattleUserInfo();
         bu1.setBattleId(456L);
         bu1.setUserId(u1);
-        new BattleUserInfoService().setIsObserver(bu1, false);
+        BattleUserInfoServices.SERVICE.setIsObserver(bu1, false);
         battle.getPlayerInfos().put(u1, bu1);
 
         when(mgr.queryUserNetSnapshot(u1)).thenReturn(null);
@@ -191,6 +193,7 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
@@ -218,8 +221,8 @@ class BattleServiceSelectRunePhaseTest {
         assertEquals("alice", added.getNickname());
         assertEquals(20001, added.getCharacterId());
         assertTrue(added.getJoinTime() > 0L);
-        assertFalse(new BattleUserInfoService().getOffline(added));
-        assertFalse(new BattleUserInfoService().getReconnected(added));
+        assertFalse(BattleUserInfoServices.SERVICE.getOffline(added));
+        assertFalse(BattleUserInfoServices.SERVICE.getReconnected(added));
         assertNull(added.getOfflineTime());
     }
 
@@ -236,6 +239,7 @@ class BattleServiceSelectRunePhaseTest {
         lenient().when(context.gameUnitTableAccess()).thenReturn(new GameUnitTableDao());
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
@@ -259,8 +263,8 @@ class BattleServiceSelectRunePhaseTest {
         svc.handlePlayerDisconnection(userId, context);
 
         assertSame(userInfo, battle.getPlayerInfos().get(userId), "断线后不应移除 battle 成员关系");
-        assertTrue(new BattleUserInfoService().getOffline(userInfo));
-        assertFalse(new BattleUserInfoService().getReconnected(userInfo));
+        assertTrue(BattleUserInfoServices.SERVICE.getOffline(userInfo));
+        assertFalse(BattleUserInfoServices.SERVICE.getReconnected(userInfo));
         assertNotNull(userInfo.getOfflineTime());
         verify(mgr).clearUserNetInfoInOwnerThread(userId);
         verify(mgr, never()).removePlayerFromBattle(userId);
@@ -276,6 +280,7 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
@@ -295,12 +300,12 @@ class BattleServiceSelectRunePhaseTest {
         BattleUserInfo playerInfo = new BattleUserInfo();
         playerInfo.setBattleId(789L);
         playerInfo.setUserId(player);
-        new BattleUserInfoService().setIsObserver(playerInfo, false);
+        BattleUserInfoServices.SERVICE.setIsObserver(playerInfo, false);
 
         BattleUserInfo observerInfo = new BattleUserInfo();
         observerInfo.setBattleId(789L);
         observerInfo.setUserId(observer);
-        new BattleUserInfoService().setIsObserver(observerInfo, true);
+        BattleUserInfoServices.SERVICE.setIsObserver(observerInfo, true);
         observerInfo.setLoadComplete(false);
 
         battle.getPlayerInfos().put(player, playerInfo);
@@ -312,7 +317,7 @@ class BattleServiceSelectRunePhaseTest {
 
         svc.markPlayerLoadComplete(player, null);
 
-        assertTrue(new BattleUserInfoService().getLoadComplete(playerInfo));
+        assertTrue(BattleUserInfoServices.SERVICE.getLoadComplete(playerInfo));
         assertEquals(BattleState.IN_PROGRESS, BattleInfoServices.SERVICE.getStatus(battle), "observer 不应阻塞加载阶段推进");
     }
 
@@ -325,6 +330,7 @@ class BattleServiceSelectRunePhaseTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
@@ -341,13 +347,13 @@ class BattleServiceSelectRunePhaseTest {
         BattleUserInfo playerInfo = new BattleUserInfo();
         playerInfo.setBattleId(790L);
         playerInfo.setUserId(101L);
-        new BattleUserInfoService().setIsObserver(playerInfo, false);
+        BattleUserInfoServices.SERVICE.setIsObserver(playerInfo, false);
         playerInfo.setLoadComplete(true);
 
         BattleUserInfo observerInfo = new BattleUserInfo();
         observerInfo.setBattleId(790L);
         observerInfo.setUserId(202L);
-        new BattleUserInfoService().setIsObserver(observerInfo, true);
+        BattleUserInfoServices.SERVICE.setIsObserver(observerInfo, true);
         observerInfo.setLoadComplete(false);
 
         battle.getPlayerInfos().put(101L, playerInfo);

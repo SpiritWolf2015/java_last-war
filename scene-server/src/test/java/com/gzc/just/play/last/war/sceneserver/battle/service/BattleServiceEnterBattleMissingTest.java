@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
@@ -45,6 +46,7 @@ class BattleServiceEnterBattleMissingTest {
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
         when(mgr.getBattleInfo(anyLong())).thenReturn(null);
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
 
@@ -61,6 +63,7 @@ class BattleServiceEnterBattleMissingTest {
         existing.setBattleId(9902L);
         when(mgr.getBattleInfo(9902L)).thenReturn(existing);
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
 
         assertSame(existing, svc.findBattleForEnter(9902L, 555L), "既有战斗 SHALL 直接返回");

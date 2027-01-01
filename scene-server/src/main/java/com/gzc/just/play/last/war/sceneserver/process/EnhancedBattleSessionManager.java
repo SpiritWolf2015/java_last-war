@@ -32,7 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
@@ -50,6 +50,9 @@ public class EnhancedBattleSessionManager
         BattleMappingsClearSink,
         UserNetInfoOwnerSink,
         BattleOutboundOwnerSink {
+
+    /** 战斗中用户信息别名与兜底写入能力，由编译期图注入。 */
+    private final BattleUserInfoAccess battleUserInfoAccess;
 
     /** 战斗信息状态与派生计算能力，由编译期图注入。 */
     private final BattleInfoAccess battleInfoAccess;
@@ -84,7 +87,10 @@ public class EnhancedBattleSessionManager
         GateServerManager gateServerManager,
         ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao,
         ProcessBattleInfoQueryDao processBattleInfoQueryDao,
-        UserNetInfoService userNetInfoService, BattleInfoAccess battleInfoAccess) {
+        UserNetInfoService userNetInfoService, BattleInfoAccess battleInfoAccess,
+            BattleUserInfoAccess battleUserInfoAccess) {
+        this.battleUserInfoAccess = battleUserInfoAccess;
+
         this.battleInfoAccess = battleInfoAccess;
 
         this.userNetInfoService = userNetInfoService;
@@ -231,7 +237,7 @@ public class EnhancedBattleSessionManager
         session.addPlayer(processBattleUserInfoQueryDao.getUserId(userInfo),
             processBattleUserInfoQueryDao.getNickname(userInfo));
         session.getCapabilityBundle().setPlayerIsAi(processBattleUserInfoQueryDao.getUserId(userInfo),
-            Boolean.TRUE.equals(BattleUserInfoService.getIsAI(userInfo)));
+            Boolean.TRUE.equals(battleUserInfoAccess.getIsAI(userInfo)));
 
         // 装配期 owner 线程尚未启动，靠 Thread.start() 发布边统一可见；日志取值 SHALL 容忍 null。
         Thread ownerThread = session.getProcessingThread();
@@ -449,7 +455,7 @@ public class EnhancedBattleSessionManager
         if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE
             || otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE) {
             LOGGER.debug(
-                "[BATTLE_MOVE_SYNC] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={}, missingNetInfo={}",
+                "[BATTLE_MOVE_SYNC] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={},missingNetInfo={}",
                 battleId, otherMsgId, battle.getPlayerInfos().size(), sentGsCount, sentGsUsers, missingNetInfo);
         }
     }

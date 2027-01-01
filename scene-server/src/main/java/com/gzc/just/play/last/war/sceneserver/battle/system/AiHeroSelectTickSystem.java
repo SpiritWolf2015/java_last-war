@@ -29,6 +29,9 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleService;
  */
 public class AiHeroSelectTickSystem {
 
+    /** 战斗中用户信息别名与兜底写入能力，由编译期图注入。 */
+    private final BattleUserInfoAccess battleUserInfoAccess;
+
     /** 战斗信息状态与派生计算能力，由编译期图注入。 */
     private final BattleInfoAccess battleInfoAccess;
 
@@ -39,7 +42,9 @@ public class AiHeroSelectTickSystem {
     private final UnitConfigManager unitConfig;
 
     public AiHeroSelectTickSystem(BattleService battleService, UnitConfigManager unitConfig,
-        BattleInfoAccess battleInfoAccess) {
+        BattleInfoAccess battleInfoAccess, BattleUserInfoAccess battleUserInfoAccess) {
+        this.battleUserInfoAccess = battleUserInfoAccess;
+
         this.battleInfoAccess = battleInfoAccess;
 
         this.battleService = battleService;
@@ -58,10 +63,10 @@ public class AiHeroSelectTickSystem {
         Map<Long, AiHeroSelectState> states = battle.getAiHeroSelectStates();
 
         for (BattleUserInfo user : battle.getPlayerInfos().values()) {
-            if (user == null || !Boolean.TRUE.equals(BattleUserInfoService.getIsAI(user))) {
+            if (user == null || !Boolean.TRUE.equals(battleUserInfoAccess.getIsAI(user))) {
                 continue;
             }
-            if (Boolean.TRUE.equals(BattleUserInfoService.getHeroChoosed(user))) {
+            if (Boolean.TRUE.equals(battleUserInfoAccess.getHeroChoosed(user))) {
                 continue;
             }
             long guid = user.getUserId();
@@ -96,7 +101,7 @@ public class AiHeroSelectTickSystem {
         // 6 个座位最终互不相同由 BattleHeroTypeAssigner 在出场 bootstrap 时保证。
         Set<Integer> used = new HashSet<>();
         for (BattleUserInfo u : battle.getPlayerInfos().values()) {
-            if (u != null && Boolean.TRUE.equals(BattleUserInfoService.getHeroChoosed(u))
+            if (u != null && Boolean.TRUE.equals(battleUserInfoAccess.getHeroChoosed(u))
                 && u.getCharacterTypeId() != null && u.getCharacterTypeId() > 0) {
                 used.add(u.getCharacterTypeId());
             }

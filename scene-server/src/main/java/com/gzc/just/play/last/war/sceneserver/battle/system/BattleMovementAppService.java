@@ -34,6 +34,9 @@ import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 @BattleScope
 public class BattleMovementAppService implements InBattleService {
 
+    /** 战斗中用户信息 pojo 的具名更新入口，由编译期图注入。 */
+    private final BattleUserInfoWriteDao battleUserInfoWriteDao;
+
     private final GameUnitQueryDao queryDao;
 
     private final BattleUnitAccessFallbackService accessFallback;
@@ -59,11 +62,12 @@ public class BattleMovementAppService implements InBattleService {
                 NavigationService navigationService, BattleSeed seed, GameUnitQueryDao queryDao,
             BattleUnitAccessFallbackService accessFallback,
         HeroAiStateService heroAiStateService,
-        MoveDirResultService moveDirResultService, MoveDirCalcService moveDirCalcService) {
-                this(unitLookup, playerRuntimeService, rejectSync, navigationService,
+        MoveDirResultService moveDirResultService, MoveDirCalcService moveDirCalcService,
+            BattleUserInfoWriteDao battleUserInfoWriteDao) {
+        this(unitLookup, playerRuntimeService, rejectSync, navigationService,
             seed.getPlayerBattleStatsProvider() != null ? seed.getPlayerBattleStatsProvider()
                 : new NullPlayerBattleStatsProvider(), queryDao, accessFallback,
-            heroAiStateService, moveDirResultService, moveDirCalcService);
+            heroAiStateService, moveDirResultService, moveDirCalcService, battleUserInfoWriteDao);
     }
     public BattleMovementAppService(BattleUnitLookup unitLookup,
         BattlePlayerRuntimeService playerRuntimeService,
@@ -72,7 +76,9 @@ public class BattleMovementAppService implements InBattleService {
                 LongFunction<BattleUserInfo> playerBattleStatsProvider, GameUnitQueryDao queryDao,
             BattleUnitAccessFallbackService accessFallback,
         HeroAiStateService heroAiStateService,
-        MoveDirResultService moveDirResultService, MoveDirCalcService moveDirCalcService) {
+        MoveDirResultService moveDirResultService, MoveDirCalcService moveDirCalcService,
+        BattleUserInfoWriteDao battleUserInfoWriteDao) {
+        this.battleUserInfoWriteDao = battleUserInfoWriteDao;
         this.unitLookup = unitLookup;
         this.playerRuntimeService = playerRuntimeService;
         this.rejectSync = rejectSync;
@@ -184,8 +190,8 @@ public class BattleMovementAppService implements InBattleService {
             return;
         }
 
-        BattleUserInfoWriteDao.setOffline(userInfo, false);
-        BattleUserInfoWriteDao.setReconnected(userInfo, false);
+        battleUserInfoWriteDao.setOffline(userInfo, false);
+        battleUserInfoWriteDao.setReconnected(userInfo, false);
     }
 
     private void syncRejectedMoveState(long userId, long heroObjGuid, GameUnit unit) {

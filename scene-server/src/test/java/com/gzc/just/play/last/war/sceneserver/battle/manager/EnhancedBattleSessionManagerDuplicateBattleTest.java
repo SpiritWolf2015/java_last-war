@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleSessionRegistry;
@@ -51,7 +52,7 @@ class EnhancedBattleSessionManagerDuplicateBattleTest {
             new EnhancedBattleSessionManager(new BattleSessionRegistry(BattleInfoServices.SERVICE),
                 runtimeFactory, new UserNetRegistry(),
                 mock(GateServerManager.class), new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(),
-                new UserNetInfoService(), BattleInfoServices.SERVICE);
+                new UserNetInfoService(), BattleInfoServices.SERVICE, BattleUserInfoServices.SERVICE);
 
         BattleInfo created = manager.createBattleWithId(9601L, SceneBattleType.MATCH, 1001, 10);
 

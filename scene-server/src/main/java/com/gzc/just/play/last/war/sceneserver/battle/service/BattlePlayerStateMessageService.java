@@ -34,6 +34,9 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 @BattleScope
 public class BattlePlayerStateMessageService implements InBattleService {
 
+    /** 战斗中用户信息 pojo 的具名更新入口，由编译期图注入。 */
+    private final BattleUserInfoWriteDao battleUserInfoWriteDao;
+
     private final BattleInfoService battleInfoService;
 
     private final BattleUserInfoService battleUserInfoService;
@@ -73,7 +76,9 @@ public class BattlePlayerStateMessageService implements InBattleService {
         BattleCapabilityBundle capabilityBundle, BattleRuntimeStateDao stateDao,
         BattleSpawnSystem spawnSystem, BattleGuideEventService guideEventService,
         BattleInfoService battleInfoService, BattleUserInfoService battleUserInfoService,
-        BattlePhaseContextAccess context) {
+        BattlePhaseContextAccess context, BattleUserInfoWriteDao battleUserInfoWriteDao) {
+        this.battleUserInfoWriteDao = battleUserInfoWriteDao;
+
         this.battleInfoService = battleInfoService;
         this.battleUserInfoService = battleUserInfoService;
         this.battleService = battleService;
@@ -285,7 +290,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
             if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
                 capabilityBundle.sendReconnectWorldSnapshots(uid);
                 if (userInfo != null) {
-                    BattleUserInfoWriteDao.setReconnected(userInfo, false);
+                    battleUserInfoWriteDao.setReconnected(userInfo, false);
                 }
             }
 
@@ -334,8 +339,8 @@ public class BattlePlayerStateMessageService implements InBattleService {
             BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
             if (userInfo != null) {
                 battleUserInfoService.setCharacterId(userInfo, cid);
-                BattleUserInfoWriteDao.setCharacterTypeId(userInfo, hid);
-                BattleUserInfoWriteDao.setHeroChoosed(userInfo, true);
+                battleUserInfoWriteDao.setCharacterTypeId(userInfo, hid);
+                battleUserInfoWriteDao.setHeroChoosed(userInfo, true);
             }
         } catch (Exception e) {
             LOGGER.error("Exception in select-role", e);

@@ -41,7 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
@@ -143,9 +143,9 @@ class BattleServiceHeroAppearNotifyTest {
         BattleUserInfo u = new BattleUserInfo();
         u.setBattleId(BATTLE_ID);
         u.setUserId(userId);
-        new BattleUserInfoService().setPosition(u, seat);
+        BattleUserInfoServices.SERVICE.setPosition(u, seat);
         u.setTeamId(teamId);
-        new BattleUserInfoService().setIsObserver(u, false);
+        BattleUserInfoServices.SERVICE.setIsObserver(u, false);
         u.setNickname(seat == 1 ? "Player_1" : ("AI-" + seat));
         battle.getPlayerInfos().put(userId, u);
     }
@@ -155,6 +155,7 @@ class BattleServiceHeroAppearNotifyTest {
         GateServerManager gateServerManager) {
         BattleService svc = new BattleService();
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
         lenient().when(mgr.submitGlobalCommand(any()))
@@ -437,7 +438,8 @@ class BattleServiceHeroAppearNotifyTest {
             objTypeByGuid.put(info.getMasterguid(), info.getObjTypeId());
         }
 
-        GSToGC.NotifyReconnectInfo reconnect = new BattleReconnectAssembler(BattleInfoServices.SERVICE)
+        GSToGC.NotifyReconnectInfo reconnect = new BattleReconnectAssembler(BattleInfoServices.SERVICE,
+            BattleUserInfoServices.SERVICE)
             .buildReconnectInfo(battle, findUser(battle, REAL_USER_ID));
         assertEquals(6, reconnect.getReconnectinfoCount(), "六人 SHALL 各有一条重连信息");
         for (GSToGC.NotifyReconnectInfo.ReconnectInfo info : reconnect.getReconnectinfoList()) {
@@ -462,7 +464,8 @@ class BattleServiceHeroAppearNotifyTest {
         invokeBootstrap(svc, battle, mgr);
         BattleInfoServices.SERVICE.setStatus(battle, BattleState.IN_PROGRESS);
 
-        GSToGC.NotifyReconnectInfo reconnect = new BattleReconnectAssembler(BattleInfoServices.SERVICE)
+        GSToGC.NotifyReconnectInfo reconnect = new BattleReconnectAssembler(BattleInfoServices.SERVICE,
+            BattleUserInfoServices.SERVICE)
             .buildReconnectInfo(battle, findUser(battle, REAL_USER_ID));
         assertEquals(6, reconnect.getReconnectinfoCount(), "六人 SHALL 各有一条重连信息");
         for (GSToGC.NotifyReconnectInfo.ReconnectInfo info : reconnect.getReconnectinfoList()) {

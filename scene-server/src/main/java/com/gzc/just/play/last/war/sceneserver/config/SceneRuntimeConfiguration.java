@@ -36,7 +36,7 @@ public class SceneRuntimeConfiguration {
     /** 构造英雄兵种分配器，注入单位/英雄配置管理器。 */
     public BattleHeroTypeAssigner battleHeroTypeAssigner(UnitConfigManager unitConfigManager,
         UserHeroConfigManager userHeroConfigManager) {
-        return new BattleHeroTypeAssigner(unitConfigManager, userHeroConfigManager);
+        return new BattleHeroTypeAssigner(unitConfigManager, userHeroConfigManager, component.battleUserInfoAccess());
     }
 
     /** 构造战斗会话运行时工厂，注入进程配置值对象。 */

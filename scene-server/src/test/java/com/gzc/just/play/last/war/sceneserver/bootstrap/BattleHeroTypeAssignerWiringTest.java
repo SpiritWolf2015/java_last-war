@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssignAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneServiceConfiguration;
@@ -60,7 +61,8 @@ class BattleHeroTypeAssignerWiringTest {
             com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao.class,
             com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService.class,
             com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService.class,
-            com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess.class);
+            com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess.class,
+            com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoAccess.class);
         assertNotNull(constructor, "BattleService SHALL 由构造注入分配器窄接口");
     }
 
@@ -70,7 +72,7 @@ class BattleHeroTypeAssignerWiringTest {
     void scenarioA1_factoryProducesServiceWithAssigner() throws Exception {
         BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(
             new com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager(),
-            new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager());
+            new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager(), BattleUserInfoServices.SERVICE);
         BattleService service = new SceneServiceConfiguration().battleService(
             new BattlePhaseDurationConfig(), new HeroBirthConfigManager(),
             mock(EnhancedBattleSessionManager.class), mock(GateServerManager.class), assigner,

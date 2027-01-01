@@ -17,7 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
@@ -52,7 +52,7 @@ class BattleFinishRulesServiceTest {
     @BeforeEach
     void setUp() {
                 rules = new BattleFinishRulesService(new MapBaseConfigManager(),
-            new BattleFinishProtectConfig(), new BattleUserInfoService(), new NpcService(new BattlePojoQueryDao(),
+            new BattleFinishProtectConfig(), BattleUserInfoServices.SERVICE, new NpcService(new BattlePojoQueryDao(),
                 new ProcessNpcQueryDao(), new ProcessPositionQueryDao()), new ProcessGameObjectCampQueryDao());
         session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         lenient().when(session.getCapabilityBundle().getBattleId()).thenReturn(BATTLE_ID);
@@ -128,7 +128,7 @@ class BattleFinishRulesServiceTest {
         BattleInfo battle = new BattleInfo();
         BattleUserInfo observer = new BattleUserInfo();
         observer.setUserId(1001L);
-        new BattleUserInfoService().setIsObserver(observer, true);
+        BattleUserInfoServices.SERVICE.setIsObserver(observer, true);
         observer.setOffline(false);
         battle.getPlayerInfos().put(1001L, observer);
 
@@ -153,7 +153,7 @@ class BattleFinishRulesServiceTest {
         BattleInfo battle = new BattleInfo();
         BattleUserInfo user = new BattleUserInfo();
         user.setUserId(1001L);
-        new BattleUserInfoService().setIsObserver(user, false);
+        BattleUserInfoServices.SERVICE.setIsObserver(user, false);
         user.setOffline(offline);
         battle.getPlayerInfos().put(1001L, user);
         return battle;

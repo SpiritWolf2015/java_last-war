@@ -10,7 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 
 /**
@@ -30,6 +30,9 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
  */
 public class BattleHeroTypeAssigner implements BattleHeroTypeAssignAccess {
 
+    /** 战斗中用户信息别名与兜底写入能力，由编译期图注入。 */
+    private final BattleUserInfoAccess battleUserInfoAccess;
+
         private static final Logger LOGGER = LoggerFactory.getLogger(BattleHeroTypeAssigner.class);
 
     private final UnitConfigManager unitConfigManager;
@@ -37,7 +40,10 @@ public class BattleHeroTypeAssigner implements BattleHeroTypeAssignAccess {
     private final com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager userHeroConfigManager;
 
     public BattleHeroTypeAssigner(UnitConfigManager unitConfigManager,
-        com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager userHeroConfigManager) {
+        com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager userHeroConfigManager,
+            BattleUserInfoAccess battleUserInfoAccess) {
+        this.battleUserInfoAccess = battleUserInfoAccess;
+
         this.unitConfigManager = unitConfigManager;
         this.userHeroConfigManager = userHeroConfigManager;
     }
@@ -87,7 +93,7 @@ public class BattleHeroTypeAssigner implements BattleHeroTypeAssignAccess {
                 result[i] = 0;
                 continue;
             }
-            if (BattleUserInfoService.getIsObserver(user)) {
+            if (battleUserInfoAccess.getIsObserver(user)) {
                 result[i] = 0;
                 continue;
             }
@@ -98,7 +104,7 @@ public class BattleHeroTypeAssigner implements BattleHeroTypeAssignAccess {
                 continue;
             }
             // 对齐 C++ SSBattle.cpp:339：真实玩家未选英雄时按 mapId 取地图默认英雄（机器人不走这条）
-            if (!Boolean.TRUE.equals(BattleUserInfoService.getIsAI(user))) {
+            if (!Boolean.TRUE.equals(battleUserInfoAccess.getIsAI(user))) {
                 int mapDefault = resolveMapDefaultHero(mapId);
                 if (mapDefault > 0) {
                     result[i] = mapDefault;
@@ -127,7 +133,7 @@ public class BattleHeroTypeAssigner implements BattleHeroTypeAssignAccess {
         boolean duplicated = false;
         for (int i = 0; i < users.size(); i++) {
             if (result[i] != 0 || users.get(i) == null
-                || BattleUserInfoService.getIsObserver(users.get(i))) {
+                || battleUserInfoAccess.getIsObserver(users.get(i))) {
                 continue;
             }
             int picked;
@@ -165,7 +171,8 @@ public class BattleHeroTypeAssigner implements BattleHeroTypeAssignAccess {
         }
         // 只有该英雄在单位配置表里真的存在时才用：否则英雄建不出来（C++ 侧配置齐全，Java 侧依赖 CS 下发）
         if (unitConfigManager.getHeroConfigByTypeId(heroTypeId) == null) {
-            LOGGER.warn("[BATTLE_HERO_ASSIGN] map default hero {} has no unit config, fall back to robot pool", heroTypeId);
+            LOGGER.warn("[BATTLE_HERO_ASSIGN] map default hero {} has no unit config, fall back to robot pool",
+                heroTypeId);
             return 0;
         }
         return heroTypeId;

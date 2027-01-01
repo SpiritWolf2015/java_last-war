@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -79,6 +79,7 @@ class BattleStateDurationTest {
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
         GateServerManager gateServerManager = mock(GateServerManager.class);
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
         setField(svc, "gateServerManager", gateServerManager);
@@ -105,7 +106,7 @@ class BattleStateDurationTest {
             BattleUserInfo bu = new BattleUserInfo();
             bu.setBattleId(123L);
             bu.setUserId(uid);
-            new BattleUserInfoService().setIsObserver(bu, false);
+            BattleUserInfoServices.SERVICE.setIsObserver(bu, false);
             battle.getPlayerInfos().put(uid, bu);
             when(mgr.getUserBattleInfo(uid)).thenReturn(battle);
             when(mgr.queryUserNetSnapshot(uid)).thenReturn(null);

@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
@@ -41,6 +41,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQ
  * 负责处理战斗相关的消息，如创建战斗、加入战斗、离开战斗等
  */
 public class BattleMessageService implements ProcessService, CreateBattleSink {
+
+    /** 战斗中用户信息别名与兜底写入能力，由编译期图注入。 */
+    private final BattleUserInfoAccess battleUserInfoAccess;
 
     /** 战斗信息状态与派生计算能力，由编译期图注入。 */
     private final BattleInfoAccess battleInfoAccess;
@@ -65,6 +68,7 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public BattleMessageService() {
         this.battleInfoAccess = null;
+        this.battleUserInfoAccess = null;
         this.battleTypeService = null;
         this.processBattleInfoQueryDao = null;
         this.processBattleUserInfoQueryDao = null;
@@ -78,7 +82,9 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
         ServerConnectionManager serverConnectionManager,
         ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao,
         ProcessBattleInfoQueryDao processBattleInfoQueryDao, BattleTypeService battleTypeService,
-            BattleInfoAccess battleInfoAccess) {
+            BattleInfoAccess battleInfoAccess, BattleUserInfoAccess battleUserInfoAccess) {
+        this.battleUserInfoAccess = battleUserInfoAccess;
+
         this.battleInfoAccess = battleInfoAccess;
 
         this.battleTypeService = battleTypeService;
@@ -177,18 +183,18 @@ public class BattleMessageService implements ProcessService, CreateBattleSink {
                 processBattleUserInfoQueryDao.setNickname(bu, u.hasNickName() ? u.getNickName() : "");
 
                 processBattleUserInfoQueryDao.setTeamId(bu, u.hasGrpID() ? u.getGrpID() : null);
-                BattleUserInfoService.setPosition(bu, u.hasSeat() ? u.getSeat() : null);
-                BattleUserInfoService.setIsObserver(bu, u.hasIfOB() && u.getIfOB());
-                BattleUserInfoService.setIsGM(bu, u.hasIfGM() && u.getIfGM());
-                BattleUserInfoService.setIsAI(bu, u.hasIfAiRobot() && u.getIfAiRobot());
+                battleUserInfoAccess.setPosition(bu, u.hasSeat() ? u.getSeat() : null);
+                battleUserInfoAccess.setIsObserver(bu, u.hasIfOB() && u.getIfOB());
+                battleUserInfoAccess.setIsGM(bu, u.hasIfGM() && u.getIfGM());
+                battleUserInfoAccess.setIsAI(bu, u.hasIfAiRobot() && u.getIfAiRobot());
 
                 // AI 的英雄 SHALL 由选英雄阶段按 C++ CheckSelectHeroTimeout 广播试选/最终选定，
                 // 建战时直接标记已选会让客户端看不到 AI 选英雄；AI 无客户端加载过程，直接视为已加载。
-                if (Boolean.TRUE.equals(BattleUserInfoService.getIsAI(bu))) {
+                if (Boolean.TRUE.equals(battleUserInfoAccess.getIsAI(bu))) {
                     processBattleUserInfoQueryDao.setLoadComplete(bu, true);
                 }
                 // 对齐 C++：旁观者不参与选人/加载流程，但需要能进入战斗并接收同步。
-                if (Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(bu))) {
+                if (Boolean.TRUE.equals(battleUserInfoAccess.getIsObserver(bu))) {
                     processBattleUserInfoQueryDao.setHeroChoosed(bu, true);
                     processBattleUserInfoQueryDao.setLoadComplete(bu, true);
                 }

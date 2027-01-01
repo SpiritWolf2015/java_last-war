@@ -27,6 +27,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 @BattleScope
 public class BattlePhaseContextAccessImpl implements BattlePhaseContextAccess, InBattleService {
 
+    /** 战斗中用户信息 pojo 的具名更新入口，由编译期图注入。 */
+    private final BattleUserInfoWriteDao battleUserInfoWriteDao;
+
     /** 生命周期总编排器：提供启动能力。 */
     private final BattleLifecycleCoordinator lifecycleCoordinator;
 
@@ -67,7 +70,9 @@ public class BattlePhaseContextAccessImpl implements BattlePhaseContextAccess, I
         BattleLifecycleAccessImpl lifecycleAccess,
         BattleOutboundGateway outboundGateway,
         BattleRuntimeContext runtimeContext, GameUnitTableAccess gameUnitTableAccess,
-            GameUnitWriteAccess gameUnitWriteAccess) {
+            GameUnitWriteAccess gameUnitWriteAccess, BattleUserInfoWriteDao battleUserInfoWriteDao) {
+        this.battleUserInfoWriteDao = battleUserInfoWriteDao;
+
         this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.gameUnitTableAccess = gameUnitTableAccess;
         this.lifecycleCoordinator = Objects.requireNonNull(lifecycleCoordinator, "lifecycleCoordinator");
@@ -159,7 +164,7 @@ public class BattlePhaseContextAccessImpl implements BattlePhaseContextAccess, I
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return 0L;
         }
-        BattleUserInfoWriteDao.setHeroId(userInfo, heroObjGuid);
+        battleUserInfoWriteDao.setHeroId(userInfo, heroObjGuid);
         return heroObjGuid;
     }
 

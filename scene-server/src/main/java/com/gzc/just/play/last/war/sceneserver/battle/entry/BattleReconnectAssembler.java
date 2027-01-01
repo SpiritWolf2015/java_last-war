@@ -5,7 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoAccess;
 
 /**
  * EnterBattle / 重连协议组装器：统一收口 HeroList、BattleStateChange、NotifyReconnectInfo 的构建，
@@ -13,11 +13,16 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServic
  */
 public class BattleReconnectAssembler {
 
+    /** 战斗中用户信息别名与兜底写入能力，由编译期图注入。 */
+    private final BattleUserInfoAccess battleUserInfoAccess;
+
     /** 战斗信息状态与派生计算能力，由编译期图注入。 */
     private final BattleInfoAccess battleInfoAccess;
 
     /** 由显式工厂构造注入战斗信息能力。 */
-    public BattleReconnectAssembler(BattleInfoAccess battleInfoAccess) {
+    public BattleReconnectAssembler(BattleInfoAccess battleInfoAccess, BattleUserInfoAccess battleUserInfoAccess) {
+        this.battleUserInfoAccess = battleUserInfoAccess;
+
         this.battleInfoAccess = battleInfoAccess;
     }
 
@@ -71,7 +76,7 @@ public class BattleReconnectAssembler {
             .setBattlestate(mapBattleState(battle != null ? battleInfoAccess.getStatus(battle) : null))
             .setRemainTimes(estimateStateTimeLeft(battle))
             .setIfob(currentUserInfo != null
-                && Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(currentUserInfo)));
+                && Boolean.TRUE.equals(battleUserInfoAccess.getIsObserver(currentUserInfo)));
 
         if (battle == null || battle.getPlayerInfos() == null) {
             return builder.build();
@@ -83,7 +88,7 @@ public class BattleReconnectAssembler {
                 continue;
             }
             int seat = info.getPosition() > 0 ? info.getPosition() : fallbackSeat;
-            boolean heroSelected = BattleUserInfoService.getHeroChoosed(info)
+            boolean heroSelected = battleUserInfoAccess.getHeroChoosed(info)
                 || (battleInfoAccess.getStatus(battle) == BattleState.IN_PROGRESS
                     && info.getCharacterTypeId() != null
                     && info.getCharacterTypeId() > 0);

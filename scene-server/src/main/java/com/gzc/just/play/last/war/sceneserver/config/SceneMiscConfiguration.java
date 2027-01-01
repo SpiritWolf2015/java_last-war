@@ -36,7 +36,7 @@ public class SceneMiscConfiguration {
 
     /** 构造重连装配器。 */
     public BattleReconnectAssembler battleReconnectAssembler() {
-        return new BattleReconnectAssembler(component.battleInfoAccess());
+        return new BattleReconnectAssembler(component.battleInfoAccess(), component.battleUserInfoAccess());
     }
 
     /** 构造被动技能配置管理器。 */

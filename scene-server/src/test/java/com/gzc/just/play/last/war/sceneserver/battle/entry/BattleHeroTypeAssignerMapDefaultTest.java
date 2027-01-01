@@ -9,7 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager;
@@ -35,12 +35,13 @@ class BattleHeroTypeAssignerMapDefaultTest {
         UnitConfigManager unitConfig = new UnitConfigManager();
         unitConfig.registerHeroConfig(19999, new UnitConfig());
         UserHeroConfigManager userHero = new UserHeroConfigManager();
-        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(unitConfig, userHero);
+        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(unitConfig, userHero,
+            BattleUserInfoServices.SERVICE);
 
         List<BattleUserInfo> users = new ArrayList<>();
         BattleUserInfo real = new BattleUserInfo();
         real.setUserId(1L);
-        new BattleUserInfoService().setIsAI(real, false);
+        BattleUserInfoServices.SERVICE.setIsAI(real, false);
         users.add(real);
 
         int[] result = assigner.assign(20261026L, users, 1000);
@@ -52,12 +53,13 @@ class BattleHeroTypeAssignerMapDefaultTest {
     void mapDefaultHeroWithoutUnitConfigFallsBackToPool() {
         UnitConfigManager unitConfig = new UnitConfigManager();
         UserHeroConfigManager userHero = new UserHeroConfigManager();
-        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(unitConfig, userHero);
+        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(unitConfig, userHero,
+            BattleUserInfoServices.SERVICE);
 
         List<BattleUserInfo> users = new ArrayList<>();
         BattleUserInfo real = new BattleUserInfo();
         real.setUserId(2L);
-        new BattleUserInfoService().setIsAI(real, false);
+        BattleUserInfoServices.SERVICE.setIsAI(real, false);
         users.add(real);
 
         int[] result = assigner.assign(20261026L, users, 1000);
@@ -70,12 +72,13 @@ class BattleHeroTypeAssignerMapDefaultTest {
         UnitConfigManager unitConfig = new UnitConfigManager();
         unitConfig.registerHeroConfig(19999, new UnitConfig());
         UserHeroConfigManager userHero = new UserHeroConfigManager();
-        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(unitConfig, userHero);
+        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(unitConfig, userHero,
+            BattleUserInfoServices.SERVICE);
 
         List<BattleUserInfo> users = new ArrayList<>();
         BattleUserInfo ai = new BattleUserInfo();
         ai.setUserId(3L);
-        new BattleUserInfoService().setIsAI(ai, true);
+        BattleUserInfoServices.SERVICE.setIsAI(ai, true);
         users.add(ai);
 
         int[] result = assigner.assign(20261026L, users, 1000);

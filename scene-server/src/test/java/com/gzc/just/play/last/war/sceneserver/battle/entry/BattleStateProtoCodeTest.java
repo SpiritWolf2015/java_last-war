@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 
 /**
  * 战斗阶段 -> 协议值（GSToGC.BattleStateChange.state）映射回归。
@@ -34,7 +35,8 @@ class BattleStateProtoCodeTest {
     @Test
     @DisplayName("BattleReconnectAssembler.mapBattleState SHALL 委托 getCode()，不另写一份映射")
     void reconnectMappingUsesSameCodes() {
-        BattleReconnectAssembler assembler = new BattleReconnectAssembler(BattleInfoServices.SERVICE);
+        BattleReconnectAssembler assembler = new BattleReconnectAssembler(BattleInfoServices.SERVICE,
+            BattleUserInfoServices.SERVICE);
         for (BattleState state : BattleState.values()) {
             assertEquals(state.getCode(), assembler.mapBattleState(state),
                 "mapBattleState 必须与 BattleState.getCode() 一致: " + state);

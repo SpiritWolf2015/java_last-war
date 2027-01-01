@@ -38,7 +38,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
@@ -110,7 +110,8 @@ class BattleServiceHeroVarietyBootstrapTest {
         private int[] lastResult;
 
         private RecordingAssigner(UnitConfigManager unitConfigManager) {
-            super(unitConfigManager, new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager());
+            super(unitConfigManager, new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager(),
+                BattleUserInfoServices.SERVICE);
         }
 
         @Override
@@ -131,7 +132,7 @@ class BattleServiceHeroVarietyBootstrapTest {
 
     private static BattleHeroTypeAssigner assigner() {
         return new BattleHeroTypeAssigner(new StubUnitConfigManager(poolOf(22)),
-            new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager());
+            new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager(), BattleUserInfoServices.SERVICE);
     }
 
     private static void setField(Object target, String fieldName, Object value) {
@@ -205,9 +206,9 @@ class BattleServiceHeroVarietyBootstrapTest {
         BattleUserInfo u = new BattleUserInfo();
         u.setBattleId(BATTLE_ID);
         u.setUserId(userId);
-        new BattleUserInfoService().setPosition(u, seat);
+        BattleUserInfoServices.SERVICE.setPosition(u, seat);
         u.setTeamId(teamId);
-        new BattleUserInfoService().setIsObserver(u, observer);
+        BattleUserInfoServices.SERVICE.setIsObserver(u, observer);
         u.setNickname(seat == 1 ? "Player_1" : ("AI-" + seat));
         battle.getPlayerInfos().put(userId, u);
     }
@@ -223,6 +224,7 @@ class BattleServiceHeroVarietyBootstrapTest {
         BattleHeroTypeAssigner assigner, BattleSession session) {
         BattleService svc = new BattleService();
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
         lenient().when(mgr.submitGlobalCommand(any()))

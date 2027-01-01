@@ -5,6 +5,8 @@ import dagger.Provides;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigAccess;
@@ -34,6 +36,12 @@ public final class SceneMiscModule {
     /** 绑定战斗信息能力窄接口。 */
     @Provides
     static BattleInfoAccess provideBattleInfoAccess(BattleInfoService impl) {
+        return impl;
+    }
+
+    /** 绑定战斗中用户信息能力窄接口。 */
+    @Provides
+    static BattleUserInfoAccess provideBattleUserInfoAccess(BattleUserInfoService impl) {
         return impl;
     }
 }

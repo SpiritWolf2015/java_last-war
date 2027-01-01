@@ -33,7 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
@@ -89,6 +89,7 @@ class BattleServiceFinishRulesTest {
         mapNpcManager = mock(BattleMapNpcManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
+        setField(svc, "battleUserInfoAccess", BattleUserInfoServices.SERVICE);
         setField(svc, "battleInfoAccess", BattleInfoServices.SERVICE);
         setField(svc, "userNetInfoService", new UserNetInfoService());
         setField(svc, "gateServerManager", mock(GateServerManager.class));
@@ -100,7 +101,8 @@ class BattleServiceFinishRulesTest {
         setField(svc, "serverConnectionManager", mock(ServerConnectionManager.class));
         BattleFinishRulesService finishRules =
                         new BattleFinishRulesService(new MapBaseConfigManager(),
-                new BattleFinishProtectConfig(), new BattleUserInfoService(), new NpcService(new BattlePojoQueryDao(),
+                new BattleFinishProtectConfig(), BattleUserInfoServices.SERVICE,
+                    new NpcService(new BattlePojoQueryDao(),
                     new ProcessNpcQueryDao(), new ProcessPositionQueryDao()), new ProcessGameObjectCampQueryDao());
         lenient().when(session.getFinishRules()).thenReturn(finishRules);
     }
@@ -191,7 +193,7 @@ class BattleServiceFinishRulesTest {
             BattleUserInfo user = new BattleUserInfo();
             user.setUserId(2001L + i);
             user.setTeamId(i + 1);
-            new BattleUserInfoService().setIsObserver(user, false);
+            BattleUserInfoServices.SERVICE.setIsObserver(user, false);
             user.setOffline(offline);
             user.setCurrentHealth(100);
             user.setAlive(true);

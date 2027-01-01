@@ -27,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMovementAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirCalcService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MoveDirResultService;
@@ -99,7 +100,7 @@ class BattleMovementAppServiceTest {
         battleMovementAppService = new BattleMovementAppService(unitLookup, playerRuntimeService,
                         moveRejectStateSyncService, navigationService, guid -> battleUserInfo,
                 QuerySupport.dao(), QuerySupport.access(),
-            new HeroAiStateService(), new MoveDirResultService(), new MoveDirCalcService());
+            new HeroAiStateService(), new MoveDirResultService(), new MoveDirCalcService(), BattleUserInfoServices.DAO);
 
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
         lenient().when(battleSession.getCapabilityBundle().getBattleId()).thenReturn(101L);

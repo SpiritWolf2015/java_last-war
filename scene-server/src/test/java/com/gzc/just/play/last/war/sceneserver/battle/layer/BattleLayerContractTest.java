@@ -66,7 +66,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeModifierSer
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeValueService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.DamageResultService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.DamageTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.EnterBattleResultService;
@@ -915,19 +915,19 @@ class BattleLayerContractTest {
         assertTrue(BattleInfoServices.SERVICE.getUserBattleInfo(battle, 999L) == null);
         // BattleUserInfoService：非标准布尔别名与 null 兜底
         BattleUserInfo info = new BattleUserInfo();
-        new BattleUserInfoService().setIsAI(info, true);
-        assertTrue(new BattleUserInfoService().getIsAI(info));
-        new BattleUserInfoService().setIsObserver(info, true);
-        assertTrue(new BattleUserInfoService().getIsObserver(info));
-        new BattleUserInfoService().setIsGM(info, true);
-        assertTrue(new BattleUserInfoService().getIsGM(info));
-        assertFalse(new BattleUserInfoService().getOffline(info));
-        assertFalse(new BattleUserInfoService().getReconnected(info));
-        assertFalse(new BattleUserInfoService().getHeroChoosed(info));
-        assertFalse(new BattleUserInfoService().getLoadComplete(info));
-        new BattleUserInfoService().setCharacterId(info, null);
+        BattleUserInfoServices.SERVICE.setIsAI(info, true);
+        assertTrue(BattleUserInfoServices.SERVICE.getIsAI(info));
+        BattleUserInfoServices.SERVICE.setIsObserver(info, true);
+        assertTrue(BattleUserInfoServices.SERVICE.getIsObserver(info));
+        BattleUserInfoServices.SERVICE.setIsGM(info, true);
+        assertTrue(BattleUserInfoServices.SERVICE.getIsGM(info));
+        assertFalse(BattleUserInfoServices.SERVICE.getOffline(info));
+        assertFalse(BattleUserInfoServices.SERVICE.getReconnected(info));
+        assertFalse(BattleUserInfoServices.SERVICE.getHeroChoosed(info));
+        assertFalse(BattleUserInfoServices.SERVICE.getLoadComplete(info));
+        BattleUserInfoServices.SERVICE.setCharacterId(info, null);
         assertEquals(0, info.getCharacterId());
-        new BattleUserInfoService().setPosition(info, null);
+        BattleUserInfoServices.SERVICE.setPosition(info, null);
         assertEquals(0, info.getPosition());
     }
 

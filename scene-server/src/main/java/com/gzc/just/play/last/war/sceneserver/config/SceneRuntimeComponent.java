@@ -5,6 +5,7 @@ import javax.inject.Singleton;
 import dagger.Component;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoAccess;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneRuntimeBootstrap;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
@@ -21,6 +22,9 @@ public interface SceneRuntimeComponent {
 
     /** 获取由图构造的战斗信息能力窄接口。 */
     BattleInfoAccess battleInfoAccess();
+
+    /** 获取由图构造的战斗中用户信息能力窄接口。 */
+    BattleUserInfoAccess battleUserInfoAccess();
 
     /** 获取由图构造的 RobotAiConfigManager。 */
     RobotAiConfigManager robotAiConfigManager();

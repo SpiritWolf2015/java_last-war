@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
@@ -89,7 +90,7 @@ class CreateBattleThreadStartOrderTest {
             new EnhancedBattleSessionManager(new BattleSessionRegistry(BattleInfoServices.SERVICE),
                 factory, new UserNetRegistry(),
                 mock(GateServerManager.class), new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(),
-                new UserNetInfoService(), BattleInfoServices.SERVICE);
+                new UserNetInfoService(), BattleInfoServices.SERVICE, BattleUserInfoServices.SERVICE);
         manager.setGlobalActor(new ImmediateGlobalActorCommandSink());
         return manager;
     }
@@ -145,7 +146,7 @@ class CreateBattleThreadStartOrderTest {
         BattleMessageService service = new BattleMessageService(manager, mock(GateServerManager.class),
             new BattlePhaseDurationConfig(2, 3, 4), mock(ServerConnectionManager.class),
             new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(), new BattleTypeService(),
-                BattleInfoServices.SERVICE);
+                BattleInfoServices.SERVICE, BattleUserInfoServices.SERVICE);
 
         assertTrue(service.handleCreateBattle(null, null, 0, createBattleRequest(9702L).toByteArray()),
             "建战 SHALL 走 CreateBattleResponse 成功路径");

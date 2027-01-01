@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMe
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRuntimeStateDao;
@@ -60,7 +60,7 @@ class AltarTest {
     void setUp() {
         playerStateHandler = new BattlePlayerStateMessageService(battleService, capabilityBundle,
             new BattleRuntimeStateDao(runtimeState), spawnSystem, guideEventService,
-            BattleInfoServices.SERVICE, new BattleUserInfoService(), context);
+            BattleInfoServices.SERVICE, BattleUserInfoServices.SERVICE, context, BattleUserInfoServices.DAO);
 
         when(battleInfo.getBattleId()).thenReturn(101L);
         when(capabilityBundle.getBattleInfo()).thenReturn(battleInfo);
