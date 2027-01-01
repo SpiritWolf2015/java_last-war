@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
@@ -466,9 +467,9 @@ class GameUnitTest {
     @DisplayName("测试15: 设置目标")
     void testSetTarget() {
         assertEquals(0L, gameUnit.getCurrentTargetObjGuid());
-        new GameUnitWriteDao().setTarget(gameUnit, enemy);
+        new GameUnitWriteDao().setTarget(gameUnit, enemy, new GameUnitTableDao());
         assertEquals(enemy.getObjectId(), gameUnit.getCurrentTargetObjGuid());
-        new GameUnitWriteDao().setTarget(gameUnit, null);
+        new GameUnitWriteDao().setTarget(gameUnit, null, new GameUnitTableDao());
         assertEquals(0L, gameUnit.getCurrentTargetObjGuid());
     }
 

@@ -7,7 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFall
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.config.DebuffType;
@@ -26,6 +26,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
  * @since 2025-01-07
  */
 public class BuffInstance {
+
+    /** 单位运行态具名更新窄接口，由构造期传入。 */
+    private final GameUnitTableAccess gameUnitTableAccess;
 
     /** 单位运行态查询窄接口，由构造期传入。 */
     private final GameUnitQueryAccess gameUnitQueryAccess;
@@ -87,7 +90,9 @@ public class BuffInstance {
         long startTime,
         GameUnit startSkillUnit,
         Skill sourceSkill,
-        BattleUnitAccessFallbackService accessFallback, GameUnitQueryAccess gameUnitQueryAccess) {
+        BattleUnitAccessFallbackService accessFallback, GameUnitQueryAccess gameUnitQueryAccess,
+        GameUnitTableAccess gameUnitTableAccess) {
+        this.gameUnitTableAccess = gameUnitTableAccess;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.buffId = buffId;
         this.effectConfig = effectConfig;
@@ -109,7 +114,8 @@ public class BuffInstance {
         this.applied = false;
         this.expired = false;
         this.passiveSkillUniqueId = 0L;
-        this.modificationRecord = new AttributeModificationRecord(accessFallback, gameUnitQueryAccess);
+        this.modificationRecord = new AttributeModificationRecord(accessFallback,
+            gameUnitQueryAccess, gameUnitTableAccess);
     }
 
     /** 解析本场战斗能力域，未下传回退服务时落到单位所属战斗。 */
@@ -237,11 +243,11 @@ public class BuffInstance {
         if (buffType == BuffType.ATTACK_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordPhysicalAttack(delta);
-            GameUnitTableDao.updatePhysicalAttack(target, target.getPhysicalAttack() + delta);
+            gameUnitTableAccess.updatePhysicalAttack(target, target.getPhysicalAttack() + delta);
         } else if (buffType == BuffType.DEFENSE_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordPhysicalDefense(delta);
-            GameUnitTableDao.updatePhysicalDefense(target, target.getPhysicalDefense() + delta);
+            gameUnitTableAccess.updatePhysicalDefense(target, target.getPhysicalDefense() + delta);
         } else if (buffType == BuffType.SPEED_BOOST) {
             double delta = effectConfig.getBaseValue();
             modificationRecord.recordMoveSpeed(delta);
@@ -271,12 +277,12 @@ public class BuffInstance {
             int oldValue = target.getPhysicalAttack();
             int newValue = Math.max(1, oldValue - (int) effectConfig.getBaseValue());
             modificationRecord.recordPhysicalAttack(newValue - oldValue);
-            GameUnitTableDao.updatePhysicalAttack(target, newValue);
+            gameUnitTableAccess.updatePhysicalAttack(target, newValue);
         } else if (debuffType == DebuffType.DEFENSE_REDUCTION) {
             int oldValue = target.getPhysicalDefense();
             int newValue = Math.max(0, oldValue - (int) effectConfig.getBaseValue());
             modificationRecord.recordPhysicalDefense(newValue - oldValue);
-            GameUnitTableDao.updatePhysicalDefense(target, newValue);
+            gameUnitTableAccess.updatePhysicalDefense(target, newValue);
         } else if (debuffType == DebuffType.SPEED_REDUCTION) {
             double oldValue = gameUnitQueryAccess.getMoveSpeed(target);
             double newValue = Math.max(0, oldValue - effectConfig.getBaseValue());

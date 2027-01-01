@@ -28,7 +28,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServic
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
@@ -1090,10 +1089,10 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                     processHeroQueryDao.setPosX(heroUnit, x);
                     processHeroQueryDao.setPosY(heroUnit, y);
                     processHeroQueryDao.setPosZ(heroUnit, z);
-                    GameUnitTableDao.updateAttack(heroUnit,
+                    context.gameUnitTableAccess().updateAttack(heroUnit,
                         processBattleUserInfoQueryDao.getAttack(u) != null ? processBattleUserInfoQueryDao.getAttack(u)
                             : 100);
-                    GameUnitTableDao.updateDefense(heroUnit,
+                    context.gameUnitTableAccess().updateDefense(heroUnit,
                         processBattleUserInfoQueryDao.getDefense(u) != null
                             ? processBattleUserInfoQueryDao.getDefense(u)
                             : 20);

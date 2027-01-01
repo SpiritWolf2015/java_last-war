@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -48,6 +48,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 @BattleScope
 public class BattleUnitBehaviorService implements ProcessService, BattleUnitBehaviorAccess {
 
+    /** 单位运行态具名更新窄接口，由编译期图注入。 */
+    private final GameUnitTableAccess gameUnitTableAccess;
+
     /** 单位运行态查询窄接口，由编译期图注入。 */
     private final GameUnitQueryAccess gameUnitQueryAccess;
 
@@ -71,7 +74,8 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
                 NpcAccess npcAccess,
             ProcessGameUnitQueryDao processGameUnitQueryDao,
                     ProcessHeroQueryDao processHeroQueryDao,
-                GameUnitQueryAccess gameUnitQueryAccess) {
+                GameUnitQueryAccess gameUnitQueryAccess, GameUnitTableAccess gameUnitTableAccess) {
+        this.gameUnitTableAccess = gameUnitTableAccess;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.processHeroQueryDao = processHeroQueryDao;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
@@ -132,7 +136,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
         int sourceType = classifyHurtSourceType(attacker);
         long attackerGuid = (attacker != null) ? Math.max(0L, processGameUnitQueryDao.getObjectId(attacker)) : 0L;
         int pos = processGameUnitQueryDao.getHurtRecordPos(unit);
-        GameUnitTableDao.updateHurtRecordPos(unit, pos + 1);
+        gameUnitTableAccess.updateHurtRecordPos(unit, pos + 1);
         int idx = pos & (processGameUnitQueryDao.getHurtTimesMillis(unit).length - 1);
         processGameUnitQueryDao.getHurtTimesMillis(unit)[idx] = nowMillis;
         processGameUnitQueryDao.getHurtAmounts(unit)[idx] = actualDamage;
@@ -146,7 +150,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
         Arrays.fill(processGameUnitQueryDao.getHurtAmounts(unit), 0);
         Arrays.fill(processGameUnitQueryDao.getHurtSourceTypes(unit), 0);
         Arrays.fill(processGameUnitQueryDao.getHurtAttackerObjGuids(unit), 0L);
-        GameUnitTableDao.updateHurtRecordPos(unit, 0);
+        gameUnitTableAccess.updateHurtRecordPos(unit, 0);
     }
 
     @Override
@@ -176,10 +180,10 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
         processHeroQueryDao.setExperience(hero,
             processHeroQueryDao.getExperience(hero) - processHeroQueryDao.getNextLevelExp(hero));
         processHeroQueryDao.setNextLevelExp(hero, (long) (processHeroQueryDao.getNextLevelExp(hero) * 1.2));
-        GameUnitTableDao.updateMaxHealth(hero, (int) (processHeroQueryDao.getMaxHealth(hero) * 1.1));
-        GameUnitTableDao.updateMaxMana(hero, (int) (processHeroQueryDao.getMaxMana(hero) * 1.1));
-        GameUnitTableDao.updateAttack(hero, processHeroQueryDao.getAttack(hero) * 1.05);
-        GameUnitTableDao.updateDefense(hero, processHeroQueryDao.getDefense(hero) * 1.05);
+        gameUnitTableAccess.updateMaxHealth(hero, (int) (processHeroQueryDao.getMaxHealth(hero) * 1.1));
+        gameUnitTableAccess.updateMaxMana(hero, (int) (processHeroQueryDao.getMaxMana(hero) * 1.1));
+        gameUnitTableAccess.updateAttack(hero, processHeroQueryDao.getAttack(hero) * 1.05);
+        gameUnitTableAccess.updateDefense(hero, processHeroQueryDao.getDefense(hero) * 1.05);
         LOGGER.info("Hero {} leveled up to {}", processHeroQueryDao.getUserId(hero),
             processHeroQueryDao.getLevel(hero));
     }

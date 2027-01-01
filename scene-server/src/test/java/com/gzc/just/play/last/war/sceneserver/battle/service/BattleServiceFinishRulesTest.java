@@ -35,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -126,6 +127,7 @@ class BattleServiceFinishRulesTest {
     void bootstrap_shouldCreateStaticBuildings() throws Exception {
         BattleInfo battle = battleInProgress(1_000L, false);
         BattlePhaseContextAccess context = mock(BattlePhaseContextAccess.class);
+        lenient().when(context.gameUnitTableAccess()).thenReturn(new GameUnitTableDao());
 
         java.lang.reflect.Method bootstrap = BattleService.class.getDeclaredMethod(
             "bootstrapBattleWorldIfNeeded", BattleInfo.class, String.class,
@@ -150,6 +152,7 @@ class BattleServiceFinishRulesTest {
     void finishBattle_shouldBroadcastLoserBaseObjIdx() {
         BattleInfo battle = battleInProgress(5_000L, false);
         BattlePhaseContextAccess context = mock(BattlePhaseContextAccess.class);
+        lenient().when(context.gameUnitTableAccess()).thenReturn(new GameUnitTableDao());
         when(mgr.getBattleInfo(BATTLE_ID)).thenReturn(battle);
         when(context.resolveLoserBaseObjGuid(2)).thenReturn(6L);
 

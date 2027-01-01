@@ -6,7 +6,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -15,6 +15,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 用于记录和恢复单位属性的修改
  */
 public class AttributeModificationRecord {
+
+    /** 单位运行态具名更新窄接口，由构造期传入。 */
+    private final GameUnitTableAccess gameUnitTableAccess;
 
     /** 单位运行态查询窄接口，由构造期传入。 */
     private final GameUnitQueryAccess gameUnitQueryAccess;
@@ -40,7 +43,8 @@ public class AttributeModificationRecord {
 
     /** 构造函数 */
     public AttributeModificationRecord(BattleUnitAccessFallbackService accessFallback,
-        GameUnitQueryAccess gameUnitQueryAccess) {
+        GameUnitQueryAccess gameUnitQueryAccess, GameUnitTableAccess gameUnitTableAccess) {
+        this.gameUnitTableAccess = gameUnitTableAccess;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.accessFallback = accessFallback;
     }
@@ -61,13 +65,13 @@ public class AttributeModificationRecord {
 
         // 恢复物理攻击力
         if (physicalAttackModification != 0) {
-            GameUnitTableDao.updatePhysicalAttack(unit, unit.getPhysicalAttack() - physicalAttackModification);
+            gameUnitTableAccess.updatePhysicalAttack(unit, unit.getPhysicalAttack() - physicalAttackModification);
             LOGGER.debug("Restored physical attack of unit {}: -{}", unit.getObjectId(), physicalAttackModification);
         }
 
         // 恢复物理防御力
         if (physicalDefenseModification != 0) {
-            GameUnitTableDao.updatePhysicalDefense(unit, unit.getPhysicalDefense() - physicalDefenseModification);
+            gameUnitTableAccess.updatePhysicalDefense(unit, unit.getPhysicalDefense() - physicalDefenseModification);
             LOGGER.debug("Restored physical defense of unit {}: -{}", unit.getObjectId(), physicalDefenseModification);
         }
 

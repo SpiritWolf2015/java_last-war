@@ -293,8 +293,9 @@ public class GameUnitWriteDao implements InBattleDao {
         }
     }
 /** setTarget，按迁出前语义委托 POJO 方法。 */
-    public static void setTarget(GameUnit unit, GameUnit target) {
-        GameUnitTableDao.updateCurrentTargetObjGuid(unit, target == null ? 0L : target.getObjectId());
+    public static void setTarget(GameUnit unit, GameUnit target,
+        GameUnitTableAccess gameUnitTableAccess) {
+        gameUnitTableAccess.updateCurrentTargetObjGuid(unit, target == null ? 0L : target.getObjectId());
         if (target != null) {
             LOGGER.debug("Unit {} set target to {}", unit.getObjectId(), target.getObjectId());
         } else {

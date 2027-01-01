@@ -40,6 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
@@ -141,6 +142,7 @@ class BattleServiceHeroVarietyBootstrapTest {
 
     private static BattlePhaseContextAccess contextFor(EnhancedBattleSessionManager mgr) {
         BattlePhaseContextAccess context = mock(BattlePhaseContextAccess.class);
+        lenient().when(context.gameUnitTableAccess()).thenReturn(new GameUnitTableDao());
         BattleSession session = mgr.getBattleSession(BATTLE_ID);
         if (session != null) {
             var bundle = session.getCapabilityBundle();

@@ -1171,7 +1171,7 @@ class BattleLayerContractTest {
         // 薄转发语义
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：直接写 POJO 裸 setter
-        new GameUnitWriteDao().setTarget(unit, null);
+        new GameUnitWriteDao().setTarget(unit, null, new GameUnitTableDao());
         verify(unit).setCurrentTargetObjGuid(0L);
         new GameUnitWriteDao().setSummonTotalLife(unit, 100, 500L);
         verify(unit).setSummonTotalLifeTimeMs(100);

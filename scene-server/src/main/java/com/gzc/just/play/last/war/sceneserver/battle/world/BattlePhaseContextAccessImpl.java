@@ -51,6 +51,9 @@ public class BattlePhaseContextAccessImpl implements BattlePhaseContextAccess, I
     /** 本场运行上下文：提供随机种子。 */
     private final BattleRuntimeContext runtimeContext;
 
+    /** 本场单位表具名更新窄接口，由编译期图注入。 */
+    private final GameUnitTableAccess gameUnitTableAccess;
+
     /** 由 Dagger 战斗对象图构造注入本场承载者。 */
     @Inject
     public BattlePhaseContextAccessImpl(BattleLifecycleCoordinator lifecycleCoordinator,
@@ -60,7 +63,8 @@ public class BattlePhaseContextAccessImpl implements BattlePhaseContextAccess, I
         BattleReconnectSnapshotService reconnectSnapshotService,
         BattleLifecycleAccessImpl lifecycleAccess,
         BattleOutboundGateway outboundGateway,
-        BattleRuntimeContext runtimeContext) {
+        BattleRuntimeContext runtimeContext, GameUnitTableAccess gameUnitTableAccess) {
+        this.gameUnitTableAccess = gameUnitTableAccess;
         this.lifecycleCoordinator = Objects.requireNonNull(lifecycleCoordinator, "lifecycleCoordinator");
         this.capabilityBundle = Objects.requireNonNull(capabilityBundle, "capabilityBundle");
         this.finishRules = Objects.requireNonNull(finishRules, "finishRules");
@@ -177,5 +181,10 @@ public class BattlePhaseContextAccessImpl implements BattlePhaseContextAccess, I
     @Override
     public BattleMapNpcManager mapNpcManager() {
         return mapNpcManager;
+    }
+
+    @Override
+    public GameUnitTableAccess gameUnitTableAccess() {
+        return gameUnitTableAccess;
     }
 }

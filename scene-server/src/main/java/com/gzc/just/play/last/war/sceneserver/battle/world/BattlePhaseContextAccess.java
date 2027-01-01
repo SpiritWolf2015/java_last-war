@@ -64,4 +64,7 @@ public interface BattlePhaseContextAccess {
 
     /** 本场地图 NPC 管理承载者。 */
     BattleMapNpcManager mapNpcManager();
+
+    /** 本场单位表具名更新能力。 */
+    GameUnitTableAccess gameUnitTableAccess();
 }
