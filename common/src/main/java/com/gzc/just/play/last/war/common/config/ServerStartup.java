@@ -16,9 +16,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessController;
 @Singleton
 public class ServerStartup implements ProcessController {
 
+    /** 进程级配置值对象构造入口，由编译期图注入。 */
+    private final DeploymentModeFactory deploymentModeFactory;
+
     /** 由图构造的默认实例。 */
     @Inject
-    public ServerStartup() {
+    public ServerStartup(DeploymentModeFactory deploymentModeFactory) {
+        this.deploymentModeFactory = deploymentModeFactory;
     }
 
     /**
@@ -28,7 +32,7 @@ public class ServerStartup implements ProcessController {
      * @return 是否已打印 help / version 而应短路退出
      */
     public boolean handleHelpAndVersion(String[] args) {
-        StartupArgs startupArgs = ProcessConfigFactoryDao.startupArgs();
+        StartupArgs startupArgs = deploymentModeFactory.startupArgs();
         CommandLine commandLine = new CommandLine(startupArgs);
         String[] safeArgs = args == null ? new String[0] : args;
         commandLine.parseArgs(safeArgs);

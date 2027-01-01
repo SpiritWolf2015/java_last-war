@@ -45,8 +45,8 @@ public class RedisCacheService implements UnifiedCacheService, ProcessService {
     private final JedisPool pool;
 
     /** 用默认配置构造，供可控门禁使用（构造期不触网）。 */
-    public RedisCacheService() {
-        this(ProcessConfigFactoryDao.serverConfig(Collections.emptyMap()));
+    public RedisCacheService(ProcessConfigFactoryDao processConfigFactoryDao) {
+        this(processConfigFactoryDao.serverConfig(Collections.emptyMap()));
     }
 
     /**

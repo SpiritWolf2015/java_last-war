@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
@@ -54,6 +55,7 @@ class BattleMessageServicePhaseDeadlineTest {
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", mock(GateServerManager.class));
         setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig(2, 3, 4));
+        setField(svc, "battleTypeService", new BattleTypeService());
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
 

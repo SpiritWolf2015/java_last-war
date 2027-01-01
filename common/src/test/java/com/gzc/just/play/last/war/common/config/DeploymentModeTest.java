@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.common.share.data.impl.SQLiteDataAccessService
 @DisplayName("DeploymentModeFactory：部署形态显式选择与完整实现")
 class DeploymentModeTest {
 
-    private final DeploymentModeFactory factory = new DeploymentModeFactory();
+    private final DeploymentModeFactory factory = new DeploymentModeFactory(new ProcessConfigFactoryDao());
 
     /**
      * Scenario S2：ALL_IN_ONE 构造完整 SQLite + Caffeine 实现，无参数默认 ALL_IN_ONE。

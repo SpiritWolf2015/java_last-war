@@ -1,12 +1,15 @@
 package com.gzc.just.play.last.war.common.config;
 
+import java.util.Collection;
 import java.util.Collections;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
 import picocli.CommandLine;
 
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+import com.gzc.just.play.last.war.common.registry.ExplicitHandlerCollection;
 import com.gzc.just.play.last.war.common.share.cache.UnifiedCacheService;
 import com.gzc.just.play.last.war.common.share.cache.impl.CaffeineCacheService;
 import com.gzc.just.play.last.war.common.share.cache.impl.RedisCacheService;
@@ -24,9 +27,13 @@ import com.gzc.just.play.last.war.common.share.data.impl.SQLiteDataAccessService
 @Singleton
 public class DeploymentModeFactory implements ProcessService {
 
+    /** 进程级配置值对象构造入口，由编译期图注入。 */
+    private final ProcessConfigFactoryDao processConfigFactoryDao;
+
     /** 由图构造的默认实例。 */
     @Inject
-    public DeploymentModeFactory() {
+    public DeploymentModeFactory(ProcessConfigFactoryDao processConfigFactoryDao) {
+        this.processConfigFactoryDao = processConfigFactoryDao;
     }
 
     /**
@@ -39,7 +46,7 @@ public class DeploymentModeFactory implements ProcessService {
      * @return 显式解析出的部署形态
      */
     public DeploymentMode resolveMode(String[] args) {
-        StartupArgs startupArgs = ProcessConfigFactoryDao.startupArgs();
+        StartupArgs startupArgs = processConfigFactoryDao.startupArgs();
         CommandLine commandLine = new CommandLine(startupArgs);
         String[] safeArgs = args == null ? new String[0] : args;
         try {
@@ -67,7 +74,7 @@ public class DeploymentModeFactory implements ProcessService {
      * @return 数据访问服务实例
      */
     public DataAccessService createDataAccess(DeploymentMode mode) {
-        return createDataAccess(mode, ProcessConfigFactoryDao.serverConfig(Collections.emptyMap()));
+        return createDataAccess(mode, processConfigFactoryDao.serverConfig(Collections.emptyMap()));
     }
 
     /**
@@ -94,7 +101,7 @@ public class DeploymentModeFactory implements ProcessService {
      * @return 缓存服务实例
      */
     public UnifiedCacheService createCache(DeploymentMode mode) {
-        return createCache(mode, ProcessConfigFactoryDao.serverConfig(Collections.emptyMap()));
+        return createCache(mode, processConfigFactoryDao.serverConfig(Collections.emptyMap()));
     }
 
     /**
@@ -112,5 +119,15 @@ public class DeploymentModeFactory implements ProcessService {
             return new RedisCacheService(config);
         }
         throw new IllegalArgumentException("Unsupported deployment mode: " + mode);
+    }
+
+    /** 构造启动参数值对象（dao 具名入口的 service 层委托）。 */
+    public StartupArgs startupArgs() {
+        return processConfigFactoryDao.startupArgs();
+    }
+
+    /** 构造显式处理器集合值对象（dao 具名入口的 service 层委托）。 */
+    public ExplicitHandlerCollection explicitHandlerCollection(Collection<SimpleMessageHandler> handlers) {
+        return processConfigFactoryDao.explicitHandlerCollection(handlers);
     }
 }

@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
 @DisplayName("启动参数：Picocli 解析、形态契约与 help/version 短路")
 class StartupArgsTest {
 
-    private final DeploymentModeFactory factory = new DeploymentModeFactory();
-    private final ServerStartup serverStartup = new ServerStartup();
+    private final DeploymentModeFactory factory = new DeploymentModeFactory(new ProcessConfigFactoryDao());
+    private final ServerStartup serverStartup = new ServerStartup(factory);
 
     /** S1：等号形式与无参默认值 SHALL 保持不变。 */
     @Test

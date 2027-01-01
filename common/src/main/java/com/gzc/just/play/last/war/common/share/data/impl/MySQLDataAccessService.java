@@ -57,8 +57,8 @@ public class MySQLDataAccessService implements DataAccessService, ProcessService
     private final ThreadLocal<Connection> transactionConnection = new ThreadLocal<>();
 
     /** 用默认配置构造，供可控门禁使用（构造期不触网）。 */
-    public MySQLDataAccessService() {
-        this(ProcessConfigFactoryDao.serverConfig(Collections.emptyMap()));
+    public MySQLDataAccessService(ProcessConfigFactoryDao processConfigFactoryDao) {
+        this(processConfigFactoryDao.serverConfig(Collections.emptyMap()));
     }
 
     /**

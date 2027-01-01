@@ -55,7 +55,7 @@ class ClusterModeServicesTest {
     @Test
     @DisplayName("S1 CLUSTER 工厂返回真实实现")
     void scenarioS1_clusterFactoryReturnsFullImplementations() {
-        DeploymentModeFactory factory = new DeploymentModeFactory();
+        DeploymentModeFactory factory = new DeploymentModeFactory(new ProcessConfigFactoryDao());
         assertEquals(MySQLDataAccessService.class,
             factory.createDataAccess(DeploymentMode.CLUSTER).getClass());
         assertEquals(RedisCacheService.class,
@@ -81,13 +81,13 @@ class ClusterModeServicesTest {
         values.put("redis.port", "6380");
         ServerConfig config = new ServerConfig(values);
 
-        MySQLDataAccessService mysql = (MySQLDataAccessService) new DeploymentModeFactory()
+        MySQLDataAccessService mysql = (MySQLDataAccessService) new DeploymentModeFactory(new ProcessConfigFactoryDao())
             .createDataAccess(DeploymentMode.CLUSTER, config);
         assertEquals("jdbc:mysql://db.internal:3307/lastwar_cluster", mysql.getJdbcUrl());
         assertEquals("lwuser", mysql.getUsername());
         assertEquals("lwpass", mysql.getPassword());
 
-        RedisCacheService redis = (RedisCacheService) new DeploymentModeFactory()
+        RedisCacheService redis = (RedisCacheService) new DeploymentModeFactory(new ProcessConfigFactoryDao())
             .createCache(DeploymentMode.CLUSTER, config);
         assertEquals("redis.internal", redis.getRedisHost());
         assertEquals(6380, redis.getRedisPort());

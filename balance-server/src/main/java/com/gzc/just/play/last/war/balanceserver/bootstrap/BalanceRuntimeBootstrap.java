@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.balanceserver.handler.ServerStatusHandler;
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
 import com.gzc.just.play.last.war.common.auth.InMemoryGateTokenService;
 import com.gzc.just.play.last.war.common.config.DeploymentMode;
-import com.gzc.just.play.last.war.common.config.ProcessConfigFactoryDao;
+import com.gzc.just.play.last.war.common.config.DeploymentModeFactory;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
 import com.gzc.just.play.last.war.common.di.CommonDeserializerConfigContribution;
@@ -46,6 +46,9 @@ import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCo
 @Singleton
 public class BalanceRuntimeBootstrap implements ProcessController {
 
+    /** 进程级配置值对象构造入口，由编译期图注入。 */
+    private final DeploymentModeFactory deploymentModeFactory;
+
     private final BalanceRuntimeComponent component = BalanceRuntimeComponent.create();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BalanceRuntimeBootstrap.class);
@@ -70,7 +73,8 @@ public class BalanceRuntimeBootstrap implements ProcessController {
 
     /** 由图构造的默认实例，Nacos 客户端在启动期按配置快照注入。 */
     @Inject
-    public BalanceRuntimeBootstrap() {
+    public BalanceRuntimeBootstrap(DeploymentModeFactory deploymentModeFactory) {
+        this.deploymentModeFactory = deploymentModeFactory;
     }
 
     /**
@@ -79,6 +83,7 @@ public class BalanceRuntimeBootstrap implements ProcessController {
      * @param config 启动配置快照
      */
     public BalanceRuntimeBootstrap(ServerConfig config) {
+        this.deploymentModeFactory = null;
         configureClients(config);
     }
 
@@ -101,7 +106,9 @@ public class BalanceRuntimeBootstrap implements ProcessController {
      * @param serviceDiscovery 服务发现客户端
      * @param serviceRegistry 服务注册客户端
      */
-    BalanceRuntimeBootstrap(ServiceDiscovery serviceDiscovery, ServiceRegistry serviceRegistry) {
+    BalanceRuntimeBootstrap(ServiceDiscovery serviceDiscovery, ServiceRegistry serviceRegistry,
+        DeploymentModeFactory deploymentModeFactory) {
+        this.deploymentModeFactory = deploymentModeFactory;
         this.serviceDiscovery = serviceDiscovery;
         this.serviceRegistry = serviceRegistry;
     }
@@ -135,7 +142,7 @@ public class BalanceRuntimeBootstrap implements ProcessController {
 
         List<SimpleMessageHandler> handlers = List.of(
             healthHandler, loadHandler, listHandler, statusHandler, balanceLoginHandler);
-        ExplicitHandlerCollection collection = ProcessConfigFactoryDao.explicitHandlerCollection(handlers);
+        ExplicitHandlerCollection collection = deploymentModeFactory.explicitHandlerCollection(handlers);
         MessageHandlerRegistry registry = collectionConfig.messageHandlerRegistry(collection);
         MessageHandlerScanner handlerScanner = collectionConfig.messageHandlerScanner(registry);
         handlerScanner.scanAndRegister();

@@ -24,6 +24,8 @@ import com.gzc.just.play.last.war.balanceserver.BalanceNettyServer;
 import com.gzc.just.play.last.war.balanceserver.BalanceServerApplication;
 import com.gzc.just.play.last.war.balanceserver.handler.BalanceLoginHandler;
 import com.gzc.just.play.last.war.common.config.DeploymentMode;
+import com.gzc.just.play.last.war.common.config.DeploymentModeFactory;
+import com.gzc.just.play.last.war.common.config.ProcessConfigFactoryDao;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
@@ -104,7 +106,8 @@ class BalanceRuntimeWiringTest {
     private static BalanceRuntimeBootstrap bootstrap() throws Exception {
         ServiceDiscovery discovery = mock(ServiceDiscovery.class);
         when(discovery.getHealthyInstances(anyString())).thenReturn(Collections.emptyList());
-        return new BalanceRuntimeBootstrap(discovery, mock(ServiceRegistry.class));
+        return new BalanceRuntimeBootstrap(discovery, mock(ServiceRegistry.class),
+            new DeploymentModeFactory(new ProcessConfigFactoryDao()));
     }
 
     /** 构造关闭网络自动启动的配置快照，其余键走显式默认值。 */

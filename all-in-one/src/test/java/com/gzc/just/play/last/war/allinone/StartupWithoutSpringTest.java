@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.allinone.bootstrap.AllInOneRuntimeBootstrap;
 import com.gzc.just.play.last.war.common.config.DeploymentMode;
 import com.gzc.just.play.last.war.common.config.DeploymentModeFactory;
+import com.gzc.just.play.last.war.common.config.ProcessConfigFactoryDao;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
 
@@ -39,7 +40,7 @@ class StartupWithoutSpringTest {
     /** 手写启动链路 SHALL 完成读配置 → 装配图 → 启动 → 关闭，且 classpath 零 Spring。 */
     @Test
     void scenarioS3_manualMainChainBuildsWithoutSpring() throws Exception {
-        DeploymentMode mode = new DeploymentModeFactory().resolveMode(
+        DeploymentMode mode = new DeploymentModeFactory(new ProcessConfigFactoryDao()).resolveMode(
             new String[]{"--mode=ALL_IN_ONE"});
         ServerConfig loaded = new ServerConfigXml().load();
         assertTrue(!loaded.getValues().isEmpty(), "XML config must be loaded");
