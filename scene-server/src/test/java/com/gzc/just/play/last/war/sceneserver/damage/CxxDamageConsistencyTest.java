@@ -9,8 +9,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -68,7 +70,7 @@ public class CxxDamageConsistencyTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                             new ProcessGameUnitQueryDao(),
-                                    new GameUnitQueryService(),
+                                    new GameUnitQueryService(new SkillStateService()),
                                 new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
@@ -95,7 +97,7 @@ public class CxxDamageConsistencyTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                             new ProcessGameUnitQueryDao(),
-                                    new GameUnitQueryService(),
+                                    new GameUnitQueryService(new SkillStateService()),
                                 new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
@@ -114,15 +116,16 @@ public class CxxDamageConsistencyTest {
         TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
-        new GameUnitWriteDao().setPhysicalDamageReduceNum(def, 10);
-        new GameUnitWriteDao().setPhysicalDamageReduceRate(def, 200); // 千分比：20%
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPhysicalDamageReduceNum(def, 10);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPhysicalDamageReduceRate(def,
+            200); // 千分比：20%
 
         EffectConfig cfg = basePhysicalEffect(100);
 
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                             new ProcessGameUnitQueryDao(),
-                                    new GameUnitQueryService(),
+                                    new GameUnitQueryService(new SkillStateService()),
                                 new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
@@ -142,8 +145,8 @@ public class CxxDamageConsistencyTest {
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
 
-        new GameUnitWriteDao().setCritRate(atk, 10000);
-        new GameUnitWriteDao().setCritDamage(atk, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCritRate(atk, 10000);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCritDamage(atk, 0);
 
         EffectConfig cfg = basePhysicalEffect(100);
         cfg.setCanCrit(true);
@@ -151,7 +154,7 @@ public class CxxDamageConsistencyTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                             new ProcessGameUnitQueryDao(),
-                                    new GameUnitQueryService(),
+                                    new GameUnitQueryService(new SkillStateService()),
                                 new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
@@ -170,8 +173,8 @@ public class CxxDamageConsistencyTest {
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
 
-        new GameUnitWriteDao().setCritRate(atk, 0);
-        new GameUnitWriteDao().setCritDamage(atk, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCritRate(atk, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCritDamage(atk, 0);
 
         EffectConfig cfg = basePhysicalEffect(100);
         cfg.setCanCrit(true);
@@ -181,7 +184,7 @@ public class CxxDamageConsistencyTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                             new ProcessGameUnitQueryDao(),
-                                    new GameUnitQueryService(),
+                                    new GameUnitQueryService(new SkillStateService()),
                                 new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
@@ -200,8 +203,8 @@ public class CxxDamageConsistencyTest {
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
 
-        new GameUnitWriteDao().setCritRate(atk, 10000);
-        new GameUnitWriteDao().setCritDamage(atk, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCritRate(atk, 10000);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCritDamage(atk, 0);
 
         EffectConfig cfg = basePhysicalEffect(100);
         cfg.setCanCrit(true);
@@ -211,7 +214,7 @@ public class CxxDamageConsistencyTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                             new ProcessGameUnitQueryDao(),
-                                    new GameUnitQueryService(),
+                                    new GameUnitQueryService(new SkillStateService()),
                                 new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
@@ -253,7 +256,7 @@ public class CxxDamageConsistencyTest {
             DamageResult r = new DamageService(
                 new ProcessDamageResultQueryDao(),
                                 new ProcessGameUnitQueryDao(),
-                                        new GameUnitQueryService(),
+                                        new GameUnitQueryService(new SkillStateService()),
                                     new AttributeService()).calculateEffectDamage(atk,
                             def,
                         cfg,
@@ -295,7 +298,7 @@ public class CxxDamageConsistencyTest {
             DamageResult r1 = new DamageService(
                 new ProcessDamageResultQueryDao(),
                                 new ProcessGameUnitQueryDao(),
-                                        new GameUnitQueryService(),
+                                        new GameUnitQueryService(new SkillStateService()),
                                     new AttributeService()).calculateEffectDamage(atk,
                             def,
                         cfg,
@@ -305,7 +308,7 @@ public class CxxDamageConsistencyTest {
             DamageResult r2 = new DamageService(
                 new ProcessDamageResultQueryDao(),
                                 new ProcessGameUnitQueryDao(),
-                                        new GameUnitQueryService(),
+                                        new GameUnitQueryService(new SkillStateService()),
                                     new AttributeService()).calculateEffectDamage(atk,
                             def,
                         cfg,

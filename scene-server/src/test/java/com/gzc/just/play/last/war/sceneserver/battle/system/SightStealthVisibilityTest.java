@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -201,7 +202,7 @@ class SightStealthVisibilityTest {
         hiddenUnit.setActive(true);
         hiddenUnit.setPosX(10);
         hiddenUnit.setPosZ(0);
-        new GameUnitWriteDao().setSightInvisibleCounter(hiddenUnit, 1);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSightInvisibleCounter(hiddenUnit, 1);
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(pRed, hRed);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(pBlue, hBlue);
@@ -222,7 +223,7 @@ class SightStealthVisibilityTest {
 
         appears.clear();
         disappears.clear();
-        new GameUnitWriteDao().setSightRevealCounter(heroRed, 1);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSightRevealCounter(heroRed, 1);
 
         long t1 = 1600;
         session.getCapabilityBundle().getSightSystem().tick(t1,
@@ -234,7 +235,7 @@ class SightStealthVisibilityTest {
 
         appears.clear();
         disappears.clear();
-        new GameUnitWriteDao().setSightRevealCounter(heroRed, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSightRevealCounter(heroRed, 0);
 
         long t2 = 2200;
         session.getCapabilityBundle().getSightSystem().tick(t2,

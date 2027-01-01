@@ -7,9 +7,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotPathRuntimeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.process.HeroSkillChaseService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
@@ -26,9 +28,10 @@ public final class RobotNodeDeps {
         return new BattleAiNodeDeps(QuerySupport.unitQuery(), new AiConfigFactory(),
             new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                 new ProcessGameUnitQueryDao()), QuerySupport.unitQuery(),
-                new HeroAiStateService(), new GameUnitQueryService()),
+                new HeroAiStateService(), new GameUnitQueryService(new SkillStateService())),
             new CampRelationService(),
-            new HeroService(), new GameUnitWriteDao(), new NpcService(new BattlePojoQueryDao(),
+            new HeroService(), new GameUnitWriteDao(new SkillStateAccessImpl()),
+                new NpcService(new BattlePojoQueryDao(),
                 new ProcessNpcQueryDao()),
             new NpcAiKindService(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
                     new ProcessNpcQueryDao(), new ProcessGameUnitQueryDao()),

@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -75,7 +76,9 @@ class SightSkillStateSyncTest {
         caster.setPosZ(0);
 
         // 模拟技能准备态
-        new GameUnitWriteDao().setSkillSyncState(caster, SkillState.PREPARING, /*skillId=*/123, /*targetGuid=*/tarGuid);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSkillSyncState(caster,
+            SkillState.PREPARING,
+            /*skillId=*/123, /*targetGuid=*/tarGuid);
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().registerUnit(hero);
@@ -122,16 +125,20 @@ class SightSkillStateSyncTest {
 
         session.getCapabilityBundle().registerUnit(caster);
 
-        new GameUnitWriteDao().setSkillSyncState(caster, SkillState.PREPARING, 123, tarGuid);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSkillSyncState(caster,
+            SkillState.PREPARING, 123, tarGuid);
         session.getCapabilityBundle().sendStateSnapshotToWatcher(playerGuid, caster);
 
-        new GameUnitWriteDao().setSkillSyncState(caster, SkillState.RELEASING, 123, tarGuid);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSkillSyncState(caster,
+            SkillState.RELEASING, 123, tarGuid);
         session.getCapabilityBundle().sendStateSnapshotToWatcher(playerGuid, caster);
 
-        new GameUnitWriteDao().setSkillSyncState(caster, SkillState.USING, 123, tarGuid);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSkillSyncState(caster,
+            SkillState.USING, 123, tarGuid);
         session.getCapabilityBundle().sendStateSnapshotToWatcher(playerGuid, caster);
 
-        new GameUnitWriteDao().setSkillSyncState(caster, SkillState.LASTING, 123, tarGuid);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSkillSyncState(caster,
+            SkillState.LASTING, 123, tarGuid);
         session.getCapabilityBundle().sendStateSnapshotToWatcher(playerGuid, caster);
 
         assertTrue(msgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState_VALUE));

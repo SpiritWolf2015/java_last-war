@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -45,7 +46,7 @@ class MoveEffectInstantPathLandingTest {
 
         Hero caster = new Hero(9400101L, 1L, 1, "Caster", "caster", GameObjectCamp.CAMP_1, 1000, 100,
             session.getCapabilityBundle());
-        new GameUnitWriteDao().setNavMap(caster, map);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(caster, map);
         new GameObjectService().setPosition(caster, new Position(0.5, 0, 0.5));
         new GameObjectService().setDirection(caster, new Vector3(1, 0, 0));
         session.getCapabilityBundle().registerUnit(caster);

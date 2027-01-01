@@ -25,6 +25,9 @@ import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
  */
 public class PassiveSkillInstance {
 
+    /** 纯函数判定服务，由构造期传入。 */
+    private final PassiveEffectService passiveEffectService;
+
     /** 单位运行态查询窄接口，由构造期传入。 */
     private final GameUnitQueryAccess gameUnitQueryAccess;
 
@@ -59,7 +62,8 @@ public class PassiveSkillInstance {
         BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway,
         UnitCapabilityProvider capabilityProvider,
                 BattleUnitAccessFallbackService accessFallback,
-            GameUnitQueryAccess gameUnitQueryAccess) {
+            GameUnitQueryAccess gameUnitQueryAccess, PassiveEffectService passiveEffectService) {
+        this.passiveEffectService = passiveEffectService;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.cfg = cfg;
         this.effectChain = effectChain;
@@ -309,7 +313,7 @@ public class PassiveSkillInstance {
 
                 PassiveEffect pe = passiveEffectInstances.get(effectId);
                 if (pe == null) {
-                    pe = PassiveEffectService.create(pec, owner, capabilityProvider, accessFallback);
+                    pe = passiveEffectService.create(pec, owner, capabilityProvider, accessFallback);
                     if (pe == null) {
                         continue;
                     }

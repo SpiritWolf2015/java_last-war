@@ -5,6 +5,7 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -18,7 +19,8 @@ public class DefaultHatePolicy implements InBattleService, HatePolicy {
     public DefaultHatePolicy() {
     }
 
-    private final GameUnitQueryService gameUnitQueryService = new GameUnitQueryService();
+    private final GameUnitQueryService gameUnitQueryService =
+        new GameUnitQueryService(new SkillStateService());
 
     @Override
     public int getHateLevel(BattleUnitSpaceLookup session, GameUnit self, GameUnit enemy) {

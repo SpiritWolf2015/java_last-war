@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAcce
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -62,13 +63,13 @@ class GameUnitTest {
     void testLockedTargetStoredOnUnit() {
         assertEquals(0L, gameUnit.getLockedTargetObjGuid(), "初始应未锁定");
 
-        new GameUnitWriteDao().setLockedTargetObjGuid(gameUnit, 2001L);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setLockedTargetObjGuid(gameUnit, 2001L);
         assertEquals(2001L, gameUnit.getLockedTargetObjGuid());
 
-        new GameUnitWriteDao().setLockedTargetObjGuid(gameUnit, 0L);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setLockedTargetObjGuid(gameUnit, 0L);
         assertEquals(0L, gameUnit.getLockedTargetObjGuid(), "传入 0 应清空锁定目标");
 
-        new GameUnitWriteDao().setLockedTargetObjGuid(gameUnit, -1L);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setLockedTargetObjGuid(gameUnit, -1L);
         assertEquals(0L, gameUnit.getLockedTargetObjGuid(), "非法值应归一为未锁定");
     }
 
@@ -379,7 +380,8 @@ class GameUnitTest {
     void testLethalDamageShouldAutoRecordKillAndNotify() {
         final int[] killEvents = {0};
         final long[] victimIds = {0L};
-        new GameUnitWriteDao().addListener(enemy, new GameUnitListener() {
+        new GameUnitWriteDao(new SkillStateAccessImpl()).addListener(enemy,
+            new GameUnitListener() {
             @Override
             public void onDamageTaken(GameUnit unit, int damage) {
             }
@@ -467,9 +469,11 @@ class GameUnitTest {
     @DisplayName("测试15: 设置目标")
     void testSetTarget() {
         assertEquals(0L, gameUnit.getCurrentTargetObjGuid());
-        new GameUnitWriteDao().setTarget(gameUnit, enemy, new GameUnitTableDao());
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setTarget(gameUnit, enemy,
+            new GameUnitTableDao());
         assertEquals(enemy.getObjectId(), gameUnit.getCurrentTargetObjGuid());
-        new GameUnitWriteDao().setTarget(gameUnit, null, new GameUnitTableDao());
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setTarget(gameUnit, null,
+            new GameUnitTableDao());
         assertEquals(0L, gameUnit.getCurrentTargetObjGuid());
     }
 
@@ -587,7 +591,7 @@ class GameUnitTest {
         blocked.set(0 * 10 + 6, Boolean.TRUE);
         GridNavMap navMap = new GridNavMap(0.0, 0.0, 1.0, 10, 10, blocked, null);
 
-        new GameUnitWriteDao().setNavMap(unit, navMap);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(unit, navMap);
         unit.setPosX(4.0);
         unit.setPosY(0.0);
         unit.setPosZ(0.5);
@@ -622,7 +626,7 @@ class GameUnitTest {
             blocked.set(0 * 10 + 6, Boolean.TRUE);
             GridNavMap navMap = new GridNavMap(0.0, 0.0, 1.0, 10, 10, blocked, null);
 
-            new GameUnitWriteDao().setNavMap(unit, navMap);
+            new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(unit, navMap);
             unit.setPosX(4.0);
             unit.setPosY(0.0);
             unit.setPosZ(0.5);
@@ -675,8 +679,8 @@ class GameUnitTest {
         cfg.setSkillUseProbability(0);
 
         AiBehaviorService controller = new AiBehaviorService(ai, cfg, RobotNodeDeps.create(),
-            new ProcessGameUnitQueryDao(), new GameUnitWriteDao());
-        new GameUnitWriteDao().setAiController(ai, controller);
+            new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()));
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(ai, controller);
 
         SkillManager sm = session.getCapabilityBundle().getSkillManager(ai.getObjectId());
         assertNotNull(sm, "战斗内注册 unit 后应创建 SkillManager");
@@ -760,11 +764,11 @@ class GameUnitTest {
     @DisplayName("heartBeat 应按传入的战斗时间刷新 5 个控制状态的过期标记")
     void heartBeatShouldRefreshExpiredControlStates() {
         long now = 10_000L;
-        new GameUnitWriteDao().setStunned(gameUnit, true, now - 1);
-        new GameUnitWriteDao().setSilenced(gameUnit, true, now - 1);
-        new GameUnitWriteDao().setRooted(gameUnit, true, now - 1);
-        new GameUnitWriteDao().setBlinded(gameUnit, true, now - 1);
-        new GameUnitWriteDao().setDisarmed(gameUnit, true, now - 1);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setStunned(gameUnit, true, now - 1);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSilenced(gameUnit, true, now - 1);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setRooted(gameUnit, true, now - 1);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setBlinded(gameUnit, true, now - 1);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setDisarmed(gameUnit, true, now - 1);
 
         // getter 为纯读：刷新前仍返回 true（不触达系统时间、不自行清理）
         assertTrue(gameUnit.isStunned());
@@ -787,11 +791,13 @@ class GameUnitTest {
     @DisplayName("heartBeat 在控制状态未到期时 SHALL 保留状态")
     void heartBeatShouldKeepActiveControlStates() {
         long now = 10_000L;
-        new GameUnitWriteDao().setStunned(gameUnit, true, now + 5_000);
-        new GameUnitWriteDao().setSilenced(gameUnit, true, now + 5_000);
-        new GameUnitWriteDao().setRooted(gameUnit, true, now + 5_000);
-        new GameUnitWriteDao().setBlinded(gameUnit, true, now + 5_000);
-        new GameUnitWriteDao().setDisarmed(gameUnit, true, now + 5_000);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setStunned(gameUnit, true, now + 5_000);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSilenced(gameUnit, true,
+            now + 5_000);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setRooted(gameUnit, true, now + 5_000);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setBlinded(gameUnit, true, now + 5_000);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setDisarmed(gameUnit, true,
+            now + 5_000);
 
         QuerySupport.combatService()
             .heartBeat(gameUnit, now, 50);

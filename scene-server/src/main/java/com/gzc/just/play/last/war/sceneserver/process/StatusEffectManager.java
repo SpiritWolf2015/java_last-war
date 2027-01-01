@@ -33,6 +33,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessStatusTypeQuery
  */
 public class StatusEffectManager implements ProcessService {
 
+    /** 纯函数判定服务，由构造期传入。 */
+    private final StatusTypeService statusTypeService;
+
     /** GameUnit 运行态查询窄接口，由构造期传入。 */
     private final ProcessGameUnitQueryAccess processGameUnitQueryDao;
 
@@ -56,7 +59,8 @@ public class StatusEffectManager implements ProcessService {
      */
     public StatusEffectManager(GameUnit owner,
             ProcessStatusTypeQueryDao statusTypeQueryDao,
-        ProcessGameUnitQueryAccess processGameUnitQueryDao) {
+        ProcessGameUnitQueryAccess processGameUnitQueryDao, StatusTypeService statusTypeService) {
+        this.statusTypeService = statusTypeService;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.owner = owner;
         this.statusTypeQueryDao = statusTypeQueryDao;
@@ -245,7 +249,7 @@ public class StatusEffectManager implements ProcessService {
      */
     public boolean isControlled() {
         for (StatusEffect effect : effects) {
-            if (StatusTypeService.isCrowdControl(effect.getStatusType()) && effect.isActive()) {
+            if (statusTypeService.isCrowdControl(effect.getStatusType()) && effect.isActive()) {
                 return true;
             }
         }

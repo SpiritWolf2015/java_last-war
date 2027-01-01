@@ -35,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GoodsSlotTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsComposeUpConfig;
@@ -108,8 +109,10 @@ class GoodsAbsorbTest {
                 battleSession.getCapabilityBundle(), playerLookup,
                 battleSession.getCapabilityBundle(), battleSession.getCapabilityBundle(),
                 battleSession.getCapabilityBundle(), battleSession.getCapabilityBundle(),
-                                new GameUnitWriteDao(), QuerySupport.unitQuery(),
-                    new AbsorbFpChangeService(new GameUnitWriteDao(), QuerySupport.unitQuery(),
+                                new GameUnitWriteDao(new SkillStateAccessImpl()),
+                                    QuerySupport.unitQuery(),
+                    new AbsorbFpChangeService(new GameUnitWriteDao(
+                        new SkillStateAccessImpl()), QuerySupport.unitQuery(),
                     new GameUnitTableDao()),
                 new HeroService(), new CampRelationService());
         specialActionHandler = new BattleSpecialActionMessageService(battleSpecialActionAppService);
@@ -133,7 +136,7 @@ class GoodsAbsorbTest {
             new BattleGoodsRuleService(battleSession.getCapabilityBundle(),
                 battleSession.getCapabilityBundle(),
                 battleSession.getCapabilityBundle(),
-                new GoodsSlotTable(unitTable, new GameUnitWriteDao()),
+                new GoodsSlotTable(unitTable, new GameUnitWriteDao(new SkillStateAccessImpl())),
                 QuerySupport.unitQuery(), new HeroGoodsSlotService(new ProcessHeroQueryDao()));
         BattleGoodsService battleGoodsService = new BattleGoodsService(
             goodsRuleService, battleSession.getCapabilityBundle(), notifyService);
@@ -145,7 +148,7 @@ class GoodsAbsorbTest {
     void buyGoodsShouldConsumeRealCpAndUpdateGoodsSlotInBattleCommand() throws Exception {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        new GameUnitWriteDao().setPersonalCp(hero, 3);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 3);
 
         GoodsBuyConfig goodsCfg = new GoodsBuyConfig();
         goodsCfg.skillId = 9566;
@@ -174,7 +177,7 @@ class GoodsAbsorbTest {
     @DisplayName("AskBuyGoods：应同步物品属性效果并挂上 goods passive")
     void buyGoodsShouldApplyGoodsEffectsAndMountGoodsPassive() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        new GameUnitWriteDao().setPersonalCp(hero, 5);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 5);
 
         // 真实 session 持有进程级单例（容器场景由 factory 注入），保证注册与读取是同一份
         BattleSession realSession = BattleSessions.create(5001L, "goods-passive");
@@ -231,8 +234,8 @@ class GoodsAbsorbTest {
     @DisplayName("AskBuyGoods：rate 类物品效果应让 value 与 percent 同时生效")
     void buyGoodsShouldApplyRateValueAndPercentTogether() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        new GameUnitWriteDao().setPersonalCp(hero, 5);
-        new GameUnitWriteDao().setCritRate(hero, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 5);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCritRate(hero, 0);
 
         GoodsBuyConfig goodsCfg = new GoodsBuyConfig();
         goodsCfg.skillId = 9590;
@@ -263,7 +266,7 @@ class GoodsAbsorbTest {
     void goodsPassiveShouldDeduplicateAndOnlyRemoveOnLastGoods() throws Exception {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        new GameUnitWriteDao().setPersonalCp(hero, 10);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 10);
 
         // 真实 session 持有进程级单例（容器场景由 factory 注入），保证注册与读取是同一份
         BattleSession realSession = BattleSessions.create(5002L, "goods-passive-dedupe");
@@ -318,7 +321,7 @@ class GoodsAbsorbTest {
     void buyGoodsShouldConsumeComposeMaterialsAndUpgradeToParentGoods() throws Exception {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        new GameUnitWriteDao().setPersonalCp(hero, 3);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 3);
         HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 1, 5101, 1);
         HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 2, 5102, 1);
 
@@ -375,7 +378,7 @@ class GoodsAbsorbTest {
     @DisplayName("AskBuyGoods：唯一类型冲突时不应购买成功")
     void buyGoodsShouldRejectWhenUniqueTypeAlreadyOwned() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        new GameUnitWriteDao().setPersonalCp(hero, 5);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 5);
         HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 0, 8201, 98201, 1);
 
         GoodsBuyConfig ownedCfg = new GoodsBuyConfig();
@@ -484,7 +487,7 @@ class GoodsAbsorbTest {
     void sellGoodsShouldRefundHalfCpAndNotify() throws Exception {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        new GameUnitWriteDao().setPersonalCp(hero, 1);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 1);
         HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 3, 9931, 9301, 2, true);
         new HeroService().setGoodsStateAt(hero, 3, SkillState.USING.getValue(), System.currentTimeMillis());
 
@@ -549,7 +552,7 @@ class GoodsAbsorbTest {
     void absorbMonsterShouldConsumeLockedMonster() throws Exception {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        new GameUnitWriteDao().setPersonalCp(hero, 5);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 5);
         NPC monster = new NPC(2001L, 33001, "M", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 5, 3) {
             // 匿名内部类
         };
@@ -580,7 +583,8 @@ class GoodsAbsorbTest {
     void gasExplosionShouldEnterFuryRunStateWhenFuryFull() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 100);
         hero.setCurrentMana(100);
-        new GameUnitWriteDao().setSkillSyncState(hero, SkillState.USING, 99001, 2001L);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSkillSyncState(hero,
+            SkillState.USING, 99001, 2001L);
 
         lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
@@ -621,7 +625,8 @@ class GoodsAbsorbTest {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 100);
         new HeroService().setCurrentFuryValue(hero, 100);
         new HeroService().setFuryRunState(hero, true);
-        new GameUnitWriteDao().setSkillSyncState(hero, SkillState.USING, 99001, 2001L);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSkillSyncState(hero,
+            SkillState.USING, 99001, 2001L);
 
         QuerySupport.unitQuery().getBehaviorAccess(hero).resetFuryOnEnterBattle(hero);
 
@@ -636,7 +641,8 @@ class GoodsAbsorbTest {
     void gasExplosionShouldIgnoreWhenFuryNotFull() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 100);
         hero.setCurrentMana(40);
-        new GameUnitWriteDao().setSkillSyncState(hero, SkillState.USING, 99001, 2001L);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSkillSyncState(hero,
+            SkillState.USING, 99001, 2001L);
 
         lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);

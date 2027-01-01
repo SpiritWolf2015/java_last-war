@@ -26,11 +26,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAiStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
@@ -371,12 +373,13 @@ class BattleCombatAppServiceTargetingTest {
         new BattleInfoService().setStatus(battleInfo, BattleState.IN_PROGRESS);
         session.runtimeState().setBattleInfo(battleInfo);
         battleCombatAppService = new BattleCombatAppService(battleService, session.getCapabilityBundle(),
-            QuerySupport.unitQuery(), new GameUnitWriteDao(), new HeroAiStateService(),
+            QuerySupport.unitQuery(), new GameUnitWriteDao(new SkillStateAccessImpl()),
+                new HeroAiStateService(),
             new BattleInfoService(), new CampRelationService(),
             new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                 new ProcessGameUnitQueryDao()),
                     QuerySupport.unitQuery(),
-                new HeroAiStateService(), new GameUnitQueryService()),
+                new HeroAiStateService(), new GameUnitQueryService(new SkillStateService())),
             new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao()),
                 new TargetSelectionService(new DefaultHatePolicy()));

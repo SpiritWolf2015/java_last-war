@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -301,7 +302,7 @@ class SightNewWatcherSnapshotTest {
         summon.setPosZ(0);
         summon.setDirectionX(1);
         summon.setDirectionZ(0);
-        new GameUnitWriteDao().setSummonTotalLife(summon, 5000, 1000);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSummonTotalLife(summon, 5000, 1000);
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(p1, h1);
         session.getCapabilityBundle().registerUnit(hero1);

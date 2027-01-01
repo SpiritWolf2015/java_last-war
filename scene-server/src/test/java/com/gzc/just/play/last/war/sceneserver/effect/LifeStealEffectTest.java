@@ -12,8 +12,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -56,7 +58,7 @@ class LifeStealEffectTest {
         // 注意：registerUnit 内部会触发 initialize，可能重置血量/属性；测试需要在注册后再覆写。
 
         // 让攻击者有 15% 吸血，但先把血量压低，便于观察是否回血
-        new GameUnitWriteDao().setLifeSteal(attacker, 150);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setLifeSteal(attacker, 150);
         attacker.setCurrentHealth(500);
 
         // 伤害：base=8 => 对齐 C++ value++ => 9
@@ -70,7 +72,8 @@ class LifeStealEffectTest {
                 attacker,
                 Collections.singletonList(defender),
                 1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
-                    new ProcessGameUnitQueryDao(), new GameUnitQueryService(), new AttributeService()),
+                    new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService()),
+                        new AttributeService()),
                         new AttributeService());
             session.addEffect(dmg, 1000);
             session.getEffectManager().tick(1000, 0);
@@ -94,15 +97,17 @@ class LifeStealEffectTest {
         session.getCapabilityBundle().registerUnit(defender);
 
         // 15% 吸血（注册后覆写，避免 initialize 重置）
-        new GameUnitWriteDao().setLifeSteal(attacker, 150);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setLifeSteal(attacker, 150);
         attacker.setCurrentHealth(500);
 
         // 为了让期望值稳定，显式把防御/减伤归零（否则不同默认属性会影响 finalDamage，进而影响吸血取整）。
-        new GameUnitWriteDao().setArmorPenetration(attacker, 0);
-        new GameUnitWriteDao().setArmorPenetrationPercentPermille(attacker, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setArmorPenetration(attacker, 0);
+        new GameUnitWriteDao(
+            new SkillStateAccessImpl()).setArmorPenetrationPercentPermille(attacker, 0);
         defender.setPhysicalDefense(0);
-        new GameUnitWriteDao().setPhysicalDamageReduceNum(defender, 0);
-        new GameUnitWriteDao().setPhysicalDamageReduceRate(defender, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPhysicalDamageReduceNum(defender, 0);
+        new GameUnitWriteDao(
+            new SkillStateAccessImpl()).setPhysicalDamageReduceRate(defender, 0);
 
         // 伤害：base=8 => 9；护盾吸收2 => actualDamage=7
         // heal=(int)(7*150/1000)=1
@@ -115,7 +120,8 @@ class LifeStealEffectTest {
                 attacker,
                 Collections.singletonList(defender),
                 1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
-                    new ProcessGameUnitQueryDao(), new GameUnitQueryService(), new AttributeService()),
+                    new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService()),
+                        new AttributeService()),
                         new AttributeService());
             session.addEffect(dmg, 1000);
             session.getEffectManager().tick(1000, 0);
@@ -141,7 +147,7 @@ class LifeStealEffectTest {
         session.getCapabilityBundle().registerUnit(defender);
 
         // 20% 法术吸血（注册后覆写，避免 initialize 重置）
-        new GameUnitWriteDao().setSpellVamp(attacker, 200);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSpellVamp(attacker, 200);
         attacker.setCurrentHealth(500);
 
         try {
@@ -151,7 +157,8 @@ class LifeStealEffectTest {
                 attacker,
                 Collections.singletonList(defender),
                 1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
-                    new ProcessGameUnitQueryDao(), new GameUnitQueryService(), new AttributeService()),
+                    new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService()),
+                        new AttributeService()),
                         new AttributeService());
             session.addEffect(dmg, 1000);
             session.getEffectManager().tick(1000, 0);

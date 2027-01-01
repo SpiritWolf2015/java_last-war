@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.StatusTypeService;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
@@ -35,6 +36,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  */
 @BattleScope
 public class UnitRegistry implements BattleUnitLookup, InBattleService {
+
+    /** 状态类型判定服务，由编译期图注入。 */
+    private final StatusTypeService statusTypeService;
 
     /** GameUnit 运行态查询窄接口，由编译期图注入。 */
     private final ProcessGameUnitQueryAccess processGameUnitQueryAccess;
@@ -67,7 +71,9 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
     public UnitRegistry(SkillConfigManager skillConfig, LongSupplier battleIdSupplier,
                 BattleSkillFactory skillFactory, UnitTable unitTable,
             GameUnitQueryService gameUnitQueryService, GameUnitWriteDao gameUnitWriteDao,
-            ProcessStatusTypeQueryDao statusTypeQueryDao, ProcessGameUnitQueryAccess processGameUnitQueryAccess) {
+            ProcessStatusTypeQueryDao statusTypeQueryDao, ProcessGameUnitQueryAccess processGameUnitQueryAccess,
+                StatusTypeService statusTypeService) {
+        this.statusTypeService = statusTypeService;
         this.processGameUnitQueryAccess = processGameUnitQueryAccess;
         this.gameUnitQueryService = gameUnitQueryService;
         this.gameUnitWriteDao = gameUnitWriteDao;
@@ -159,7 +165,7 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
             unitStatusEffectManagers.put(objGuid,
                         new StatusEffectManager(unit,
                     statusTypeQueryDao,
-                processGameUnitQueryAccess));
+                processGameUnitQueryAccess, statusTypeService));
         }
 
         if (listener != null) {

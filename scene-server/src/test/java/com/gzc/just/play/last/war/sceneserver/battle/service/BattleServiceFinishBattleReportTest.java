@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAcc
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
@@ -73,7 +74,8 @@ class BattleServiceFinishBattleReportTest {
         GateServerManager gateServerManager = mock(GateServerManager.class);
         ServerConnectionManager serverConnectionManager = mock(ServerConnectionManager.class);
         BattlePhaseContextAccess context = mock(BattlePhaseContextAccess.class);
-        lenient().when(context.gameUnitWriteAccess()).thenReturn(new GameUnitWriteDao());
+        lenient().when(context.gameUnitWriteAccess()).thenReturn(new GameUnitWriteDao(
+            new SkillStateAccessImpl()));
         lenient().when(context.gameUnitTableAccess()).thenReturn(new GameUnitTableDao());
 
         setField(svc, "enhancedBattleSessionManager", mgr);

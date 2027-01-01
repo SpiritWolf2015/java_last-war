@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffect;
@@ -13,8 +15,13 @@ import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 /**
  * 被动效果对象工厂。
  */
-public class PassiveEffectService implements InBattleService {
-    public static PassiveEffect create(PassiveEffectConfig cfg, GameUnit owner,
+public final class PassiveEffectService implements InBattleService {
+
+    /** 由编译期图构造。 */
+    @Inject
+    public PassiveEffectService() {
+    }
+    public PassiveEffect create(PassiveEffectConfig cfg, GameUnit owner,
         UnitCapabilityProvider capabilityProvider, BattleUnitAccessFallbackService accessFallback) {
         if (cfg == null || cfg.getType() == null) {
             return null;

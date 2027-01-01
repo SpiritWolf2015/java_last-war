@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
@@ -56,7 +57,8 @@ class StaticBuildingSpawnTest {
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
             session.getCapabilityBundle(), mock(BattleWorldLifecycleService.class),
-                                mock(BattleSpawnSystem.class), null, new GameUnitWriteDao(),
+                                mock(BattleSpawnSystem.class), null,
+                                    new GameUnitWriteDao(new SkillStateAccessImpl()),
                     new GameObjectService(),
                                 new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
                             new GameObjectCampService(),
@@ -92,7 +94,8 @@ class StaticBuildingSpawnTest {
                 session.getCapabilityBundle(),
                     session.getCapabilityBundle(),
             session.getCapabilityBundle(), mock(BattleWorldLifecycleService.class),
-                                mock(BattleSpawnSystem.class), null, new GameUnitWriteDao(),
+                                mock(BattleSpawnSystem.class), null,
+                                    new GameUnitWriteDao(new SkillStateAccessImpl()),
                     new GameObjectService(),
                                 new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
                             new GameObjectCampService(),

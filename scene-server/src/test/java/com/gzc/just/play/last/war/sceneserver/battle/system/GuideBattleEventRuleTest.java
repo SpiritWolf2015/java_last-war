@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -114,7 +115,8 @@ class GuideBattleEventRuleTest {
         TestNpc building = new TestNpc(90002L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
         session.getCapabilityBundle().registerUnit(building);
 
-        new GameUnitWriteDao().setImpactGroupId(building, ImpactGroup.ALL);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setImpactGroupId(building,
+            ImpactGroup.ALL);
 
         Hero attacker = new Hero(91001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100,
             session.getCapabilityBundle());
@@ -139,12 +141,14 @@ class GuideBattleEventRuleTest {
         TestNpc building = new TestNpc(90003L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
         session.getCapabilityBundle().registerUnit(building);
 
-        new GameUnitWriteDao().setImpactGroupId(building, ImpactGroup.ALL);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setImpactGroupId(building,
+            ImpactGroup.ALL);
 
         TestNpc soldier = new TestNpc(90004L, TEST_SOLDIER_TYPE, GameObjectCamp.CAMP_1);
         session.getCapabilityBundle().registerUnit(soldier);
 
-        new GameUnitWriteDao().setImpactGroupId(soldier, ImpactGroup.SOLDIER);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setImpactGroupId(soldier,
+            ImpactGroup.SOLDIER);
 
         Hero hero = new Hero(91002L, 2L, 1, "H", "H", GameObjectCamp.CAMP_1, 1000, 100,
             session.getCapabilityBundle());
@@ -177,7 +181,8 @@ class GuideBattleEventRuleTest {
         DamageEffect passed =
                         new DamageEffect(directDamage(94201, 200), attacker,
                 Collections.singletonList(defender), 3000, QuerySupport.access(), new DamageService(
-                    new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(), new GameUnitQueryService(),
+                    new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
+                        new GameUnitQueryService(new SkillStateService()),
                         new AttributeService()), new AttributeService());
         session.addEffect(passed, 3000);
         session.getEffectManager().tick(3000, 0);
@@ -208,7 +213,8 @@ class GuideBattleEventRuleTest {
         DamageEffect blocked =
                         new DamageEffect(directDamage(94101, 200), attacker,
                 Collections.singletonList(defender), 1000, QuerySupport.access(), new DamageService(
-                    new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(), new GameUnitQueryService(),
+                    new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
+                        new GameUnitQueryService(new SkillStateService()),
                         new AttributeService()), new AttributeService());
         session.addEffect(blocked, 1000);
         session.getEffectManager().tick(1000, 0);
@@ -218,7 +224,8 @@ class GuideBattleEventRuleTest {
         DamageEffect passed =
                         new DamageEffect(directDamage(94102, 200), attacker,
                 Collections.singletonList(defender), 2000, QuerySupport.access(), new DamageService(
-                    new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(), new GameUnitQueryService(),
+                    new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
+                        new GameUnitQueryService(new SkillStateService()),
                         new AttributeService()), new AttributeService());
         session.addEffect(passed, 2000);
         session.getEffectManager().tick(2000, 0);

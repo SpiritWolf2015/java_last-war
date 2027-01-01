@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -56,7 +57,7 @@ class ForceMoveStopOnBlockedTest {
         u.setActive(true);
         u.setPosX(0.5);
         u.setPosZ(0.5);
-        new GameUnitWriteDao().setNavMap(u, map);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(u, map);
 
         session.getCapabilityBundle().registerUnit(u);
         try {

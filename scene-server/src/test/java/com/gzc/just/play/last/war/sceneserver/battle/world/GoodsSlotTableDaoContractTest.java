@@ -27,7 +27,8 @@ class GoodsSlotTableDaoContractTest {
         UnitTable unitTable = new UnitTable();
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         unitTable.register(hero);
-        GoodsSlotTable table = new GoodsSlotTable(unitTable, new GameUnitWriteDao());
+        GoodsSlotTable table = new GoodsSlotTable(unitTable,
+            new GameUnitWriteDao(new SkillStateAccessImpl()));
 
         assertTrue(table.contains(1001L), "本场战斗数据源 SHALL 按主键持有该英雄");
         assertFalse(table.contains(2002L), "未登记主键 SHALL NOT 被解析");

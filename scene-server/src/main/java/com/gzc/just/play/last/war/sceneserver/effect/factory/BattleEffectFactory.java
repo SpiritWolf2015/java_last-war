@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableAccess;
@@ -35,6 +36,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
 @BattleScope
 public class BattleEffectFactory implements InBattleService {
 
+    /** 被动效果创建服务，由编译期图注入。 */
+    private final PassiveEffectService passiveEffectService;
+
     /** 单位运行态具名写入窄接口，由编译期图注入。 */
     private final GameUnitWriteAccess gameUnitWriteAccess;
 
@@ -54,7 +58,8 @@ public class BattleEffectFactory implements InBattleService {
     public BattleEffectFactory(UnitCapabilityProvider capabilityProvider,
             GameUnitQueryAccess gameUnitQueryAccess,
         AttributeService attributeService, GameUnitTableAccess gameUnitTableAccess,
-            GameUnitWriteAccess gameUnitWriteAccess) {
+            GameUnitWriteAccess gameUnitWriteAccess, PassiveEffectService passiveEffectService) {
+        this.passiveEffectService = passiveEffectService;
         this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.gameUnitTableAccess = gameUnitTableAccess;
         this.attributeService = attributeService;
@@ -143,6 +148,6 @@ public class BattleEffectFactory implements InBattleService {
     public PassiveSkillInstance createPassiveSkillInstance(PassiveSkillConfig cfg,
         BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway) {
         return new PassiveSkillInstance(cfg, effectChain, notifyGateway, capabilityProvider, accessFallback,
-            gameUnitQueryAccess);
+            gameUnitQueryAccess, passiveEffectService);
     }
 }

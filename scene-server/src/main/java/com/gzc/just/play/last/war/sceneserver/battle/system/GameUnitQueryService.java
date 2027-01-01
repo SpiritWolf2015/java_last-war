@@ -39,11 +39,15 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 @BattleScope
 public class GameUnitQueryService implements InBattleService, GameUnitQueryAccess {
 
+    /** 技能状态判定服务，由编译期图注入。 */
+    private final SkillStateService skillStateService;
+
     /** 本场单位能力域访问回退服务，由装配期绑定；未绑定时回落到单位所属战斗。 */
     private BattleUnitAccessFallbackService accessFallback;
 
     @Inject
-    public GameUnitQueryService() {
+    public GameUnitQueryService(SkillStateService skillStateService) {
+        this.skillStateService = skillStateService;
     }
 
     /** 装配期绑定本场单位能力域访问回退服务。 */
@@ -138,7 +142,7 @@ public class GameUnitQueryService implements InBattleService, GameUnitQueryAcces
 /** 读取isInSkillSyncState，按迁出前语义委托 POJO 方法。 */
     public boolean isInSkillSyncState(GameUnit unit) {
         SkillState state = unit.getSkillSyncState();
-        return state != null && SkillStateService.isRunning(state);
+        return state != null && skillStateService.isRunning(state);
     }
 /** 读取getAttribute，按迁出前语义委托 POJO 方法。 */
     public double getAttribute(GameUnit unit, AttributeType type) {
@@ -307,7 +311,7 @@ public class GameUnitQueryService implements InBattleService, GameUnitQueryAcces
 /** 读取isCasting，按迁出前语义委托 POJO 方法。 */
     public boolean isCasting(GameUnit unit) {
         SkillState state = unit.getSkillSyncState();
-        return state != null && SkillStateService.isRunning(state);
+        return state != null && skillStateService.isRunning(state);
     }
 /** 读取getMovement，按迁出前语义委托 POJO 方法。 */
     public UnitMovementState getMovement(GameUnit unit) {

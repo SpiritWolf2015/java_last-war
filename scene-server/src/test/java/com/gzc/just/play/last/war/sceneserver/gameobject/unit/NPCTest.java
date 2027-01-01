@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundl
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
@@ -60,7 +61,8 @@ class NPCTest {
         );
 
         // 设置 mock AiBehaviorService
-        new GameUnitWriteDao().setAiController(npc, mockAiBehaviorService);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(npc,
+            mockAiBehaviorService);
     }
 
     @Test

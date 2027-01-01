@@ -93,7 +93,7 @@ class BattleThreadGateNoDuplicationTest {
                 implCount++;
             }
         }
-        assertEquals(15, implCount, "15 个 *Impl.java L0 承载者 SHALL 全部在位（含本场上下文承载者）");
+        assertEquals(16, implCount, "16 个 *Impl.java L0 承载者 SHALL 全部在位（含本场上下文承载者）");
     }
 
     @Test

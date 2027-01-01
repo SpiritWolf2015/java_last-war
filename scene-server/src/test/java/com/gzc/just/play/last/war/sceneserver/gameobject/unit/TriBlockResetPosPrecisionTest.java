@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -52,7 +53,7 @@ class TriBlockResetPosPrecisionTest {
         QuerySupport.unitQuery().getCombatAccess(u).initialize(u);
         u.setVisible(true);
         u.setActive(true);
-        new GameUnitWriteDao().setNavMap(u, map);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(u, map);
 
         session.getCapabilityBundle().registerUnit(u);
         try {

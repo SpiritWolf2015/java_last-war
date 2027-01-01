@@ -11,8 +11,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -71,7 +73,8 @@ class ObjCanBeHurtHookTest {
         DamageEffect dmg =
                         new DamageEffect(directPhysicalDamage(93001, 200), attacker,
                 Collections.singletonList(defender), 1000, QuerySupport.access(), new DamageService(
-                    new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(), new GameUnitQueryService(),
+                    new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
+                        new GameUnitQueryService(new SkillStateService()),
                         new AttributeService()), new AttributeService());
         session.addEffect(dmg, 1000);
         session.getEffectManager().tick(1000, 0);
@@ -117,8 +120,8 @@ class ObjCanBeHurtHookTest {
         Hero u = new Hero(330001L, 1L, 1, "U", "U", GameObjectCamp.CAMP_1, 1000, 100,
             session.getCapabilityBundle());
 
-        new GameUnitWriteDao().setLifeSteal(u, 0.15f);
-        new GameUnitWriteDao().setSpellVamp(u, 0.20f);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setLifeSteal(u, 0.15f);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSpellVamp(u, 0.20f);
 
         assertEquals(150, QuerySupport.unitQuery().getLifeStealPermilleInt(u));
         assertEquals(200, QuerySupport.unitQuery().getSpellVampPermilleInt(u));

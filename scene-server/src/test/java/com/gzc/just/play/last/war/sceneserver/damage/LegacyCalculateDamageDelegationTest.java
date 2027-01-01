@@ -8,7 +8,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -37,8 +39,8 @@ class LegacyCalculateDamageDelegationTest {
         TestUnit def = new TestUnit(9100012, GameObjectType.HERO, GameObjectCamp.CAMP_2);
 
         // 避免闪避/暴击干扰
-        new GameUnitWriteDao().setCritRate(atk, 0);
-        new GameUnitWriteDao().setCritDamage(atk, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCritRate(atk, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCritDamage(atk, 0);
         def.setDodgeRate(0);
         def.setPhysicalDefense(0);
 
@@ -51,7 +53,7 @@ class LegacyCalculateDamageDelegationTest {
             DamageResult legacy = new DamageService(
                 new ProcessDamageResultQueryDao(),
                                 new ProcessGameUnitQueryDao(),
-                                        new GameUnitQueryService(),
+                                        new GameUnitQueryService(new SkillStateService()),
                                     new AttributeService()).calculateDamage(atk,
                             def,
                         101,
@@ -68,7 +70,7 @@ class LegacyCalculateDamageDelegationTest {
             DamageResult expected = new DamageService(
                 new ProcessDamageResultQueryDao(),
                                 new ProcessGameUnitQueryDao(),
-                                        new GameUnitQueryService(),
+                                        new GameUnitQueryService(new SkillStateService()),
                                     new AttributeService()).calculateEffectDamage(atk,
                             def,
                         cfg,

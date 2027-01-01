@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHa
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -450,7 +451,7 @@ class PassiveSkillSystemTest {
         new PassiveSkillConfigService().setTriggerNextEffectIds(cfg, java.util.List.of(99124));
         cfgMgr.register(cfg);
 
-        new GameUnitWriteDao().setPersonalCp(owner, 100);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(owner, 100);
         long now = 1000;
         pm.addPassiveSkill(owner, passiveId, now);
 

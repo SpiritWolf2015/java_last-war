@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -53,8 +54,9 @@ class RemoveUserFromSightCallTest {
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(),
             () -> session.getCapabilityBundle().getBattleId(),
                         QuerySupport.skillFactory(), new UnitTable(),
-                QuerySupport.unitQuery(), new GameUnitWriteDao(), new ProcessStatusTypeQueryDao(),
-                    new ProcessGameUnitQueryDao());
+                QuerySupport.unitQuery(), new GameUnitWriteDao(new SkillStateAccessImpl()),
+                    new ProcessStatusTypeQueryDao(),
+                    new ProcessGameUnitQueryDao(), new StatusTypeService());
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
@@ -93,8 +95,9 @@ class RemoveUserFromSightCallTest {
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(),
             () -> session.getCapabilityBundle().getBattleId(),
                         QuerySupport.skillFactory(), new UnitTable(),
-                QuerySupport.unitQuery(), new GameUnitWriteDao(), new ProcessStatusTypeQueryDao(),
-                    new ProcessGameUnitQueryDao());
+                QuerySupport.unitQuery(), new GameUnitWriteDao(new SkillStateAccessImpl()),
+                    new ProcessStatusTypeQueryDao(),
+                    new ProcessGameUnitQueryDao(), new StatusTypeService());
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());

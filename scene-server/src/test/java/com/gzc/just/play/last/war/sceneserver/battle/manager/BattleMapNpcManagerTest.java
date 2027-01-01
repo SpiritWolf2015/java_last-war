@@ -40,6 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
@@ -107,7 +108,8 @@ class BattleMapNpcManagerTest {
                 mockSession.getCapabilityBundle(),
                     mockSession.getCapabilityBundle(),
                         mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem, null,
-                new GameUnitWriteDao(), new GameObjectService(), new NpcService(new BattlePojoQueryDao(),
+                new GameUnitWriteDao(new SkillStateAccessImpl()), new GameObjectService(),
+                    new NpcService(new BattlePojoQueryDao(),
                     new ProcessNpcQueryDao()),
                 new GameObjectCampService(), new GridNavMapFactory());
     }
@@ -617,7 +619,9 @@ class BattleMapNpcManagerTest {
             mockSession.getCapabilityBundle(),
                 mockSession.getCapabilityBundle(),
                 mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem,
-                                        navMapManager, new GameUnitWriteDao(), new GameObjectService(),
+                                        navMapManager,
+                                            new GameUnitWriteDao(new SkillStateAccessImpl()),
+                                            new GameObjectService(),
                         new NpcService(new BattlePojoQueryDao(),
                                 new ProcessNpcQueryDao()),
                             new GameObjectCampService(), new GridNavMapFactory());

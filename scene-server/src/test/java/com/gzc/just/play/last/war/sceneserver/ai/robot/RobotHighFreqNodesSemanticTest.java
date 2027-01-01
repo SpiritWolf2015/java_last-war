@@ -32,6 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayH
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsCostType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -321,10 +322,12 @@ class RobotHighFreqNodesSemanticTest {
 
         assertEquals(Result.FAILURE, cond.tick(hero, 16));
 
-        new GameUnitWriteDao().setSkillSyncState(hero, SkillState.USING, 1001, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSkillSyncState(hero,
+            SkillState.USING, 1001, 0);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
 
-        new GameUnitWriteDao().setSkillSyncState(hero, SkillState.USING, 2002, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSkillSyncState(hero,
+            SkillState.USING, 2002, 0);
         assertEquals(Result.FAILURE, cond.tick(hero, 16));
     }
 
@@ -416,7 +419,8 @@ class RobotHighFreqNodesSemanticTest {
         Hero enemyHero = new Hero(enemyHeroGuid, 999L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
             session.getCapabilityBundle());
         new GameObjectService().setPosition(enemyHero, new Position(25, 0, 0));
-        new GameUnitWriteDao().setCurrentAttackerObjGuid(enemyHero, heroGuid);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCurrentAttackerObjGuid(enemyHero,
+            heroGuid);
 
         TestUnit enemyBuilding =
             new TestUnit(enemyBuildingGuid, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
@@ -515,7 +519,8 @@ class RobotHighFreqNodesSemanticTest {
         RobotAbsorbingCondition cond = new RobotAbsorbingCondition("Absorbing", RobotNodeDeps.create());
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "未进入技能运行态时应失败");
 
-        new GameUnitWriteDao().setSkillSyncState(hero, SkillState.USING, 90009, monsterGuid);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSkillSyncState(hero,
+            SkillState.USING, 90009, monsterGuid);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16), "技能运行中且锁定野怪时应成功");
 
         QuerySupport.unitQuery().getBehaviorAccess(hero).clearSkillSyncState(hero);
@@ -540,7 +545,8 @@ class RobotHighFreqNodesSemanticTest {
             session.getCapabilityBundle());
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().registerUnit(hero);
-        new GameUnitWriteDao().setSkillSyncState(hero, SkillState.USING, 90009, targetGuid);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSkillSyncState(hero,
+            SkillState.USING, 90009, targetGuid);
 
         RobotAbsorbingCondition cond = new RobotAbsorbingCondition("Absorbing", RobotNodeDeps.create());
 
@@ -602,17 +608,17 @@ class RobotHighFreqNodesSemanticTest {
 
         RobotHasCpForAbsorbCondition cond = new RobotHasCpForAbsorbCondition("HasCpForAbsorb", RobotNodeDeps.create());
 
-        new GameUnitWriteDao().setPersonalCp(hero, 1);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 1);
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "个人 CP 低于 NPCCfg 吸附成本应失败");
 
-        new GameUnitWriteDao().setPersonalCp(hero, 2);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 2);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16), "个人 CP 达到基础吸附成本应成功");
 
         monster.setBelongAltar(7);
-        new GameUnitWriteDao().setPersonalCp(hero, 3);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 3);
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "祭坛归属怪应按翻倍成本判定");
 
-        new GameUnitWriteDao().setPersonalCp(hero, 4);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 4);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16), "满足翻倍后的吸附成本应成功");
 
         session.getCapabilityBundle().setLockedTarget(playerGuid, 0L);
@@ -731,7 +737,7 @@ class RobotHighFreqNodesSemanticTest {
         RobotCpBiggerCondition cond = new RobotCpBiggerCondition("CpBigger", 2);
         assertEquals(Result.FAILURE, cond.tick(hero, 16));
 
-        new GameUnitWriteDao().setPersonalCp(hero, 2);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 2);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
     }
 
@@ -848,7 +854,8 @@ class RobotHighFreqNodesSemanticTest {
             RobotNodeDeps.create());
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "无当前攻击目标应失败");
 
-        new GameUnitWriteDao().setCurrentAttackerObjGuid(hero, enemyGuid);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCurrentAttackerObjGuid(hero,
+            enemyGuid);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16), "当前攻击目标与锁定目标一致应成功");
 
         session.getCapabilityBundle().setLockedTarget(playerGuid, 0L);
@@ -1124,10 +1131,10 @@ class RobotHighFreqNodesSemanticTest {
         HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 0, childGoodsTypeId, 1);
         RobotHasCpToBuyItemCondition cond = new RobotHasCpToBuyItemCondition("HasCpToBuyItem", RobotNodeDeps.create());
 
-        new GameUnitWriteDao().setPersonalCp(hero, 2);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 2);
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "个人 CP 低于补差价后的真实成本应失败");
 
-        new GameUnitWriteDao().setPersonalCp(hero, 3);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 3);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16), "已有子件时，应按补差价后的真实成本成功");
 
         session.getCapabilityBundle().unregisterUnit(1921L, "end");
@@ -1143,10 +1150,11 @@ class RobotHighFreqNodesSemanticTest {
             session.getCapabilityBundle());
         RobotRestrainCondition cond = new RobotRestrainCondition("Restrain");
 
-        new GameUnitWriteDao().setRooted(hero, false, 0L);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setRooted(hero, false, 0L);
         assertEquals(Result.FAILURE, cond.tick(hero, 16));
 
-        new GameUnitWriteDao().setRooted(hero, true, System.currentTimeMillis() + 3000L);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setRooted(hero, true,
+            System.currentTimeMillis() + 3000L);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
     }
 
@@ -1422,10 +1430,14 @@ class RobotHighFreqNodesSemanticTest {
         assertEquals(RobotAiConstants.TRANS_HOME_SKILL_ID,
             GCToSS.UseSkill.parseFrom(gateway.lastMessageBytes).getSkillid());
 
-        new GameUnitWriteDao().setSkillSyncState(hero, SkillState.USING, RobotAiConstants.TRANS_HOME_SKILL_ID, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSkillSyncState(hero,
+            SkillState.USING,
+            RobotAiConstants.TRANS_HOME_SKILL_ID, 0);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16), "运行中的回城技能应命中 TransHome 条件");
 
-        new GameUnitWriteDao().setSkillSyncState(hero, SkillState.USING, RobotAiConstants.TRANS_HOME_SKILL_ID + 1, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSkillSyncState(hero,
+            SkillState.USING,
+            RobotAiConstants.TRANS_HOME_SKILL_ID + 1, 0);
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "其他技能运行态不应误判为回城");
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");

@@ -27,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
@@ -124,7 +125,8 @@ class DamageEffectPassiveTriggerTest {
         EffectConfig dmgCfg = directPhysicalDamage(92001, 100);
                 DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
             1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
-                new ProcessGameUnitQueryDao(), new GameUnitQueryService(), new AttributeService()),
+                new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService()),
+                    new AttributeService()),
                     new AttributeService());
                 dmg.bindAccessFallback(QuerySupport.access());
         dmg.setSourceSkill(normalAttack);
@@ -142,7 +144,8 @@ class DamageEffectPassiveTriggerTest {
 
                 DamageEffect dmg2 = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
             2000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
-                new ProcessGameUnitQueryDao(), new GameUnitQueryService(), new AttributeService()),
+                new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService()),
+                    new AttributeService()),
                     new AttributeService());
                 dmg2.bindAccessFallback(QuerySupport.access());
         dmg2.setSourceSkill(normalAttack);
@@ -188,7 +191,8 @@ class DamageEffectPassiveTriggerTest {
         EffectConfig dmgCfg = directPhysicalDamage(92011, 100);
                 DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
             1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
-                new ProcessGameUnitQueryDao(), new GameUnitQueryService(), new AttributeService()),
+                new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService()),
+                    new AttributeService()),
                     new AttributeService());
                 dmg.bindAccessFallback(QuerySupport.access());
         dmg.setSourceSkill(normalAttack);
@@ -235,7 +239,8 @@ class DamageEffectPassiveTriggerTest {
         EffectConfig dmgCfg = directPhysicalDamage(92021, 100);
                 DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
             1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
-                new ProcessGameUnitQueryDao(), new GameUnitQueryService(), new AttributeService()),
+                new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService()),
+                    new AttributeService()),
                     new AttributeService());
                 dmg.bindAccessFallback(QuerySupport.access());
         dmg.setSourceSkill(skill);

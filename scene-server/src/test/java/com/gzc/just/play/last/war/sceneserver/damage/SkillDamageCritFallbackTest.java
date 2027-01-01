@@ -7,7 +7,9 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -35,8 +37,8 @@ class SkillDamageCritFallbackTest {
         def.setPhysicalDefense(0);
 
         // 单位基础暴击：100%
-        new GameUnitWriteDao().setCritRate(atk, 10000);
-        new GameUnitWriteDao().setCritDamage(atk, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCritRate(atk, 10000);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCritDamage(atk, 0);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectType(EffectType.DAMAGE);
@@ -52,7 +54,7 @@ class SkillDamageCritFallbackTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                             new ProcessGameUnitQueryDao(),
-                                    new GameUnitQueryService(),
+                                    new GameUnitQueryService(new SkillStateService()),
                                 new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,

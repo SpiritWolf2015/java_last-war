@@ -93,6 +93,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.DamageResultWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3WriteDao;
 import com.gzc.just.play.last.war.sceneserver.damage.CombatResult;
@@ -1064,17 +1065,17 @@ class BattleLayerContractTest {
             assertTrue(serviceMethods.contains(name), name + " SHALL 在 四层职责类 中声明");
         }
         GameUnit unit = mock(GameUnit.class);
-        new GameUnitWriteDao().setPersonalCp(unit, -5);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(unit, -5);
         verify(unit).setPersonalCp(0);
-        new GameUnitWriteDao().setCooldownReducePermille(unit, 5000);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCooldownReducePermille(unit, 5000);
         verify(unit).setCooldownReducePermille(1000);
-        new GameUnitWriteDao().setDamageReduceRate(unit, -1);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setDamageReduceRate(unit, -1);
         verify(unit).setDamageReduceRate(0);
-        new GameUnitWriteDao().setTrueDamageReduceRate(unit, 99999);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setTrueDamageReduceRate(unit, 99999);
         verify(unit).setTrueDamageReduceRate(10000);
-        new GameUnitWriteDao().setSightRevealCounter(unit, 37);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSightRevealCounter(unit, 37);
         verify(unit).setSightRevealCounter(37);
-        new GameUnitWriteDao().setCurrentEnemyObjGuid(unit, -1L);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCurrentEnemyObjGuid(unit, -1L);
         verify(unit).setCurrentEnemyObjGuid(0L);
     }
 
@@ -1095,19 +1096,19 @@ class BattleLayerContractTest {
         GameUnit unit = mock(GameUnit.class);
         UnitMovementState movement = new UnitMovementState();
         when(unit.getMovement()).thenReturn(movement);
-        new GameUnitWriteDao().setSpeed(unit, 42.0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSpeed(unit, 42.0);
         assertEquals(42.0, movement.speed, 0.0001);
-        new GameUnitWriteDao().setMoveMode(unit, MoveMode.NONE);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setMoveMode(unit, MoveMode.NONE);
         assertEquals(MoveMode.NONE, movement.moveMode);
-        new GameUnitWriteDao().setHasMoveTarget(unit, true);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setHasMoveTarget(unit, true);
         assertTrue(movement.hasMoveTarget);
         GridNavMap map = new GridNavMapFactory().createDefaultBattleMap();
-        new GameUnitWriteDao().setNavMap(unit, map);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(unit, map);
         assertSame(map, movement.navMap);
         // B2a：D2a 阶段委托 POJO 联动方法（D2b 再自包含化）
-        new GameUnitWriteDao().setCriticalRate(unit, 0.5);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCriticalRate(unit, 0.5);
         verify(unit, org.mockito.Mockito.atLeastOnce()).setCriticalRate(0.5);
-        new GameUnitWriteDao().setCritRate(unit, 5000);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCritRate(unit, 5000);
         verify(unit, org.mockito.Mockito.atLeastOnce()).setCritRate(5000);
     }
 
@@ -1122,19 +1123,19 @@ class BattleLayerContractTest {
         }
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：双参入口分别写裸 setter 与 EndTime 字段
-        new GameUnitWriteDao().setStunned(unit, true, 123L);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setStunned(unit, true, 123L);
         verify(unit).setStunned(true);
         verify(unit).setStunEndTime(123L);
-        new GameUnitWriteDao().setSilenced(unit, false, 0L);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSilenced(unit, false, 0L);
         verify(unit).setSilenced(false);
         verify(unit).setSilenceEndTime(0L);
-        new GameUnitWriteDao().setRooted(unit, true, 456L);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setRooted(unit, true, 456L);
         verify(unit).setRooted(true);
         verify(unit).setRootEndTime(456L);
-        new GameUnitWriteDao().setBlinded(unit, false, 789L);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setBlinded(unit, false, 789L);
         verify(unit).setBlinded(false);
         verify(unit).setBlindEndTime(789L);
-        new GameUnitWriteDao().setDisarmed(unit, true, 0L);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setDisarmed(unit, true, 0L);
         verify(unit).setDisarmed(true);
         verify(unit).setDisarmEndTime(0L);
     }
@@ -1171,12 +1172,13 @@ class BattleLayerContractTest {
         // 薄转发语义
         GameUnit unit = mock(GameUnit.class);
         // self-contained 语义：直接写 POJO 裸 setter
-        new GameUnitWriteDao().setTarget(unit, null, new GameUnitTableDao());
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setTarget(unit, null,
+            new GameUnitTableDao());
         verify(unit).setCurrentTargetObjGuid(0L);
-        new GameUnitWriteDao().setSummonTotalLife(unit, 100, 500L);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setSummonTotalLife(unit, 100, 500L);
         verify(unit).setSummonTotalLifeTimeMs(100);
         verify(unit).setSummonExpireAtMillis(600L);
-        new GameUnitWriteDao().addListener(unit, null);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).addListener(unit, null);
     }
 
     @Test
@@ -1323,11 +1325,11 @@ class BattleLayerContractTest {
         QuerySupport.unitQuery().hasBuffType(unit, null);
         QuerySupport.unitQuery().canRevealInvisibleForSight(unit);
         verify(unit).getSightRevealCounter();
-        new GameUnitWriteDao().setCollisionRadius(unit, 0.5);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setCollisionRadius(unit, 0.5);
         verify(unit).setCollisionRadiusOverride(0.5);
-        new GameUnitWriteDao().setImpactType(unit, null);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setImpactType(unit, null);
         verify(unit).setImpactTypeOverride(null);
-        new GameUnitWriteDao().setImpactGroupId(unit, null);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setImpactGroupId(unit, null);
         verify(unit).setImpactGroupOverride(null);
     }
 

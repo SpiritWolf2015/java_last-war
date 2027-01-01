@@ -7,7 +7,9 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
@@ -48,14 +50,15 @@ class DamageCalculatorTest {
         Hero defender = hero(1002L, GameObjectCamp.CAMP_2);
 
         defender.setPhysicalDefense(100);
-        new GameUnitWriteDao().setArmorPenetration(attacker, 0);
-        new GameUnitWriteDao().setArmorPenetrationPercentPermille(attacker, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setArmorPenetration(attacker, 0);
+        new GameUnitWriteDao(
+            new SkillStateAccessImpl()).setArmorPenetrationPercentPermille(attacker, 0);
 
         EffectConfig cfg = directDamage(2001, 100, EffectDamageType.PHYSICAL);
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                            new GameUnitQueryService(),
+                            new GameUnitQueryService(new SkillStateService()),
                         new AttributeService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
@@ -70,14 +73,15 @@ class DamageCalculatorTest {
         Hero defender = hero(1002L, GameObjectCamp.CAMP_2);
 
         defender.setPhysicalDefense(-50);
-        new GameUnitWriteDao().setArmorPenetration(attacker, 0);
-        new GameUnitWriteDao().setArmorPenetrationPercentPermille(attacker, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setArmorPenetration(attacker, 0);
+        new GameUnitWriteDao(
+            new SkillStateAccessImpl()).setArmorPenetrationPercentPermille(attacker, 0);
 
         EffectConfig cfg = directDamage(2002, 100, EffectDamageType.PHYSICAL);
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                            new GameUnitQueryService(),
+                            new GameUnitQueryService(new SkillStateService()),
                         new AttributeService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
@@ -94,14 +98,15 @@ class DamageCalculatorTest {
         Hero defender = hero(1002L, GameObjectCamp.CAMP_2);
 
         defender.setPhysicalDefense(100);
-        new GameUnitWriteDao().setArmorPenetration(attacker, 10);
-        new GameUnitWriteDao().setArmorPenetrationPercentPermille(attacker, 500); // 50%
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setArmorPenetration(attacker, 10);
+        new GameUnitWriteDao(
+            new SkillStateAccessImpl()).setArmorPenetrationPercentPermille(attacker, 500); // 50%
 
         EffectConfig cfg = directDamage(2003, 100, EffectDamageType.PHYSICAL);
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                            new GameUnitQueryService(),
+                            new GameUnitQueryService(new SkillStateService()),
                         new AttributeService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
@@ -118,14 +123,15 @@ class DamageCalculatorTest {
         Hero defender = hero(1002L, GameObjectCamp.CAMP_2);
 
         defender.setPhysicalDefense(-50);
-        new GameUnitWriteDao().setArmorPenetration(attacker, 10);
-        new GameUnitWriteDao().setArmorPenetrationPercentPermille(attacker, 500); // 50%
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setArmorPenetration(attacker, 10);
+        new GameUnitWriteDao(
+            new SkillStateAccessImpl()).setArmorPenetrationPercentPermille(attacker, 500); // 50%
 
         EffectConfig cfg = directDamage(2004, 100, EffectDamageType.PHYSICAL);
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                            new GameUnitQueryService(),
+                            new GameUnitQueryService(new SkillStateService()),
                         new AttributeService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
@@ -144,17 +150,20 @@ class DamageCalculatorTest {
         Hero defender = hero(1002L, GameObjectCamp.CAMP_2);
 
         defender.setPhysicalDefense(0);
-        new GameUnitWriteDao().setArmorPenetration(attacker, 0);
-        new GameUnitWriteDao().setArmorPenetrationPercentPermille(attacker, 0);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setArmorPenetration(attacker, 0);
+        new GameUnitWriteDao(
+            new SkillStateAccessImpl()).setArmorPenetrationPercentPermille(attacker, 0);
 
-        new GameUnitWriteDao().setPhysicalDamageReduceNum(defender, 10);
-        new GameUnitWriteDao().setPhysicalDamageReduceRate(defender, 200); // 20%（千分比）
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPhysicalDamageReduceNum(defender,
+            10);
+        new GameUnitWriteDao(
+            new SkillStateAccessImpl()).setPhysicalDamageReduceRate(defender, 200); // 20%（千分比）
 
         EffectConfig cfg = directDamage(2005, 100, EffectDamageType.PHYSICAL);
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                            new GameUnitQueryService(),
+                            new GameUnitQueryService(new SkillStateService()),
                         new AttributeService()).calculateEffectDamage(attacker,
                 defender, cfg);
 

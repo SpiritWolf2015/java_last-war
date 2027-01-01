@@ -18,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
@@ -55,7 +56,8 @@ class HeroTest {
         );
 
         // 设置 mock AiBehaviorService（用于测试 Hero.onHeartBeat() 不调用 AI 逻辑）
-        new GameUnitWriteDao().setAiController(hero, mockAiBehaviorService);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(hero,
+            mockAiBehaviorService);
     }
 
     @Test

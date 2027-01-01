@@ -9,7 +9,6 @@ import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
-import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
@@ -26,8 +25,12 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  */
 @BattleScope
 public class GameUnitWriteDao implements InBattleDao, GameUnitWriteAccess {
+
+    /** 技能状态判定服务，由编译期图注入。 */
+    private final SkillStateAccess skillStateAccess;
     @Inject
-    public GameUnitWriteDao() {
+    public GameUnitWriteDao(SkillStateAccess skillStateAccess) {
+        this.skillStateAccess = skillStateAccess;
     }
 
     private UnitMovementState movementOf(GameUnit unit) {
@@ -334,7 +337,7 @@ public class GameUnitWriteDao implements InBattleDao, GameUnitWriteAccess {
     }
 /** 更新技能态快照，按迁出前语义对齐 C++ SyncState 的三参赋值。 */
     public void setSkillSyncState(GameUnit unit, SkillState state, int skillId, long targetGuid) {
-        if (state == null || !SkillStateService.isRunning(state)) {
+        if (state == null || !skillStateAccess.isRunning(state)) {
             unit.setSkillSyncState(SkillState.FREE);
             unit.setSkillSyncSkillId(0);
             unit.setSkillSyncTargetGuid(0);

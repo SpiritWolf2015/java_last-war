@@ -40,6 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHa
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
@@ -1197,8 +1198,8 @@ class SkillManagerTest {
         Recording rec = new Recording(98221L, "skill-cp-consume");
         BattleSession session = rec.session;
         Hero hero = createBattleHero(98222L, 18222L, session);
-        new GameUnitWriteDao().setPersonalCp(hero, 25);
-        new GameUnitWriteDao().setTeamCp(hero, 8);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 25);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setTeamCp(hero, 8);
         session.getCapabilityBundle().registerUnit(hero);
 
         SkillConfig cfg = new SkillConfig(98223, "release-cp-skill");
@@ -1244,7 +1245,7 @@ class SkillManagerTest {
     void testStartCastSkillRejectsWhenPersonalCpInsufficient() {
         BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         Hero hero = createBattleHero(98224L, 18224L, session);
-        new GameUnitWriteDao().setPersonalCp(hero, 9);
+        new GameUnitWriteDao(new SkillStateAccessImpl()).setPersonalCp(hero, 9);
 
         SkillConfig cfg = new SkillConfig(98225, "lack-cp-skill");
         cfg.setSkillType(SkillType.SINGLE_TARGET);

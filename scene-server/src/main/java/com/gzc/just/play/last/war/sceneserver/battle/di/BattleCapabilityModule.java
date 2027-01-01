@@ -31,6 +31,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3Access;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
@@ -171,6 +173,13 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     GameUnitWriteAccess provideGameUnitWriteAccess(GameUnitWriteDao impl) {
+        return impl;
+    }
+
+    /** 绑定技能状态判定窄接口到 service 实现。 */
+    @Provides
+    @BattleScope
+    SkillStateAccess provideSkillStateAccess(SkillStateAccessImpl impl) {
         return impl;
     }
 }
