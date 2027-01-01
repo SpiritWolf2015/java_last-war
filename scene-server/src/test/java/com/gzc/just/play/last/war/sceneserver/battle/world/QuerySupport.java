@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResult
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultWriteDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWriteDao;
@@ -87,14 +88,14 @@ public final class QuerySupport {
                 new ProcessNpcQueryDao(), new ProcessGameUnitQueryDao()),
                 new ProcessNpcQueryDao(), new ProcessWorldPointQueryDao(),
                 new ProcessWorldPointWriteDao(), new BattlePojoQueryDao(), new NpcService(new BattlePojoQueryDao()),
-                    new ProcessGameUnitQueryDao()),
+                    new ProcessGameUnitQueryDao(), new ProcessHeroQueryDao()),
             new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
                 new ProcessWorldPointWriteDao(),
                 new AStarPathFinder(new ProcessAStarPathResultWriteDao()),
                 new GameUnitNotifyService(), new Vector3Service(), new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao()),
             new ProcessNpcQueryDao(), new GameUnitNotifyService(), new BattlePojoQueryDao(),
-                new ProcessGameUnitQueryDao());
+                new ProcessGameUnitQueryDao(), new ProcessHeroQueryDao());
     }
 
     public static BattleUnitAccessFallbackService access() {
@@ -106,7 +107,7 @@ public final class QuerySupport {
                     new ProcessNpcQueryDao(), new ProcessGameUnitQueryDao()),
                 new ProcessNpcQueryDao(),
             new ProcessWorldPointQueryDao(), new ProcessWorldPointWriteDao(), new BattlePojoQueryDao(),
-                new NpcService(new BattlePojoQueryDao()), new ProcessGameUnitQueryDao());
+                new NpcService(new BattlePojoQueryDao()), new ProcessGameUnitQueryDao(), new ProcessHeroQueryDao());
         BattleUnitMovementService movement =
             new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
                 new ProcessWorldPointWriteDao(),

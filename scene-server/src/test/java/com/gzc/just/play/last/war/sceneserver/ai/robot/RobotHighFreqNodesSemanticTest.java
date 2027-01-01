@@ -43,14 +43,20 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 @DisplayName("RobotAi：高频节点语义对齐")
 class RobotHighFreqNodesSemanticTest {
+
+    /** 英雄道具槽写入规则的实例承载者。 */
+    private static final HeroGoodsSlotAccess HERO_GOODS_SLOT_ACCESS =
+        new HeroGoodsSlotService(new ProcessHeroQueryDao());
 
     /** 配置 payload 编解码器：SS 侧由 Spring 注入，单测里显式注入 */
     private static final ConfigPayloadCodec CODEC = new ConfigPayloadCodec();
@@ -163,14 +169,14 @@ class RobotHighFreqNodesSemanticTest {
         session.getCapabilityBundle().registerUnit(hero);
 
         Memory mem = session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid);
-        HeroGoodsSlotService.setGoodsSlot(hero, 0, firstSkillId, 1);
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 0, firstSkillId, 1);
 
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill", RobotNodeDeps.create());
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
         assertTrue(mem.getCandidates().contains(firstSkillId));
 
         QuerySupport.unitQuery().getBehaviorAccess(hero).clearGoodsSlot(hero, 0);
-        HeroGoodsSlotService.setGoodsSlot(hero, 0, secondSkillId, 1);
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 0, secondSkillId, 1);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
         assertFalse(mem.getCandidates().contains(firstSkillId), "候选列表不应继续复用 800ms 内的旧技能");
         assertTrue(mem.getCandidates().contains(secondSkillId), "应立即看到本帧新的候选技能");
@@ -1110,7 +1116,7 @@ class RobotHighFreqNodesSemanticTest {
         Hero hero = new Hero(1921L, 920L, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 0,
             session.getCapabilityBundle());
         session.getCapabilityBundle().registerUnit(hero);
-        HeroGoodsSlotService.setGoodsSlot(hero, 0, childGoodsTypeId, 1);
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 0, childGoodsTypeId, 1);
         RobotHasCpToBuyItemCondition cond = new RobotHasCpToBuyItemCondition("HasCpToBuyItem", RobotNodeDeps.create());
 
         new GameUnitWriteDao().setPersonalCp(hero, 2);

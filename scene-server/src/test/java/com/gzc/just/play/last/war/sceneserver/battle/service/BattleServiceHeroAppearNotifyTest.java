@@ -55,6 +55,7 @@ import com.gzc.just.play.last.war.sceneserver.process.ImmediateCommandAnswer;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleStateQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 
 /**
  * 战斗世界 bootstrap 下发的 {@code GSToGC.GOAppear}（MsgId 12）回归。
@@ -151,6 +152,7 @@ class BattleServiceHeroAppearNotifyTest {
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
+        setField(svc, "processHeroQueryDao", new ProcessHeroQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         // 无容器场景：进程级单例由用例显式构造后注入（禁止手写单例/字段兜底）
         setField(svc, "heroBirthConfig", new HeroBirthConfigManager());

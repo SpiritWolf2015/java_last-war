@@ -51,14 +51,20 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectConfigQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Buy/Use/Absorb 消息处理最小闭环")
 class GoodsAbsorbTest {
+
+    /** 英雄道具槽写入规则的实例承载者。 */
+    private static final HeroGoodsSlotAccess HERO_GOODS_SLOT_ACCESS =
+        new HeroGoodsSlotService(new ProcessHeroQueryDao());
 
     @Mock
     private BattleService battleService;
@@ -128,7 +134,7 @@ class GoodsAbsorbTest {
                 battleSession.getCapabilityBundle(),
                 battleSession.getCapabilityBundle(),
                 new GoodsSlotTable(unitTable, new GameUnitWriteDao()),
-                QuerySupport.unitQuery());
+                QuerySupport.unitQuery(), new HeroGoodsSlotService(new ProcessHeroQueryDao()));
         BattleGoodsService battleGoodsService = new BattleGoodsService(
             goodsRuleService, battleSession.getCapabilityBundle(), notifyService);
         goodsHandler = new BattleGoodsMessageService(battleGoodsService, battleCombatAppService);
@@ -313,8 +319,8 @@ class GoodsAbsorbTest {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         new GameUnitWriteDao().setPersonalCp(hero, 3);
-        HeroGoodsSlotService.setGoodsSlot(hero, 1, 5101, 1);
-        HeroGoodsSlotService.setGoodsSlot(hero, 2, 5102, 1);
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 1, 5101, 1);
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 2, 5102, 1);
 
         GoodsBuyConfig childCfg = new GoodsBuyConfig();
         childCfg.skillId = 95101;
@@ -370,7 +376,7 @@ class GoodsAbsorbTest {
     void buyGoodsShouldRejectWhenUniqueTypeAlreadyOwned() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         new GameUnitWriteDao().setPersonalCp(hero, 5);
-        HeroGoodsSlotService.setGoodsSlot(hero, 0, 8201, 98201, 1);
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 0, 8201, 98201, 1);
 
         GoodsBuyConfig ownedCfg = new GoodsBuyConfig();
         ownedCfg.skillId = 98201;
@@ -407,7 +413,7 @@ class GoodsAbsorbTest {
     void useGoodsShouldTriggerAttackWhenCommandExecutes() throws Exception {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        HeroGoodsSlotService.setGoodsSlot(hero, 2, 9901, 9001, 2);
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 2, 9901, 9001, 2);
 
         lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getCapabilityBundle().getUnit(1001L)).thenReturn(hero);
@@ -428,7 +434,7 @@ class GoodsAbsorbTest {
     @DisplayName("AskUseGoods：无限使用物品成功释放后不应扣减槽位")
     void useGoodsShouldKeepInfiniteUseItemAfterCommandExecutes() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        HeroGoodsSlotService.setGoodsSlot(hero, 2, 9902, 9002, 1, true,
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 2, 9902, 9002, 1, true,
             HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE);
 
         new HeroService().setGoodsStateAt(hero, 2, SkillState.USING.getValue(), 1234L);
@@ -454,7 +460,7 @@ class GoodsAbsorbTest {
     @DisplayName("AskUseGoods：InvalidButNotDestory 物品不应走普通使用链")
     void useGoodsShouldRejectInvalidButNotDestroyItem() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        HeroGoodsSlotService.setGoodsSlot(hero, 2, 9903, 9003, 1, false,
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 2, 9903, 9003, 1, false,
             HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY);
 
         lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);
@@ -479,7 +485,7 @@ class GoodsAbsorbTest {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         new GameUnitWriteDao().setPersonalCp(hero, 1);
-        HeroGoodsSlotService.setGoodsSlot(hero, 3, 9931, 9301, 2, true);
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 3, 9931, 9301, 2, true);
         new HeroService().setGoodsStateAt(hero, 3, SkillState.USING.getValue(), System.currentTimeMillis());
 
         GoodsBuyConfig goodsCfg = new GoodsBuyConfig();
@@ -507,10 +513,10 @@ class GoodsAbsorbTest {
     @DisplayName("AskMoveGoods：应交换整段物品运行态而不是重置展示字段")
     void moveGoodsShouldSwapFullGoodsRuntime() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        HeroGoodsSlotService.setGoodsSlot(hero, 1, 9941, 9401, 1, true,
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 1, 9941, 9401, 1, true,
             HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE);
         new HeroService().setGoodsStateAt(hero, 1, SkillState.USING.getValue(), 1111L);
-        HeroGoodsSlotService.setGoodsSlot(hero, 4, 9942, 9402, 2);
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 4, 9942, 9402, 2);
         new HeroService().setGoodsStateAt(hero, 4, SkillState.RELEASING.getValue(), 2222L);
 
         lenient().when(battleSession.getCapabilityBundle().getPlayerHeroObjGuid(1L)).thenReturn(1001L);

@@ -49,6 +49,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
  * 处理战斗相关的业务逻辑
  */
 public class BattleService implements ProcessService, BattlePhaseTickSink {
+
+    /** Hero pojo 的 dao 具名查询入口，由编译期图注入。 */
+    private final ProcessHeroQueryDao processHeroQueryDao;
     private final ProcessBattleInfoQueryDao processBattleInfoQueryDao;
 
     private final ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao;
@@ -101,6 +104,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public BattleService() {
+        this.processHeroQueryDao = null;
         this.processBattleInfoQueryDao = null;
         this.processBattleUserInfoQueryDao = null;
         this.processBattleStateQueryDao = null;
@@ -116,7 +120,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         UnitConfigManager unitConfig,
         ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao,
         ProcessBattleInfoQueryDao processBattleInfoQueryDao,
-        ProcessBattleStateQueryDao processBattleStateQueryDao) {
+        ProcessBattleStateQueryDao processBattleStateQueryDao, ProcessHeroQueryDao processHeroQueryDao) {
+        this.processHeroQueryDao = processHeroQueryDao;
         this.battlePhaseDurations = battlePhaseDurations;
         this.heroBirthConfig = heroBirthConfig;
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
@@ -705,13 +710,13 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
             GameUnit unit = context != null ? context.getUnit(context.resolveHeroObjGuid(userInfo)) : null;
             if (unit instanceof Hero hero) {
-                resInfo.setObjguid(ProcessHeroQueryDao.getObjectId(hero))
-                    .setHeroid(ProcessHeroQueryDao.getHeroTypeId(hero))
-                    .setCurlevel(Math.max(1, ProcessHeroQueryDao.getLevel(hero)))
+                resInfo.setObjguid(processHeroQueryDao.getObjectId(hero))
+                    .setHeroid(processHeroQueryDao.getHeroTypeId(hero))
+                    .setCurlevel(Math.max(1, processHeroQueryDao.getLevel(hero)))
                     .setKilltimes(Math.max(0, processBattleUserInfoQueryDao.getKills(userInfo)))
                     .setDeadtimes(Math.max(0, processBattleUserInfoQueryDao.getDeaths(userInfo)))
                     .setAsstimes(Math.max(0, processBattleUserInfoQueryDao.getAssists(userInfo)))
-                    .setTotalcp(Math.max(0, ProcessHeroQueryDao.getPersonalCp(hero)))
+                    .setTotalcp(Math.max(0, processHeroQueryDao.getPersonalCp(hero)))
                     .setLasthit(Math.max(0, processBattleUserInfoQueryDao.getLastHitCount(userInfo)));
             }
         }
@@ -804,12 +809,12 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
             if (context != null) {
                 GameUnit unit = context.getUnit(heroObjGuid);
                 if (unit instanceof Hero hero) {
-                    heroLevel = Math.max(1, ProcessHeroQueryDao.getLevel(hero));
-                    totalCp = Math.max(0, ProcessHeroQueryDao.getPersonalCp(hero));
-                    diamondUsed = Math.max(0L, ProcessHeroQueryDao.getDiamondUsed(hero));
-                    goldUsed = Math.max(0L, ProcessHeroQueryDao.getGoldSpent(hero));
+                    heroLevel = Math.max(1, processHeroQueryDao.getLevel(hero));
+                    totalCp = Math.max(0, processHeroQueryDao.getPersonalCp(hero));
+                    diamondUsed = Math.max(0L, processHeroQueryDao.getDiamondUsed(hero));
+                    goldUsed = Math.max(0L, processHeroQueryDao.getGoldSpent(hero));
                     if (heroTypeId <= 0) {
-                        heroTypeId = Math.max(0, ProcessHeroQueryDao.getHeroTypeId(hero));
+                        heroTypeId = Math.max(0, processHeroQueryDao.getHeroTypeId(hero));
                     }
                 }
             }
@@ -1081,10 +1086,10 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                             maxMp);
                     // 对齐 C++ CSSHero 构造参数 sMasterGUID（SSGameObject.cpp:24 唯一赋值点）：
                     // 英雄的 masterGuid 就是所属玩家 userGuid，SightNotifyService 的 GOAppear 直接用它
-                    ProcessHeroQueryDao.setMasterGuid(heroUnit, playerGuid);
-                    ProcessHeroQueryDao.setPosX(heroUnit, x);
-                    ProcessHeroQueryDao.setPosY(heroUnit, y);
-                    ProcessHeroQueryDao.setPosZ(heroUnit, z);
+                    processHeroQueryDao.setMasterGuid(heroUnit, playerGuid);
+                    processHeroQueryDao.setPosX(heroUnit, x);
+                    processHeroQueryDao.setPosY(heroUnit, y);
+                    processHeroQueryDao.setPosZ(heroUnit, z);
                     GameUnitTableDao.updateAttack(heroUnit,
                         processBattleUserInfoQueryDao.getAttack(u) != null ? processBattleUserInfoQueryDao.getAttack(u)
                             : 100);
@@ -1100,7 +1105,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                     GameUnitWriteDao.setAttackDist(heroUnit, resolveAttackDist(heroTypeId));
                     // 对齐 C++ CSSHero::GetHeroBornPos：入场时定下出生点，复活时按它复位。
                     HeroService.setBornPos(heroUnit, x, y, z, angle);
-                    ProcessHeroQueryDao.getBattleSession(heroUnit).resetFuryOnEnterBattle(heroUnit);
+                    processHeroQueryDao.getBattleSession(heroUnit).resetFuryOnEnterBattle(heroUnit);
 
                     if (!context.capabilityBundle().registerUnit(heroUnit)) {
                         LOGGER.error(
@@ -1111,8 +1116,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
                     // 对齐 C++ SSBattle.cpp:404-408：AddHero 后 ChangeCP(400*1000) 与 SyncCpToCl()。
                     // CurCP 未下发时客户端 CP 标签会保留 UI 初始文本，且购买因 personalCp=0 被拒。
                     GameUnitWriteDao.setPersonalCp(heroUnit, BattleServiceConsts.DEFAULT_PERSONAL_CP);
-                    context.notifyCurCp(objGuid, ProcessHeroQueryDao.getPersonalCp(heroUnit),
-                        ProcessHeroQueryDao.getTeamCp(heroUnit));
+                    context.notifyCurCp(objGuid, processHeroQueryDao.getPersonalCp(heroUnit),
+                        processHeroQueryDao.getTeamCp(heroUnit));
                     // masterGuid 与出生点直接落日志：客户端建不出 LocalPlayer 时可一眼看出是不是它们
                     LOGGER.info(
                         "[BATTLE_BOOTSTRAP] hero: battleId={}, masterGuid={}, objGuid={}, camp={}, heroTypeId={}, pos=({},{},{}), angle={}",

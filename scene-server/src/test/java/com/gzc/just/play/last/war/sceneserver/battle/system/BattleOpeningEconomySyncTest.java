@@ -113,8 +113,8 @@ class BattleOpeningEconomySyncTest {
             read("scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleService.java");
         assertTrue(source.contains("GameUnitWriteDao.setPersonalCp(heroUnit, BattleServiceConsts.DEFAULT_PERSONAL_CP)"),
             "入场英雄 SHALL 初始化个人 CP，否则购买恒被拒");
-        assertTrue(source.contains("ProcessHeroQueryDao.getPersonalCp(heroUnit)")
-            && source.contains("ProcessHeroQueryDao.getTeamCp(heroUnit)"),
+        assertTrue(source.contains("processHeroQueryDao.getPersonalCp(heroUnit)")
+            && source.contains("processHeroQueryDao.getTeamCp(heroUnit)"),
             "SHALL 对齐 C++ SyncCpToCl 下发 CurCP(49)");
         assertTrue(source.contains("context.reconnectSnapshotService().sendInitialBattleDelayTimeToAll()"),
             "SHALL 对齐 C++ SyncBattleDelayTime(piUser) 开局下发倒计时");

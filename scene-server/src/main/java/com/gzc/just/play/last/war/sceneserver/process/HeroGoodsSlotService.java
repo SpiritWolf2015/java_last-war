@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.process;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -13,26 +15,35 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
  * Hero 通过 lombok 生成的数组访问器暴露槽位数据，本服务以静态方法直接写入，
  * 调用方 SHALL NOT 持有本场 service 实例，更 SHALL NOT 手写 {@code new} 一次性构造。
  */
-public class HeroGoodsSlotService implements ProcessService {
+public class HeroGoodsSlotService implements ProcessService, HeroGoodsSlotAccess {
 
-    public static void setGoodsSlot(Hero hero, int pos, int skillId, int count) {
+    /** Hero pojo 的 dao 具名查询入口，由编译期图注入。 */
+    private final ProcessHeroQueryDao processHeroQueryDao;
+
+    /** 由编译期图构造，承接道具槽写入规则。 */
+    @Inject
+    public HeroGoodsSlotService(ProcessHeroQueryDao processHeroQueryDao) {
+        this.processHeroQueryDao = processHeroQueryDao;
+    }
+
+    public void setGoodsSlot(Hero hero, int pos, int skillId, int count) {
         setGoodsSlot(hero, pos, skillId, skillId, count, false, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
 
-    public static void setGoodsSlot(Hero hero, int pos, int skillId, int count, boolean ifComposed) {
+    public void setGoodsSlot(Hero hero, int pos, int skillId, int count, boolean ifComposed) {
         setGoodsSlot(hero, pos, skillId, skillId, count, ifComposed, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
 
-    public static void setGoodsSlot(Hero hero, int pos, int skillId, int count, boolean ifComposed,
+    public void setGoodsSlot(Hero hero, int pos, int skillId, int count, boolean ifComposed,
         int specialFlag) {
         setGoodsSlot(hero, pos, skillId, skillId, count, ifComposed, specialFlag);
     }
 
-    public static void setGoodsSlot(Hero hero, int pos, int goodsTypeId, int skillId, int count) {
+    public void setGoodsSlot(Hero hero, int pos, int goodsTypeId, int skillId, int count) {
         setGoodsSlot(hero, pos, goodsTypeId, skillId, count, false, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
 
-    public static void setGoodsSlot(Hero hero, int pos, int goodsTypeId, int skillId, int count,
+    public void setGoodsSlot(Hero hero, int pos, int goodsTypeId, int skillId, int count,
         boolean ifComposed) {
         setGoodsSlot(hero, pos, goodsTypeId, skillId, count, ifComposed, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
@@ -48,9 +59,9 @@ public class HeroGoodsSlotService implements ProcessService {
      * @param ifComposed 是否合成
      * @param specialFlag 特殊位
      */
-    public static void setGoodsSlot(Hero hero, int pos, int goodsTypeId, int skillId, int count,
+    public void setGoodsSlot(Hero hero, int pos, int goodsTypeId, int skillId, int count,
         boolean ifComposed, int specialFlag) {
-        if (pos < 0 || pos >= ProcessHeroQueryDao.getGoodsTypeIds(hero).length) {
+        if (pos < 0 || pos >= processHeroQueryDao.getGoodsTypeIds(hero).length) {
             return;
         }
         int normalizedGoodsTypeId = Math.max(0, goodsTypeId);
@@ -62,35 +73,35 @@ public class HeroGoodsSlotService implements ProcessService {
             return;
         }
 
-        boolean keepRuntime = ProcessHeroQueryDao.getGoodsTypeIds(hero)[pos] == normalizedGoodsTypeId
-            && ProcessHeroQueryDao.getGoodsSkillIds(hero)[pos] == normalizedSkillId
+        boolean keepRuntime = processHeroQueryDao.getGoodsTypeIds(hero)[pos] == normalizedGoodsTypeId
+            && processHeroQueryDao.getGoodsSkillIds(hero)[pos] == normalizedSkillId
             && HeroService.hasGoodsAt(hero, pos);
-        ProcessHeroQueryDao.getGoodsTypeIds(hero)[pos] = normalizedGoodsTypeId;
-        ProcessHeroQueryDao.getGoodsSkillIds(hero)[pos] = normalizedSkillId;
-        ProcessHeroQueryDao.getGoodsCounts(hero)[pos] = normalizedCount;
-        ProcessHeroQueryDao.getGoodsSpecialFlags(hero)[pos] = normalizedSpecialFlag;
+        processHeroQueryDao.getGoodsTypeIds(hero)[pos] = normalizedGoodsTypeId;
+        processHeroQueryDao.getGoodsSkillIds(hero)[pos] = normalizedSkillId;
+        processHeroQueryDao.getGoodsCounts(hero)[pos] = normalizedCount;
+        processHeroQueryDao.getGoodsSpecialFlags(hero)[pos] = normalizedSpecialFlag;
         if (!keepRuntime) {
-            ProcessHeroQueryDao.getGoodsStates(hero)[pos] = HeroConsts.GOODS_STATE_FREE;
-            ProcessHeroQueryDao.getGoodsStateBeginTimeMillis(hero)[pos] = 0L;
+            processHeroQueryDao.getGoodsStates(hero)[pos] = HeroConsts.GOODS_STATE_FREE;
+            processHeroQueryDao.getGoodsStateBeginTimeMillis(hero)[pos] = 0L;
         }
-        ProcessHeroQueryDao.getGoodsComposedFlags(hero)[pos] = ifComposed && HeroService.hasGoodsAt(hero, pos);
+        processHeroQueryDao.getGoodsComposedFlags(hero)[pos] = ifComposed && HeroService.hasGoodsAt(hero, pos);
     }
 
     /** 清空槽位，与 BattleUnitBehaviorService.clearGoodsSlot 逐字等价。 */
-    private static void clearGoodsSlot(Hero hero, int pos) {
-        if (pos < 0 || pos >= ProcessHeroQueryDao.getGoodsTypeIds(hero).length) {
+    private void clearGoodsSlot(Hero hero, int pos) {
+        if (pos < 0 || pos >= processHeroQueryDao.getGoodsTypeIds(hero).length) {
             return;
         }
-        ProcessHeroQueryDao.getGoodsTypeIds(hero)[pos] = 0;
-        ProcessHeroQueryDao.getGoodsSkillIds(hero)[pos] = 0;
-        ProcessHeroQueryDao.getGoodsCounts(hero)[pos] = 0;
-        ProcessHeroQueryDao.getGoodsSpecialFlags(hero)[pos] = HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
-        ProcessHeroQueryDao.getGoodsComposedFlags(hero)[pos] = false;
-        ProcessHeroQueryDao.getGoodsStates(hero)[pos] = HeroConsts.GOODS_STATE_FREE;
-        ProcessHeroQueryDao.getGoodsStateBeginTimeMillis(hero)[pos] = 0L;
+        processHeroQueryDao.getGoodsTypeIds(hero)[pos] = 0;
+        processHeroQueryDao.getGoodsSkillIds(hero)[pos] = 0;
+        processHeroQueryDao.getGoodsCounts(hero)[pos] = 0;
+        processHeroQueryDao.getGoodsSpecialFlags(hero)[pos] = HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
+        processHeroQueryDao.getGoodsComposedFlags(hero)[pos] = false;
+        processHeroQueryDao.getGoodsStates(hero)[pos] = HeroConsts.GOODS_STATE_FREE;
+        processHeroQueryDao.getGoodsStateBeginTimeMillis(hero)[pos] = 0L;
     }
 
-    private static int normalizeGoodsSpecialFlag(int specialFlag) {
+    private int normalizeGoodsSpecialFlag(int specialFlag) {
         var switchKey = specialFlag;
         if (switchKey == HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY
             || switchKey == HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE
@@ -100,7 +111,7 @@ public class HeroGoodsSlotService implements ProcessService {
         return HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
     }
 
-    private static int normalizeGoodsCount(int count, int specialFlag) {
+    private int normalizeGoodsCount(int count, int specialFlag) {
         if (specialFlag == HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE
             || specialFlag == HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY) {
             return Math.max(1, count);

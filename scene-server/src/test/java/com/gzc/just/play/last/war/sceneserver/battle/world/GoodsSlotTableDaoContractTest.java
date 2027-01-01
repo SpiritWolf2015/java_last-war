@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
+import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 
 /**
  * scenario「改用具名更新入口后恢复绿灯」：道具槽状态变更 SHALL 经以主键定位的具名更新入口。
@@ -31,7 +33,8 @@ class GoodsSlotTableDaoContractTest {
         assertFalse(table.contains(2002L), "未登记主键 SHALL NOT 被解析");
 
         table.setGoodsSlot(1001L, 0, 5566, 9566, 1, false,
-            HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+            HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL,
+            new HeroGoodsSlotService(new ProcessHeroQueryDao()));
         assertEquals(5566, table.getGoodsTypeIdAt(1001L, 0));
         assertEquals(9566, table.getGoodsSkillIdAt(1001L, 0));
         assertEquals(1, table.getGoodsCountAt(1001L, 0));

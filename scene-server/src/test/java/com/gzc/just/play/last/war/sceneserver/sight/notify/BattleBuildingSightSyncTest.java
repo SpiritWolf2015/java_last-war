@@ -39,6 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.SightNotifyService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillConfigQueryDao;
 
@@ -66,7 +67,7 @@ class BattleBuildingSightSyncTest {
         when(outbound.getBattleUnicastOutboundInternal()).thenReturn(unicast);
         service = new SightNotifyService(outbound, mock(SightSystem.class), new ProcessNpcQueryDao(),
             new ProcessPassiveSkillConfigQueryDao(), new NpcService(new BattlePojoQueryDao()),
-                new ProcessGameUnitQueryDao());
+                new ProcessGameUnitQueryDao(), new ProcessHeroQueryDao());
     }
 
     private NPC npc(long objGuid, int typeId, int cate, int cateChild) {

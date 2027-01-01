@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyPlan;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsCostType;
 import com.gzc.just.play.last.war.sceneserver.config.GoodsEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
+import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 
 /**
  * battle 内 goods 规则编排服务：统一承接 buy/sell/move 的规则执行与结果判定。
@@ -29,6 +30,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
  */
 @BattleScope
 public class BattleGoodsRuleService implements InBattleService {
+
+    /** 英雄道具槽写入规则窄接口，由编译期图注入。 */
+    private final HeroGoodsSlotAccess heroGoodsSlotAccess;
 
     private final BattleConfigLookup configLookup;
 
@@ -44,7 +48,8 @@ public class BattleGoodsRuleService implements InBattleService {
     @Inject
     public BattleGoodsRuleService(BattleConfigLookup configLookup,
         BattleEffectChainAccess effectChain, BattleUnitSpaceLookup unitSpace, GoodsSlotTable goodsSlots,
-        GameUnitQueryService gameUnitQueryService) {
+        GameUnitQueryService gameUnitQueryService, HeroGoodsSlotAccess heroGoodsSlotAccess) {
+        this.heroGoodsSlotAccess = heroGoodsSlotAccess;
         this.configLookup = configLookup;
         this.effectChain = effectChain;
         this.unitSpace = unitSpace;
@@ -327,13 +332,13 @@ public class BattleGoodsRuleService implements InBattleService {
             && newSpecialFlag == HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL) {
             goodsSlots.setGoodsSlot(heroId, slot, goodsCfg.goodsTypeId, newSkillId,
                 Math.min(maxOverlap, currentCount + 1), composed,
-                HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+                HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL, heroGoodsSlotAccess);
             goodsSlots.resetGoodsStateAt(heroId, slot, behaviorAccess(heroId));
             applyGoodsRuntimeOnInsert(heroId, goodsCfg);
             return;
         }
         goodsSlots.setGoodsSlot(heroId, slot, goodsCfg.goodsTypeId, newSkillId,
-            resolveBoughtGoodsCount(goodsCfg), composed, newSpecialFlag);
+            resolveBoughtGoodsCount(goodsCfg), composed, newSpecialFlag, heroGoodsSlotAccess);
         goodsSlots.resetGoodsStateAt(heroId, slot, behaviorAccess(heroId));
         applyGoodsRuntimeOnInsert(heroId, goodsCfg);
     }
@@ -453,7 +458,7 @@ public class BattleGoodsRuleService implements InBattleService {
         }
 
         goodsSlots.setGoodsSlot(heroId, slot, currentTypeId, currentSkillId, currentCount - 1,
-            false, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+            false, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL, heroGoodsSlotAccess);
         goodsSlots.resetGoodsStateAt(heroId, slot, behaviorAccess(heroId));
     }
 

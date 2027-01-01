@@ -26,13 +26,19 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
 @DisplayName("BattleNotifyService：协议通知收口")
 class BattleNotifyServiceTest {
+
+    /** 英雄道具槽写入规则的实例承载者。 */
+    private static final HeroGoodsSlotAccess HERO_GOODS_SLOT_ACCESS =
+        new HeroGoodsSlotService(new ProcessHeroQueryDao());
 
     static class TestNpc extends NPC {
         public TestNpc(long objectId, int npcTypeId, GameObjectCamp camp) {
@@ -268,7 +274,7 @@ class BattleNotifyServiceTest {
         Hero hero =
             new Hero(ownerHeroGuid, ownerPlayerGuid, 13003, "HeroD", "P4", GameObjectCamp.CAMP_2, 1000, 100,
                 session.getCapabilityBundle());
-        HeroGoodsSlotService.setGoodsSlot(hero, 0, 93011, 93111, 2, false);
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 0, 93011, 93111, 2, false);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(visiblePlayerGuid, 6102L);
         session.getCapabilityBundle().bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
@@ -385,10 +391,10 @@ class BattleNotifyServiceTest {
         Hero hero =
             new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.CAMP_1, 1000, 100,
                 session.getCapabilityBundle());
-        HeroGoodsSlotService.setGoodsSlot(hero, 0, 93001, 93101, 2, true);
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 0, 93001, 93101, 2, true);
         new HeroService().setGoodsComposedAt(hero, 0, true);
         new HeroService().setGoodsStateAt(hero, 0, 2, 1234L);
-        HeroGoodsSlotService.setGoodsSlot(hero, 2, 93002, 93102, 1, false,
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 2, 93002, 93102, 1, false,
             HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE);
 
         new HeroService().setAbsorbSlot(hero, 0, 30001, 94001);

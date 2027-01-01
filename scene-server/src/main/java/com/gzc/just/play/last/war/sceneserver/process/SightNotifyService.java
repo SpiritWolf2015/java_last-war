@@ -41,6 +41,9 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
 @BattleScope
 public final class SightNotifyService implements ProcessService {
 
+    /** Hero pojo 的 dao 具名查询入口，由编译期图注入。 */
+    private final ProcessHeroQueryDao processHeroQueryDao;
+
     /** GameUnit 运行态查询 dao，由编译期图注入。 */
     private final ProcessGameUnitQueryDao processGameUnitQueryDao;
 
@@ -63,7 +66,8 @@ public final class SightNotifyService implements ProcessService {
         ProcessNpcQueryDao processNpcQueryDao,
         ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao,
                 NpcAccess npcAccess,
-            ProcessGameUnitQueryDao processGameUnitQueryDao) {
+            ProcessGameUnitQueryDao processGameUnitQueryDao, ProcessHeroQueryDao processHeroQueryDao) {
+        this.processHeroQueryDao = processHeroQueryDao;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.npcAccess = npcAccess;
         this.outbound = Objects.requireNonNull(outbound, "outbound");
@@ -655,7 +659,7 @@ public final class SightNotifyService implements ProcessService {
     /** 取单位的对外类型 ID（英雄为 heroTypeId，NPC 为 npcTypeId），用于日志与排查。 */
     private int resolveObjTypeId(GameUnit unit) {
         if (unit instanceof Hero hero) {
-            return ProcessHeroQueryDao.getHeroTypeId(hero);
+            return processHeroQueryDao.getHeroTypeId(hero);
         }
         if (unit instanceof NPC npc) {
             return processNpcQueryDao.getNpcTypeId(npc);

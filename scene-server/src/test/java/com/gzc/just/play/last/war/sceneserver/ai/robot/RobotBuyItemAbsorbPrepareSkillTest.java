@@ -38,11 +38,17 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 
 @DisplayName("RobotAi：BuyItem/Absorb/PrepareSkill 语义对齐")
 class RobotBuyItemAbsorbPrepareSkillTest {
+
+    /** 英雄道具槽写入规则的实例承载者。 */
+    private static final HeroGoodsSlotAccess HERO_GOODS_SLOT_ACCESS =
+        new HeroGoodsSlotService(new ProcessHeroQueryDao());
 
     /** 配置 payload 编解码器：SS 侧由 Spring 注入，单测里显式注入 */
     private static final ConfigPayloadCodec CODEC = new ConfigPayloadCodec();
@@ -415,7 +421,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         int goodsPos = 3;
         int goodsTypeId = 835001;
-        HeroGoodsSlotService.setGoodsSlot(hero, goodsPos, goodsTypeId, goodsSkillId, 1);
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, goodsPos, goodsTypeId, goodsSkillId, 1);
 
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
         session.getCapabilityBundle().robotSkillMemoryStore().of(heroGuid).setSelectedSkillId(goodsSkillId);
@@ -533,7 +539,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long heroGuid = 7101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             session.getCapabilityBundle());
-        HeroGoodsSlotService.setGoodsSlot(hero, 0, goodsTypeId, goodsSkillId, 1);
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, 0, goodsTypeId, goodsSkillId, 1);
         new HeroService().setAbsorbSlot(hero, 0, 30001, absorbSkillId);
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);

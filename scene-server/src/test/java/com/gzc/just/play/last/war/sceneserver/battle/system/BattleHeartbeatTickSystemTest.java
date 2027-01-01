@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManag
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleStateQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 
 /**
  * 战斗心跳阶段推进系统：验证 owner 线程 100ms 节拍下的选人 / 选符文 / 加载超时推进与阶段推进入口委托。
@@ -69,10 +70,12 @@ class BattleHeartbeatTickSystemTest {
         setField(svc, "gateServerManager", mock(GateServerManager.class));
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
+        setField(svc, "processHeroQueryDao", new ProcessHeroQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig(2, 3, 4));
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
+        setField(svc, "processHeroQueryDao", new ProcessHeroQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         return svc;
     }

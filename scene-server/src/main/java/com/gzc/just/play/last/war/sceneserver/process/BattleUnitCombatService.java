@@ -48,6 +48,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 @BattleScope
 public class BattleUnitCombatService implements ProcessService, BattleCombatAccess {
 
+    /** Hero pojo 的 dao 具名查询入口，由编译期图注入。 */
+    private final ProcessHeroQueryDao processHeroQueryDao;
+
     /** GameUnit 运行态查询 dao，由编译期图注入。 */
     private final ProcessGameUnitQueryDao processGameUnitQueryDao;
 
@@ -72,7 +75,9 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         BattleUnitBehaviorService behaviorService, BattleUnitMovementService movementService,
         ProcessNpcQueryDao processNpcQueryDao,
                 GameUnitNotifyAccess gameUnitNotifyAccess,
-            BattlePojoAccess battlePojoAccess, ProcessGameUnitQueryDao processGameUnitQueryDao) {
+            BattlePojoAccess battlePojoAccess, ProcessGameUnitQueryDao processGameUnitQueryDao,
+            ProcessHeroQueryDao processHeroQueryDao) {
+        this.processHeroQueryDao = processHeroQueryDao;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.battlePojoAccess = battlePojoAccess;
         this.gameUnitNotifyAccess = gameUnitNotifyAccess;
@@ -528,7 +533,7 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
 
     private void checkHeroDeadState(Hero hero) {
         if (!hero.isDead()) {
-            if (ProcessHeroQueryDao.getCurrentHealth(hero) <= 0) {
+            if (processHeroQueryDao.getCurrentHealth(hero) <= 0) {
                 die(hero);
             }
             return;
@@ -537,14 +542,14 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
             BattleLifecycleAccess session = capabilityProvider.getLifecycle(hero);
             if (session != null) {
                 session.beginReliving(hero,
-                    ProcessHeroQueryDao.getDeathTime(hero) + ProcessHeroQueryDao.getReliveTimeMillis(hero));
+                    processHeroQueryDao.getDeathTime(hero) + processHeroQueryDao.getReliveTimeMillis(hero));
             }
             return;
         }
-        if (System.currentTimeMillis() >= ProcessHeroQueryDao.getReliveEndTimeMillis(hero)) {
+        if (System.currentTimeMillis() >= processHeroQueryDao.getReliveEndTimeMillis(hero)) {
             BattleLifecycleAccess session = capabilityProvider.getLifecycle(hero);
             if (session != null) {
-                session.rebornHero(ProcessHeroQueryDao.getObjectId(hero));
+                session.rebornHero(processHeroQueryDao.getObjectId(hero));
             }
         }
     }
@@ -984,8 +989,8 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         BattleUnitAccessRouting.behaviorAccess(unit, behaviorService).activate(unit);
         if (unit instanceof Hero hero) {
             LOGGER.info("Initialized Hero: userId={}, heroId={}, heroName={}, nickname={}",
-                ProcessHeroQueryDao.getUserId(hero), ProcessHeroQueryDao.getHeroTypeId(hero),
-                ProcessHeroQueryDao.getHeroName(hero), ProcessHeroQueryDao.getNickname(hero));
+                processHeroQueryDao.getUserId(hero), processHeroQueryDao.getHeroTypeId(hero),
+                processHeroQueryDao.getHeroName(hero), processHeroQueryDao.getNickname(hero));
         } else if (unit instanceof NPC npc) {
             LOGGER.info("Initialized NPC: npcId={}, npcName={}, camp={}",
                 processNpcQueryDao.getNpcTypeId(npc), processNpcQueryDao.getNpcName(npc),
@@ -997,8 +1002,8 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
     @Override
     public void destroy(GameUnit unit) {
         if (unit instanceof Hero hero) {
-            LOGGER.info("Destroyed Hero: userId={}, heroId={}", ProcessHeroQueryDao.getUserId(hero),
-                ProcessHeroQueryDao.getHeroTypeId(hero));
+            LOGGER.info("Destroyed Hero: userId={}, heroId={}", processHeroQueryDao.getUserId(hero),
+                processHeroQueryDao.getHeroTypeId(hero));
         } else if (unit instanceof NPC npc) {
             LOGGER.info("Destroyed NPC: npcId={}, npcName={}", processNpcQueryDao.getNpcTypeId(npc),
                 processNpcQueryDao.getNpcName(npc));
@@ -1050,8 +1055,8 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         if (!(unit instanceof Hero hero) || !hero.isBornPosInitialized()) {
             return false;
         }
-        double dx = processGameUnitQueryDao.getPosX(unit) - ProcessHeroQueryDao.getBornX(hero);
-        double dz = processGameUnitQueryDao.getPosZ(unit) - ProcessHeroQueryDao.getBornZ(hero);
+        double dx = processGameUnitQueryDao.getPosX(unit) - processHeroQueryDao.getBornX(hero);
+        double dz = processGameUnitQueryDao.getPosZ(unit) - processHeroQueryDao.getBornZ(hero);
         double radius = BattleSystemConsts.SPRING_RECOVER_RADIUS;
         // 对齐 C++ Vector3D.h:49-55：XZ 平面平方距离严格小于半径平方，忽略 Y 轴
         return dx * dx + dz * dz < radius * radius;

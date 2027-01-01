@@ -22,10 +22,16 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayH
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 
 @DisplayName("RobotAi：self/no-target 技能链路")
 class RobotSelfNoTargetSkillChainTest {
+
+    /** 英雄道具槽写入规则的实例承载者。 */
+    private static final HeroGoodsSlotAccess HERO_GOODS_SLOT_ACCESS =
+        new HeroGoodsSlotService(new ProcessHeroQueryDao());
 
     private static final class RecordingGateway implements BattleMessageGateway {
         private final List<Integer> msgIds = new ArrayList<>();
@@ -87,7 +93,7 @@ class RobotSelfNoTargetSkillChainTest {
 
         // 放到物品槽：确保 UseSkill 能走 AskUseGoods 分支
         int goodsPos = 2;
-        HeroGoodsSlotService.setGoodsSlot(hero, goodsPos, noTargetSkillId, 1);
+        HERO_GOODS_SLOT_ACCESS.setGoodsSlot(hero, goodsPos, noTargetSkillId, 1);
 
         session.getCapabilityBundle().robotSkillMemoryStore().clear(heroGuid);
 

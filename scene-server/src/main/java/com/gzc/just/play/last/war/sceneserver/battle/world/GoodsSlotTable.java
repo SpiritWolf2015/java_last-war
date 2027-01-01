@@ -12,7 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
-import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
+import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 
 /**
@@ -103,10 +103,10 @@ public class GoodsSlotTable implements InBattleDao {
 
     /** 按主键归一化并写入道具槽，归一化规则由 HeroGoodsSlotService 承载。 */
     public void setGoodsSlot(long heroId, int pos, int goodsTypeId, int skillId, int count,
-        boolean ifComposed, int specialFlag) {
+        boolean ifComposed, int specialFlag, HeroGoodsSlotAccess heroGoodsSlotAccess) {
         Hero hero = hero(heroId);
         if (hero != null) {
-            HeroGoodsSlotService.setGoodsSlot(hero, pos, goodsTypeId, skillId, count, ifComposed, specialFlag);
+            heroGoodsSlotAccess.setGoodsSlot(hero, pos, goodsTypeId, skillId, count, ifComposed, specialFlag);
         }
     }
 

@@ -26,6 +26,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3Access;
+import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
+import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
@@ -135,6 +137,13 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     ProcessGameUnitQueryAccess provideProcessGameUnitQueryAccess(ProcessGameUnitQueryDao impl) {
+        return impl;
+    }
+
+    /** 绑定英雄道具槽写入规则窄接口到 process service 实现。 */
+    @Provides
+    @BattleScope
+    HeroGoodsSlotAccess provideHeroGoodsSlotAccess(HeroGoodsSlotService impl) {
         return impl;
     }
 }
