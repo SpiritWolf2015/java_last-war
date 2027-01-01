@@ -34,6 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillConfigQueryDao;
 
 @DisplayName("被动技能系统测试")
 class PassiveSkillSystemTest {
@@ -92,7 +93,7 @@ class PassiveSkillSystemTest {
             session = BattleSessions.create(battleId, battleName);
             BattleCapabilityBundle bundle = session.getCapabilityBundle();
             pm = new PassiveSkillManager(bundle, bundle, bundle, bundle, QuerySupport.unitQuery(),
-                new PassiveSkillConfigService());
+                new PassiveSkillConfigService(), new ProcessPassiveSkillConfigQueryDao());
             // 效果链录制与 PassiveSkillManager 替换经同一处后置 bind 完成。
             BattleEffectChainFacade facadeSpy = spy(session.getEffectChainFacade());
             doAnswer(invocation -> {

@@ -35,6 +35,9 @@ public class HeroAttribute implements InBattleService {
 
     private final long objectId;
 
+    /** 属性类型 pojo 的 dao 具名查询入口，由构造器注入。 */
+    private final ProcessAttributeTypeQueryDao processAttributeTypeQueryDao;
+
     private final Map<AttributeType, AttributeValue> attributes = new HashMap<>();
 
     private final List<AttributeModifier> modifiers = new ArrayList<>();
@@ -47,9 +50,11 @@ public class HeroAttribute implements InBattleService {
      * 创建英雄属性管理器
      *
      * @param objectId 对象ID
+     * @param processAttributeTypeQueryDao 属性类型 pojo 的 dao 具名查询入口
      */
-    public HeroAttribute(long objectId) {
+    public HeroAttribute(long objectId, ProcessAttributeTypeQueryDao processAttributeTypeQueryDao) {
         this.objectId = objectId;
+        this.processAttributeTypeQueryDao = processAttributeTypeQueryDao;
         this.lastUpdateTime = System.currentTimeMillis();
         initializeDefaultAttributes();
     }
@@ -129,7 +134,7 @@ public class HeroAttribute implements InBattleService {
     public double getAttribute(AttributeType type) {
         AttributeValue value = attributes.get(type);
         if (value == null) {
-            LOGGER.warn("Attribute not found: name={}", ProcessAttributeTypeQueryDao.getDisplayName(type));
+            LOGGER.warn("Attribute not found: name={}", processAttributeTypeQueryDao.getDisplayName(type));
             return 0;
         }
         return AttributeValueService.getFinalValue(value);
@@ -162,7 +167,7 @@ public class HeroAttribute implements InBattleService {
     public void modifyAttribute(AttributeType type, double delta) {
         AttributeValue value = attributes.get(type);
         if (value == null) {
-            LOGGER.warn("Attribute not found: name={}", ProcessAttributeTypeQueryDao.getDisplayName(type));
+            LOGGER.warn("Attribute not found: name={}", processAttributeTypeQueryDao.getDisplayName(type));
             return;
         }
 
@@ -185,7 +190,7 @@ public class HeroAttribute implements InBattleService {
         AttributeType type = modifier.getAttributeType();
         AttributeValue value = attributes.get(type);
         if (value == null) {
-            LOGGER.warn("Attribute not found: name={}", ProcessAttributeTypeQueryDao.getDisplayName(type));
+            LOGGER.warn("Attribute not found: name={}", processAttributeTypeQueryDao.getDisplayName(type));
             return;
         }
 
@@ -206,7 +211,7 @@ public class HeroAttribute implements InBattleService {
         }
 
         LOGGER.debug("Applied modifier '{}' to attribute '{}'", modifier.getName(),
-            ProcessAttributeTypeQueryDao.getDisplayName(type));
+            processAttributeTypeQueryDao.getDisplayName(type));
         notifyModifierApplied(modifier, true);
         notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(value));
     }
@@ -247,7 +252,7 @@ public class HeroAttribute implements InBattleService {
                 }
 
                 LOGGER.debug("Removed modifier '{}' from attribute '{}'", modifier.getName(),
-                    ProcessAttributeTypeQueryDao.getDisplayName(type));
+                    processAttributeTypeQueryDao.getDisplayName(type));
                 notifyModifierApplied(modifier, false);
                 notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(value));
             }

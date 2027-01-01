@@ -38,6 +38,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.SightNotifyService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillConfigQueryDao;
 
 /** 建筑类 NPC 视野同步抑制门禁，对齐 C++ CSSNPC::IfNotNeedSynSight。 */
 @DisplayName("建筑 NPC 视野同步抑制验收")
@@ -61,7 +62,8 @@ class BattleBuildingSightSyncTest {
         unicast = mock(BattleUnicastOutbound.class);
         outbound = mock(BattleOutboundGateway.class);
         when(outbound.getBattleUnicastOutboundInternal()).thenReturn(unicast);
-        service = new SightNotifyService(outbound, mock(SightSystem.class), new ProcessNpcQueryDao());
+        service = new SightNotifyService(outbound, mock(SightSystem.class), new ProcessNpcQueryDao(),
+            new ProcessPassiveSkillConfigQueryDao());
     }
 
     private NPC npc(long objGuid, int typeId, int cate, int cateChild) {

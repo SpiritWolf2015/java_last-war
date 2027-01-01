@@ -27,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectConfigQueryDao;
 
 /**
  * 测试侧统一入口：收口各测试文件里对战斗根对象的直接构造，
@@ -43,7 +44,8 @@ public final class BattleSessions {
                 new NavMapSnapshotFactoryDao()),
             new GuideHurtBuildConfigManager(),
             new MapObjConfigManager(), new AltarBornNpcConfigManager(), new CommonWildMonsterConfigManager(),
-            new GuideBornNpcConfigManager(), new RobotAiConfigManager(), new PassiveSkillConfigManager(),
+            new GuideBornNpcConfigManager(), new RobotAiConfigManager(),
+            new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao()),
             new SkillConfigManager(), new UnitConfigManager(),
             mock(EnhancedBattleSessionManager.class), mock(BattleFinishProtectConfig.class),
             new MapBaseConfigManager(), mock(BattleService.class), mock(BattleEntryAppService.class),

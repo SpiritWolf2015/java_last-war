@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.common.config.cs.SSkillModelSwitchCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModuleSummonCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectConfigQueryDao;
 
 /**
  * 10 个 SkillModel 表与被动配置的解析回归测试。
@@ -109,7 +110,8 @@ class SkillModelAndPassiveCfgParseTest {
     @Test
     @DisplayName("被动技能与三种被动效果 SHALL 都能解析")
     void loadsPassiveTables() {
-        PassiveSkillConfigManager passive = new PassiveSkillConfigManager();
+        PassiveSkillConfigManager passive =
+            new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao());
         ReflectionTestUtils.setField(passive, "codec", CODEC);
 
         SPassiveSkillCfg skill = new SPassiveSkillCfg();

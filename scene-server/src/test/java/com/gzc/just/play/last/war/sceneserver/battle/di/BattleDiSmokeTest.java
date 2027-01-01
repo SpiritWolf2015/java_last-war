@@ -34,6 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectConfigQueryDao;
 
 /**
  * 战斗对象图骨架的编译期装配守卫。
@@ -68,7 +69,8 @@ class BattleDiSmokeTest {
         return new ProcessSingletonSeed(navMapManager, new GuideHurtBuildConfigManager(),
             new MapObjConfigManager(), new AltarBornNpcConfigManager(),
             new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
-            new RobotAiConfigManager(), new PassiveSkillConfigManager(),
+            new RobotAiConfigManager(),
+            new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao()),
             new SkillConfigManager(), new UnitConfigManager(),
             mock(EnhancedBattleSessionManager.class), mock(BattleFinishProtectConfig.class),
             new MapBaseConfigManager(), mock(BattleService.class), mock(BattleEntryAppService.class),

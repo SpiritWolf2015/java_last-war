@@ -52,6 +52,7 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectConfigQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 @ExtendWith(MockitoExtension.class)
@@ -111,7 +112,8 @@ class GoodsAbsorbTest {
 
         // 进程级单例在容器场景由 factory 注入；mock session 场景显式给一份真实配置
         lenient().when(battleSession.getCapabilityBundle()
-            .getPassiveSkillConfig()).thenReturn(new PassiveSkillConfigManager());
+            .getPassiveSkillConfig()).thenReturn(
+                new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao()));
         lenient().when(battleSession.getCapabilityBundle().getUnitConfig()).thenReturn(unitCfg);
 
         battleSession.getCapabilityBundle().getPassiveSkillConfig().clearAll();

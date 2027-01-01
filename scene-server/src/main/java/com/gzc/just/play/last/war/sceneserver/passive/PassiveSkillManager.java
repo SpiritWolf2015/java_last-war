@@ -55,6 +55,9 @@ public class PassiveSkillManager implements ProcessService {
 
     private final PassiveSkillConfigManager cfgMgr;
 
+    /** 被动技能配置 pojo 的 dao 具名查询入口，由编译期图注入。 */
+    private final ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao;
+
     /** uniqueId -> 实例 */
     private final Map<Long, PassiveSkillInstance> instances = new HashMap<>();
 
@@ -74,13 +77,15 @@ public class PassiveSkillManager implements ProcessService {
     @Inject
     public PassiveSkillManager(BattleIdentityAccess identity, BattleConfigLookup configLookup,
         BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway,
-        GameUnitQueryService gameUnitQueryService, PassiveSkillConfigService passiveSkillConfigService) {
+        GameUnitQueryService gameUnitQueryService, PassiveSkillConfigService passiveSkillConfigService,
+        ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao) {
         this.gameUnitQueryService = gameUnitQueryService;
         this.passiveSkillConfigService = passiveSkillConfigService;
         this.identity = identity;
         this.configLookup = configLookup;
         this.effectChain = effectChain;
         this.notifyGateway = notifyGateway;
+        this.processPassiveSkillConfigQueryDao = processPassiveSkillConfigQueryDao;
         // 配置管理器经 BattleConfigLookup 注入（PassiveSkillManager 每战斗一份，不是进程级单例）。
         PassiveSkillConfigManager injected = configLookup != null ? configLookup.getPassiveSkillConfig() : null;
         this.cfgMgr = injected;
@@ -114,7 +119,7 @@ public class PassiveSkillManager implements ProcessService {
         }
 
         // 挂载前按射程类型过滤（对齐 C++ CSSPassiveSkillMgr::AddPassiveSkill，SSPassiveSkillMgr.cpp:117-118）。
-        int rangeType = ProcessPassiveSkillConfigQueryDao.getRangeType(cfg);
+        int rangeType = processPassiveSkillConfigQueryDao.getRangeType(cfg);
         int ownerAttackWay = resolveOwnerAttackWay(owner);
         if (!isRangeTypeAllowed(rangeType, ownerAttackWay)) {
             LOGGER.debug("passiveSkill blocked by rangeType: id={} rangeType={} ownerAttackWay={}",

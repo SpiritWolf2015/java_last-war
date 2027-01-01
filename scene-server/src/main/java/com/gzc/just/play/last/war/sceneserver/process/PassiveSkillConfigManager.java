@@ -44,23 +44,28 @@ public class PassiveSkillConfigManager implements ProcessService {
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
     ConfigPayloadCodec codec;
 
+    /** 被动效果配置 pojo 的 dao 具名查询入口，由编译期图注入。 */
+    private final ProcessPassiveEffectConfigQueryDao processPassiveEffectConfigQueryDao;
+
     private Map<Integer, PassiveSkillConfig> configs = new HashMap<>();
 
     /** passiveEffectId -> cfg（由 NotifyPassitiveEffect*CfgList 下发）。 */
     private Map<Integer, PassiveEffectConfig> passiveEffectConfigs = new HashMap<>();
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
-    @Inject
     public PassiveSkillConfigManager() {
+        this.processPassiveEffectConfigQueryDao = null;
+    }
+
+    /** 由编译期图构造，持有被动效果配置 pojo 的 dao 具名入口。 */
+    @Inject
+    public PassiveSkillConfigManager(ProcessPassiveEffectConfigQueryDao processPassiveEffectConfigQueryDao) {
+        this.processPassiveEffectConfigQueryDao = processPassiveEffectConfigQueryDao;
     }
 
     /** 由图构造后由显式装配入口注入可选编解码器。 */
     /** 装配期注入配置载荷编解码器（dao 具名入口）。 */
     public void configureCodec(ConfigPayloadCodec codec) {
-        this.codec = codec;
-    }
-
-    public PassiveSkillConfigManager(ConfigPayloadCodec codec) {
         this.codec = codec;
     }
 
@@ -103,7 +108,7 @@ public class PassiveSkillConfigManager implements ProcessService {
     }
 
     public void registerPassiveEffect(PassiveEffectConfig cfg) {
-        if (cfg == null || ProcessPassiveEffectConfigQueryDao.getEffectId(cfg) <= 0) {
+        if (cfg == null || processPassiveEffectConfigQueryDao.getEffectId(cfg) <= 0) {
             return;
         }
         Map<Integer, PassiveEffectConfig> next = new HashMap<>(passiveEffectConfigs);
@@ -113,7 +118,7 @@ public class PassiveSkillConfigManager implements ProcessService {
 
     /** 把被动效果配置写入本批局部快照。 */
     private void registerPassiveEffectTo(PassiveEffectConfig cfg, Map<Integer, PassiveEffectConfig> target) {
-        target.put(ProcessPassiveEffectConfigQueryDao.getEffectId(cfg), cfg);
+        target.put(processPassiveEffectConfigQueryDao.getEffectId(cfg), cfg);
     }
 
     public void loadPassitiveSkillCfgList(CSToSS.NotifyPassitiveSkillCfgList msg) {
@@ -339,9 +344,9 @@ public class PassiveSkillConfigManager implements ProcessService {
         }
 
         PassiveEffectConfig cfg = BattleValueFactoryDao.passiveEffectConfig();
-        ProcessPassiveEffectConfigQueryDao.setEffectId(cfg, src.passitiveEffectID);
-        ProcessPassiveEffectConfigQueryDao.setType(cfg, type);
-        ProcessPassiveEffectConfigQueryDao.setBase(cfg, src.baseValue);
+        processPassiveEffectConfigQueryDao.setEffectId(cfg, src.passitiveEffectID);
+        processPassiveEffectConfigQueryDao.setType(cfg, type);
+        processPassiveEffectConfigQueryDao.setBase(cfg, src.baseValue);
         // XML 键 n32HarmRate / n32TargetLifeRate / n32SelfLifeRate
         PassiveEffectConfigService.setPercentPermille(cfg, src.percent);
         PassiveEffectConfigService.setTargetMaxHpPercentPermille(cfg, src.targetHealthPercent);
@@ -356,8 +361,8 @@ public class PassiveSkillConfigManager implements ProcessService {
         }
 
         PassiveEffectConfig cfg = BattleValueFactoryDao.passiveEffectConfig();
-        ProcessPassiveEffectConfigQueryDao.setEffectId(cfg, src.passitiveEffectID);
-        ProcessPassiveEffectConfigQueryDao.setType(cfg, PassiveEffectType.RELIVE);
+        processPassiveEffectConfigQueryDao.setEffectId(cfg, src.passitiveEffectID);
+        processPassiveEffectConfigQueryDao.setType(cfg, PassiveEffectType.RELIVE);
         PassiveEffectConfigService.setWaitMillis(cfg, src.waitMilSec);
         PassiveEffectConfigService.setHpBase(cfg, src.baseHP);
         PassiveEffectConfigService.setHpPercentPermille(cfg, src.percentHP);

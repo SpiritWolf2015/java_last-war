@@ -35,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectConfigQueryDao;
 
 @DisplayName("BattleSessionRuntimeFactory：创建与刷新 runtime")
 class BattleSessionRuntimeFactoryTest {
@@ -44,7 +45,8 @@ class BattleSessionRuntimeFactoryTest {
         ProcessSingletonSeed seed = new ProcessSingletonSeed(mock(NavMapManager.class),
             new GuideHurtBuildConfigManager(), new MapObjConfigManager(), new AltarBornNpcConfigManager(),
             new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(), new RobotAiConfigManager(),
-            new PassiveSkillConfigManager(), new SkillConfigManager(), new UnitConfigManager(),
+            new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao()),
+            new SkillConfigManager(), new UnitConfigManager(),
             mock(EnhancedBattleSessionManager.class), mock(BattleFinishProtectConfig.class),
             new MapBaseConfigManager(), mock(BattleService.class), mock(BattleEntryAppService.class),
             mock(GateServerManager.class), new SceneFunctionSwitchManager());

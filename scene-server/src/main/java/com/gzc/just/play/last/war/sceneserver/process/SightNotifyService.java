@@ -44,16 +44,21 @@ public final class SightNotifyService implements ProcessService {
 
     private final ProcessNpcQueryDao processNpcQueryDao;
 
+    /** 被动技能配置 pojo 的 dao 具名查询入口，由编译期图注入。 */
+    private final ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao;
+
     private final BattleOutboundGateway outbound;
 
     private final SightSystem sightSystem;
 
     @Inject
     public SightNotifyService(BattleOutboundGateway outbound, SightSystem sightSystem,
-        ProcessNpcQueryDao processNpcQueryDao) {
+        ProcessNpcQueryDao processNpcQueryDao,
+        ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao) {
         this.outbound = Objects.requireNonNull(outbound, "outbound");
         this.sightSystem = sightSystem;
         this.processNpcQueryDao = processNpcQueryDao;
+        this.processPassiveSkillConfigQueryDao = processPassiveSkillConfigQueryDao;
     }
 
     public void sendUnitAppear(long watcherGuid, GameUnit unit, long nowMillis, boolean includeSummonLifeSnapshot) {
@@ -766,13 +771,13 @@ public final class SightNotifyService implements ProcessService {
             return null;
         }
         PassiveSkillConfig cfg = passive.getCfg();
-        if (cfg == null || !cfg.isHasStartEffect() || ProcessPassiveSkillConfigQueryDao.getPassiveSkillId(cfg) <= 0) {
+        if (cfg == null || !cfg.isHasStartEffect() || processPassiveSkillConfigQueryDao.getPassiveSkillId(cfg) <= 0) {
             return null;
         }
         return GSToGC.NotifyPassitiveSkillLoad.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad)
             .setGuid(passive.getOwner().getObjectId())
-            .setSkillid(ProcessPassiveSkillConfigQueryDao.getPassiveSkillId(cfg))
+            .setSkillid(processPassiveSkillConfigQueryDao.getPassiveSkillId(cfg))
             .setUniqueid((int) passive.getUniqueId())
             .build();
     }
@@ -782,13 +787,13 @@ public final class SightNotifyService implements ProcessService {
             return null;
         }
         PassiveSkillConfig cfg = passive.getCfg();
-        if (cfg == null || !cfg.isHasStartEffect() || ProcessPassiveSkillConfigQueryDao.getPassiveSkillId(cfg) <= 0) {
+        if (cfg == null || !cfg.isHasStartEffect() || processPassiveSkillConfigQueryDao.getPassiveSkillId(cfg) <= 0) {
             return null;
         }
         return GSToGC.NotifyPassitiveSkillUnLoad.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload)
             .setGuid(passive.getOwner().getObjectId())
-            .setSkillid(ProcessPassiveSkillConfigQueryDao.getPassiveSkillId(cfg))
+            .setSkillid(processPassiveSkillConfigQueryDao.getPassiveSkillId(cfg))
             .setUniqueid((int) passive.getUniqueId())
             .build();
     }

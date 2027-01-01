@@ -11,6 +11,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAttributeTypeQueryDao;
+
 /**
  * HeroAttribute 单元测试 - 测试 15 个测试用例
  * 覆盖属性管理、修改器、缓存等功能
@@ -22,7 +24,7 @@ class HeroAttributeTest {
 
     @BeforeEach
     void setUp() {
-        heroAttribute = new HeroAttribute(1);
+        heroAttribute = new HeroAttribute(1, new ProcessAttributeTypeQueryDao());
     }
 
     // ========== 属性初始化 ==========

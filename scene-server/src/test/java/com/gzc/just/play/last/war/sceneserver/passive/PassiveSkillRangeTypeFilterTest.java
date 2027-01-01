@@ -32,6 +32,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectConfigQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillConfigQueryDao;
 
 /**
  * 被动技能射程类型过滤门禁（change port-passive-skill-range-type-filter 的 S1 / S2 / S3 / S4）。
@@ -54,7 +56,8 @@ class PassiveSkillRangeTypeFilterTest {
     @Test
     @DisplayName("S1 配置承接")
     void scenarioS1_configRangeTypeIsCarried() {
-        PassiveSkillConfigManager passive = new PassiveSkillConfigManager();
+        PassiveSkillConfigManager passive =
+            new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao());
         ReflectionTestUtils.setField(passive, "codec", CODEC);
 
         SPassiveSkillCfg skill = new SPassiveSkillCfg();
@@ -102,7 +105,8 @@ class PassiveSkillRangeTypeFilterTest {
         PassiveSkillManager noUnitMgr = new PassiveSkillManager(session.getCapabilityBundle(),
             noUnitLookup,
                         session.getCapabilityBundle(), session.getCapabilityBundle(),
-                QuerySupport.unitQuery(), new PassiveSkillConfigService());
+                QuerySupport.unitQuery(), new PassiveSkillConfigService(),
+                new ProcessPassiveSkillConfigQueryDao());
         assertTrue(noUnitMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null getUnitConfig() must not block mounting");
 
@@ -114,7 +118,8 @@ class PassiveSkillRangeTypeFilterTest {
         PassiveSkillManager noCfgMgr = new PassiveSkillManager(session.getCapabilityBundle(),
             noCfgLookup,
                         session.getCapabilityBundle(), session.getCapabilityBundle(),
-                QuerySupport.unitQuery(), new PassiveSkillConfigService());
+                QuerySupport.unitQuery(), new PassiveSkillConfigService(),
+                new ProcessPassiveSkillConfigQueryDao());
         assertTrue(noCfgMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null UnitConfig must not block mounting and must not throw");
     }
@@ -168,7 +173,8 @@ class PassiveSkillRangeTypeFilterTest {
         cfg.setRangeType(rangeType);
         new PassiveSkillConfigService().addTriggerType(cfg, PassiveSkillTriggerType.SKILL_HURT);
         new PassiveSkillConfigService().setTriggerRatePermille(cfg, 1000);
-        PassiveSkillConfigManager cfgMgr = new PassiveSkillConfigManager();
+        PassiveSkillConfigManager cfgMgr =
+            new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao());
         cfgMgr.register(cfg);
         return cfgMgr;
     }
@@ -188,7 +194,8 @@ class PassiveSkillRangeTypeFilterTest {
         when(lookup.getUnitConfig()).thenReturn(unitCfgMgr);
         return new PassiveSkillManager(session.getCapabilityBundle(), lookup,
                         session.getCapabilityBundle(), session.getCapabilityBundle(),
-                QuerySupport.unitQuery(), new PassiveSkillConfigService());
+                QuerySupport.unitQuery(), new PassiveSkillConfigService(),
+                new ProcessPassiveSkillConfigQueryDao());
     }
 
     /** 读取仓库内文本文件。 */

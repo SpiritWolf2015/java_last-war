@@ -8,19 +8,19 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 /**
  * PassiveSkillConfig 跨族 pojo 访问的 dao 具名入口（pojo 由 dao 独占）。
  */
-public class ProcessPassiveSkillConfigQueryDao implements ProcessDao {
+public final class ProcessPassiveSkillConfigQueryDao implements ProcessDao {
 
     @Inject
     public ProcessPassiveSkillConfigQueryDao() {
     }
 
     /** getPassiveSkillId 的具名入口。 */
-    public static int getPassiveSkillId(PassiveSkillConfig pojo) {
+    public int getPassiveSkillId(PassiveSkillConfig pojo) {
         return pojo.getPassiveSkillId();
     }
 
     /** getRangeType 的具名入口。 */
-    public static int getRangeType(PassiveSkillConfig pojo) {
+    public int getRangeType(PassiveSkillConfig pojo) {
         return pojo.getRangeType();
     }
 
