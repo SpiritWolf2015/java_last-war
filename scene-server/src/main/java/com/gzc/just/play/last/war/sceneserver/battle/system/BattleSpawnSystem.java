@@ -48,6 +48,9 @@ import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 @BattleScope
 public class BattleSpawnSystem implements InBattleService {
 
+    /** NPC pojo 的 dao 具名写入入口，由编译期图注入。 */
+    private final NpcWriteDao npcWriteDao;
+
     private final GameUnitQueryService gameUnitQueryService;
 
     private final HeroService heroService;
@@ -135,7 +138,8 @@ public class BattleSpawnSystem implements InBattleService {
                 SceneFunctionSwitchManager functionSwitch, GameUnitQueryService gameUnitQueryService,
             HeroService heroService, GameObjectService gameObjectService,
             AbsorbFpChangeService absorbFpChangeService, CampRelationService campRelationService,
-            NpcService npcService, GameObjectCampService gameObjectCampService) {
+            NpcService npcService, GameObjectCampService gameObjectCampService, NpcWriteDao npcWriteDao) {
+        this.npcWriteDao = npcWriteDao;
         this.gameUnitQueryService = gameUnitQueryService;
         this.heroService = heroService;
         this.gameObjectService = gameObjectService;
@@ -846,7 +850,7 @@ public class BattleSpawnSystem implements InBattleService {
             30,
             10,
             4);
-        NpcWriteDao.setBelongAltar(npc, state.altarId);
+        npcWriteDao.setBelongAltar(npc, state.altarId);
         npcService.setOccupyPath(npc, state.cfg.pathPoints());
 
         Position fixed =
@@ -929,7 +933,7 @@ public class BattleSpawnSystem implements InBattleService {
             30,
             10,
             4);
-        NpcWriteDao.setObjectType(npc, GameObjectType.MONSTER);
+        npcWriteDao.setObjectType(npc, GameObjectType.MONSTER);
 
         Position fixed = space.resetPos(
             BattleValueFactoryDao.position(spawnBornPos.getX(), spawnBornPos.getY(), spawnBornPos.getZ()),
@@ -939,7 +943,7 @@ public class BattleSpawnSystem implements InBattleService {
         gameObjectService.setDirection(npc, spawnBornDir);
 
         npcService.setWmBornPos(npc, spawnPos);
-        NpcWriteDao.setBelongPoint(npc, belongPoint);
+        npcWriteDao.setBelongPoint(npc, belongPoint);
 
         if (!space.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL 时跳过后续装配（SSBattle_Scene.cpp:298）

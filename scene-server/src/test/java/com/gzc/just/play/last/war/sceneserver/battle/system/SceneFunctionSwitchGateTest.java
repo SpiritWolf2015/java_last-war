@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
@@ -160,7 +161,7 @@ class SceneFunctionSwitchGateTest {
                                         new AbsorbFpChangeService(new GameUnitWriteDao(),
                         QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
                         new NpcService(),
-                    new GameObjectCampService());
+                    new GameObjectCampService(), new NpcWriteDao());
         }
 
         @Override

@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NpcWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
@@ -77,7 +78,7 @@ class SolderWaveSpawnTest {
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                new NpcService(), new GameObjectCampService());
+                new NpcService(), new GameObjectCampService(), new NpcWriteDao());
 
         assertEquals(0L, system.getSolderNextBornCdMillis(), "未 init 前 CD 为 0，恒不出兵");
         system.processSolderBorn(System.currentTimeMillis() + 60_000);
@@ -130,7 +131,7 @@ class SolderWaveSpawnTest {
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                new NpcService(), new GameObjectCampService());
+                new NpcService(), new GameObjectCampService(), new NpcWriteDao());
         system.initSolderBorn(MAP_ID);
 
         // 进入 Playing 的首次 tick（早于首兵 CD，首兵延迟仍以建战时刻起算）
@@ -175,7 +176,7 @@ class SolderWaveSpawnTest {
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                new NpcService(), new GameObjectCampService());
+                new NpcService(), new GameObjectCampService(), new NpcWriteDao());
         system.initSolderBorn(MAP_ID);
 
         // 进入 Playing 的首次 tick
@@ -215,7 +216,7 @@ class SolderWaveSpawnTest {
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                new NpcService(), new GameObjectCampService());
+                new NpcService(), new GameObjectCampService(), new NpcWriteDao());
         system.initSolderBorn(MAP_ID);
         long cd = system.getSolderNextBornCdMillis();
 
@@ -247,7 +248,7 @@ class SolderWaveSpawnTest {
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                new NpcService(), new GameObjectCampService());
+                new NpcService(), new GameObjectCampService(), new NpcWriteDao());
 
         system.initSolderBorn(MAP_ID);
         system.processSolderBorn(system.getSolderNextBornCdMillis() + 60_000);
@@ -276,7 +277,7 @@ class SolderWaveSpawnTest {
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
                                 new GameObjectService(), new AbsorbFpChangeService(new GameUnitWriteDao(),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
-                new NpcService(), new GameObjectCampService());
+                new NpcService(), new GameObjectCampService(), new NpcWriteDao());
         system.initSolderBorn(MAP_ID);
 
         long cd = system.getSolderNextBornCdMillis();

@@ -89,6 +89,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeModifierWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeValueWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.DamageResultWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -818,12 +819,12 @@ class BattleLayerContractTest {
         }
         // 就近 service 的判定语义
         DamageResult damage = new DamageResult(11L, 22L, 100, DamageType.PHYSICAL);
-        assertEquals(11L, new DamageResultService().getAttackerId(damage));
-        assertEquals(22L, new DamageResultService().getDefenderId(damage));
-        assertTrue(new DamageResultService().getTimestamp(damage) > 0);
-        new DamageResultService().setTimestamp(damage, 12345L);
-        assertEquals(12345L, new DamageResultService().getTimestamp(damage));
-        assertTrue(new DamageResultService().toDebugString(damage).contains("attacker=11"));
+        assertEquals(11L, new DamageResultService(new DamageResultWriteDao()).getAttackerId(damage));
+        assertEquals(22L, new DamageResultService(new DamageResultWriteDao()).getDefenderId(damage));
+        assertTrue(new DamageResultService(new DamageResultWriteDao()).getTimestamp(damage) > 0);
+        new DamageResultService(new DamageResultWriteDao()).setTimestamp(damage, 12345L);
+        assertEquals(12345L, new DamageResultService(new DamageResultWriteDao()).getTimestamp(damage));
+        assertTrue(new DamageResultService(new DamageResultWriteDao()).toDebugString(damage).contains("attacker=11"));
         GoodsConfig goods = new GoodsConfig(1, "n", "d", GoodsType.HEALTH_POTION,
             1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, true, true, "common");
         assertTrue(new GoodsTypeService().isConsumable(goods.getGoodsType()));

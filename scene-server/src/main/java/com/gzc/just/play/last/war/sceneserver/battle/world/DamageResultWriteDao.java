@@ -10,14 +10,14 @@ import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
  * DamageResult 状态具名更新入口（dao 独占 pojo 所有权）。
  */
 @BattleScope
-public class DamageResultWriteDao implements InBattleDao {
+public final class DamageResultWriteDao implements InBattleDao {
 
     @Inject
     public DamageResultWriteDao() {
     }
 
     /** setOccurTime 的具名更新入口。 */
-    public static void setOccurTime(DamageResult pojo, long value) {
+    public void setOccurTime(DamageResult pojo, long value) {
         pojo.setOccurTime(value);
     }
 

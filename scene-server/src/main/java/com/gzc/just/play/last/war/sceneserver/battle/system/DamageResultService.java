@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import javax.inject.Inject;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.DamageResultWriteDao;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
@@ -10,6 +12,15 @@ import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
  * <p>{@link DamageResult} 是纯数据载体，其历史别名访问器与格式化展示按贫血化判据落在服务层。
  */
 public class DamageResultService implements InBattleService {
+
+    /** 伤害结果 pojo 的 dao 具名写入入口，由编译期图注入。 */
+    private final DamageResultWriteDao damageResultWriteDao;
+
+    /** 由编译期图构造，持有注入依赖。 */
+    @Inject
+    public DamageResultService(DamageResultWriteDao damageResultWriteDao) {
+        this.damageResultWriteDao = damageResultWriteDao;
+    }
     /**
      * 攻击者 ID，等价于 {@code attackerGuid}。
      *
@@ -47,7 +58,7 @@ public class DamageResultService implements InBattleService {
      * @param timestamp 发生时间戳（毫秒）
      */
     public void setTimestamp(DamageResult result, long timestamp) {
-        DamageResultWriteDao.setOccurTime(result, timestamp);
+        damageResultWriteDao.setOccurTime(result, timestamp);
     }
 
     /**
