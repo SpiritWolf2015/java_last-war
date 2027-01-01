@@ -22,7 +22,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFac
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -32,6 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 @DisplayName("FlyEffect闭环测试")
 class FlyEffectTest {
@@ -118,7 +121,8 @@ class FlyEffectTest {
         cfg.setProjectileSpeed(10f); // 10单位/秒，dist=10 -> 1s
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000, QuerySupport.access());
+        FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000, QuerySupport.access(),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -170,7 +174,8 @@ class FlyEffectTest {
         cfg.setRange(100);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -222,7 +227,8 @@ class FlyEffectTest {
         cfg.setRange(100);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -269,7 +275,8 @@ class FlyEffectTest {
         cfg.setProjectileSpeed(10f);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(a, b), 1000, QuerySupport.access());
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(a, b), 1000, QuerySupport.access(),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -315,7 +322,8 @@ class FlyEffectTest {
         cfg.setDuration(1000); // 前飞阶段 1s，之后进入回旋返回
         cfg.setRange(100);
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
         assertEquals(1, session.getEffectManager().getActiveEffectCount());
@@ -371,7 +379,8 @@ class FlyEffectTest {
         cfg.setRange(100);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -416,7 +425,8 @@ class FlyEffectTest {
         cfg.setRange(100);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -460,7 +470,8 @@ class FlyEffectTest {
         cfg.setBounceSearchRange(10f); // 仅 inRange 落在自动寻敌范围内
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -502,7 +513,8 @@ class FlyEffectTest {
         cfg.setProjectileSpeed(10f); // dist=20, 2s 到达
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000, QuerySupport.access());
+        FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000, QuerySupport.access(),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -549,7 +561,8 @@ class FlyEffectTest {
         cfg.setProjectileSpeed(10f);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000, QuerySupport.access());
+        FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000, QuerySupport.access(),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -594,7 +607,8 @@ class FlyEffectTest {
         cfg.setRange(100);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -645,7 +659,8 @@ class FlyEffectTest {
         cfg.setRange(100);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -699,7 +714,8 @@ class FlyEffectTest {
         cfg.setRange(100);
         cfg.setHitNextEffectIds(List.of(90001));
 
-        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access());
+        FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 

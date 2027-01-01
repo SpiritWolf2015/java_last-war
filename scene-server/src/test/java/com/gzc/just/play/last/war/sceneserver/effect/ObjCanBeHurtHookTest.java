@@ -10,8 +10,10 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
@@ -24,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 @DisplayName("CheckObjCanBeHurt hook 对齐测试")
@@ -74,7 +77,8 @@ class ObjCanBeHurtHookTest {
                         new DamageEffect(directPhysicalDamage(93001, 200), attacker,
                 Collections.singletonList(defender), 1000, QuerySupport.access(), new DamageService(
                     new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
-                        new GameUnitQueryService(new SkillStateService()),
+                        new GameUnitQueryService(new SkillStateService(),
+                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
                         new AttributeService()), new AttributeService());
         session.addEffect(dmg, 1000);
         session.getEffectManager().tick(1000, 0);

@@ -8,11 +8,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
 import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
@@ -31,6 +31,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * - End：可触发 endNextEffectIds（由基类 SkillEffect 统一处理）
  */
 public class RangeEffect extends SkillEffect {
+
+    /** 场景对象读写窄接口，由构造期传入。 */
+    private final GameObjectAccess gameObjectAccess;
             private static final Logger LOGGER = LoggerFactory.getLogger(RangeEffect.class);
 
     private BattleNotifyGateway notifyGateway;
@@ -56,10 +59,11 @@ public class RangeEffect extends SkillEffect {
     /** RangeEffect 下行用的 uniqueId（必须在 Begin/End 保持一致）。 */
     private int rangeUniqueId;
 
-    public RangeEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
+    public RangeEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime,
+        GameObjectAccess gameObjectAccess) {
         super(config, caster, targets, startTime);
-        this.nextIntervalAt = startTime;
-    }
+        this.gameObjectAccess = gameObjectAccess;
+        this.nextIntervalAt = startTime;    }
 
     @Override
     protected void onStartTimeChanged(long newStartTime) {
@@ -80,10 +84,10 @@ public class RangeEffect extends SkillEffect {
         this.triggeredTimes = 0;
 
         // 对齐 C++ AddEffectsFromCfg：RangeEffect 的起点/方向应使用链路层传入的快照（delay 也不漂移）。
-        Position casterPos = (getChainPos() != null) ? getChainPos() : GameObjectService.getPosition(caster);
+        Position casterPos = (getChainPos() != null) ? getChainPos() : gameObjectAccess.getPosition(caster);
 
         // 扇形/矩形需要方向；圆形也可复用。
-        Vector3 baseDir = (getChainDir() != null) ? getChainDir() : GameObjectService.getDirection(caster);
+        Vector3 baseDir = (getChainDir() != null) ? getChainDir() : gameObjectAccess.getDirection(caster);
         this.shapeDir = BattleMathService.normalizeXZ(baseDir);
         if (this.shapeDir == null) {
             this.shapeDir = new Vector3(1, 0, 0);
@@ -110,7 +114,7 @@ public class RangeEffect extends SkillEffect {
                     }
                 }
             }
-            Position tp = (tar != null) ? GameObjectService.getPosition(tar) : null;
+            Position tp = (tar != null) ? gameObjectAccess.getPosition(tar) : null;
             if (tp != null) {
                 this.centerX = tp.getX();
                 this.centerZ = tp.getZ();
@@ -251,7 +255,7 @@ public class RangeEffect extends SkillEffect {
                 continue;
             }
 
-            Position up = GameObjectService.getPosition(u);
+            Position up = gameObjectAccess.getPosition(u);
             if (up == null) {
                 continue;
             }
@@ -314,7 +318,7 @@ public class RangeEffect extends SkillEffect {
                 triggerHitPassive(t, nowMillis);
 
                 // 对齐 C++ Range->AddEffectsFromCfg：pos=命中目标位置，dir=从中心指向目标（用于扇形/矩形/飞行起点等）。
-                Position tp = t != null ? GameObjectService.getPosition(t) : null;
+                Position tp = t != null ? gameObjectAccess.getPosition(t) : null;
                 Vector3 tarDir = null;
                 if (tp != null) {
                     tarDir = new Vector3(tp.getX() - centerX, 0.0, tp.getZ() - centerZ);

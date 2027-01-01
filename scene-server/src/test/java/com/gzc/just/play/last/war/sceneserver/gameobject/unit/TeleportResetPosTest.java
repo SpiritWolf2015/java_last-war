@@ -13,11 +13,13 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 @DisplayName("ResetPos：瞬移到阻挡点会修正到最近可走点")
 class TeleportResetPosTest {
@@ -62,7 +64,8 @@ class TeleportResetPosTest {
 
             QuerySupport.unitQuery().getMovementAccess(u).teleportTo(u, desired);
 
-            Position actual = new GameObjectService().getPosition(u);
+            Position actual = new GameObjectService(new ProcessGameObjectQueryDao(),
+                new GameObjectWriteDao()).getPosition(u);
             assertNotNull(actual);
 
             // 不能仍在阻挡格

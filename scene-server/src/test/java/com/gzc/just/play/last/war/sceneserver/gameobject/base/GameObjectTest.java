@@ -12,6 +12,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 /**
  * GameObject类的单元测试
@@ -67,19 +69,22 @@ class GameObjectTest {
     void testPositionOperations() {
         // 设置新位置
         Position newPos = new Position(100.0, 200.0, 300.0);
-        new GameObjectService().setPosition(gameObject, newPos);
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(gameObject,
+            newPos);
 
         // 验证位置已更新
         assertEquals(100.0, gameObject.getPosX(), 0.001);
         assertEquals(200.0, gameObject.getPosY(), 0.001);
         assertEquals(300.0, gameObject.getPosZ(), 0.001);
-        assertEquals(newPos, new GameObjectService().getPosition(gameObject));
+        assertEquals(newPos, new GameObjectService(new ProcessGameObjectQueryDao(),
+            new GameObjectWriteDao()).getPosition(gameObject));
 
         // 验证更新时间已更新（应该大于等于创建时间）
         assertTrue(gameObject.getLastUpdateTime() >= gameObject.getCreateTime());
 
         // 测试位置获取
-        Position retrievedPos = new GameObjectService().getPosition(gameObject);
+        Position retrievedPos = new GameObjectService(new ProcessGameObjectQueryDao(),
+            new GameObjectWriteDao()).getPosition(gameObject);
         assertEquals(100.0, retrievedPos.getX(), 0.001);
         assertEquals(200.0, retrievedPos.getY(), 0.001);
         assertEquals(300.0, retrievedPos.getZ(), 0.001);
@@ -90,20 +95,23 @@ class GameObjectTest {
     void testDirectionOperations() {
         // 设置新方向
         Vector3 newDir = new Vector3(0.5f, 0.0f, 0.5f);
-        new GameObjectService().setDirection(gameObject, newDir);
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setDirection(gameObject,
+            newDir);
 
         // 验证方向已更新
         assertEquals(0.5f, gameObject.getDirectionX(), 0.001f);
         assertEquals(0.0f, gameObject.getDirectionY(), 0.001f);
         assertEquals(0.5f, gameObject.getDirectionZ(), 0.001f);
-        assertEquals(newDir, new GameObjectService().getDirection(gameObject));
+        assertEquals(newDir, new GameObjectService(new ProcessGameObjectQueryDao(),
+            new GameObjectWriteDao()).getDirection(gameObject));
     }
 
     @Test
     @DisplayName("测试对象生命周期")
     void testLifecycle() {
         // 初始状态
-        assertFalse(new GameObjectService().isAlive(gameObject));
+        assertFalse(new GameObjectService(new ProcessGameObjectQueryDao(),
+            new GameObjectWriteDao()).isAlive(gameObject));
         assertFalse(gameObject.isDestroyed());
         assertFalse(gameObject.isActive());
 
@@ -111,7 +119,8 @@ class GameObjectTest {
         gameObject.setActive(true);
         gameObject.setLastUpdateTime(System.currentTimeMillis());
         assertTrue(gameObject.isActive());
-        assertTrue(new GameObjectService().isAlive(gameObject));
+        assertTrue(new GameObjectService(new ProcessGameObjectQueryDao(),
+            new GameObjectWriteDao()).isAlive(gameObject));
         assertFalse(gameObject.isDestroyed());
         long activatedTime = gameObject.getLastUpdateTime();
 
@@ -124,14 +133,16 @@ class GameObjectTest {
         gameObject.setActive(false);
         gameObject.setLastUpdateTime(System.currentTimeMillis());
         assertFalse(gameObject.isActive());
-        assertFalse(new GameObjectService().isAlive(gameObject));
+        assertFalse(new GameObjectService(new ProcessGameObjectQueryDao(),
+            new GameObjectWriteDao()).isAlive(gameObject));
         assertFalse(gameObject.isDestroyed());
         assertTrue(gameObject.getLastUpdateTime() > activatedTime);
 
         // 销毁对象
         gameObject.destroy();
         assertFalse(gameObject.isActive());
-        assertFalse(new GameObjectService().isAlive(gameObject));
+        assertFalse(new GameObjectService(new ProcessGameObjectQueryDao(),
+            new GameObjectWriteDao()).isAlive(gameObject));
         assertTrue(gameObject.isDestroyed());
     }
 
@@ -180,17 +191,20 @@ class GameObjectTest {
         other.setPosZ(0.0);  // 3-4-5 三角形
 
         // 计算距离
-        double distance = new GameObjectService().getDistance(gameObject, other);
+        double distance = new GameObjectService(new ProcessGameObjectQueryDao(),
+            new GameObjectWriteDao()).getDistance(gameObject, other);
         assertEquals(5.0, distance, 0.001);
 
         // 测试自身距离（应为0）
-        assertEquals(0.0, new GameObjectService().getDistance(gameObject, gameObject), 0.001);
+        assertEquals(0.0, new GameObjectService(new ProcessGameObjectQueryDao(),
+            new GameObjectWriteDao()).getDistance(gameObject, gameObject), 0.001);
     }
 
     @Test
     @DisplayName("测试调试字符串")
     void testDebugString() {
-        String debugString = new GameObjectService().getDebugString(gameObject);
+        String debugString = new GameObjectService(new ProcessGameObjectQueryDao(),
+            new GameObjectWriteDao()).getDebugString(gameObject);
 
         // 验证字符串包含关键信息
         assertTrue(debugString.contains("id=12345"));
@@ -201,7 +215,8 @@ class GameObjectTest {
         assertTrue(debugString.contains("destroyed=false"));
 
         // toString应返回调试字符串
-        assertEquals(debugString, new GameObjectService().toDebugString(gameObject));
+        assertEquals(debugString, new GameObjectService(new ProcessGameObjectQueryDao(),
+            new GameObjectWriteDao()).toDebugString(gameObject));
     }
 
     @Test
@@ -239,7 +254,7 @@ class GameObjectTest {
         }
 
         public void onHeartBeat(long currentTime, long deltaTime) {
-            if (new GameObjectService().isAlive(this)) {
+            if (new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).isAlive(this)) {
                 setLastUpdateTime(currentTime);
             }
         }

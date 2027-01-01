@@ -8,12 +8,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -47,8 +49,10 @@ class HeroWantUseSkillChaseTest {
             .orElseThrow(() -> new IllegalStateException("No enemy-target skill config for chase-cast test"));
 
         float castRange = cfg.getCastRange();
-        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
-        new GameObjectService().setPosition(enemy, new Position(castRange + 20.0f, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(hero,
+            new Position(0, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(enemy,
+            new Position(castRange + 20.0f, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().registerUnit(hero);
@@ -67,7 +71,8 @@ class HeroWantUseSkillChaseTest {
         assertTrue(QuerySupport.unitQuery().isMoving(hero), "距离不足时应进入持续追击移动");
         assertTrue(session.heroAiQueryService().isChasingSkill(playerGuid), "追击施法运行态应保留");
 
-        new GameObjectService().setPosition(hero, new Position(enemy.getPosX() - Math.max(1.0, castRange / 2.0), 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(hero,
+            new Position(enemy.getPosX() - Math.max(1.0, castRange / 2.0), 0, 0));
         QuerySupport.unitQuery().getMovementAccess(hero).stopMove(hero, false);
 
         session.getLifecycleCoordinator().processActorTick(1100L);

@@ -32,6 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotHeroBehaviorTreeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayHandle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -41,6 +42,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 
 @DisplayName("RobotAi：BuyItem/Absorb/PrepareSkill 语义对齐")
@@ -177,7 +179,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             session.getCapabilityBundle());
-        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(hero,
+            new Position(0, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
@@ -221,7 +224,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             session.getCapabilityBundle());
-        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(hero,
+            new Position(0, 0, 0));
         // 让 slot1(索引=1) 非空，按 C++ 语义应选择 removeid=1
         new HeroService().setAbsorbSlot(hero, 1, 30001, 40001);
 
@@ -229,7 +233,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
             session.getCapabilityBundle()) {
             // 匿名内部类
         };
-        new GameObjectService().setPosition(monster, new Position(5, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(monster,
+            new Position(5, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
@@ -341,11 +346,13 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             session.getCapabilityBundle());
-        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(hero,
+            new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 402L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
             session.getCapabilityBundle());
-        new GameObjectService().setPosition(enemy, new Position(10, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(enemy,
+            new Position(10, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
@@ -398,11 +405,13 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             session.getCapabilityBundle());
-        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(hero,
+            new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 502L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0,
             session.getCapabilityBundle());
-        new GameObjectService().setPosition(enemy, new Position(10, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(enemy,
+            new Position(10, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);
@@ -781,7 +790,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500,
             session.getCapabilityBundle());
-        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(hero,
+            new Position(0, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.getCapabilityBundle().setPlayerIsAi(playerGuid, true);

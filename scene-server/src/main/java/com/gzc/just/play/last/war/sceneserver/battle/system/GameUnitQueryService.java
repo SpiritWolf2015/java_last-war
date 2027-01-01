@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAcc
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -39,6 +40,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 @BattleScope
 public class GameUnitQueryService implements InBattleService, GameUnitQueryAccess {
 
+    /** 场景对象读写窄接口，由编译期图注入。 */
+    private final GameObjectAccess gameObjectAccess;
+
     /** 技能状态判定服务，由编译期图注入。 */
     private final SkillStateService skillStateService;
 
@@ -46,7 +50,8 @@ public class GameUnitQueryService implements InBattleService, GameUnitQueryAcces
     private BattleUnitAccessFallbackService accessFallback;
 
     @Inject
-    public GameUnitQueryService(SkillStateService skillStateService) {
+    public GameUnitQueryService(SkillStateService skillStateService, GameObjectAccess gameObjectAccess) {
+        this.gameObjectAccess = gameObjectAccess;
         this.skillStateService = skillStateService;
     }
 
@@ -80,11 +85,11 @@ public class GameUnitQueryService implements InBattleService, GameUnitQueryAcces
     }
 /** getEmitPosition，按迁出前语义委托 POJO 方法。 */
     public Position getEmitPosition(GameUnit unit) {
-        return applyPositionOffset(GameObjectService.getPosition(unit), unit.getEmitPosOffsetOverride());
+        return applyPositionOffset(gameObjectAccess.getPosition(unit), unit.getEmitPosOffsetOverride());
     }
 /** getOnHitPosition，按迁出前语义委托 POJO 方法。 */
     public Position getOnHitPosition(GameUnit unit) {
-        return applyPositionOffset(GameObjectService.getPosition(unit), unit.getOnHitPosOffsetOverride());
+        return applyPositionOffset(gameObjectAccess.getPosition(unit), unit.getOnHitPosOffsetOverride());
     }
 /** 读取getSpeed，按迁出前语义委托 POJO 方法。 */
     public double getSpeed(GameUnit unit) {
@@ -213,7 +218,7 @@ public class GameUnitQueryService implements InBattleService, GameUnitQueryAcces
     }
 /** 读取getDirectionAngle，按迁出前语义委托 POJO 方法。 */
     public float getDirectionAngle(GameUnit unit) {
-        Vector3 dir = GameObjectService.getDirection(unit);
+        Vector3 dir = gameObjectAccess.getDirection(unit);
         if (dir == null) {
             return 0.0f;
         }

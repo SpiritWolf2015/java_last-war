@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectCampServic
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
@@ -25,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 /**
@@ -59,7 +61,7 @@ class StaticBuildingSpawnTest {
             session.getCapabilityBundle(), mock(BattleWorldLifecycleService.class),
                                 mock(BattleSpawnSystem.class), null,
                                     new GameUnitWriteDao(new SkillStateAccessImpl()),
-                    new GameObjectService(),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
                             new GameObjectCampService(),
                         new GridNavMapFactory());
@@ -96,7 +98,7 @@ class StaticBuildingSpawnTest {
             session.getCapabilityBundle(), mock(BattleWorldLifecycleService.class),
                                 mock(BattleSpawnSystem.class), null,
                                     new GameUnitWriteDao(new SkillStateAccessImpl()),
-                    new GameObjectService(),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
                             new GameObjectCampService(),
                         new GridNavMapFactory());

@@ -90,6 +90,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeModifierWrit
 import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeValueWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.DamageResultWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -119,6 +120,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -1001,24 +1003,32 @@ class BattleLayerContractTest {
         // GameObjectService：位置/方向派生、距离、展示串与活跃判定
         GameObject obj = new GameObject(1L, GameObjectType.HERO, GameObjectCamp.CAMP_1) {
         };
-        new GameObjectService().setPosition(obj, new Position(3, 4, 5));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(obj,
+            new Position(3, 4, 5));
         assertEquals(3.0, obj.getPosX(), 0.0001);
         assertEquals(4.0, obj.getPosY(), 0.0001);
         assertEquals(5.0, obj.getPosZ(), 0.0001);
-        assertEquals(3.0, new GameObjectService().getPosition(obj).getX(), 0.0001);
-        new GameObjectService().setDirection(obj, new Vector3(1, 0, 0));
+        assertEquals(3.0, new GameObjectService(new ProcessGameObjectQueryDao(),
+            new GameObjectWriteDao()).getPosition(obj).getX(), 0.0001);
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setDirection(obj,
+            new Vector3(1, 0, 0));
         assertEquals(1.0f, obj.getDirectionX(), 0.0001f);
         GameObject other = new GameObject(2L, GameObjectType.HERO, GameObjectCamp.CAMP_1) {
         };
-        new GameObjectService().setPosition(other, new Position(3, 4, 8));
-        assertEquals(3.0, new GameObjectService().getDistance(obj, other), 0.0001);
-        assertTrue(new GameObjectService().getDebugString(obj).contains("id=1"));
-        assertEquals(new GameObjectService().getDebugString(obj), new GameObjectService().toDebugString(obj));
-        assertFalse(new GameObjectService().isAlive(obj));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(other,
+            new Position(3, 4, 8));
+        assertEquals(3.0, new GameObjectService(new ProcessGameObjectQueryDao(),
+            new GameObjectWriteDao()).getDistance(obj, other), 0.0001);
+        assertTrue(new GameObjectService(new ProcessGameObjectQueryDao(),
+            new GameObjectWriteDao()).getDebugString(obj).contains("id=1"));
+        assertEquals(new GameObjectService(new ProcessGameObjectQueryDao(),
+            new GameObjectWriteDao()).getDebugString(obj), new GameObjectService(new ProcessGameObjectQueryDao(),
+                new GameObjectWriteDao()).toDebugString(obj));
+        assertFalse(new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).isAlive(obj));
         obj.setActive(true);
-        assertTrue(new GameObjectService().isAlive(obj));
+        assertTrue(new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).isAlive(obj));
         obj.setDestroyed(true);
-        assertFalse(new GameObjectService().isAlive(obj));
+        assertFalse(new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).isAlive(obj));
     }
 
     @Test

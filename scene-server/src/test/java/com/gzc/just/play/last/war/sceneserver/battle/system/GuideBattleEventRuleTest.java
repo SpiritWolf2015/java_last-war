@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
@@ -35,6 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 @DisplayName("GuideBattle 事件脚本分支：受击规则")
@@ -182,7 +184,8 @@ class GuideBattleEventRuleTest {
                         new DamageEffect(directDamage(94201, 200), attacker,
                 Collections.singletonList(defender), 3000, QuerySupport.access(), new DamageService(
                     new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
-                        new GameUnitQueryService(new SkillStateService()),
+                        new GameUnitQueryService(new SkillStateService(),
+                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
                         new AttributeService()), new AttributeService());
         session.addEffect(passed, 3000);
         session.getEffectManager().tick(3000, 0);
@@ -214,7 +217,8 @@ class GuideBattleEventRuleTest {
                         new DamageEffect(directDamage(94101, 200), attacker,
                 Collections.singletonList(defender), 1000, QuerySupport.access(), new DamageService(
                     new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
-                        new GameUnitQueryService(new SkillStateService()),
+                        new GameUnitQueryService(new SkillStateService(),
+                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
                         new AttributeService()), new AttributeService());
         session.addEffect(blocked, 1000);
         session.getEffectManager().tick(1000, 0);
@@ -225,7 +229,8 @@ class GuideBattleEventRuleTest {
                         new DamageEffect(directDamage(94102, 200), attacker,
                 Collections.singletonList(defender), 2000, QuerySupport.access(), new DamageService(
                     new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
-                        new GameUnitQueryService(new SkillStateService()),
+                        new GameUnitQueryService(new SkillStateService(),
+                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
                         new AttributeService()), new AttributeService());
         session.addEffect(passed, 2000);
         session.getEffectManager().tick(2000, 0);

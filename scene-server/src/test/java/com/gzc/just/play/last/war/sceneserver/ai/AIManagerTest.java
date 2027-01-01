@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
@@ -19,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 @DisplayName("AI管理器测试")
@@ -39,8 +41,10 @@ class AIManagerTest {
             // 匿名内部类
         };
 
-        new GameObjectService().setPosition(owner, new Position(0, 0, 0));
-        new GameObjectService().setPosition(enemy, new Position(200, 0, 0)); // 在 detectionRange 内，但不在 attackRange 内
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(owner,
+            new Position(0, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(enemy,
+            new Position(200, 0, 0)); // 在 detectionRange 内，但不在 attackRange 内
 
         AIConfig cfg = new AiConfigFactory().createDefault();
         cfg.setDetectionRange(300.0f);

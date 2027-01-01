@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -22,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 @DisplayName("BattlePassiveTickSystem tick 编排拆分回归")
 class BattlePassiveTickSystemTickTest {
@@ -60,7 +62,8 @@ class BattlePassiveTickSystemTickTest {
 
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(
                         session.getCapabilityBundle(), session.getCapabilityBundle().getSightSystem(),
-                QuerySupport.unitQuery(), new GameObjectService(), new BattleMathService());
+                QuerySupport.unitQuery(), new GameObjectService(new ProcessGameObjectQueryDao(),
+                    new GameObjectWriteDao()), new BattleMathService());
         BattlePassiveTickSystem system = new BattlePassiveTickSystem(
             session.getCapabilityBundle(),
             session.getPassiveSkillManager(),

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -20,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.LinkEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 @DisplayName("Link 与 Sight 耦合：target 可见性变化触发 Start/Stop")
 class LinkSightCouplingTest {
@@ -98,7 +100,8 @@ class LinkSightCouplingTest {
         cfg.setLinkCanBeBreak(true);
         cfg.setLinkUseCasterPosAsStartPoint(true);
 
-        LinkEffect link = new LinkEffect(cfg, hero1, Collections.singletonList(hero2), 1000);
+        LinkEffect link = new LinkEffect(cfg, hero1, Collections.singletonList(hero2), 1000,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         session.addEffect(link, 1000);
         session.getEffectManager().tick(1000, 100);
 
@@ -179,7 +182,8 @@ class LinkSightCouplingTest {
         cfg.setLinkCanBeBreak(true);
         cfg.setLinkUseCasterPosAsStartPoint(true);
 
-        LinkEffect link = new LinkEffect(cfg, hero1, Collections.singletonList(hero2), 1000);
+        LinkEffect link = new LinkEffect(cfg, hero1, Collections.singletonList(hero2), 1000,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         session.addEffect(link, 1000);
         session.getEffectManager().tick(1000, 100);
 

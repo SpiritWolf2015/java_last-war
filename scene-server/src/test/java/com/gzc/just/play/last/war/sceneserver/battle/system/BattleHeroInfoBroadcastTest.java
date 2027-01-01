@@ -19,8 +19,10 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 /** 开局英雄信息广播与击杀/死亡战绩同步的门禁。 */
@@ -51,7 +53,7 @@ class BattleHeroInfoBroadcastTest {
             session.getCapabilityBundle().getSightSystem(),
             session.getUnitRegistry(), session.getCapabilityBundle().getUnitConfig(),
                         session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
-                new GameObjectService(),
+                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                             new NpcService(new BattlePojoQueryDao(),
                         new ProcessNpcQueryDao()),
                     new BattleMathService());

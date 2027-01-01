@@ -22,10 +22,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFac
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -38,6 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 @DisplayName("RangeEffect最小闭环测试")
 class RangeEffectTest {
@@ -159,7 +162,8 @@ class RangeEffectTest {
         cfg.setRangeTimes(2);
         cfg.setIntervalNextEffectIds(List.of(90001));
 
-        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 
@@ -216,7 +220,8 @@ class RangeEffectTest {
         cfg.setRangeTimes(1);
         cfg.setIntervalNextEffectIds(List.of(90001));
 
-        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 
@@ -274,7 +279,8 @@ class RangeEffectTest {
         cfg.setRangeHasEffect(false);
         cfg.setIntervalNextEffectIds(List.of(90001));
 
-        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 
@@ -332,7 +338,8 @@ class RangeEffectTest {
         cfg.setRangeTimes(0);
         cfg.setIntervalNextEffectIds(List.of(90001));
 
-        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 
@@ -386,7 +393,8 @@ class RangeEffectTest {
         cfg.setIntervalNextEffects(List.of(new NextEffectCfg(90001, 0, List.of())));
         cfg.setIntervalNextEffectIds(List.of(90002));
 
-        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 
@@ -446,7 +454,8 @@ class RangeEffectTest {
         cfg.setIntervalTime(500);
         cfg.setRangeTimes(1);
 
-        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 
@@ -502,7 +511,8 @@ class RangeEffectTest {
         cfg.setRangeTimes(1);
         cfg.setIntervalNextEffectIds(List.of(90001));
 
-        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 
@@ -556,7 +566,8 @@ class RangeEffectTest {
         cfg.setIntervalNextEffectIds(List.of(90001));
 
         long t0 = 1000;
-        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), t0);
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), t0,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, t0);
 
@@ -626,7 +637,8 @@ class RangeEffectTest {
         cfg.setIntervalNextEffectIds(List.of(90001));
 
         long t0 = 1000;
-        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), t0);
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), t0,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, t0);
 
@@ -714,7 +726,8 @@ class RangeEffectTest {
         cfg.setRangeTimes(1);
         cfg.setIntervalNextEffectIds(List.of(90001));
 
-        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
+        RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         range.bindAccessFallback(QuerySupport.access());
         session.addEffect(range, 1000);
 

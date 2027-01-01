@@ -38,6 +38,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
@@ -57,6 +58,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 @ExtendWith(MockitoExtension.class)
@@ -999,8 +1001,10 @@ class SkillManagerTest {
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
-        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
-        new GameObjectService().setPosition(target, new Position(10, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(hero,
+            new Position(0, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(target,
+            new Position(10, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
         session.getCapabilityBundle().registerUnit(hero);
@@ -1071,9 +1075,12 @@ class SkillManagerTest {
         otherTarget.setVisible(true);
         otherTarget.setActive(true);
         otherTarget.setCurrentMana(100);
-        new GameObjectService().setPosition(hero, new Position(0, 0, 0));
-        new GameObjectService().setPosition(target, new Position(10, 0, 0));
-        new GameObjectService().setPosition(otherTarget, new Position(12, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(hero,
+            new Position(0, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(target,
+            new Position(10, 0, 0));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(otherTarget,
+            new Position(12, 0, 0));
 
         session.getCapabilityBundle().bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
         session.getCapabilityBundle().registerUnit(hero);

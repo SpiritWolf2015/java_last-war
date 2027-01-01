@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
@@ -27,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.Cell;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.Options;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultWriteDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 @DisplayName("移动系统稳定性语义测试")
 class GameUnitMovementStabilityTest {
@@ -50,8 +52,10 @@ class GameUnitMovementStabilityTest {
         Hero blocker = new Hero(1002, 2, 1, "H2", "p2", GameObjectCamp.CAMP_2, 100, 0,
             session.getCapabilityBundle());
 
-        new GameObjectService().setPosition(mover, new Position(2, 0, 2));
-        new GameObjectService().setPosition(blocker, new Position(4, 0, 2));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(mover,
+            new Position(2, 0, 2));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(blocker,
+            new Position(4, 0, 2));
 
         session.getCapabilityBundle().registerUnit(mover);
         session.getCapabilityBundle().registerUnit(blocker);
@@ -92,8 +96,10 @@ class GameUnitMovementStabilityTest {
         Hero blocker = new Hero(2002, 12, 1, "H2", "p2", GameObjectCamp.CAMP_2, 100, 0,
             session.getCapabilityBundle());
 
-        new GameObjectService().setPosition(mover, new Position(2, 0, 2));
-        new GameObjectService().setPosition(blocker, new Position(4, 0, 2));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(mover,
+            new Position(2, 0, 2));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(blocker,
+            new Position(4, 0, 2));
 
         session.getCapabilityBundle().registerUnit(mover);
         session.getCapabilityBundle().registerUnit(blocker);
@@ -109,7 +115,8 @@ class GameUnitMovementStabilityTest {
         for (int i = 0; i < 80 && QuerySupport.unitQuery().isMoving(mover); i++) {
             now += 50;
             QuerySupport.unitQuery().getCombatAccess(mover).onHeartBeat(mover, now, 50);
-            Vector3 dir = new GameObjectService().getDirection(mover);
+            Vector3 dir = new GameObjectService(new ProcessGameObjectQueryDao(),
+                new GameObjectWriteDao()).getDirection(mover);
             if (dir != null && Math.abs(dir.getZ()) > 1e-3) {
                 changedDirZ = true;
                 break;
@@ -151,7 +158,8 @@ class GameUnitMovementStabilityTest {
 
         Hero blocker = new Hero(4002, 22, 1, "B", "p2", GameObjectCamp.CAMP_2, 100, 0,
             session.getCapabilityBundle());
-        new GameObjectService().setPosition(blocker, new Position(6, 0, 6));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(blocker,
+            new Position(6, 0, 6));
         new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(blocker, map);
         session.getCapabilityBundle().registerUnit(blocker);
 
@@ -227,7 +235,8 @@ class GameUnitMovementStabilityTest {
         Hero mover = new Hero(41001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0,
             session.getCapabilityBundle());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(mover, map);
-        new GameObjectService().setPosition(mover, new Position(2.5, 0, 2.5));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(mover,
+            new Position(2.5, 0, 2.5));
         session.getCapabilityBundle().registerUnit(mover);
 
         Position desired = new Position(5.5, 0, 5.5);
@@ -254,7 +263,8 @@ class GameUnitMovementStabilityTest {
         Hero mover = new Hero(42001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0,
             session.getCapabilityBundle());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(mover, map);
-        new GameObjectService().setPosition(mover, new Position(2.5, 0, 2.5));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(mover,
+            new Position(2.5, 0, 2.5));
         session.getCapabilityBundle().registerUnit(mover);
 
         // 让 FORCE 位移在 300ms 时落到 (5.5, 2.5)（阻挡格中心）。
@@ -308,15 +318,18 @@ class GameUnitMovementStabilityTest {
 
         Hero mover = new Hero(5001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0,
             session.getCapabilityBundle());
-        new GameObjectService().setPosition(mover, new Position(2, 0, 2));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(mover,
+            new Position(2, 0, 2));
         new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(mover, map);
 
         DummyUnit soldier = new DummyUnit(5002, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
-        new GameObjectService().setPosition(soldier, new Position(2.6, 0, 2));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(soldier,
+            new Position(2.6, 0, 2));
         new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(soldier, map);
 
         DummyUnit building = new DummyUnit(5003, GameObjectType.BUILDING, GameObjectCamp.CAMP_2);
-        new GameObjectService().setPosition(building, new Position(2.6, 0, 2));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(building,
+            new Position(2.6, 0, 2));
         new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(building, map);
 
         session.getCapabilityBundle().registerUnit(mover);
@@ -340,12 +353,14 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         NoImpactUnit mover = new NoImpactUnit(6001, GameObjectCamp.CAMP_1);
-        new GameObjectService().setPosition(mover, new Position(2, 0, 2));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(mover,
+            new Position(2, 0, 2));
         new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(mover, map);
 
         Hero blocker = new Hero(6002, 2, 1, "B", "p2", GameObjectCamp.CAMP_2, 100, 0,
             session.getCapabilityBundle());
-        new GameObjectService().setPosition(blocker, new Position(2.2, 0, 2));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(blocker,
+            new Position(2.2, 0, 2));
         new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(blocker, map);
 
         session.getCapabilityBundle().registerUnit(mover);
@@ -364,12 +379,14 @@ class GameUnitMovementStabilityTest {
 
         Hero mover = new Hero(7001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0,
             session.getCapabilityBundle());
-        new GameObjectService().setPosition(mover, new Position(2, 0, 2));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(mover,
+            new Position(2, 0, 2));
         new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(mover, map);
 
         // SOLDIER 与 HERO 不同 ImpactGroup（默认都是 GROUP 碰撞，但组不同）
         DummyUnit soldier = new DummyUnit(7002, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
-        new GameObjectService().setPosition(soldier, new Position(4, 0, 2));
+        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()).setPosition(soldier,
+            new Position(4, 0, 2));
         new GameUnitWriteDao(new SkillStateAccessImpl()).setNavMap(soldier, map);
 
         session.getCapabilityBundle().registerUnit(mover);

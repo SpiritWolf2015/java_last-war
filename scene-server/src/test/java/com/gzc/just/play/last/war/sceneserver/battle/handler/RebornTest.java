@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRecoveryAppSer
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
@@ -34,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("AskBuyRebornHero 资源语义闭环")
@@ -63,7 +65,7 @@ class RebornTest {
         BattleRecoveryAppService battleRecoveryAppService =
             new BattleRecoveryAppService(notifyService, battleSession.getCapabilityBundle(),
                 QuerySupport.unitQuery(), new GameUnitTableDao(), new HeroService(),
-                new GameObjectService());
+                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager,
                                 battleSession.getCapabilityBundle(), QuerySupport.dao(), QuerySupport.access(),

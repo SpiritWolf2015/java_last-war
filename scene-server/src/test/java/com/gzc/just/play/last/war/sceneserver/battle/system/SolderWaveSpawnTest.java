@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcWriteDao;
@@ -30,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 @DisplayName("兵线小兵出兵（对齐 C++ OnBornNPCFunc / SSSolderSev）")
@@ -79,7 +81,7 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
-                                new GameObjectService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
                                         new SkillStateAccessImpl()),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
@@ -138,7 +140,7 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
-                                new GameObjectService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
                                         new SkillStateAccessImpl()),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
@@ -188,7 +190,7 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
-                                new GameObjectService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
                                         new SkillStateAccessImpl()),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
@@ -233,7 +235,7 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
-                                new GameObjectService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
                                         new SkillStateAccessImpl()),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
@@ -270,7 +272,7 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
-                                new GameObjectService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
                                         new SkillStateAccessImpl()),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),
@@ -304,7 +306,7 @@ class SolderWaveSpawnTest {
                     session.getCapabilityBundle(),
                         session.getPlayerRegistry(), session.getUnitRegistry(),
                 SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), new HeroService(),
-                                new GameObjectService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                     new AbsorbFpChangeService(new GameUnitWriteDao(
                                         new SkillStateAccessImpl()),
                     QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),

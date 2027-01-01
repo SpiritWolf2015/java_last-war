@@ -15,9 +15,9 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -40,6 +40,9 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
  */
 @BattleScope
 public final class SightNotifyService implements ProcessService {
+
+    /** 场景对象读写窄接口，由编译期图注入。 */
+    private final GameObjectAccess gameObjectAccess;
 
     /** Hero pojo 的 dao 具名查询入口，由编译期图注入。 */
     private final ProcessHeroQueryDao processHeroQueryDao;
@@ -66,7 +69,9 @@ public final class SightNotifyService implements ProcessService {
         ProcessNpcQueryDao processNpcQueryDao,
         ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao,
                 NpcAccess npcAccess,
-            ProcessGameUnitQueryDao processGameUnitQueryDao, ProcessHeroQueryDao processHeroQueryDao) {
+            ProcessGameUnitQueryDao processGameUnitQueryDao, ProcessHeroQueryDao processHeroQueryDao,
+                GameObjectAccess gameObjectAccess) {
+        this.gameObjectAccess = gameObjectAccess;
         this.processHeroQueryDao = processHeroQueryDao;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.npcAccess = npcAccess;
@@ -670,7 +675,7 @@ public final class SightNotifyService implements ProcessService {
     private GSToGC.GOAppear.AppearInfo buildAppearInfo(GameUnit unit) {
         int x = (int) Math.round(processGameUnitQueryDao.getPosX(unit));
         int z = (int) Math.round(processGameUnitQueryDao.getPosZ(unit));
-        int angle = BattleMathService.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
+        int angle = BattleMathService.calcAngleRadTimes10000(gameObjectAccess.getDirection(unit));
 
         GSToGC.ObjType objType = processGameUnitQueryDao.getObjectType(unit) == GameObjectType.HERO
             ? GSToGC.ObjType.ObjType_Hero

@@ -6,8 +6,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
@@ -19,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 @DisplayName("DamageService：对齐 C++ ApplyHurt 关键公式")
@@ -58,7 +61,8 @@ class DamageCalculatorTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                            new GameUnitQueryService(new SkillStateService()),
+                            new GameUnitQueryService(new SkillStateService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
                         new AttributeService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
@@ -81,7 +85,8 @@ class DamageCalculatorTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                            new GameUnitQueryService(new SkillStateService()),
+                            new GameUnitQueryService(new SkillStateService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
                         new AttributeService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
@@ -106,7 +111,8 @@ class DamageCalculatorTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                            new GameUnitQueryService(new SkillStateService()),
+                            new GameUnitQueryService(new SkillStateService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
                         new AttributeService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
@@ -131,7 +137,8 @@ class DamageCalculatorTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                            new GameUnitQueryService(new SkillStateService()),
+                            new GameUnitQueryService(new SkillStateService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
                         new AttributeService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
@@ -163,7 +170,8 @@ class DamageCalculatorTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                            new GameUnitQueryService(new SkillStateService()),
+                            new GameUnitQueryService(new SkillStateService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
                         new AttributeService()).calculateEffectDamage(attacker,
                 defender, cfg);
 

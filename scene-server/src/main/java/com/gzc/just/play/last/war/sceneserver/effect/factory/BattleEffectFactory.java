@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
@@ -36,6 +37,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
 @BattleScope
 public class BattleEffectFactory implements InBattleService {
 
+    /** 场景对象读写窄接口，由编译期图注入。 */
+    private final GameObjectAccess gameObjectAccess;
+
     /** 被动效果创建服务，由编译期图注入。 */
     private final PassiveEffectService passiveEffectService;
 
@@ -58,7 +62,9 @@ public class BattleEffectFactory implements InBattleService {
     public BattleEffectFactory(UnitCapabilityProvider capabilityProvider,
             GameUnitQueryAccess gameUnitQueryAccess,
         AttributeService attributeService, GameUnitTableAccess gameUnitTableAccess,
-            GameUnitWriteAccess gameUnitWriteAccess, PassiveEffectService passiveEffectService) {
+            GameUnitWriteAccess gameUnitWriteAccess, PassiveEffectService passiveEffectService,
+                GameObjectAccess gameObjectAccess) {
+        this.gameObjectAccess = gameObjectAccess;
         this.passiveEffectService = passiveEffectService;
         this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.gameUnitTableAccess = gameUnitTableAccess;
@@ -91,6 +97,7 @@ public class BattleEffectFactory implements InBattleService {
         effectFactoryDelegate.bindDamageService(damageService);
 
         effectFactoryDelegate.bindAttributeService(attributeService);
+        effectFactoryDelegate.bindGameObjectAccess(gameObjectAccess);
     }
 
     /**

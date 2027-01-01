@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -41,6 +42,9 @@ public class SkillEffectFactory {
     /** 本场属性计算服务，由装配期绑定，供伤害效果取用。 */
     private AttributeService attributeService;
 
+    /** 场景对象读写窄接口，由装配期绑定。 */
+    private GameObjectAccess gameObjectAccess;
+
     /** 本场战斗的伤害计算服务，由装配期逐级绑定，供伤害效果取用。 */
     private DamageService damageService;
 
@@ -64,6 +68,11 @@ public class SkillEffectFactory {
     /** 装配期绑定本场属性计算服务。 */
     public void bindAttributeService(AttributeService attributeService) {
         this.attributeService = attributeService;
+    }
+
+    /** 装配期绑定场景对象读写窄接口。 */
+    public void bindGameObjectAccess(GameObjectAccess gameObjectAccess) {
+        this.gameObjectAccess = gameObjectAccess;
     }
 
     /**
@@ -151,11 +160,11 @@ public class SkillEffectFactory {
         }
         if (effectType == EffectType.RANGE) {
             return new com.gzc.just.play.last.war.sceneserver.effect.RangeEffect(config, caster, targets,
-                currentTime);
+                currentTime, gameObjectAccess);
         }
         if (effectType == EffectType.FLY) {
             return new com.gzc.just.play.last.war.sceneserver.effect.FlyEffect(config, caster, targets,
-                currentTime, accessFallback());
+                currentTime, accessFallback(), gameObjectAccess);
         }
         if (effectType == EffectType.LEADING) {
             return new com.gzc.just.play.last.war.sceneserver.effect.LeadingEffect(config, caster, targets,
@@ -163,7 +172,7 @@ public class SkillEffectFactory {
         }
         if (effectType == EffectType.LINK) {
             return new com.gzc.just.play.last.war.sceneserver.effect.LinkEffect(config, caster, targets,
-                currentTime);
+                currentTime, gameObjectAccess);
         }
         if (effectType == EffectType.SWITCH) {
             return new com.gzc.just.play.last.war.sceneserver.effect.SwitchEffect(config, caster, targets,

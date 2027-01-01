@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.di;
 import dagger.Module;
 import dagger.Provides;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
@@ -25,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAcc
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookupImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
@@ -180,6 +182,13 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     SkillStateAccess provideSkillStateAccess(SkillStateAccessImpl impl) {
+        return impl;
+    }
+
+    /** 绑定场景对象读写窄接口到本场 service 实现。 */
+    @Provides
+    @BattleScope
+    GameObjectAccess provideGameObjectAccess(GameObjectService impl) {
         return impl;
     }
 }

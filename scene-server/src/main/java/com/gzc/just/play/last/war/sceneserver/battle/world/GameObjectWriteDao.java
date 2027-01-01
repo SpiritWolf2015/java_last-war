@@ -17,32 +17,32 @@ public class GameObjectWriteDao implements InBattleDao {
     }
 
     /** setPosX 的具名更新入口。 */
-    public static void setPosX(GameObject pojo, double value) {
+    public void setPosX(GameObject pojo, double value) {
         pojo.setPosX(value);
     }
 
     /** setPosY 的具名更新入口。 */
-    public static void setPosY(GameObject pojo, double value) {
+    public void setPosY(GameObject pojo, double value) {
         pojo.setPosY(value);
     }
 
     /** setPosZ 的具名更新入口。 */
-    public static void setPosZ(GameObject pojo, double value) {
+    public void setPosZ(GameObject pojo, double value) {
         pojo.setPosZ(value);
     }
 
     /** setDirectionX 的具名更新入口。 */
-    public static void setDirectionX(GameObject pojo, float value) {
+    public void setDirectionX(GameObject pojo, float value) {
         pojo.setDirectionX(value);
     }
 
     /** setDirectionY 的具名更新入口。 */
-    public static void setDirectionY(GameObject pojo, float value) {
+    public void setDirectionY(GameObject pojo, float value) {
         pojo.setDirectionY(value);
     }
 
     /** setDirectionZ 的具名更新入口。 */
-    public static void setDirectionZ(GameObject pojo, float value) {
+    public void setDirectionZ(GameObject pojo, float value) {
         pojo.setDirectionZ(value);
     }
 

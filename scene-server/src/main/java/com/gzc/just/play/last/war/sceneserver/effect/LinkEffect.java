@@ -3,9 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 import java.util.Collections;
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -27,6 +27,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class LinkEffect extends SkillEffect {
 
+    /** 场景对象读写窄接口，由构造期传入。 */
+    private final GameObjectAccess gameObjectAccess;
+
         private BattleNotifyGateway notifyGateway;
 
     private BattleEffectChainAccess effectChain;
@@ -45,11 +48,11 @@ public class LinkEffect extends SkillEffect {
 
     private boolean startNotified;
 
-    public LinkEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
+    public LinkEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime,
+        GameObjectAccess gameObjectAccess) {
         super(config, caster, targets, startTime);
-    }
-
-    @Override
+        this.gameObjectAccess = gameObjectAccess;
+    }    @Override
     protected void onBegin() {
         this.startNotified = false;
 
@@ -63,7 +66,7 @@ public class LinkEffect extends SkillEffect {
         this.modelUniqueId = calcModelUniqueId();
         this.notifyGateway = caster.getBattleSession();
         this.effectChain = caster.getBattleSession();
-        this.beginPos = getChainPos() != null ? getChainPos() : GameObjectService.getPosition(caster);
+        this.beginPos = getChainPos() != null ? getChainPos() : gameObjectAccess.getPosition(caster);
         this.state = LinkState.BEGIN;
 
         this.linkTarget = selectTarget();
@@ -112,11 +115,11 @@ public class LinkEffect extends SkillEffect {
         // 距离检查：cfg.range 作为 farthestDistance
         float farthest = Math.max(0f, config.getRange());
         if (farthest > 0f) {
-            Position from = config.isLinkUseCasterPosAsStartPoint() ? GameObjectService.getPosition(caster) : beginPos;
+            Position from = config.isLinkUseCasterPosAsStartPoint() ? gameObjectAccess.getPosition(caster) : beginPos;
             if (from == null) {
                 from = beginPos;
             }
-            Position to = GameObjectService.getPosition(linkTarget);
+            Position to = gameObjectAccess.getPosition(linkTarget);
             if (from != null && to != null) {
                 double dx = to.getX() - from.getX();
                 double dz = to.getZ() - from.getZ();

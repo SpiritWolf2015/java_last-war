@@ -7,8 +7,10 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
@@ -20,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 class LegacyCalculateDamageDelegationTest {
@@ -53,7 +56,9 @@ class LegacyCalculateDamageDelegationTest {
             DamageResult legacy = new DamageService(
                 new ProcessDamageResultQueryDao(),
                                 new ProcessGameUnitQueryDao(),
-                                        new GameUnitQueryService(new SkillStateService()),
+                                        new GameUnitQueryService(new SkillStateService(),
+                                            new GameObjectService(new ProcessGameObjectQueryDao(),
+                                                new GameObjectWriteDao())),
                                     new AttributeService()).calculateDamage(atk,
                             def,
                         101,
@@ -70,7 +75,9 @@ class LegacyCalculateDamageDelegationTest {
             DamageResult expected = new DamageService(
                 new ProcessDamageResultQueryDao(),
                                 new ProcessGameUnitQueryDao(),
-                                        new GameUnitQueryService(new SkillStateService()),
+                                        new GameUnitQueryService(new SkillStateService(),
+                                            new GameObjectService(new ProcessGameObjectQueryDao(),
+                                                new GameObjectWriteDao())),
                                     new AttributeService()).calculateEffectDamage(atk,
                             def,
                         cfg,

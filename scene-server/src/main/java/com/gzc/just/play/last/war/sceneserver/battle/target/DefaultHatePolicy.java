@@ -20,7 +20,7 @@ public class DefaultHatePolicy implements InBattleService, HatePolicy {
     }
 
     private final GameUnitQueryService gameUnitQueryService =
-        new GameUnitQueryService(new SkillStateService());
+        new GameUnitQueryService(new SkillStateService(), null);
 
     @Override
     public int getHateLevel(BattleUnitSpaceLookup session, GameUnit self, GameUnit enemy) {

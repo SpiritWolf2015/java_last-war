@@ -38,6 +38,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
@@ -57,6 +58,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 /**
@@ -108,7 +110,8 @@ class BattleMapNpcManagerTest {
                 mockSession.getCapabilityBundle(),
                     mockSession.getCapabilityBundle(),
                         mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem, null,
-                new GameUnitWriteDao(new SkillStateAccessImpl()), new GameObjectService(),
+                new GameUnitWriteDao(new SkillStateAccessImpl()),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                     new NpcService(new BattlePojoQueryDao(),
                     new ProcessNpcQueryDao()),
                 new GameObjectCampService(), new GridNavMapFactory());
@@ -524,7 +527,7 @@ class BattleMapNpcManagerTest {
                 mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
                                         mockSession.getPlayerRegistry(), QuerySupport.unitQuery(),
                         new HeroService(),
-                                    new GameObjectService(),
+                                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
                             new BattleMathService());
 
@@ -557,7 +560,7 @@ class BattleMapNpcManagerTest {
                 mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
                                         mockSession.getPlayerRegistry(), QuerySupport.unitQuery(),
                         new HeroService(),
-                                    new GameObjectService(),
+                                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
                             new BattleMathService());
 
@@ -621,7 +624,8 @@ class BattleMapNpcManagerTest {
                 mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem,
                                         navMapManager,
                                             new GameUnitWriteDao(new SkillStateAccessImpl()),
-                                            new GameObjectService(),
+                                            new GameObjectService(new ProcessGameObjectQueryDao(),
+                                                new GameObjectWriteDao()),
                         new NpcService(new BattlePojoQueryDao(),
                                 new ProcessNpcQueryDao()),
                             new GameObjectCampService(), new GridNavMapFactory());

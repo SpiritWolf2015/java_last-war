@@ -13,7 +13,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -23,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
@@ -47,6 +47,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
  */
 @BattleScope
 public class BattleUnitCombatService implements ProcessService, BattleCombatAccess {
+
+    /** 场景对象读写窄接口，由编译期图注入。 */
+    private final GameObjectAccess gameObjectAccess;
 
     /** 单位运行态具名写入窄接口，由编译期图注入。 */
     private final GameUnitWriteAccess gameUnitWriteAccess;
@@ -91,7 +94,8 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
             ProcessHeroQueryDao processHeroQueryDao,
                     GameUnitQueryAccess gameUnitQueryAccess,
                 AttributeService attributeService, GameUnitTableAccess gameUnitTableAccess,
-                    GameUnitWriteAccess gameUnitWriteAccess) {
+                    GameUnitWriteAccess gameUnitWriteAccess, GameObjectAccess gameObjectAccess) {
+        this.gameObjectAccess = gameObjectAccess;
         this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.gameUnitTableAccess = gameUnitTableAccess;
         this.attributeService = attributeService;
@@ -529,10 +533,10 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
         if (session == null) {
             return;
         }
-        Position desired = GameObjectService.getPosition(unit);
+        Position desired = gameObjectAccess.getPosition(unit);
         Position fixed = session.resetPos(desired, processGameUnitQueryDao.getObjectId(unit), true, true, 8);
         if (fixed != null) {
-            GameObjectService.setPosition(unit, fixed);
+            gameObjectAccess.setPosition(unit, fixed);
         }
     }
 

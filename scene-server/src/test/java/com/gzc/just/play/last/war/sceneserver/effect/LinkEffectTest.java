@@ -23,10 +23,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 
 @DisplayName("LinkEffect最小闭环测试")
 class LinkEffectTest {
@@ -86,7 +89,8 @@ class LinkEffectTest {
         cfg.setLinkBreakNextEffectIds(List.of(90011));
         cfg.setLinkFinishNextEffectIds(List.of(90022));
 
-        LinkEffect link = new LinkEffect(cfg, caster, Collections.singletonList(target), 1000);
+        LinkEffect link = new LinkEffect(cfg, caster, Collections.singletonList(target), 1000,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         session.addEffect(link, 1000);
 
         // 第一帧即因距离断开
@@ -153,7 +157,8 @@ class LinkEffectTest {
         cfg.setLinkBreakNextEffectIds(List.of(90011));
         cfg.setLinkFinishNextEffectIds(List.of(90022));
 
-        LinkEffect link = new LinkEffect(cfg, caster, Collections.singletonList(target), 1000);
+        LinkEffect link = new LinkEffect(cfg, caster, Collections.singletonList(target), 1000,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         session.addEffect(link, 1000);
 
         // 未到期
@@ -227,7 +232,8 @@ class LinkEffectTest {
         cfg.setLinkBreakNextEffectIds(List.of(90011));
         cfg.setLinkFinishNextEffectIds(List.of(90022));
 
-        LinkEffect link = new LinkEffect(cfg, caster, Collections.singletonList(target), 1000);
+        LinkEffect link = new LinkEffect(cfg, caster, Collections.singletonList(target), 1000,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         session.addEffect(link, 1000);
 
         session.getEffectManager().tick(1100, 100);
@@ -293,7 +299,8 @@ class LinkEffectTest {
         cfg.setLinkBreakNextEffectIds(List.of(90011));
         cfg.setLinkFinishNextEffectIds(List.of(90022));
 
-        LinkEffect link = new LinkEffect(cfg, caster, Collections.singletonList(target), 1000);
+        LinkEffect link = new LinkEffect(cfg, caster, Collections.singletonList(target), 1000,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         session.addEffect(link, 1000);
 
         session.getEffectManager().tick(1100, 100);
@@ -363,7 +370,8 @@ class LinkEffectTest {
         cfg.setLinkBreakNextEffectIds(List.of(90011));
         cfg.setLinkFinishNextEffectIds(List.of(90022));
 
-        LinkEffect link = new LinkEffect(cfg, caster, Collections.singletonList(target), 1000);
+        LinkEffect link = new LinkEffect(cfg, caster, Collections.singletonList(target), 1000,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
         session.addEffect(link, 1000);
 
         session.getEffectManager().tick(1100, 100);

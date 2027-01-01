@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcWriteDao;
@@ -26,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchTestSupport;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 /**
@@ -160,7 +162,8 @@ class SceneFunctionSwitchGateTest {
                     session.getCapabilityBundle(),
                         session.getCapabilityBundle(),
                                 session.getPlayerRegistry(), session.getUnitRegistry(), manager,
-                    QuerySupport.unitQuery(), new HeroService(), new GameObjectService(),
+                    QuerySupport.unitQuery(), new HeroService(),
+                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                         new AbsorbFpChangeService(new GameUnitWriteDao(
                                             new SkillStateAccessImpl()),
                         QuerySupport.unitQuery(), new GameUnitTableDao()), new CampRelationService(),

@@ -8,8 +8,10 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
@@ -23,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 /**
@@ -70,7 +73,9 @@ public class CxxDamageConsistencyTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                             new ProcessGameUnitQueryDao(),
-                                    new GameUnitQueryService(new SkillStateService()),
+                                    new GameUnitQueryService(new SkillStateService(),
+                                        new GameObjectService(new ProcessGameObjectQueryDao(),
+                                            new GameObjectWriteDao())),
                                 new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
@@ -97,7 +102,9 @@ public class CxxDamageConsistencyTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                             new ProcessGameUnitQueryDao(),
-                                    new GameUnitQueryService(new SkillStateService()),
+                                    new GameUnitQueryService(new SkillStateService(),
+                                        new GameObjectService(new ProcessGameObjectQueryDao(),
+                                            new GameObjectWriteDao())),
                                 new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
@@ -125,7 +132,9 @@ public class CxxDamageConsistencyTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                             new ProcessGameUnitQueryDao(),
-                                    new GameUnitQueryService(new SkillStateService()),
+                                    new GameUnitQueryService(new SkillStateService(),
+                                        new GameObjectService(new ProcessGameObjectQueryDao(),
+                                            new GameObjectWriteDao())),
                                 new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
@@ -154,7 +163,9 @@ public class CxxDamageConsistencyTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                             new ProcessGameUnitQueryDao(),
-                                    new GameUnitQueryService(new SkillStateService()),
+                                    new GameUnitQueryService(new SkillStateService(),
+                                        new GameObjectService(new ProcessGameObjectQueryDao(),
+                                            new GameObjectWriteDao())),
                                 new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
@@ -184,7 +195,9 @@ public class CxxDamageConsistencyTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                             new ProcessGameUnitQueryDao(),
-                                    new GameUnitQueryService(new SkillStateService()),
+                                    new GameUnitQueryService(new SkillStateService(),
+                                        new GameObjectService(new ProcessGameObjectQueryDao(),
+                                            new GameObjectWriteDao())),
                                 new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
@@ -214,7 +227,9 @@ public class CxxDamageConsistencyTest {
         DamageResult r = new DamageService(
             new ProcessDamageResultQueryDao(),
                             new ProcessGameUnitQueryDao(),
-                                    new GameUnitQueryService(new SkillStateService()),
+                                    new GameUnitQueryService(new SkillStateService(),
+                                        new GameObjectService(new ProcessGameObjectQueryDao(),
+                                            new GameObjectWriteDao())),
                                 new AttributeService()).calculateEffectDamage(atk,
                         def,
                     cfg,
@@ -256,7 +271,9 @@ public class CxxDamageConsistencyTest {
             DamageResult r = new DamageService(
                 new ProcessDamageResultQueryDao(),
                                 new ProcessGameUnitQueryDao(),
-                                        new GameUnitQueryService(new SkillStateService()),
+                                        new GameUnitQueryService(new SkillStateService(),
+                                            new GameObjectService(new ProcessGameObjectQueryDao(),
+                                                new GameObjectWriteDao())),
                                     new AttributeService()).calculateEffectDamage(atk,
                             def,
                         cfg,
@@ -298,7 +315,9 @@ public class CxxDamageConsistencyTest {
             DamageResult r1 = new DamageService(
                 new ProcessDamageResultQueryDao(),
                                 new ProcessGameUnitQueryDao(),
-                                        new GameUnitQueryService(new SkillStateService()),
+                                        new GameUnitQueryService(new SkillStateService(),
+                                            new GameObjectService(new ProcessGameObjectQueryDao(),
+                                                new GameObjectWriteDao())),
                                     new AttributeService()).calculateEffectDamage(atk,
                             def,
                         cfg,
@@ -308,7 +327,9 @@ public class CxxDamageConsistencyTest {
             DamageResult r2 = new DamageService(
                 new ProcessDamageResultQueryDao(),
                                 new ProcessGameUnitQueryDao(),
-                                        new GameUnitQueryService(new SkillStateService()),
+                                        new GameUnitQueryService(new SkillStateService(),
+                                            new GameObjectService(new ProcessGameObjectQueryDao(),
+                                                new GameObjectWriteDao())),
                                     new AttributeService()).calculateEffectDamage(atk,
                             def,
                         cfg,

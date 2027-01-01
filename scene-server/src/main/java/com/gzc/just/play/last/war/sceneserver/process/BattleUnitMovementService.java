@@ -13,7 +13,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleModelConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMoveConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
@@ -22,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3Access;
@@ -59,6 +59,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWrite
  */
 @BattleScope
 public class BattleUnitMovementService implements ProcessService, BattleMovementAccess {
+
+    /** 场景对象读写窄接口，由编译期图注入。 */
+    private final GameObjectAccess gameObjectAccess;
 
     /** 单位运行态具名写入窄接口，由编译期图注入。 */
     private final GameUnitWriteAccess gameUnitWriteAccess;
@@ -99,7 +102,9 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                     Vector3Access vector3Access,
                 BattlePojoAccess battlePojoAccess,
                         ProcessGameUnitQueryDao processGameUnitQueryDao,
-                    GameUnitQueryAccess gameUnitQueryAccess, GameUnitWriteAccess gameUnitWriteAccess) {
+                    GameUnitQueryAccess gameUnitQueryAccess, GameUnitWriteAccess gameUnitWriteAccess,
+                        GameObjectAccess gameObjectAccess) {
+        this.gameObjectAccess = gameObjectAccess;
         this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
@@ -210,7 +215,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         if (session != null) {
             finalPos = session.resetPos(dst, processGameUnitQueryDao.getObjectId(unit), true, true, 8);
         }
-        GameObjectService.setPosition(unit, finalPos);
+        gameObjectAccess.setPosition(unit, finalPos);
         // Teleport 会打断已有移动（尤其是技能 FORCE 位移），对齐 C++：不应视为“正常结束”。
         stopMove(unit, false);
         gameUnitNotifyAccess.notifyMoved(unit);
@@ -250,7 +255,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         state.moveSpeed = Math.min(speed, state.speed);
         vector3Access.normalize(direction);
         Vector3 normalized = BattleValueFactoryDao.vector3(direction.x, direction.y, direction.z);
-        GameObjectService.setDirection(unit, normalized);
+        gameObjectAccess.setDirection(unit, normalized);
 
         LOGGER.debug("Unit {} started moving (DIR), dir: {}, speed: {}", processGameUnitQueryDao.getObjectId(unit),
             normalized,
@@ -263,7 +268,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         boolean checkDynamic = lookup != null;
 
         if (checkStatic || checkDynamic) {
-            if (predictStepBlocked(unit, GameObjectService.getDirection(unit), state.moveSpeed,
+            if (predictStepBlocked(unit, gameObjectAccess.getDirection(unit), state.moveSpeed,
                 lookup, checkStatic, checkDynamic)) {
                 if (!tryTurnDirForBlocked(unit, state.moveSpeed, lookup, checkStatic, checkDynamic)) {
                     stopMove(unit);
@@ -320,7 +325,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         boolean checkDynamic = lookup != null;
 
         if (checkStatic || checkDynamic) {
-            if (predictStepBlocked(unit, GameObjectService.getDirection(unit), state.moveSpeed,
+            if (predictStepBlocked(unit, gameObjectAccess.getDirection(unit), state.moveSpeed,
                 lookup, checkStatic, checkDynamic)) {
                 // Tar：优先重寻路（防止直线追目标一开步就撞单位/墙）。
                 boolean repathOk = repathToMoveTarget(unit, lookup, System.currentTimeMillis());
@@ -384,7 +389,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         boolean checkDynamic = lookup != null;
 
         if (checkStatic || checkDynamic) {
-            if (predictStepBlocked(unit, GameObjectService.getDirection(unit), state.moveSpeed,
+            if (predictStepBlocked(unit, gameObjectAccess.getDirection(unit), state.moveSpeed,
                 lookup, checkStatic, checkDynamic)) {
                 boolean repathOk = repathToMoveTarget(unit, lookup, System.currentTimeMillis());
                 if (!repathOk) {
@@ -462,7 +467,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         state.forceMoveEndTimeMillis = System.currentTimeMillis() + durationMillis;
         state.forceMoveImpact = ifImpact;
 
-        GameObjectService.setDirection(unit, dir);
+        gameObjectAccess.setDirection(unit, dir);
 
         // 立即做一次 100ms 预测预检（对齐 C++ AskStartMoveForced 前的可移动性判定）。
         if (ifImpact && state.navMap != null) {
@@ -510,7 +515,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
             // FORCE：按强制方向推进
             if (state.forceMoveDirection != null) {
-                GameObjectService.setDirection(unit, state.forceMoveDirection);
+                gameObjectAccess.setDirection(unit, state.forceMoveDirection);
             }
         } else if (state.moveMode == MoveMode.TARGET && state.hasMoveTarget) {
             // 目标点移动：如果存在 A* 计算出的路径点，则优先走当前 waypoint；否则直线追终点。
@@ -557,11 +562,11 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                 // 记录到当前目标点的剩余距离：后面用于把本 tick 的步长截断在目标点上（见下方 clamp）。
                 targetRemainDistance = d;
                 Vector3 dir = BattleValueFactoryDao.vector3((float) (dx / d), 0f, (float) (dz / d));
-                GameObjectService.setDirection(unit, dir);
+                gameObjectAccess.setDirection(unit, dir);
             }
         }
 
-        Vector3 dir = GameObjectService.getDirection(unit);
+        Vector3 dir = gameObjectAccess.getDirection(unit);
         if (dir == null) {
             return;
         }
@@ -595,7 +600,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                         return;
                     }
                     // 方向可能已被转向，刷新一下。
-                    dir = GameObjectService.getDirection(unit);
+                    dir = gameObjectAccess.getDirection(unit);
                 } else if (state.moveMode == MoveMode.TARGET && state.hasMoveTarget) {
                     // Tar：遇阻优先重寻路（而不是直接 stop）。
                     if (repathToMoveTarget(unit, session, currentTime)) {
@@ -735,7 +740,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
     private boolean tryTurnDirForBlocked(GameUnit unit, double speed, BattleUnitLookup session, boolean checkStatic,
         boolean checkDynamic) {
-        Vector3 cur = GameObjectService.getDirection(unit);
+        Vector3 cur = gameObjectAccess.getDirection(unit);
         if (cur == null) {
             return false;
         }
@@ -756,7 +761,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
             Vector3 ndir = BattleValueFactoryDao.vector3((float) nx, 0f, (float) nz);
             // 复用预测规则：100ms 后不撞墙/不撞动态阻挡即可认为可用。
             if (!predictStepBlocked(unit, ndir, speed, session, checkStatic, checkDynamic)) {
-                GameObjectService.setDirection(unit, ndir);
+                gameObjectAccess.setDirection(unit, ndir);
                 return true;
             }
         }

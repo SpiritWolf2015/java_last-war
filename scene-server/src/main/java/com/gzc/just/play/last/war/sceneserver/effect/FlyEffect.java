@@ -9,12 +9,12 @@ import java.util.Set;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.FlyEmitType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -37,6 +37,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class FlyEffect extends SkillEffect {
 
+    /** 场景对象读写窄接口，由构造期传入。 */
+    private final GameObjectAccess gameObjectAccess;
+
     private final BattleUnitAccessFallbackService accessFallback;
 
             private BattleIdentityAccess identity;
@@ -52,10 +55,10 @@ public class FlyEffect extends SkillEffect {
     private final List<PendingHit> pendingHits = new ArrayList<>();
 
         public FlyEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime,
-        BattleUnitAccessFallbackService accessFallback) {
+        BattleUnitAccessFallbackService accessFallback, GameObjectAccess gameObjectAccess) {
         super(config, caster, targets, startTime);
-        this.accessFallback = accessFallback;
-    }
+        this.gameObjectAccess = gameObjectAccess;
+        this.accessFallback = accessFallback;    }
 
     /** 按能力域分别接收本场战斗的 4 项下行 / 查询能力，替代从聚合契约逐一取值。 */
     @Override
@@ -656,7 +659,7 @@ public class FlyEffect extends SkillEffect {
             if (!isTargetAllowed(u)) {
                 continue;
             }
-            Position up = GameObjectService.getPosition(u);
+            Position up = gameObjectAccess.getPosition(u);
             if (up == null) {
                 continue;
             }
@@ -820,7 +823,7 @@ public class FlyEffect extends SkillEffect {
         }
         double sr2 = (double) sr * (double) sr;
 
-        Position cp = GameObjectService.getPosition(caster);
+        Position cp = gameObjectAccess.getPosition(caster);
         if (cp == null) {
             return Collections.emptyList();
         }
@@ -834,7 +837,7 @@ public class FlyEffect extends SkillEffect {
                 continue;
             }
             if (sr > 0f) {
-                Position up = GameObjectService.getPosition(u);
+                Position up = gameObjectAccess.getPosition(u);
                 if (up == null) {
                     continue;
                 }
@@ -871,7 +874,7 @@ public class FlyEffect extends SkillEffect {
             if (!canRepeat && hitSet != null && hitSet.contains(u.getObjectId())) {
                 continue;
             }
-            Position up = GameObjectService.getPosition(u);
+            Position up = gameObjectAccess.getPosition(u);
             if (up == null) {
                 continue;
             }
@@ -906,7 +909,7 @@ public class FlyEffect extends SkillEffect {
         }
 
         // 1) 再用 caster 朝向
-        d = caster != null ? GameObjectService.getDirection(caster) : null;
+        d = caster != null ? gameObjectAccess.getDirection(caster) : null;
         if (d != null) {
             Vector3 nd = normalizeXZ(d);
             if (nd != null) {
@@ -987,7 +990,7 @@ public class FlyEffect extends SkillEffect {
             return null;
         }
         Position emitPos = accessFallback != null ? accessFallback.getEmitPosition(unit) : null;
-        return emitPos != null ? emitPos : GameObjectService.getPosition(unit);
+        return emitPos != null ? emitPos : gameObjectAccess.getPosition(unit);
     }
 
     private Position resolveOnHitPosition(GameUnit unit) {
@@ -995,7 +998,7 @@ public class FlyEffect extends SkillEffect {
             return null;
         }
         Position onHitPos = accessFallback != null ? accessFallback.getOnHitPosition(unit) : null;
-        return onHitPos != null ? onHitPos : GameObjectService.getPosition(unit);
+        return onHitPos != null ? onHitPos : gameObjectAccess.getPosition(unit);
     }
 
     private double safeCollisionRadius(GameUnit u) {

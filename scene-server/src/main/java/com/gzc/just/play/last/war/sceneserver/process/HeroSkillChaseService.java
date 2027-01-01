@@ -4,8 +4,8 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -22,6 +22,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 @BattleScope
 public final class HeroSkillChaseService implements ProcessService {
 
+    /** 场景对象读写窄接口，由编译期图注入。 */
+    private final GameObjectAccess gameObjectAccess;
+
     /** GameUnit 运行态查询 dao，由编译期图注入。 */
     private final ProcessGameUnitQueryDao processGameUnitQueryDao;
 
@@ -29,7 +32,9 @@ public final class HeroSkillChaseService implements ProcessService {
     private final BattlePojoAccess battlePojoAccess;
 
     @Inject
-    public HeroSkillChaseService(BattlePojoAccess battlePojoAccess, ProcessGameUnitQueryDao processGameUnitQueryDao) {
+    public HeroSkillChaseService(BattlePojoAccess battlePojoAccess, ProcessGameUnitQueryDao processGameUnitQueryDao,
+        GameObjectAccess gameObjectAccess) {
+        this.gameObjectAccess = gameObjectAccess;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.battlePojoAccess = battlePojoAccess;
     }
@@ -111,8 +116,8 @@ public final class HeroSkillChaseService implements ProcessService {
         if (range <= 0f) {
             return false;
         }
-        Position cp = GameObjectService.getPosition(attacker);
-        Position tp = GameObjectService.getPosition(target);
+        Position cp = gameObjectAccess.getPosition(attacker);
+        Position tp = gameObjectAccess.getPosition(target);
         if (cp == null || tp == null) {
             return false;
         }
@@ -129,8 +134,8 @@ public final class HeroSkillChaseService implements ProcessService {
         if (castRange <= 0f) {
             return false;
         }
-        Position cp = GameObjectService.getPosition(attacker);
-        Position tp = GameObjectService.getPosition(target);
+        Position cp = gameObjectAccess.getPosition(attacker);
+        Position tp = gameObjectAccess.getPosition(target);
         if (cp == null || tp == null) {
             return false;
         }
