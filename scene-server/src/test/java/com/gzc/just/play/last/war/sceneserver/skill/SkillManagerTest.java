@@ -56,6 +56,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -86,7 +87,8 @@ class SkillManagerTest {
         when(mockOwner.getCurrentHealth()).thenReturn(1000);
         when(mockCombatAccess.consumeHealth(any(), anyInt(), any())).thenReturn(true);
 
-        skillManager = new SkillManager(mockOwner, null, new SkillConfigManager(), QuerySupport.skillFactory());
+        skillManager = new SkillManager(mockOwner, null, new SkillConfigManager(), QuerySupport.skillFactory(),
+            new ProcessGameUnitQueryDao());
 
         testSkill1 = createSkill(1, "火球术", SkillType.SINGLE_TARGET, 1, 50, 5000);
         testSkill2 = createSkill(2, "治疗术", SkillType.HEAL, 1, 30, 3000);
@@ -302,7 +304,7 @@ class SkillManagerTest {
         when(lowManaOwner.getCurrentMana()).thenReturn(10);
         when(lowManaOwner.getCurrentHealth()).thenReturn(1000);
         SkillManager lowManaSkillManager = new SkillManager(lowManaOwner, null,
-            new SkillConfigManager(), QuerySupport.skillFactory());
+            new SkillConfigManager(), QuerySupport.skillFactory(), new ProcessGameUnitQueryDao());
 
         Skill lowManaSkill = createSkill(1, "火球术", SkillType.SINGLE_TARGET, 1, 50, 5000);
         lowManaSkillManager.learnSkill(lowManaSkill);
@@ -1140,7 +1142,8 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setEffects(List.of());
 
-        SkillManager manager = new SkillManager(hero, null, new SkillConfigManager(), QuerySupport.skillFactory());
+        SkillManager manager = new SkillManager(hero, null, new SkillConfigManager(), QuerySupport.skillFactory(),
+            new ProcessGameUnitQueryDao());
         Skill skill = new Skill(cfg, hero, QuerySupport.access());
         manager.learnSkill(skill);
 
@@ -1258,7 +1261,8 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setEffects(List.of());
 
-        SkillManager manager = new SkillManager(hero, null, new SkillConfigManager(), QuerySupport.skillFactory());
+        SkillManager manager = new SkillManager(hero, null, new SkillConfigManager(), QuerySupport.skillFactory(),
+            new ProcessGameUnitQueryDao());
         Skill skill = new Skill(cfg, hero, QuerySupport.access());
         manager.learnSkill(skill);
 

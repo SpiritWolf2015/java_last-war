@@ -35,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.HeroSkillChaseService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
 @DisplayName("BattleUnitTickSystem tick 编排拆分回归")
@@ -143,9 +144,10 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
                         movementSyncSystem, QuerySupport.unitQuery(), new GameUnitWriteDao(),
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
-                new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao()),
+                new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
+                    new ProcessGameUnitQueryDao()),
                     QuerySupport.unitQuery(), new HeroAiStateService()), new RobotPathRuntimeService(),
-                new HeroSkillChaseService(new BattlePojoQueryDao()));
+                new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao()));
 
         long playerGuid = 901L;
         long heroGuid = 902L;
@@ -267,9 +269,10 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
                         movementSyncSystem, QuerySupport.unitQuery(), new GameUnitWriteDao(),
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
-                new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao()),
+                new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
+                    new ProcessGameUnitQueryDao()),
                     QuerySupport.unitQuery(), new HeroAiStateService()), new RobotPathRuntimeService(),
-                new HeroSkillChaseService(new BattlePojoQueryDao()));
+                new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao()));
 
         long playerGuid = 981L;
         long heroGuid = 982L;
@@ -458,9 +461,10 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
                         movementSyncSystem, QuerySupport.unitQuery(), new GameUnitWriteDao(),
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
-                new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao()),
+                new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
+                    new ProcessGameUnitQueryDao()),
                     QuerySupport.unitQuery(), new HeroAiStateService()), new RobotPathRuntimeService(),
-                new HeroSkillChaseService(new BattlePojoQueryDao()));
+                new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao()));
 
         NPC summon = new NPC(303L, 21023, "summon", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
             // 匿名内部类
@@ -514,9 +518,10 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
                         movementSyncSystem, QuerySupport.unitQuery(), new GameUnitWriteDao(),
                 new HeroService(), new HeroAiStateService(), new CampRelationService(),
-                new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao()),
+                new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
+                    new ProcessGameUnitQueryDao()),
                     QuerySupport.unitQuery(), new HeroAiStateService()), new RobotPathRuntimeService(),
-                new HeroSkillChaseService(new BattlePojoQueryDao()));
+                new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao()));
     }
 
     private static void registerSkillConfig(BattleSession session, int skillId, int cooldownMs) {
@@ -566,11 +571,12 @@ class BattleUnitTickSystemTickTest {
                                 session.getUnitRegistry(), null, null, null, null, QuerySupport.unitQuery(),
                     new GameUnitWriteDao(), new HeroService(), new HeroAiStateService(),
                     new CampRelationService(),
-                    new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao()),
+                    new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
+                        new ProcessGameUnitQueryDao()),
                         QuerySupport.unitQuery(),
                         new HeroAiStateService()),
                     new RobotPathRuntimeService(),
-                    new HeroSkillChaseService(new BattlePojoQueryDao()));
+                    new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao()));
             this.autoRemoveObjGuid = autoRemoveObjGuid;
             this.failFirstUnitSkill = failFirstUnitSkill;
         }

@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.HeroSkillChaseService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 /**
@@ -29,7 +30,8 @@ class HeroAutoAttackSupportTest {
     @DisplayName("从单位技能槽里挑出 bIfNomalAttack 的技能")
     void pickNormalAttackSkillFromSlots() {
         SkillConfigManager cfgMgr = new SkillConfigManager();
-        HeroAutoAttackService service = new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao()),
+        HeroAutoAttackService service = new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
+            new ProcessGameUnitQueryDao()),
             QuerySupport.unitQuery(), new HeroAiStateService());
         cfgMgr.addSkillConfig(skill(1202101, "龙卷风", SkillType.SINGLE_TARGET, false));
         // 反例：skillType 恰好是 NORMAL_ATTACK，但 bIfNomalAttack=0
@@ -45,7 +47,8 @@ class HeroAutoAttackSupportTest {
     @DisplayName("历史硬编码的 1001 不是普攻技能（配置表里不存在）")
     void legacyHardcodedIdIsNotNormalAttack() {
         SkillConfigManager cfgMgr = new SkillConfigManager();
-        HeroAutoAttackService service = new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao()),
+        HeroAutoAttackService service = new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
+            new ProcessGameUnitQueryDao()),
             QuerySupport.unitQuery(), new HeroAiStateService());
         assertEquals(0, service.pickNormalAttackSkillId(
             new int[]{BattleSystemConsts.NORMAL_ATTACK_SKILL_ID}, cfgMgr));
@@ -55,7 +58,8 @@ class HeroAutoAttackSupportTest {
     @DisplayName("槽位为空 / 无普攻技能时返回 0")
     void returnsZeroWhenUnresolved() {
         SkillConfigManager cfgMgr = new SkillConfigManager();
-        HeroAutoAttackService service = new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao()),
+        HeroAutoAttackService service = new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
+            new ProcessGameUnitQueryDao()),
             QuerySupport.unitQuery(), new HeroAiStateService());
         cfgMgr.addSkillConfig(skill(1202101, "龙卷风", SkillType.SINGLE_TARGET, false));
         assertEquals(0, service.pickNormalAttackSkillId(new int[]{1202101}, cfgMgr));

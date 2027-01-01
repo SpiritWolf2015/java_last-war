@@ -38,6 +38,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillCon
 @BattleScope
 public class PassiveSkillManager implements ProcessService {
 
+    /** GameUnit 运行态查询 dao，由编译期图注入。 */
+    private final ProcessGameUnitQueryDao processGameUnitQueryDao;
+
     private final GameUnitQueryService gameUnitQueryService;
 
     private final PassiveSkillConfigService passiveSkillConfigService;
@@ -78,7 +81,9 @@ public class PassiveSkillManager implements ProcessService {
     public PassiveSkillManager(BattleIdentityAccess identity, BattleConfigLookup configLookup,
         BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway,
         GameUnitQueryService gameUnitQueryService, PassiveSkillConfigService passiveSkillConfigService,
-        ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao) {
+        ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao,
+            ProcessGameUnitQueryDao processGameUnitQueryDao) {
+        this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.gameUnitQueryService = gameUnitQueryService;
         this.passiveSkillConfigService = passiveSkillConfigService;
         this.identity = identity;
@@ -109,7 +114,7 @@ public class PassiveSkillManager implements ProcessService {
     }
 
     public long addPassiveSkill(GameUnit owner, int passiveSkillId, long nowMillis) {
-        if (owner == null || ProcessGameUnitQueryDao.getObjectId(owner) <= 0 || passiveSkillId <= 0) {
+        if (owner == null || processGameUnitQueryDao.getObjectId(owner) <= 0 || passiveSkillId <= 0) {
             return 0;
         }
         PassiveSkillConfig cfg = cfgMgr.getConfig(passiveSkillId);
@@ -138,10 +143,10 @@ public class PassiveSkillManager implements ProcessService {
             if (t == null || t == PassiveSkillTriggerType.NONE) {
                 continue;
             }
-            var byOwner = ownerTriggerIndex.get(ProcessGameUnitQueryDao.getObjectId(owner));
+            var byOwner = ownerTriggerIndex.get(processGameUnitQueryDao.getObjectId(owner));
             if (byOwner == null) {
                 byOwner = new EnumMap<>(PassiveSkillTriggerType.class);
-                ownerTriggerIndex.put(ProcessGameUnitQueryDao.getObjectId(owner), byOwner);
+                ownerTriggerIndex.put(processGameUnitQueryDao.getObjectId(owner), byOwner);
             }
             var byTrigger = byOwner.get(t);
             if (byTrigger == null) {
@@ -201,11 +206,11 @@ public class PassiveSkillManager implements ProcessService {
     }
 
     public void triggerHeartBeat(GameUnit owner, long nowMillis) {
-        if (owner == null || ProcessGameUnitQueryDao.getObjectId(owner) <= 0) {
+        if (owner == null || processGameUnitQueryDao.getObjectId(owner) <= 0) {
             return;
         }
         EnumMap<PassiveSkillTriggerType, List<Long>> m =
-            ownerTriggerIndex.get(ProcessGameUnitQueryDao.getObjectId(owner));
+            ownerTriggerIndex.get(processGameUnitQueryDao.getObjectId(owner));
         if (m == null) {
             return;
         }
@@ -222,7 +227,7 @@ public class PassiveSkillManager implements ProcessService {
             }
             GameUnit instOwner = inst.getOwner();
             if (instOwner == null
-                || ProcessGameUnitQueryDao.getObjectId(instOwner) != ProcessGameUnitQueryDao.getObjectId(owner)) {
+                || processGameUnitQueryDao.getObjectId(instOwner) != processGameUnitQueryDao.getObjectId(owner)) {
                 continue;
             }
             inst.trigger(PassiveSkillTriggerType.HEART_BEAT, instOwner, 0, 0, 0, nowMillis, rng());
@@ -248,7 +253,7 @@ public class PassiveSkillManager implements ProcessService {
                 GameUnit owner = inst.getOwner();
                 if (owner != null) {
                     EnumMap<PassiveSkillTriggerType, List<Long>> m =
-                        ownerTriggerIndex.get(ProcessGameUnitQueryDao.getObjectId(owner));
+                        ownerTriggerIndex.get(processGameUnitQueryDao.getObjectId(owner));
                     if (m != null) {
                         for (List<Long> list : m.values()) {
                             if (list != null) {
@@ -284,14 +289,14 @@ public class PassiveSkillManager implements ProcessService {
         int para2,
         int para3,
         long nowMillis) {
-        if (owner == null || ProcessGameUnitQueryDao.getObjectId(owner) <= 0) {
+        if (owner == null || processGameUnitQueryDao.getObjectId(owner) <= 0) {
             return;
         }
         if (type == null || type == PassiveSkillTriggerType.NONE) {
             return;
         }
         EnumMap<PassiveSkillTriggerType, List<Long>> m =
-            ownerTriggerIndex.get(ProcessGameUnitQueryDao.getObjectId(owner));
+            ownerTriggerIndex.get(processGameUnitQueryDao.getObjectId(owner));
         if (m == null) {
             return;
         }
@@ -314,8 +319,8 @@ public class PassiveSkillManager implements ProcessService {
 
             } catch (Exception ex) {
                 LOGGER.debug("passive trigger failed: uid={} type={} owner={} target={}", uid, type,
-                    ProcessGameUnitQueryDao.getObjectId(owner),
-                    target != null ? ProcessGameUnitQueryDao.getObjectId(target) : 0, ex);
+                    processGameUnitQueryDao.getObjectId(owner),
+                    target != null ? processGameUnitQueryDao.getObjectId(target) : 0, ex);
             }
         }
     }
@@ -364,7 +369,7 @@ public class PassiveSkillManager implements ProcessService {
     private long resolveBattleTime(GameUnit owner, long fallbackMillis) {
         BattleIdentityAccess battleSession = identity;
         if (battleSession == null && owner != null) {
-            battleSession = ProcessGameUnitQueryDao.getBattleSession(owner);
+            battleSession = processGameUnitQueryDao.getBattleSession(owner);
         }
         long battleNow = battleSession != null ? battleSession.getCurrentBattleTimeMillis() : 0L;
         return battleNow > 0L ? battleNow : fallbackMillis;

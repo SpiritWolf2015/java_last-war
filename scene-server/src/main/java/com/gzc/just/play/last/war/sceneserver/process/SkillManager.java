@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillListener;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -42,6 +42,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  * @since 2025-11-22
  */
 public class SkillManager implements ProcessService {
+
+    /** GameUnit 运行态查询窄接口，由构造期传入。 */
+    private final ProcessGameUnitQueryAccess processGameUnitQueryDao;
     private static final Logger LOGGER = LoggerFactory.getLogger(SkillManager.class);
 
     private final GameUnit owner;
@@ -80,7 +83,10 @@ public class SkillManager implements ProcessService {
      */
     public SkillManager(GameUnit owner,
         java.util.function.Supplier<java.util.Collection<GameUnit>> worldUnitsSupplier,
-        SkillConfigManager skillConfig, BattleSkillFactory skillFactory) {
+        SkillConfigManager skillConfig,
+                BattleSkillFactory skillFactory,
+            ProcessGameUnitQueryAccess processGameUnitQueryDao) {
+        this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.owner = owner;
         this.worldUnitsSupplier = worldUnitsSupplier;
         this.skillConfig = skillConfig;
@@ -164,7 +170,7 @@ public class SkillManager implements ProcessService {
         }
 
         long currentTime = resolveNowMillis();
-        return skill.canCast(currentTime, ProcessGameUnitQueryDao.getCurrentMana(owner));
+        return skill.canCast(currentTime, processGameUnitQueryDao.getCurrentMana(owner));
 
     }
 
@@ -183,7 +189,7 @@ public class SkillManager implements ProcessService {
 
         long currentTime = resolveNowMillis();
 
-        if (!skill.canCast(currentTime, ProcessGameUnitQueryDao.getCurrentMana(owner))) {
+        if (!skill.canCast(currentTime, processGameUnitQueryDao.getCurrentMana(owner))) {
 
             LOGGER.debug("Cannot cast skill skillId={} - conditions not met", skillId);
             return false;
@@ -309,9 +315,9 @@ public class SkillManager implements ProcessService {
             int queuedSkillId = nextSkillId;
             clearNextSkill();
             startCastSkill(queuedSkillId, target,
-                target != null ? (float) ProcessGameUnitQueryDao.getPosX(target) : (float) getOwnerPosX(),
-                target != null ? (float) ProcessGameUnitQueryDao.getPosY(target) : 0f,
-                target != null ? (float) ProcessGameUnitQueryDao.getPosZ(target) : (float) getOwnerPosZ(),
+                target != null ? (float) processGameUnitQueryDao.getPosX(target) : (float) getOwnerPosX(),
+                target != null ? (float) processGameUnitQueryDao.getPosY(target) : 0f,
+                target != null ? (float) processGameUnitQueryDao.getPosZ(target) : (float) getOwnerPosZ(),
                 currentTime);
         }
     }
@@ -345,18 +351,18 @@ public class SkillManager implements ProcessService {
     }
 
     private GameUnit resolveQueuedTarget() {
-        if (nextTargetObjGuid <= 0 || owner == null || ProcessGameUnitQueryDao.getBattleSession(owner) == null) {
+        if (nextTargetObjGuid <= 0 || owner == null || processGameUnitQueryDao.getBattleSession(owner) == null) {
             return null;
         }
-        return ProcessGameUnitQueryDao.getBattleSession(owner).getUnit(nextTargetObjGuid);
+        return processGameUnitQueryDao.getBattleSession(owner).getUnit(nextTargetObjGuid);
     }
 
     private double getOwnerPosX() {
-        return owner != null ? ProcessGameUnitQueryDao.getPosX(owner) : 0.0;
+        return owner != null ? processGameUnitQueryDao.getPosX(owner) : 0.0;
     }
 
     private double getOwnerPosZ() {
-        return owner != null ? ProcessGameUnitQueryDao.getPosZ(owner) : 0.0;
+        return owner != null ? processGameUnitQueryDao.getPosZ(owner) : 0.0;
     }
 
     /**
@@ -432,7 +438,7 @@ public class SkillManager implements ProcessService {
         }
 
         // 核心 canCast（冷却/蓝量/血量/死亡等）
-        if (!skill.canCast(currentTime, ProcessGameUnitQueryDao.getCurrentMana(owner))) {
+        if (!skill.canCast(currentTime, processGameUnitQueryDao.getCurrentMana(owner))) {
             return false;
         }
 
@@ -474,7 +480,7 @@ public class SkillManager implements ProcessService {
     }
 
     private long resolveNowMillis() {
-        BattleIdentityAccess identity = owner != null ? ProcessGameUnitQueryDao.getBattleSession(owner) : null;
+        BattleIdentityAccess identity = owner != null ? processGameUnitQueryDao.getBattleSession(owner) : null;
         long battleNow = identity != null ? identity.getCurrentBattleTimeMillis() : 0L;
         return battleNow > 0L ? battleNow : System.currentTimeMillis();
     }
@@ -613,8 +619,8 @@ public class SkillManager implements ProcessService {
         double centerZ;
         GameUnit primary = skill.getTarget();
         if (primary != null) {
-            centerX = ProcessGameUnitQueryDao.getPosX(primary);
-            centerZ = ProcessGameUnitQueryDao.getPosZ(primary);
+            centerX = processGameUnitQueryDao.getPosX(primary);
+            centerZ = processGameUnitQueryDao.getPosZ(primary);
         } else {
             centerX = skill.getTargetX();
             centerZ = skill.getTargetZ();
@@ -693,7 +699,7 @@ public class SkillManager implements ProcessService {
             if (twd.unit == null) {
                 continue;
             }
-            if (primary != null && twd.unit.getObjectId() == ProcessGameUnitQueryDao.getObjectId(primary)) {
+            if (primary != null && twd.unit.getObjectId() == processGameUnitQueryDao.getObjectId(primary)) {
                 continue;
             }
             result.add(twd.unit);
@@ -702,7 +708,7 @@ public class SkillManager implements ProcessService {
         return result;
     }
 
-    private static boolean isTargetAllowedByConfig(com.gzc.just.play.last.war.sceneserver.config.SkillConfig cfg,
+    private boolean isTargetAllowedByConfig(com.gzc.just.play.last.war.sceneserver.config.SkillConfig cfg,
         GameUnit caster,
         GameUnit target) {
         if (cfg == null) {

@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 class SkillDamageCritFallbackTest {
 
@@ -47,7 +48,11 @@ class SkillDamageCritFallbackTest {
         cfg.setBlastDamageRatePermille(0);
 
         DamageResult r = new DamageService(
-            new ProcessDamageResultQueryDao()).calculateEffectDamage(atk, def, cfg, false);
+            new ProcessDamageResultQueryDao(),
+                            new ProcessGameUnitQueryDao()).calculateEffectDamage(atk,
+                        def,
+                    cfg,
+                false);
         assertFalse(r.isCritical());
         // 对齐 C++：正数 value++（base=100 => 101）
         assertEquals(101, r.getFinalDamage());

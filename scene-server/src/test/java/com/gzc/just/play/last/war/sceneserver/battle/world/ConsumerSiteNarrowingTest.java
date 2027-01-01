@@ -48,17 +48,17 @@ class ConsumerSiteNarrowingTest {
     void runtimeObjectNarrowed_combatSitesUseNarrowInterfaces() throws IOException {
         String source = read(COMBAT);
         assertFalse(source.contains("BattleCapabilityBundle"), "COMBAT SHALL 零聚合契约残留");
-        assertEquals(1, count(source, "BattleNotifyGateway s = ProcessGameUnitQueryDao.getBattleSession(unit);"),
+        assertEquals(1, count(source, "BattleNotifyGateway s = processGameUnitQueryDao.getBattleSession(unit);"),
             "notifyBlastHurt 归属 BattleNotifyGateway");
         assertEquals(1, count(source, "BattleEffectChainAccess session = attacker != null"),
             "getPassiveSkillManager 归属 BattleEffectChainAccess");
         assertEquals(1, count(source,
-            "BattleUnitSpaceLookup session = ProcessGameUnitQueryDao.getBattleSession(unit);"),
+            "BattleUnitSpaceLookup session = processGameUnitQueryDao.getBattleSession(unit);"),
             "resetPos 归属 BattleUnitSpaceLookup");
-        assertEquals(1, count(source, "BattleUnitLookup lookup = ProcessGameUnitQueryDao.getBattleSession(unit);"),
+        assertEquals(1, count(source, "BattleUnitLookup lookup = processGameUnitQueryDao.getBattleSession(unit);"),
             "getSkillManager 归属 BattleUnitLookup");
         assertEquals(1, count(source,
-            "BattleIdentityAccess identity = ProcessGameUnitQueryDao.getBattleSession(unit);"),
+            "BattleIdentityAccess identity = processGameUnitQueryDao.getBattleSession(unit);"),
             "getCurrentBattleTimeMillis 归属 BattleIdentityAccess");
         assertTrue(source.contains("if (lookup == null || identity == null)"),
             "两个能力域 SHALL 分别判空，语义与原单次 session 判空等价");
@@ -70,18 +70,18 @@ class ConsumerSiteNarrowingTest {
         String source = read(MOVEMENT);
         assertFalse(source.contains("BattleCapabilityBundle"), "MOVE SHALL 零聚合契约残留");
         assertEquals(3,
-            count(source, "BattleUnitSpaceLookup session = ProcessGameUnitQueryDao.getBattleSession(unit);"),
+            count(source, "BattleUnitSpaceLookup session = processGameUnitQueryDao.getBattleSession(unit);"),
             "resetPos / resetPosByPath / 透传给 BattleUnitLookup 私有方法共 3 处");
-        assertEquals(1, count(source, "BattleNotifyGateway session = ProcessGameUnitQueryDao.getBattleSession(unit);"),
+        assertEquals(1, count(source, "BattleNotifyGateway session = processGameUnitQueryDao.getBattleSession(unit);"),
             "notifySkillModelStartForceMoveStop 归属 BattleNotifyGateway");
-        assertEquals(1, count(source, "BattleUnitLookup session = ProcessGameUnitQueryDao.getBattleSession(unit);"),
+        assertEquals(1, count(source, "BattleUnitLookup session = processGameUnitQueryDao.getBattleSession(unit);"),
             "仅透传给私有方法的局部变量 SHALL 收窄为 BattleUnitLookup");
         assertEquals(5, count(source, "BattleUnitLookup session"),
             "1 处局部变量 + 4 处私有方法参数 SHALL 全部声明为 BattleUnitLookup");
-        assertEquals(3, count(source, "BattleUnitLookup lookup = ProcessGameUnitQueryDao.getBattleSession(unit);"),
+        assertEquals(3, count(source, "BattleUnitLookup lookup = processGameUnitQueryDao.getBattleSession(unit);"),
             "3 处跨能力域声明 SHALL 拆出 BattleUnitLookup 变量");
         assertEquals(3, count(source,
-            "BattleEffectChainAccess effectChain = ProcessGameUnitQueryDao.getBattleSession(unit);"),
+            "BattleEffectChainAccess effectChain = processGameUnitQueryDao.getBattleSession(unit);"),
             "3 处跨能力域声明 SHALL 拆出 BattleEffectChainAccess 变量");
         assertEquals(3, count(source, "boolean checkDynamic = lookup != null;"),
             "预检开关 SHALL 由 lookup 判空，语义与原 session 判空等价");

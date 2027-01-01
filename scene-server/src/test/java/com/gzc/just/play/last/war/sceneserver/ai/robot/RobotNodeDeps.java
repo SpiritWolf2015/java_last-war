@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.process.HeroSkillChaseService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 
 /** 行为树节点单测的公共依赖集合，避免每个测试文件重复构造 9 个无状态 service。 */
@@ -22,12 +23,13 @@ public final class RobotNodeDeps {
 
     public static BattleAiNodeDeps create() {
         return new BattleAiNodeDeps(QuerySupport.unitQuery(), new AiConfigFactory(),
-            new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao()), QuerySupport.unitQuery(),
+            new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
+                new ProcessGameUnitQueryDao()), QuerySupport.unitQuery(),
                 new HeroAiStateService()),
             new CampRelationService(),
             new HeroService(), new GameUnitWriteDao(), new NpcService(new BattlePojoQueryDao()),
             new NpcAiKindService(new NpcService(new BattlePojoQueryDao()),
-                    new ProcessNpcQueryDao()),
+                    new ProcessNpcQueryDao(), new ProcessGameUnitQueryDao()),
                 new RobotPathRuntimeService(), null);
     }
 }

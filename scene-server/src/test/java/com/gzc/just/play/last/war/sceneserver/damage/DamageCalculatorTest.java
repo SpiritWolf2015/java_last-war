@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 @DisplayName("DamageService：对齐 C++ ApplyHurt 关键公式")
 class DamageCalculatorTest {
@@ -50,7 +51,9 @@ class DamageCalculatorTest {
 
         EffectConfig cfg = directDamage(2001, 100, EffectDamageType.PHYSICAL);
         DamageResult r = new DamageService(
-            new ProcessDamageResultQueryDao()).calculateEffectDamage(attacker, defender, cfg);
+            new ProcessDamageResultQueryDao(),
+                    new ProcessGameUnitQueryDao()).calculateEffectDamage(attacker,
+                defender, cfg);
 
         // 100 / (1 + 100/100) = 50
         assertEquals(50, r.getFinalDamage());
@@ -68,7 +71,9 @@ class DamageCalculatorTest {
 
         EffectConfig cfg = directDamage(2002, 100, EffectDamageType.PHYSICAL);
         DamageResult r = new DamageService(
-            new ProcessDamageResultQueryDao()).calculateEffectDamage(attacker, defender, cfg);
+            new ProcessDamageResultQueryDao(),
+                    new ProcessGameUnitQueryDao()).calculateEffectDamage(attacker,
+                defender, cfg);
 
         // 对齐 C++：正数 value++（base=100 => 101）
         // def=-50 => factor=(100-(-50))/(100-2*(-50)) = 150/200 = 0.75 => 101/0.75=134.666 -> (int)134
@@ -88,7 +93,9 @@ class DamageCalculatorTest {
 
         EffectConfig cfg = directDamage(2003, 100, EffectDamageType.PHYSICAL);
         DamageResult r = new DamageService(
-            new ProcessDamageResultQueryDao()).calculateEffectDamage(attacker, defender, cfg);
+            new ProcessDamageResultQueryDao(),
+                    new ProcessGameUnitQueryDao()).calculateEffectDamage(attacker,
+                defender, cfg);
 
         // 对齐 C++：正数 value++（base=100 => 101）
         // def = 100*(1-0.5)-10 = 40 => factor=1+0.4=1.4 => 101/1.4=72.142 -> (int)72
@@ -108,7 +115,9 @@ class DamageCalculatorTest {
 
         EffectConfig cfg = directDamage(2004, 100, EffectDamageType.PHYSICAL);
         DamageResult r = new DamageService(
-            new ProcessDamageResultQueryDao()).calculateEffectDamage(attacker, defender, cfg);
+            new ProcessDamageResultQueryDao(),
+                    new ProcessGameUnitQueryDao()).calculateEffectDamage(attacker,
+                defender, cfg);
 
         // def = -50*(1+0.5)-10 = -85
         // factor=(100-(-85))/(100-2*(-85)) = 185/270 = 0.685185...
@@ -133,7 +142,9 @@ class DamageCalculatorTest {
 
         EffectConfig cfg = directDamage(2005, 100, EffectDamageType.PHYSICAL);
         DamageResult r = new DamageService(
-            new ProcessDamageResultQueryDao()).calculateEffectDamage(attacker, defender, cfg);
+            new ProcessDamageResultQueryDao(),
+                    new ProcessGameUnitQueryDao()).calculateEffectDamage(attacker,
+                defender, cfg);
 
         // 对齐 C++：正数 value++（base=100 => 101）
         // (int)(101 - 10) = 91; (int)(91 * (1 - 0.2)) = 72

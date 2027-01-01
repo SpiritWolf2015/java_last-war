@@ -36,6 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleNpc;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 /** 建筑 AI 开火节流来自普攻技能 CD、释放距离计入目标原始碰撞半径且严格小于的门禁。 */
 @DisplayName("建筑 AI 开火节流与释放距离边界验收")
@@ -66,7 +67,7 @@ class BattleBuildingAiParityTest {
         session = BattleSessions.create(9100L, "building-ai-parity");
         unitConfigManager = session.getCapabilityBundle().getUnitConfig();
         skillConfigManager = session.getCapabilityBundle().getSkillConfig();
-        factory = new BattleAiFactory(RobotNodeDeps.create());
+        factory = new BattleAiFactory(RobotNodeDeps.create(), new ProcessGameUnitQueryDao());
     }
 
     @Test
@@ -140,7 +141,7 @@ class BattleBuildingAiParityTest {
         AIConfig cfg = new AiConfigFactory().createBuildingDefault();
         cfg.setAttackRange(ATTACK_RANGE);
         NPC owner = newNpc(4L, BUILDING_TYPE_ID, GameObjectType.BUILDING);
-        AiBehaviorService ai = new AiBehaviorService(owner, cfg, RobotNodeDeps.create());
+        AiBehaviorService ai = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(), new ProcessGameUnitQueryDao());
         assertEquals(NpcStrategyType.BUILDING, ai.getNpcStrategyType());
         NPC target = newNpc(9L, TARGET_TYPE_ID, GameObjectType.SOLDIER);
 
@@ -165,7 +166,7 @@ class BattleBuildingAiParityTest {
         AIConfig cfg = new AiConfigFactory().createSoldierDefault();
         cfg.setAttackRange(20f);
         NPC owner = newNpc(120L, SOLDIER_TYPE_ID, GameObjectType.SOLDIER);
-        AiBehaviorService ai = new AiBehaviorService(owner, cfg, RobotNodeDeps.create());
+        AiBehaviorService ai = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(), new ProcessGameUnitQueryDao());
         assertEquals(NpcStrategyType.SOLDIER, ai.getNpcStrategyType());
         NPC target = newNpc(121L, TARGET_TYPE_ID, GameObjectType.SOLDIER);
 

@@ -60,6 +60,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWrite
 @BattleScope
 public class BattleUnitMovementService implements ProcessService, BattleMovementAccess {
 
+    /** GameUnit 运行态查询 dao，由编译期图注入。 */
+    private final ProcessGameUnitQueryDao processGameUnitQueryDao;
+
     /** 战斗内 pojo 只读查询窄接口，由编译期图注入。 */
     private final BattlePojoAccess battlePojoAccess;
 
@@ -88,7 +91,8 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
             AStarPathFinder pathFinder,
                         GameUnitNotifyAccess gameUnitNotifyAccess,
                     Vector3Access vector3Access,
-                BattlePojoAccess battlePojoAccess) {
+                BattlePojoAccess battlePojoAccess, ProcessGameUnitQueryDao processGameUnitQueryDao) {
+        this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.battlePojoAccess = battlePojoAccess;
         this.vector3Access = vector3Access;
         this.gameUnitNotifyAccess = gameUnitNotifyAccess;
@@ -136,17 +140,17 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
         // 对齐 C++：FORCE 位移结束（包含遇阻/被打断）时，最终落点需要做 ResetPos。
         if (prevMode == MoveMode.FORCE) {
-            BattleUnitSpaceLookup session = ProcessGameUnitQueryDao.getBattleSession(unit);
+            BattleUnitSpaceLookup session = processGameUnitQueryDao.getBattleSession(unit);
             if (session != null) {
-                Position desired = BattleValueFactoryDao.position(ProcessGameUnitQueryDao.getPosX(unit),
-                    ProcessGameUnitQueryDao.getPosY(unit), ProcessGameUnitQueryDao.getPosZ(unit));
+                Position desired = BattleValueFactoryDao.position(processGameUnitQueryDao.getPosX(unit),
+                    processGameUnitQueryDao.getPosY(unit), processGameUnitQueryDao.getPosZ(unit));
                 boolean checkDynamic = prevForceImpact;
                 Position fixed =
-                    session.resetPos(desired, ProcessGameUnitQueryDao.getObjectId(unit), true, checkDynamic, 8);
+                    session.resetPos(desired, processGameUnitQueryDao.getObjectId(unit), true, checkDynamic, 8);
                 if (fixed != null) {
-                    ProcessGameUnitQueryDao.setPosX(unit, ProcessPositionQueryDao.getX(fixed));
-                    ProcessGameUnitQueryDao.setPosY(unit, ProcessPositionQueryDao.getY(fixed));
-                    ProcessGameUnitQueryDao.setPosZ(unit, ProcessPositionQueryDao.getZ(fixed));
+                    processGameUnitQueryDao.setPosX(unit, ProcessPositionQueryDao.getX(fixed));
+                    processGameUnitQueryDao.setPosY(unit, ProcessPositionQueryDao.getY(fixed));
+                    processGameUnitQueryDao.setPosZ(unit, ProcessPositionQueryDao.getZ(fixed));
                 }
             }
         }
@@ -159,11 +163,11 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
         // 对齐 C++ NotifyStopMoveToGC：StopForceMove 只在“正常结束”时下发。
         if (wasMoving && prevMode == MoveMode.FORCE && effectId > 0 && finished) {
-            BattleNotifyGateway session = ProcessGameUnitQueryDao.getBattleSession(unit);
+            BattleNotifyGateway session = processGameUnitQueryDao.getBattleSession(unit);
             if (session != null) {
-                session.notifySkillModelStartForceMoveStop(ProcessGameUnitQueryDao.getObjectId(unit), effectId,
-                    BattleValueFactoryDao.position(ProcessGameUnitQueryDao.getPosX(unit),
-                        ProcessGameUnitQueryDao.getPosY(unit), ProcessGameUnitQueryDao.getPosZ(unit)));
+                session.notifySkillModelStartForceMoveStop(processGameUnitQueryDao.getObjectId(unit), effectId,
+                    BattleValueFactoryDao.position(processGameUnitQueryDao.getPosX(unit),
+                        processGameUnitQueryDao.getPosY(unit), processGameUnitQueryDao.getPosZ(unit)));
             }
         }
 
@@ -173,14 +177,14 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                 holder.onForceMoveStopped(unit, effectId, finished);
             } catch (Exception e) {
                 LOGGER.warn("MoveHolder onForceMoveStopped failed: unit={} effectId={} finished={}",
-                    ProcessGameUnitQueryDao.getObjectId(unit), effectId, finished, e);
+                    processGameUnitQueryDao.getObjectId(unit), effectId, finished, e);
             }
         }
 
         GameUnitWriteDao.setForceMoveEffectId(unit, 0);
         capabilityProvider.setMoveHolder(unit, null);
 
-        LOGGER.debug("Unit {} stopped moving (prevMode={}, finished={})", ProcessGameUnitQueryDao.getObjectId(unit),
+        LOGGER.debug("Unit {} stopped moving (prevMode={}, finished={})", processGameUnitQueryDao.getObjectId(unit),
             prevMode, finished);
     }
 
@@ -192,9 +196,9 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         }
         // 对齐 C++：Teleport/安放落点统一走 ResetPos，避免落在阻挡格/与站立单位重叠导致穿模。
         Position finalPos = dst;
-        BattleUnitSpaceLookup session = ProcessGameUnitQueryDao.getBattleSession(unit);
+        BattleUnitSpaceLookup session = processGameUnitQueryDao.getBattleSession(unit);
         if (session != null) {
-            finalPos = session.resetPos(dst, ProcessGameUnitQueryDao.getObjectId(unit), true, true, 8);
+            finalPos = session.resetPos(dst, processGameUnitQueryDao.getObjectId(unit), true, true, 8);
         }
         GameObjectService.setPosition(unit, finalPos);
         // Teleport 会打断已有移动（尤其是技能 FORCE 位移），对齐 C++：不应视为“正常结束”。
@@ -238,13 +242,13 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         Vector3 normalized = BattleValueFactoryDao.vector3(direction.x, direction.y, direction.z);
         GameObjectService.setDirection(unit, normalized);
 
-        LOGGER.debug("Unit {} started moving (DIR), dir: {}, speed: {}", ProcessGameUnitQueryDao.getObjectId(unit),
+        LOGGER.debug("Unit {} started moving (DIR), dir: {}, speed: {}", processGameUnitQueryDao.getObjectId(unit),
             normalized,
             state.moveSpeed);
 
         // 对齐 C++ AskStartMoveDir：起步时立刻做一次 now+100ms 预检（避免刚起步就卡住）。
-        BattleUnitLookup lookup = ProcessGameUnitQueryDao.getBattleSession(unit);
-        BattleEffectChainAccess effectChain = ProcessGameUnitQueryDao.getBattleSession(unit);
+        BattleUnitLookup lookup = processGameUnitQueryDao.getBattleSession(unit);
+        BattleEffectChainAccess effectChain = processGameUnitQueryDao.getBattleSession(unit);
         boolean checkStatic = state.navMap != null;
         boolean checkDynamic = lookup != null;
 
@@ -296,12 +300,12 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         state.moveSpeed = Math.min(speed, state.speed);
 
         LOGGER.debug("Unit {} started moving (TARGET), target=({},{}), speed={}",
-            ProcessGameUnitQueryDao.getObjectId(unit), targetX, targetZ,
+            processGameUnitQueryDao.getObjectId(unit), targetX, targetZ,
             state.moveSpeed);
 
         // 对齐 C++ AskStartMoveToTar：起步时立刻做一次 now+100ms 预检。
-        BattleUnitLookup lookup = ProcessGameUnitQueryDao.getBattleSession(unit);
-        BattleEffectChainAccess effectChain = ProcessGameUnitQueryDao.getBattleSession(unit);
+        BattleUnitLookup lookup = processGameUnitQueryDao.getBattleSession(unit);
+        BattleEffectChainAccess effectChain = processGameUnitQueryDao.getBattleSession(unit);
         boolean checkStatic = state.navMap != null;
         boolean checkDynamic = lookup != null;
 
@@ -359,13 +363,13 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("Unit {} started moving (TARGET+PATH), target=({},{}), speed={}, pathPoints={}",
-                ProcessGameUnitQueryDao.getObjectId(unit), targetX, targetZ, state.moveSpeed,
+                processGameUnitQueryDao.getObjectId(unit), targetX, targetZ, state.moveSpeed,
                 state.movePath != null ? state.movePath.size() : 0);
         }
 
         // 起步时做一次 now+100ms 预检：若路径第一段就会撞到墙/单位，则尝试重寻路。
-        BattleUnitLookup lookup = ProcessGameUnitQueryDao.getBattleSession(unit);
-        BattleEffectChainAccess effectChain = ProcessGameUnitQueryDao.getBattleSession(unit);
+        BattleUnitLookup lookup = processGameUnitQueryDao.getBattleSession(unit);
+        BattleEffectChainAccess effectChain = processGameUnitQueryDao.getBattleSession(unit);
         boolean checkStatic = state.navMap != null;
         boolean checkDynamic = lookup != null;
 
@@ -452,7 +456,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
         // 立即做一次 100ms 预测预检（对齐 C++ AskStartMoveForced 前的可移动性判定）。
         if (ifImpact && state.navMap != null) {
-            BattleUnitLookup session = ProcessGameUnitQueryDao.getBattleSession(unit);
+            BattleUnitLookup session = processGameUnitQueryDao.getBattleSession(unit);
             if (predictStepBlocked(unit, dir, state.forceMoveSpeed, session, true, true)) {
 
                 // 起步即遇阻：视为未启动成功（不发送 Start，也不发送 Stop）。
@@ -465,7 +469,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
         LOGGER.debug(
             "Unit {} started forced displacement (FORCE), effectId={}, dir={}, speed={}, durationMs={}, ifImpact={}",
-            ProcessGameUnitQueryDao.getObjectId(unit), effectId, dir, state.forceMoveSpeed, durationMillis, ifImpact);
+            processGameUnitQueryDao.getObjectId(unit), effectId, dir, state.forceMoveSpeed, durationMillis, ifImpact);
         return true;
     }
 
@@ -506,8 +510,8 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
             if (state.movePath != null && state.movePathIndex < state.movePath.size()) {
                 while (state.movePathIndex < state.movePath.size()) {
                     var wp = state.movePath.get(state.movePathIndex);
-                    double wdx = wp.x() - ProcessGameUnitQueryDao.getPosX(unit);
-                    double wdz = wp.z() - ProcessGameUnitQueryDao.getPosZ(unit);
+                    double wdx = wp.x() - processGameUnitQueryDao.getPosX(unit);
+                    double wdz = wp.z() - processGameUnitQueryDao.getPosZ(unit);
                     double wd2 = wdx * wdx + wdz * wdz;
                     if (wd2 <= BattleModelConsts.PATH_WAYPOINT_REACH_DIST2) {
                         state.movePathIndex++;
@@ -527,8 +531,8 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                 }
             }
 
-            double dx = tx - ProcessGameUnitQueryDao.getPosX(unit);
-            double dz = tz - ProcessGameUnitQueryDao.getPosZ(unit);
+            double dx = tx - processGameUnitQueryDao.getPosX(unit);
+            double dz = tz - processGameUnitQueryDao.getPosZ(unit);
             double d2 = dx * dx + dz * dz;
 
             // 只有在“终点直追模式”才判断到达终点。
@@ -566,7 +570,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         }
 
         // 100ms 预测步进预检：避免网络抖动/大步长导致穿墙/穿模（对齐 C++ SSMoveMgr 的 TestNextStepMove 思路）。
-        BattleUnitSpaceLookup session = ProcessGameUnitQueryDao.getBattleSession(unit);
+        BattleUnitSpaceLookup session = processGameUnitQueryDao.getBattleSession(unit);
         boolean allowImpact = (state.moveMode != MoveMode.FORCE) || state.forceMoveImpact;
 
         boolean checkStatic = allowImpact && state.navMap != null;
@@ -616,9 +620,9 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         }
 
         // 保存本次推进的起点，用于做“移动轨迹静态碰撞修正”。
-        double startX = ProcessGameUnitQueryDao.getPosX(unit);
-        double startY = ProcessGameUnitQueryDao.getPosY(unit);
-        double startZ = ProcessGameUnitQueryDao.getPosZ(unit);
+        double startX = processGameUnitQueryDao.getPosX(unit);
+        double startY = processGameUnitQueryDao.getPosY(unit);
+        double startZ = processGameUnitQueryDao.getPosZ(unit);
 
         Vector3 movement = vector3Access.scale(dir, (float) moveDistance);
 
@@ -631,9 +635,9 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
         // 如果被边界截断，直接停下（基础阻挡）
         if (Math.abs(newX - rawX) > 1e-6 || Math.abs(newZ - rawZ) > 1e-6) {
-            ProcessGameUnitQueryDao.setPosX(unit, newX);
-            ProcessGameUnitQueryDao.setPosY(unit, rawY);
-            ProcessGameUnitQueryDao.setPosZ(unit, newZ);
+            processGameUnitQueryDao.setPosX(unit, newX);
+            processGameUnitQueryDao.setPosY(unit, rawY);
+            processGameUnitQueryDao.setPosZ(unit, newZ);
             stopMove(unit);
             gameUnitNotifyAccess.notifyMoved(unit);
             return;
@@ -642,16 +646,16 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         // 静态阻挡：如果移动轨迹穿过不可走格，回退到“最后可落点”。
         if (allowImpact && state.navMap != null) {
             double[] adjusted = (session != null)
-                ? session.resetPosByPath(ProcessGameUnitQueryDao.getObjectId(unit), startX, startZ, newX, newZ, true,
+                ? session.resetPosByPath(processGameUnitQueryDao.getObjectId(unit), startX, startZ, newX, newZ, true,
                     false)
                 : adjustMoveByStaticCollision(unit, startX, startZ, newX, newZ);
             double ax = adjusted[0];
             double az = adjusted[1];
 
             if (Math.abs(ax - newX) > 1e-6 || Math.abs(az - newZ) > 1e-6) {
-                ProcessGameUnitQueryDao.setPosX(unit, ax);
-                ProcessGameUnitQueryDao.setPosY(unit, rawY);
-                ProcessGameUnitQueryDao.setPosZ(unit, az);
+                processGameUnitQueryDao.setPosX(unit, ax);
+                processGameUnitQueryDao.setPosY(unit, rawY);
+                processGameUnitQueryDao.setPosZ(unit, az);
 
                 boolean repathOk = false;
                 if (state.moveMode == MoveMode.TARGET && state.hasMoveTarget) {
@@ -667,15 +671,15 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
         // 动态阻挡：站立单位作为圆形阻挡，避免穿模/互卡（对齐 C++ FindDynamicBlock + Move 阶段碰撞）。
         if (allowImpact && session != null) {
-            double[] adjusted = session.resetPosByPath(ProcessGameUnitQueryDao.getObjectId(unit), startX, startZ, newX,
+            double[] adjusted = session.resetPosByPath(processGameUnitQueryDao.getObjectId(unit), startX, startZ, newX,
                 newZ, false, true);
             double ax = adjusted[0];
             double az = adjusted[1];
 
             if (Math.abs(ax - newX) > 1e-6 || Math.abs(az - newZ) > 1e-6) {
-                ProcessGameUnitQueryDao.setPosX(unit, ax);
-                ProcessGameUnitQueryDao.setPosY(unit, rawY);
-                ProcessGameUnitQueryDao.setPosZ(unit, az);
+                processGameUnitQueryDao.setPosX(unit, ax);
+                processGameUnitQueryDao.setPosY(unit, rawY);
+                processGameUnitQueryDao.setPosZ(unit, az);
 
                 boolean repathOk = false;
                 if (state.moveMode == MoveMode.TARGET && state.hasMoveTarget) {
@@ -689,9 +693,9 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
             }
         }
 
-        ProcessGameUnitQueryDao.setPosX(unit, newX);
-        ProcessGameUnitQueryDao.setPosY(unit, rawY);
-        ProcessGameUnitQueryDao.setPosZ(unit, newZ);
+        processGameUnitQueryDao.setPosX(unit, newX);
+        processGameUnitQueryDao.setPosY(unit, rawY);
+        processGameUnitQueryDao.setPosZ(unit, newZ);
 
         gameUnitNotifyAccess.notifyMoved(unit);
     }
@@ -707,8 +711,8 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         }
         // 对齐 C++：固定用 100ms 做预测预检。
         double predictDistance = speed * 0.1;
-        double px = ProcessGameUnitQueryDao.getPosX(unit) + dir.getX() * predictDistance;
-        double pz = ProcessGameUnitQueryDao.getPosZ(unit) + dir.getZ() * predictDistance;
+        double px = processGameUnitQueryDao.getPosX(unit) + dir.getX() * predictDistance;
+        double pz = processGameUnitQueryDao.getPosZ(unit) + dir.getZ() * predictDistance;
 
         if (checkStatic && state.navMap != null && isStaticBlockedAt(unit, px, pz)) {
             return true;
@@ -831,7 +835,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                 continue;
             }
             long id = u.getObjectId();
-            if (id <= 0 || id == ProcessGameUnitQueryDao.getObjectId(unit)) {
+            if (id <= 0 || id == processGameUnitQueryDao.getObjectId(unit)) {
                 continue;
             }
             if (!BattleUnitImpactService.ifCanImpact(u)) {
@@ -882,8 +886,8 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
 
         GridNavMap map = state.navMap;
 
-        int sx = map.toCellX(ProcessGameUnitQueryDao.getPosX(unit));
-        int sy = map.toCellY(ProcessGameUnitQueryDao.getPosZ(unit));
+        int sx = map.toCellX(processGameUnitQueryDao.getPosX(unit));
+        int sy = map.toCellY(processGameUnitQueryDao.getPosZ(unit));
         int tx = map.toCellX(state.moveTargetX);
         int ty = map.toCellY(state.moveTargetZ);
 
@@ -903,7 +907,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                     continue;
                 }
                 long id = u.getObjectId();
-                if (id <= 0 || id == ProcessGameUnitQueryDao.getObjectId(unit)) {
+                if (id <= 0 || id == processGameUnitQueryDao.getObjectId(unit)) {
                     continue;
                 }
                 if (!BattleUnitImpactService.ifCanImpact(u) || GameUnitQueryService.isMoving(u)) {
@@ -913,8 +917,8 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                     continue;
                 }
 
-                double dx = u.getPosX() - ProcessGameUnitQueryDao.getPosX(unit);
-                double dz = u.getPosZ() - ProcessGameUnitQueryDao.getPosZ(unit);
+                double dx = u.getPosX() - processGameUnitQueryDao.getPosX(unit);
+                double dz = u.getPosZ() - processGameUnitQueryDao.getPosZ(unit);
                 if (Math.abs(dx) > BattleMoveConsts.DYNAMIC_BLOCK_NEAR_RANGE
                     || Math.abs(dz) > BattleMoveConsts.DYNAMIC_BLOCK_NEAR_RANGE) {
                     continue;

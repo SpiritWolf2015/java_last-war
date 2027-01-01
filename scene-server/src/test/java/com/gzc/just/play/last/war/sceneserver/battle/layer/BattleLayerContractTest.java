@@ -117,6 +117,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -1205,7 +1206,7 @@ class BattleLayerContractTest {
         assertTrue(QuerySupport.unitQuery().isForceMoveAppliedControl(unit));
         movement.moveMode = MoveMode.FORCE;
         assertEquals(MoveMode.FORCE, QuerySupport.unitQuery().getMoveMode(unit));
-        assertNull(new UnitCapabilityProvider().getMoveHolder(unit),
+        assertNull(new UnitCapabilityProvider(new ProcessGameUnitQueryDao()).getMoveHolder(unit),
             "Scenario L3 FORCE 位移持有者 SHALL 由 service 层提供者承载");
         GridNavMap map = new GridNavMapFactory().createDefaultBattleMap();
         movement.navMap = map;

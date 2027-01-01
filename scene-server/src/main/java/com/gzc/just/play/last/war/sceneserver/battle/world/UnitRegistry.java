@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.process.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessStatusTypeQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
@@ -34,6 +35,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  */
 @BattleScope
 public class UnitRegistry implements BattleUnitLookup, InBattleService {
+
+    /** GameUnit 运行态查询窄接口，由编译期图注入。 */
+    private final ProcessGameUnitQueryAccess processGameUnitQueryAccess;
 
     private final GameUnitQueryService gameUnitQueryService;
 
@@ -63,7 +67,8 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
     public UnitRegistry(SkillConfigManager skillConfig, LongSupplier battleIdSupplier,
                 BattleSkillFactory skillFactory, UnitTable unitTable,
             GameUnitQueryService gameUnitQueryService, GameUnitWriteDao gameUnitWriteDao,
-            ProcessStatusTypeQueryDao statusTypeQueryDao) {
+            ProcessStatusTypeQueryDao statusTypeQueryDao, ProcessGameUnitQueryAccess processGameUnitQueryAccess) {
+        this.processGameUnitQueryAccess = processGameUnitQueryAccess;
         this.gameUnitQueryService = gameUnitQueryService;
         this.gameUnitWriteDao = gameUnitWriteDao;
         this.skillConfig = skillConfig;
@@ -144,10 +149,17 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
 
         if (!unitSkillManagers.containsKey(objGuid)) {
             unitSkillManagers.put(objGuid,
-                new SkillManager(unit, new AllUnitsSupplier(this), skillConfig, skillFactory));
+                new SkillManager(unit,
+                                new AllUnitsSupplier(this),
+                            skillConfig,
+                        skillFactory,
+                    processGameUnitQueryAccess));
         }
         if (!unitStatusEffectManagers.containsKey(objGuid)) {
-            unitStatusEffectManagers.put(objGuid, new StatusEffectManager(unit, statusTypeQueryDao));
+            unitStatusEffectManagers.put(objGuid,
+                        new StatusEffectManager(unit,
+                    statusTypeQueryDao,
+                processGameUnitQueryAccess));
         }
 
         if (listener != null) {

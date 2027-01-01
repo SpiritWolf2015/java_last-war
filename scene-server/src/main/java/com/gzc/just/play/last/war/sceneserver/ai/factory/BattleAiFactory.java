@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAccess;
 
 /**
  * AI 运行时工厂：承接 {@link AiBehaviorService} 的创建。
@@ -27,8 +28,12 @@ import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
  */
 @BattleScope
 public class BattleAiFactory implements InBattleService {
+
+    /** GameUnit 运行态查询窄接口，由编译期图注入。 */
+    private final ProcessGameUnitQueryAccess processGameUnitQueryAccess;
     @Inject
-    public BattleAiFactory(BattleAiNodeDeps deps) {
+    public BattleAiFactory(BattleAiNodeDeps deps, ProcessGameUnitQueryAccess processGameUnitQueryAccess) {
+        this.processGameUnitQueryAccess = processGameUnitQueryAccess;
         this.gameUnitQueryService = deps.getGameUnitQueryService();
         this.aiConfigFactory = deps.getAiConfigFactory();
         this.nodeDeps = deps;
@@ -47,9 +52,9 @@ public class BattleAiFactory implements InBattleService {
      */
     public AiBehaviorService createForUnit(GameUnit owner) {
         if (owner instanceof NPC npc) {
-            return new AiBehaviorService(owner, buildNpcConfig(npc), nodeDeps);
+            return new AiBehaviorService(owner, buildNpcConfig(npc), nodeDeps, processGameUnitQueryAccess);
         }
-        return new AiBehaviorService(owner, aiConfigFactory.createDefault(), nodeDeps);
+        return new AiBehaviorService(owner, aiConfigFactory.createDefault(), nodeDeps, processGameUnitQueryAccess);
     }
 
     private AIConfig buildNpcConfig(NPC npc) {

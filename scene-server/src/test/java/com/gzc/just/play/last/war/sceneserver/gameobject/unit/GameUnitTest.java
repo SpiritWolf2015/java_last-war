@@ -39,6 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillConfigQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -93,7 +94,8 @@ class GameUnitTest {
 
         RecordingPassiveSkillManager(BattleCapabilityBundle bundle) {
             super(bundle, bundle, bundle, bundle, QuerySupport.unitQuery(),
-                new PassiveSkillConfigService(), new ProcessPassiveSkillConfigQueryDao());
+                new PassiveSkillConfigService(), new ProcessPassiveSkillConfigQueryDao(),
+                new ProcessGameUnitQueryDao());
         }
 
         @Override
@@ -671,7 +673,8 @@ class GameUnitTest {
         cfg.setCanUseSkills(false);
         cfg.setSkillUseProbability(0);
 
-        AiBehaviorService controller = new AiBehaviorService(ai, cfg, RobotNodeDeps.create());
+        AiBehaviorService controller = new AiBehaviorService(ai, cfg, RobotNodeDeps.create(),
+            new ProcessGameUnitQueryDao());
         new GameUnitWriteDao().setAiController(ai, controller);
 
         SkillManager sm = session.getCapabilityBundle().getSkillManager(ai.getObjectId());

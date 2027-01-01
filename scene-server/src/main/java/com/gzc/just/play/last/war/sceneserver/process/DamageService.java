@@ -39,6 +39,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDa
  */
 public class DamageService implements ProcessService {
 
+    /** GameUnit 运行态查询 dao，由编译期图注入。 */
+    private final ProcessGameUnitQueryDao processGameUnitQueryDao;
+
     private static final Logger LOGGER = LoggerFactory.getLogger(DamageService.class);
 
     /** 历史遗留入口仅告警一次，避免日志刷屏。 */
@@ -50,7 +53,9 @@ public class DamageService implements ProcessService {
 
     /** 由编译期图构造，承接伤害计算规则。 */
     @Inject
-    public DamageService(ProcessDamageResultQueryDao processDamageResultQueryDao) {
+    public DamageService(ProcessDamageResultQueryDao processDamageResultQueryDao,
+        ProcessGameUnitQueryDao processGameUnitQueryDao) {
+        this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.processDamageResultQueryDao = processDamageResultQueryDao;
     }
 
@@ -126,8 +131,8 @@ public class DamageService implements ProcessService {
         // 兼容入口：历史上该方法直接走 calculateDamage（与 C++ ApplyHurt 口径差异较大）。
         // 现在统一收敛到 calculateEffectDamage（对齐 C++ SSSkillEffect_Caculate + ApplyHurt）。
 
-        long attackerId = attacker != null ? ProcessGameUnitQueryDao.getObjectId(attacker) : 0;
-        long defenderId = defender != null ? ProcessGameUnitQueryDao.getObjectId(defender) : 0;
+        long attackerId = attacker != null ? processGameUnitQueryDao.getObjectId(attacker) : 0;
+        long defenderId = defender != null ? processGameUnitQueryDao.getObjectId(defender) : 0;
 
         if (attacker == null || defender == null) {
             DamageResult result = BattleValueFactoryDao.damageResult(attackerId, defenderId,
@@ -140,7 +145,7 @@ public class DamageService implements ProcessService {
         }
 
         // 基础伤害 = 物攻 * 技能倍率（当前阶段默认按物理技能处理，后续按配置表拆分物理/魔法）
-        int baseDamage = Math.round(ProcessGameUnitQueryDao.getPhysicalAttack(attacker) * skillDamageRate);
+        int baseDamage = Math.round(processGameUnitQueryDao.getPhysicalAttack(attacker) * skillDamageRate);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectType(EffectType.DAMAGE);
@@ -170,8 +175,8 @@ public class DamageService implements ProcessService {
         // 兼容入口：统一收敛到 calculateEffectDamage（对齐 C++ ApplyHurt/暴击基准 2.0 倍等口径）。
 
         if (attacker == null || defender == null) {
-            long attackerId = attacker != null ? ProcessGameUnitQueryDao.getObjectId(attacker) : 0;
-            long defenderId = defender != null ? ProcessGameUnitQueryDao.getObjectId(defender) : 0;
+            long attackerId = attacker != null ? processGameUnitQueryDao.getObjectId(attacker) : 0;
+            long defenderId = defender != null ? processGameUnitQueryDao.getObjectId(defender) : 0;
             DamageResult result = BattleValueFactoryDao.damageResult(attackerId, defenderId,
                 0, 0, 0, 0,
                 DamageType.PHYSICAL, false, 1.0f,
@@ -180,12 +185,12 @@ public class DamageService implements ProcessService {
             result.setDamageReason("普通攻击");
             return result;
         }
-        BattleIdentityAccess identity = ProcessGameUnitQueryDao.getBattleSession(attacker);
+        BattleIdentityAccess identity = processGameUnitQueryDao.getBattleSession(attacker);
         java.util.Random rng = (identity != null) ? identity.getRandom() : ThreadLocalRandom.current();
 
         // 普通攻击伤害 = 物攻 * (0.8 - 1.2)
         int baseDamage =
-            Math.round(ProcessGameUnitQueryDao.getPhysicalAttack(attacker) * (0.8f + rng.nextFloat() * 0.4f));
+            Math.round(processGameUnitQueryDao.getPhysicalAttack(attacker) * (0.8f + rng.nextFloat() * 0.4f));
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectType(EffectType.DAMAGE);
@@ -206,8 +211,8 @@ public class DamageService implements ProcessService {
      * 计算真实伤害（不能被防御）
      */
     public DamageResult calculateTrueDamage(GameUnit attacker, GameUnit defender, int damage) {
-        DamageResult result = BattleValueFactoryDao.damageResult(ProcessGameUnitQueryDao.getObjectId(attacker),
-            ProcessGameUnitQueryDao.getObjectId(defender),
+        DamageResult result = BattleValueFactoryDao.damageResult(processGameUnitQueryDao.getObjectId(attacker),
+            processGameUnitQueryDao.getObjectId(defender),
             damage, damage, damage, damage,
             DamageType.TRUE_DAMAGE, false, 1.0f, false, false, false,
             System.currentTimeMillis(), "真实伤害");
@@ -237,8 +242,8 @@ public class DamageService implements ProcessService {
     public DamageResult calculateEffectDamage(GameUnit attacker, GameUnit defender,
         EffectConfig effectConfig,
         boolean normalAttack) {
-        long attackerId = attacker != null ? ProcessGameUnitQueryDao.getObjectId(attacker) : 0;
-        long defenderId = defender != null ? ProcessGameUnitQueryDao.getObjectId(defender) : 0;
+        long attackerId = attacker != null ? processGameUnitQueryDao.getObjectId(attacker) : 0;
+        long defenderId = defender != null ? processGameUnitQueryDao.getObjectId(defender) : 0;
 
         if (attacker == null || defender == null) {
             return BattleValueFactoryDao.damageResult(attackerId, defenderId,
@@ -261,8 +266,8 @@ public class DamageService implements ProcessService {
 
         // 对齐 C++ `CSSBattle::CheckObjCanBeHurt`：某些 battle（如引导）会禁止对特定目标造成 HP/MP 变化。
         // Java 侧用 battle session 的可插拔 checker 复刻该语义。
-        BattleUnitSpaceLookup space = ProcessGameUnitQueryDao.getBattleSession(attacker);
-        BattleIdentityAccess identity = ProcessGameUnitQueryDao.getBattleSession(attacker);
+        BattleUnitSpaceLookup space = processGameUnitQueryDao.getBattleSession(attacker);
+        BattleIdentityAccess identity = processGameUnitQueryDao.getBattleSession(attacker);
         if (space != null && !space.checkObjCanBeHurt(defender, attacker)) {
             return BattleValueFactoryDao.damageResult(attackerId, defenderId,
                 0, 0, 0, 0,
@@ -300,7 +305,7 @@ public class DamageService implements ProcessService {
         // 2) 闪避（Java 保留；C++ 并不在 ApplyHurt 内处理闪避）
 
         if (effectConfig.isCanDodge()) {
-            boolean dodged = AttributeService.calculateDodge(ProcessGameUnitQueryDao.getDodgeRate(defender), rng);
+            boolean dodged = AttributeService.calculateDodge(processGameUnitQueryDao.getDodgeRate(defender), rng);
 
             if (dodged) {
                 return BattleValueFactoryDao.damageResult(attackerId, defenderId,
@@ -318,7 +323,7 @@ public class DamageService implements ProcessService {
         float afterCrit = raw;
 
         boolean targetIsBuilding =
-            ProcessGameUnitQueryDao.getObjectType(
+            processGameUnitQueryDao.getObjectType(
                 defender) == com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType.BUILDING;
         if (!targetIsBuilding && (normalAttack || effectConfig.isCanCrit())) {
 
@@ -327,11 +332,11 @@ public class DamageService implements ProcessService {
 
             if (normalAttack) {
                 // 兼容：GameUnit.critRate 是“万分比”，这里按 C++ 千分比取整。
-                critRatePermille += Math.max(0, Math.min(1000, ProcessGameUnitQueryDao.getCritRate(attacker) / 10));
+                critRatePermille += Math.max(0, Math.min(1000, processGameUnitQueryDao.getCritRate(attacker) / 10));
 
                 // 兼容：GameUnit.critDamage 目前按“万分比暴伤加成（+20%）”使用。
                 // 映射到 C++：以 2.0 倍为基准的暴伤，把“+20%”理解为 2.0 * 1.2 = 2.4 => +400 permille。
-                critDamagePermille += (ProcessGameUnitQueryDao.getCritDamage(attacker) / 5);
+                critDamagePermille += (processGameUnitQueryDao.getCritDamage(attacker) / 5);
             }
 
             critRatePermille = Math.max(0, Math.min(1000, critRatePermille));
@@ -364,27 +369,27 @@ public class DamageService implements ProcessService {
         if (effectConfig.getDamageType() == EffectDamageType.PHYSICAL) {
             afterDefense = AttributeService.calculateDamageReductionCxx(
                 hurtValue,
-                ProcessGameUnitQueryDao.getPhysicalDefense(defender),
-                ProcessGameUnitQueryDao.getArmorPenetration(attacker),
-                ProcessGameUnitQueryDao.getArmorPenetrationPercentPermille(attacker));
+                processGameUnitQueryDao.getPhysicalDefense(defender),
+                processGameUnitQueryDao.getArmorPenetration(attacker),
+                processGameUnitQueryDao.getArmorPenetrationPercentPermille(attacker));
         } else if (effectConfig.getDamageType() == EffectDamageType.MAGIC) {
             afterDefense = AttributeService.calculateDamageReductionCxx(
                 hurtValue,
-                ProcessGameUnitQueryDao.getMagicDefense(defender),
-                ProcessGameUnitQueryDao.getMagicPenetration(attacker),
-                ProcessGameUnitQueryDao.getMagicPenetrationPercentPermille(attacker));
+                processGameUnitQueryDao.getMagicDefense(defender),
+                processGameUnitQueryDao.getMagicPenetration(attacker),
+                processGameUnitQueryDao.getMagicPenetrationPercentPermille(attacker));
         } else if (effectConfig.getDamageType() == EffectDamageType.MIXED) {
             // C++ 没有 MIXED 类型，这里保留 50/50 近似（P0 验收以 PHYSICAL/MAGIC/TRUE 为主）。
             float physicalPart = AttributeService.calculateDamageReductionCxx(
                 hurtValue * 0.5f,
-                ProcessGameUnitQueryDao.getPhysicalDefense(defender),
-                ProcessGameUnitQueryDao.getArmorPenetration(attacker),
-                ProcessGameUnitQueryDao.getArmorPenetrationPercentPermille(attacker));
+                processGameUnitQueryDao.getPhysicalDefense(defender),
+                processGameUnitQueryDao.getArmorPenetration(attacker),
+                processGameUnitQueryDao.getArmorPenetrationPercentPermille(attacker));
             float magicalPart = AttributeService.calculateDamageReductionCxx(
                 hurtValue * 0.5f,
-                ProcessGameUnitQueryDao.getMagicDefense(defender),
-                ProcessGameUnitQueryDao.getMagicPenetration(attacker),
-                ProcessGameUnitQueryDao.getMagicPenetrationPercentPermille(attacker));
+                processGameUnitQueryDao.getMagicDefense(defender),
+                processGameUnitQueryDao.getMagicPenetration(attacker),
+                processGameUnitQueryDao.getMagicPenetrationPercentPermille(attacker));
             afterDefense = physicalPart + magicalPart;
         } else {
             // TRUE / PURE：不受防御影响
@@ -397,14 +402,14 @@ public class DamageService implements ProcessService {
         int reduceNum;
         int reduceRate;
         if (damageType == DamageType.PHYSICAL) {
-            reduceNum = ProcessGameUnitQueryDao.getPhysicalDamageReduceNum(defender);
-            reduceRate = ProcessGameUnitQueryDao.getPhysicalDamageReduceRate(defender);
+            reduceNum = processGameUnitQueryDao.getPhysicalDamageReduceNum(defender);
+            reduceRate = processGameUnitQueryDao.getPhysicalDamageReduceRate(defender);
         } else if (damageType == DamageType.MAGICAL) {
-            reduceNum = ProcessGameUnitQueryDao.getMagicDamageReduceNum(defender);
-            reduceRate = ProcessGameUnitQueryDao.getMagicDamageReduceRate(defender);
+            reduceNum = processGameUnitQueryDao.getMagicDamageReduceNum(defender);
+            reduceRate = processGameUnitQueryDao.getMagicDamageReduceRate(defender);
         } else if (damageType == DamageType.TRUE_DAMAGE || damageType == DamageType.PURE) {
-            reduceNum = ProcessGameUnitQueryDao.getTrueDamageReduceNum(defender);
-            reduceRate = ProcessGameUnitQueryDao.getTrueDamageReduceRate(defender);
+            reduceNum = processGameUnitQueryDao.getTrueDamageReduceNum(defender);
+            reduceRate = processGameUnitQueryDao.getTrueDamageReduceRate(defender);
         } else {
             // C++ 没有 MIXED，这里不额外减伤
             reduceNum = 0;
@@ -493,38 +498,38 @@ public class DamageService implements ProcessService {
 
         // 自身
         if (cate == EffectCaculateCate.SELF_PHY_ATTACK) {
-            return master != null ? ProcessGameUnitQueryDao.getPhysicalAttack(master) : 0;
+            return master != null ? processGameUnitQueryDao.getPhysicalAttack(master) : 0;
         }
         if (cate == EffectCaculateCate.SELF_MAGIC_ATTACK) {
-            return master != null ? ProcessGameUnitQueryDao.getMagicAttack(master) : 0;
+            return master != null ? processGameUnitQueryDao.getMagicAttack(master) : 0;
         }
         if (cate == EffectCaculateCate.SELF_PHY_DEFENCE) {
-            return master != null ? ProcessGameUnitQueryDao.getPhysicalDefense(master) : 0;
+            return master != null ? processGameUnitQueryDao.getPhysicalDefense(master) : 0;
         }
         if (cate == EffectCaculateCate.SELF_MAGIC_DEFENCE) {
-            return master != null ? ProcessGameUnitQueryDao.getMagicDefense(master) : 0;
+            return master != null ? processGameUnitQueryDao.getMagicDefense(master) : 0;
         }
         if (cate == EffectCaculateCate.SELF_NOW_HP) {
-            return master != null ? ProcessGameUnitQueryDao.getCurrentHealth(master) : 0;
+            return master != null ? processGameUnitQueryDao.getCurrentHealth(master) : 0;
         }
         if (cate == EffectCaculateCate.SELF_MAX_HP) {
-            return master != null ? ProcessGameUnitQueryDao.getMaxHealth(master) : 0;
+            return master != null ? processGameUnitQueryDao.getMaxHealth(master) : 0;
         }
         if (cate == EffectCaculateCate.SELF_LOST_HP_PERCENT) {
-            return calculateLostPercent(master != null ? ProcessGameUnitQueryDao.getCurrentHealth(master) : 0,
-                master != null ? ProcessGameUnitQueryDao.getMaxHealth(master) : 0);
+            return calculateLostPercent(master != null ? processGameUnitQueryDao.getCurrentHealth(master) : 0,
+                master != null ? processGameUnitQueryDao.getMaxHealth(master) : 0);
         }
         if (cate == EffectCaculateCate.SELF_NOW_MP) {
-            return master != null ? ProcessGameUnitQueryDao.getCurrentMana(master) : 0;
+            return master != null ? processGameUnitQueryDao.getCurrentMana(master) : 0;
         }
         if (cate == EffectCaculateCate.SELF_MAX_MP) {
-            return master != null ? ProcessGameUnitQueryDao.getMaxMana(master) : 0;
+            return master != null ? processGameUnitQueryDao.getMaxMana(master) : 0;
         }
         if (cate == EffectCaculateCate.SELF_LOST_MP_PERCENT) {
             // 对齐 C++（`SSSkillEffect_Caculate.cpp` 中疑似 copy-paste bug）：
             // LostMpPercent 实际用 CurHP/MaxHP 来算。
-            return calculateLostPercent(master != null ? ProcessGameUnitQueryDao.getCurrentHealth(master) : 0,
-                master != null ? ProcessGameUnitQueryDao.getMaxHealth(master) : 0);
+            return calculateLostPercent(master != null ? processGameUnitQueryDao.getCurrentHealth(master) : 0,
+                master != null ? processGameUnitQueryDao.getMaxHealth(master) : 0);
         }
         if (cate == EffectCaculateCate.SELF_LEVEL) {
             return master instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
@@ -536,37 +541,37 @@ public class DamageService implements ProcessService {
         }
         // 目标
         if (cate == EffectCaculateCate.TAR_PHY_ATTACK) {
-            return target != null ? ProcessGameUnitQueryDao.getPhysicalAttack(target) : 0;
+            return target != null ? processGameUnitQueryDao.getPhysicalAttack(target) : 0;
         }
         if (cate == EffectCaculateCate.TAR_MAGIC_ATTACK) {
-            return target != null ? ProcessGameUnitQueryDao.getMagicAttack(target) : 0;
+            return target != null ? processGameUnitQueryDao.getMagicAttack(target) : 0;
         }
         if (cate == EffectCaculateCate.TAR_PHY_DEFENCE) {
-            return target != null ? ProcessGameUnitQueryDao.getPhysicalDefense(target) : 0;
+            return target != null ? processGameUnitQueryDao.getPhysicalDefense(target) : 0;
         }
         if (cate == EffectCaculateCate.TAR_MAGIC_DEFENCE) {
-            return target != null ? ProcessGameUnitQueryDao.getMagicDefense(target) : 0;
+            return target != null ? processGameUnitQueryDao.getMagicDefense(target) : 0;
         }
         if (cate == EffectCaculateCate.TAR_NOW_HP) {
-            return target != null ? ProcessGameUnitQueryDao.getCurrentHealth(target) : 0;
+            return target != null ? processGameUnitQueryDao.getCurrentHealth(target) : 0;
         }
         if (cate == EffectCaculateCate.TAR_MAX_HP) {
-            return target != null ? ProcessGameUnitQueryDao.getMaxHealth(target) : 0;
+            return target != null ? processGameUnitQueryDao.getMaxHealth(target) : 0;
         }
         if (cate == EffectCaculateCate.TAR_LOST_HP_PERCENT) {
-            return calculateLostPercent(target != null ? ProcessGameUnitQueryDao.getCurrentHealth(target) : 0,
-                target != null ? ProcessGameUnitQueryDao.getMaxHealth(target) : 0);
+            return calculateLostPercent(target != null ? processGameUnitQueryDao.getCurrentHealth(target) : 0,
+                target != null ? processGameUnitQueryDao.getMaxHealth(target) : 0);
         }
         if (cate == EffectCaculateCate.TAR_NOW_MP) {
-            return target != null ? ProcessGameUnitQueryDao.getCurrentMana(target) : 0;
+            return target != null ? processGameUnitQueryDao.getCurrentMana(target) : 0;
         }
         if (cate == EffectCaculateCate.TAR_MAX_MP) {
-            return target != null ? ProcessGameUnitQueryDao.getMaxMana(target) : 0;
+            return target != null ? processGameUnitQueryDao.getMaxMana(target) : 0;
         }
         if (cate == EffectCaculateCate.TAR_LOST_MP_PERCENT) {
             // 对齐 C++（同 SELF_LOST_MP_PERCENT 说明）：用 CurHP/MaxHP 计算。
-            return calculateLostPercent(target != null ? ProcessGameUnitQueryDao.getCurrentHealth(target) : 0,
-                target != null ? ProcessGameUnitQueryDao.getMaxHealth(target) : 0);
+            return calculateLostPercent(target != null ? processGameUnitQueryDao.getCurrentHealth(target) : 0,
+                target != null ? processGameUnitQueryDao.getMaxHealth(target) : 0);
         }
         if (cate == EffectCaculateCate.TAR_LEVEL) {
             return target instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
@@ -638,10 +643,10 @@ public class DamageService implements ProcessService {
             if (processDamageResultQueryDao.getDamageType(damageResult) == DamageType.PHYSICAL ||
                 processDamageResultQueryDao.getDamageType(damageResult) == DamageType.MIXED) {
                 lifeSteal =
-                    AttributeService.calculateLifeSteal(actualDamage, ProcessGameUnitQueryDao.getLifeSteal(attacker));
+                    AttributeService.calculateLifeSteal(actualDamage, processGameUnitQueryDao.getLifeSteal(attacker));
             } else if (processDamageResultQueryDao.getDamageType(damageResult) == DamageType.MAGICAL) {
                 lifeSteal =
-                    AttributeService.calculateSpellVamp(actualDamage, ProcessGameUnitQueryDao.getSpellVamp(attacker));
+                    AttributeService.calculateSpellVamp(actualDamage, processGameUnitQueryDao.getSpellVamp(attacker));
             }
 
             if (lifeSteal > 0) {

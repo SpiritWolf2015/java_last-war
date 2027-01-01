@@ -27,6 +27,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3Access;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAccess;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 /**
  * 能力域窄接口绑定：把由图构造的具名承载者绑定到 {@code BattleCapabilityBundle} 的构造器参数。
@@ -126,6 +128,13 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     NpcAccess provideNpcAccess(NpcService impl) {
+        return impl;
+    }
+
+    /** 绑定 GameUnit 运行态查询窄接口到进程级 dao 实现。 */
+    @Provides
+    @BattleScope
+    ProcessGameUnitQueryAccess provideProcessGameUnitQueryAccess(ProcessGameUnitQueryDao impl) {
         return impl;
     }
 }

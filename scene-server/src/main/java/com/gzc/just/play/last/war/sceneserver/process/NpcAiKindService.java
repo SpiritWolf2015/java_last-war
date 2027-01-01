@@ -21,9 +21,13 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
  */
 @BattleScope
 public final class NpcAiKindService implements ProcessService {
+
+    /** GameUnit 运行态查询 dao，由编译期图注入。 */
+    private final ProcessGameUnitQueryDao processGameUnitQueryDao;
     @Inject
     public NpcAiKindService(NpcAccess npcService,
-        ProcessNpcQueryDao processNpcQueryDao) {
+        ProcessNpcQueryDao processNpcQueryDao, ProcessGameUnitQueryDao processGameUnitQueryDao) {
+        this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.npcService = npcService;
         this.processNpcQueryDao = processNpcQueryDao;
     }
@@ -40,13 +44,13 @@ public final class NpcAiKindService implements ProcessService {
      */
     public NpcAiKind resolveAiKind(GameUnit unit) {
         NPC npc = (NPC) unit;
-        if (ProcessGameUnitQueryDao.getObjectType(unit) == GameObjectType.BUILDING) {
+        if (processGameUnitQueryDao.getObjectType(unit) == GameObjectType.BUILDING) {
             return NpcAiKind.BUILDING;
         }
-        if (ProcessGameUnitQueryDao.getObjectType(unit) == GameObjectType.SOLDIER) {
+        if (processGameUnitQueryDao.getObjectType(unit) == GameObjectType.SOLDIER) {
             return NpcAiKind.SOLDIER;
         }
-        if (ProcessGameUnitQueryDao.getObjectType(unit) == GameObjectType.MONSTER
+        if (processGameUnitQueryDao.getObjectType(unit) == GameObjectType.MONSTER
             && processNpcQueryDao.getBelongAltar(npc) <= 0) {
             return NpcAiKind.WILD;
         }
@@ -65,7 +69,7 @@ public final class NpcAiKindService implements ProcessService {
         if (processNpcQueryDao.getBelongAltar(npc) > 0) {
             return NpcAiKind.SOLDIER;
         }
-        if (ProcessGameUnitQueryDao.getObjectType(unit) == GameObjectType.MONSTER) {
+        if (processGameUnitQueryDao.getObjectType(unit) == GameObjectType.MONSTER) {
             return NpcAiKind.WILD;
         }
         return NpcAiKind.DEFAULT;

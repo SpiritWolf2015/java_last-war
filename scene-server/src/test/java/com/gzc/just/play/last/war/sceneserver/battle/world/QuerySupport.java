@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultWriteDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWriteDao;
@@ -47,16 +48,17 @@ public final class QuerySupport {
 
     /** 已绑定本场增益状态载体工厂的能力域提供者，供 standalone 夹具使用。 */
     public static UnitCapabilityProvider provider() {
-        UnitCapabilityProvider provider = new UnitCapabilityProvider();
+        UnitCapabilityProvider provider = new UnitCapabilityProvider(new ProcessGameUnitQueryDao());
         provider.bindBuffManagerFactory(buffManagerFactory());
         return provider;
     }
 
     /** 增益状态载体工厂，其效果工厂持有独立的能力域提供者与访问回退服务。 */
     public static BuffManagerFactory buffManagerFactory() {
-        BattleEffectFactory effectFactory = new BattleEffectFactory(new UnitCapabilityProvider());
+        BattleEffectFactory effectFactory =
+            new BattleEffectFactory(new UnitCapabilityProvider(new ProcessGameUnitQueryDao()));
         effectFactory.bindAccessFallback(access());
-        DamageService damage = new DamageService(new ProcessDamageResultQueryDao());
+        DamageService damage = new DamageService(new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao());
         damage.bindCombatService(combatService());
         effectFactory.bindDamageService(damage);
         return new BuffManagerFactory(effectFactory);
@@ -66,7 +68,7 @@ public final class QuerySupport {
     public static BattleEffectFactory factory() {
         BattleEffectFactory factory = new BattleEffectFactory(provider());
         factory.bindAccessFallback(access());
-        DamageService damage = new DamageService(new ProcessDamageResultQueryDao());
+        DamageService damage = new DamageService(new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao());
         damage.bindCombatService(combatService());
         factory.bindDamageService(damage);
         return factory;
@@ -79,34 +81,37 @@ public final class QuerySupport {
 
     /** 携带同族回退能力的战斗能力域 service，供 standalone 夹具使用。 */
     public static BattleUnitCombatService combatService() {
-        UnitCapabilityProvider provider = new UnitCapabilityProvider();
+        UnitCapabilityProvider provider = new UnitCapabilityProvider(new ProcessGameUnitQueryDao());
         return new BattleUnitCombatService(provider,
             new BattleUnitBehaviorService(new NpcAiKindService(new NpcService(new BattlePojoQueryDao()),
-                new ProcessNpcQueryDao()),
+                new ProcessNpcQueryDao(), new ProcessGameUnitQueryDao()),
                 new ProcessNpcQueryDao(), new ProcessWorldPointQueryDao(),
-                new ProcessWorldPointWriteDao(), new BattlePojoQueryDao(), new NpcService(new BattlePojoQueryDao())),
+                new ProcessWorldPointWriteDao(), new BattlePojoQueryDao(), new NpcService(new BattlePojoQueryDao()),
+                    new ProcessGameUnitQueryDao()),
             new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
                 new ProcessWorldPointWriteDao(),
                 new AStarPathFinder(new ProcessAStarPathResultWriteDao()),
-                new GameUnitNotifyService(), new Vector3Service(), new BattlePojoQueryDao()),
-            new ProcessNpcQueryDao(), new GameUnitNotifyService(), new BattlePojoQueryDao());
+                new GameUnitNotifyService(), new Vector3Service(), new BattlePojoQueryDao(),
+                    new ProcessGameUnitQueryDao()),
+            new ProcessNpcQueryDao(), new GameUnitNotifyService(), new BattlePojoQueryDao(),
+                new ProcessGameUnitQueryDao());
     }
 
     public static BattleUnitAccessFallbackService access() {
-        UnitCapabilityProvider provider = new UnitCapabilityProvider();
+        UnitCapabilityProvider provider = new UnitCapabilityProvider(new ProcessGameUnitQueryDao());
         BattleEffectFactory effectFactory = new BattleEffectFactory(provider);
         BattleUnitCombatService combat = combatService();
         BattleUnitBehaviorService behavior = new BattleUnitBehaviorService(
             new NpcAiKindService(new NpcService(new BattlePojoQueryDao()),
-                    new ProcessNpcQueryDao()),
+                    new ProcessNpcQueryDao(), new ProcessGameUnitQueryDao()),
                 new ProcessNpcQueryDao(),
             new ProcessWorldPointQueryDao(), new ProcessWorldPointWriteDao(), new BattlePojoQueryDao(),
-                new NpcService(new BattlePojoQueryDao()));
+                new NpcService(new BattlePojoQueryDao()), new ProcessGameUnitQueryDao());
         BattleUnitMovementService movement =
             new BattleUnitMovementService(provider, new ProcessAStarPathResultQueryDao(),
                 new ProcessWorldPointWriteDao(),
                 new AStarPathFinder(new ProcessAStarPathResultWriteDao()), new GameUnitNotifyService(),
-                    new Vector3Service(), new BattlePojoQueryDao());
+                    new Vector3Service(), new BattlePojoQueryDao(), new ProcessGameUnitQueryDao());
         BattleUnitAccessFallbackService access = new BattleUnitAccessFallbackService(
             combat, behavior, movement,
             new GameObjectService(), new SkillStateService(), new BattleMathService(), dao(),
@@ -115,7 +120,7 @@ public final class QuerySupport {
         behavior.bindCombatService(combat);
         behavior.bindMovementService(movement);
         effectFactory.bindAccessFallback(access);
-        DamageService damage = new DamageService(new ProcessDamageResultQueryDao());
+        DamageService damage = new DamageService(new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao());
         damage.bindCombatService(combat);
         effectFactory.bindDamageService(damage);
         return access;

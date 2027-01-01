@@ -27,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 @DisplayName("LeadingEffect最小闭环测试")
 class LeadingEffectTest {
@@ -86,7 +87,7 @@ class LeadingEffectTest {
         cfg.setEndNextEffectIds(List.of(90001));
 
         LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000,
-            new UnitCapabilityProvider());
+            new UnitCapabilityProvider(new ProcessGameUnitQueryDao()));
         session.addEffect(leading, 1000);
 
         // 未到期：不触发
@@ -137,7 +138,7 @@ class LeadingEffectTest {
         cfg.setEndNextEffectIds(List.of(90001));
 
         LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000,
-            new UnitCapabilityProvider());
+            new UnitCapabilityProvider(new ProcessGameUnitQueryDao()));
         session.addEffect(leading, 1000);
 
         // 第一帧就被中断：不触发 endNext
@@ -184,7 +185,7 @@ class LeadingEffectTest {
         cfg.setEndNextEffectIds(List.of(90001));
 
         LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000,
-            new UnitCapabilityProvider());
+            new UnitCapabilityProvider(new ProcessGameUnitQueryDao()));
         session.addEffect(leading, 1000);
 
         session.getEffectManager().tick(1100, 100);
@@ -230,7 +231,7 @@ class LeadingEffectTest {
         cfg.setEndNextEffectIds(List.of(90001));
 
         LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000,
-            new UnitCapabilityProvider());
+            new UnitCapabilityProvider(new ProcessGameUnitQueryDao()));
 
         // 构造后（对齐 C++ 构造函数中 m_isUsingSkill = TRUE）
         assertTrue(leading.isUsingSkillEffect(), "构造后应返回 true（对齐 C++ 构造初始化）");
@@ -288,7 +289,7 @@ class LeadingEffectTest {
         cfg.setEndNextEffectIds(List.of(90001));
 
         LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000,
-            new UnitCapabilityProvider());
+            new UnitCapabilityProvider(new ProcessGameUnitQueryDao()));
         session.addEffect(leading, 1000);
 
         // 引导中
@@ -343,7 +344,7 @@ class LeadingEffectTest {
         leadCfg.setEndNextEffectIds(List.of(90001));
 
         LeadingEffect leading = new LeadingEffect(leadCfg, caster, Collections.singletonList(target), 1000,
-            new UnitCapabilityProvider());
+            new UnitCapabilityProvider(new ProcessGameUnitQueryDao()));
         session.addEffect(leading, 1000);
 
         // 手动创建一个依赖效果（长引导作为依赖者）
@@ -353,7 +354,7 @@ class LeadingEffectTest {
         depCfg.setDuration(10000);
 
         LeadingEffect depEffect = new LeadingEffect(depCfg, caster, Collections.singletonList(target), 1000,
-            new UnitCapabilityProvider());
+            new UnitCapabilityProvider(new ProcessGameUnitQueryDao()));
         session.addEffect(depEffect, 1000);
 
         // 建立依赖关系：leading 结束时应停止 depEffect
@@ -414,7 +415,7 @@ class LeadingEffectTest {
 
         // 传入空目标列表：selectTarget() 返回 null，对齐 C++ target==NULL 直接中断
         LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.emptyList(), 1000,
-            new UnitCapabilityProvider());
+            new UnitCapabilityProvider(new ProcessGameUnitQueryDao()));
         session.addEffect(leading, 1000);
 
         // 第一帧就应中断
@@ -462,7 +463,7 @@ class LeadingEffectTest {
         cfg.setDuration(5000);
 
         LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000,
-            new UnitCapabilityProvider());
+            new UnitCapabilityProvider(new ProcessGameUnitQueryDao()));
         session.addEffect(leading, 1000);
 
         session.getEffectManager().tick(1100, 100);

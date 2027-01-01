@@ -22,11 +22,15 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 @BattleScope
 public final class HeroSkillChaseService implements ProcessService {
 
+    /** GameUnit 运行态查询 dao，由编译期图注入。 */
+    private final ProcessGameUnitQueryDao processGameUnitQueryDao;
+
     /** 战斗内 pojo 只读查询窄接口，由编译期图注入。 */
     private final BattlePojoAccess battlePojoAccess;
 
     @Inject
-    public HeroSkillChaseService(BattlePojoAccess battlePojoAccess) {
+    public HeroSkillChaseService(BattlePojoAccess battlePojoAccess, ProcessGameUnitQueryDao processGameUnitQueryDao) {
+        this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.battlePojoAccess = battlePojoAccess;
     }
 
@@ -54,7 +58,7 @@ public final class HeroSkillChaseService implements ProcessService {
         if (skillManager.hasSameRunningSkill(skill.getSkillId())) {
             return false;
         }
-        return skill.canCast(nowMillis, ProcessGameUnitQueryDao.getCurrentMana(attacker));
+        return skill.canCast(nowMillis, processGameUnitQueryDao.getCurrentMana(attacker));
     }
 
     public boolean canStartSkillNow(Skill skill, GameUnit attacker, GameUnit target) {
@@ -101,8 +105,8 @@ public final class HeroSkillChaseService implements ProcessService {
         SkillConfig cfg = skill != null ? skill.getConfig() : null;
         float range = cfg != null ? cfg.getCastRange() : 0f;
         if (skill != null && skill.getSkillType() == SkillType.NORMAL_ATTACK
-            && ProcessGameUnitQueryDao.getAttackDist(attacker) > 0) {
-            range = ProcessGameUnitQueryDao.getAttackDist(attacker);
+            && processGameUnitQueryDao.getAttackDist(attacker) > 0) {
+            range = processGameUnitQueryDao.getAttackDist(attacker);
         }
         if (range <= 0f) {
             return false;

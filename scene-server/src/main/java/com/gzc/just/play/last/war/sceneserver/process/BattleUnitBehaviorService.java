@@ -48,6 +48,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 @BattleScope
 public class BattleUnitBehaviorService implements ProcessService, BattleUnitBehaviorAccess {
 
+    /** GameUnit 运行态查询 dao，由编译期图注入。 */
+    private final ProcessGameUnitQueryDao processGameUnitQueryDao;
+
     /** NPC 就近业务规则窄接口，由编译期图注入。 */
     private final NpcAccess npcAccess;
 
@@ -57,7 +60,11 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
     public BattleUnitBehaviorService(NpcAiKindService npcAiKindService,
         ProcessNpcQueryDao processNpcQueryDao,
         ProcessWorldPointQueryDao processWorldPointQueryDao,
-        ProcessWorldPointWriteDao processWorldPointWriteDao, BattlePojoAccess battlePojoAccess, NpcAccess npcAccess) {
+        ProcessWorldPointWriteDao processWorldPointWriteDao,
+                    BattlePojoAccess battlePojoAccess,
+                NpcAccess npcAccess,
+            ProcessGameUnitQueryDao processGameUnitQueryDao) {
+        this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.npcAccess = npcAccess;
         this.battlePojoAccess = battlePojoAccess;
         this.npcAiKindService = npcAiKindService;
@@ -94,14 +101,14 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
 
     @Override
     public void activate(GameUnit unit) {
-        ProcessGameUnitQueryDao.setActive(unit, true);
-        ProcessGameUnitQueryDao.setLastUpdateTime(unit, System.currentTimeMillis());
+        processGameUnitQueryDao.setActive(unit, true);
+        processGameUnitQueryDao.setLastUpdateTime(unit, System.currentTimeMillis());
     }
 
     @Override
     public void deactivate(GameUnit unit) {
-        ProcessGameUnitQueryDao.setActive(unit, false);
-        ProcessGameUnitQueryDao.setLastUpdateTime(unit, System.currentTimeMillis());
+        processGameUnitQueryDao.setActive(unit, false);
+        processGameUnitQueryDao.setLastUpdateTime(unit, System.currentTimeMillis());
     }
 
     @Override
@@ -113,22 +120,22 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
             nowMillis = System.currentTimeMillis();
         }
         int sourceType = classifyHurtSourceType(attacker);
-        long attackerGuid = (attacker != null) ? Math.max(0L, ProcessGameUnitQueryDao.getObjectId(attacker)) : 0L;
-        int pos = ProcessGameUnitQueryDao.getHurtRecordPos(unit);
+        long attackerGuid = (attacker != null) ? Math.max(0L, processGameUnitQueryDao.getObjectId(attacker)) : 0L;
+        int pos = processGameUnitQueryDao.getHurtRecordPos(unit);
         GameUnitTableDao.updateHurtRecordPos(unit, pos + 1);
-        int idx = pos & (ProcessGameUnitQueryDao.getHurtTimesMillis(unit).length - 1);
-        ProcessGameUnitQueryDao.getHurtTimesMillis(unit)[idx] = nowMillis;
-        ProcessGameUnitQueryDao.getHurtAmounts(unit)[idx] = actualDamage;
-        ProcessGameUnitQueryDao.getHurtSourceTypes(unit)[idx] = sourceType;
-        ProcessGameUnitQueryDao.getHurtAttackerObjGuids(unit)[idx] = attackerGuid;
+        int idx = pos & (processGameUnitQueryDao.getHurtTimesMillis(unit).length - 1);
+        processGameUnitQueryDao.getHurtTimesMillis(unit)[idx] = nowMillis;
+        processGameUnitQueryDao.getHurtAmounts(unit)[idx] = actualDamage;
+        processGameUnitQueryDao.getHurtSourceTypes(unit)[idx] = sourceType;
+        processGameUnitQueryDao.getHurtAttackerObjGuids(unit)[idx] = attackerGuid;
     }
 
     @Override
     public void clearRecentDamageTakenRecords(GameUnit unit) {
-        Arrays.fill(ProcessGameUnitQueryDao.getHurtTimesMillis(unit), 0L);
-        Arrays.fill(ProcessGameUnitQueryDao.getHurtAmounts(unit), 0);
-        Arrays.fill(ProcessGameUnitQueryDao.getHurtSourceTypes(unit), 0);
-        Arrays.fill(ProcessGameUnitQueryDao.getHurtAttackerObjGuids(unit), 0L);
+        Arrays.fill(processGameUnitQueryDao.getHurtTimesMillis(unit), 0L);
+        Arrays.fill(processGameUnitQueryDao.getHurtAmounts(unit), 0);
+        Arrays.fill(processGameUnitQueryDao.getHurtSourceTypes(unit), 0);
+        Arrays.fill(processGameUnitQueryDao.getHurtAttackerObjGuids(unit), 0L);
         GameUnitTableDao.updateHurtRecordPos(unit, 0);
     }
 
@@ -406,11 +413,11 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
 
     /** 重置自身技能冷却，对齐迁移前 Hero.resetSelfSkillCooldowns。 */
     private void resetSelfSkillCooldowns(GameUnit unit) {
-        BattleUnitSpaceLookup session = ProcessGameUnitQueryDao.getBattleSession(unit);
+        BattleUnitSpaceLookup session = processGameUnitQueryDao.getBattleSession(unit);
         if (session == null) {
             return;
         }
-        SkillManager skillManager = session.getSkillManager(ProcessGameUnitQueryDao.getObjectId(unit));
+        SkillManager skillManager = session.getSkillManager(processGameUnitQueryDao.getObjectId(unit));
         if (skillManager != null) {
             skillManager.resetAllCooldowns();
         }
@@ -464,7 +471,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
     public void onDeath(GameUnit unit) {
         NPC npc = (NPC) unit;
         LOGGER.info("NPC {} died: npcId={}, npcName={}",
-            ProcessGameUnitQueryDao.getObjectId(unit), processNpcQueryDao.getNpcTypeId(npc),
+            processGameUnitQueryDao.getObjectId(unit), processNpcQueryDao.getNpcTypeId(npc),
             processNpcQueryDao.getNpcName(npc));
     }
 
@@ -476,13 +483,13 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
     @Override
     public void enableAI(GameUnit unit) {
         ((NPC) unit).setHasAI(true);
-        LOGGER.info("NPC {} AI enabled", ProcessGameUnitQueryDao.getObjectId(unit));
+        LOGGER.info("NPC {} AI enabled", processGameUnitQueryDao.getObjectId(unit));
     }
 
     @Override
     public void disableAI(GameUnit unit) {
         ((NPC) unit).setHasAI(false);
-        LOGGER.info("NPC {} AI disabled", ProcessGameUnitQueryDao.getObjectId(unit));
+        LOGGER.info("NPC {} AI disabled", processGameUnitQueryDao.getObjectId(unit));
     }
 
     @Override
@@ -496,7 +503,7 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
         if (GameUnitQueryService.isHero(attacker)) {
             return 3;
         }
-        if (ProcessGameUnitQueryDao.getObjectType(attacker) == GameObjectType.BUILDING) {
+        if (processGameUnitQueryDao.getObjectType(attacker) == GameObjectType.BUILDING) {
             return 4;
         }
         return 1;
@@ -512,16 +519,16 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
         }
         long from = nowMillis - windowMs;
         int sum = 0;
-        for (int i = 0; i < ProcessGameUnitQueryDao.getHurtTimesMillis(unit).length; i++) {
-            long t = ProcessGameUnitQueryDao.getHurtTimesMillis(unit)[i];
+        for (int i = 0; i < processGameUnitQueryDao.getHurtTimesMillis(unit).length; i++) {
+            long t = processGameUnitQueryDao.getHurtTimesMillis(unit)[i];
             if (t <= 0 || t < from || t > nowMillis) {
                 continue;
             }
-            int st = ProcessGameUnitQueryDao.getHurtSourceTypes(unit)[i];
+            int st = processGameUnitQueryDao.getHurtSourceTypes(unit)[i];
             if (sourceFilter != 1 && st != sourceFilter) {
                 continue;
             }
-            int v = ProcessGameUnitQueryDao.getHurtAmounts(unit)[i];
+            int v = processGameUnitQueryDao.getHurtAmounts(unit)[i];
             if (v > 0) {
                 sum += v;
             }
@@ -539,15 +546,15 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
         }
         long from = nowMillis - windowMs;
         Set<Long> result = new HashSet<>();
-        for (int i = 0; i < ProcessGameUnitQueryDao.getHurtTimesMillis(unit).length; i++) {
-            long t = ProcessGameUnitQueryDao.getHurtTimesMillis(unit)[i];
+        for (int i = 0; i < processGameUnitQueryDao.getHurtTimesMillis(unit).length; i++) {
+            long t = processGameUnitQueryDao.getHurtTimesMillis(unit)[i];
             if (t <= 0 || t < from || t > nowMillis) {
                 continue;
             }
-            if (ProcessGameUnitQueryDao.getHurtSourceTypes(unit)[i] != 3) {
+            if (processGameUnitQueryDao.getHurtSourceTypes(unit)[i] != 3) {
                 continue;
             }
-            long guid = ProcessGameUnitQueryDao.getHurtAttackerObjGuids(unit)[i];
+            long guid = processGameUnitQueryDao.getHurtAttackerObjGuids(unit)[i];
             if (guid > 0) {
                 result.add(guid);
             }
@@ -565,12 +572,12 @@ public class BattleUnitBehaviorService implements ProcessService, BattleUnitBeha
         }
         long from = nowMillis - windowMs;
         Set<Long> result = new HashSet<>();
-        for (int i = 0; i < ProcessGameUnitQueryDao.getHurtTimesMillis(unit).length; i++) {
-            long t = ProcessGameUnitQueryDao.getHurtTimesMillis(unit)[i];
+        for (int i = 0; i < processGameUnitQueryDao.getHurtTimesMillis(unit).length; i++) {
+            long t = processGameUnitQueryDao.getHurtTimesMillis(unit)[i];
             if (t <= 0 || t < from || t > nowMillis) {
                 continue;
             }
-            long guid = ProcessGameUnitQueryDao.getHurtAttackerObjGuids(unit)[i];
+            long guid = processGameUnitQueryDao.getHurtAttackerObjGuids(unit)[i];
             if (guid > 0) {
                 result.add(guid);
             }

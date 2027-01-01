@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
 class LegacyCalculateDamageDelegationTest {
 
@@ -46,7 +47,11 @@ class LegacyCalculateDamageDelegationTest {
         try {
             // legacy 入口的 baseDamage 语义：这里使用 101，对齐主链的 raw+1 后 baseDamage=101
             DamageResult legacy = new DamageService(
-                new ProcessDamageResultQueryDao()).calculateDamage(atk, def, 101, DamageType.PHYSICAL);
+                new ProcessDamageResultQueryDao(),
+                                new ProcessGameUnitQueryDao()).calculateDamage(atk,
+                            def,
+                        101,
+                    DamageType.PHYSICAL);
 
             EffectConfig cfg = new EffectConfig();
             cfg.setEffectType(EffectType.DAMAGE);
@@ -57,7 +62,11 @@ class LegacyCalculateDamageDelegationTest {
             cfg.setCanCrit(false);
 
             DamageResult expected = new DamageService(
-                new ProcessDamageResultQueryDao()).calculateEffectDamage(atk, def, cfg, false);
+                new ProcessDamageResultQueryDao(),
+                                new ProcessGameUnitQueryDao()).calculateEffectDamage(atk,
+                            def,
+                        cfg,
+                    false);
 
             assertThat(legacy.getBaseDamage()).isEqualTo(expected.getBaseDamage());
             assertThat(legacy.getFinalDamage()).isEqualTo(expected.getFinalDamage());

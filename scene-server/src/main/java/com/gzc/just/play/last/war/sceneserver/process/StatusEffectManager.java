@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.StatusTypeService;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessStatusTypeQueryDao;
 
 /**
@@ -33,6 +33,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessStatusTypeQuery
  */
 public class StatusEffectManager implements ProcessService {
 
+    /** GameUnit 运行态查询窄接口，由构造期传入。 */
+    private final ProcessGameUnitQueryAccess processGameUnitQueryDao;
+
     /** 无状态判定服务，构造期创建，SHALL NOT 用静态工具调用。 */
     private static final Logger LOGGER = LoggerFactory.getLogger(StatusEffectManager.class);
 
@@ -51,7 +54,10 @@ public class StatusEffectManager implements ProcessService {
      *
      * @param owner 效果的所有者
      */
-    public StatusEffectManager(GameUnit owner, ProcessStatusTypeQueryDao statusTypeQueryDao) {
+    public StatusEffectManager(GameUnit owner,
+            ProcessStatusTypeQueryDao statusTypeQueryDao,
+        ProcessGameUnitQueryAccess processGameUnitQueryDao) {
+        this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.owner = owner;
         this.statusTypeQueryDao = statusTypeQueryDao;
     }
@@ -359,7 +365,7 @@ public class StatusEffectManager implements ProcessService {
      * 生成效果ID
      */
     protected String generateEffectId() {
-        return String.format("effect_%d_%d", ProcessGameUnitQueryDao.getObjectId(owner), effectIdCounter++);
+        return String.format("effect_%d_%d", processGameUnitQueryDao.getObjectId(owner), effectIdCounter++);
     }
 
     /**

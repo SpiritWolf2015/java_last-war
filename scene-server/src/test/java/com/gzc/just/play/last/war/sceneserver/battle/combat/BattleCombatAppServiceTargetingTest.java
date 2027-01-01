@@ -40,6 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.HeroSkillChaseService;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -371,10 +372,13 @@ class BattleCombatAppServiceTargetingTest {
         battleCombatAppService = new BattleCombatAppService(battleService, session.getCapabilityBundle(),
             QuerySupport.unitQuery(), new GameUnitWriteDao(), new HeroAiStateService(),
             new BattleInfoService(), new CampRelationService(),
-            new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao()),
+            new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
+                new ProcessGameUnitQueryDao()),
                     QuerySupport.unitQuery(),
                 new HeroAiStateService()),
-            new HeroSkillChaseService(new BattlePojoQueryDao()), new TargetSelectionService(new DefaultHatePolicy()));
+            new HeroSkillChaseService(new BattlePojoQueryDao(),
+                    new ProcessGameUnitQueryDao()),
+                new TargetSelectionService(new DefaultHatePolicy()));
         return session;
     }
 

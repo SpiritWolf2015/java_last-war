@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectConfigQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillConfigQueryDao;
 
@@ -108,7 +109,7 @@ class PassiveSkillRangeTypeFilterTest {
             noUnitLookup,
                         session.getCapabilityBundle(), session.getCapabilityBundle(),
                 QuerySupport.unitQuery(), new PassiveSkillConfigService(),
-                new ProcessPassiveSkillConfigQueryDao());
+                new ProcessPassiveSkillConfigQueryDao(), new ProcessGameUnitQueryDao());
         assertTrue(noUnitMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null getUnitConfig() must not block mounting");
 
@@ -121,7 +122,7 @@ class PassiveSkillRangeTypeFilterTest {
             noCfgLookup,
                         session.getCapabilityBundle(), session.getCapabilityBundle(),
                 QuerySupport.unitQuery(), new PassiveSkillConfigService(),
-                new ProcessPassiveSkillConfigQueryDao());
+                new ProcessPassiveSkillConfigQueryDao(), new ProcessGameUnitQueryDao());
         assertTrue(noCfgMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null UnitConfig must not block mounting and must not throw");
     }
@@ -198,7 +199,7 @@ class PassiveSkillRangeTypeFilterTest {
         return new PassiveSkillManager(session.getCapabilityBundle(), lookup,
                         session.getCapabilityBundle(), session.getCapabilityBundle(),
                 QuerySupport.unitQuery(), new PassiveSkillConfigService(),
-                new ProcessPassiveSkillConfigQueryDao());
+                new ProcessPassiveSkillConfigQueryDao(), new ProcessGameUnitQueryDao());
     }
 
     /** 读取仓库内文本文件。 */
