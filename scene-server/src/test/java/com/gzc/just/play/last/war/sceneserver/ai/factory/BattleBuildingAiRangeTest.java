@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleNpc;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /** 建筑 AI 半径来自 NPCCfg，且 SNPCCfg 普攻技能配置链不得回退的门禁。 */
 @DisplayName("建筑 AI 索敌攻击半径验收")
@@ -49,7 +50,7 @@ class BattleBuildingAiRangeTest {
         session = BattleSessions.create(9001L, "building-ai-range");
         unitConfigManager = session.getCapabilityBundle().getUnitConfig();
         factory = new BattleAiFactory(RobotNodeDeps.create(), new ProcessGameUnitQueryDao(),
-            new GameUnitWriteDao(new SkillStateAccessImpl()));
+            new GameUnitWriteDao(new SkillStateAccessImpl()), new ProcessPositionQueryDao());
     }
 
     @Test

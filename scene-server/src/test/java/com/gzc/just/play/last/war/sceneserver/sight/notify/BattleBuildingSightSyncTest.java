@@ -26,6 +26,7 @@ import org.mockito.ArgumentCaptor;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbound;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
@@ -45,6 +46,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDa
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillConfigQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /** 建筑类 NPC 视野同步抑制门禁，对齐 C++ CSSNPC::IfNotNeedSynSight。 */
 @DisplayName("建筑 NPC 视野同步抑制验收")
@@ -69,9 +71,11 @@ class BattleBuildingSightSyncTest {
         outbound = mock(BattleOutboundGateway.class);
         when(outbound.getBattleUnicastOutboundInternal()).thenReturn(unicast);
         service = new SightNotifyService(outbound, mock(SightSystem.class), new ProcessNpcQueryDao(),
-            new ProcessPassiveSkillConfigQueryDao(), new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
+            new ProcessPassiveSkillConfigQueryDao(), new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
+                new ProcessPositionQueryDao()),
                 new ProcessGameUnitQueryDao(), new ProcessHeroQueryDao(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                        new BattleMathService());
     }
 
     private NPC npc(long objGuid, int typeId, int cate, int cateChild) {
@@ -92,7 +96,8 @@ class BattleBuildingSightSyncTest {
             {21008, 10}, {21009, 10}, {21014, 0}, {21015, 0}};
         for (int[] pair : cfgPairs) {
             NPC npc = npc(pair[0], pair[0], UnitCfgConsts.NPC_CATE_BUILDING, pair[1]);
-            assertTrue(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()).isNotNeedSynSight(npc),
+            assertTrue(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
+                new ProcessPositionQueryDao()).isNotNeedSynSight(npc),
                 "objTypeId=" + pair[0] + " SHALL 被抑制（eNPCCate=3 且非召唤物）");
         }
     }
@@ -100,18 +105,21 @@ class BattleBuildingSightSyncTest {
     @Test
     @DisplayName("isNotNeedSynSight：召唤物与野怪/士兵不被抑制")
     void summonAndNonBuildingAreNotSuppressed() {
-        assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()).isNotNeedSynSight(
+        assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
+            new ProcessPositionQueryDao()).isNotNeedSynSight(
             npc(30, 20030, UnitCfgConsts.NPC_CATE_BUILDING, UnitCfgConsts.NPC_CATE_CHILD_SUMMON)));
-        assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()).isNotNeedSynSight(
+        assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
+            new ProcessPositionQueryDao()).isNotNeedSynSight(
             npc(31, 20031, UnitCfgConsts.NPC_CATE_BUILDING, UnitCfgConsts.NPC_CATE_CHILD_SUMMON_END)));
         assertFalse(new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao()).isNotNeedSynSight(npc(32,
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao()).isNotNeedSynSight(npc(32,
             20001, 1, 0)));
         assertFalse(new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao()).isNotNeedSynSight(npc(33,
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao()).isNotNeedSynSight(npc(33,
             20010, 2, 0)));
         when(unitConfig.getNpcConfigByTypeId(29999)).thenReturn(null);
-        assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()).isNotNeedSynSight(
+        assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
+            new ProcessPositionQueryDao()).isNotNeedSynSight(
             new BattleNpc(34, 29999, "unknown", GameObjectCamp.CAMP_1, 1, 1, 1, 1, 1, bundle)));
     }
 

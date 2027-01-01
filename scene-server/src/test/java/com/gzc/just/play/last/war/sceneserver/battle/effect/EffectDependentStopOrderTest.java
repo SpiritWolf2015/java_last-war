@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -39,14 +40,16 @@ class EffectDependentStopOrderTest {
         SkillConfigManager mgr = session.getCapabilityBundle().getSkillConfig();
 
         // 91001(SWITCH) 结束时强停 91002(LEADING)
-        EffectConfig owner = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig owner = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         owner.setEffectId(91001);
         owner.setEffectType(EffectType.SWITCH);
         owner.setEffectName("DepOwnerSwitch");
         owner.setDependentEffectIds(List.of(91002));
         mgr.registerEffectConfig(owner);
 
-        EffectConfig dependent = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig dependent = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         dependent.setEffectId(91002);
         dependent.setEffectType(EffectType.LEADING);
         dependent.setEffectName("DependentLeading");
@@ -85,14 +88,16 @@ class EffectDependentStopOrderTest {
 
         SkillConfigManager mgr = session.getCapabilityBundle().getSkillConfig();
 
-        EffectConfig owner = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig owner = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         owner.setEffectId(91011);
         owner.setEffectType(EffectType.SWITCH);
         owner.setEffectName("DepOwnerSwitch");
         owner.setDependentEffectIds(List.of(91012));
         mgr.registerEffectConfig(owner);
 
-        EffectConfig dependent = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig dependent = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         dependent.setEffectId(91012);
         dependent.setEffectType(EffectType.LEADING);
         dependent.setEffectName("DependentLeading");

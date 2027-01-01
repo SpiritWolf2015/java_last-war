@@ -22,6 +22,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 @BattleScope
 public final class HeroSkillChaseService implements ProcessService {
 
+    /** 纯函数服务 / dao，由编译期图注入。 */
+    private final ProcessPositionQueryDao processPositionQueryDao;
+
     /** 场景对象读写窄接口，由编译期图注入。 */
     private final GameObjectAccess gameObjectAccess;
 
@@ -33,7 +36,8 @@ public final class HeroSkillChaseService implements ProcessService {
 
     @Inject
     public HeroSkillChaseService(BattlePojoAccess battlePojoAccess, ProcessGameUnitQueryDao processGameUnitQueryDao,
-        GameObjectAccess gameObjectAccess) {
+        GameObjectAccess gameObjectAccess, ProcessPositionQueryDao processPositionQueryDao) {
+        this.processPositionQueryDao = processPositionQueryDao;
         this.gameObjectAccess = gameObjectAccess;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.battlePojoAccess = battlePojoAccess;
@@ -121,8 +125,8 @@ public final class HeroSkillChaseService implements ProcessService {
         if (cp == null || tp == null) {
             return false;
         }
-        double dx = ProcessPositionQueryDao.getX(cp) - ProcessPositionQueryDao.getX(tp);
-        double dz = ProcessPositionQueryDao.getZ(cp) - ProcessPositionQueryDao.getZ(tp);
+        double dx = processPositionQueryDao.getX(cp) - processPositionQueryDao.getX(tp);
+        double dz = processPositionQueryDao.getZ(cp) - processPositionQueryDao.getZ(tp);
         return dx * dx + dz * dz > (double) range * (double) range;
     }
 
@@ -139,8 +143,8 @@ public final class HeroSkillChaseService implements ProcessService {
         if (cp == null || tp == null) {
             return false;
         }
-        double dx = ProcessPositionQueryDao.getX(cp) - ProcessPositionQueryDao.getX(tp);
-        double dz = ProcessPositionQueryDao.getZ(cp) - ProcessPositionQueryDao.getZ(tp);
+        double dx = processPositionQueryDao.getX(cp) - processPositionQueryDao.getX(tp);
+        double dz = processPositionQueryDao.getZ(cp) - processPositionQueryDao.getZ(tp);
         return dx * dx + dz * dz > (double) castRange * (double) castRange;
     }
 }

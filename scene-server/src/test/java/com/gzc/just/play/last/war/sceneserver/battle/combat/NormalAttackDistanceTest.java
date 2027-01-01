@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
@@ -24,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.process.HeroSkillChaseService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -67,7 +69,7 @@ class NormalAttackDistanceTest {
         assertTrue(new HeroSkillChaseService(new BattlePojoQueryDao(),
             new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(),
-                    new GameObjectWriteDao())).isTargetOutOfRange(normalAttackSkill,
+                    new GameObjectWriteDao()), new ProcessPositionQueryDao()).isTargetOutOfRange(normalAttackSkill,
                 attacker,
             target),
             "普攻 SHALL 用单位 AttackDist 判定，而不是技能 castRange");
@@ -82,7 +84,7 @@ class NormalAttackDistanceTest {
         assertFalse(new HeroSkillChaseService(new BattlePojoQueryDao(),
             new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(),
-                    new GameObjectWriteDao())).isTargetOutOfRange(normalAttackSkill,
+                    new GameObjectWriteDao()), new ProcessPositionQueryDao()).isTargetOutOfRange(normalAttackSkill,
             attacker, target));
     }
 
@@ -95,7 +97,7 @@ class NormalAttackDistanceTest {
         assertFalse(new HeroSkillChaseService(new BattlePojoQueryDao(),
             new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(),
-                    new GameObjectWriteDao())).isTargetOutOfRange(singleTargetSkill,
+                    new GameObjectWriteDao()), new ProcessPositionQueryDao()).isTargetOutOfRange(singleTargetSkill,
             attacker, target),
             "非普攻 SHALL NOT 被单位 AttackDist 覆盖");
     }
@@ -109,14 +111,14 @@ class NormalAttackDistanceTest {
         assertFalse(new HeroSkillChaseService(new BattlePojoQueryDao(),
             new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(),
-                    new GameObjectWriteDao())).isTargetOutOfRange(normalAttackSkill,
+                    new GameObjectWriteDao()), new ProcessPositionQueryDao()).isTargetOutOfRange(normalAttackSkill,
             attacker, target),
             "AttackDist 为 0 时 SHALL 回退，SHALL NOT 把普攻距离判成 0");
     }
 
     private static SkillConfig castRangeConfig(int skillId, SkillType type, float castRange) {
         SkillConfig cfg = new SkillConfig(skillId, "dist-skill-" + skillId,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()));
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
         cfg.setSkillType(type);
         cfg.setCastRange(castRange);
         return cfg;

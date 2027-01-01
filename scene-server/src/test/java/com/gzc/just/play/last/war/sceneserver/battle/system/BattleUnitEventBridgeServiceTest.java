@@ -39,6 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcTypeConfigStub;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("BattleUnitEventBridgeService 统一收口单位事件副作用")
@@ -66,7 +67,8 @@ class BattleUnitEventBridgeServiceTest {
             session.getCapabilityBundle(), session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(), notifyService, guideKillNotify, spawnSystem,
-                QuerySupport.access(), new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()));
+                QuerySupport.access(), new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
+                    new ProcessPositionQueryDao()));
         statsByUserId = new HashMap<>();
         service.setPlayerBattleStatsProvider(statsByUserId::get);
     }

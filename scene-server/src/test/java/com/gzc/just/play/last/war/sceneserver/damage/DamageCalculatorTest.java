@@ -6,6 +6,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
@@ -30,7 +32,8 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDa
 class DamageCalculatorTest {
 
     private static EffectConfig directDamage(int effectId, float base, EffectDamageType type) {
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(effectId);
         cfg.setEffectName("dmg-" + effectId);
         cfg.setEffectType(EffectType.DAMAGE);
@@ -64,10 +67,12 @@ class DamageCalculatorTest {
             new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(),
                             new GameUnitQueryService(new SkillStateService(),
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                                    new BattleMathService()),
+                        new AttributeService(new BattleMathService()),
                             new CampRelationService(
-                                new ProcessGameObjectCampQueryDao())).calculateEffectDamage(attacker,
+                                new ProcessGameObjectCampQueryDao()), new BattleMathService(),
+                                    new BattleUnitImpactService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
         // 100 / (1 + 100/100) = 50
@@ -90,10 +95,12 @@ class DamageCalculatorTest {
             new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(),
                             new GameUnitQueryService(new SkillStateService(),
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                                    new BattleMathService()),
+                        new AttributeService(new BattleMathService()),
                             new CampRelationService(
-                                new ProcessGameObjectCampQueryDao())).calculateEffectDamage(attacker,
+                                new ProcessGameObjectCampQueryDao()), new BattleMathService(),
+                                    new BattleUnitImpactService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
         // 对齐 C++：正数 value++（base=100 => 101）
@@ -118,10 +125,12 @@ class DamageCalculatorTest {
             new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(),
                             new GameUnitQueryService(new SkillStateService(),
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                                    new BattleMathService()),
+                        new AttributeService(new BattleMathService()),
                             new CampRelationService(
-                                new ProcessGameObjectCampQueryDao())).calculateEffectDamage(attacker,
+                                new ProcessGameObjectCampQueryDao()), new BattleMathService(),
+                                    new BattleUnitImpactService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
         // 对齐 C++：正数 value++（base=100 => 101）
@@ -146,10 +155,12 @@ class DamageCalculatorTest {
             new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(),
                             new GameUnitQueryService(new SkillStateService(),
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                                    new BattleMathService()),
+                        new AttributeService(new BattleMathService()),
                             new CampRelationService(
-                                new ProcessGameObjectCampQueryDao())).calculateEffectDamage(attacker,
+                                new ProcessGameObjectCampQueryDao()), new BattleMathService(),
+                                    new BattleUnitImpactService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
         // def = -50*(1+0.5)-10 = -85
@@ -181,10 +192,12 @@ class DamageCalculatorTest {
             new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(),
                             new GameUnitQueryService(new SkillStateService(),
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService(),
+                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                                    new BattleMathService()),
+                        new AttributeService(new BattleMathService()),
                             new CampRelationService(
-                                new ProcessGameObjectCampQueryDao())).calculateEffectDamage(attacker,
+                                new ProcessGameObjectCampQueryDao()), new BattleMathService(),
+                                    new BattleUnitImpactService()).calculateEffectDamage(attacker,
                 defender, cfg);
 
         // 对齐 C++：正数 value++（base=100 => 101）

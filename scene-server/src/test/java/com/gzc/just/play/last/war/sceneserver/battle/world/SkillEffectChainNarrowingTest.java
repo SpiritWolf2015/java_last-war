@@ -21,6 +21,7 @@ import java.util.Collections;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.effect.FlyEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -121,7 +122,7 @@ class SkillEffectChainNarrowingTest {
         BattleUnitLookup unitLookup = mock(BattleUnitLookup.class);
         BattleNotifyGateway notifyGateway = mock(BattleNotifyGateway.class);
         FlyEffect fly = new FlyEffect(null, null, Collections.emptyList(), 0L, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         fly.bindBattleContext(chain, identity, outbound, unitLookup, notifyGateway);
 
         assertSame(identity, field(fly, "identity"));
@@ -172,21 +173,21 @@ class SkillEffectChainNarrowingTest {
     void runtimeObjectNarrowed_resolveEffectChainKeepsFallbackSemantics() throws Exception {
         BattleEffectChainAccess chain = mock(BattleEffectChainAccess.class);
         FlyEffect fly = new FlyEffect(null, null, Collections.emptyList(), 0L, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         fly.bindBattleContext(chain, null, null, null, null);
         Method resolve = SkillEffect.class.getDeclaredMethod("resolveEffectChain");
         resolve.setAccessible(true);
         assertSame(chain, resolve.invoke(fly), "显式绑定 SHALL 优先");
 
         FlyEffect unbound = new FlyEffect(null, null, Collections.emptyList(), 0L, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         assertNull(resolve.invoke(unbound), "caster 为空时 SHALL 返回 null");
 
         GameUnit caster = mock(GameUnit.class);
         BattleCapabilityBundle view = mock(BattleCapabilityBundle.class);
         when(caster.getBattleSession()).thenReturn(view);
         FlyEffect fallback = new FlyEffect(null, caster, Collections.emptyList(), 0L, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         assertSame(view, resolve.invoke(fallback),
             "未绑定 SHALL 回退到 caster.getBattleSession()，向上转型为效果链窄接口");
         assertNotNull(caster.getBattleSession(),

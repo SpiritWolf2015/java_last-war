@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -50,7 +51,8 @@ class EffectDependentStopNoCascadeTest {
         SkillConfigManager mgr = session.getCapabilityBundle().getSkillConfig();
 
         // A(SWITCH) 结束强停 B
-        EffectConfig a = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig a = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         a.setEffectId(92001);
         a.setEffectType(EffectType.SWITCH);
         a.setEffectName("A-owner");
@@ -58,7 +60,8 @@ class EffectDependentStopNoCascadeTest {
         mgr.registerEffectConfig(a);
 
         // B(LEADING) 自己还声明依赖 C
-        EffectConfig b = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig b = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         b.setEffectId(92002);
         b.setEffectType(EffectType.LEADING);
         b.setEffectName("B-dependent-and-owner");
@@ -67,7 +70,8 @@ class EffectDependentStopNoCascadeTest {
         mgr.registerEffectConfig(b);
 
         // C(LEADING) 应在 A->B 强停后继续存在
-        EffectConfig c = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig c = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         c.setEffectId(92003);
         c.setEffectType(EffectType.LEADING);
         c.setEffectName("C-dependent");

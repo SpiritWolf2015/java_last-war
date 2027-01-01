@@ -25,6 +25,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
@@ -70,7 +72,8 @@ class DamageEffectPassiveTriggerTest {
     }
 
     private static EffectConfig directPhysicalDamage(int effectId, float baseDamage) {
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(effectId);
         cfg.setEffectName("dmg-" + effectId);
         cfg.setEffectType(EffectType.DAMAGE);
@@ -131,9 +134,12 @@ class DamageEffectPassiveTriggerTest {
                 DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
             1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
                 new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                    new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
-                    new AttributeService());
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                        new BattleMathService()),
+                    new AttributeService(new BattleMathService()),
+                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                        new BattleMathService(), new BattleUnitImpactService()),
+                    new AttributeService(new BattleMathService()));
                 dmg.bindAccessFallback(QuerySupport.access());
         dmg.setSourceSkill(normalAttack);
 
@@ -151,9 +157,12 @@ class DamageEffectPassiveTriggerTest {
                 DamageEffect dmg2 = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
             2000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
                 new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                    new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
-                    new AttributeService());
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                        new BattleMathService()),
+                    new AttributeService(new BattleMathService()),
+                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                        new BattleMathService(), new BattleUnitImpactService()),
+                    new AttributeService(new BattleMathService()));
                 dmg2.bindAccessFallback(QuerySupport.access());
         dmg2.setSourceSkill(normalAttack);
         session.addEffect(dmg2, 2000);
@@ -199,9 +208,12 @@ class DamageEffectPassiveTriggerTest {
                 DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
             1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
                 new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                    new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
-                    new AttributeService());
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                        new BattleMathService()),
+                    new AttributeService(new BattleMathService()),
+                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                        new BattleMathService(), new BattleUnitImpactService()),
+                    new AttributeService(new BattleMathService()));
                 dmg.bindAccessFallback(QuerySupport.access());
         dmg.setSourceSkill(normalAttack);
 
@@ -248,9 +260,12 @@ class DamageEffectPassiveTriggerTest {
                 DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender),
             1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
                 new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                    new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
-                    new AttributeService());
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                        new BattleMathService()),
+                    new AttributeService(new BattleMathService()),
+                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                        new BattleMathService(), new BattleUnitImpactService()),
+                    new AttributeService(new BattleMathService()));
                 dmg.bindAccessFallback(QuerySupport.access());
         dmg.setSourceSkill(skill);
 

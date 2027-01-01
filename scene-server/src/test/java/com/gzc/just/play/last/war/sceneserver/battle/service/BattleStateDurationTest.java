@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -80,11 +81,13 @@ class BattleStateDurationTest {
         setField(svc, "gateServerManager", gateServerManager);
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
+        setField(svc, "battleMathService", new BattleMathService());
         setField(svc, "processHeroQueryDao", new ProcessHeroQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
         setField(svc, "battlePhaseDurations", new BattlePhaseDurationConfig(1, 2, 3));
         setField(svc, "processBattleUserInfoQueryDao", new ProcessBattleUserInfoQueryDao());
         setField(svc, "processBattleStateQueryDao", new ProcessBattleStateQueryDao());
+        setField(svc, "battleMathService", new BattleMathService());
         setField(svc, "processHeroQueryDao", new ProcessHeroQueryDao());
         setField(svc, "processBattleInfoQueryDao", new ProcessBattleInfoQueryDao());
 

@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -45,6 +46,9 @@ public class SkillEffectFactory {
     /** 场景对象读写窄接口，由装配期绑定。 */
     private GameObjectAccess gameObjectAccess;
 
+    /** 战斗数学纯函数服务，由装配期绑定。 */
+    private BattleMathService battleMathService;
+
     /** 本场战斗的伤害计算服务，由装配期逐级绑定，供伤害效果取用。 */
     private DamageService damageService;
 
@@ -73,6 +77,11 @@ public class SkillEffectFactory {
     /** 装配期绑定场景对象读写窄接口。 */
     public void bindGameObjectAccess(GameObjectAccess gameObjectAccess) {
         this.gameObjectAccess = gameObjectAccess;
+    }
+
+    /** 装配期绑定战斗数学纯函数服务。 */
+    public void bindBattleMathService(BattleMathService battleMathService) {
+        this.battleMathService = battleMathService;
     }
 
     /**
@@ -153,18 +162,18 @@ public class SkillEffectFactory {
                 attributeService);
         }
         if (effectType == EffectType.HEAL) {
-            return new HealEffect(config, caster, targets, currentTime, accessFallback());
+            return new HealEffect(config, caster, targets, currentTime, accessFallback(), battleMathService);
         }
         if (effectType == EffectType.BUFF || effectType == EffectType.DEBUFF || effectType == EffectType.CONTROL) {
             return new BuffSkillEffect(this, config, caster, targets, currentTime);
         }
         if (effectType == EffectType.RANGE) {
             return new com.gzc.just.play.last.war.sceneserver.effect.RangeEffect(config, caster, targets,
-                currentTime, gameObjectAccess);
+                currentTime, gameObjectAccess, battleMathService);
         }
         if (effectType == EffectType.FLY) {
             return new com.gzc.just.play.last.war.sceneserver.effect.FlyEffect(config, caster, targets,
-                currentTime, accessFallback(), gameObjectAccess);
+                currentTime, accessFallback(), gameObjectAccess, battleMathService);
         }
         if (effectType == EffectType.LEADING) {
             return new com.gzc.just.play.last.war.sceneserver.effect.LeadingEffect(config, caster, targets,

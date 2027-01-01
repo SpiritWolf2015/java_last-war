@@ -121,7 +121,7 @@ class SightRangeLightLifecycleTest {
         // 注册一个带范围参数的 effectId，供 Range 作为 Light 取 radius。
         int effectId = 99001;
         EffectConfig cfg = new EffectConfig(effectId, "test-range-light", EffectType.RANGE,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()));
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
         cfg.setRangeShapeType(RangeShapeType.CIRCLE);
         cfg.setRangePar1(200f);
         cfg.setRange(200f);
@@ -226,7 +226,7 @@ class SightRangeLightLifecycleTest {
 
         int effectId = 99002;
         EffectConfig cfg = new EffectConfig(effectId, "range-sight-limit", EffectType.RANGE,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()));
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
         cfg.setRangeShapeType(RangeShapeType.CIRCLE);
         cfg.setRangePar1(200f);
         cfg.setRange(200f);

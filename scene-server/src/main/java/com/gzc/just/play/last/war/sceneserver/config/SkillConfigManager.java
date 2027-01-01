@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.common.config.cs.SSkillModelSwitchCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModuleSummonCfg;
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -43,6 +44,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 @Singleton
 public class SkillConfigManager implements ProcessDao {
+
+    /** 纯函数服务，由编译期图注入。 */
+    private final BattleUnitImpactService battleUnitImpactService;
 
     /** 阵营关系判定服务，由编译期图注入。 */
     private final CampRelationService campRelationService;
@@ -64,7 +68,9 @@ public class SkillConfigManager implements ProcessDao {
     private Map<SkillType, List<SkillConfig>> skillsByType = new HashMap<>();
 
     @Inject
-    public SkillConfigManager(CampRelationService campRelationService) {
+    public SkillConfigManager(CampRelationService campRelationService,
+        BattleUnitImpactService battleUnitImpactService) {
+        this.battleUnitImpactService = battleUnitImpactService;
         this.campRelationService = campRelationService;
         initializeDefaultConfigs();
     }
@@ -77,6 +83,7 @@ public class SkillConfigManager implements ProcessDao {
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public SkillConfigManager() {
+        this.battleUnitImpactService = null;
         this.campRelationService = null;
     }
 
@@ -94,7 +101,7 @@ public class SkillConfigManager implements ProcessDao {
      */
     private void createDefaultSkillConfigs() {
         // 1. 普通攻击
-        SkillConfig normalAttack = new SkillConfig(1001, "普通攻击", campRelationService);
+        SkillConfig normalAttack = new SkillConfig(1001, "普通攻击", campRelationService, battleUnitImpactService);
         normalAttack.setSkillType(SkillType.NORMAL_ATTACK);
         normalAttack.setPrepareDuration(200);
         normalAttack.setReleaseDuration(100);
@@ -105,7 +112,7 @@ public class SkillConfigManager implements ProcessDao {
         normalAttack.setRequiresTarget(true);
 
         // 添加伤害效果
-        EffectConfig damageEffect = new EffectConfig(campRelationService);
+        EffectConfig damageEffect = new EffectConfig(campRelationService, battleUnitImpactService);
         damageEffect.setEffectId(10011);
         damageEffect.setEffectType(EffectType.DAMAGE);
         damageEffect.setEffectName("普通攻击伤害");
@@ -125,7 +132,7 @@ public class SkillConfigManager implements ProcessDao {
         addSkillConfig(normalAttack);
 
         // 2. 火球术
-        SkillConfig fireball = new SkillConfig(2001, "火球术", campRelationService);
+        SkillConfig fireball = new SkillConfig(2001, "火球术", campRelationService, battleUnitImpactService);
         fireball.setSkillType(SkillType.SINGLE_TARGET);
         fireball.setPrepareDuration(800);
         fireball.setReleaseDuration(200);
@@ -136,7 +143,7 @@ public class SkillConfigManager implements ProcessDao {
         fireball.setRequiresTarget(true);
 
         // 添加魔法伤害效果
-        EffectConfig magicDamage = new EffectConfig(campRelationService);
+        EffectConfig magicDamage = new EffectConfig(campRelationService, battleUnitImpactService);
         magicDamage.setEffectId(20011);
         magicDamage.setEffectType(EffectType.DAMAGE);
         magicDamage.setEffectName("火球伤害");
@@ -153,7 +160,7 @@ public class SkillConfigManager implements ProcessDao {
         magicDamage.addAdditiveModifier(magicModifier);
 
         // 命中后追加 DOT（演示 AddEffectsFromCfg 链式展开的最小闭环）
-        EffectConfig burnDot = new EffectConfig(campRelationService);
+        EffectConfig burnDot = new EffectConfig(campRelationService, battleUnitImpactService);
         burnDot.setEffectId(20012);
         burnDot.setEffectType(EffectType.DAMAGE);
         burnDot.setEffectCategory(EffectCategory.OVER_TIME);
@@ -172,7 +179,7 @@ public class SkillConfigManager implements ProcessDao {
         addSkillConfig(fireball);
 
         // 3. 治疗术
-        SkillConfig heal = new SkillConfig(3001, "治疗术", campRelationService);
+        SkillConfig heal = new SkillConfig(3001, "治疗术", campRelationService, battleUnitImpactService);
         heal.setSkillType(SkillType.HEAL);
         heal.setPrepareDuration(500);
         heal.setReleaseDuration(100);
@@ -184,7 +191,7 @@ public class SkillConfigManager implements ProcessDao {
         heal.setRequiresTarget(true);
 
         // 添加治疗效果
-        EffectConfig healEffect = new EffectConfig(campRelationService);
+        EffectConfig healEffect = new EffectConfig(campRelationService, battleUnitImpactService);
         healEffect.setEffectId(30011);
         healEffect.setEffectType(EffectType.HEAL);
         healEffect.setEffectName("治疗");
@@ -199,7 +206,7 @@ public class SkillConfigManager implements ProcessDao {
         addSkillConfig(heal);
 
         // 4. 火焰风暴（AOE技能）
-        SkillConfig flameStorm = new SkillConfig(4001, "火焰风暴", campRelationService);
+        SkillConfig flameStorm = new SkillConfig(4001, "火焰风暴", campRelationService, battleUnitImpactService);
         flameStorm.setSkillType(SkillType.AOE);
         flameStorm.setPrepareDuration(1200);
         flameStorm.setReleaseDuration(300);
@@ -214,7 +221,7 @@ public class SkillConfigManager implements ProcessDao {
         flameStorm.setIntervalTime(1000);
 
         // 初始爆炸伤害
-        EffectConfig initialDamage = new EffectConfig(campRelationService);
+        EffectConfig initialDamage = new EffectConfig(campRelationService, battleUnitImpactService);
         initialDamage.setEffectId(40011);
         initialDamage.setEffectType(EffectType.DAMAGE);
         initialDamage.setEffectCategory(EffectCategory.DIRECT);
@@ -230,7 +237,7 @@ public class SkillConfigManager implements ProcessDao {
         flameStorm.addEffect(initialDamage);
 
         // 持续伤害（间隔效果）
-        EffectConfig dotDamage = new EffectConfig(campRelationService);
+        EffectConfig dotDamage = new EffectConfig(campRelationService, battleUnitImpactService);
         dotDamage.setEffectId(40012);
         dotDamage.setEffectType(EffectType.DAMAGE);
         dotDamage.setEffectCategory(EffectCategory.OVER_TIME);
@@ -247,7 +254,7 @@ public class SkillConfigManager implements ProcessDao {
         addSkillConfig(flameStorm);
 
         // 5. 力量祝福（Buff技能）
-        SkillConfig strengthBless = new SkillConfig(5001, "力量祝福", campRelationService);
+        SkillConfig strengthBless = new SkillConfig(5001, "力量祝福", campRelationService, battleUnitImpactService);
         strengthBless.setSkillType(SkillType.BUFF);
         strengthBless.setPrepareDuration(300);
         strengthBless.setReleaseDuration(100);
@@ -259,7 +266,7 @@ public class SkillConfigManager implements ProcessDao {
         strengthBless.setRequiresTarget(true);
 
         // 添加Buff效果
-        EffectConfig buffEffect = new EffectConfig(campRelationService);
+        EffectConfig buffEffect = new EffectConfig(campRelationService, battleUnitImpactService);
         buffEffect.setEffectId(50011);
         buffEffect.setEffectType(EffectType.BUFF);
         buffEffect.setEffectName("力量祝福");
@@ -454,7 +461,7 @@ public class SkillConfigManager implements ProcessDao {
 
         NextListParsed rootEffects = parseNextList(src.skillModelList);
 
-        SkillConfig cfg = new SkillConfig(skillId, "Skill#" + skillId, campRelationService);
+        SkillConfig cfg = new SkillConfig(skillId, "Skill#" + skillId, campRelationService, battleUnitImpactService);
         cfg.setSkillType(normalAttack ? SkillType.NORMAL_ATTACK.getCode() : skillTypeCode);
         // 对齐 C++ SSNewSkillCfg::bIfNomalAttack：单位普攻技能靠这个标志位识别，
         // 不能只看 skillType（C++ ESkillType 的 1 是 ESkillType_Plus，会和普攻撞车）。
@@ -911,7 +918,7 @@ public class SkillConfigManager implements ProcessDao {
         int blastAttPercent = effectInfo.blastAttPercent;
         int blastAttRate = effectInfo.blastAttRate;
 
-        EffectConfig cfg = new EffectConfig(campRelationService);
+        EffectConfig cfg = new EffectConfig(campRelationService, battleUnitImpactService);
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelAccount#" + effectId);
         cfg.setBaseValue(baseValue);
@@ -971,7 +978,7 @@ public class SkillConfigManager implements ProcessDao {
         // 对齐 C++ SSkillEffectlBaseCfg.asSkillModelList[]：Move 的结束链（MoveEffect 正常结束时触发）
         NextListParsed endNext = parseNextList(src.skillModelList);
 
-        EffectConfig cfg = new EffectConfig(campRelationService);
+        EffectConfig cfg = new EffectConfig(campRelationService, battleUnitImpactService);
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelMove#" + effectId);
         cfg.setEffectType(EffectType.MOVE);
@@ -1075,7 +1082,7 @@ public class SkillConfigManager implements ProcessDao {
         // Leading：成功结束触发 endModelList（复用 base.asSkillModelList）
         NextListParsed endNext = parseNextList(src.skillModelList);
 
-        EffectConfig cfg = new EffectConfig(campRelationService);
+        EffectConfig cfg = new EffectConfig(campRelationService, battleUnitImpactService);
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelLeading#" + effectId);
         cfg.setEffectType(EffectType.LEADING);
@@ -1112,7 +1119,7 @@ public class SkillConfigManager implements ProcessDao {
         // Emit：命中触发 hitModelList（复用 base.asSkillModelList）
         NextListParsed hitNext = parseNextList(src.skillModelList);
 
-        EffectConfig cfg = new EffectConfig(campRelationService);
+        EffectConfig cfg = new EffectConfig(campRelationService, battleUnitImpactService);
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelEmit#" + effectId);
         cfg.setEffectType(EffectType.FLY);
@@ -1170,7 +1177,7 @@ public class SkillConfigManager implements ProcessDao {
         // Range：按 interval 命中触发 intervalModelList（复用 base.asSkillModelList）
         NextListParsed intervalNext = parseNextList(src.skillModelList);
 
-        EffectConfig cfg = new EffectConfig(campRelationService);
+        EffectConfig cfg = new EffectConfig(campRelationService, battleUnitImpactService);
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelRange#" + effectId);
         cfg.setEffectType(EffectType.RANGE);
@@ -1243,7 +1250,7 @@ public class SkillConfigManager implements ProcessDao {
         // 兼容旧实现：仍保留 baseValue/maxTargets 的粗粒度映射
         int npcId0 = !npcIds.isEmpty() ? npcIds.get(0) : src.npcId[0];
 
-        EffectConfig cfg = new EffectConfig(campRelationService);
+        EffectConfig cfg = new EffectConfig(campRelationService, battleUnitImpactService);
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelSummon#" + effectId);
         cfg.setEffectType(EffectType.SUMMON);
@@ -1279,7 +1286,7 @@ public class SkillConfigManager implements ProcessDao {
             }
         }
 
-        EffectConfig cfg = new EffectConfig(campRelationService);
+        EffectConfig cfg = new EffectConfig(campRelationService, battleUnitImpactService);
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelSwitch#" + effectId);
         cfg.setEffectType(EffectType.SWITCH);
@@ -1307,7 +1314,7 @@ public class SkillConfigManager implements ProcessDao {
             }
         }
 
-        EffectConfig cfg = new EffectConfig(campRelationService);
+        EffectConfig cfg = new EffectConfig(campRelationService, battleUnitImpactService);
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelPurify#" + effectId + "#type" + purType);
         cfg.setEffectType(EffectType.PURIFY);
@@ -1333,7 +1340,7 @@ public class SkillConfigManager implements ProcessDao {
         NextListParsed breakNext = parseNextList(src.breakModelList);
         NextListParsed finishNext = parseNextList(src.finishModelList);
 
-        EffectConfig cfg = new EffectConfig(campRelationService);
+        EffectConfig cfg = new EffectConfig(campRelationService, battleUnitImpactService);
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelLink#" + effectId);
         cfg.setEffectType(EffectType.LINK);
@@ -1374,7 +1381,7 @@ public class SkillConfigManager implements ProcessDao {
         NextListParsed intervalNext = parseNextList(src.intervalModelList);
         NextListParsed endNext = parseNextList(src.endModelList);
 
-        EffectConfig cfg = new EffectConfig(campRelationService);
+        EffectConfig cfg = new EffectConfig(campRelationService, battleUnitImpactService);
         cfg.setEffectId(effectId);
         cfg.setSkillModelBufCfg(true);
         cfg.setEffectName("SkillModelBuff#" + effectId);

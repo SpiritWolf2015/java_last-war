@@ -11,6 +11,8 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
@@ -36,7 +38,8 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDa
 class LifeStealEffectTest {
 
     private static EffectConfig directDamage(int effectId, EffectDamageType damageType, float baseDamage) {
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(effectId);
         cfg.setEffectName("dmg-" + effectId);
         cfg.setEffectType(EffectType.DAMAGE);
@@ -78,9 +81,12 @@ class LifeStealEffectTest {
                 Collections.singletonList(defender),
                 1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService(),
-                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
-                        new AttributeService());
+                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                            new BattleMathService()),
+                        new AttributeService(new BattleMathService()),
+                            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                            new BattleMathService(), new BattleUnitImpactService()),
+                        new AttributeService(new BattleMathService()));
             session.addEffect(dmg, 1000);
             session.getEffectManager().tick(1000, 0);
 
@@ -127,9 +133,12 @@ class LifeStealEffectTest {
                 Collections.singletonList(defender),
                 1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService(),
-                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
-                        new AttributeService());
+                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                            new BattleMathService()),
+                        new AttributeService(new BattleMathService()),
+                            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                            new BattleMathService(), new BattleUnitImpactService()),
+                        new AttributeService(new BattleMathService()));
             session.addEffect(dmg, 1000);
             session.getEffectManager().tick(1000, 0);
 
@@ -165,9 +174,12 @@ class LifeStealEffectTest {
                 Collections.singletonList(defender),
                 1000, QuerySupport.access(), new DamageService(new ProcessDamageResultQueryDao(),
                     new ProcessGameUnitQueryDao(), new GameUnitQueryService(new SkillStateService(),
-                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
-                        new AttributeService());
+                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                            new BattleMathService()),
+                        new AttributeService(new BattleMathService()),
+                            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                            new BattleMathService(), new BattleUnitImpactService()),
+                        new AttributeService(new BattleMathService()));
             session.addEffect(dmg, 1000);
             session.getEffectManager().tick(1000, 0);
 

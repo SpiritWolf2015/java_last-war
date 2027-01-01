@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
@@ -21,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQ
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /** 行为树节点单测的公共依赖集合，避免每个测试文件重复构造 9 个无状态 service。 */
 public final class RobotNodeDeps {
@@ -32,16 +34,19 @@ public final class RobotNodeDeps {
         return new BattleAiNodeDeps(QuerySupport.unitQuery(), new AiConfigFactory(),
             new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                 new ProcessGameUnitQueryDao(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                        new ProcessPositionQueryDao()),
                         QuerySupport.unitQuery(),
                 new HeroAiStateService(), new GameUnitQueryService(new SkillStateService(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                        new BattleMathService()),
                         new CampRelationService(new ProcessGameObjectCampQueryDao())),
             new CampRelationService(new ProcessGameObjectCampQueryDao()),
             new HeroService(), new GameUnitWriteDao(new SkillStateAccessImpl()),
                 new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao()),
-            new NpcAiKindService(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
+            new NpcAiKindService(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
+                new ProcessPositionQueryDao()),
                     new ProcessNpcQueryDao(), new ProcessGameUnitQueryDao()),
                 new RobotPathRuntimeService(new ProcessGameObjectCampQueryDao()), null);
     }

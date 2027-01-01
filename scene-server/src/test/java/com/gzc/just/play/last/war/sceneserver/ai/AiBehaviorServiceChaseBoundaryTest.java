@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 @DisplayName("AiBehaviorService：目标选择/追击边界")
 class AiBehaviorServiceChaseBoundaryTest {
@@ -51,7 +52,7 @@ class AiBehaviorServiceChaseBoundaryTest {
         cfg.setChaseRange(10f);
 
         AiBehaviorService ai = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(), new ProcessGameUnitQueryDao(),
-                new GameUnitWriteDao(new SkillStateAccessImpl()));
+                new GameUnitWriteDao(new SkillStateAccessImpl()), new ProcessPositionQueryDao());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(owner, ai);
 
         session.getCapabilityBundle().registerUnit(owner);

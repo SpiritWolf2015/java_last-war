@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -90,7 +91,8 @@ class BattleEffectChainServiceTest {
         session.getCapabilityBundle().registerUnit(hero);
         session.getCapabilityBundle().registerUnit(summon);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(98021);
         cfg.setEffectType(EffectType.HEAL);
         cfg.setEffectName("effect-chain-heal");
@@ -146,7 +148,8 @@ class BattleEffectChainServiceTest {
         when(caster.getDirectionZ()).thenReturn((float) (1));
         session.getCapabilityBundle().registerUnit(caster);
 
-        EffectConfig ownerCfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig ownerCfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         ownerCfg.setEffectId(98041);
         ownerCfg.setEffectType(EffectType.HEAL);
         ownerCfg.setEffectName("next-owner");
@@ -154,7 +157,8 @@ class BattleEffectChainServiceTest {
         ownerCfg.setBaseValue(1);
         session.getCapabilityBundle().getSkillConfig().registerEffectConfig(ownerCfg);
 
-        EffectConfig dependentCfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig dependentCfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         dependentCfg.setEffectId(98042);
         dependentCfg.setEffectType(EffectType.HEAL);
         dependentCfg.setEffectName("next-dependent");

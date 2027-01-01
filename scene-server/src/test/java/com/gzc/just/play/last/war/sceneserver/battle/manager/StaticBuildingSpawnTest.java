@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /**
  * 静态建筑创建（对齐 C++ LoadMapConfigNpc）与基地集合登记（C++ m_BuildingBaseSet）。
@@ -62,7 +63,8 @@ class StaticBuildingSpawnTest {
                                 mock(BattleSpawnSystem.class), null,
                                     new GameUnitWriteDao(new SkillStateAccessImpl()),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                                new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
+                                new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
+                                    new ProcessPositionQueryDao()),
                             new GameObjectCampService(),
                         new GridNavMapFactory());
 
@@ -99,7 +101,8 @@ class StaticBuildingSpawnTest {
                                 mock(BattleSpawnSystem.class), null,
                                     new GameUnitWriteDao(new SkillStateAccessImpl()),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
-                                new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
+                                new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
+                                    new ProcessPositionQueryDao()),
                             new GameObjectCampService(),
                         new GridNavMapFactory());
         manager.loadMapConfigNpc();

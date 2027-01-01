@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -41,14 +42,16 @@ class EffectChainExpansionTest {
         // 注册两段效果配置：90001(begin -> 90002)
         SkillConfigManager mgr = session.getCapabilityBundle().getSkillConfig();
 
-        EffectConfig e1 = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig e1 = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         e1.setEffectId(90001);
         e1.setEffectType(EffectType.BUFF);
         e1.setEffectName("ChainStart");
         e1.addStartNextEffectId(90002);
         mgr.registerEffectConfig(e1);
 
-        EffectConfig e2 = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig e2 = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         e2.setEffectId(90002);
         e2.setEffectType(EffectType.BUFF);
         e2.setEffectName("ChainNext");

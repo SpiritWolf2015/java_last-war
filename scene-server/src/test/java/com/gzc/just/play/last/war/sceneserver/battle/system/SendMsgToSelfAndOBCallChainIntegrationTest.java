@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /**
  * 集成测试：SendMsgToSelfAndOB 调用链
@@ -100,7 +101,7 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new BattleMathService());
 
         // 模拟完整的私有状态消息发送流程
@@ -140,7 +141,7 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new BattleMathService());
 
         // 收集消息
@@ -171,7 +172,7 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new BattleMathService());
 
         // 创建一个NPC（非Hero单位）

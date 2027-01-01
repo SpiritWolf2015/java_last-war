@@ -60,6 +60,12 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWrite
 @BattleScope
 public class BattleUnitMovementService implements ProcessService, BattleMovementAccess {
 
+    /** 纯函数服务 / dao，由编译期图注入。 */
+    private final BattleUnitImpactService battleUnitImpactService;
+
+    /** 纯函数服务 / dao，由编译期图注入。 */
+    private final ProcessPositionQueryDao processPositionQueryDao;
+
     /** 场景对象读写窄接口，由编译期图注入。 */
     private final GameObjectAccess gameObjectAccess;
 
@@ -103,7 +109,10 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                 BattlePojoAccess battlePojoAccess,
                         ProcessGameUnitQueryDao processGameUnitQueryDao,
                     GameUnitQueryAccess gameUnitQueryAccess, GameUnitWriteAccess gameUnitWriteAccess,
-                        GameObjectAccess gameObjectAccess) {
+                        GameObjectAccess gameObjectAccess, ProcessPositionQueryDao processPositionQueryDao,
+                            BattleUnitImpactService battleUnitImpactService) {
+        this.battleUnitImpactService = battleUnitImpactService;
+        this.processPositionQueryDao = processPositionQueryDao;
         this.gameObjectAccess = gameObjectAccess;
         this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
@@ -163,9 +172,9 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                 Position fixed =
                     session.resetPos(desired, processGameUnitQueryDao.getObjectId(unit), true, checkDynamic, 8);
                 if (fixed != null) {
-                    processGameUnitQueryDao.setPosX(unit, ProcessPositionQueryDao.getX(fixed));
-                    processGameUnitQueryDao.setPosY(unit, ProcessPositionQueryDao.getY(fixed));
-                    processGameUnitQueryDao.setPosZ(unit, ProcessPositionQueryDao.getZ(fixed));
+                    processGameUnitQueryDao.setPosX(unit, processPositionQueryDao.getX(fixed));
+                    processGameUnitQueryDao.setPosY(unit, processPositionQueryDao.getY(fixed));
+                    processGameUnitQueryDao.setPosZ(unit, processPositionQueryDao.getZ(fixed));
                 }
             }
         }
@@ -831,7 +840,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         if (session == null) {
             return false;
         }
-        if (BattleUnitImpactService.getImpactType(unit) == ImpactType.NO_IMPACT) {
+        if (battleUnitImpactService.getImpactType(unit) == ImpactType.NO_IMPACT) {
             return false;
         }
 
@@ -853,7 +862,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
             if (id <= 0 || id == processGameUnitQueryDao.getObjectId(unit)) {
                 continue;
             }
-            if (!BattleUnitImpactService.ifCanImpact(u)) {
+            if (!battleUnitImpactService.ifCanImpact(u)) {
                 continue;
             }
             // 对齐 C++：只把 Stand 的对象当阻挡，moving 的不当阻挡避免互卡。
@@ -861,7 +870,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                 continue;
             }
             // 对齐 C++：Group/All/NoImpact 碰撞规则
-            if (!BattleUnitImpactService.canCollideWith(unit, u)) {
+            if (!battleUnitImpactService.canCollideWith(unit, u)) {
                 continue;
             }
 
@@ -911,7 +920,7 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
         ArrayList<CircleObstacle> obstacles = new ArrayList<>();
         var units = session.getAllUnits();
         if (units != null && !units.isEmpty()
-            && BattleUnitImpactService.getImpactType(unit) != ImpactType.NO_IMPACT) {
+            && battleUnitImpactService.getImpactType(unit) != ImpactType.NO_IMPACT) {
             double moverRadius = gameUnitQueryAccess.getCollisionRadius(unit);
             if (moverRadius <= 0) {
                 moverRadius = UnitConsts.DEFAULT_UNIT_RADIUS;
@@ -925,10 +934,10 @@ public class BattleUnitMovementService implements ProcessService, BattleMovement
                 if (id <= 0 || id == processGameUnitQueryDao.getObjectId(unit)) {
                     continue;
                 }
-                if (!BattleUnitImpactService.ifCanImpact(u) || gameUnitQueryAccess.isMoving(u)) {
+                if (!battleUnitImpactService.ifCanImpact(u) || gameUnitQueryAccess.isMoving(u)) {
                     continue;
                 }
-                if (!BattleUnitImpactService.canCollideWith(unit, u)) {
+                if (!battleUnitImpactService.canCollideWith(unit, u)) {
                     continue;
                 }
 

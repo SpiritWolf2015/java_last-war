@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 @DisplayName("AI管理器测试")
 class AIManagerTest {
@@ -55,7 +56,8 @@ class AIManagerTest {
         cfg.setCanPatrol(false);
 
         AiBehaviorService controller = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(),
-            new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()));
+            new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()),
+                new ProcessPositionQueryDao());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(owner, controller);
 
         session.getCapabilityBundle().registerUnit(owner);

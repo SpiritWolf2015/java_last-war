@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
@@ -35,7 +37,8 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDa
 class ObjCanBeHurtHookTest {
 
     private static EffectConfig directPhysicalDamage(int effectId, float baseDamage) {
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(effectId);
         cfg.setEffectName("dmg-" + effectId);
         cfg.setEffectType(EffectType.DAMAGE);
@@ -49,7 +52,8 @@ class ObjCanBeHurtHookTest {
     }
 
     private static EffectConfig directHeal(int effectId, float baseHeal) {
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(effectId);
         cfg.setEffectName("heal-" + effectId);
         cfg.setEffectType(EffectType.HEAL);
@@ -80,9 +84,12 @@ class ObjCanBeHurtHookTest {
                 Collections.singletonList(defender), 1000, QuerySupport.access(), new DamageService(
                     new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
                         new GameUnitQueryService(new SkillStateService(),
-                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
-                            new AttributeService());
+                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                                new BattleMathService()),
+                        new AttributeService(new BattleMathService()),
+                            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                            new BattleMathService(), new BattleUnitImpactService()),
+                            new AttributeService(new BattleMathService()));
         session.addEffect(dmg, 1000);
         session.getEffectManager().tick(1000, 0);
 
@@ -110,7 +117,7 @@ class ObjCanBeHurtHookTest {
         int before = target.getCurrentHealth();
 
                 HealEffect heal = new HealEffect(directHeal(93002, 200), healer,
-            Collections.singletonList(target), 1000, QuerySupport.access());
+            Collections.singletonList(target), 1000, QuerySupport.access(), new BattleMathService());
         session.addEffect(heal, 1000);
         session.getEffectManager().tick(1000, 0);
 

@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerTypeService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
@@ -68,7 +69,8 @@ class CreateBattleThreadStartOrderTest {
             new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(), new RobotAiConfigManager(),
             new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
                 new PassiveSkillTriggerTypeService()),
-            new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao())),
+            new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                new BattleUnitImpactService()),
                 new UnitConfigManager(),
             mock(EnhancedBattleSessionManager.class), mock(BattleFinishProtectConfig.class),
             new MapBaseConfigManager(), mock(BattleService.class), mock(BattleEntryAppService.class),

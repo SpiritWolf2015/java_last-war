@@ -21,6 +21,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
@@ -47,6 +49,7 @@ import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -381,14 +384,17 @@ class BattleCombatAppServiceTargetingTest {
             new BattleInfoService(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
             new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                 new ProcessGameUnitQueryDao(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                        new ProcessPositionQueryDao()),
                     QuerySupport.unitQuery(),
                 new HeroAiStateService(), new GameUnitQueryService(new SkillStateService(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
+                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                        new BattleMathService()),
                         new CampRelationService(new ProcessGameObjectCampQueryDao())),
             new HeroSkillChaseService(new BattlePojoQueryDao(),
                     new ProcessGameUnitQueryDao(),
-                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
+                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                            new ProcessPositionQueryDao()),
                 new TargetSelectionService(new DefaultHatePolicy(),
                     new CampRelationService(new ProcessGameObjectCampQueryDao())));
         return session;
@@ -409,7 +415,7 @@ class BattleCombatAppServiceTargetingTest {
     private void registerSkill(BattleSession session, int skillId,
         java.util.function.Consumer<SkillConfig> configurer) {
         SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()));
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
         if (configurer != null) {
             configurer.accept(cfg);
         }

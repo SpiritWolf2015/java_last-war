@@ -35,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQ
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
 @DisplayName("BattleNotifyService：协议通知收口")
@@ -76,7 +77,7 @@ class BattleNotifyServiceTest {
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new BattleMathService());
         Hero hero = new Hero(8801L, 501L, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200,
             session.getCapabilityBundle());
@@ -160,7 +161,7 @@ class BattleNotifyServiceTest {
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new BattleMathService());
         notifyService.notifyFuryStateChanged(ownerHeroGuid);
         notifyService.notifyFuryValueChanged(ownerHeroGuid);
@@ -297,7 +298,7 @@ class BattleNotifyServiceTest {
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new BattleMathService());
         notifyService.notifyCurCp(ownerHeroGuid, 23, 45);
         notifyService.notifyGoodsInfoChanged(ownerHeroGuid);
@@ -351,7 +352,7 @@ class BattleNotifyServiceTest {
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new BattleMathService());
         notifyService.sendFuryValueSnapshotToWatcher(playerGuid, hero);
         notifyService.sendFuryStateSnapshotToWatcher(playerGuid, hero);
@@ -439,7 +440,7 @@ class BattleNotifyServiceTest {
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new BattleMathService());
 
         notifyService.sendSkillInfoSnapshotToWatcher(playerGuid, hero);
@@ -540,7 +541,7 @@ class BattleNotifyServiceTest {
         session.getCapabilityBundle().updateAltarHeldNpcIcon(altarGuid, holdNpcType, heroGuid, true);
 
         assertTrue(new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao()).hasHoldNpcState(altar),
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao()).hasHoldNpcState(altar),
             "启用后应写入祭坛持有图标状态");
         assertEquals(holdNpcType, altar.getHoldNpcObjectType());
         List<GSToGC.NotifyAltarBSIco> addMsgs = altarIcons.get(playerGuid);
@@ -554,7 +555,7 @@ class BattleNotifyServiceTest {
         session.getCapabilityBundle().updateAltarHeldNpcIcon(altarGuid, 0, 0, false);
 
         assertFalse(new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao()).hasHoldNpcState(altar),
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao()).hasHoldNpcState(altar),
             "关闭后应清空祭坛持有图标状态");
         List<GSToGC.NotifyAltarBSIco> delMsgs = altarIcons.get(playerGuid);
         assertNotNull(delMsgs, "可见 watcher 应收到 icon del 广播");
@@ -603,7 +604,7 @@ class BattleNotifyServiceTest {
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new BattleMathService());
         notifyService.notifyExpChanged(ownerHeroGuid);
 
@@ -660,7 +661,7 @@ class BattleNotifyServiceTest {
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new BattleMathService());
         notifyService.notifyKillNPCChanged(ownerHeroGuid);
 
@@ -712,7 +713,7 @@ class BattleNotifyServiceTest {
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new BattleMathService());
         notifyService.notifyHeroReborn(ownerHeroGuid);
 
@@ -763,7 +764,7 @@ class BattleNotifyServiceTest {
                     session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new BattleMathService());
         notifyService.notifyBuyRebornSuccess(ownerHeroGuid);
 
@@ -779,7 +780,8 @@ class BattleNotifyServiceTest {
     }
 
     private static void registerSkillConfig(BattleSession session, int skillId, int cooldownMs) {
-        SkillConfig cfg = new SkillConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        SkillConfig cfg = new SkillConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setSkillId(skillId);
         cfg.setSkillName("test-skill-" + skillId);
         cfg.setCooldownTime(cooldownMs);

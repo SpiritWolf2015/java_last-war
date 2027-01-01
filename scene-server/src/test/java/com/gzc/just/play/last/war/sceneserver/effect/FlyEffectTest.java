@@ -22,6 +22,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFac
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
@@ -115,7 +117,8 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(92001);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -124,7 +127,7 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -165,7 +168,8 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(t1);
         session.getCapabilityBundle().registerUnit(t2);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(92002);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -177,7 +181,7 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -218,7 +222,8 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(t1);
         session.getCapabilityBundle().registerUnit(t2);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(92003);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -230,7 +235,7 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -267,7 +272,8 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(a);
         session.getCapabilityBundle().registerUnit(b);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(92004);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -278,7 +284,7 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(a, b), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -315,7 +321,8 @@ class FlyEffectTest {
         when(caster.getDirectionZ()).thenReturn((float) (0));
         session.getCapabilityBundle().registerUnit(caster);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(92005);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -325,7 +332,7 @@ class FlyEffectTest {
         cfg.setRange(100);
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
         assertEquals(1, session.getEffectManager().getActiveEffectCount());
@@ -368,7 +375,8 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(t1);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(92006);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -382,7 +390,7 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -416,7 +424,8 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(t1);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(92031);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -428,7 +437,7 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -463,7 +472,8 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(inRange);
         session.getCapabilityBundle().registerUnit(outRange);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(92093);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -473,7 +483,7 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -507,7 +517,8 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(92091);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -516,7 +527,7 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -555,7 +566,8 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(92191);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -564,7 +576,7 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, Collections.singletonList(target), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -598,7 +610,8 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(92192);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -610,7 +623,7 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -650,7 +663,8 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(t1);
         session.getCapabilityBundle().registerUnit(t2);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(92092);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -662,7 +676,7 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 
@@ -703,7 +717,8 @@ class FlyEffectTest {
         session.getCapabilityBundle().registerUnit(building);
         session.getCapabilityBundle().registerUnit(monster);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(92094);
         cfg.setEffectType(EffectType.FLY);
         cfg.setTargetType(TargetType.ENEMY);
@@ -717,7 +732,7 @@ class FlyEffectTest {
         cfg.setHitNextEffectIds(List.of(90001));
 
         FlyEffect fly = new FlyEffect(cfg, caster, List.of(), 1000, QuerySupport.access(),
-            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()));
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()), new BattleMathService());
         fly.bindAccessFallback(QuerySupport.access());
         session.addEffect(fly, 1000);
 

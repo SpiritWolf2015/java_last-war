@@ -48,6 +48,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
 @BattleScope
 public class BattleUnitCombatService implements ProcessService, BattleCombatAccess {
 
+    /** 纯函数服务 / dao，由编译期图注入。 */
+    private final BattleMathService battleMathService;
+
     /** 场景对象读写窄接口，由编译期图注入。 */
     private final GameObjectAccess gameObjectAccess;
 
@@ -94,7 +97,9 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
             ProcessHeroQueryDao processHeroQueryDao,
                     GameUnitQueryAccess gameUnitQueryAccess,
                 AttributeService attributeService, GameUnitTableAccess gameUnitTableAccess,
-                    GameUnitWriteAccess gameUnitWriteAccess, GameObjectAccess gameObjectAccess) {
+                    GameUnitWriteAccess gameUnitWriteAccess, GameObjectAccess gameObjectAccess,
+                        BattleMathService battleMathService) {
+        this.battleMathService = battleMathService;
         this.gameObjectAccess = gameObjectAccess;
         this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.gameUnitTableAccess = gameUnitTableAccess;
@@ -163,10 +168,10 @@ public class BattleUnitCombatService implements ProcessService, BattleCombatAcce
 
         // 兼容历史字段：全局伤害减免率（万分比）。
         // 注意：C++ ApplyHurt 里主要是“分类型 ReduceNum/ReducePercent”，全局字段仅作为 Java 侧保留扩展。
-        int finalDamage = BattleMathService.truncToInt(afterDefense);
+        int finalDamage = battleMathService.truncToInt(afterDefense);
         if (processGameUnitQueryDao.getDamageReduceRate(unit) > 0) {
             float r = Math.max(0f, 1.0f - (processGameUnitQueryDao.getDamageReduceRate(unit) / 10000.0f));
-            finalDamage = BattleMathService.truncToInt(finalDamage * r);
+            finalDamage = battleMathService.truncToInt(finalDamage * r);
         }
 
         if (finalDamage < 0) {

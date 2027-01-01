@@ -29,13 +29,18 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDa
 @BattleScope
 public final class NpcService implements ProcessService, NpcAccess {
 
+    /** 纯函数服务 / dao，由编译期图注入。 */
+    private final ProcessPositionQueryDao processPositionQueryDao;
+
     /** NPC pojo 的 dao 具名查询入口，由编译期图注入。 */
     private final ProcessNpcQueryDao processNpcQueryDao;
 
     /** 战斗内 pojo 只读查询窄接口，由编译期图注入。 */
     private final BattlePojoAccess battlePojoAccess;
     @Inject
-    public NpcService(BattlePojoAccess battlePojoAccess, ProcessNpcQueryDao processNpcQueryDao) {
+    public NpcService(BattlePojoAccess battlePojoAccess, ProcessNpcQueryDao processNpcQueryDao,
+        ProcessPositionQueryDao processPositionQueryDao) {
+        this.processPositionQueryDao = processPositionQueryDao;
         this.processNpcQueryDao = processNpcQueryDao;
         this.battlePojoAccess = battlePojoAccess;
     }
@@ -53,8 +58,8 @@ public final class NpcService implements ProcessService, NpcAccess {
             processNpcQueryDao.setWmBornPos(npc, BattleValueFactoryDao.position(0, 0, 0));
             return;
         }
-        processNpcQueryDao.setWmBornPos(npc, BattleValueFactoryDao.position(ProcessPositionQueryDao.getX(wmBornPos),
-            ProcessPositionQueryDao.getY(wmBornPos), ProcessPositionQueryDao.getZ(wmBornPos)));
+        processNpcQueryDao.setWmBornPos(npc, BattleValueFactoryDao.position(processPositionQueryDao.getX(wmBornPos),
+            processPositionQueryDao.getY(wmBornPos), processPositionQueryDao.getZ(wmBornPos)));
     }
 
     /** 取占位巡逻路径（防御性拷贝，不可变）。 */

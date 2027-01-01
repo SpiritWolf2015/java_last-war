@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccessImpl;
@@ -155,7 +156,7 @@ class SkillMasterRemapTest {
 
         int intervalEffectId = 98211;
         SkillConfig cfg = new SkillConfig(98231, "channel-interval-remap",
-            new CampRelationService(new ProcessGameObjectCampQueryDao()));
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(0);
         cfg.setHealthCost(0);
@@ -223,7 +224,7 @@ class SkillMasterRemapTest {
     private static SkillConfig instantSelfSkill(int skillId, String skillName, List<EffectConfig> effects) {
 
         SkillConfig cfg = new SkillConfig(skillId, skillName,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()));
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(0);
         cfg.setHealthCost(0);
@@ -240,7 +241,8 @@ class SkillMasterRemapTest {
     }
 
     private static EffectConfig healEffect(int effectId, String effectName) {
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(effectId);
         cfg.setEffectType(EffectType.HEAL);
         cfg.setEffectName(effectName);

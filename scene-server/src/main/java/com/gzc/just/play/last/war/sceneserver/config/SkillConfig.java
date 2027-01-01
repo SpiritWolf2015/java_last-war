@@ -23,6 +23,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 public class SkillConfig {
 
+    /** 纯函数服务 / dao，由构造期传入。 */
+    private final BattleUnitImpactService battleUnitImpactService;
+
     /** 阵营关系判定服务，由构造期传入。 */
     private final CampRelationService campRelationService;
 
@@ -118,7 +121,8 @@ public class SkillConfig {
 
     private float cooldownReduction;        // 冷却缩减
 
-    public SkillConfig(CampRelationService campRelationService) {
+    public SkillConfig(CampRelationService campRelationService, BattleUnitImpactService battleUnitImpactService) {
+        this.battleUnitImpactService = battleUnitImpactService;
         this.campRelationService = campRelationService;
         this.effects = new ArrayList<>();
         this.intervalEffects = new ArrayList<>();
@@ -147,8 +151,9 @@ public class SkillConfig {
         this.cooldownReduction = 0.0f;
     }
 
-    public SkillConfig(int skillId, String skillName, CampRelationService campRelationService) {
-        this(campRelationService);
+    public SkillConfig(int skillId, String skillName, CampRelationService campRelationService,
+        BattleUnitImpactService battleUnitImpactService) {
+        this(campRelationService, battleUnitImpactService);
         this.skillId = skillId;
         this.skillName = skillName;
     }
@@ -519,7 +524,7 @@ public class SkillConfig {
 
         GameObjectType type = target.getObjectType();
         boolean buildingLike = type == GameObjectType.BUILDING
-            || BattleUnitImpactService.impactGroupOf(target) == ImpactGroup.ALL;
+            || battleUnitImpactService.impactGroupOf(target) == ImpactGroup.ALL;
         if (buildingLike) {
             return affectBuilding;
         }

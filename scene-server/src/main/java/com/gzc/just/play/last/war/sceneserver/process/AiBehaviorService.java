@@ -56,6 +56,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  */
 public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
 
+    /** 纯函数服务 / dao，由构造期传入。 */
+    private final ProcessPositionQueryDao processPositionQueryDao;
+
     /** 单位运行态具名写入窄接口，由构造期传入。 */
     private final GameUnitWriteAccess gameUnitWriteAccess;
 
@@ -119,7 +122,9 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
     public AiBehaviorService(GameUnit owner,
                 AIConfig config,
             BattleAiNodeDeps deps,
-        ProcessGameUnitQueryAccess processGameUnitQueryDao, GameUnitWriteAccess gameUnitWriteAccess) {
+        ProcessGameUnitQueryAccess processGameUnitQueryDao, GameUnitWriteAccess gameUnitWriteAccess,
+            ProcessPositionQueryDao processPositionQueryDao) {
+        this.processPositionQueryDao = processPositionQueryDao;
         this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.gameUnitQueryService = deps.getGameUnitQueryService();
@@ -529,7 +534,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
             // 对齐 C++ CSSAI_Soldier::HeartBeat：用 c_n32PathPointWatchDist=250 判定「已看到当前路径点」
             // （stdafx.h:250 / SSAI_Soldier.cpp:75）。写死成很小的 2 会让被阻挡/略微偏离的小兵永远推不动游标。
             if (!isNear((float) processGameUnitQueryDao.getPosX(owner), (float) processGameUnitQueryDao.getPosZ(owner),
-                ProcessPositionQueryDao.getX(currentPoint), ProcessPositionQueryDao.getZ(currentPoint),
+                processPositionQueryDao.getX(currentPoint), processPositionQueryDao.getZ(currentPoint),
                 AiBehaviorConsts.SOLDIER_PATH_POINT_WATCH_DIST)) {
                 break;
             }
@@ -569,8 +574,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         }
         if (path.size() == 1) {
             Position p = path.get(0);
-            return new PathReturnTarget((float) ProcessPositionQueryDao.getX(p),
-                (float) ProcessPositionQueryDao.getZ(p), 0);
+            return new PathReturnTarget((float) processPositionQueryDao.getX(p),
+                (float) processPositionQueryDao.getZ(p), 0);
         }
 
         PathReturnTarget best = null;
@@ -582,10 +587,10 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
                 continue;
             }
 
-            double ax = ProcessPositionQueryDao.getX(a);
-            double az = ProcessPositionQueryDao.getZ(a);
-            double bx = ProcessPositionQueryDao.getX(b);
-            double bz = ProcessPositionQueryDao.getZ(b);
+            double ax = processPositionQueryDao.getX(a);
+            double az = processPositionQueryDao.getZ(a);
+            double bx = processPositionQueryDao.getX(b);
+            double bz = processPositionQueryDao.getZ(b);
             double abx = bx - ax;
             double abz = bz - az;
             double ab2 = abx * abx + abz * abz;

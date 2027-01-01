@@ -9,6 +9,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -25,7 +26,8 @@ class NormalAttackCooldownCxxTest {
     @Test
     @DisplayName("普攻：短间隔连点应在上一条冷却基础上累加整周期")
     void testNormalAttackCooldownAccumulateWithinWindow() {
-        SkillConfig cfg = new SkillConfig(1001, "普通攻击", new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        SkillConfig cfg = new SkillConfig(1001, "普通攻击",
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
         cfg.setSkillType(SkillType.NORMAL_ATTACK);
         cfg.setCooldownTime(1000);
         cfg.setReleaseDuration(100);

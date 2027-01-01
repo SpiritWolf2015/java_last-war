@@ -48,6 +48,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
  */
 public class BattleService implements ProcessService, BattlePhaseTickSink {
 
+    /** 纯函数服务 / dao，由编译期图注入。 */
+    private final BattleMathService battleMathService;
+
     /** Hero pojo 的 dao 具名查询入口，由编译期图注入。 */
     private final ProcessHeroQueryDao processHeroQueryDao;
     private final ProcessBattleInfoQueryDao processBattleInfoQueryDao;
@@ -102,6 +105,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public BattleService() {
+        this.battleMathService = null;
         this.processHeroQueryDao = null;
         this.processBattleInfoQueryDao = null;
         this.processBattleUserInfoQueryDao = null;
@@ -118,7 +122,9 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         UnitConfigManager unitConfig,
         ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao,
         ProcessBattleInfoQueryDao processBattleInfoQueryDao,
-        ProcessBattleStateQueryDao processBattleStateQueryDao, ProcessHeroQueryDao processHeroQueryDao) {
+        ProcessBattleStateQueryDao processBattleStateQueryDao, ProcessHeroQueryDao processHeroQueryDao,
+            BattleMathService battleMathService) {
+        this.battleMathService = battleMathService;
         this.processHeroQueryDao = processHeroQueryDao;
         this.battlePhaseDurations = battlePhaseDurations;
         this.heroBirthConfig = heroBirthConfig;
@@ -1246,7 +1252,7 @@ public class BattleService implements ProcessService, BattlePhaseTickSink {
         double bornAngle = ((index / 2) % 3) * (Math.PI * 2.0 / 3.0);
         double x = born.pos().x + Math.cos(bornAngle) * BattleServiceConsts.HERO_BORN_SCATTER_RADIUS;
         double z = born.pos().z + Math.sin(bornAngle) * BattleServiceConsts.HERO_BORN_SCATTER_RADIUS;
-        int angle = BattleMathService.calcAngleRadTimes10000(born.dir());
+        int angle = battleMathService.calcAngleRadTimes10000(born.dir());
         return new int[]{
             (int) Math.round(x),
             (int) Math.round(born.pos().y),

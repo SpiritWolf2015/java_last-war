@@ -6,6 +6,7 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectService;
@@ -37,6 +38,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
 @BattleScope
 public class BattleEffectFactory implements InBattleService {
 
+    /** 战斗数学纯函数服务，由编译期图注入。 */
+    private final BattleMathService battleMathService;
+
     /** 场景对象读写窄接口，由编译期图注入。 */
     private final GameObjectAccess gameObjectAccess;
 
@@ -63,7 +67,8 @@ public class BattleEffectFactory implements InBattleService {
             GameUnitQueryAccess gameUnitQueryAccess,
         AttributeService attributeService, GameUnitTableAccess gameUnitTableAccess,
             GameUnitWriteAccess gameUnitWriteAccess, PassiveEffectService passiveEffectService,
-                GameObjectAccess gameObjectAccess) {
+                GameObjectAccess gameObjectAccess, BattleMathService battleMathService) {
+        this.battleMathService = battleMathService;
         this.gameObjectAccess = gameObjectAccess;
         this.passiveEffectService = passiveEffectService;
         this.gameUnitWriteAccess = gameUnitWriteAccess;
@@ -98,6 +103,7 @@ public class BattleEffectFactory implements InBattleService {
 
         effectFactoryDelegate.bindAttributeService(attributeService);
         effectFactoryDelegate.bindGameObjectAccess(gameObjectAccess);
+        effectFactoryDelegate.bindBattleMathService(battleMathService);
     }
 
     /**

@@ -26,8 +26,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 @BattleScope
 public final class AttributeService implements InBattleService {
+
+    /** 纯函数服务 / dao，由编译期图注入。 */
+    private final BattleMathService battleMathService;
     @Inject
-    public AttributeService() {
+    public AttributeService(BattleMathService battleMathService) {
+        this.battleMathService = battleMathService;
     }
         private static final Logger LOGGER = LoggerFactory.getLogger(AttributeService.class);
 
@@ -266,7 +270,7 @@ public final class AttributeService implements InBattleService {
             return 0;
         }
 
-        return BattleMathService.truncToInt(damage * lifeStealPermille / 1000.0f);
+        return battleMathService.truncToInt(damage * lifeStealPermille / 1000.0f);
     }
 
     /**
@@ -283,7 +287,7 @@ public final class AttributeService implements InBattleService {
             return 0;
         }
 
-        return BattleMathService.truncToInt(damage * spellVampPermille / 1000.0f);
+        return battleMathService.truncToInt(damage * spellVampPermille / 1000.0f);
     }
 
 }

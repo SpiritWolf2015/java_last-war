@@ -17,6 +17,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 @BattleScope
 public class BattleHurtRuleService implements InBattleService {
 
+    /** 纯函数服务，由编译期图注入。 */
+    private final BattleUnitImpactService battleUnitImpactService;
+
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleHurtRuleService.class);
 
     private final BattleIdentityAccess session;
@@ -32,7 +35,8 @@ public class BattleHurtRuleService implements InBattleService {
     private GuideBattleEventRule guideBattleEventRule;
 
     @Inject
-    public BattleHurtRuleService(BattleIdentityAccess session) {
+    public BattleHurtRuleService(BattleIdentityAccess session, BattleUnitImpactService battleUnitImpactService) {
+        this.battleUnitImpactService = battleUnitImpactService;
         this.session = session;
     }
 
@@ -46,7 +50,7 @@ public class BattleHurtRuleService implements InBattleService {
 
     public GuideBattleEventRule enableGuideBattleEventRule() {
         if (guideBattleEventRule == null) {
-            guideBattleEventRule = new GuideBattleEventRule();
+            guideBattleEventRule = new GuideBattleEventRule(battleUnitImpactService);
         }
         this.objCanBeHurtChecker = guideBattleEventRule;
         return guideBattleEventRule;

@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAccess;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /**
  * AI 运行时工厂：承接 {@link AiBehaviorService} 的创建。
@@ -30,6 +31,9 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAc
 @BattleScope
 public class BattleAiFactory implements InBattleService {
 
+    /** 纯函数服务 / dao，由编译期图注入。 */
+    private final ProcessPositionQueryDao processPositionQueryDao;
+
     /** 单位运行态具名写入窄接口，由编译期图注入。 */
     private final GameUnitWriteAccess gameUnitWriteAccess;
 
@@ -37,7 +41,8 @@ public class BattleAiFactory implements InBattleService {
     private final ProcessGameUnitQueryAccess processGameUnitQueryAccess;
     @Inject
     public BattleAiFactory(BattleAiNodeDeps deps, ProcessGameUnitQueryAccess processGameUnitQueryAccess,
-        GameUnitWriteAccess gameUnitWriteAccess) {
+        GameUnitWriteAccess gameUnitWriteAccess, ProcessPositionQueryDao processPositionQueryDao) {
+        this.processPositionQueryDao = processPositionQueryDao;
         this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.processGameUnitQueryAccess = processGameUnitQueryAccess;
         this.gameUnitQueryService = deps.getGameUnitQueryService();
@@ -59,10 +64,10 @@ public class BattleAiFactory implements InBattleService {
     public AiBehaviorService createForUnit(GameUnit owner) {
         if (owner instanceof NPC npc) {
             return new AiBehaviorService(owner, buildNpcConfig(npc), nodeDeps, processGameUnitQueryAccess,
-                gameUnitWriteAccess);
+                gameUnitWriteAccess, processPositionQueryDao);
         }
         return new AiBehaviorService(owner, aiConfigFactory.createDefault(), nodeDeps, processGameUnitQueryAccess,
-            gameUnitWriteAccess);
+            gameUnitWriteAccess, processPositionQueryDao);
     }
 
     private AIConfig buildNpcConfig(NPC npc) {

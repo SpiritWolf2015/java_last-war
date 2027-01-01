@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayHandle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
@@ -95,7 +96,8 @@ class SkillEffectCooldownTimingTest {
         passiveCfg.setPassiveSkillId(97231);
         session.getCapabilityBundle().getPassiveSkillConfig().register(passiveCfg);
 
-        EffectConfig switchEffect = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig switchEffect = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         switchEffect.setEffectId(97221);
         switchEffect.setEffectName("switch-no-cd");
         switchEffect.setEffectType(EffectType.SWITCH);
@@ -116,7 +118,7 @@ class SkillEffectCooldownTimingTest {
 
     private static SkillConfig buildSelfSkill(int skillId, int cooldownMs, List<EffectConfig> effects) {
         SkillConfig cfg = new SkillConfig(skillId, "skill-" + skillId,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()));
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setManaCost(0);
         cfg.setHealthCost(0);
@@ -133,7 +135,8 @@ class SkillEffectCooldownTimingTest {
     }
 
     private static EffectConfig buildDelayedHealEffect(int effectId, int triggerDelayMs, boolean cooldownEnabled) {
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(effectId);
         cfg.setEffectName("delay-heal-" + effectId);
         cfg.setEffectType(EffectType.HEAL);

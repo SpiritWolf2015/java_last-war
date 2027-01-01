@@ -20,6 +20,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
@@ -45,6 +47,7 @@ import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillConfigQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -178,7 +181,8 @@ class GameUnitTest {
     void testTakeDamage() {
         int beforeHp = gameUnit.getCurrentHealth();
         int expectedDamage = Math.max(1, Math.round(
-            new AttributeService().calculateDamageReduction(100, gameUnit.getPhysicalDefense(), 0)));
+            new AttributeService(new BattleMathService()).calculateDamageReduction(100,
+                gameUnit.getPhysicalDefense(), 0)));
 
         QuerySupport.unitQuery().getCombatAccess(gameUnit).takeDamage(gameUnit, 100);
         assertEquals(beforeHp - expectedDamage, gameUnit.getCurrentHealth());
@@ -681,7 +685,8 @@ class GameUnitTest {
         cfg.setSkillUseProbability(0);
 
         AiBehaviorService controller = new AiBehaviorService(ai, cfg, RobotNodeDeps.create(),
-            new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()));
+            new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()),
+                new ProcessPositionQueryDao());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(ai, controller);
 
         SkillManager sm = session.getCapabilityBundle().getSkillManager(ai.getObjectId());
@@ -728,7 +733,7 @@ class GameUnitTest {
         assertNotNull(skillManager);
 
         SkillConfig cfg = new SkillConfig(93001, "normal-attack-dispatch",
-            new CampRelationService(new ProcessGameObjectCampQueryDao()));
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
         cfg.setSkillType(SkillType.NORMAL_ATTACK);
         cfg.setCooldownTime(1000);
         cfg.setManaCost(0);
@@ -814,7 +819,7 @@ class GameUnitTest {
 
     private static Skill createDeterministicNormalAttackSkill(GameUnit caster) {
         SkillConfig cfg = new SkillConfig(1001, "test-normal-attack",
-            new CampRelationService(new ProcessGameObjectCampQueryDao()));
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
         cfg.setSkillType(SkillType.NORMAL_ATTACK);
         cfg.setCooldownTime(1000);
         cfg.setManaCost(0);
@@ -828,7 +833,8 @@ class GameUnitTest {
         cfg.setCanTargetEnemy(true);
         cfg.setRequiresTarget(true);
 
-        EffectConfig damageEffect = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig damageEffect = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         damageEffect.setEffectId(10011);
         damageEffect.setEffectName("test-normal-attack-damage");
         damageEffect.setEffectType(EffectType.DAMAGE);

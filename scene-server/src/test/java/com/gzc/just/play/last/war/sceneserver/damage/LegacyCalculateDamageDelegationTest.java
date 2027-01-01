@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
@@ -60,15 +62,17 @@ class LegacyCalculateDamageDelegationTest {
                                 new ProcessGameUnitQueryDao(),
                                         new GameUnitQueryService(new SkillStateService(),
                                             new GameObjectService(new ProcessGameObjectQueryDao(),
-                                                new GameObjectWriteDao())),
-                                    new AttributeService(),
+                                                new GameObjectWriteDao()), new BattleMathService()),
+                                    new AttributeService(new BattleMathService()),
                                         new CampRelationService(
-                                            new ProcessGameObjectCampQueryDao())).calculateDamage(atk,
+                                            new ProcessGameObjectCampQueryDao()), new BattleMathService(),
+                                                new BattleUnitImpactService()).calculateDamage(atk,
                             def,
                         101,
                     DamageType.PHYSICAL);
 
-            EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+            EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                new BattleUnitImpactService());
             cfg.setEffectType(EffectType.DAMAGE);
             cfg.setEffectCategory(EffectCategory.DIRECT);
             cfg.setDamageType(EffectDamageType.PHYSICAL);
@@ -81,10 +85,11 @@ class LegacyCalculateDamageDelegationTest {
                                 new ProcessGameUnitQueryDao(),
                                         new GameUnitQueryService(new SkillStateService(),
                                             new GameObjectService(new ProcessGameObjectQueryDao(),
-                                                new GameObjectWriteDao())),
-                                    new AttributeService(),
+                                                new GameObjectWriteDao()), new BattleMathService()),
+                                    new AttributeService(new BattleMathService()),
                                         new CampRelationService(
-                                            new ProcessGameObjectCampQueryDao())).calculateEffectDamage(atk,
+                                            new ProcessGameObjectCampQueryDao()), new BattleMathService(),
+                                                new BattleUnitImpactService()).calculateEffectDamage(atk,
                             def,
                         cfg,
                     false);

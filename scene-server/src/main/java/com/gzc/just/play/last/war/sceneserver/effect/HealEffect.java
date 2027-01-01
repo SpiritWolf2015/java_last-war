@@ -28,6 +28,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class HealEffect extends SkillEffect {
 
+    /** 战斗数学纯函数服务，由构造期传入。 */
+    private final BattleMathService battleMathService;
+
     private final BattleUnitAccessFallbackService accessFallback;
 
         private static final Logger LOGGER = LoggerFactory.getLogger(HealEffect.class);
@@ -37,8 +40,9 @@ public class HealEffect extends SkillEffect {
     private int triggerCount;
 
         public HealEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime,
-        BattleUnitAccessFallbackService accessFallback) {
+        BattleUnitAccessFallbackService accessFallback, BattleMathService battleMathService) {
         super(config, caster, targets, startTime);
+        this.battleMathService = battleMathService;
         this.accessFallback = accessFallback;
         this.lastTriggerTime = startTime;
         this.triggerCount = 0;
@@ -180,7 +184,7 @@ public class HealEffect extends SkillEffect {
         }
 
         // 对齐 C++ float->int：向 0 截断（避免 Math.round 带来的 0.5 上跳）。
-        return Math.max(0, BattleMathService.truncToInt(healAmount));
+        return Math.max(0, battleMathService.truncToInt(healAmount));
     }
 
     /**

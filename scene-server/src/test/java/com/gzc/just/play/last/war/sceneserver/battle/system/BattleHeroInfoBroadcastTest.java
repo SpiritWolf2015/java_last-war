@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /** 开局英雄信息广播与击杀/死亡战绩同步的门禁。 */
 @DisplayName("开局英雄信息广播与战绩同步验收")
@@ -55,7 +56,7 @@ class BattleHeroInfoBroadcastTest {
                         session.getPlayerRegistry(), QuerySupport.unitQuery(), new HeroService(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
                             new NpcService(new BattlePojoQueryDao(),
-                        new ProcessNpcQueryDao()),
+                        new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                     new BattleMathService());
     }
 

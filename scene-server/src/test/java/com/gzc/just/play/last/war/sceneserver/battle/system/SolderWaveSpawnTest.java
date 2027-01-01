@@ -34,6 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 @DisplayName("兵线小兵出兵（对齐 C++ OnBornNPCFunc / SSSolderSev）")
 class SolderWaveSpawnTest {
@@ -88,7 +89,7 @@ class SolderWaveSpawnTest {
                     QuerySupport.unitQuery(), new GameUnitTableDao()),
                         new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new GameObjectCampService(),
                     new NpcWriteDao());
 
@@ -123,7 +124,7 @@ class SolderWaveSpawnTest {
         // 出兵后应挂上兵线路径并沿路巡线
         for (NPC npc : born) {
             assertFalse(new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao()).getOccupyPath(npc).isEmpty(), "小兵出生后应挂上兵线路径");
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao()).getOccupyPath(npc).isEmpty(), "小兵出生后应挂上兵线路径");
         }
 
         assertEquals(cd + 1000L, system.getSolderNextBornCdMillis(), "未出满一轮时 CD 走 SingleBatmanInterval");
@@ -148,7 +149,7 @@ class SolderWaveSpawnTest {
                     QuerySupport.unitQuery(), new GameUnitTableDao()),
                         new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new GameObjectCampService(),
                     new NpcWriteDao());
         system.initSolderBorn(MAP_ID);
@@ -199,7 +200,7 @@ class SolderWaveSpawnTest {
                     QuerySupport.unitQuery(), new GameUnitTableDao()),
                         new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new GameObjectCampService(),
                     new NpcWriteDao());
         system.initSolderBorn(MAP_ID);
@@ -245,7 +246,7 @@ class SolderWaveSpawnTest {
                     QuerySupport.unitQuery(), new GameUnitTableDao()),
                         new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new GameObjectCampService(),
                     new NpcWriteDao());
         system.initSolderBorn(MAP_ID);
@@ -283,7 +284,7 @@ class SolderWaveSpawnTest {
                     QuerySupport.unitQuery(), new GameUnitTableDao()),
                         new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new GameObjectCampService(),
                     new NpcWriteDao());
 
@@ -318,7 +319,7 @@ class SolderWaveSpawnTest {
                     QuerySupport.unitQuery(), new GameUnitTableDao()),
                         new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao()),
+                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()),
                         new GameObjectCampService(),
                     new NpcWriteDao());
         system.initSolderBorn(MAP_ID);

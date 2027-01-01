@@ -20,6 +20,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
  */
 public class EffectConfig {
 
+    /** 纯函数服务 / dao，由构造期传入。 */
+    private final BattleUnitImpactService battleUnitImpactService;
+
     /** 阵营关系判定服务，由构造期传入。 */
     private final CampRelationService campRelationService;
 
@@ -341,7 +344,8 @@ public class EffectConfig {
     /** Link自然结束(Finish)时触发的结构化链路（包含 delay/dependedArr）。 */
     private List<NextEffectCfg> linkFinishNextEffects;
 
-    public EffectConfig(CampRelationService campRelationService) {
+    public EffectConfig(CampRelationService campRelationService, BattleUnitImpactService battleUnitImpactService) {
+        this.battleUnitImpactService = battleUnitImpactService;
         this.campRelationService = campRelationService;
         this.additiveModifiers = new ArrayList<>();
         this.multiplicativeModifiers = new ArrayList<>();
@@ -454,8 +458,8 @@ public class EffectConfig {
     }
 
     public EffectConfig(int effectId, String effectName, EffectType effectType,
-        CampRelationService campRelationService) {
-        this(campRelationService);
+        CampRelationService campRelationService, BattleUnitImpactService battleUnitImpactService) {
+        this(campRelationService, battleUnitImpactService);
         this.effectId = effectId;
         this.effectName = effectName;
         this.effectType = effectType;
@@ -737,7 +741,7 @@ public class EffectConfig {
         }
 
         GameObjectType type = target.getObjectType();
-        ImpactGroup impactGroup = BattleUnitImpactService.impactGroupOf(target);
+        ImpactGroup impactGroup = battleUnitImpactService.impactGroupOf(target);
         boolean buildingLike = type == GameObjectType.BUILDING || impactGroup == ImpactGroup.ALL;
         if (buildingLike) {
             return affectBuilding;

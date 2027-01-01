@@ -7,6 +7,7 @@ import java.util.Collections;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -52,7 +53,7 @@ class BattleEffectManagerTest {
         BattleEffectManager mgr = new BattleEffectManager(null);
 
         EffectConfig cfg = new EffectConfig(1001, "DelayTest", EffectType.DAMAGE,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()));
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
         cfg.setTriggerDelay(500);
 
         long t0 = 1000;
@@ -89,7 +90,7 @@ class BattleEffectManagerTest {
         BattleEffectManager mgr = new BattleEffectManager(null);
 
         EffectConfig cfg = new EffectConfig(1002, "DelayStartTime", EffectType.HEAL,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()));
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
         cfg.setTriggerDelay(500);
 
         long t0 = 1000;

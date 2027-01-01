@@ -30,7 +30,7 @@ class BattleHurtRuleServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new BattleHurtRuleService(session.getCapabilityBundle());
+        service = new BattleHurtRuleService(session.getCapabilityBundle(), new BattleUnitImpactService());
     }
 
     @Test

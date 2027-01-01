@@ -41,6 +41,9 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
 @BattleScope
 public final class SightNotifyService implements ProcessService {
 
+    /** 纯函数服务 / dao，由编译期图注入。 */
+    private final BattleMathService battleMathService;
+
     /** 场景对象读写窄接口，由编译期图注入。 */
     private final GameObjectAccess gameObjectAccess;
 
@@ -70,7 +73,8 @@ public final class SightNotifyService implements ProcessService {
         ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao,
                 NpcAccess npcAccess,
             ProcessGameUnitQueryDao processGameUnitQueryDao, ProcessHeroQueryDao processHeroQueryDao,
-                GameObjectAccess gameObjectAccess) {
+                GameObjectAccess gameObjectAccess, BattleMathService battleMathService) {
+        this.battleMathService = battleMathService;
         this.gameObjectAccess = gameObjectAccess;
         this.processHeroQueryDao = processHeroQueryDao;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
@@ -675,7 +679,7 @@ public final class SightNotifyService implements ProcessService {
     private GSToGC.GOAppear.AppearInfo buildAppearInfo(GameUnit unit) {
         int x = (int) Math.round(processGameUnitQueryDao.getPosX(unit));
         int z = (int) Math.round(processGameUnitQueryDao.getPosZ(unit));
-        int angle = BattleMathService.calcAngleRadTimes10000(gameObjectAccess.getDirection(unit));
+        int angle = battleMathService.calcAngleRadTimes10000(gameObjectAccess.getDirection(unit));
 
         GSToGC.ObjType objType = processGameUnitQueryDao.getObjectType(unit) == GameObjectType.HERO
             ? GSToGC.ObjType.ObjType_Hero
@@ -709,7 +713,7 @@ public final class SightNotifyService implements ProcessService {
             .setUniqueid(sightObject.getUniqueId());
 
         if (sightObject.getDir() != null) {
-            int angle = BattleMathService.calcAngleRadTimes10000(sightObject.getDir());
+            int angle = battleMathService.calcAngleRadTimes10000(sightObject.getDir());
             builder.setDir(GSToGC.Dir.newBuilder().setAngle(angle).build());
         }
         if (sightObject.getPos() != null) {

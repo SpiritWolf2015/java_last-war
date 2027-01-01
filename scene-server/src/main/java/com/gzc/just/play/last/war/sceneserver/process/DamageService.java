@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -40,6 +41,12 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDa
  */
 public class DamageService implements ProcessService {
 
+    /** 纯函数服务，由编译期图注入。 */
+    private final BattleUnitImpactService battleUnitImpactService;
+
+    /** 纯函数服务 / dao，由编译期图注入。 */
+    private final BattleMathService battleMathService;
+
     /** 阵营关系判定服务，由编译期图注入。 */
     private final CampRelationService campRelationService;
 
@@ -66,7 +73,10 @@ public class DamageService implements ProcessService {
     public DamageService(ProcessDamageResultQueryDao processDamageResultQueryDao,
         ProcessGameUnitQueryDao processGameUnitQueryDao,
                 GameUnitQueryAccess gameUnitQueryAccess,
-            AttributeService attributeService, CampRelationService campRelationService) {
+            AttributeService attributeService, CampRelationService campRelationService,
+                BattleMathService battleMathService, BattleUnitImpactService battleUnitImpactService) {
+        this.battleUnitImpactService = battleUnitImpactService;
+        this.battleMathService = battleMathService;
         this.campRelationService = campRelationService;
         this.attributeService = attributeService;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
@@ -103,7 +113,7 @@ public class DamageService implements ProcessService {
         // 对齐主链时，使用 baseValue=baseDamage-1 来抵消 calculateEffectDamage 的 raw+1 逻辑。
         int baseValue = Math.max(0, baseDamage - 1);
 
-        EffectConfig cfg = new EffectConfig(campRelationService);
+        EffectConfig cfg = new EffectConfig(campRelationService, battleUnitImpactService);
         cfg.setEffectType(EffectType.DAMAGE);
         cfg.setEffectCategory(EffectCategory.DIRECT);
         cfg.setBaseValue(baseValue);
@@ -162,7 +172,7 @@ public class DamageService implements ProcessService {
         // 基础伤害 = 物攻 * 技能倍率（当前阶段默认按物理技能处理，后续按配置表拆分物理/魔法）
         int baseDamage = Math.round(processGameUnitQueryDao.getPhysicalAttack(attacker) * skillDamageRate);
 
-        EffectConfig cfg = new EffectConfig(campRelationService);
+        EffectConfig cfg = new EffectConfig(campRelationService, battleUnitImpactService);
         cfg.setEffectType(EffectType.DAMAGE);
         cfg.setEffectCategory(EffectCategory.DIRECT);
         cfg.setDamageType(EffectDamageType.PHYSICAL);
@@ -207,7 +217,7 @@ public class DamageService implements ProcessService {
         int baseDamage =
             Math.round(processGameUnitQueryDao.getPhysicalAttack(attacker) * (0.8f + rng.nextFloat() * 0.4f));
 
-        EffectConfig cfg = new EffectConfig(campRelationService);
+        EffectConfig cfg = new EffectConfig(campRelationService, battleUnitImpactService);
         cfg.setEffectType(EffectType.DAMAGE);
         cfg.setEffectCategory(EffectCategory.DIRECT);
         cfg.setDamageType(EffectDamageType.PHYSICAL);
@@ -324,7 +334,7 @@ public class DamageService implements ProcessService {
 
             if (dodged) {
                 return BattleValueFactoryDao.damageResult(attackerId, defenderId,
-                    BattleMathService.truncToInt(raw), BattleMathService.truncToInt(raw), 0, 0,
+                    battleMathService.truncToInt(raw), battleMathService.truncToInt(raw), 0, 0,
 
                     damageType, false, 1.0f,
                     false, true, false,
@@ -369,7 +379,7 @@ public class DamageService implements ProcessService {
         }
 
         // 5) 进入 ApplyHurt 的入参是 int（C++ 隐式截断）
-        int hurtValue = BattleMathService.truncToInt(afterCrit);
+        int hurtValue = battleMathService.truncToInt(afterCrit);
 
         if (hurtValue <= 0) {
             return BattleValueFactoryDao.damageResult(attackerId, defenderId,
@@ -432,10 +442,10 @@ public class DamageService implements ProcessService {
         }
 
         // C++ 在这里发生一次 float->int 截断（向 0 取整）
-        int afterDefenseInt = BattleMathService.truncToInt(afterDefense);
+        int afterDefenseInt = battleMathService.truncToInt(afterDefense);
 
         // C++：先减 ReduceNum，再截断（ReduceNum 允许为负数，等价于增伤）
-        int finalDamage = BattleMathService.truncToInt(afterDefense - reduceNum);
+        int finalDamage = battleMathService.truncToInt(afterDefense - reduceNum);
 
         if (finalDamage <= 0) {
             finalDamage = 0;
@@ -453,7 +463,7 @@ public class DamageService implements ProcessService {
             p = Math.max(0f, Math.min(1.0f, p));
 
             // C++ 在这里发生第二次截断（int *= float）
-            finalDamage = BattleMathService.truncToInt(finalDamage * (1.0f - p));
+            finalDamage = battleMathService.truncToInt(finalDamage * (1.0f - p));
 
             if (finalDamage <= 0) {
                 finalDamage = 0;

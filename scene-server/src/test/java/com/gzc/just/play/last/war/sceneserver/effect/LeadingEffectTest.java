@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFac
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -82,7 +83,8 @@ class LeadingEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(93001);
         cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(1000);
@@ -133,7 +135,8 @@ class LeadingEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(93002);
         cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(1000);
@@ -180,7 +183,8 @@ class LeadingEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(93003);
         cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(1000);
@@ -226,7 +230,8 @@ class LeadingEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(93004);
         cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(1000);
@@ -284,7 +289,8 @@ class LeadingEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(93005);
         cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(5000); // 5s，足够长
@@ -339,7 +345,8 @@ class LeadingEffectTest {
         session.getCapabilityBundle().registerUnit(target);
 
         // Leading 效果（5s 引导）
-        EffectConfig leadCfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig leadCfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         leadCfg.setEffectId(93010);
         leadCfg.setEffectType(EffectType.LEADING);
         leadCfg.setDuration(5000);
@@ -350,7 +357,8 @@ class LeadingEffectTest {
         session.addEffect(leading, 1000);
 
         // 手动创建一个依赖效果（长引导作为依赖者）
-        EffectConfig depCfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig depCfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         depCfg.setEffectId(93011);
         depCfg.setEffectType(EffectType.LEADING);
         depCfg.setDuration(10000);
@@ -408,7 +416,8 @@ class LeadingEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
 
         // 配置：启用 checkTargetState，无目标传入（targets 为空列表）
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(93020);
         cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(5000);
@@ -459,7 +468,8 @@ class LeadingEffectTest {
         session.getCapabilityBundle().registerUnit(caster);
         session.getCapabilityBundle().registerUnit(target);
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(93021);
         cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(5000);

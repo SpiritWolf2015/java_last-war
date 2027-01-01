@@ -45,7 +45,8 @@ class SightStealthVisibilityTest {
     }
 
     private static EffectConfig newStealthBuffCfg(int effectId, int durationMs) {
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(effectId);
         cfg.setEffectName("stealth#" + effectId);
         cfg.setEffectType(EffectType.BUFF);

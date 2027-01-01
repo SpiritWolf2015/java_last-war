@@ -4,8 +4,6 @@
 # STALE_COUNTS，已无 static 方法报 STALE 强制销项，未登记文件报 UNDECLARED_STATIC_METHODS。
 # SHALL NOT 追加新文件或抬高计数放行新增违规。
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleInfoService.java|12|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleMathService.java|7|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUnitImpactService.java|5|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUserInfoService.java|12|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/HeroService.java|35|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/PassiveEffectConfigService.java|9|里程碑存量，待逐批改 DI 实例方法后销项
@@ -19,4 +17,3 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/H
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/PassiveEffectConfigWriteDao.java|8|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/PassiveSkillConfigWriteDao.java|11|里程碑存量，待逐批改 DI 实例方法后销项
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UnitConfigManager.java|9|里程碑存量，待逐批改 DI 实例方法后销项
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/dao/ProcessPositionQueryDao.java|3|里程碑存量，待逐批改 DI 实例方法后销项

@@ -46,7 +46,8 @@ class SightBuffSyncTest {
     }
 
     private static EffectConfig newBuffCfg(int effectId, int durationMs) {
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(effectId);
         cfg.setSkillModelBufCfg(true);
         cfg.setEffectName("buff#" + effectId);
@@ -237,7 +238,8 @@ class SightBuffSyncTest {
         session.getCapabilityBundle().registerUnit(target);
 
         // 模拟 applyEffectCateToConfig 把 SkillModelAccountCfg 落到 EffectType.BUFF 的情形
-        EffectConfig nonBufCfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig nonBufCfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         nonBufCfg.setEffectId(91001);
         nonBufCfg.setEffectName("SkillModelAccount#91001");
         nonBufCfg.setEffectType(EffectType.BUFF);

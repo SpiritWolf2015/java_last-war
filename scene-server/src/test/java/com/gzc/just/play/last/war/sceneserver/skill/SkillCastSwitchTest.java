@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -59,7 +60,8 @@ class SkillCastSwitchTest {
         when(owner.isStunned()).thenReturn(false);
 
         skillManager = new SkillManager(owner, null,
-            new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao())),
+            new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                new BattleUnitImpactService()),
                 QuerySupport.skillFactory(),
             new ProcessGameUnitQueryDao());
         // 正在运行的技能：非瞬发、前摇 1 秒，保持 running 且状态为 PREPARING
@@ -125,7 +127,8 @@ class SkillCastSwitchTest {
     }
 
     private static SkillConfig castSwitchConfig(int skillId, String name, boolean instant) {
-        SkillConfig cfg = new SkillConfig(skillId, name, new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        SkillConfig cfg = new SkillConfig(skillId, name,
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
         cfg.setSkillType(instant ? SkillType.SINGLE_TARGET : SkillType.SINGLE_TARGET);
         cfg.setSkillLevel(1);
         cfg.setManaCost(0);

@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
@@ -41,6 +42,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /** 建筑 AI 开火节流来自普攻技能 CD、释放距离计入目标原始碰撞半径且严格小于的门禁。 */
 @DisplayName("建筑 AI 开火节流与释放距离边界验收")
@@ -72,7 +74,7 @@ class BattleBuildingAiParityTest {
         unitConfigManager = session.getCapabilityBundle().getUnitConfig();
         skillConfigManager = session.getCapabilityBundle().getSkillConfig();
         factory = new BattleAiFactory(RobotNodeDeps.create(), new ProcessGameUnitQueryDao(),
-            new GameUnitWriteDao(new SkillStateAccessImpl()));
+            new GameUnitWriteDao(new SkillStateAccessImpl()), new ProcessPositionQueryDao());
     }
 
     @Test
@@ -147,7 +149,7 @@ class BattleBuildingAiParityTest {
         cfg.setAttackRange(ATTACK_RANGE);
         NPC owner = newNpc(4L, BUILDING_TYPE_ID, GameObjectType.BUILDING);
         AiBehaviorService ai = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(), new ProcessGameUnitQueryDao(),
-                new GameUnitWriteDao(new SkillStateAccessImpl()));
+                new GameUnitWriteDao(new SkillStateAccessImpl()), new ProcessPositionQueryDao());
         assertEquals(NpcStrategyType.BUILDING, ai.getNpcStrategyType());
         NPC target = newNpc(9L, TARGET_TYPE_ID, GameObjectType.SOLDIER);
 
@@ -173,7 +175,7 @@ class BattleBuildingAiParityTest {
         cfg.setAttackRange(20f);
         NPC owner = newNpc(120L, SOLDIER_TYPE_ID, GameObjectType.SOLDIER);
         AiBehaviorService ai = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(), new ProcessGameUnitQueryDao(),
-                new GameUnitWriteDao(new SkillStateAccessImpl()));
+                new GameUnitWriteDao(new SkillStateAccessImpl()), new ProcessPositionQueryDao());
         assertEquals(NpcStrategyType.SOLDIER, ai.getNpcStrategyType());
         NPC target = newNpc(121L, TARGET_TYPE_ID, GameObjectType.SOLDIER);
 
@@ -231,7 +233,7 @@ class BattleBuildingAiParityTest {
 
     private void registerSkill(int skillId, boolean normalAttack, int cooldownMs) {
         SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()));
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
         cfg.setNormalAttack(normalAttack);
         cfg.setCooldownTime(cooldownMs);
         skillConfigManager.addSkillConfig(cfg);

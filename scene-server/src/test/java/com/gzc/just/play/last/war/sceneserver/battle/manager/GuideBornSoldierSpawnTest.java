@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 @DisplayName("Guide ebornsolder 出兵链路")
 class GuideBornSoldierSpawnTest {
@@ -37,7 +38,8 @@ class GuideBornSoldierSpawnTest {
 
         GameUnit first = session.getCapabilityBundle().getAllUnits().iterator().next();
         NPC npc = assertInstanceOf(NPC.class, first);
-        assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()).getOccupyPath(npc).isEmpty());
+        assertFalse(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
+            new ProcessPositionQueryDao()).getOccupyPath(npc).isEmpty());
         assertTrue(QuerySupport.unitQuery().isMoving(npc));
 
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 1000);
@@ -64,10 +66,10 @@ class GuideBornSoldierSpawnTest {
         assertEquals(21027, npc.getBelongPoint());
         assertEquals(npc.getPosX(),
                 new NpcService(new BattlePojoQueryDao(),
-            new ProcessNpcQueryDao()).getWmBornPos(npc).getX(), 0.001);
+            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()).getWmBornPos(npc).getX(), 0.001);
         assertEquals(npc.getPosZ(),
                 new NpcService(new BattlePojoQueryDao(),
-            new ProcessNpcQueryDao()).getWmBornPos(npc).getZ(), 0.001);
+            new ProcessNpcQueryDao(), new ProcessPositionQueryDao()).getWmBornPos(npc).getZ(), 0.001);
         assertEquals(1, session.getGuideWildMonsterAliveCount(21027));
 
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 5000);

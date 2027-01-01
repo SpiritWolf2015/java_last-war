@@ -40,6 +40,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 @BattleScope
 public class GameUnitQueryService implements InBattleService, GameUnitQueryAccess {
 
+    /** 纯函数服务 / dao，由编译期图注入。 */
+    private final BattleMathService battleMathService;
+
     /** 场景对象读写窄接口，由编译期图注入。 */
     private final GameObjectAccess gameObjectAccess;
 
@@ -50,7 +53,9 @@ public class GameUnitQueryService implements InBattleService, GameUnitQueryAcces
     private BattleUnitAccessFallbackService accessFallback;
 
     @Inject
-    public GameUnitQueryService(SkillStateService skillStateService, GameObjectAccess gameObjectAccess) {
+    public GameUnitQueryService(SkillStateService skillStateService, GameObjectAccess gameObjectAccess,
+        BattleMathService battleMathService) {
+        this.battleMathService = battleMathService;
         this.gameObjectAccess = gameObjectAccess;
         this.skillStateService = skillStateService;
     }
@@ -206,11 +211,11 @@ public class GameUnitQueryService implements InBattleService, GameUnitQueryAcces
     }
 /** 读取getLifeStealPermilleInt，按迁出前语义委托 POJO 方法。 */
     public int getLifeStealPermilleInt(GameUnit unit) {
-        return BattleMathService.truncToInt(unit.getLifeSteal());
+        return battleMathService.truncToInt(unit.getLifeSteal());
     }
 /** 读取getSpellVampPermilleInt，按迁出前语义委托 POJO 方法。 */
     public int getSpellVampPermilleInt(GameUnit unit) {
-        return BattleMathService.truncToInt(unit.getSpellVamp());
+        return battleMathService.truncToInt(unit.getSpellVamp());
     }
 /** 读取isInvisibleForSight，按迁出前语义委托 POJO 方法。 */
     public boolean isInvisibleForSight(GameUnit unit) {

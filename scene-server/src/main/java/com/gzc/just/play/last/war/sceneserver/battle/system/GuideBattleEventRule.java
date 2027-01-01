@@ -22,6 +22,13 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
 
+    /** 纯函数服务 / dao，由构造期传入。 */
+    private final BattleUnitImpactService battleUnitImpactService;
+
+    public GuideBattleEventRule(BattleUnitImpactService battleUnitImpactService) {
+        this.battleUnitImpactService = battleUnitImpactService;
+    }
+
         /** 当前允许受击的建筑对象（objGuid）。 */
     private final Set<Long> hurtableBuildingGuids = new HashSet<>();
 
@@ -187,6 +194,6 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
         if (unit.getObjectType() == GameObjectType.BUILDING) {
             return true;
         }
-        return BattleUnitImpactService.getImpactGroupId(unit) == ImpactGroup.ALL;
+        return battleUnitImpactService.getImpactGroupId(unit) == ImpactGroup.ALL;
     }
 }

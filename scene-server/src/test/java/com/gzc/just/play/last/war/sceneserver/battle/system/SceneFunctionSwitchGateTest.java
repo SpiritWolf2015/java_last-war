@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /**
  * SSFuncSwitch 三路门控与首兵总闸的验收测试。
@@ -169,7 +170,8 @@ class SceneFunctionSwitchGateTest {
                                             new SkillStateAccessImpl()),
                         QuerySupport.unitQuery(), new GameUnitTableDao()),
                             new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                        new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao()),
+                        new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
+                            new ProcessPositionQueryDao()),
                     new GameObjectCampService(), new NpcWriteDao());
         }
 

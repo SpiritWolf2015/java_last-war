@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
@@ -129,7 +130,7 @@ class BattleWorldLifecycleServiceTest {
         int privateUniqueId = 8801;
 
         EffectConfig cfg = new EffectConfig(rangeEffectId, "cleanup-range-light", EffectType.RANGE,
-            new CampRelationService(new ProcessGameObjectCampQueryDao()));
+            new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService());
         cfg.setRangeShapeType(RangeShapeType.CIRCLE);
         cfg.setRangePar1(200f);
         cfg.setRange(200f);

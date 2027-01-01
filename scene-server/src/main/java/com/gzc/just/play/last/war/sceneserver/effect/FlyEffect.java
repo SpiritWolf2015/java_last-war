@@ -37,6 +37,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class FlyEffect extends SkillEffect {
 
+    /** 战斗数学纯函数服务，由构造期传入。 */
+    private final BattleMathService battleMathService;
+
     /** 场景对象读写窄接口，由构造期传入。 */
     private final GameObjectAccess gameObjectAccess;
 
@@ -55,8 +58,10 @@ public class FlyEffect extends SkillEffect {
     private final List<PendingHit> pendingHits = new ArrayList<>();
 
         public FlyEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime,
-        BattleUnitAccessFallbackService accessFallback, GameObjectAccess gameObjectAccess) {
+        BattleUnitAccessFallbackService accessFallback, GameObjectAccess gameObjectAccess,
+            BattleMathService battleMathService) {
         super(config, caster, targets, startTime);
+        this.battleMathService = battleMathService;
         this.gameObjectAccess = gameObjectAccess;
         this.accessFallback = accessFallback;    }
 
@@ -737,7 +742,7 @@ public class FlyEffect extends SkillEffect {
         Position tarPos = resolveOnHitPosition(target);
 
         // 对齐 C++：构建 EmitSkill 协议并调用 SendMsgToAllWatcher
-        int angle = BattleMathService.calcAngleRadTimes10000(dir);
+        int angle = battleMathService.calcAngleRadTimes10000(dir);
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.EmitSkill.Builder b =
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.EmitSkill.newBuilder()
                 .setMsgid(

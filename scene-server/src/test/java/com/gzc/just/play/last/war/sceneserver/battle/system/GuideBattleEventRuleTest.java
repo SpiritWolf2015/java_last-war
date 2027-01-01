@@ -71,7 +71,8 @@ class GuideBattleEventRuleTest {
 
     private static EffectConfig directDamage(int effectId, float baseDamage) {
 
-        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()));
+        EffectConfig cfg = new EffectConfig(new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new BattleUnitImpactService());
         cfg.setEffectId(effectId);
         cfg.setEffectName("guide-dmg-" + effectId);
         cfg.setEffectType(EffectType.DAMAGE);
@@ -88,7 +89,7 @@ class GuideBattleEventRuleTest {
     @DisplayName("建筑受击开关：未放开前拦截，放开后允许")
     void buildingHurtSwitchShouldWork() {
         BattleSession session = BattleSessions.create(1L, "guide-event-rule");
-        GuideBattleEventRule rule = new GuideBattleEventRule();
+        GuideBattleEventRule rule = new GuideBattleEventRule(new BattleUnitImpactService());
 
         GameUnit building = mock(GameUnit.class);
         when(building.getBattleSession()).thenReturn(session.getCapabilityBundle());
@@ -113,7 +114,7 @@ class GuideBattleEventRuleTest {
     @DisplayName("建筑类型开关：按 npcTypeId 放开后允许受击")
     void buildingTypeSwitchShouldWork() {
         BattleSession session = newConfiguredSession(43L, "guide-rule-type-switch");
-        GuideBattleEventRule rule = new GuideBattleEventRule();
+        GuideBattleEventRule rule = new GuideBattleEventRule(new BattleUnitImpactService());
 
         TestNpc building = new TestNpc(90002L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
         session.getCapabilityBundle().registerUnit(building);
@@ -139,7 +140,7 @@ class GuideBattleEventRuleTest {
     @DisplayName("建筑受击约束：atkType=用户时仅英雄可打")
     void buildingAtkTypeUserShouldOnlyAllowHero() {
         BattleSession session = newConfiguredSession(44L, "guide-rule-atk-user");
-        GuideBattleEventRule rule = new GuideBattleEventRule();
+        GuideBattleEventRule rule = new GuideBattleEventRule(new BattleUnitImpactService());
 
         TestNpc building = new TestNpc(90003L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
         session.getCapabilityBundle().registerUnit(building);
@@ -186,9 +187,12 @@ class GuideBattleEventRuleTest {
                 Collections.singletonList(defender), 3000, QuerySupport.access(), new DamageService(
                     new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
                         new GameUnitQueryService(new SkillStateService(),
-                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
-                            new AttributeService());
+                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                                new BattleMathService()),
+                        new AttributeService(new BattleMathService()),
+                            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                            new BattleMathService(), new BattleUnitImpactService()),
+                            new AttributeService(new BattleMathService()));
         session.addEffect(passed, 3000);
         session.getEffectManager().tick(3000, 0);
         assertTrue(defender.getCurrentHealth() < before, "死亡应清理无敌，复活后应恢复受击");
@@ -220,9 +224,12 @@ class GuideBattleEventRuleTest {
                 Collections.singletonList(defender), 1000, QuerySupport.access(), new DamageService(
                     new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
                         new GameUnitQueryService(new SkillStateService(),
-                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
-                            new AttributeService());
+                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                                new BattleMathService()),
+                        new AttributeService(new BattleMathService()),
+                            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                            new BattleMathService(), new BattleUnitImpactService()),
+                            new AttributeService(new BattleMathService()));
         session.addEffect(blocked, 1000);
         session.getEffectManager().tick(1000, 0);
         assertEquals(before, defender.getCurrentHealth(), "无敌开启后不应扣血");
@@ -233,9 +240,12 @@ class GuideBattleEventRuleTest {
                 Collections.singletonList(defender), 2000, QuerySupport.access(), new DamageService(
                     new ProcessDamageResultQueryDao(), new ProcessGameUnitQueryDao(),
                         new GameUnitQueryService(new SkillStateService(),
-                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao())),
-                        new AttributeService(), new CampRelationService(new ProcessGameObjectCampQueryDao())),
-                            new AttributeService());
+                            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao()),
+                                new BattleMathService()),
+                        new AttributeService(new BattleMathService()),
+                            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                            new BattleMathService(), new BattleUnitImpactService()),
+                            new AttributeService(new BattleMathService()));
         session.addEffect(passed, 2000);
         session.getEffectManager().tick(2000, 0);
         assertTrue(defender.getCurrentHealth() < before, "无敌关闭后应恢复受击");
