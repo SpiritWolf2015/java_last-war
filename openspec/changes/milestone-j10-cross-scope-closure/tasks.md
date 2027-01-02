@@ -32,7 +32,8 @@
   下发型配置管理器余项，第 14 步基线 11 → 9；J10-17 换无契约窄接口收口
   `UnitCapabilityProvider`，第 14 步基线 9 → 8；J10-18 收口每单位技能 / 状态管理器，
   第 14 步基线 8 → 6；J10-19 工厂上下文方法参数化收口
-  BattleCapabilityBundle，第 14 步基线 6 → 5）。
+  BattleCapabilityBundle，第 14 步基线 6 → 5；J10-20 无契约坐标视图隔离 Position，
+  第 14 步基线 5 → 4）。
 - [ ] 1.3 基线收敛到只剩 `owner-thread-writable` 合法登记（或转纯全量硬门禁），
   同步 `cross-scope-di-immutability` 主 spec、归档本里程碑。
 

@@ -18,6 +18,8 @@ import org.w3c.dom.NodeList;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionSnapshot;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionView;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 /**
@@ -34,7 +36,7 @@ public final class AltarBornNpcConfigManager implements ProcessDao {
 
     private final Map<Integer, Map<Integer, AltarBornNpcCfg>> cfgByMapAndAltar;
 
-    private final Map<Integer, Map<Integer, List<Position>>> pathByMapAndWay;
+    private final Map<Integer, Map<Integer, List<PositionView>>> pathByMapAndWay;
 
     /** (mapId, wayId) -> 兵线阵营（对齐 C++ SSolderGoWayPointCfg::camp，源 SS_SoldierWaypoints.xml 的 Camp）。 */
     private final Map<Integer, Map<Integer, Integer>> campByMapAndWay;
@@ -47,7 +49,7 @@ public final class AltarBornNpcConfigManager implements ProcessDao {
     @Inject
     public AltarBornNpcConfigManager() {
         Map<Integer, Map<Integer, AltarBornNpcCfg>> cfg = new HashMap<>();
-        Map<Integer, Map<Integer, List<Position>>> paths = new HashMap<>();
+        Map<Integer, Map<Integer, List<PositionView>>> paths = new HashMap<>();
         Map<Integer, Map<Integer, Integer>> camps = new HashMap<>();
         Map<Integer, AltarDelayCfg> delays = new HashMap<>();
         Map<Integer, Long> solderDelays = new HashMap<>();
@@ -56,10 +58,10 @@ public final class AltarBornNpcConfigManager implements ProcessDao {
         for (Map.Entry<Integer, Map<Integer, AltarBornNpcCfg>> entry : cfg.entrySet()) {
             cfgSnapshot.put(entry.getKey(), Map.copyOf(entry.getValue()));
         }
-        Map<Integer, Map<Integer, List<Position>>> pathSnapshot = new HashMap<>();
-        for (Map.Entry<Integer, Map<Integer, List<Position>>> entry : paths.entrySet()) {
-            Map<Integer, List<Position>> byWay = new HashMap<>();
-            for (Map.Entry<Integer, List<Position>> way : entry.getValue().entrySet()) {
+        Map<Integer, Map<Integer, List<PositionView>>> pathSnapshot = new HashMap<>();
+        for (Map.Entry<Integer, Map<Integer, List<PositionView>>> entry : paths.entrySet()) {
+            Map<Integer, List<PositionView>> byWay = new HashMap<>();
+            for (Map.Entry<Integer, List<PositionView>> way : entry.getValue().entrySet()) {
                 byWay.put(way.getKey(), List.copyOf(way.getValue()));
             }
             pathSnapshot.put(entry.getKey(), Map.copyOf(byWay));
@@ -113,12 +115,21 @@ public final class AltarBornNpcConfigManager implements ProcessDao {
         if (mapId <= 0 || wayId <= 0) {
             return List.of();
         }
-        Map<Integer, List<Position>> byWay = pathByMapAndWay.get(mapId);
+        Map<Integer, List<PositionView>> byWay = pathByMapAndWay.get(mapId);
         if (byWay == null) {
             return List.of();
         }
-        List<Position> points = byWay.get(wayId);
-        return points == null ? List.of() : points;
+        List<PositionView> points = byWay.get(wayId);
+        if (points == null || points.isEmpty()) {
+            return List.of();
+        }
+        List<Position> restored = new ArrayList<>(points.size());
+        for (PositionView point : points) {
+            restored.add(point instanceof PositionSnapshot snapshot
+                ? snapshot.toPosition()
+                : new Position(point.getX(), point.getY(), point.getZ()));
+        }
+        return Collections.unmodifiableList(restored);
     }
 
     /** 兵线阵营（对齐 C++ {@code SSolderGoWayPointCfg::camp}）；未配置返回 0（C++ {@code eGOCamp_AllPeace}）。 */
@@ -154,7 +165,7 @@ public final class AltarBornNpcConfigManager implements ProcessDao {
         solderDelays.put(mapId, Math.max(0L, firstSolderBornDelayMillis));
     }
 
-    private void registerPath(Map<Integer, Map<Integer, List<Position>>> paths,
+    private void registerPath(Map<Integer, Map<Integer, List<PositionView>>> paths,
         int mapId, int wayId, List<Position> pathPoints) {
         if (mapId <= 0 || wayId <= 0 || pathPoints == null || pathPoints.isEmpty()) {
             return;
@@ -174,19 +185,28 @@ public final class AltarBornNpcConfigManager implements ProcessDao {
             byWay = new HashMap<>();
             paths.put(mapId, byWay);
         }
-        byWay.put(wayId, Collections.unmodifiableList(copy));
+        List<PositionView> viewCopy = new ArrayList<>(copy.size());
+        for (Position point : copy) {
+            viewCopy.add(new PositionSnapshot(point));
+        }
+        byWay.put(wayId, Collections.unmodifiableList(viewCopy));
     }
 
     private void registerConfig(Map<Integer, Map<Integer, AltarBornNpcCfg>> configs,
-        Map<Integer, Map<Integer, List<Position>>> paths,
+        Map<Integer, Map<Integer, List<PositionView>>> paths,
         int mapId, int altarId, int pathId, long bornSpaceTimeMillis, int bornNum,
         int maxBornNum, Position bornPos, Vector3 bornDir) {
         if (mapId <= 0 || altarId <= 0 || pathId <= 0 || bornPos == null || bornDir == null) {
             return;
         }
-        List<Position> pathPoints = paths.getOrDefault(mapId, Map.of()).get(pathId);
-        if (pathPoints == null || pathPoints.isEmpty()) {
-            pathPoints = List.of();
+        List<PositionView> viewPoints = paths.getOrDefault(mapId, Map.of()).get(pathId);
+        List<Position> pathPoints = new ArrayList<>();
+        if (viewPoints != null) {
+            for (PositionView point : viewPoints) {
+                pathPoints.add(point instanceof PositionSnapshot snapshot
+                    ? snapshot.toPosition()
+                    : new Position(point.getX(), point.getY(), point.getZ()));
+            }
         }
         AltarBornNpcCfg cfg = new AltarBornNpcCfg(
             altarId,
@@ -213,7 +233,7 @@ public final class AltarBornNpcConfigManager implements ProcessDao {
     }
 
     private void loadDefaults(Map<Integer, Map<Integer, AltarBornNpcCfg>> cfg,
-        Map<Integer, Map<Integer, List<Position>>> paths,
+        Map<Integer, Map<Integer, List<PositionView>>> paths,
         Map<Integer, Map<Integer, Integer>> camps,
         Map<Integer, AltarDelayCfg> delays, Map<Integer, Long> solderDelays) {
         boolean pathLoaded = loadPathFromClasspathXml("map/SS_SoldierWaypoints.xml", paths, camps);
@@ -225,7 +245,7 @@ public final class AltarBornNpcConfigManager implements ProcessDao {
     }
 
     private boolean loadPathFromClasspathXml(String path,
-        Map<Integer, Map<Integer, List<Position>>> paths,
+        Map<Integer, Map<Integer, List<PositionView>>> paths,
         Map<Integer, Map<Integer, Integer>> camps) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
@@ -255,7 +275,7 @@ public final class AltarBornNpcConfigManager implements ProcessDao {
 
     private boolean loadConfigFromClasspathXml(String path,
         Map<Integer, Map<Integer, AltarBornNpcCfg>> cfg,
-        Map<Integer, Map<Integer, List<Position>>> paths) {
+        Map<Integer, Map<Integer, List<PositionView>>> paths) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
                 LOGGER.warn("Altar born config not found on classpath: {}", path);
@@ -392,7 +412,7 @@ public final class AltarBornNpcConfigManager implements ProcessDao {
     }
 
     private void loadFallbackDefaults(Map<Integer, Map<Integer, AltarBornNpcCfg>> cfg,
-        Map<Integer, Map<Integer, List<Position>>> paths,
+        Map<Integer, Map<Integer, List<PositionView>>> paths,
         Map<Integer, Map<Integer, Integer>> camps,
         Map<Integer, AltarDelayCfg> delays, Map<Integer, Long> solderDelays) {
         registerPath(paths, 1000, 1, List.of(
