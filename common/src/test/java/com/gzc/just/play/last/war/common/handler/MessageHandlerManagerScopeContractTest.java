@@ -53,7 +53,7 @@ class MessageHandlerManagerScopeContractTest {
         String cs = readRepo(CS_ALLOWLIST);
         assertFalse(cs.contains("MessageHandlerManager.java"),
             "契约作用域基线条目 SHALL 销项");
-        assertTrue(countLines(cs) == 12, "契约作用域基线 SHALL 为 12 条，实测 " + countLines(cs));
+        assertTrue(countLines(cs) == 11, "契约作用域基线 SHALL 为 11 条，实测 " + countLines(cs));
         assertTrue(readRepo(LAYER_TEST).contains("四个会话链类"),
             "CommonLayerContractTest 会话链清单 SHALL 收敛为 4 个类");
     }

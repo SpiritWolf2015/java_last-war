@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyPlan;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillMountAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 
@@ -215,7 +215,7 @@ public class GoodsSlotTable implements InBattleDao {
     }
 
     /** 挂载道具被动技能，能力域管理器由 service 传入，本表不持有其窄接口字段。 */
-    public void mountPassiveSkills(long heroId, GoodsBuyConfig goodsCfg, PassiveSkillManager manager,
+    public void mountPassiveSkills(long heroId, GoodsBuyConfig goodsCfg, PassiveSkillMountAccess manager,
         BattleUnitBehaviorAccess behaviorAccess, HeroServiceAccess heroServiceAccess) {
         Hero hero = hero(heroId);
         if (hero == null || manager == null || goodsCfg == null
@@ -236,7 +236,7 @@ public class GoodsSlotTable implements InBattleDao {
     }
 
     /** 卸载单个道具被动技能；是否仍有其它槽位持有由 service 侧判定后调用本入口。 */
-    public void unmountPassiveSkill(long heroId, int passiveSkillId, PassiveSkillManager manager,
+    public void unmountPassiveSkill(long heroId, int passiveSkillId, PassiveSkillMountAccess manager,
         BattleUnitBehaviorAccess behaviorAccess) {
         Hero hero = hero(heroId);
         if (hero == null || manager == null || passiveSkillId <= 0) {

@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.BattleAiNodeDeps;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -65,7 +65,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
     /** GameUnit 运行态查询窄接口，由构造期传入。 */
     private final ProcessGameUnitQueryAccess processGameUnitQueryDao;
 
-    private final GameUnitQueryService gameUnitQueryService;
+    private final GameUnitQueryAccess gameUnitQueryService;
 
     private final AiConfigFactory aiConfigFactory;
 

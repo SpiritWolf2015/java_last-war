@@ -109,7 +109,7 @@ class PassiveSkillRangeTypeFilterTest {
         PassiveSkillManager noUnitMgr = new PassiveSkillManager(session.getCapabilityBundle(),
             noUnitLookup,
                         session.getCapabilityBundle(), session.getCapabilityBundle(),
-                QuerySupport.unitQuery(), PassiveConfigServices.SKILL,
+                PassiveConfigServices.SKILL,
                 new ProcessPassiveSkillConfigQueryDao(), new ProcessGameUnitQueryDao());
         assertTrue(noUnitMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null getUnitConfig() must not block mounting");
@@ -122,7 +122,7 @@ class PassiveSkillRangeTypeFilterTest {
         PassiveSkillManager noCfgMgr = new PassiveSkillManager(session.getCapabilityBundle(),
             noCfgLookup,
                         session.getCapabilityBundle(), session.getCapabilityBundle(),
-                QuerySupport.unitQuery(), PassiveConfigServices.SKILL,
+                PassiveConfigServices.SKILL,
                 new ProcessPassiveSkillConfigQueryDao(), new ProcessGameUnitQueryDao());
         assertTrue(noCfgMgr.addPassiveSkill(owner, PASSIVE_ID, 1000L) != 0,
             "null UnitConfig must not block mounting and must not throw");
@@ -200,7 +200,7 @@ class PassiveSkillRangeTypeFilterTest {
         when(lookup.getUnitConfig()).thenReturn(unitCfgMgr);
         return new PassiveSkillManager(session.getCapabilityBundle(), lookup,
                         session.getCapabilityBundle(), session.getCapabilityBundle(),
-                QuerySupport.unitQuery(), PassiveConfigServices.SKILL,
+                PassiveConfigServices.SKILL,
                 new ProcessPassiveSkillConfigQueryDao(), new ProcessGameUnitQueryDao());
     }
 

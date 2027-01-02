@@ -95,7 +95,7 @@ class PassiveSkillSystemTest {
         private Recording(long battleId, String battleName) {
             session = BattleSessions.create(battleId, battleName);
             BattleCapabilityBundle bundle = session.getCapabilityBundle();
-            pm = new PassiveSkillManager(bundle, bundle, bundle, bundle, QuerySupport.unitQuery(),
+            pm = new PassiveSkillManager(bundle, bundle, bundle, bundle,
                 PassiveConfigServices.SKILL, new ProcessPassiveSkillConfigQueryDao(),
                     new ProcessGameUnitQueryDao());
             // 效果链录制与 PassiveSkillManager 替换经同一处后置 bind 完成。

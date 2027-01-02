@@ -102,7 +102,7 @@ class GameUnitTest {
         private final List<PassiveSkillTriggerType> triggerOrder = new ArrayList<>();
 
         RecordingPassiveSkillManager(BattleCapabilityBundle bundle) {
-            super(bundle, bundle, bundle, bundle, QuerySupport.unitQuery(),
+            super(bundle, bundle, bundle, bundle,
                 PassiveConfigServices.SKILL, new ProcessPassiveSkillConfigQueryDao(),
                 new ProcessGameUnitQueryDao());
         }

@@ -12,9 +12,8 @@ import javax.inject.Inject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -24,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
+import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillConfigQueryDao;
 
 /**
@@ -36,12 +35,10 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillCon
  * - 心跳驱动：处理延迟删除 +（可选）心跳触发
  */
 @BattleScope
-public class PassiveSkillManager implements ProcessService {
+public class PassiveSkillManager implements InBattleService, PassiveSkillMountAccess {
 
-    /** GameUnit 运行态查询 dao，由编译期图注入。 */
-    private final ProcessGameUnitQueryDao processGameUnitQueryDao;
-
-    private final GameUnitQueryService gameUnitQueryService;
+    /** GameUnit 运行态查询 dao 的窄接口，由编译期图注入。 */
+    private final ProcessGameUnitQueryAccess processGameUnitQueryDao;
 
     private final PassiveSkillConfigAccess passiveSkillConfigService;
 
@@ -55,8 +52,6 @@ public class PassiveSkillManager implements ProcessService {
 
     /** 供工厂创建 PassiveSkillInstance 时注入，本类不直接调用其方法。 */
     private final BattleNotifyGateway notifyGateway;
-
-    private final PassiveSkillConfigManager cfgMgr;
 
     /** 被动技能配置 pojo 的 dao 具名查询入口，由编译期图注入。 */
     private final ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao;
@@ -80,20 +75,16 @@ public class PassiveSkillManager implements ProcessService {
     @Inject
     public PassiveSkillManager(BattleIdentityAccess identity, BattleConfigLookup configLookup,
         BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway,
-        GameUnitQueryService gameUnitQueryService, PassiveSkillConfigAccess passiveSkillConfigService,
+        PassiveSkillConfigAccess passiveSkillConfigService,
         ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao,
-            ProcessGameUnitQueryDao processGameUnitQueryDao) {
+            ProcessGameUnitQueryAccess processGameUnitQueryDao) {
         this.processGameUnitQueryDao = processGameUnitQueryDao;
-        this.gameUnitQueryService = gameUnitQueryService;
         this.passiveSkillConfigService = passiveSkillConfigService;
         this.identity = identity;
         this.configLookup = configLookup;
         this.effectChain = effectChain;
         this.notifyGateway = notifyGateway;
         this.processPassiveSkillConfigQueryDao = processPassiveSkillConfigQueryDao;
-        // 配置管理器经 BattleConfigLookup 注入（PassiveSkillManager 每战斗一份，不是进程级单例）。
-        PassiveSkillConfigManager injected = configLookup != null ? configLookup.getPassiveSkillConfig() : null;
-        this.cfgMgr = injected;
     }
 
     public SwitchRuntime getOrCreateSwitchRuntime(long ownerObjGuid, int effectId) {
@@ -117,7 +108,8 @@ public class PassiveSkillManager implements ProcessService {
         if (owner == null || processGameUnitQueryDao.getObjectId(owner) <= 0 || passiveSkillId <= 0) {
             return 0;
         }
-        PassiveSkillConfig cfg = cfgMgr.getConfig(passiveSkillId);
+        PassiveSkillConfigManager cfgMgr = configLookup != null ? configLookup.getPassiveSkillConfig() : null;
+        PassiveSkillConfig cfg = cfgMgr != null ? cfgMgr.getConfig(passiveSkillId) : null;
         if (cfg == null) {
             LOGGER.debug("passiveSkillCfg not found: id={}", passiveSkillId);
             return 0;
