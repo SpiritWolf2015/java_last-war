@@ -2,8 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
@@ -36,9 +34,6 @@ public interface BattleValueFactoryAccess {
 
     /** moveDirResult 的具名构造入口。 */
     MoveDirResult moveDirResult();
-
-    /** attributeValue 的具名构造入口。 */
-    AttributeValue attributeValue(AttributeType type, double baseValue);
 
     /** battlePlayer 的具名构造入口。 */
     BattlePlayer battlePlayer(long playerId, String playerName);

@@ -4,8 +4,6 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -50,11 +48,6 @@ public final class BattleValueFactoryDao implements InBattleDao, BattleValueFact
     /** 构造 MoveDirResult 值对象。 */
     public MoveDirResult moveDirResult() {
         return new MoveDirResult();
-    }
-
-    /** 构造 AttributeValue 值对象。 */
-    public AttributeValue attributeValue(AttributeType type, double baseValue) {
-        return new AttributeValue(type, baseValue);
     }
 
     /** 构造 BattlePlayer 值对象。 */

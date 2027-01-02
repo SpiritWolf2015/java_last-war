@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.attribute;
 
 import lombok.Data;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 
 /**
  * 属性值容器（pojo 层）。
@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * 加成累加、百分比约束与最终值派生见 {@code AttributeValueService}。
  */
 @Data
-public class AttributeValue implements InBattlePojo {
+public class AttributeValue implements ProcessPojo {
 
     private final AttributeType type;
 

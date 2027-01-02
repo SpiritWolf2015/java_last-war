@@ -21,16 +21,28 @@ import org.junit.jupiter.api.Test;
 class MessageHandlerManagerScopeContractTest {
 
     private static final String MAIN = "common/src/main/java/com/gzc/just/play/last/war/common/";
+
     private static final String MANAGER = MAIN + "handler/MessageHandlerManager.java";
+
     private static final String SESSION = MAIN + "handler/ServerSession.java";
+
     private static final String FRAMEWORK = MAIN + "tcpsession/VirtualThreadServerFramework.java";
+
     private static final String LOOKUP = MAIN + "handler/InboundHandlerLookup.java";
+
     private static final String REGISTRY = MAIN + "handler/InboundHandlerRegistry.java";
-    private static final String LAYER_TEST = "common/src/test/java/com/gzc/just/play/last/war/common/layer/CommonLayerContractTest.java";
+
+    private static final String LAYER_TEST =
+        "common/src/test/java/com/gzc/just/play/last/war/common/layer/CommonLayerContractTest.java";
+
     private static final String OWNERSHIP_GATE = "scripts/ci/check_thread_ownership_no_lock.py";
+
     private static final String OWNERSHIP_ALLOWLIST = "scripts/ci/thread_ownership_allowlist.txt";
+
     private static final String CS_ALLOWLIST = "scripts/ci/thread_ownership_contract_scope_allowlist.txt";
+
     private static final String DISPATCH_ALLOWLIST = "scripts/ci/cross_thread_dispatch_allowlist.txt";
+
     private static final String SCOPE_ALLOWLIST = "scripts/ci/cross_scope_dependency_allowlist.txt";
 
     @Test
@@ -53,7 +65,7 @@ class MessageHandlerManagerScopeContractTest {
         String cs = readRepo(CS_ALLOWLIST);
         assertFalse(cs.contains("MessageHandlerManager.java"),
             "契约作用域基线条目 SHALL 销项");
-        assertTrue(countLines(cs) == 8, "契约作用域基线 SHALL 为 8 条（framework 一条已销项），实测 " + countLines(cs));
+        assertTrue(countLines(cs) == 5, "契约作用域基线 SHALL 为 5 条（属性簇三条已销项），实测 " + countLines(cs));
         assertTrue(readRepo(LAYER_TEST).contains("四个会话链类"),
             "CommonLayerContractTest 会话链清单 SHALL 收敛为 4 个类");
     }

@@ -40,8 +40,12 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierService;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierWriteDao;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValueService;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValueWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
@@ -62,8 +66,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeModifierService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.AttributeValueService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoServices;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUserInfoServices;
@@ -84,8 +86,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.StatusTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
-import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeModifierWriteDao;
-import com.gzc.just.play.last.war.sceneserver.battle.world.AttributeValueWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.DamageResultWriteDao;
@@ -175,6 +175,14 @@ class BattleLayerContractTest {
     /** 返回声明指定层次契约的全部实现类（扫描生成，非手工清单）。 */
     private static List<Class<?>> layerClasses(Class<?> contract) {
         return LAYER_CLASSES.get(contract);
+    }
+
+    /** 已迁到 ProcessPojo 的值对象 SHALL 零手写方法、未登记。 */
+    private static void assertProcessPojoClean(Class<?> pojo, String name) {
+        assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(pojo.getName()),
+            name + " 已完成 Lombok 化与逻辑迁出，SHALL NOT 留在登记清单");
+        assertTrue(ProcessPojo.class.isAssignableFrom(pojo), name + " SHALL 声明 ProcessPojo 契约");
+        assertTrue(handwrittenMethodNames(pojo).isEmpty(), name + " SHALL 零手写方法");
     }
 
     /**
@@ -713,9 +721,10 @@ class BattleLayerContractTest {
             "com.gzc.just.play.last.war.sceneserver.battle.model.BattleState",
             "com.gzc.just.play.last.war.sceneserver.damage.DamageType",
             "com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType",
-            "com.gzc.just.play.last.war.sceneserver.skill.SkillState",
-            "com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier");
+            "com.gzc.just.play.last.war.sceneserver.skill.SkillState");
         List<Class<?>> all = layerClasses(InBattlePojo.class);
+        // AttributeModifier 已按契约作用域对齐迁到 ProcessPojo（属性簇整簇同族化）。
+        assertProcessPojoClean(AttributeModifier.class, "AttributeModifier");
         for (String fqn : batchB) {
             assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),
                 fqn + " 已完成 Lombok 化与逻辑迁出，SHALL NOT 留在登记清单");
@@ -951,10 +960,11 @@ class BattleLayerContractTest {
     @DisplayName("C3 档 3 个值对象 SHALL 零手写方法、未登记，原语由就近 service 承载")
     void batchC3ValueObjectsShallBeCleanAndUnregistered() {
         List<String> batchC3 = List.of(
-            "com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue",
             "com.gzc.just.play.last.war.sceneserver.gameobject.base.Position",
             "com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3");
         List<Class<?>> all = layerClasses(InBattlePojo.class);
+        // AttributeValue 已按契约作用域对齐迁到 ProcessPojo（属性簇整簇同族化）。
+        assertProcessPojoClean(AttributeValue.class, "AttributeValue");
         for (String fqn : batchC3) {
             assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),
                 fqn + " 已完成 Lombok 化与原语迁出，SHALL NOT 留在登记清单");

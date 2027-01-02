@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.attribute;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 
 /**
  * 属性修改器 - 用于应用临时的属性修改
@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  */
 @Getter
 @Setter
-public class AttributeModifier implements InBattlePojo {
+public class AttributeModifier implements ProcessPojo {
 
     private final String id;
 
