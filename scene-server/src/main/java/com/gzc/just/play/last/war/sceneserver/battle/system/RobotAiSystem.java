@@ -8,13 +8,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
+import com.gzc.just.play.last.war.sceneserver.process.PlayerAiRobotAccess;
 
 /**
  * 机器人 AI 系统：驱动 AI 玩家输入（行为树 tick）。
  *
  * <p>本类**不持有任何玩家属性**：「是否 AI 机器人」是玩家级属性，与 OB 标记同属一类，
- * 放在 {@link PlayerRegistry}（玩家还没英雄时就要有值）；英雄创建后的等价判定是
+ * 放在玩家注册表（经 {@link PlayerAiRobotAccess} 访问，玩家还没英雄时就要有值）；英雄创建后的等价判定是
  * {@link Hero#isAiControlled()}（对齐 C++ {@code CSSHero::IfAI()}）。
  * 行为树本身随机器人 AI 组件（对齐 C++ {@code CSSAI_HeroRobot::m_pBTreeRoot}）挂在英雄单位上。
  *
@@ -31,7 +31,7 @@ public class RobotAiSystem implements InBattleService {
 
     private final RobotHeroBehaviorTreeService robotHeroBehaviorTreeService;
 
-    private final PlayerRegistry playerRegistry;
+    private final PlayerAiRobotAccess playerRegistry;
 
     private final UnitRegistry unitRegistry;
 
@@ -40,7 +40,7 @@ public class RobotAiSystem implements InBattleService {
      * @param unitRegistry 单位注册表
      */
     @Inject
-        public RobotAiSystem(PlayerRegistry playerRegistry, UnitRegistry unitRegistry,
+        public RobotAiSystem(PlayerAiRobotAccess playerRegistry, UnitRegistry unitRegistry,
         GameUnitQueryService gameUnitQueryService,
                 HeroService heroService, HeroAiStateService heroAiStateService,
             RobotHeroBehaviorTreeService robotHeroBehaviorTreeService) {

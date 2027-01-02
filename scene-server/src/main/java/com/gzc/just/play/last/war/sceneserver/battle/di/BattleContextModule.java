@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
+import com.gzc.just.play.last.war.sceneserver.process.PlayerAiRobotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
@@ -94,6 +95,13 @@ public final class BattleContextModule {
     @Provides
     @BattleScope
     BattlePlayerLookup providePlayerLookup(PlayerRegistry registry) {
+        return registry;
+    }
+
+    /** 绑定 AI 机器人玩家判定窄接口到图内权威实现，保证与运行时同一实例。 */
+    @Provides
+    @BattleScope
+    PlayerAiRobotAccess providePlayerAiRobotAccess(PlayerRegistry registry) {
         return registry;
     }
 

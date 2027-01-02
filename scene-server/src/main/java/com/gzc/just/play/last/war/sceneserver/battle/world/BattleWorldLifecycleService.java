@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
-import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
+import com.gzc.just.play.last.war.sceneserver.process.PlayerAiRobotAccess;
 
 /**
  * 战斗世界生命周期服务：集中管理单位注册、注销、child sight 绑定与召唤物自动回收规则。
@@ -41,7 +41,7 @@ public class BattleWorldLifecycleService implements InBattleService {
 
     private final UnitRegistry unitRegistry;
 
-    private final PlayerRegistry playerRegistry;
+    private final PlayerAiRobotAccess playerRegistry;
 
     private final PassiveSkillManager passiveSkillManager;
 
@@ -60,7 +60,7 @@ public class BattleWorldLifecycleService implements InBattleService {
         BattleNotifyGateway notifyGateway, BattleEffectChainAccess effectChain,
         BattleIdentityAccess identity,
         UnitRegistry unitRegistry,
-        PlayerRegistry playerRegistry,
+        PlayerAiRobotAccess playerRegistry,
         PassiveSkillManager passiveSkillManager,
         RobotAiSystem robotAiSystem,
         SightSystem sightSystem,

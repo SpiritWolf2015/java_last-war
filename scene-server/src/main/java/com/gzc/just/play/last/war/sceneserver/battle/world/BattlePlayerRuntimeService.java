@@ -6,7 +6,7 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
+import com.gzc.just.play.last.war.sceneserver.process.PlayerAiRobotAccess;
 
 /**
  * 玩家运行态 / 英雄运行态服务。
@@ -24,7 +24,7 @@ public class BattlePlayerRuntimeService implements InBattleService {
     private final PlayerBindingTable table;
 
     /** 既有窄接口承载者，由图构造并在装配期绑定，与表共享同一实例。 */
-    private PlayerRegistry playerRegistry;
+    private PlayerAiRobotAccess playerRegistry;
 
     /**
      * @param table 由图提供的本场玩家绑定表
@@ -35,7 +35,7 @@ public class BattlePlayerRuntimeService implements InBattleService {
     }
 
     /** 装配期绑定由图构造的玩家注册表，避免手写 new 与图环。 */
-    public void bindPlayerRegistry(PlayerRegistry playerRegistry) {
+    public void bindPlayerRegistry(PlayerAiRobotAccess playerRegistry) {
         this.playerRegistry = playerRegistry;
     }
 
@@ -44,7 +44,7 @@ public class BattlePlayerRuntimeService implements InBattleService {
      *
      * @return 玩家注册表
      */
-    public PlayerRegistry getPlayerRegistry() {
+    public PlayerAiRobotAccess getPlayerRegistry() {
         return playerRegistry;
     }
 

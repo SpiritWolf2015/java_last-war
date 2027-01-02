@@ -72,7 +72,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleUnitMovementService;
-import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
+import com.gzc.just.play.last.war.sceneserver.process.PlayerAiRobotAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
@@ -1066,7 +1066,7 @@ public class BattleSession {
     public void pauseBattle() {
         lifecycleCoordinator.pauseBattle();
     }
-    public PlayerRegistry getPlayerRegistry() {
+    public PlayerAiRobotAccess getPlayerRegistry() {
         return playerRuntimeService.getPlayerRegistry();
     }
     public Position getLastFreePosByPath(Position start,
