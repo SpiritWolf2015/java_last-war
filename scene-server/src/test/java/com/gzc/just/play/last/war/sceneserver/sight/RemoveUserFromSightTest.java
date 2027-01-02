@@ -77,16 +77,17 @@ class RemoveUserFromSightTest {
         org.mockito.Mockito.lenient().when(heroUnit.getVisibilityRange()).thenReturn(35L);
 
         // 创建 SightSystem
-        org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
-            .HashMap<>());
+        org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap())
+            .thenReturn(new java.util.HashMap<>());
         sightSystem = new SightSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
-                session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
-                new CampRelationService(new ProcessGameObjectCampQueryDao()), new GameObjectCampService(),
-                    new CssSightMgr(),
-                    new ProcessGameObjectCampQueryDao());
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
+            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(),
+            new ProcessGameObjectCampQueryDao());
 
         // 模拟 session 的行为
         org.mockito.Mockito.lenient().when(session.getPlayerRegistry()).thenReturn(playerRegistry);

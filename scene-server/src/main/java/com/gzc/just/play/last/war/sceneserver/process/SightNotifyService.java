@@ -71,9 +71,9 @@ public final class SightNotifyService implements ProcessService, SightNotifyAcce
     public SightNotifyService(BattleOutboundGateway outbound, SightNotifyTargetAccess sightSystem,
         ProcessNpcQueryDao processNpcQueryDao,
         ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao,
-                NpcAccess npcAccess,
-            ProcessGameUnitQueryDao processGameUnitQueryDao, ProcessHeroQueryDao processHeroQueryDao,
-                GameObjectAccess gameObjectAccess, BattleMathService battleMathService) {
+        NpcAccess npcAccess,
+        ProcessGameUnitQueryDao processGameUnitQueryDao, ProcessHeroQueryDao processHeroQueryDao,
+        GameObjectAccess gameObjectAccess, BattleMathService battleMathService) {
         this.battleMathService = battleMathService;
         this.gameObjectAccess = gameObjectAccess;
         this.processHeroQueryDao = processHeroQueryDao;
@@ -795,7 +795,8 @@ public final class SightNotifyService implements ProcessService, SightNotifyAcce
             return null;
         }
         PassiveSkillConfig cfg = passive.getCfg();
-        if (cfg == null || !cfg.isHasStartEffect() || processPassiveSkillConfigQueryDao.getPassiveSkillId(cfg) <= 0) {
+        if (cfg == null || !processPassiveSkillConfigQueryDao.isHasStartEffect(cfg)
+            || processPassiveSkillConfigQueryDao.getPassiveSkillId(cfg) <= 0) {
             return null;
         }
         return GSToGC.NotifyPassitiveSkillLoad.newBuilder()
@@ -811,7 +812,8 @@ public final class SightNotifyService implements ProcessService, SightNotifyAcce
             return null;
         }
         PassiveSkillConfig cfg = passive.getCfg();
-        if (cfg == null || !cfg.isHasStartEffect() || processPassiveSkillConfigQueryDao.getPassiveSkillId(cfg) <= 0) {
+        if (cfg == null || !processPassiveSkillConfigQueryDao.isHasStartEffect(cfg)
+            || processPassiveSkillConfigQueryDao.getPassiveSkillId(cfg) <= 0) {
             return null;
         }
         return GSToGC.NotifyPassitiveSkillUnLoad.newBuilder()

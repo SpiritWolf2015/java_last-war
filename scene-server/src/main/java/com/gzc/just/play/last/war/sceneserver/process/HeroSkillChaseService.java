@@ -71,7 +71,8 @@ public final class HeroSkillChaseService implements ProcessService {
     }
 
     public boolean canStartSkillNow(Skill skill, GameUnit attacker, GameUnit target) {
-        if (skill == null || attacker == null || target == null || target.isDead() || target.isReliving()) {
+        if (skill == null || attacker == null || target == null || processGameUnitQueryDao.isDead(target)
+            || processGameUnitQueryDao.isReliving(target)) {
             return false;
         }
         SkillConfig cfg = skill.getConfig();
@@ -82,7 +83,8 @@ public final class HeroSkillChaseService implements ProcessService {
     }
 
     public boolean shouldEnterWantUseSkill(Skill skill, GameUnit attacker, GameUnit target) {
-        if (skill == null || attacker == null || target == null || target.isDead() || target.isReliving()) {
+        if (skill == null || attacker == null || target == null || processGameUnitQueryDao.isDead(target)
+            || processGameUnitQueryDao.isReliving(target)) {
             return false;
         }
         SkillConfig cfg = skill.getConfig();

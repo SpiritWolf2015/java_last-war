@@ -126,6 +126,7 @@ public final class BattleValueFactoryDao implements InBattleDao, BattleValueFact
     public PassiveEffectConfig passiveEffectConfig() {
         return new PassiveEffectConfig();
     }
+
     /** 构造 Hero 值对象（本场能力集合经窄接口传入）。 */
     public Hero hero(long objectId, long userId, int heroTypeId, String heroName, String nickname,
         GameObjectCamp camp, int maxHealth, int maxMana, BattleCombatAccess battleSession) {

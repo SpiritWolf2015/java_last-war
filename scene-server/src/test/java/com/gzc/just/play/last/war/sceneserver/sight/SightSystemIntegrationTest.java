@@ -65,13 +65,13 @@ class SightSystemIntegrationTest {
         // 使用 spy 允许部分真实行为，同时 mock 内部依赖
         sightSystem = spy(new SightSystem(mockSession.getCapabilityBundle(),
             mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                    mockSession.getCapabilityBundle(),
-                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                    new GameObjectCampService(),
-                new CssSightMgr(), new ProcessGameObjectCampQueryDao()));
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+            QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(), new ProcessGameObjectCampQueryDao()));
         setField(sightSystem, "cssSightMgr", mockCssSightMgr);
     }
 

@@ -39,13 +39,13 @@ public class AddSightObjectCallTest {
         BattleCapabilityBundle mockBundle = mock(BattleCapabilityBundle.class);
         sightSystem = new SightSystem(mockBundle,
             mockBundle,
-                mockBundle,
-                mockBundle,
-                    mockBundle,
-                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                    new GameObjectCampService(),
-                new CssSightMgr(), new ProcessGameObjectCampQueryDao());
+            mockBundle,
+            mockBundle,
+            mockBundle,
+            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+            QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(), new ProcessGameObjectCampQueryDao());
         testSight = new CssSight();
     }
 

@@ -66,6 +66,7 @@ public class DamageService implements ProcessService {
 
     /** 历史遗留入口仅告警一次，避免日志刷屏。 */
     private boolean legacyDamageApiWarned;
+
     private final ProcessDamageResultQueryDao processDamageResultQueryDao;
 
     /** 本场战斗能力域 service，由装配期后置 bind 提供，供无 session 单位的同族路由回退。 */
@@ -75,10 +76,10 @@ public class DamageService implements ProcessService {
     @Inject
     public DamageService(ProcessDamageResultQueryDao processDamageResultQueryDao,
         ProcessGameUnitQueryDao processGameUnitQueryDao,
-                GameUnitQueryAccess gameUnitQueryAccess,
-            AttributeService attributeService, CampRelationService campRelationService,
-                BattleMathService battleMathService, BattleUnitImpactService battleUnitImpactService,
-                    BattleValueFactoryAccess battleValueFactoryAccess) {
+        GameUnitQueryAccess gameUnitQueryAccess,
+        AttributeService attributeService, CampRelationService campRelationService,
+        BattleMathService battleMathService, BattleUnitImpactService battleUnitImpactService,
+        BattleValueFactoryAccess battleValueFactoryAccess) {
         this.battleValueFactoryAccess = battleValueFactoryAccess;
 
         this.battleUnitImpactService = battleUnitImpactService;
@@ -144,7 +145,7 @@ public class DamageService implements ProcessService {
         }
 
         DamageResult r = calculateEffectDamage(attacker, defender, cfg, false);
-        r.setDamageReason("legacy-calculateDamage");
+        processDamageResultQueryDao.setDamageReason(r, "legacy-calculateDamage");
         return r;
     }
 
@@ -171,7 +172,7 @@ public class DamageService implements ProcessService {
                 DamageType.PHYSICAL, false, 1.0f,
                 false, false, false,
                 System.currentTimeMillis(), "无效攻击者/目标");
-            result.setDamageReason("技能 #" + skillId);
+            processDamageResultQueryDao.setDamageReason(result, "技能 #" + skillId);
             return result;
         }
 
@@ -191,7 +192,7 @@ public class DamageService implements ProcessService {
         cfg.setCanCrit(true);
 
         DamageResult result = calculateEffectDamage(attacker, defender, cfg, false);
-        result.setDamageReason("技能 #" + skillId);
+        processDamageResultQueryDao.setDamageReason(result, "技能 #" + skillId);
         return result;
     }
 
@@ -213,7 +214,7 @@ public class DamageService implements ProcessService {
                 DamageType.PHYSICAL, false, 1.0f,
                 false, false, false,
                 System.currentTimeMillis(), "无效攻击者/目标");
-            result.setDamageReason("普通攻击");
+            processDamageResultQueryDao.setDamageReason(result, "普通攻击");
             return result;
         }
         BattleIdentityAccess identity = processGameUnitQueryDao.getBattleSession(attacker);
@@ -234,7 +235,7 @@ public class DamageService implements ProcessService {
         cfg.setCanCrit(true);
 
         DamageResult result = calculateEffectDamage(attacker, defender, cfg, true);
-        result.setDamageReason("普通攻击");
+        processDamageResultQueryDao.setDamageReason(result, "普通攻击");
         return result;
     }
 
@@ -715,10 +716,10 @@ public class DamageService implements ProcessService {
 
         int amount = Math.max(0, healAmount);
         DamageResult result = battleValueFactoryAccess.damageResult(healer, target, 0, -amount);
-        result.setFinalDamage(-amount);
-        result.setDamageType(DamageType.HEAL);
-        result.setCritical(false);
-        result.setDodged(false);
+        processDamageResultQueryDao.setFinalDamage(result, -amount);
+        processDamageResultQueryDao.setDamageType(result, DamageType.HEAL);
+        processDamageResultQueryDao.setCritical(result, false);
+        processDamageResultQueryDao.setDodged(result, false);
         return result;
     }
 }

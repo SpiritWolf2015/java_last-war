@@ -32,6 +32,7 @@ public final class BattleEntryAppService implements ProcessService {
 
     /** 战斗信息状态与派生计算能力，由编译期图注入。 */
     private final BattleInfoAccess battleInfoAccess;
+
     private final ProcessBattleInfoQueryDao processBattleInfoQueryDao;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleEntryAppService.class);
@@ -60,7 +61,7 @@ public final class BattleEntryAppService implements ProcessService {
         EnhancedBattleSessionManager enhancedBattleSessionManager,
         BattleReconnectAssembler battleReconnectAssembler,
         ProcessBattleInfoQueryDao processBattleInfoQueryDao, BattleInfoAccess battleInfoAccess,
-            BattleUserInfoAccess battleUserInfoAccess, BattleValueFactoryAccess battleValueFactoryAccess) {
+        BattleUserInfoAccess battleUserInfoAccess, BattleValueFactoryAccess battleValueFactoryAccess) {
         this.battleValueFactoryAccess = battleValueFactoryAccess;
 
         this.battleUserInfoAccess = battleUserInfoAccess;
@@ -82,10 +83,10 @@ public final class BattleEntryAppService implements ProcessService {
         BattleCommandAccess commandAccess) {
         EnterBattleResult result =
             battleValueFactoryAccess.enterBattleResult();
-        result.setErrorCode(BattleEntryConsts.ERR_OK);
+        battleValueFactoryAccess.setErrorCode(result, BattleEntryConsts.ERR_OK);
 
         if (battleId == null || battleId <= 0) {
-            result.setErrorCode(BattleEntryConsts.ERR_INVALID_BATTLE);
+            battleValueFactoryAccess.setErrorCode(result, BattleEntryConsts.ERR_INVALID_BATTLE);
             return result;
         }
 
@@ -94,7 +95,7 @@ public final class BattleEntryAppService implements ProcessService {
             battle = battleService.findBattleForEnter(battleId, userId);
         }
         if (battle == null) {
-            result.setErrorCode(BattleEntryConsts.ERR_INVALID_BATTLE);
+            battleValueFactoryAccess.setErrorCode(result, BattleEntryConsts.ERR_INVALID_BATTLE);
             return result;
         }
 
@@ -104,43 +105,45 @@ public final class BattleEntryAppService implements ProcessService {
         if (userInfo == null) {
             boolean joined = battleService.joinBattle(battleId, userId, nickname, characterId);
             if (!joined) {
-                result.setErrorCode(BattleEntryConsts.ERR_JOIN_FAILED);
+                battleValueFactoryAccess.setErrorCode(result, BattleEntryConsts.ERR_JOIN_FAILED);
                 return result;
             }
             userInfo = battleService.getPlayerBattleStats(userId);
         }
 
         if (userInfo == null) {
-            result.setErrorCode(BattleEntryConsts.ERR_JOIN_FAILED);
+            battleValueFactoryAccess.setErrorCode(result, BattleEntryConsts.ERR_JOIN_FAILED);
             return result;
         }
 
         if (nickname != null) {
-            userInfo.setNickname(nickname);
+            battleUserInfoAccess.setNickname(userInfo, nickname);
         }
         if (characterId != null) {
             battleUserInfoAccess.setCharacterId(userInfo, characterId);
         }
 
         boolean isReconnect = Boolean.TRUE.equals(battleUserInfoAccess.getOffline(userInfo));
-        userInfo.setOffline(false);
-        userInfo.setReconnected(isReconnect);
-        userInfo.setOfflineTime(null);
-        result.setReconnect(isReconnect);
+        battleUserInfoAccess.setOffline(userInfo, false);
+        battleUserInfoAccess.setReconnected(userInfo, isReconnect);
+        battleUserInfoAccess.setOfflineTime(userInfo, null);
+        battleValueFactoryAccess.setReconnect(result, isReconnect);
 
         long serverTime = System.currentTimeMillis();
         long timeDiff = clientTimeMillis != null ? serverTime - clientTimeMillis : 0L;
-        result.setHeroList(battleReconnectAssembler.buildHeroList(battle, timeDiff, userInfo));
-        result.setBattleStateChange(battleReconnectAssembler.buildBattleStateChange(battle));
+        battleValueFactoryAccess.setHeroList(result,
+            battleReconnectAssembler.buildHeroList(battle, timeDiff, userInfo));
+        battleValueFactoryAccess.setBattleStateChange(result, battleReconnectAssembler.buildBattleStateChange(battle));
 
         if (isReconnect) {
-            result.setReconnectInfo(battleReconnectAssembler.buildReconnectInfo(battle, userInfo));
+            battleValueFactoryAccess.setReconnectInfo(result,
+                battleReconnectAssembler.buildReconnectInfo(battle, userInfo));
             if (commandAccess != null) {
                 commandAccess.sendReconnectHeroPrivateSnapshots(userId);
             }
         }
 
-        result.setErrorCode(BattleEntryConsts.ERR_OK);
+        battleValueFactoryAccess.setErrorCode(result, BattleEntryConsts.ERR_OK);
         return result;
     }
 

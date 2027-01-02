@@ -43,7 +43,7 @@ public class BattleSyncAllBattleInfoService implements ProcessService {
 
     }
 
-        private static final Logger LOGGER = LoggerFactory.getLogger(BattleSyncAllBattleInfoService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleSyncAllBattleInfoService.class);
 
     @Named(SceneConnectionManagerConfig.BEAN_NAME)
     private ServerConnectionManager serverConnectionManager;
@@ -65,7 +65,7 @@ public class BattleSyncAllBattleInfoService implements ProcessService {
         long maxBattleId = 0L;
         int playing = 0;
         for (BattleInfo battle : battles) {
-            long battleId = battle.getBattleId();
+            long battleId = battleInfoAccess.getBattleId(battle);
             if (battleId <= 0) {
                 continue;
             }

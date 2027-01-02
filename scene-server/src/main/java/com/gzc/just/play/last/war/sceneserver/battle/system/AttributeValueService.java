@@ -22,6 +22,7 @@ public class AttributeValueService implements InBattleService {
     public AttributeValueService(AttributeValueWriteDao attributeValueWriteDao) {
         this.attributeValueWriteDao = attributeValueWriteDao;
     }
+
     /**
      * 累加固定值加成。
      *

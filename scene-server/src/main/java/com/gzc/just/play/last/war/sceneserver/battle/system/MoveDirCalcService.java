@@ -19,6 +19,7 @@ public class MoveDirCalcService implements InBattleService {
 
     /** 战斗内值对象构造能力，由编译期图注入。 */
     private final BattleValueFactoryAccess battleValueFactoryAccess;
+
     @Inject
     public MoveDirCalcService(BattleValueFactoryAccess battleValueFactoryAccess) {
         this.battleValueFactoryAccess = battleValueFactoryAccess;
@@ -36,23 +37,23 @@ public class MoveDirCalcService implements InBattleService {
      */
     public MoveDirResult normalizeMoveDir(Long userId, Double dirX, Double dirZ, double defaultSpeed) {
         MoveDirResult result = battleValueFactoryAccess.moveDirResult();
-        result.setErrorCode(BattleMoveConsts.ERR_OK);
+        battleValueFactoryAccess.setErrorCode(result, BattleMoveConsts.ERR_OK);
 
         if (userId == null || userId <= 0) {
-            result.setErrorCode(BattleMoveConsts.ERR_NOT_IN_BATTLE);
+            battleValueFactoryAccess.setErrorCode(result, BattleMoveConsts.ERR_NOT_IN_BATTLE);
             return result;
         }
 
         if (dirX == null || dirZ == null
             || (Math.abs(dirX) < BattleMoveConsts.EPS && Math.abs(dirZ) < BattleMoveConsts.EPS)) {
-            result.setErrorCode(BattleMoveConsts.ERR_INVALID_DIR);
+            battleValueFactoryAccess.setErrorCode(result, BattleMoveConsts.ERR_INVALID_DIR);
             return result;
         }
 
         double len = Math.sqrt(dirX * dirX + dirZ * dirZ);
-        result.setNormalizedDirX(dirX / len);
-        result.setNormalizedDirZ(dirZ / len);
-        result.setSpeed(defaultSpeed);
+        battleValueFactoryAccess.setNormalizedDirX(result, dirX / len);
+        battleValueFactoryAccess.setNormalizedDirZ(result, dirZ / len);
+        battleValueFactoryAccess.setSpeed(result, defaultSpeed);
         return result;
     }
 }

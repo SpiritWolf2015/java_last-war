@@ -257,60 +257,26 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
     return result
 
 
-ALLOWLIST_NAME = "cross_family_pojo_access_allowlist.txt"
-
-
-def load_allowlist(root: Path) -> dict[tuple[str, str], int]:
-    """读取修复期只减不增基线：<rel_key>|<judge>|<calls>|<reason>。"""
-    path = root / "scripts" / "ci" / ALLOWLIST_NAME
-    if not path.is_file():
-        return {}
-    entries: dict[tuple[str, str], int] = {}
-    for raw in io.open(path, encoding="utf-8", errors="replace").read().splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        parts = line.split("|")
-        if len(parts) >= 3:
-            entries[(parts[0], parts[1])] = int(parts[2])
-    return entries
-
-
-def evaluate(measured: dict[str, dict[str, int]],
-             baseline: dict[tuple[str, str], int] | None = None) -> list[str]:
-    """基线为空时纯全量硬门禁；修复期以只减不增基线登记存量并 STALE 销项。"""
+def evaluate(measured: dict[str, dict[str, int]]) -> list[str]:
+    """纯全量硬门禁：任何违规直接报 VIOLATION，无基线 / 无销项分支。"""
     violations: list[str] = []
-    if not baseline:
-        for key, judges in sorted(measured.items()):
-            for judge, n in sorted(judges.items()):
-                violations.append("VIOLATION %s %s calls=%d" % (key, judge, n))
-        return violations
     for key, judges in sorted(measured.items()):
         for judge, n in sorted(judges.items()):
-            cap = baseline.get((key, judge))
-            if cap is None:
-                violations.append("VIOLATION %s %s UNDECLARED calls=%d" % (key, judge, n))
-            elif n > cap:
-                violations.append("VIOLATION %s %s REFS_INCREASE calls=%d cap=%d" % (key, judge, n, cap))
-    for (key, judge), cap in sorted(baseline.items()):
-        if measured.get(key, {}).get(judge, 0) == 0:
-            violations.append("STALE %s %s cap=%d SHALL 从基线销项" % (key, judge, cap))
+            violations.append("VIOLATION %s %s calls=%d" % (key, judge, n))
     return violations
 
 
 def run(root: Path, report: bool = False) -> int:
     sources = read_sources(root)
     measured = analyze(sources)
-    baseline = load_allowlist(root)
-    violations = evaluate(measured, baseline)
+    violations = evaluate(measured)
     if report:
         for key, judges in sorted(measured.items()):
             print("  %s %s" % (key, judges))
     for v in violations:
         print(v)
-    mode_text = "mode=baseline" if baseline else "mode=full"
-    print("cross-family-pojo-access: scanned=%d violations=%d %s"
-          % (len(sources), len(violations), mode_text))
+    print("cross-family-pojo-access: scanned=%d violations=%d mode=full"
+          % (len(sources), len(violations)))
     return 1 if violations else 0
 
 
@@ -430,18 +396,8 @@ def self_test() -> int:
     cases.append(("FULL_GATE_GREEN", evaluate({}) == []))
     cases.append(("FULL_GATE_TRUE_RED", any(x.startswith("VIOLATION ")
                                             for x in evaluate({"a/Other.java": {"X1": 1}}))))
-    cases.append(("BASELINE_UNDECLARED_TRUE_RED",
-                  any("UNDECLARED" in v for v in evaluate(
-                      {"a/A.java": {"X3": 1}}, {("a/B.java", "X3"): 1}))))
-    cases.append(("BASELINE_REFS_INCREASE_TRUE_RED",
-                  any("REFS_INCREASE" in v for v in evaluate(
-                      {"a/A.java": {"X3": 3}}, {("a/A.java", "X3"): 1}))))
-    cases.append(("BASELINE_STALE_TRUE_RED",
-                  any(v.startswith("STALE ") for v in evaluate({}, {("a/A.java", "X3"): 1}))))
-    cases.append(("BASELINE_SHRINK_GREEN",
-                  evaluate({"a/A.java": {"X3": 1}}, {("a/A.java", "X3"): 2}) == []))
     gate_src = io.open(__file__, encoding="utf-8", errors="replace").read()
-    cases.append(("BASELINE_READ_SHAPE_GREEN", "def load_" + "allowlist(" in gate_src))
+    cases.append(("FULL_GATE_NO_BASELINE_GREEN", "def load_" + "allowlist(" not in gate_src))
     cases.append(("FULL_GATE_MODE_FULL_GREEN", "mode=full" in gate_src))
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:

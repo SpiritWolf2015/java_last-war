@@ -43,8 +43,10 @@ class CampRelationServiceTest {
     void isEnemyShouldMatchCppForAllCombinations() {
         for (int left : CAMP_CODES) {
             for (int right : CAMP_CODES) {
-                GameObjectCamp c1 = new GameObjectCampService().fromCode(left);
-                GameObjectCamp c2 = new GameObjectCampService().fromCode(right);
+                GameObjectCamp c1 = new GameObjectCampService(
+                    new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()).fromCode(left);
+                GameObjectCamp c2 = new GameObjectCampService(
+                    new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()).fromCode(right);
                 assertEquals(cppIfEnemy(left, right),
                     new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(c1, c2),
                     "isEnemy(" + left + "," + right + ")");
@@ -57,8 +59,10 @@ class CampRelationServiceTest {
     void isAllyShouldBeComplementOfIsEnemy() {
         for (int left : CAMP_CODES) {
             for (int right : CAMP_CODES) {
-                GameObjectCamp c1 = new GameObjectCampService().fromCode(left);
-                GameObjectCamp c2 = new GameObjectCampService().fromCode(right);
+                GameObjectCamp c1 = new GameObjectCampService(
+                    new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()).fromCode(left);
+                GameObjectCamp c2 = new GameObjectCampService(
+                    new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()).fromCode(right);
                 assertEquals(!new CampRelationService(new ProcessGameObjectCampQueryDao()).isEnemy(c1, c2),
                     new CampRelationService(new ProcessGameObjectCampQueryDao()).isAlly(c1, c2),
                     "isAlly(" + left + "," + right + ")");
@@ -125,8 +129,9 @@ class CampRelationServiceTest {
     @Test
     @DisplayName("ALL_ENEMY 野怪对 CAMP_1..CAMP_6 英雄恒敌对（吸附追加校验恒真）")
     void allEnemyWildMonsterShouldBeEnemyToEveryHeroCamp() {
-        for (int heroCode : new int[] {1, 2, 3, 4, 5, 6}) {
-            GameObjectCamp heroCamp = new GameObjectCampService().fromCode(heroCode);
+        for (int heroCode : new int[]{1, 2, 3, 4, 5, 6}) {
+            GameObjectCamp heroCamp = new GameObjectCampService(
+                new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()).fromCode(heroCode);
             assertTrue(new CampRelationService(
                 new ProcessGameObjectCampQueryDao()).isEnemy(GameObjectCamp.ALL_ENEMY, heroCamp),
                 "ALL_ENEMY 与英雄 camp " + heroCode + " 应敌对");

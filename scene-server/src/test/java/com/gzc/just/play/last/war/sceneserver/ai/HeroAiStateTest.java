@@ -27,7 +27,8 @@ class HeroAiStateTest {
 
         assertFalse(ai.isAutoAttacking(), "初始不应处于自动普攻");
 
-        new HeroAiStateService().startAutoAttack(ai, targetGuid, 4234L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .startAutoAttack(ai, targetGuid, 4234L);
         assertTrue(ai.isAutoAttacking());
         assertEquals(targetGuid, ai.getAutoAttackTargetObjGuid());
         assertEquals(4234L, ai.getAutoAttackStartedAtMillis());
@@ -39,10 +40,12 @@ class HeroAiStateTest {
     void shouldStopAutoAttackWhenTargetInvalid() {
         HeroAiState ai = newController();
 
-        new HeroAiStateService().startAutoAttack(ai, 2001L, 1000L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .startAutoAttack(ai, 2001L, 1000L);
         assertTrue(ai.isAutoAttacking());
 
-        new HeroAiStateService().startAutoAttack(ai, 0L, 2000L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .startAutoAttack(ai, 0L, 2000L);
         assertFalse(ai.isAutoAttacking(), "目标 objguid 非正时应退出自动普攻");
         assertEquals(0L, ai.getAutoAttackTargetObjGuid());
     }
@@ -52,21 +55,26 @@ class HeroAiStateTest {
     void shouldTrackAutoAttackPursueState() {
         HeroAiState ai = newController();
 
-        new HeroAiStateService().startAutoAttack(ai, 2001L, 1000L);
-        new HeroAiStateService().enterPursue(ai, 12.5, 34.5);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .startAutoAttack(ai, 2001L, 1000L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .enterPursue(ai, 12.5, 34.5);
         assertEquals(AttackState.PURSUE, ai.getAttackState());
         assertEquals(12.5, ai.getAutoAttackTargetX());
         assertEquals(34.5, ai.getAutoAttackTargetZ());
 
-        new HeroAiStateService().markAutoAttackMoveIssued(ai, 18.5, 40.5, 1500L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .markAutoAttackMoveIssued(ai, 18.5, 40.5, 1500L);
         assertEquals(18.5, ai.getAutoAttackTargetX());
         assertEquals(40.5, ai.getAutoAttackTargetZ());
         assertEquals(1500L, ai.getAutoAttackMoveIssueMillis());
 
-        new HeroAiStateService().enterUseSkill(ai);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .enterUseSkill(ai);
         assertEquals(AttackState.USE_SKILL, ai.getAttackState());
 
-        new HeroAiStateService().retargetAutoAttack(ai, 3001L, 2000L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .retargetAutoAttack(ai, 3001L, 2000L);
         assertEquals(3001L, ai.getAutoAttackTargetObjGuid());
         assertEquals(AttackState.PURSUE, ai.getAttackState());
     }
@@ -79,7 +87,8 @@ class HeroAiStateTest {
 
         assertFalse(ai.isChasingSkill(), "初始不应有待追击施放的技能");
 
-        new HeroAiStateService().startSkillChase(ai, 7001, targetGuid, 12.5, 34.5, 1234L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .startSkillChase(ai, 7001, targetGuid, 12.5, 34.5, 1234L);
         assertTrue(ai.isChasingSkill());
         assertEquals(7001, ai.getChaseSkillId());
         assertEquals(targetGuid, ai.getChaseTargetObjGuid());
@@ -87,12 +96,14 @@ class HeroAiStateTest {
         assertEquals(34.5, ai.getChaseTargetZ());
         assertEquals(1234L, ai.getChaseMoveIssueMillis());
 
-        new HeroAiStateService().refreshSkillChaseMoveTarget(ai, 18.5, 40.5, 2234L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .refreshSkillChaseMoveTarget(ai, 18.5, 40.5, 2234L);
         assertEquals(18.5, ai.getChaseTargetX());
         assertEquals(40.5, ai.getChaseTargetZ());
         assertEquals(2234L, ai.getChaseMoveIssueMillis());
 
-        new HeroAiStateService().stopSkillChase(ai);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .stopSkillChase(ai);
         assertFalse(ai.isChasingSkill());
     }
 
@@ -101,10 +112,12 @@ class HeroAiStateTest {
     void shouldNotStartSkillChaseWhenInvalid() {
         HeroAiState ai = newController();
 
-        new HeroAiStateService().startSkillChase(ai, 0, 2001L, 1.0, 2.0, 1000L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .startSkillChase(ai, 0, 2001L, 1.0, 2.0, 1000L);
         assertFalse(ai.isChasingSkill(), "技能 ID 非正时不应建立追击态");
 
-        new HeroAiStateService().startSkillChase(ai, 7001, 0L, 1.0, 2.0, 1000L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .startSkillChase(ai, 7001, 0L, 1.0, 2.0, 1000L);
         assertFalse(ai.isChasingSkill(), "目标 objguid 非正时不应建立追击态");
     }
 
@@ -115,14 +128,17 @@ class HeroAiStateTest {
 
         assertFalse(ai.isStandAttacking(), "初始不应处于站立普攻尾窗");
 
-        new HeroAiStateService().enterStandAttack(ai, 5234L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .enterStandAttack(ai, 5234L);
         assertTrue(ai.isStandAttacking());
         assertEquals(5234L, ai.getStandAttackStartedAtMillis());
 
-        new HeroAiStateService().enterStandAttack(ai, 6234L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .enterStandAttack(ai, 6234L);
         assertEquals(6234L, ai.getStandAttackStartedAtMillis(), "重复进入站立普攻尾态时应刷新时间戳");
 
-        new HeroAiStateService().stopStandAttack(ai);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .stopStandAttack(ai);
         assertFalse(ai.isStandAttacking());
     }
 }

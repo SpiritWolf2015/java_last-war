@@ -73,18 +73,19 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
 
     /** 战斗内 pojo 只读查询窄接口，由编译期图注入。 */
     private final BattlePojoAccess battlePojoAccess;
+
     @Inject
     public BattleUnitBehaviorService(NpcAiKindService npcAiKindService,
         ProcessNpcQueryDao processNpcQueryDao,
         ProcessWorldPointQueryDao processWorldPointQueryDao,
         ProcessWorldPointWriteDao processWorldPointWriteDao,
-                    BattlePojoAccess battlePojoAccess,
-                NpcAccess npcAccess,
-            ProcessGameUnitQueryDao processGameUnitQueryDao,
-                    ProcessHeroQueryDao processHeroQueryDao,
-                GameUnitQueryAccess gameUnitQueryAccess, GameUnitTableAccess gameUnitTableAccess,
-                    GameUnitWriteAccess gameUnitWriteAccess, BattleValueFactoryAccess battleValueFactoryAccess,
-                        HeroServiceAccess heroServiceAccess) {
+        BattlePojoAccess battlePojoAccess,
+        NpcAccess npcAccess,
+        ProcessGameUnitQueryDao processGameUnitQueryDao,
+        ProcessHeroQueryDao processHeroQueryDao,
+        GameUnitQueryAccess gameUnitQueryAccess, GameUnitTableAccess gameUnitTableAccess,
+        GameUnitWriteAccess gameUnitWriteAccess, BattleValueFactoryAccess battleValueFactoryAccess,
+        HeroServiceAccess heroServiceAccess) {
         this.heroServiceAccess = heroServiceAccess;
 
         this.battleValueFactoryAccess = battleValueFactoryAccess;
@@ -176,7 +177,7 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
     @Override
     public void gainExperience(GameUnit unit, long amount) {
         Hero hero = (Hero) unit;
-        if (hero.isDead() || hero.isOffline()) {
+        if (processHeroQueryDao.isDead(hero) || processHeroQueryDao.isOffline(hero)) {
             return;
         }
         processHeroQueryDao.setExperience(hero, processHeroQueryDao.getExperience(hero) + amount);
@@ -206,7 +207,7 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
     @Override
     public void gainGold(GameUnit unit, int amount) {
         Hero hero = (Hero) unit;
-        if (hero.isDead()) {
+        if (processHeroQueryDao.isDead(hero)) {
             return;
         }
         processHeroQueryDao.setGold(hero, processHeroQueryDao.getGold(hero) + amount);
@@ -406,7 +407,8 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
     @Override
     public boolean tryEnterFuryRunState(GameUnit unit, long currentTime) {
         Hero hero = (Hero) unit;
-        if (hero.isDead() || heroServiceAccess.isFuryRunState(hero) || !heroServiceAccess.hasFullFuryValue(hero)) {
+        if (processHeroQueryDao.isDead(hero) || heroServiceAccess.isFuryRunState(hero)
+            || !heroServiceAccess.hasFullFuryValue(hero)) {
             return false;
         }
         processHeroQueryDao.setFuryRuntimeInitialized(hero, true);
@@ -485,7 +487,7 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
             if (p == null) {
                 continue;
             }
-            waypoints.add(processWorldPointWriteDao.create(p.getX(), p.getZ()));
+            waypoints.add(processWorldPointWriteDao.create(battlePojoAccess.getX(p), battlePojoAccess.getZ(p)));
         }
         if (waypoints.isEmpty()) {
             return;

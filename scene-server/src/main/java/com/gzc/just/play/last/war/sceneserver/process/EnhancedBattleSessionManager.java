@@ -90,7 +90,7 @@ public class EnhancedBattleSessionManager
         ProcessBattleUserInfoQueryDao processBattleUserInfoQueryDao,
         ProcessBattleInfoQueryDao processBattleInfoQueryDao,
         UserNetInfoService userNetInfoService, BattleInfoAccess battleInfoAccess,
-            BattleUserInfoAccess battleUserInfoAccess) {
+        BattleUserInfoAccess battleUserInfoAccess) {
         this.battleUserInfoAccess = battleUserInfoAccess;
 
         this.battleInfoAccess = battleInfoAccess;
@@ -264,7 +264,7 @@ public class EnhancedBattleSessionManager
         BattleSession session = getBattleSession(battleId);
 
         if (battle != null) {
-            battle.getPlayerInfos().remove(userId);
+            processBattleInfoQueryDao.getPlayerInfos(battle).remove(userId);
         }
 
         if (session != null) {
@@ -272,7 +272,7 @@ public class EnhancedBattleSessionManager
         }
 
         // 检查是否需要结束战斗
-        if (battle != null && battle.getPlayerInfos().isEmpty()) {
+        if (battle != null && processBattleInfoQueryDao.getPlayerInfos(battle).isEmpty()) {
             endBattle(battleId);
         }
 
@@ -389,7 +389,8 @@ public class EnhancedBattleSessionManager
         }
 
         BattleInfo battle = getBattleInfo(battleId);
-        if (battle == null || battle.getPlayerInfos() == null || battle.getPlayerInfos().isEmpty()) {
+        if (battle == null || processBattleInfoQueryDao.getPlayerInfos(battle) == null
+            || processBattleInfoQueryDao.getPlayerInfos(battle).isEmpty()) {
             return;
         }
 
@@ -398,11 +399,11 @@ public class EnhancedBattleSessionManager
         Map<Integer, List<SSToGS.OrderPostToGC.UserNetInfo>> byGsid = new HashMap<>();
         int missingNetInfo = 0;
 
-        for (BattleUserInfo u : battle.getPlayerInfos().values()) {
+        for (BattleUserInfo u : processBattleInfoQueryDao.getPlayerInfos(battle).values()) {
             if (u == null) {
                 continue;
             }
-            long guid = u.getUserId();
+            long guid = processBattleUserInfoQueryDao.getUserId(u);
             UserNetSnapshot netInfo = queryUserNetSnapshot(guid);
             if (!userNetInfoService.isValidSnapshot(netInfo)) {
                 missingNetInfo++;
@@ -458,7 +459,8 @@ public class EnhancedBattleSessionManager
             || otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE) {
             LOGGER.debug(
                 "[BATTLE_MOVE_SYNC] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={},missingNetInfo={}",
-                battleId, otherMsgId, battle.getPlayerInfos().size(), sentGsCount, sentGsUsers, missingNetInfo);
+                battleId, otherMsgId, processBattleInfoQueryDao.getPlayerInfos(battle).size(), sentGsCount, sentGsUsers,
+                missingNetInfo);
         }
     }
 
@@ -495,8 +497,8 @@ public class EnhancedBattleSessionManager
 
             // 移除所有玩家
             List<Long> playerIds = new ArrayList<>();
-            for (BattleUserInfo user : battle.getPlayerInfos().values()) {
-                playerIds.add(user.getUserId());
+            for (BattleUserInfo user : processBattleInfoQueryDao.getPlayerInfos(battle).values()) {
+                playerIds.add(processBattleUserInfoQueryDao.getUserId(user));
             }
             for (Long playerId : playerIds) {
                 removePlayerFromBattle(playerId);
@@ -645,7 +647,7 @@ public class EnhancedBattleSessionManager
             return null;
         }
 
-        return battle.getPlayerInfos().get(userId);
+        return processBattleInfoQueryDao.getPlayerInfos(battle).get(userId);
     }
 
     /**
@@ -654,7 +656,7 @@ public class EnhancedBattleSessionManager
     public void updatePlayerBattleInfo(Long userId, BattleUserInfo userInfo) {
         BattleInfo battle = getUserBattleInfo(userId);
         if (battle != null) {
-            battle.getPlayerInfos().put(userId, userInfo);
+            processBattleInfoQueryDao.getPlayerInfos(battle).put(userId, userInfo);
         }
     }
 

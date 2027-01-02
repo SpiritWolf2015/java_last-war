@@ -58,17 +58,17 @@ class StaticBuildingSpawnTest {
 
         BattleMapNpcManager manager = new BattleMapNpcManager(session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
-                session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
             session.getCapabilityBundle(), mock(BattleWorldLifecycleService.class),
-                                mock(BattleSpawnSystem.class), null,
-                                    new GameUnitWriteDao(new SkillStateAccessImpl()),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
-                        BattleValueFactoryServices.DAO),
-                                new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                                    new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
-                            new GameObjectCampService(),
-                        new GridNavMapFactory(), BattleValueFactoryServices.DAO);
+            mock(BattleSpawnSystem.class), null,
+            new GameUnitWriteDao(new SkillStateAccessImpl()),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO),
+            new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
+                new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new GridNavMapFactory(), BattleValueFactoryServices.DAO);
 
         int created = manager.loadMapConfigNpc();
 
@@ -97,17 +97,17 @@ class StaticBuildingSpawnTest {
 
         BattleMapNpcManager manager = new BattleMapNpcManager(session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
-                session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
             session.getCapabilityBundle(), mock(BattleWorldLifecycleService.class),
-                                mock(BattleSpawnSystem.class), null,
-                                    new GameUnitWriteDao(new SkillStateAccessImpl()),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
-                        BattleValueFactoryServices.DAO),
-                                new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                                    new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
-                            new GameObjectCampService(),
-                        new GridNavMapFactory(), BattleValueFactoryServices.DAO);
+            mock(BattleSpawnSystem.class), null,
+            new GameUnitWriteDao(new SkillStateAccessImpl()),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO),
+            new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
+                new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new GridNavMapFactory(), BattleValueFactoryServices.DAO);
         manager.loadMapConfigNpc();
 
         // 阵营 2 获胜时，败方基地是阵营 1 的基地（objIdx 1）

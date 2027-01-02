@@ -34,7 +34,7 @@ public class HeroAttribute implements InBattleService {
     /** 战斗内值对象构造能力，由编译期图注入。 */
     private final BattleValueFactoryAccess battleValueFactoryAccess;
 
-            private static final Logger LOGGER = LoggerFactory.getLogger(HeroAttribute.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(HeroAttribute.class);
 
     private final long objectId;
 
@@ -64,7 +64,7 @@ public class HeroAttribute implements InBattleService {
      */
     public HeroAttribute(long objectId, ProcessAttributeTypeQueryDao processAttributeTypeQueryDao,
         AttributeValueService attributeValueService, AttributeModifierService attributeModifierService,
-            BattleValueFactoryAccess battleValueFactoryAccess) {
+        BattleValueFactoryAccess battleValueFactoryAccess) {
         this.battleValueFactoryAccess = battleValueFactoryAccess;
 
         this.objectId = objectId;
@@ -188,7 +188,7 @@ public class HeroAttribute implements InBattleService {
         }
 
         double oldValue = attributeValueService.getFinalValue(value);
-        value.setBaseValue(value.getBaseValue() + delta);
+        attributeValueService.setBaseValue(value, value.getBaseValue() + delta);
         notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(value));
     }
 

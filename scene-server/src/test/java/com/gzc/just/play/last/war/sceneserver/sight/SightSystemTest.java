@@ -49,17 +49,17 @@ public class SightSystemTest {
     @BeforeEach
     void setUp() {
         BattleSession mockSession = mock(BattleSession.class, RETURNS_DEEP_STUBS);
-        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
-            .HashMap<>());
+        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap())
+            .thenReturn(new java.util.HashMap<>());
         sightSystem = new SightSystem(mockSession.getCapabilityBundle(),
             mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                    mockSession.getCapabilityBundle(),
-                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                    new GameObjectCampService(),
-                new CssSightMgr(), new ProcessGameObjectCampQueryDao());
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+            QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(), new ProcessGameObjectCampQueryDao());
     }
 
     @Test
@@ -280,17 +280,17 @@ public class SightSystemTest {
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
 
         // 创建 SightSystem  with mock session
-        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
-            .HashMap<>());
+        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap())
+            .thenReturn(new java.util.HashMap<>());
         SightSystem testSightSystem = new SightSystem(mockSession.getCapabilityBundle(),
             mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                    mockSession.getCapabilityBundle(),
-                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                    new GameObjectCampService(),
-                new CssSightMgr(), new ProcessGameObjectCampQueryDao());
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+            QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(), new ProcessGameObjectCampQueryDao());
 
         // 调用 getObWatchers()
         Set<Long> obWatchers = testSightSystem.getObWatchers();
@@ -317,17 +317,17 @@ public class SightSystemTest {
         when(mockSession.getCapabilityBundle().isPlayerObserver(100L)).thenReturn(false);
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
 
-        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
-            .HashMap<>());
+        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap())
+            .thenReturn(new java.util.HashMap<>());
         SightSystem testSightSystem = new SightSystem(mockSession.getCapabilityBundle(),
             mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                    mockSession.getCapabilityBundle(),
-                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                    new GameObjectCampService(),
-                new CssSightMgr(), new ProcessGameObjectCampQueryDao());
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+            QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(), new ProcessGameObjectCampQueryDao());
 
         Set<Long> obWatchers = testSightSystem.getObWatchers();
 
@@ -357,17 +357,17 @@ public class SightSystemTest {
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
         when(mockSession.getCapabilityBundle().getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
 
-        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
-            .HashMap<>());
+        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap())
+            .thenReturn(new java.util.HashMap<>());
         SightSystem testSightSystem = new SightSystem(mockSession.getCapabilityBundle(),
             mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                    mockSession.getCapabilityBundle(),
-                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                    new GameObjectCampService(),
-                new CssSightMgr(), new ProcessGameObjectCampQueryDao());
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+            QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(), new ProcessGameObjectCampQueryDao());
 
         // 创建测试消息
         com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
@@ -403,17 +403,17 @@ public class SightSystemTest {
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
         when(mockSession.getCapabilityBundle().getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
 
-        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
-            .HashMap<>());
+        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap())
+            .thenReturn(new java.util.HashMap<>());
         SightSystem testSightSystem = new SightSystem(mockSession.getCapabilityBundle(),
             mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                    mockSession.getCapabilityBundle(),
-                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                    new GameObjectCampService(),
-                new CssSightMgr(), new ProcessGameObjectCampQueryDao());
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+            QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(), new ProcessGameObjectCampQueryDao());
 
         com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
@@ -438,17 +438,17 @@ public class SightSystemTest {
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
         when(mockSession.getCapabilityBundle().getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
 
-        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
-            .HashMap<>());
+        org.mockito.Mockito.lenient().when(mockSession.getUnitRegistry().getUnitsMap())
+            .thenReturn(new java.util.HashMap<>());
         SightSystem testSightSystem = new SightSystem(mockSession.getCapabilityBundle(),
             mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                    mockSession.getCapabilityBundle(),
-                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                    new GameObjectCampService(),
-                new CssSightMgr(), new ProcessGameObjectCampQueryDao());
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+            QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(), new ProcessGameObjectCampQueryDao());
 
         com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)

@@ -88,15 +88,16 @@ class MoveGateTest {
 
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager,
-                                battleSession.getCapabilityBundle(), QuerySupport.dao(), QuerySupport.access(),
-                    new SkillStateService());
+                battleSession.getCapabilityBundle(), QuerySupport.dao(), QuerySupport.access(),
+                new SkillStateService());
         BattleMovementAppService battleMovementAppService = new BattleMovementAppService(
             battleSession.getCapabilityBundle(), playerRuntimeService,
             moveRejectStateSyncService,
             navigationService, guid -> battleUserInfo, QuerySupport.dao(), QuerySupport.access(),
-            new HeroAiStateService(), new MoveDirResultService(),
-                new MoveDirCalcService(BattleValueFactoryServices.DAO), BattleUserInfoServices.DAO,
-                BattleValueFactoryServices.DAO);
+            new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao()),
+            new MoveDirResultService(),
+            new MoveDirCalcService(BattleValueFactoryServices.DAO), BattleUserInfoServices.DAO,
+            BattleValueFactoryServices.DAO);
         movementHandler = new BattleMovementMessageService(battleMovementAppService,
             battleSession.getCapabilityBundle(), new MoveDirCalcService(BattleValueFactoryServices.DAO));
 
@@ -168,10 +169,9 @@ class MoveGateTest {
         verify(movementAccess).stopMove(unit, false);
         verify(skillManager, never()).tryPrepareForMove();
         verify(enhancedBattleSessionManager).broadcastToBattle(
-                eq(101L),
-                any(),
-                eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE)
-        );
+            eq(101L),
+            any(),
+            eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE));
     }
 
     @Test
@@ -189,10 +189,9 @@ class MoveGateTest {
         verify(movementAccess).stopMove(unit, false);
         verify(skillManager, never()).tryPrepareForMove();
         verify(enhancedBattleSessionManager).broadcastToBattle(
-                eq(101L),
-                any(),
-                eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE)
-        );
+            eq(101L),
+            any(),
+            eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE));
     }
 
     @Test

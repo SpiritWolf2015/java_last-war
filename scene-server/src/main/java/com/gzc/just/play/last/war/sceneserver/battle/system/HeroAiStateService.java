@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -21,8 +22,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 @BattleScope
 public final class HeroAiStateService implements InBattleService {
+    /** pojo 具名入口，由编译期图注入。 */
+    private final HeroAiStateWriteDao heroAiStateWriteDao;
+
     @Inject
-    public HeroAiStateService() {
+    public HeroAiStateService(HeroAiStateWriteDao heroAiStateWriteDao) {
+        this.heroAiStateWriteDao = heroAiStateWriteDao;
     }
 
     /** 对齐 C++ battle actor 100ms 心跳：机器人行为树总驱动不应比基线更粗。 */
@@ -42,13 +47,13 @@ public final class HeroAiStateService implements InBattleService {
             stopAutoAttack(state);
             return;
         }
-        state.setAutoAttacking(true);
-        state.setAutoAttackTargetObjGuid(targetObjGuid);
-        state.setAutoAttackStartedAtMillis(Math.max(0L, nowMillis));
-        state.setAttackState(AttackState.PURSUE);
-        state.setAutoAttackTargetX(0d);
-        state.setAutoAttackTargetZ(0d);
-        state.setAutoAttackMoveIssueMillis(0L);
+        heroAiStateWriteDao.setAutoAttacking(state, true);
+        heroAiStateWriteDao.setAutoAttackTargetObjGuid(state, targetObjGuid);
+        heroAiStateWriteDao.setAutoAttackStartedAtMillis(state, Math.max(0L, nowMillis));
+        heroAiStateWriteDao.setAttackState(state, AttackState.PURSUE);
+        heroAiStateWriteDao.setAutoAttackTargetX(state, 0d);
+        heroAiStateWriteDao.setAutoAttackTargetZ(state, 0d);
+        heroAiStateWriteDao.setAutoAttackMoveIssueMillis(state, 0L);
     }
 
     /**
@@ -59,12 +64,12 @@ public final class HeroAiStateService implements InBattleService {
      * @param nowMillis      切换时刻（毫秒）
      */
     public void retargetAutoAttack(HeroAiState state, long targetObjGuid, long nowMillis) {
-        state.setAutoAttackTargetObjGuid(targetObjGuid);
-        state.setAutoAttackStartedAtMillis(Math.max(0L, nowMillis));
-        state.setAttackState(AttackState.PURSUE);
-        state.setAutoAttackTargetX(0d);
-        state.setAutoAttackTargetZ(0d);
-        state.setAutoAttackMoveIssueMillis(0L);
+        heroAiStateWriteDao.setAutoAttackTargetObjGuid(state, targetObjGuid);
+        heroAiStateWriteDao.setAutoAttackStartedAtMillis(state, Math.max(0L, nowMillis));
+        heroAiStateWriteDao.setAttackState(state, AttackState.PURSUE);
+        heroAiStateWriteDao.setAutoAttackTargetX(state, 0d);
+        heroAiStateWriteDao.setAutoAttackTargetZ(state, 0d);
+        heroAiStateWriteDao.setAutoAttackMoveIssueMillis(state, 0L);
     }
 
     /**
@@ -75,9 +80,9 @@ public final class HeroAiStateService implements InBattleService {
      * @param targetZ   目标点 Z
      */
     public void enterPursue(HeroAiState state, double targetX, double targetZ) {
-        state.setAttackState(AttackState.PURSUE);
-        state.setAutoAttackTargetX(targetX);
-        state.setAutoAttackTargetZ(targetZ);
+        heroAiStateWriteDao.setAttackState(state, AttackState.PURSUE);
+        heroAiStateWriteDao.setAutoAttackTargetX(state, targetX);
+        heroAiStateWriteDao.setAutoAttackTargetZ(state, targetZ);
     }
 
     /**
@@ -90,10 +95,10 @@ public final class HeroAiStateService implements InBattleService {
      */
     public void markAutoAttackMoveIssued(HeroAiState state, double targetX, double targetZ,
         long nowMillis) {
-        state.setAttackState(AttackState.PURSUE);
-        state.setAutoAttackTargetX(targetX);
-        state.setAutoAttackTargetZ(targetZ);
-        state.setAutoAttackMoveIssueMillis(Math.max(0L, nowMillis));
+        heroAiStateWriteDao.setAttackState(state, AttackState.PURSUE);
+        heroAiStateWriteDao.setAutoAttackTargetX(state, targetX);
+        heroAiStateWriteDao.setAutoAttackTargetZ(state, targetZ);
+        heroAiStateWriteDao.setAutoAttackMoveIssueMillis(state, Math.max(0L, nowMillis));
     }
 
     /**
@@ -102,7 +107,7 @@ public final class HeroAiStateService implements InBattleService {
      * @param state 英雄 AI 运行态
      */
     public void enterUseSkill(HeroAiState state) {
-        state.setAttackState(AttackState.USE_SKILL);
+        heroAiStateWriteDao.setAttackState(state, AttackState.USE_SKILL);
     }
 
     /**
@@ -111,13 +116,13 @@ public final class HeroAiStateService implements InBattleService {
      * @param state 英雄 AI 运行态
      */
     public void stopAutoAttack(HeroAiState state) {
-        state.setAutoAttacking(false);
-        state.setAutoAttackTargetObjGuid(0L);
-        state.setAutoAttackStartedAtMillis(0L);
-        state.setAttackState(AttackState.PURSUE);
-        state.setAutoAttackTargetX(0d);
-        state.setAutoAttackTargetZ(0d);
-        state.setAutoAttackMoveIssueMillis(0L);
+        heroAiStateWriteDao.setAutoAttacking(state, false);
+        heroAiStateWriteDao.setAutoAttackTargetObjGuid(state, 0L);
+        heroAiStateWriteDao.setAutoAttackStartedAtMillis(state, 0L);
+        heroAiStateWriteDao.setAttackState(state, AttackState.PURSUE);
+        heroAiStateWriteDao.setAutoAttackTargetX(state, 0d);
+        heroAiStateWriteDao.setAutoAttackTargetZ(state, 0d);
+        heroAiStateWriteDao.setAutoAttackMoveIssueMillis(state, 0L);
     }
 
     // ---- 站立普攻尾窗 ----
@@ -129,8 +134,8 @@ public final class HeroAiStateService implements InBattleService {
      * @param nowMillis  进入 / 刷新时刻（毫秒）
      */
     public void enterStandAttack(HeroAiState state, long nowMillis) {
-        state.setStandAttacking(true);
-        state.setStandAttackStartedAtMillis(Math.max(0L, nowMillis));
+        heroAiStateWriteDao.setStandAttacking(state, true);
+        heroAiStateWriteDao.setStandAttackStartedAtMillis(state, Math.max(0L, nowMillis));
     }
 
     /**
@@ -139,8 +144,8 @@ public final class HeroAiStateService implements InBattleService {
      * @param state 英雄 AI 运行态
      */
     public void stopStandAttack(HeroAiState state) {
-        state.setStandAttacking(false);
-        state.setStandAttackStartedAtMillis(0L);
+        heroAiStateWriteDao.setStandAttacking(state, false);
+        heroAiStateWriteDao.setStandAttackStartedAtMillis(state, 0L);
     }
 
     // ---- 追击施法 ----
@@ -162,12 +167,12 @@ public final class HeroAiStateService implements InBattleService {
             stopSkillChase(state);
             return;
         }
-        state.setChasingSkill(true);
-        state.setChaseSkillId(skillId);
-        state.setChaseTargetObjGuid(targetObjGuid);
-        state.setChaseTargetX(targetX);
-        state.setChaseTargetZ(targetZ);
-        state.setChaseMoveIssueMillis(Math.max(0L, nowMillis));
+        heroAiStateWriteDao.setChasingSkill(state, true);
+        heroAiStateWriteDao.setChaseSkillId(state, skillId);
+        heroAiStateWriteDao.setChaseTargetObjGuid(state, targetObjGuid);
+        heroAiStateWriteDao.setChaseTargetX(state, targetX);
+        heroAiStateWriteDao.setChaseTargetZ(state, targetZ);
+        heroAiStateWriteDao.setChaseMoveIssueMillis(state, Math.max(0L, nowMillis));
     }
 
     /**
@@ -180,9 +185,9 @@ public final class HeroAiStateService implements InBattleService {
      */
     public void refreshSkillChaseMoveTarget(HeroAiState state, double targetX,
         double targetZ, long nowMillis) {
-        state.setChaseTargetX(targetX);
-        state.setChaseTargetZ(targetZ);
-        state.setChaseMoveIssueMillis(Math.max(0L, nowMillis));
+        heroAiStateWriteDao.setChaseTargetX(state, targetX);
+        heroAiStateWriteDao.setChaseTargetZ(state, targetZ);
+        heroAiStateWriteDao.setChaseMoveIssueMillis(state, Math.max(0L, nowMillis));
     }
 
     /**
@@ -191,12 +196,12 @@ public final class HeroAiStateService implements InBattleService {
      * @param state 英雄 AI 运行态
      */
     public void stopSkillChase(HeroAiState state) {
-        state.setChasingSkill(false);
-        state.setChaseSkillId(0);
-        state.setChaseTargetObjGuid(0L);
-        state.setChaseTargetX(0d);
-        state.setChaseTargetZ(0d);
-        state.setChaseMoveIssueMillis(0L);
+        heroAiStateWriteDao.setChasingSkill(state, false);
+        heroAiStateWriteDao.setChaseSkillId(state, 0);
+        heroAiStateWriteDao.setChaseTargetObjGuid(state, 0L);
+        heroAiStateWriteDao.setChaseTargetX(state, 0d);
+        heroAiStateWriteDao.setChaseTargetZ(state, 0d);
+        heroAiStateWriteDao.setChaseMoveIssueMillis(state, 0L);
     }
 
     // ---- 机器人按路径移动与行为树 ----

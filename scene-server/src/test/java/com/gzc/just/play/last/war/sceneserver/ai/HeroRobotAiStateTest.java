@@ -39,14 +39,16 @@ class HeroRobotAiStateTest {
 
         assertFalse(robotAi.isMovingByPath(), "初始不应处于按路径移动中");
 
-        new HeroAiStateService().startMoveByPath(robotAi, 2, 5, false, 3234L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .startMoveByPath(robotAi, 2, 5, false, 3234L);
         assertTrue(robotAi.isMovingByPath());
         assertEquals(2, robotAi.getPathIndex());
         assertEquals(5, robotAi.getNodeIndex());
         assertFalse(robotAi.isPathForward());
         assertEquals(3234L, robotAi.getPathMoveIssueMillis());
 
-        new HeroAiStateService().stopMoveByPath(robotAi);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .stopMoveByPath(robotAi);
         assertFalse(robotAi.isMovingByPath());
     }
 
@@ -56,10 +58,12 @@ class HeroRobotAiStateTest {
         Hero hero = newHero();
         HeroRobotAiState robotAi = QuerySupport.unitQuery().getBehaviorAccess(hero).ensureRobotAi(hero);
 
-        new HeroAiStateService().startMoveByPath(robotAi, -1, 5, false, 1000L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .startMoveByPath(robotAi, -1, 5, false, 1000L);
         assertFalse(robotAi.isMovingByPath(), "路径编号非法时不应进入");
 
-        new HeroAiStateService().startMoveByPath(robotAi, 2, -1, false, 1000L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .startMoveByPath(robotAi, 2, -1, false, 1000L);
         assertFalse(robotAi.isMovingByPath(), "节点编号非法时不应进入");
     }
 
@@ -71,7 +75,8 @@ class HeroRobotAiStateTest {
 
         assertNotNull(robotAi);
 
-        new HeroAiStateService().tickBehaviorTree(robotAi, 1000L);
+        new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao())
+            .tickBehaviorTree(robotAi, 1000L);
         assertEquals(0L, robotAi.getLastTickMillis(), "无行为树时心跳应直接返回");
     }
 }

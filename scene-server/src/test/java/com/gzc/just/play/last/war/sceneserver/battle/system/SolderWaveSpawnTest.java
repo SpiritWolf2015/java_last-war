@@ -79,21 +79,21 @@ class SolderWaveSpawnTest {
         BattleSession session = newSession(9101L);
         BattleSpawnSystem system = new BattleSpawnSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
-                session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
-                                    BattleValueFactoryServices.DAO),
-                                    new AbsorbFpChangeService(new GameUnitWriteDao(
-                                        new SkillStateAccessImpl()),
-                    QuerySupport.unitQuery(), new GameUnitTableDao()),
-                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
-                        new GameObjectCampService(),
-                    new NpcWriteDao(), BattleValueFactoryServices.DAO);
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getPlayerRegistry(), session.getUnitRegistry(),
+            SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO),
+            new AbsorbFpChangeService(new GameUnitWriteDao(
+                new SkillStateAccessImpl()),
+                QuerySupport.unitQuery(), new GameUnitTableDao()),
+            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new NpcService(new BattlePojoQueryDao(),
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new NpcWriteDao(), BattleValueFactoryServices.DAO);
 
         assertEquals(0L, system.getSolderNextBornCdMillis(), "未 init 前 CD 为 0，恒不出兵");
         system.processSolderBorn(System.currentTimeMillis() + 60_000);
@@ -127,7 +127,7 @@ class SolderWaveSpawnTest {
         for (NPC npc : born) {
             assertFalse(new NpcService(new BattlePojoQueryDao(),
                 new ProcessNpcQueryDao(), new ProcessPositionQueryDao(),
-                    BattleValueFactoryServices.DAO).getOccupyPath(npc).isEmpty(), "小兵出生后应挂上兵线路径");
+                BattleValueFactoryServices.DAO).getOccupyPath(npc).isEmpty(), "小兵出生后应挂上兵线路径");
         }
 
         assertEquals(cd + 1000L, system.getSolderNextBornCdMillis(), "未出满一轮时 CD 走 SingleBatmanInterval");
@@ -141,21 +141,21 @@ class SolderWaveSpawnTest {
         BattleSession session = newSession(9102L);
         BattleSpawnSystem system = new BattleSpawnSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
-                session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
-                                    BattleValueFactoryServices.DAO),
-                                    new AbsorbFpChangeService(new GameUnitWriteDao(
-                                        new SkillStateAccessImpl()),
-                    QuerySupport.unitQuery(), new GameUnitTableDao()),
-                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
-                        new GameObjectCampService(),
-                    new NpcWriteDao(), BattleValueFactoryServices.DAO);
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getPlayerRegistry(), session.getUnitRegistry(),
+            SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO),
+            new AbsorbFpChangeService(new GameUnitWriteDao(
+                new SkillStateAccessImpl()),
+                QuerySupport.unitQuery(), new GameUnitTableDao()),
+            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new NpcService(new BattlePojoQueryDao(),
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new NpcWriteDao(), BattleValueFactoryServices.DAO);
         system.initSolderBorn(MAP_ID);
 
         // 进入 Playing 的首次 tick（早于首兵 CD，首兵延迟仍以建战时刻起算）
@@ -193,21 +193,21 @@ class SolderWaveSpawnTest {
         BattleSession session = newSession(9103L);
         BattleSpawnSystem system = new BattleSpawnSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
-                session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
-                                    BattleValueFactoryServices.DAO),
-                                    new AbsorbFpChangeService(new GameUnitWriteDao(
-                                        new SkillStateAccessImpl()),
-                    QuerySupport.unitQuery(), new GameUnitTableDao()),
-                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
-                        new GameObjectCampService(),
-                    new NpcWriteDao(), BattleValueFactoryServices.DAO);
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getPlayerRegistry(), session.getUnitRegistry(),
+            SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO),
+            new AbsorbFpChangeService(new GameUnitWriteDao(
+                new SkillStateAccessImpl()),
+                QuerySupport.unitQuery(), new GameUnitTableDao()),
+            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new NpcService(new BattlePojoQueryDao(),
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new NpcWriteDao(), BattleValueFactoryServices.DAO);
         system.initSolderBorn(MAP_ID);
 
         // 进入 Playing 的首次 tick
@@ -240,21 +240,21 @@ class SolderWaveSpawnTest {
         BattleSession session = newSession(9105L);
         BattleSpawnSystem system = new BattleSpawnSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
-                session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
-                                    BattleValueFactoryServices.DAO),
-                                    new AbsorbFpChangeService(new GameUnitWriteDao(
-                                        new SkillStateAccessImpl()),
-                    QuerySupport.unitQuery(), new GameUnitTableDao()),
-                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
-                        new GameObjectCampService(),
-                    new NpcWriteDao(), BattleValueFactoryServices.DAO);
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getPlayerRegistry(), session.getUnitRegistry(),
+            SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO),
+            new AbsorbFpChangeService(new GameUnitWriteDao(
+                new SkillStateAccessImpl()),
+                QuerySupport.unitQuery(), new GameUnitTableDao()),
+            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new NpcService(new BattlePojoQueryDao(),
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new NpcWriteDao(), BattleValueFactoryServices.DAO);
         system.initSolderBorn(MAP_ID);
         long cd = system.getSolderNextBornCdMillis();
 
@@ -279,21 +279,21 @@ class SolderWaveSpawnTest {
         component.configLookupImpl().setAltarBornNpcConfig(new AltarBornNpcConfigManager());
         BattleSpawnSystem system = new BattleSpawnSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
-                session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
-                                    BattleValueFactoryServices.DAO),
-                                    new AbsorbFpChangeService(new GameUnitWriteDao(
-                                        new SkillStateAccessImpl()),
-                    QuerySupport.unitQuery(), new GameUnitTableDao()),
-                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
-                        new GameObjectCampService(),
-                    new NpcWriteDao(), BattleValueFactoryServices.DAO);
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getPlayerRegistry(), session.getUnitRegistry(),
+            SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO),
+            new AbsorbFpChangeService(new GameUnitWriteDao(
+                new SkillStateAccessImpl()),
+                QuerySupport.unitQuery(), new GameUnitTableDao()),
+            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new NpcService(new BattlePojoQueryDao(),
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new NpcWriteDao(), BattleValueFactoryServices.DAO);
 
         system.initSolderBorn(MAP_ID);
         system.processSolderBorn(system.getSolderNextBornCdMillis() + 60_000);
@@ -315,21 +315,21 @@ class SolderWaveSpawnTest {
         BattleSession session = newSession(boundaryBattleId);
         BattleSpawnSystem system = new BattleSpawnSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
-                session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(),
-                SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
-                                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
-                                    BattleValueFactoryServices.DAO),
-                                    new AbsorbFpChangeService(new GameUnitWriteDao(
-                                        new SkillStateAccessImpl()),
-                    QuerySupport.unitQuery(), new GameUnitTableDao()),
-                        new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
-                        new GameObjectCampService(),
-                    new NpcWriteDao(), BattleValueFactoryServices.DAO);
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getPlayerRegistry(), session.getUnitRegistry(),
+            SceneFunctionSwitchTestSupport.allEnabled(), QuerySupport.unitQuery(), HeroServices.SERVICE,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO),
+            new AbsorbFpChangeService(new GameUnitWriteDao(
+                new SkillStateAccessImpl()),
+                QuerySupport.unitQuery(), new GameUnitTableDao()),
+            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new NpcService(new BattlePojoQueryDao(),
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new NpcWriteDao(), BattleValueFactoryServices.DAO);
         system.initSolderBorn(MAP_ID);
 
         long cd = system.getSolderNextBornCdMillis();

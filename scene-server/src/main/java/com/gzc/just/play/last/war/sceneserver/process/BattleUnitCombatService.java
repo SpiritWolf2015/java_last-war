@@ -91,13 +91,13 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
     public BattleUnitCombatService(UnitCapabilityProviderAccess capabilityProvider,
         BattleUnitBehaviorService behaviorService, BattleUnitMovementService movementService,
         ProcessNpcQueryDao processNpcQueryDao,
-                GameUnitNotifyAccess gameUnitNotifyAccess,
-            BattlePojoAccess battlePojoAccess, ProcessGameUnitQueryDao processGameUnitQueryDao,
-            ProcessHeroQueryDao processHeroQueryDao,
-                    GameUnitQueryAccess gameUnitQueryAccess,
-                AttributeService attributeService, GameUnitTableAccess gameUnitTableAccess,
-                    GameUnitWriteAccess gameUnitWriteAccess, GameObjectAccess gameObjectAccess,
-                        BattleMathService battleMathService) {
+        GameUnitNotifyAccess gameUnitNotifyAccess,
+        BattlePojoAccess battlePojoAccess, ProcessGameUnitQueryDao processGameUnitQueryDao,
+        ProcessHeroQueryDao processHeroQueryDao,
+        GameUnitQueryAccess gameUnitQueryAccess,
+        AttributeService attributeService, GameUnitTableAccess gameUnitTableAccess,
+        GameUnitWriteAccess gameUnitWriteAccess, GameObjectAccess gameObjectAccess,
+        BattleMathService battleMathService) {
         this.battleMathService = battleMathService;
         this.gameObjectAccess = gameObjectAccess;
         this.gameUnitWriteAccess = gameUnitWriteAccess;
@@ -145,7 +145,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
 
     /** 受到伤害（带攻击者），对齐迁移前 GameUnit.takeDamage(int, GameUnit)。 */
     public void takeDamage(GameUnit unit, int damage, GameUnit attacker) {
-        if (!unit.isAlive() || unit.isDead()) {
+        if (!processGameUnitQueryDao.isAlive(unit) || processGameUnitQueryDao.isDead(unit)) {
             return;
         }
 
@@ -184,7 +184,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
 
     /** 受到最终伤害（带攻击者），对齐迁移前 GameUnit.takeFinalDamage(int, GameUnit)。 */
     public void takeFinalDamage(GameUnit unit, int damage, GameUnit attacker) {
-        if (!unit.isAlive() || unit.isDead()) {
+        if (!processGameUnitQueryDao.isAlive(unit) || processGameUnitQueryDao.isDead(unit)) {
             return;
         }
         if (damage <= 0) {
@@ -275,7 +275,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
         GameUnit attacker, boolean normalAttack, boolean critical,
         int rawHurtValue, long currentTimeMillis) {
 
-        if (!unit.isAlive() || unit.isDead()) {
+        if (!processGameUnitQueryDao.isAlive(unit) || processGameUnitQueryDao.isDead(unit)) {
             return 0;
         }
         if (damage <= 0) {
@@ -417,7 +417,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
 
     /** 治疗，对齐迁移前 GameUnit.heal(int)。 */
     public void heal(GameUnit unit, int amount) {
-        if (amount <= 0 || unit.isDead()) {
+        if (amount <= 0 || processGameUnitQueryDao.isDead(unit)) {
             return;
         }
         int oldHealth = processGameUnitQueryDao.getCurrentHealth(unit);
@@ -440,7 +440,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
      * Hero.die 的 override 差异在末尾按类型复现，避免继续依赖继承多态。
      */
     public void die(GameUnit unit, GameUnit killer) {
-        if (unit.isDead()) {
+        if (processGameUnitQueryDao.isDead(unit)) {
             return;
         }
         LOGGER.info("Unit {} died", processGameUnitQueryDao.getObjectId(unit));
@@ -470,7 +470,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
 
     /** 复活（按最大生命百分比），对齐迁移前 GameUnit.revive(int)。 */
     public void revive(GameUnit unit, int healthPercent) {
-        if (!unit.isDead()) {
+        if (!processGameUnitQueryDao.isDead(unit)) {
             return;
         }
         LOGGER.info("Unit {} revived", processGameUnitQueryDao.getObjectId(unit));
@@ -501,7 +501,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
 
     /** 复活到指定 HP/MP，对齐迁移前 GameUnit.reviveTo(int, int)。 */
     public void reviveTo(GameUnit unit, int targetHp, int targetMp) {
-        if (!unit.isDead()) {
+        if (!processGameUnitQueryDao.isDead(unit)) {
             return;
         }
         LOGGER.info("Unit {} revived (specified value)", processGameUnitQueryDao.getObjectId(unit));
@@ -553,19 +553,19 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
             checkHeroDeadState(hero);
         } else if (unit instanceof NPC npc) {
             checkNpcDeadState(npc);
-        } else if (processGameUnitQueryDao.getCurrentHealth(unit) <= 0 && !unit.isDead()) {
+        } else if (processGameUnitQueryDao.getCurrentHealth(unit) <= 0 && !processGameUnitQueryDao.isDead(unit)) {
             die(unit);
         }
     }
 
     private void checkHeroDeadState(Hero hero) {
-        if (!hero.isDead()) {
+        if (!processHeroQueryDao.isDead(hero)) {
             if (processHeroQueryDao.getCurrentHealth(hero) <= 0) {
                 die(hero);
             }
             return;
         }
-        if (!hero.isReliving()) {
+        if (!processHeroQueryDao.isReliving(hero)) {
             BattleLifecycleAccess session = capabilityProvider.getLifecycle(hero);
             if (session != null) {
                 session.beginReliving(hero,
@@ -582,7 +582,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
     }
 
     private void checkNpcDeadState(NPC npc) {
-        if (processNpcQueryDao.getCurrentHealth(npc) <= 0 && !npc.isDead()) {
+        if (processNpcQueryDao.getCurrentHealth(npc) <= 0 && !processNpcQueryDao.isDead(npc)) {
             die(npc);
             BattleUnitAccessRouting.behaviorAccess(npc, behaviorService).onDeath(npc);
         }
@@ -597,7 +597,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
     /** 施加护盾，对齐迁移前 GameUnit.applyShield(int, long, long, boolean)。 */
     public void applyShield(GameUnit unit, int amount, long currentTimeMillis,
         long durationMillis, boolean stackable) {
-        if (!unit.isAlive() || unit.isDead()) {
+        if (!processGameUnitQueryDao.isAlive(unit) || processGameUnitQueryDao.isDead(unit)) {
             return;
         }
         if (amount <= 0) {
@@ -629,7 +629,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
 
     /** 恢复生命并指定 reason，对齐迁移前 GameUnit.restoreHealth(int, HPMPChangeReason)。 */
     public void restoreHealth(GameUnit unit, int amount, GSToGC.HPMPChangeReason reason) {
-        if (!unit.isAlive() || unit.isDead()) {
+        if (!processGameUnitQueryDao.isAlive(unit) || processGameUnitQueryDao.isDead(unit)) {
             return;
         }
         if (amount <= 0) {
@@ -651,7 +651,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
 
     /** 扣除生命但不走受击被动链，对齐迁移前 GameUnit.consumeHealth(int, HPMPChangeReason)。 */
     public boolean consumeHealth(GameUnit unit, int amount, GSToGC.HPMPChangeReason reason) {
-        if (!unit.isAlive() || unit.isDead()) {
+        if (!processGameUnitQueryDao.isAlive(unit) || processGameUnitQueryDao.isDead(unit)) {
             return false;
         }
         if (amount <= 0) {
@@ -676,7 +676,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
 
     /** 恢复 / 消耗魔力，对齐迁移前 GameUnit.restoreMana(int)。 */
     public void restoreMana(GameUnit unit, int amount) {
-        if (!unit.isAlive() || unit.isDead()) {
+        if (!processGameUnitQueryDao.isAlive(unit) || processGameUnitQueryDao.isDead(unit)) {
             return;
         }
         if (amount == 0) {
@@ -923,8 +923,8 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
         // 对齐 C++ SSGameUnit.cpp:107-174：CheckRecover 无受伤延迟门禁，泉水中立即恢复
         if (!inSpring && processGameUnitQueryDao.getHealthRecoverDelay(unit) > 0
             && processGameUnitQueryDao.getLastDamageTakenTimeMillis(unit) > 0
-            && currentTime - processGameUnitQueryDao.getLastDamageTakenTimeMillis(unit)
-                < processGameUnitQueryDao.getHealthRecoverDelay(unit)) {
+            && currentTime - processGameUnitQueryDao.getLastDamageTakenTimeMillis(unit) < processGameUnitQueryDao
+                .getHealthRecoverDelay(unit)) {
             return;
         }
         double recoverRate = processGameUnitQueryDao.getHealthRecoverRate(unit);
@@ -954,8 +954,8 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
         // 对齐 C++ SSGameUnit.cpp:107-174：CheckRecover 无法力消耗延迟门禁，泉水中立即恢复
         if (!inSpring && processGameUnitQueryDao.getManaRecoverDelay(unit) > 0
             && processGameUnitQueryDao.getLastManaConsumeTimeMillis(unit) > 0
-            && currentTime - processGameUnitQueryDao.getLastManaConsumeTimeMillis(unit)
-                < processGameUnitQueryDao.getManaRecoverDelay(unit)) {
+            && currentTime - processGameUnitQueryDao.getLastManaConsumeTimeMillis(unit) < processGameUnitQueryDao
+                .getManaRecoverDelay(unit)) {
             return;
         }
         double recoverRate = processGameUnitQueryDao.getManaRecoverRate(unit);
@@ -986,23 +986,25 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
 
     /** 控制状态刷新，对齐迁移前 GameUnit.updateControlStates。 */
     private void updateControlStates(GameUnit unit, long currentTime) {
-        if (unit.isStunned() && currentTime >= processGameUnitQueryDao.getStunEndTime(unit)) {
+        if (processGameUnitQueryDao.isStunned(unit) && currentTime >= processGameUnitQueryDao.getStunEndTime(unit)) {
             gameUnitWriteAccess.setStunned(unit, false, 0L);
         }
-        if (unit.isSilenced() && currentTime >= processGameUnitQueryDao.getSilenceEndTime(unit)) {
+        if (processGameUnitQueryDao.isSilenced(unit)
+            && currentTime >= processGameUnitQueryDao.getSilenceEndTime(unit)) {
             gameUnitWriteAccess.setSilenced(unit, false, 0L);
         }
-        if (unit.isRooted() && currentTime >= processGameUnitQueryDao.getRootEndTime(unit)) {
+        if (processGameUnitQueryDao.isRooted(unit) && currentTime >= processGameUnitQueryDao.getRootEndTime(unit)) {
             gameUnitWriteAccess.setRooted(unit, false, 0L);
         }
-        if (unit.isBlinded() && currentTime >= processGameUnitQueryDao.getBlindEndTime(unit)) {
+        if (processGameUnitQueryDao.isBlinded(unit) && currentTime >= processGameUnitQueryDao.getBlindEndTime(unit)) {
             gameUnitWriteAccess.setBlinded(unit, false, 0L);
         }
-        if (unit.isDisarmed() && currentTime >= processGameUnitQueryDao.getDisarmEndTime(unit)) {
+        if (processGameUnitQueryDao.isDisarmed(unit) && currentTime >= processGameUnitQueryDao.getDisarmEndTime(unit)) {
             gameUnitWriteAccess.setDisarmed(unit, false, 0L);
         }
         if (gameUnitQueryAccess.isMoving(unit) && gameUnitQueryAccess.getMoveMode(unit) != MoveMode.FORCE) {
-            if (gameUnitQueryAccess.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
+            if (gameUnitQueryAccess.isUnderControl(unit) || processGameUnitQueryDao.isStunned(unit)
+                || processGameUnitQueryDao.isRooted(unit)) {
                 BattleUnitAccessRouting.movementAccess(unit, movementService).stopMove(unit, false);
             }
         }
@@ -1094,7 +1096,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
 
     /** 通用心跳：恢复 / 移动 / 死亡检查，对齐迁移前 GameUnit.onHeartBeat。 */
     private void heartbeatCommon(GameUnit unit, long currentTime, long deltaTime) {
-        if (!unit.isAlive()) {
+        if (!processGameUnitQueryDao.isAlive(unit)) {
             checkDeadState(unit);
             return;
         }

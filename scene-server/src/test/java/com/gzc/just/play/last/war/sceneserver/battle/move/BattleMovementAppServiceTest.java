@@ -96,14 +96,15 @@ class BattleMovementAppServiceTest {
         lenient().when(unit.getBattleSession()).thenReturn(movementAccess);
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager,
-                                battleSession.getCapabilityBundle(), QuerySupport.dao(), QuerySupport.access(),
-                    new SkillStateService());
+                battleSession.getCapabilityBundle(), QuerySupport.dao(), QuerySupport.access(),
+                new SkillStateService());
         battleMovementAppService = new BattleMovementAppService(unitLookup, playerRuntimeService,
-                        moveRejectStateSyncService, navigationService, guid -> battleUserInfo,
-                QuerySupport.dao(), QuerySupport.access(),
-            new HeroAiStateService(), new MoveDirResultService(),
-                new MoveDirCalcService(BattleValueFactoryServices.DAO), BattleUserInfoServices.DAO,
-                BattleValueFactoryServices.DAO);
+            moveRejectStateSyncService, navigationService, guid -> battleUserInfo,
+            QuerySupport.dao(), QuerySupport.access(),
+            new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao()),
+            new MoveDirResultService(),
+            new MoveDirCalcService(BattleValueFactoryServices.DAO), BattleUserInfoServices.DAO,
+            BattleValueFactoryServices.DAO);
 
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
         lenient().when(battleSession.getCapabilityBundle().getBattleId()).thenReturn(101L);
@@ -168,12 +169,11 @@ class BattleMovementAppServiceTest {
         verify(movementAccess).stopMove(unit, false);
         verify(skillManager, never()).tryPrepareForMove();
         verify(enhancedBattleSessionManager).broadcastToBattle(
-                eq(101L),
-                any(),
-                eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE)
-        );
+            eq(101L),
+            any(),
+            eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE));
         verify(navigationService, never())
-                .moveToPosition(anyLong(), any(), anyDouble(), anyDouble(), anyDouble());
+            .moveToPosition(anyLong(), any(), anyDouble(), anyDouble(), anyDouble());
     }
 
     @Test
@@ -185,9 +185,8 @@ class BattleMovementAppServiceTest {
         verify(movementAccess).stopMove(unit);
         verify(playerRuntimeService).updateHeroPos(1001L, 10, 20, 90);
         verify(enhancedBattleSessionManager).broadcastToBattle(
-                eq(101L),
-                any(),
-                eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE)
-        );
+            eq(101L),
+            any(),
+            eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE));
     }
 }

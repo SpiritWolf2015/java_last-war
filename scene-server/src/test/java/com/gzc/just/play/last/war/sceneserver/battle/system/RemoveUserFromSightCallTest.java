@@ -38,16 +38,17 @@ class RemoveUserFromSightCallTest {
     @DisplayName("玩家断线时，onPlayerDisconnected 应调用 removeUserFromSight")
     void testRemoveUserFromSightCalledWhenPlayerDisconnects() {
         BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
-        org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
-            .HashMap<>());
+        org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap())
+            .thenReturn(new java.util.HashMap<>());
         SightSystem sightSystem = new SightSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
-                session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
-                new CampRelationService(new ProcessGameObjectCampQueryDao()), new GameObjectCampService(),
-                    new CssSightMgr(),
-                    new ProcessGameObjectCampQueryDao());
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
+            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(),
+            new ProcessGameObjectCampQueryDao());
 
         long playerGuid = 1001L;
         GameObjectCamp camp = GameObjectCamp.CAMP_1;
@@ -58,10 +59,10 @@ class RemoveUserFromSightCallTest {
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(new CampRelationService(
             new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(), new SkillTypeService()),
             () -> session.getCapabilityBundle().getBattleId(),
-                        QuerySupport.skillFactory(), new UnitTable(),
-                QuerySupport.unitQuery(), new GameUnitWriteDao(new SkillStateAccessImpl()),
-                    new ProcessStatusTypeQueryDao(),
-                    new ProcessGameUnitQueryDao(), new StatusTypeService(), BattleValueFactoryServices.DAO);
+            QuerySupport.skillFactory(), new UnitTable(),
+            QuerySupport.unitQuery(), new GameUnitWriteDao(new SkillStateAccessImpl()),
+            new ProcessStatusTypeQueryDao(),
+            new ProcessGameUnitQueryDao(), new StatusTypeService(), BattleValueFactoryServices.DAO);
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
@@ -84,16 +85,17 @@ class RemoveUserFromSightCallTest {
     @DisplayName("玩家重连前，sendReconnectWorldSnapshots 应先调用 removeUserFromSight")
     void testRemoveUserFromSightCalledBeforeReconnect() {
         BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
-        org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
-            .HashMap<>());
+        org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap())
+            .thenReturn(new java.util.HashMap<>());
         SightSystem sightSystem = new SightSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
-                session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
-                new CampRelationService(new ProcessGameObjectCampQueryDao()), new GameObjectCampService(),
-                    new CssSightMgr(),
-                    new ProcessGameObjectCampQueryDao());
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
+            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(),
+            new ProcessGameObjectCampQueryDao());
 
         long playerGuid = 1001L;
         GameObjectCamp camp = GameObjectCamp.CAMP_1;
@@ -102,10 +104,10 @@ class RemoveUserFromSightCallTest {
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(new CampRelationService(
             new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(), new SkillTypeService()),
             () -> session.getCapabilityBundle().getBattleId(),
-                        QuerySupport.skillFactory(), new UnitTable(),
-                QuerySupport.unitQuery(), new GameUnitWriteDao(new SkillStateAccessImpl()),
-                    new ProcessStatusTypeQueryDao(),
-                    new ProcessGameUnitQueryDao(), new StatusTypeService(), BattleValueFactoryServices.DAO);
+            QuerySupport.skillFactory(), new UnitTable(),
+            QuerySupport.unitQuery(), new GameUnitWriteDao(new SkillStateAccessImpl()),
+            new ProcessStatusTypeQueryDao(),
+            new ProcessGameUnitQueryDao(), new StatusTypeService(), BattleValueFactoryServices.DAO);
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry(new PlayerBindingTable());
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
@@ -129,16 +131,17 @@ class RemoveUserFromSightCallTest {
     @DisplayName("战场销毁时，destroy 应循环调用 removeUserFromSight")
     void testRemoveUserFromSightCalledWhenBattleDestroy() {
         BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
-        org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
-            .HashMap<>());
+        org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap())
+            .thenReturn(new java.util.HashMap<>());
         SightSystem sightSystem = new SightSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
-                session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
-                new CampRelationService(new ProcessGameObjectCampQueryDao()), new GameObjectCampService(),
-                    new CssSightMgr(),
-                    new ProcessGameObjectCampQueryDao());
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
+            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(),
+            new ProcessGameObjectCampQueryDao());
 
         // 添加多个玩家到视野
         sightSystem.addUserToSight(1001L, GameObjectCamp.CAMP_1, false);
@@ -157,16 +160,17 @@ class RemoveUserFromSightCallTest {
     @DisplayName("当阵营为 null 时，onPlayerDisconnected 不应调用 removeUserFromSight")
     void testRemoveUserFromSightNotCalledWhenCampNull() {
         BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
-        org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
-            .HashMap<>());
+        org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap())
+            .thenReturn(new java.util.HashMap<>());
         SightSystem sightSystem = new SightSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
-                session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
-                new CampRelationService(new ProcessGameObjectCampQueryDao()), new GameObjectCampService(),
-                    new CssSightMgr(),
-                    new ProcessGameObjectCampQueryDao());
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
+            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(),
+            new ProcessGameObjectCampQueryDao());
 
         long playerGuid = 1001L;
 
@@ -182,16 +186,17 @@ class RemoveUserFromSightCallTest {
     @DisplayName("testRemoveUserFromSightCalledWhenPlayerDisconnects 的边界情况：playerGuid <= 0")
     void testRemoveUserFromSightNotCalledWhenPlayerGuidInvalid() {
         BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
-        org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap()).thenReturn(new java.util
-            .HashMap<>());
+        org.mockito.Mockito.lenient().when(session.getUnitRegistry().getUnitsMap())
+            .thenReturn(new java.util.HashMap<>());
         SightSystem sightSystem = new SightSystem(session.getCapabilityBundle(),
             session.getCapabilityBundle(), session.getCapabilityBundle(),
-                session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                        session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
-                new CampRelationService(new ProcessGameObjectCampQueryDao()), new GameObjectCampService(),
-                    new CssSightMgr(),
-                    new ProcessGameObjectCampQueryDao());
+            session.getCapabilityBundle(),
+            session.getCapabilityBundle(),
+            session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
+            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(),
+            new ProcessGameObjectCampQueryDao());
 
         // playerGuid <= 0（无效玩家）
         sightSystem.onPlayerDisconnected(0L);

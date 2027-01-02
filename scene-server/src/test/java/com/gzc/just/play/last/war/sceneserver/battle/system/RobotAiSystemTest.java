@@ -25,10 +25,11 @@ class RobotAiSystemTest {
         BattleSession session = BattleSessions.create(8821L, "robot-ai-system");
         RobotAiSystem system =
             new RobotAiSystem(session.getPlayerRegistry(), session.getUnitRegistry(), QuerySupport.unitQuery(),
-                                HeroServices.SERVICE, new HeroAiStateService(),
-                                        new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
-                        HeroServices.SERVICE, RobotNodeDeps.create(), new BattleTypeService(),
-                            new CampRelationService(new ProcessGameObjectCampQueryDao())));
+                HeroServices.SERVICE,
+                new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao()),
+                new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),
+                    HeroServices.SERVICE, RobotNodeDeps.create(), new BattleTypeService(),
+                    new CampRelationService(new ProcessGameObjectCampQueryDao())));
 
         Hero hero = new Hero(18001L, 901L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         session.getCapabilityBundle().registerUnit(hero);

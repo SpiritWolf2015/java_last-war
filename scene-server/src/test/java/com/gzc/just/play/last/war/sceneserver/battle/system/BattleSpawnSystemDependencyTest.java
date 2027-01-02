@@ -42,18 +42,20 @@ class BattleSpawnSystemDependencyTest {
         new BattleSpawnSystem(bundle,
             bundle,
             bundle, bundle,
-                bundle,
-                    bundle,
-                        playerLookup, unitLookup, SceneFunctionSwitchTestSupport.allEnabled(),
-                QuerySupport.unitQuery(), HeroServices.SERVICE, new GameObjectService(new ProcessGameObjectQueryDao(),
-                    new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
-                                new AbsorbFpChangeService(new GameUnitWriteDao(
-                                    new SkillStateAccessImpl()),
-                                    QuerySupport.unitQuery(),
-                    new GameUnitTableDao()), new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                        new NpcService(new BattlePojoQueryDao(),
-                        new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
-                new GameObjectCampService(), new NpcWriteDao(), BattleValueFactoryServices.DAO);
+            bundle,
+            bundle,
+            playerLookup, unitLookup, SceneFunctionSwitchTestSupport.allEnabled(),
+            QuerySupport.unitQuery(), HeroServices.SERVICE, new GameObjectService(new ProcessGameObjectQueryDao(),
+                new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
+            new AbsorbFpChangeService(new GameUnitWriteDao(
+                new SkillStateAccessImpl()),
+                QuerySupport.unitQuery(),
+                new GameUnitTableDao()),
+            new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new NpcService(new BattlePojoQueryDao(),
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new NpcWriteDao(), BattleValueFactoryServices.DAO);
         verify(session, never()).getPlayerRegistry();
         verify(session, never()).getUnitRegistry();
     }

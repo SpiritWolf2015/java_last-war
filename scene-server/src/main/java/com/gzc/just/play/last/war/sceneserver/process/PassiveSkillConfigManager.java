@@ -110,7 +110,7 @@ public class PassiveSkillConfigManager implements ProcessService {
     }
 
     public void register(PassiveSkillConfig cfg) {
-        if (cfg == null || cfg.getPassiveSkillId() <= 0) {
+        if (cfg == null || passiveSkillConfigAccess.getPassiveSkillId(cfg) <= 0) {
             return;
         }
         Map<Integer, PassiveSkillConfig> next = new HashMap<>(store.configs());
@@ -120,8 +120,8 @@ public class PassiveSkillConfigManager implements ProcessService {
 
     /** 把配置写入本批局部快照，日志键与公开注册入口逐字一致。 */
     private void registerTo(PassiveSkillConfig cfg, Map<Integer, PassiveSkillConfig> target) {
-        target.put(cfg.getPassiveSkillId(), cfg);
-        LOGGER.debug("register passiveSkillCfg: id={} triggers={}", cfg.getPassiveSkillId(),
+        target.put(passiveSkillConfigAccess.getPassiveSkillId(cfg), cfg);
+        LOGGER.debug("register passiveSkillCfg: id={} triggers={}", passiveSkillConfigAccess.getPassiveSkillId(cfg),
             passiveSkillConfigAccess.getTriggerTypes(cfg));
     }
 
@@ -282,27 +282,27 @@ public class PassiveSkillConfigManager implements ProcessService {
         }
 
         PassiveSkillConfig cfg = battleValueFactoryAccess.passiveSkillConfig();
-        cfg.setPassiveSkillId(src.passiveSkillID);
+        passiveSkillConfigAccess.setPassiveSkillId(cfg, src.passiveSkillID);
         // 射程类型（XML 键 eEffectiveAttackWay）：SS 侧承接后供挂载过滤使用，缺省 0=ALL。
-        cfg.setRangeType(src.rangeType);
+        passiveSkillConfigAccess.setRangeType(cfg, src.rangeType);
         passiveSkillConfigAccess.setConsumeCp(cfg, Math.max(0, src.useCP));
         passiveSkillConfigAccess.setConsumeMp(cfg, Math.max(0, src.useMP));
         passiveSkillConfigAccess.setConsumeHp(cfg, Math.max(0, src.useHP));
         passiveSkillConfigAccess.setCooldownMs(cfg, Math.max(0, src.cooldown));
         passiveSkillConfigAccess.setTriggerRatePermille(cfg, Math.max(0, Math.min(1000, src.triggerRate)));
         passiveSkillConfigAccess.setTriggerInterval(cfg, Math.max(1, src.triggerInterval));
-        cfg.setAffectBuilding(src.ifAffectBuilding);
-        cfg.setAffectHero(src.ifAffectHero);
-        cfg.setAffectMonster(src.ifAffectMonster);
+        passiveSkillConfigAccess.setAffectBuilding(cfg, src.ifAffectBuilding);
+        passiveSkillConfigAccess.setAffectHero(cfg, src.ifAffectHero);
+        passiveSkillConfigAccess.setAffectMonster(cfg, src.ifAffectMonster);
         // XML 键 bIfRemoveWhenDie（C++ offset=304）
-        cfg.setEffectWhenDead(src.ifEffectOnDis);
-        cfg.setHasReleaseEffect(src.ifHasReleaseEffect);
-        cfg.setSendCooldown(src.ifSendColdDown);
+        passiveSkillConfigAccess.setEffectWhenDead(cfg, src.ifEffectOnDis);
+        passiveSkillConfigAccess.setHasReleaseEffect(cfg, src.ifHasReleaseEffect);
+        passiveSkillConfigAccess.setSendCooldown(cfg, src.ifSendColdDown);
         // XML 键 bIfHasStartEffect（C++ offset=3828）：旧 offset 解析没有读这个字段，本次补齐。
         // 已核对：C++ SSPassiveSkill.cpp:301（OnAdd → AddChildSightObject）与
         // :313（OnRemove → RemoveChildSightObject）使用该字段，
         // Java 消费端为被动挂载/卸载时的 ChildSightObject 通知。
-        cfg.setHasStartEffect(src.ifHasStartEffect);
+        passiveSkillConfigAccess.setHasStartEffect(cfg, src.ifHasStartEffect);
 
         // ePassiveSkillTargetType（C++ offset=300）
         if (src.passiveSkillTargetType == 2) {

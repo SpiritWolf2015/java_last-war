@@ -72,13 +72,13 @@ class SendMsgToAllWatcherCallTest {
         // SightSystem 只有一个带 BattleSession 参数的构造函数
         sightSystem = spy(new SightSystem(mockSession.getCapabilityBundle(),
             mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                    mockSession.getCapabilityBundle(),
-                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                    new GameObjectCampService(),
-                new CssSightMgr(), new ProcessGameObjectCampQueryDao()));
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+            QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(), new ProcessGameObjectCampQueryDao()));
         // 通过反射注入其他 mock 字段（session 已通过构造函数设置）
         setField(sightSystem, "cssSightMgr", mockCssSightMgr);
     }

@@ -109,16 +109,17 @@ class BattleMapNpcManagerTest {
             .getCommonWildMonsterConfig()).thenReturn(new CommonWildMonsterConfigManager());
         manager = new BattleMapNpcManager(mockSession.getCapabilityBundle(),
             mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                    mockSession.getCapabilityBundle(),
-                        mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem, null,
-                new GameUnitWriteDao(new SkillStateAccessImpl()),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
-                        BattleValueFactoryServices.DAO),
-                    new NpcService(new BattlePojoQueryDao(),
-                    new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
-                new GameObjectCampService(), new GridNavMapFactory(), BattleValueFactoryServices.DAO);
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem, null,
+            new GameUnitWriteDao(new SkillStateAccessImpl()),
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO),
+            new NpcService(new BattlePojoQueryDao(),
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new GridNavMapFactory(), BattleValueFactoryServices.DAO);
     }
 
     // ------------------------------------------------------------------------
@@ -529,14 +530,14 @@ class BattleMapNpcManagerTest {
         // 直接测试 BattleNotifyService.broadcastGameTips()
         // 需要创建真实的 BattleNotifyService（或 mock session.sendMsgToAllWatcher）
         BattleNotifyService notifyService = new BattleNotifyService(mockSession.getCapabilityBundle(), null,
-                mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
-                                        mockSession.getPlayerRegistry(), QuerySupport.unitQuery(),
-                        HeroServices.SERVICE,
-                                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
-                                        BattleValueFactoryServices.DAO),
-                                new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                                    new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
-                            new BattleMathService(BattleValueFactoryServices.DAO));
+            mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
+            mockSession.getPlayerRegistry(), QuerySupport.unitQuery(),
+            HeroServices.SERVICE,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO),
+            new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
+                new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+            new BattleMathService(BattleValueFactoryServices.DAO));
 
         // mock sendMsgToAllWatcher 以捕获发送的消息
         BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
@@ -564,14 +565,14 @@ class BattleMapNpcManagerTest {
     @DisplayName("broadcastGameTips: 发送 TIPS_NPC_BORN 应构造正确 proto 消息")
     void broadcastGameTips_npcBorn_sendsCorrectProto() {
         BattleNotifyService notifyService = new BattleNotifyService(mockSession.getCapabilityBundle(), null,
-                mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
-                                        mockSession.getPlayerRegistry(), QuerySupport.unitQuery(),
-                        HeroServices.SERVICE,
-                                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
-                                        BattleValueFactoryServices.DAO),
-                                new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                                    new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
-                            new BattleMathService(BattleValueFactoryServices.DAO));
+            mockSession.getUnitRegistry(), mockSession.getCapabilityBundle().getUnitConfig(),
+            mockSession.getPlayerRegistry(), QuerySupport.unitQuery(),
+            HeroServices.SERVICE,
+            new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                BattleValueFactoryServices.DAO),
+            new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
+                new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+            new BattleMathService(BattleValueFactoryServices.DAO));
 
         BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
         doAnswer(inv -> {
@@ -628,18 +629,19 @@ class BattleMapNpcManagerTest {
         when(navMapManager.getNavMap(1001)).thenReturn(expected);
         BattleMapNpcManager injected = new BattleMapNpcManager(mockSession.getCapabilityBundle(),
             mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
             mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(),
-                mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem,
-                                        navMapManager,
-                                            new GameUnitWriteDao(new SkillStateAccessImpl()),
-                                            new GameObjectService(new ProcessGameObjectQueryDao(),
-                                                new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
-                        new NpcService(new BattlePojoQueryDao(),
-                                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(),
-                                    BattleValueFactoryServices.DAO),
-                            new GameObjectCampService(), new GridNavMapFactory(), BattleValueFactoryServices.DAO);
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(),
+            mockSession.getCapabilityBundle(), mockWorldLifecycleService, mockSpawnSystem,
+            navMapManager,
+            new GameUnitWriteDao(new SkillStateAccessImpl()),
+            new GameObjectService(new ProcessGameObjectQueryDao(),
+                new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
+            new NpcService(new BattlePojoQueryDao(),
+                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(),
+                BattleValueFactoryServices.DAO),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new GridNavMapFactory(), BattleValueFactoryServices.DAO);
 
         assertTrue(injected.loadMapData(1001));
 

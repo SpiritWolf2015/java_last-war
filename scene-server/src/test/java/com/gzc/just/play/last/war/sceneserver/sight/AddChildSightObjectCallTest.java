@@ -54,13 +54,14 @@ public class AddChildSightObjectCallTest {
             // 直接构造
             sightSystem = new SightSystem(session.getCapabilityBundle(),
                 session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                    session.getCapabilityBundle(),
-                        session.getCapabilityBundle(),
-                                session.getPlayerRegistry(), session.getUnitRegistry(),
-                    QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                        new GameObjectCampService(),
-                    new CssSightMgr(), new ProcessGameObjectCampQueryDao());
+                session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                session.getCapabilityBundle(),
+                session.getPlayerRegistry(), session.getUnitRegistry(),
+                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+                new GameObjectCampService(
+                    new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+                new CssSightMgr(), new ProcessGameObjectCampQueryDao());
         }
     }
 

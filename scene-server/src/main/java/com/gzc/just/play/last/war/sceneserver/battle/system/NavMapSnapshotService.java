@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.NavMapSnapshotQueryDao;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshot;
 
@@ -10,6 +11,13 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshot;
  * <p>{@link NavMapSnapshot} 是纯数据载体，其只读查询按贫血化判据落在服务层。
  */
 public class NavMapSnapshotService implements InBattleService {
+    /** pojo 具名入口，由编译期图注入。 */
+    private final NavMapSnapshotQueryDao navMapSnapshotQueryDao;
+
+    public NavMapSnapshotService(NavMapSnapshotQueryDao navMapSnapshotQueryDao) {
+        this.navMapSnapshotQueryDao = navMapSnapshotQueryDao;
+    }
+
     /**
      * 按地图 ID 查询地图数据。
      *
@@ -18,7 +26,7 @@ public class NavMapSnapshotService implements InBattleService {
      * @return 对应地图，未加载时返回 null
      */
     public GridNavMap get(NavMapSnapshot snapshot, int mapId) {
-        return snapshot.getByMapId().get(mapId);
+        return navMapSnapshotQueryDao.getByMapId(snapshot).get(mapId);
     }
 
     /**
@@ -28,6 +36,6 @@ public class NavMapSnapshotService implements InBattleService {
      * @return 地图数量
      */
     public int size(NavMapSnapshot snapshot) {
-        return snapshot.getByMapId().size();
+        return navMapSnapshotQueryDao.getByMapId(snapshot).size();
     }
 }

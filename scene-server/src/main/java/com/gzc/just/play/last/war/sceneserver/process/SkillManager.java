@@ -48,6 +48,7 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
 
     /** GameUnit 运行态查询窄接口，由构造期传入。 */
     private final ProcessGameUnitQueryAccess processGameUnitQueryDao;
+
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitSkillManagerAccess.class);
 
     private final GameUnit owner;
@@ -87,8 +88,8 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
     public SkillManager(GameUnit owner,
         java.util.function.Supplier<java.util.Collection<GameUnit>> worldUnitsSupplier,
         SkillConfigLookup skillConfig,
-                BattleSkillFactory skillFactory,
-            ProcessGameUnitQueryAccess processGameUnitQueryDao, BattleValueFactoryAccess battleValueFactoryAccess) {
+        BattleSkillFactory skillFactory,
+        ProcessGameUnitQueryAccess processGameUnitQueryDao, BattleValueFactoryAccess battleValueFactoryAccess) {
         this.battleValueFactoryAccess = battleValueFactoryAccess;
 
         this.processGameUnitQueryDao = processGameUnitQueryDao;
@@ -417,21 +418,21 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
         float targetZ,
         long currentTime) {
         Skill skill = ensureSkill(skillId);
-        if (skill == null || owner == null || owner.isDead()) {
+        if (skill == null || owner == null || processGameUnitQueryDao.isDead(owner)) {
             return false;
         }
 
         // 控制类限制：眩晕禁止所有技能；沉默禁止非普攻；致盲禁止普攻；缴械禁止普攻
-        if (owner.isStunned()) {
+        if (processGameUnitQueryDao.isStunned(owner)) {
             return false;
         }
-        if (owner.isSilenced() && skill.getSkillType() != SkillType.NORMAL_ATTACK) {
+        if (processGameUnitQueryDao.isSilenced(owner) && skill.getSkillType() != SkillType.NORMAL_ATTACK) {
             return false;
         }
-        if (owner.isBlinded() && skill.getSkillType() == SkillType.NORMAL_ATTACK) {
+        if (processGameUnitQueryDao.isBlinded(owner) && skill.getSkillType() == SkillType.NORMAL_ATTACK) {
             return false;
         }
-        if (owner.isDisarmed() && skill.getSkillType() == SkillType.NORMAL_ATTACK) {
+        if (processGameUnitQueryDao.isDisarmed(owner) && skill.getSkillType() == SkillType.NORMAL_ATTACK) {
             return false;
         }
 
@@ -651,7 +652,7 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
 
         java.util.ArrayList<TargetWithDist> tmp = new java.util.ArrayList<>();
         for (GameUnit u : all) {
-            if (u == null || u.isDead()) {
+            if (u == null || processGameUnitQueryDao.isDead(u)) {
                 continue;
             }
 
@@ -659,15 +660,16 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
                 continue;
             }
 
-            double dx = u.getPosX() - centerX;
-            double dz = u.getPosZ() - centerZ;
+            double dx = processGameUnitQueryDao.getPosX(u) - centerX;
+            double dz = processGameUnitQueryDao.getPosZ(u) - centerZ;
             double d2 = dx * dx + dz * dz;
 
             boolean in;
             if (shapeType == RangeShapeType.RECTANGLE) {
                 double length = Math.max(0.0, (double) shapePar1);
                 double width = Math.max(0.0, (double) shapePar2);
-                in = math.isInRect(u.getPosX(), u.getPosZ(), centerX, centerZ, length, width, shapeDir);
+                in = math.isInRect(processGameUnitQueryDao.getPosX(u), processGameUnitQueryDao.getPosZ(u), centerX,
+                    centerZ, length, width, shapeDir);
             } else if (shapeType == RangeShapeType.SECTOR) {
                 double r = Math.max(0.0, (shapePar1 > 0f) ? (double) shapePar1 : radius);
                 double fullAngle = Math.max(0.0, (double) shapePar2);
@@ -675,10 +677,12 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
                     fullAngle = Math.toRadians(fullAngle);
                 }
                 double halfTheta = fullAngle * 0.5;
-                in = math.isInCircularSector(u.getPosX(), u.getPosZ(), centerX, centerZ, halfTheta, r,
+                in = math.isInCircularSector(processGameUnitQueryDao.getPosX(u), processGameUnitQueryDao.getPosZ(u),
+                    centerX, centerZ, halfTheta, r,
                     shapeDir);
             } else {
-                in = math.isInCircle(u.getPosX(), u.getPosZ(), centerX, centerZ, radius);
+                in = math.isInCircle(processGameUnitQueryDao.getPosX(u), processGameUnitQueryDao.getPosZ(u), centerX,
+                    centerZ, radius);
             }
 
             if (in) {
@@ -693,7 +697,8 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
         java.util.ArrayList<GameUnit> result = new java.util.ArrayList<>(Math.min(max, tmp.size()));
 
         // 保证 primary 优先
-        if (primary != null && !primary.isDead() && isTargetAllowedByConfig(cfg, caster, primary)) {
+        if (primary != null && !processGameUnitQueryDao.isDead(primary)
+            && isTargetAllowedByConfig(cfg, caster, primary)) {
             result.add(primary);
         }
 

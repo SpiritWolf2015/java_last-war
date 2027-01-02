@@ -382,26 +382,27 @@ class BattleCombatAppServiceTargetingTest {
         session.runtimeState().setBattleInfo(battleInfo);
         battleCombatAppService = new BattleCombatAppService(session.getCapabilityBundle(),
             QuerySupport.unitQuery(), new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new HeroAiStateService(),
+            new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao()),
             BattleInfoServices.SERVICE, new CampRelationService(new ProcessGameObjectCampQueryDao()),
             new HeroAutoAttackService(new HeroSkillChaseService(new BattlePojoQueryDao(),
                 new ProcessGameUnitQueryDao(),
+                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                    BattleValueFactoryServices.DAO),
+                new ProcessPositionQueryDao()),
+                QuerySupport.unitQuery(),
+                new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao()),
+                new GameUnitQueryService(new SkillStateService(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                         BattleValueFactoryServices.DAO),
-                        new ProcessPositionQueryDao()),
-                    QuerySupport.unitQuery(),
-                new HeroAiStateService(), new GameUnitQueryService(new SkillStateService(),
-                    new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
-                        BattleValueFactoryServices.DAO),
-                        new BattleMathService(BattleValueFactoryServices.DAO), BattleValueFactoryServices.DAO),
-                        new CampRelationService(new ProcessGameObjectCampQueryDao())),
+                    new BattleMathService(BattleValueFactoryServices.DAO), BattleValueFactoryServices.DAO),
+                new CampRelationService(new ProcessGameObjectCampQueryDao())),
             new HeroSkillChaseService(new BattlePojoQueryDao(),
-                    new ProcessGameUnitQueryDao(),
-                        new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
-                            BattleValueFactoryServices.DAO),
-                            new ProcessPositionQueryDao()),
-                new TargetSelectionService(new DefaultHatePolicy(),
-                    new CampRelationService(new ProcessGameObjectCampQueryDao())));
+                new ProcessGameUnitQueryDao(),
+                new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
+                    BattleValueFactoryServices.DAO),
+                new ProcessPositionQueryDao()),
+            new TargetSelectionService(new DefaultHatePolicy(),
+                new CampRelationService(new ProcessGameObjectCampQueryDao())));
         return session;
     }
 
@@ -414,7 +415,7 @@ class BattleCombatAppServiceTargetingTest {
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H" + heroGuid, "P" + playerGuid, camp, 1000, 1000);
         new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
             BattleValueFactoryServices.DAO).setPosition(hero,
-            new Position(x, 0, z));
+                new Position(x, 0, z));
         return hero;
     }
 
@@ -422,7 +423,7 @@ class BattleCombatAppServiceTargetingTest {
         java.util.function.Consumer<SkillConfig> configurer) {
         SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId,
             new CampRelationService(new ProcessGameObjectCampQueryDao()), new BattleUnitImpactService(),
-                new SkillTypeService());
+            new SkillTypeService());
         if (configurer != null) {
             configurer.accept(cfg);
         }

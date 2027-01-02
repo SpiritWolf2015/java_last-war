@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.common.layer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -61,9 +62,7 @@ class CrossFamilyPojoAccessContractTest {
             "X3_UNKNOWN_METHOD_GREEN", "X3_KNOWN_METHOD_TRUE_RED", "DAO_OWNS_POJO_GREEN",
             "X3_VAR_SHADOW_TRUE_RED", "X3_GENERIC_FIELD_GETTER_TRUE_RED",
             "X3_BOOLEAN_IS_GETTER_TRUE_RED", "X3_RETURN_NOT_FIELD_GREEN",
-            "FULL_GATE_GREEN", "FULL_GATE_TRUE_RED", "BASELINE_UNDECLARED_TRUE_RED",
-            "BASELINE_REFS_INCREASE_TRUE_RED", "BASELINE_STALE_TRUE_RED",
-            "BASELINE_SHRINK_GREEN", "BASELINE_READ_SHAPE_GREEN",
+            "FULL_GATE_GREEN", "FULL_GATE_TRUE_RED", "FULL_GATE_NO_BASELINE_GREEN",
             "FULL_GATE_MODE_FULL_GREEN"};
         for (int i = 0; i < cases.length; i++) {
             assertTrue(gate.contains(cases[i]), "真红 / 绿色用例 SHALL 保留：" + cases[i]);
@@ -78,17 +77,16 @@ class CrossFamilyPojoAccessContractTest {
         assertEquals(1, countOf(checkAll, "[17/19]"), "第 17 步 SHALL 唯一");
     }
 
-    /** S20：修复期第 17 步 SHALL 以只减不增基线登记存量，收官后回到纯全量硬门禁。 */
+    /** S20：收官后第 17 步 SHALL 为纯全量硬门禁，基线文件 SHALL 已删除。 */
     @Test
-    @DisplayName("S20 修复期基线形态与收官纯全量形态 SHALL 可回归")
-    void s20BaselineShapeShallBeEnforced() throws IOException {
-        assertTrue(Files.exists(Path.of(ALLOWLIST)) || Files.exists(Path.of("..").resolve(ALLOWLIST)),
-            "修复期基线文件 SHALL 存在");
+    @DisplayName("S20 纯全量硬门禁 SHALL 无基线读取与销项分支")
+    void s20FullHardGateShallBeEnforced() throws IOException {
+        assertFalse(Files.exists(Path.of(ALLOWLIST)), "基线文件 SHALL 已删除");
         String gate = readRepo(GATE);
-        assertTrue(gate.contains("mode=full"), "第 17 步 SHALL 保留纯全量硬门禁形态");
-        assertTrue(gate.contains("def load_" + "allowlist("), "修复期 SHALL 读取只减不增基线");
-        assertTrue(gate.contains("STALE "), "修复期 SHALL 有 STALE 销项分支");
-        assertTrue(gate.contains("ALLOWLIST_NAME"), "修复期 SHALL 有基线常量");
+        assertTrue(gate.contains("mode=full"), "第 17 步 SHALL 为纯全量硬门禁");
+        assertFalse(gate.contains("def load_" + "allowlist("), "SHALL NOT 读取基线");
+        assertFalse(gate.contains("STALE "), "SHALL NOT 有销项分支");
+        assertFalse(gate.contains("ALLOWLIST_NAME"), "SHALL NOT 有基线常量");
     }
 
     /** S22 / S23：变量名映射 SHALL 按方法 / 作用域收敛。 */

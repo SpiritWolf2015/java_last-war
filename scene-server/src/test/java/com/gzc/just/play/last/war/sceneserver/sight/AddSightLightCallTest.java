@@ -51,13 +51,13 @@ public class AddSightLightCallTest {
         mockBundle = mock(BattleCapabilityBundle.class);
         sightSystem = new SightSystem(mockBundle,
             mockBundle,
-                mockBundle,
-                mockBundle,
-                    mockBundle,
-                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                    new GameObjectCampService(),
-                new CssSightMgr(), new ProcessGameObjectCampQueryDao());
+            mockBundle,
+            mockBundle,
+            mockBundle,
+            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+            QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(), new ProcessGameObjectCampQueryDao());
         // 通过反射获取 cssSightMgr 实例（用于验证）
         // 注意：这里简化，实际测试中可能需要调整访问权限
     }
@@ -173,13 +173,13 @@ public class AddSightLightCallTest {
         // 重新创建 SightSystem（使 sightContext 持有更新后的 session）
         sightSystem = new SightSystem(mockBundle,
             mockBundle,
-                mockBundle,
-                mockBundle,
-                    mockBundle,
-                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                    new GameObjectCampService(),
-                new CssSightMgr(), new ProcessGameObjectCampQueryDao());
+            mockBundle,
+            mockBundle,
+            mockBundle,
+            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+            QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(), new ProcessGameObjectCampQueryDao());
 
         // 调用 onUnitRegistered
         assertDoesNotThrow(() -> sightSystem.onUnitRegistered(mockUnit));
@@ -211,13 +211,13 @@ public class AddSightLightCallTest {
         // 重新创建 SightSystem（使 sightContext 持有更新后的 session）
         sightSystem = new SightSystem(mockBundle,
             mockBundle,
-                mockBundle,
-                mockBundle,
-                    mockBundle,
-                        mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
-                QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
-                    new GameObjectCampService(),
-                new CssSightMgr(), new ProcessGameObjectCampQueryDao());
+            mockBundle,
+            mockBundle,
+            mockBundle,
+            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry(),
+            QuerySupport.unitQuery(), new CampRelationService(new ProcessGameObjectCampQueryDao()),
+            new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
+            new CssSightMgr(), new ProcessGameObjectCampQueryDao());
 
         // 先注册单位
         sightSystem.onUnitRegistered(mockUnit);

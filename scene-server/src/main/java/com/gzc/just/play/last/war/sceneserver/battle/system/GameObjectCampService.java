@@ -4,6 +4,7 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 
 /**
@@ -13,8 +14,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
  */
 @BattleScope
 public class GameObjectCampService implements InBattleService {
+    /** pojo 具名入口，由编译期图注入。 */
+    private final GameObjectCampQueryDao gameObjectCampQueryDao;
+
     @Inject
-    public GameObjectCampService() {
+    public GameObjectCampService(GameObjectCampQueryDao gameObjectCampQueryDao) {
+        this.gameObjectCampQueryDao = gameObjectCampQueryDao;
     }
 
     /**
@@ -25,7 +30,7 @@ public class GameObjectCampService implements InBattleService {
      */
     public GameObjectCamp fromCode(int code) {
         for (GameObjectCamp camp : GameObjectCamp.values()) {
-            if (camp.getCode() == code) {
+            if (gameObjectCampQueryDao.getCode(camp) == code) {
                 return camp;
             }
         }
