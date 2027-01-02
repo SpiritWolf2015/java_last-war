@@ -1,0 +1,23 @@
+# 三族交叉 pojo 所有权门禁存量基线（修复期临时回添，只减不增）。
+# 每行：<模块>/<相对 src/main/java 的路径>|<judge>|<calls>|<reason>
+# judge: X1 / X2 / X3；calls 为该判据实测违规点数，只减不增；归零 SHALL 销项。
+# 由 milestone-cross-family-pojo-semantic-closure / S1 判据精确化后暴露，收官后 SHALL 删除本文件。
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/attribute/HeroAttribute.java|X2|1|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GameObjectCampService.java|X3|1|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/HeroAiStateService.java|X2|47|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/MoveDirCalcService.java|X2|6|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/NavMapSnapshotService.java|X3|2|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/AiBehaviorService.java|X3|38|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleEntryAppService.java|X3|14|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleService.java|X3|22|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleSyncAllBattleInfoService.java|X3|1|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleUnitBehaviorService.java|X3|6|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleUnitCombatService.java|X3|30|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/BattleUnitMovementService.java|X3|22|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/DamageService.java|X3|9|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/EnhancedBattleSessionManager.java|X3|11|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/HeroSkillChaseService.java|X3|4|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/NpcService.java|X3|9|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/PassiveSkillConfigManager.java|X3|12|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/SightNotifyService.java|X3|2|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/SkillManager.java|X3|15|判据精确化后暴露的真实存量，待逐批收口到 dao 具名入口

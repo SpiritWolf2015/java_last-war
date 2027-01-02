@@ -33,12 +33,15 @@ BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
 LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 STR_LIT_RE = re.compile(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'')
 TYPE_TOKEN = r"[\w<>,.?\[\]\s]+?"
-FIELD_RE = re.compile(r"^\s*(?:private|protected|public|static|final|transient|volatile|\s)*("
+FIELD_RE = re.compile(r"^\s*(?:(?:private|protected|public|static|final|transient|volatile)\s+)+("
                       + TYPE_TOKEN + r")\s+(\w+)\s*(?:[;=]|$)")
 LOCAL_RE = re.compile(r"\b(" + TYPE_TOKEN + r")\s+(\w+)\s*=")
 CALL_RE = re.compile(r"\b(\w+)\s*\.\s*(\w+)\s*\(")
 METHOD_DECL_RE = re.compile(r"^\s*(?:public|protected|private|static|final|abstract|synchronized|\s)*"
                             r"[\w<>,.?\[\]\s]+?\s+(\w+)\s*\([^;]*\)\s*\{")
+CONTROL_KEYWORDS = frozenset(("if", "for", "while", "switch", "catch", "try", "else",
+                              "do", "new", "return", "synchronized"))
+FOR_EACH_RE = re.compile(r"\bfor\s*\(\s*(?:final\s+)?([\w<>,.?\[\]\s]+?)\s+(\w+)\s*:")
 STATE_MUTATORS = re.compile(r"^(?:set|add|put|clear|remove|delete|insert|update|reset|"
                             r"replace|offer|push|pop|write|mark|increase|decrease)\w*")
 
@@ -81,21 +84,38 @@ def layer_index(sources: dict[str, str]) -> tuple[dict[str, str], dict[str, tupl
     return by_file, by_name
 
 
-def declared_vars(clean: str) -> dict[str, str]:
-    """保守收集字段名 / 局部变量名 / 方法参数名到类型简单名的映射。"""
-    result: dict[str, str] = {}
-    for line in clean.splitlines():
-        m = FIELD_RE.match(line)
-        if m:
-            result[m.group(2)] = m.group(1).strip().split("<")[0].split(".")[-1]
-        m = LOCAL_RE.search(line)
-        if m:
-            result[m.group(2)] = m.group(1).strip().split("<")[0].split(".")[-1]
-    for m in re.finditer(r"\(([^)]*)\)", clean):
-        for part in m.group(1).split(","):
-            words = part.strip().split()
-            if len(words) >= 2:
-                result[words[-1]] = words[-2].split("<")[0].split(".")[-1]
+def declared_vars(clean: str) -> dict[int, dict[str, str]]:
+    """按方法 / 作用域给出逐行可见的「变量名 -> 类型简单名」映射。
+
+    类级字段全局可见；方法声明行重置局部变量表并纳入该方法的参数；
+    `return existing;` 等语句 SHALL NOT 被解析为字段声明。
+    """
+    lines = clean.splitlines()
+    class_vars: dict[str, str] = {}
+    depth = 0
+    for line in lines:
+        fm = FIELD_RE.match(line)
+        if fm and depth <= 1:
+            class_vars[fm.group(2)] = fm.group(1).strip().split("<")[0].split(".")[-1]
+        depth += line.count("{") - line.count("}")
+    result: dict[int, dict[str, str]] = {}
+    local: dict[str, str] = {}
+    for i, line in enumerate(lines):
+        md = METHOD_DECL_RE.match(line)
+        if md and md.group(1) not in CONTROL_KEYWORDS:
+            local = {}
+            for pm in re.finditer(r"\(([^)]*)\)", line):
+                for part in pm.group(1).split(","):
+                    words = part.strip().split()
+                    if len(words) >= 2:
+                        local[words[-1]] = words[-2].split("<")[0].split(".")[-1]
+        lm = LOCAL_RE.search(line)
+        if lm:
+            local[lm.group(2)] = lm.group(1).strip().split("<")[0].split(".")[-1]
+        fe = FOR_EACH_RE.search(line)
+        if fe:
+            local[fe.group(2)] = fe.group(1).strip().split("<")[0].split(".")[-1]
+        result[i] = dict(class_vars, **local)
     return result
 
 
@@ -142,17 +162,20 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
                     own.add(words[-1])
         lombok_get = "@Getter" in body or "@Data" in body
         lombok_set = "@Setter" in body or "@Data" in body
-        for fm in re.finditer(r"\bprivate\s+(?:final\s+)?[\w<>,.\[\]]+\s+(\w+)\s*[;=]", body):
-            field = fm.group(1)
+        # 泛型字段类型含空白（Map<Long, X>），boolean 字段的 Lombok getter 为 isXxx。
+        for fm in re.finditer(r"\bprivate\s+(?:final\s+)?([\w<>,.\[\]\s]+?)\s+(\w+)\s*[;=]", body):
+            field_type = fm.group(1).strip().split("<")[0]
+            field = fm.group(2)
             cap = field[0].upper() + field[1:]
+            boolean_field = field_type == "boolean"
+            is_prefixed = field.startswith("is") and len(field) > 2 and field[2].isupper()
             if lombok_get:
-                own.add("get" + cap)
-                if field.startswith("is"):
+                own.add("is" + cap if boolean_field else "get" + cap)
+                if is_prefixed:
                     own.add(field)
-                    own.add("get" + cap)
             if lombok_set:
                 own.add("set" + cap)
-                if field.startswith("is"):
+                if is_prefixed:
                     own.add("set" + field[2:])
         pojo_methods[name] = own
 
@@ -181,7 +204,7 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
 
     for rel, layer in by_file.items():
         clean = strip_comments(sources[rel])
-        vars_map = declared_vars(clean)
+        vars_by_line = declared_vars(clean)
         cm = CLASS_RE.search(clean)
         cls_name = cm.group(2) if cm else ""
         hf = family_of(layer)
@@ -204,9 +227,10 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
         if not (layer.endswith("Controller") or layer.endswith("Service")):
             continue
         depth = 0
-        for line in clean.splitlines():
+        for line_no, line in enumerate(clean.splitlines()):
+            vars_map = vars_by_line[line_no]
             md = METHOD_DECL_RE.match(line)
-            if not md:
+            if not md or md.group(1) in CONTROL_KEYWORDS:
                 # X2: 类级字段持有本族 pojo；方法内局部变量是同族只读数据流（M1-3 D1）
                 fm = FIELD_RE.match(line)
                 decl_type = ""
@@ -233,26 +257,60 @@ def analyze(sources: dict[str, str]) -> dict[str, dict[str, int]]:
     return result
 
 
-def evaluate(measured: dict[str, dict[str, int]]) -> list[str]:
-    """纯全量硬门禁：任何违规直接报 VIOLATION，无基线 / 无销项分支。"""
+ALLOWLIST_NAME = "cross_family_pojo_access_allowlist.txt"
+
+
+def load_allowlist(root: Path) -> dict[tuple[str, str], int]:
+    """读取修复期只减不增基线：<rel_key>|<judge>|<calls>|<reason>。"""
+    path = root / "scripts" / "ci" / ALLOWLIST_NAME
+    if not path.is_file():
+        return {}
+    entries: dict[tuple[str, str], int] = {}
+    for raw in io.open(path, encoding="utf-8", errors="replace").read().splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split("|")
+        if len(parts) >= 3:
+            entries[(parts[0], parts[1])] = int(parts[2])
+    return entries
+
+
+def evaluate(measured: dict[str, dict[str, int]],
+             baseline: dict[tuple[str, str], int] | None = None) -> list[str]:
+    """基线为空时纯全量硬门禁；修复期以只减不增基线登记存量并 STALE 销项。"""
     violations: list[str] = []
+    if not baseline:
+        for key, judges in sorted(measured.items()):
+            for judge, n in sorted(judges.items()):
+                violations.append("VIOLATION %s %s calls=%d" % (key, judge, n))
+        return violations
     for key, judges in sorted(measured.items()):
         for judge, n in sorted(judges.items()):
-            violations.append("VIOLATION %s %s calls=%d" % (key, judge, n))
+            cap = baseline.get((key, judge))
+            if cap is None:
+                violations.append("VIOLATION %s %s UNDECLARED calls=%d" % (key, judge, n))
+            elif n > cap:
+                violations.append("VIOLATION %s %s REFS_INCREASE calls=%d cap=%d" % (key, judge, n, cap))
+    for (key, judge), cap in sorted(baseline.items()):
+        if measured.get(key, {}).get(judge, 0) == 0:
+            violations.append("STALE %s %s cap=%d SHALL 从基线销项" % (key, judge, cap))
     return violations
 
 
 def run(root: Path, report: bool = False) -> int:
     sources = read_sources(root)
     measured = analyze(sources)
-    violations = evaluate(measured)
+    baseline = load_allowlist(root)
+    violations = evaluate(measured, baseline)
     if report:
         for key, judges in sorted(measured.items()):
             print("  %s %s" % (key, judges))
     for v in violations:
         print(v)
-    print("cross-family-pojo-access: scanned=%d violations=%d mode=full"
-          % (len(sources), len(violations)))
+    mode_text = "mode=baseline" if baseline else "mode=full"
+    print("cross-family-pojo-access: scanned=%d violations=%d %s"
+          % (len(sources), len(violations), mode_text))
     return 1 if violations else 0
 
 
@@ -350,11 +408,40 @@ def self_test() -> int:
                   "    private ThingPojo thing;\n    public void insertThing(int v) {\n"
                   "        ThingPojo p = new ThingPojo();\n        p.setX(v);\n    }\n}\n",
                   pojo: pojo_src})))
+    shadow_src = ("package a;\npublic class BizService implements ProcessService {\n"
+                  "    void tick(ThingPojo p) {\n        p.getX();\n    }\n"
+                  "    void other() {\n        int p = 0;\n    }\n}\n")
+    check("X3_VAR_SHADOW_TRUE_RED", {service: shadow_src, pojo: pojo_src}, "X3", True)
+    check("X3_GENERIC_FIELD_GETTER_TRUE_RED",
+          {service: "package a;\npublic class BizService implements ProcessService {\n"
+                    "    void tick(ThingPojo p) {\n        p.getThings();\n    }\n}\n",
+           pojo: "package a;\n@Getter\npublic class ThingPojo implements InBattlePojo {\n"
+                 "    private Map<Long, Other> things = new HashMap<>();\n}\n"}, "X3", True)
+    check("X3_BOOLEAN_IS_GETTER_TRUE_RED",
+          {service: "package a;\npublic class BizService implements ProcessService {\n"
+                    "    void tick(ThingPojo p) {\n        p.isInProgress();\n    }\n}\n",
+           pojo: "package a;\n@Getter\npublic class ThingPojo implements InBattlePojo {\n"
+                 "    private boolean inProgress;\n}\n"}, "X3", True)
+    vars_by_line = declared_vars("package a;\npublic class A implements ProcessService {\n"
+                                 "    ThingPojo f() {\n        ThingPojo p = null;\n"
+                                 "        return p;\n    }\n}\n")
+    cases.append(("X3_RETURN_NOT_FIELD_GREEN",
+                  all("return" not in types.values() for types in vars_by_line.values())))
     cases.append(("FULL_GATE_GREEN", evaluate({}) == []))
     cases.append(("FULL_GATE_TRUE_RED", any(x.startswith("VIOLATION ")
                                             for x in evaluate({"a/Other.java": {"X1": 1}}))))
+    cases.append(("BASELINE_UNDECLARED_TRUE_RED",
+                  any("UNDECLARED" in v for v in evaluate(
+                      {"a/A.java": {"X3": 1}}, {("a/B.java", "X3"): 1}))))
+    cases.append(("BASELINE_REFS_INCREASE_TRUE_RED",
+                  any("REFS_INCREASE" in v for v in evaluate(
+                      {"a/A.java": {"X3": 3}}, {("a/A.java", "X3"): 1}))))
+    cases.append(("BASELINE_STALE_TRUE_RED",
+                  any(v.startswith("STALE ") for v in evaluate({}, {("a/A.java", "X3"): 1}))))
+    cases.append(("BASELINE_SHRINK_GREEN",
+                  evaluate({"a/A.java": {"X3": 1}}, {("a/A.java", "X3"): 2}) == []))
     gate_src = io.open(__file__, encoding="utf-8", errors="replace").read()
-    cases.append(("FULL_GATE_NO_BASELINE_GREEN", "def load_" + "allowlist(" not in gate_src))
+    cases.append(("BASELINE_READ_SHAPE_GREEN", "def load_" + "allowlist(" in gate_src))
     cases.append(("FULL_GATE_MODE_FULL_GREEN", "mode=full" in gate_src))
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:

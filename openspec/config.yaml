@@ -201,7 +201,11 @@ context: |
     only class-level fields, `new` of same-family pojo, and mutator calls (M1-3 D1), while
     local variable declarations as read-only data flow are legal. X2 class-level fields SHALL
     resolve by fully-qualified name (import or same package) and SHALL exempt enum-typed
-    pojo fields (M1-3b D1); writing criteria remain unchanged.
+    pojo fields (M1-3b D1); writing criteria remain unchanged. The X3 judge SHALL resolve
+    receiver types per method scope (not a whole-file variable table), SHALL NOT parse
+    `return existing;` as a field declaration, and SHALL derive Lombok accessors for
+    generic-typed and boolean fields; milestone-cross-family-pojo-semantic-closure temporarily
+    restores the shrink-only baseline to register exposed violations and removes it at closure.
   - Three-family DI single track (milestone milestone-process-tcpsession-single-track-di):
     Process*/TcpSession* controller/service/dao instances SHALL be constructed by the
     compile-time Dagger graph (@Inject constructor or @Provides), SHALL NOT be `new`-ed;

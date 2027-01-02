@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.common.layer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -60,7 +59,11 @@ class CrossFamilyPojoAccessContractTest {
             "X2_IMPORTED_POJO_FIELD_TRUE_RED",
             "X3_TRUE_RED", "X3_GREEN", "X3_NEW_TRUE_RED",
             "X3_UNKNOWN_METHOD_GREEN", "X3_KNOWN_METHOD_TRUE_RED", "DAO_OWNS_POJO_GREEN",
-            "FULL_GATE_GREEN", "FULL_GATE_TRUE_RED", "FULL_GATE_NO_BASELINE_GREEN",
+            "X3_VAR_SHADOW_TRUE_RED", "X3_GENERIC_FIELD_GETTER_TRUE_RED",
+            "X3_BOOLEAN_IS_GETTER_TRUE_RED", "X3_RETURN_NOT_FIELD_GREEN",
+            "FULL_GATE_GREEN", "FULL_GATE_TRUE_RED", "BASELINE_UNDECLARED_TRUE_RED",
+            "BASELINE_REFS_INCREASE_TRUE_RED", "BASELINE_STALE_TRUE_RED",
+            "BASELINE_SHRINK_GREEN", "BASELINE_READ_SHAPE_GREEN",
             "FULL_GATE_MODE_FULL_GREEN"};
         for (int i = 0; i < cases.length; i++) {
             assertTrue(gate.contains(cases[i]), "真红 / 绿色用例 SHALL 保留：" + cases[i]);
@@ -75,16 +78,40 @@ class CrossFamilyPojoAccessContractTest {
         assertEquals(1, countOf(checkAll, "[17/19]"), "第 17 步 SHALL 唯一");
     }
 
-    /** S11：第 17 步 SHALL 为纯全量硬门禁，基线文件 SHALL 已删除。 */
+    /** S20：修复期第 17 步 SHALL 以只减不增基线登记存量，收官后回到纯全量硬门禁。 */
     @Test
-    @DisplayName("S11 纯全量硬门禁 SHALL 无基线读取与销项分支")
-    void s11FullHardGateShallBeEnforced() throws IOException {
-        assertFalse(Files.exists(Path.of(ALLOWLIST)), "基线文件 SHALL 已删除");
+    @DisplayName("S20 修复期基线形态与收官纯全量形态 SHALL 可回归")
+    void s20BaselineShapeShallBeEnforced() throws IOException {
+        assertTrue(Files.exists(Path.of(ALLOWLIST)) || Files.exists(Path.of("..").resolve(ALLOWLIST)),
+            "修复期基线文件 SHALL 存在");
         String gate = readRepo(GATE);
-        assertTrue(gate.contains("mode=full"), "第 17 步 SHALL 为纯全量硬门禁");
-        assertFalse(gate.contains("def load_" + "allowlist("), "SHALL NOT 读取基线");
-        assertFalse(gate.contains("STALE "), "SHALL NOT 有销项分支");
-        assertFalse(gate.contains("ALLOWLIST_NAME"), "SHALL NOT 有基线常量");
+        assertTrue(gate.contains("mode=full"), "第 17 步 SHALL 保留纯全量硬门禁形态");
+        assertTrue(gate.contains("def load_" + "allowlist("), "修复期 SHALL 读取只减不增基线");
+        assertTrue(gate.contains("STALE "), "修复期 SHALL 有 STALE 销项分支");
+        assertTrue(gate.contains("ALLOWLIST_NAME"), "修复期 SHALL 有基线常量");
+    }
+
+    /** S22 / S23：变量名映射 SHALL 按方法 / 作用域收敛。 */
+    @Test
+    @DisplayName("S22 S23 变量作用域解析 SHALL 锁定在判据脚本")
+    void s22S23MethodScopedVarsShallBeLocked() throws IOException {
+        String gate = readRepo(GATE);
+        assertTrue(gate.contains("declared_vars") && gate.contains("vars_by_line"),
+            "S22 变量名映射 SHALL 逐行按方法 / 作用域给出");
+        assertTrue(gate.contains("CONTROL_KEYWORDS") && gate.contains("FOR_EACH_RE"),
+            "S23 控制语句与 for-each 变量 SHALL 正确解析");
+        assertTrue(gate.contains("X3_VAR_SHADOW_TRUE_RED")
+            && gate.contains("X3_RETURN_NOT_FIELD_GREEN"), "S22 S23 具名真红 SHALL 齐备");
+    }
+
+    /** S24 / S25：Lombok 访问器推导 SHALL 覆盖泛型字段与 boolean。 */
+    @Test
+    @DisplayName("S24 S25 泛型与 boolean 访问器推导 SHALL 锁定在判据脚本")
+    void s24S25AccessorDerivationShallBeLocked() throws IOException {
+        String gate = readRepo(GATE);
+        assertTrue(gate.contains("boolean_field"), "S25 boolean 字段 SHALL 推导 isXxx 访问器");
+        assertTrue(gate.contains("X3_GENERIC_FIELD_GETTER_TRUE_RED")
+            && gate.contains("X3_BOOLEAN_IS_GETTER_TRUE_RED"), "S24 S25 具名真红 SHALL 齐备");
     }
 
     /** S11：执行点 SHALL 挂到 config / workflow / 规则文档，SHALL NOT 只留在脚本里。 */
