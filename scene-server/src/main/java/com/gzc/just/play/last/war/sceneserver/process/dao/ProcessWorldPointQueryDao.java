@@ -14,13 +14,13 @@ public final class ProcessWorldPointQueryDao implements ProcessDao {
     public ProcessWorldPointQueryDao() {
     }
 
-    /** x 的具名入口。 */
-    public double x(WorldPoint pojo) {
+    /** queryX 的具名入口。 */
+    public double queryX(WorldPoint pojo) {
         return pojo.x();
     }
 
-    /** z 的具名入口。 */
-    public double z(WorldPoint pojo) {
+    /** queryZ 的具名入口。 */
+    public double queryZ(WorldPoint pojo) {
         return pojo.z();
     }
 

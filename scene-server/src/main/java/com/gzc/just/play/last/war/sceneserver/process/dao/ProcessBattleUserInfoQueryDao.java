@@ -15,183 +15,183 @@ public final class ProcessBattleUserInfoQueryDao implements ProcessDao {
     public ProcessBattleUserInfoQueryDao() {
     }
 
-    /** getAssists 的具名入口。 */
-    public int getAssists(BattleUserInfo pojo) {
+    /** queryAssists 的具名入口。 */
+    public int queryAssists(BattleUserInfo pojo) {
         return pojo.getAssists();
     }
 
-    /** getAttack 的具名入口。 */
-    public Integer getAttack(BattleUserInfo pojo) {
+    /** queryAttack 的具名入口。 */
+    public Integer queryAttack(BattleUserInfo pojo) {
         return pojo.getAttack();
     }
 
-    /** getCanUseHeroList 的具名入口。 */
-    public List<Integer> getCanUseHeroList(BattleUserInfo pojo) {
+    /** queryCanUseHeroList 的具名入口。 */
+    public List<Integer> queryCanUseHeroList(BattleUserInfo pojo) {
         return pojo.getCanUseHeroList();
     }
 
-    /** getCharacterId 的具名入口。 */
-    public int getCharacterId(BattleUserInfo pojo) {
+    /** queryCharacterId 的具名入口。 */
+    public int queryCharacterId(BattleUserInfo pojo) {
         return pojo.getCharacterId();
     }
 
-    /** getCharacterTypeId 的具名入口。 */
-    public Integer getCharacterTypeId(BattleUserInfo pojo) {
+    /** queryCharacterTypeId 的具名入口。 */
+    public Integer queryCharacterTypeId(BattleUserInfo pojo) {
         return pojo.getCharacterTypeId();
     }
 
-    /** getCurrentHealth 的具名入口。 */
-    public int getCurrentHealth(BattleUserInfo pojo) {
+    /** queryCurrentHealth 的具名入口。 */
+    public int queryCurrentHealth(BattleUserInfo pojo) {
         return pojo.getCurrentHealth();
     }
 
-    /** getDeaths 的具名入口。 */
-    public int getDeaths(BattleUserInfo pojo) {
+    /** queryDeaths 的具名入口。 */
+    public int queryDeaths(BattleUserInfo pojo) {
         return pojo.getDeaths();
     }
 
-    /** getDefense 的具名入口。 */
-    public Integer getDefense(BattleUserInfo pojo) {
+    /** queryDefense 的具名入口。 */
+    public Integer queryDefense(BattleUserInfo pojo) {
         return pojo.getDefense();
     }
 
-    /** getDestroyBuildingCount 的具名入口。 */
-    public int getDestroyBuildingCount(BattleUserInfo pojo) {
+    /** queryDestroyBuildingCount 的具名入口。 */
+    public int queryDestroyBuildingCount(BattleUserInfo pojo) {
         return pojo.getDestroyBuildingCount();
     }
 
-    /** getKills 的具名入口。 */
-    public int getKills(BattleUserInfo pojo) {
+    /** queryKills 的具名入口。 */
+    public int queryKills(BattleUserInfo pojo) {
         return pojo.getKills();
     }
 
-    /** getLastHitCount 的具名入口。 */
-    public int getLastHitCount(BattleUserInfo pojo) {
+    /** queryLastHitCount 的具名入口。 */
+    public int queryLastHitCount(BattleUserInfo pojo) {
         return pojo.getLastHitCount();
     }
 
-    /** getMaxHealth 的具名入口。 */
-    public int getMaxHealth(BattleUserInfo pojo) {
+    /** queryMaxHealth 的具名入口。 */
+    public int queryMaxHealth(BattleUserInfo pojo) {
         return pojo.getMaxHealth();
     }
 
-    /** getNickname 的具名入口。 */
-    public String getNickname(BattleUserInfo pojo) {
+    /** queryNickname 的具名入口。 */
+    public String queryNickname(BattleUserInfo pojo) {
         return pojo.getNickname();
     }
 
-    /** getPosition 的具名入口。 */
-    public int getPosition(BattleUserInfo pojo) {
+    /** queryPosition 的具名入口。 */
+    public int queryPosition(BattleUserInfo pojo) {
         return pojo.getPosition();
     }
 
-    /** getRunePage 的具名入口。 */
-    public Integer getRunePage(BattleUserInfo pojo) {
+    /** queryRunePage 的具名入口。 */
+    public Integer queryRunePage(BattleUserInfo pojo) {
         return pojo.getRunePage();
     }
 
-    /** getSpeed 的具名入口。 */
-    public Integer getSpeed(BattleUserInfo pojo) {
+    /** querySpeed 的具名入口。 */
+    public Integer querySpeed(BattleUserInfo pojo) {
         return pojo.getSpeed();
     }
 
-    /** getTeamId 的具名入口。 */
-    public Integer getTeamId(BattleUserInfo pojo) {
+    /** queryTeamId 的具名入口。 */
+    public Integer queryTeamId(BattleUserInfo pojo) {
         return pojo.getTeamId();
     }
 
-    /** getUserId 的具名入口。 */
-    public long getUserId(BattleUserInfo pojo) {
+    /** queryUserId 的具名入口。 */
+    public long queryUserId(BattleUserInfo pojo) {
         return pojo.getUserId();
     }
 
-    /** setAttack 的具名入口。 */
-    public void setAttack(BattleUserInfo pojo, Integer arg0) {
+    /** updateAttack 的具名入口。 */
+    public void updateAttack(BattleUserInfo pojo, Integer arg0) {
         pojo.setAttack(arg0);
     }
 
-    /** setBattleId 的具名入口。 */
-    public void setBattleId(BattleUserInfo pojo, Long arg0) {
+    /** updateBattleId 的具名入口。 */
+    public void updateBattleId(BattleUserInfo pojo, Long arg0) {
         pojo.setBattleId(arg0);
     }
 
-    /** setCharacterTypeId 的具名入口。 */
-    public void setCharacterTypeId(BattleUserInfo pojo, Integer arg0) {
+    /** updateCharacterTypeId 的具名入口。 */
+    public void updateCharacterTypeId(BattleUserInfo pojo, Integer arg0) {
         pojo.setCharacterTypeId(arg0);
     }
 
-    /** setCurrentHealth 的具名入口。 */
-    public void setCurrentHealth(BattleUserInfo pojo, int arg0) {
+    /** updateCurrentHealth 的具名入口。 */
+    public void updateCurrentHealth(BattleUserInfo pojo, int arg0) {
         pojo.setCurrentHealth(arg0);
     }
 
-    /** setDefense 的具名入口。 */
-    public void setDefense(BattleUserInfo pojo, Integer arg0) {
+    /** updateDefense 的具名入口。 */
+    public void updateDefense(BattleUserInfo pojo, Integer arg0) {
         pojo.setDefense(arg0);
     }
 
-    /** setHeroChoosed 的具名入口。 */
-    public void setHeroChoosed(BattleUserInfo pojo, boolean arg0) {
+    /** updateHeroChoosed 的具名入口。 */
+    public void updateHeroChoosed(BattleUserInfo pojo, boolean arg0) {
         pojo.setHeroChoosed(arg0);
     }
 
-    /** setJoinTime 的具名入口。 */
-    public void setJoinTime(BattleUserInfo pojo, long arg0) {
+    /** updateJoinTime 的具名入口。 */
+    public void updateJoinTime(BattleUserInfo pojo, long arg0) {
         pojo.setJoinTime(arg0);
     }
 
-    /** setLoadComplete 的具名入口。 */
-    public void setLoadComplete(BattleUserInfo pojo, boolean arg0) {
+    /** updateLoadComplete 的具名入口。 */
+    public void updateLoadComplete(BattleUserInfo pojo, boolean arg0) {
         pojo.setLoadComplete(arg0);
     }
 
-    /** setMaxHealth 的具名入口。 */
-    public void setMaxHealth(BattleUserInfo pojo, int arg0) {
+    /** updateMaxHealth 的具名入口。 */
+    public void updateMaxHealth(BattleUserInfo pojo, int arg0) {
         pojo.setMaxHealth(arg0);
     }
 
-    /** setNickname 的具名入口。 */
-    public void setNickname(BattleUserInfo pojo, String arg0) {
+    /** updateNickname 的具名入口。 */
+    public void updateNickname(BattleUserInfo pojo, String arg0) {
         pojo.setNickname(arg0);
     }
 
-    /** setOffline 的具名入口。 */
-    public void setOffline(BattleUserInfo pojo, boolean arg0) {
+    /** updateOffline 的具名入口。 */
+    public void updateOffline(BattleUserInfo pojo, boolean arg0) {
         pojo.setOffline(arg0);
     }
 
-    /** setOfflineTime 的具名入口。 */
-    public void setOfflineTime(BattleUserInfo pojo, Long arg0) {
+    /** updateOfflineTime 的具名入口。 */
+    public void updateOfflineTime(BattleUserInfo pojo, Long arg0) {
         pojo.setOfflineTime(arg0);
     }
 
-    /** setReconnected 的具名入口。 */
-    public void setReconnected(BattleUserInfo pojo, boolean arg0) {
+    /** updateReconnected 的具名入口。 */
+    public void updateReconnected(BattleUserInfo pojo, boolean arg0) {
         pojo.setReconnected(arg0);
     }
 
-    /** setRunePage 的具名入口。 */
-    public void setRunePage(BattleUserInfo pojo, Integer arg0) {
+    /** updateRunePage 的具名入口。 */
+    public void updateRunePage(BattleUserInfo pojo, Integer arg0) {
         pojo.setRunePage(arg0);
     }
 
-    /** setSpeed 的具名入口。 */
-    public void setSpeed(BattleUserInfo pojo, Integer arg0) {
+    /** updateSpeed 的具名入口。 */
+    public void updateSpeed(BattleUserInfo pojo, Integer arg0) {
         pojo.setSpeed(arg0);
     }
 
-    /** setTeamId 的具名入口。 */
-    public void setTeamId(BattleUserInfo pojo, Integer arg0) {
+    /** updateTeamId 的具名入口。 */
+    public void updateTeamId(BattleUserInfo pojo, Integer arg0) {
         pojo.setTeamId(arg0);
     }
 
-    /** setUserId 的具名入口。 */
-    public void setUserId(BattleUserInfo pojo, long arg0) {
+    /** updateUserId 的具名入口。 */
+    public void updateUserId(BattleUserInfo pojo, long arg0) {
         pojo.setUserId(arg0);
     }
 
-    /** getJoinTime 的具名入口。 */
-    public long getJoinTime(BattleUserInfo pojo) {
+    /** queryJoinTime 的具名入口。 */
+    public long queryJoinTime(BattleUserInfo pojo) {
         return pojo.getJoinTime();
     }
 }

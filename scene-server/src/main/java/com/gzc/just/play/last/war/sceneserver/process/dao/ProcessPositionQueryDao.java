@@ -14,18 +14,18 @@ public final class ProcessPositionQueryDao implements ProcessDao {
     public ProcessPositionQueryDao() {
     }
 
-    /** getX 的具名入口。 */
-    public double getX(Position pojo) {
+    /** queryX 的具名入口。 */
+    public double queryX(Position pojo) {
         return pojo.getX();
     }
 
-    /** getY 的具名入口。 */
-    public double getY(Position pojo) {
+    /** queryY 的具名入口。 */
+    public double queryY(Position pojo) {
         return pojo.getY();
     }
 
-    /** getZ 的具名入口。 */
-    public double getZ(Position pojo) {
+    /** queryZ 的具名入口。 */
+    public double queryZ(Position pojo) {
         return pojo.getZ();
     }
 

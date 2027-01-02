@@ -15,23 +15,23 @@ public final class ProcessPassiveEffectConfigQueryDao implements ProcessDao {
     public ProcessPassiveEffectConfigQueryDao() {
     }
 
-    /** getEffectId 的具名入口。 */
-    public int getEffectId(PassiveEffectConfig pojo) {
+    /** queryEffectId 的具名入口。 */
+    public int queryEffectId(PassiveEffectConfig pojo) {
         return pojo.getEffectId();
     }
 
-    /** setBase 的具名入口。 */
-    public void setBase(PassiveEffectConfig pojo, int arg0) {
+    /** updateBase 的具名入口。 */
+    public void updateBase(PassiveEffectConfig pojo, int arg0) {
         pojo.setBase(arg0);
     }
 
-    /** setEffectId 的具名入口。 */
-    public void setEffectId(PassiveEffectConfig pojo, int arg0) {
+    /** updateEffectId 的具名入口。 */
+    public void updateEffectId(PassiveEffectConfig pojo, int arg0) {
         pojo.setEffectId(arg0);
     }
 
-    /** setType 的具名入口。 */
-    public void setType(PassiveEffectConfig pojo, PassiveEffectType arg0) {
+    /** updateType 的具名入口。 */
+    public void updateType(PassiveEffectConfig pojo, PassiveEffectType arg0) {
         pojo.setType(arg0);
     }
 

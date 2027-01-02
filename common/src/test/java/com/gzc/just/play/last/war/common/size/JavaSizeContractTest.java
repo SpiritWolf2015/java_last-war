@@ -35,7 +35,7 @@ class JavaSizeContractTest {
     void scenarioS1_gateIsWiredIntoCheckAll() {
         String entry = read(ENTRY);
         assertTrue(entry.contains("check_java_size.py"), "gate script must be referenced");
-        assertTrue(entry.contains("[12/19] java size"), "gate must be step 12 of 18");
+        assertTrue(entry.contains("[12/20] java size"), "gate must be step 12 of 18");
         assertTrue(entry.contains("str(size_script), \"--root\", str(root), \"--all\""),
             "gate must run with --all full scan");
         assertTrue(entry.contains("size_script"), "check_all SHALL 校验门禁脚本存在");
@@ -69,6 +69,7 @@ class JavaSizeContractTest {
     /** 命令执行结果。 */
     private static final class RunResult {
         private final int exitCode;
+
         private final String output;
 
         private RunResult(int exitCode, String output) {

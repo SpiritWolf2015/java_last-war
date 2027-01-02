@@ -107,3 +107,5 @@ SHALL NOT 把 battle/* 目录套到别的模块。
 4. 不要 git add / commit / push。
 
 **四层禁 static 方法（里程碑 `eliminate-static-layer-methods`）**：新增/修改 InBattle*/Process*/TcpSession* 的 controller/service/dao 类 SHALL NOT 声明 `static` 方法，作用域内实例 SHALL 由编译期 DI 图构造并经构造器注入（`scripts/ci/check_static_layer_methods.py`，`check_all.py` 第 19 步）；第 19 步为纯全量硬门禁（基线已清零删除），任何 `static` 方法即阻断。
+
+**进程级 dao 语句式入口命名（change `semanticize-process-query-daos`）**：`scene-server/.../process/dao/` 下声明 `ProcessDao` 的类，其 `public` 方法名 SHALL 以 `query` / `update` / `insert` / `delete` / `create` 开头；由 `scripts/ci/check_dao_statement_naming.py`（`check_all.py` 第 20 步）纯全量硬门禁强制，无基线、无销项分支。

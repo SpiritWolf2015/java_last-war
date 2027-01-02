@@ -64,7 +64,7 @@ public class BattleFinishRulesService implements InBattleService {
 
     public BattleFinishRulesService(MapBaseConfigManager mapBaseConfig,
         BattleFinishProtectConfig protectConfig, BattleUserInfoService battleUserInfoService, NpcAccess npcService,
-            ProcessGameObjectCampQueryDao processGameObjectCampQueryDao) {
+        ProcessGameObjectCampQueryDao processGameObjectCampQueryDao) {
         this.processGameObjectCampQueryDao = processGameObjectCampQueryDao;
         this.battleUserInfoService = battleUserInfoService;
         this.npcService = npcService;
@@ -104,7 +104,7 @@ public class BattleFinishRulesService implements InBattleService {
         }
 
         GameObjectCamp camp = killer.getCamp();
-        int winnerCamp = camp != null ? processGameObjectCampQueryDao.getCode(camp) : 0;
+        int winnerCamp = camp != null ? processGameObjectCampQueryDao.queryCode(camp) : 0;
         LOGGER.info("[BATTLE_FINISH] base destroyed: battleId={}, objIdx={}, pathId={}, winnerCamp={}",
             session.getBattleId(), objIdx, pathId, winnerCamp);
         return winnerCamp;

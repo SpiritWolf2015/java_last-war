@@ -229,6 +229,20 @@ const DIMENSIONS = [
       '每条 finding 带真实 文件:行号 证据并在 why 写明违反的判据编号；已核对项写进 checked_and_clean。',
   },
   {
+    key: 'dao-statement-naming',
+    title: '进程级 dao 语句式入口命名',
+    agentType: 'architecture-reviewer',
+    task: '先读 .codebuddy/rules/BattleSession拆分开发规则.md 4.2.1，再核对本批改动：
+' +
+      'scene-server/.../process/dao/ 下声明 ProcessDao 的具名入口承载类，其 public 方法名
+' +
+      'SHALL 以 query/update/insert/delete/create 开头；判据 SHALL NOT 检查方法体与 InBattleDao 工厂入口；
+' +
+      '核对 scripts/ci/check_dao_statement_naming.py（check_all.py 第 20 步）纯全量硬门禁是否受影响；
+' +
+      '每条 finding 带真实 文件:行号 证据并在 why 写明违反的判据编号；已核对项写进 checked_and_clean.',
+  },
+  {
     key: 'di-single-track',
     title: '三族 DI 单轨构造',
     agentType: 'architecture-reviewer',

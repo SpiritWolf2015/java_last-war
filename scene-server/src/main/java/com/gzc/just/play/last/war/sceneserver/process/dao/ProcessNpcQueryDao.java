@@ -19,103 +19,103 @@ public final class ProcessNpcQueryDao implements ProcessDao {
     public ProcessNpcQueryDao() {
     }
 
-    /** getBattleSession 的具名入口。 */
-    public BattleCapabilityBundle getBattleSession(NPC pojo) {
+    /** queryBattleSession 的具名入口。 */
+    public BattleCapabilityBundle queryBattleSession(NPC pojo) {
         return pojo.getBattleSession();
     }
 
-    /** getBelongAltar 的具名入口。 */
-    public int getBelongAltar(NPC pojo) {
+    /** queryBelongAltar 的具名入口。 */
+    public int queryBelongAltar(NPC pojo) {
         return pojo.getBelongAltar();
     }
 
-    /** getCamp 的具名入口。 */
-    public GameObjectCamp getCamp(NPC pojo) {
+    /** queryCamp 的具名入口。 */
+    public GameObjectCamp queryCamp(NPC pojo) {
         return pojo.getCamp();
     }
 
-    /** getCurrentHealth 的具名入口。 */
-    public int getCurrentHealth(NPC pojo) {
+    /** queryCurrentHealth 的具名入口。 */
+    public int queryCurrentHealth(NPC pojo) {
         return pojo.getCurrentHealth();
     }
 
-    /** getHoldNpcObjectType 的具名入口。 */
-    public int getHoldNpcObjectType(NPC pojo) {
+    /** queryHoldNpcObjectType 的具名入口。 */
+    public int queryHoldNpcObjectType(NPC pojo) {
         return pojo.getHoldNpcObjectType();
     }
 
-    /** getHoldNpcOwnerGuid 的具名入口。 */
-    public long getHoldNpcOwnerGuid(NPC pojo) {
+    /** queryHoldNpcOwnerGuid 的具名入口。 */
+    public long queryHoldNpcOwnerGuid(NPC pojo) {
         return pojo.getHoldNpcOwnerGuid();
     }
 
-    /** getMaxHealth 的具名入口。 */
-    public int getMaxHealth(NPC pojo) {
+    /** queryMaxHealth 的具名入口。 */
+    public int queryMaxHealth(NPC pojo) {
         return pojo.getMaxHealth();
     }
 
-    /** getNpcName 的具名入口。 */
-    public String getNpcName(NPC pojo) {
+    /** queryNpcName 的具名入口。 */
+    public String queryNpcName(NPC pojo) {
         return pojo.getNpcName();
     }
 
-    /** getNpcTypeId 的具名入口。 */
-    public int getNpcTypeId(NPC pojo) {
+    /** queryNpcTypeId 的具名入口。 */
+    public int queryNpcTypeId(NPC pojo) {
         return pojo.getNpcTypeId();
     }
 
-    /** getObjectId 的具名入口。 */
-    public long getObjectId(NPC pojo) {
+    /** queryObjectId 的具名入口。 */
+    public long queryObjectId(NPC pojo) {
         return pojo.getObjectId();
     }
 
-    /** getOccupyPath 的具名入口。 */
-    public List<Position> getOccupyPath(NPC pojo) {
+    /** queryOccupyPath 的具名入口。 */
+    public List<Position> queryOccupyPath(NPC pojo) {
         return pojo.getOccupyPath();
     }
 
-    /** isDead 的具名入口。 */
-    public boolean isDead(NPC pojo) {
+    /** queryDead 的具名入口。 */
+    public boolean queryDead(NPC pojo) {
         return pojo.isDead();
     }
 
-    /** isHasAI 的具名入口。 */
-    public boolean isHasAI(NPC pojo) {
+    /** queryHasAI 的具名入口。 */
+    public boolean queryHasAI(NPC pojo) {
         return pojo.isHasAI();
     }
 
-    /** isHoldNpcHeadIconState 的具名入口。 */
-    public boolean isHoldNpcHeadIconState(NPC pojo) {
+    /** queryHoldNpcHeadIconState 的具名入口。 */
+    public boolean queryHoldNpcHeadIconState(NPC pojo) {
         return pojo.isHoldNpcHeadIconState();
     }
 
-    /** setHoldNpcHeadIconState 的具名入口。 */
-    public void setHoldNpcHeadIconState(NPC pojo, boolean arg0) {
+    /** updateHoldNpcHeadIconState 的具名入口。 */
+    public void updateHoldNpcHeadIconState(NPC pojo, boolean arg0) {
         pojo.setHoldNpcHeadIconState(arg0);
     }
 
-    /** setHoldNpcObjectType 的具名入口。 */
-    public void setHoldNpcObjectType(NPC pojo, int arg0) {
+    /** updateHoldNpcObjectType 的具名入口。 */
+    public void updateHoldNpcObjectType(NPC pojo, int arg0) {
         pojo.setHoldNpcObjectType(arg0);
     }
 
-    /** setHoldNpcOwnerGuid 的具名入口。 */
-    public void setHoldNpcOwnerGuid(NPC pojo, long arg0) {
+    /** updateHoldNpcOwnerGuid 的具名入口。 */
+    public void updateHoldNpcOwnerGuid(NPC pojo, long arg0) {
         pojo.setHoldNpcOwnerGuid(arg0);
     }
 
-    /** setOccupyPath 的具名入口。 */
-    public void setOccupyPath(NPC pojo, List<Position> arg0) {
+    /** updateOccupyPath 的具名入口。 */
+    public void updateOccupyPath(NPC pojo, List<Position> arg0) {
         pojo.setOccupyPath(arg0);
     }
 
-    /** setWmBornPos 的具名入口。 */
-    public void setWmBornPos(NPC pojo, Position arg0) {
+    /** updateWmBornPos 的具名入口。 */
+    public void updateWmBornPos(NPC pojo, Position arg0) {
         pojo.setWmBornPos(arg0);
     }
 
-    /** getObjectType 的具名入口。 */
-    public GameObjectType getObjectType(NPC pojo) {
+    /** queryObjectType 的具名入口。 */
+    public GameObjectType queryObjectType(NPC pojo) {
         return pojo.getObjectType();
     }
 }

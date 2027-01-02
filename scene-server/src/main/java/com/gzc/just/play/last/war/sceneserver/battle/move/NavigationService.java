@@ -57,10 +57,10 @@ public class NavigationService implements InBattleService {
 
     @Inject
     public NavigationService(BattlePathCacheService battlePathCacheService, AStarPathFinder pathFinder,
-                BattleCapabilityBundle capabilityBundle, BattleUnitImpactService battleUnitImpactService,
-            GameUnitQueryDao queryDao, BattleUnitAccessFallbackService accessFallback,
-            ProcessAStarPathResultQueryDao pathResultQueryDao,
-            ProcessWorldPointWriteDao processWorldPointWriteDao) {
+        BattleCapabilityBundle capabilityBundle, BattleUnitImpactService battleUnitImpactService,
+        GameUnitQueryDao queryDao, BattleUnitAccessFallbackService accessFallback,
+        ProcessAStarPathResultQueryDao pathResultQueryDao,
+        ProcessWorldPointWriteDao processWorldPointWriteDao) {
         this.battlePathCacheService = battlePathCacheService;
         this.pathFinder = pathFinder;
         this.capabilityBundle = capabilityBundle;
@@ -103,8 +103,8 @@ public class NavigationService implements InBattleService {
                     new CircleDynamicBlockProvider(navMap, obstacles);
                 AStarPathResult result =
                     pathFinder.findPath(navMap, startX, startY, targetCellX, targetCellY, true, dyn, aStarOptions);
-                List<Cell> foundPath = pathResultQueryDao.getPath(result);
-                if (pathResultQueryDao.isSuccess(result)
+                List<Cell> foundPath = pathResultQueryDao.queryPath(result);
+                if (pathResultQueryDao.querySuccess(result)
                     && foundPath != null && foundPath.size() > 1) {
                     path = foundPath;
                     if (!hasDynamicBlock) {

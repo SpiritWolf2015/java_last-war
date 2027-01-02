@@ -26,6 +26,7 @@ public class RobotPathRuntimeService implements InBattleService {
 
     /** 阵营编码查询 dao，由编译期图注入。 */
     private final ProcessGameObjectCampQueryDao processGameObjectCampQueryDao;
+
     @Inject
     public RobotPathRuntimeService(ProcessGameObjectCampQueryDao processGameObjectCampQueryDao) {
         this.processGameObjectCampQueryDao = processGameObjectCampQueryDao;
@@ -137,7 +138,7 @@ public class RobotPathRuntimeService implements InBattleService {
         Integer mapIdObj = identity.getMapId();
         int mapId = mapIdObj != null ? mapIdObj : 0;
         GameObjectCamp camp = unit.getCamp();
-        int campId = camp != null ? processGameObjectCampQueryDao.getCode(camp) : 0;
+        int campId = camp != null ? processGameObjectCampQueryDao.queryCode(camp) : 0;
         return config.getRobotAiConfig().getPathVec(mapId, campId);
     }
 

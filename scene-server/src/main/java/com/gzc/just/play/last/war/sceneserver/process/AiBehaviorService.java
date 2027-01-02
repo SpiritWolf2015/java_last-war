@@ -142,8 +142,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         this.lastMoveTime = 0;
 
         // 设置巡逻中心点为当前位置（战斗平面：X/Z）
-        this.patrolCenterX = owner != null ? (float) processGameUnitQueryDao.getPosX(owner) : 0f;
-        this.patrolCenterZ = owner != null ? (float) processGameUnitQueryDao.getPosZ(owner) : 0f;
+        this.patrolCenterX = owner != null ? (float) processGameUnitQueryDao.queryPosX(owner) : 0f;
+        this.patrolCenterZ = owner != null ? (float) processGameUnitQueryDao.queryPosZ(owner) : 0f;
         this.patrolRadius = this.config.getPatrolRadius();
         this.isPatrolling = false;
         this.soldierPathIndex = 0;
@@ -175,7 +175,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
      * AI心跳更新
      */
     public void heartBeat(long currentTime, int tickSpan) {
-        if (processGameUnitQueryDao.isDead(owner)) {
+        if (processGameUnitQueryDao.queryDead(owner)) {
             return;
         }
 
@@ -201,12 +201,12 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
     private void updateEnemiesInRange() {
         enemiesInRange.clear();
 
-        if (owner == null || processGameUnitQueryDao.isDead(owner)) {
+        if (owner == null || processGameUnitQueryDao.queryDead(owner)) {
             return;
         }
 
         // 对齐 C++：AI 的“敌人列表”来自同一战斗容器内的单位集合（而不是全局单例）。
-        BattleUnitSpaceLookup session = processGameUnitQueryDao.getBattleSession(owner);
+        BattleUnitSpaceLookup session = processGameUnitQueryDao.queryBattleSession(owner);
         if (session == null) {
             return;
         }
@@ -216,19 +216,19 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
             return;
         }
 
-        double ox = processGameUnitQueryDao.getPosX(owner);
-        double oz = processGameUnitQueryDao.getPosZ(owner);
+        double ox = processGameUnitQueryDao.queryPosX(owner);
+        double oz = processGameUnitQueryDao.queryPosZ(owner);
 
         float range = Math.max(0f, config.getDetectionRange());
         double r2 = (double) range * (double) range;
 
         for (GameUnit unit : units) {
-            if (unit == null || unit == owner || processGameUnitQueryDao.isDead(unit)) {
+            if (unit == null || unit == owner || processGameUnitQueryDao.queryDead(unit)) {
                 continue;
             }
 
-            if (!campRelationService.isEnemy(processGameUnitQueryDao.getCamp(owner),
-                processGameUnitQueryDao.getCamp(unit))) {
+            if (!campRelationService.isEnemy(processGameUnitQueryDao.queryCamp(owner),
+                processGameUnitQueryDao.queryCamp(unit))) {
                 continue;
             }
 
@@ -236,9 +236,9 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
                 continue;
             }
 
-            double dx = processGameUnitQueryDao.getPosX(unit) - ox;
+            double dx = processGameUnitQueryDao.queryPosX(unit) - ox;
 
-            double dz = processGameUnitQueryDao.getPosZ(unit) - oz;
+            double dz = processGameUnitQueryDao.queryPosZ(unit) - oz;
             double d2 = dx * dx + dz * dz;
             if (d2 <= r2) {
                 enemiesInRange.add(unit);
@@ -252,7 +252,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
     private void updateThreatTable() {
         // 清理失效/不再允许被当前策略锁定的目标。
         for (GameUnit enemy : new ArrayList<>(threatTable.keySet())) {
-            if (enemy == null || processGameUnitQueryDao.isDead(enemy) || shouldIgnoreEnemyForStrategy(enemy)) {
+            if (enemy == null || processGameUnitQueryDao.queryDead(enemy) || shouldIgnoreEnemyForStrategy(enemy)) {
                 threatTable.remove(enemy);
             }
         }
@@ -302,8 +302,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
 
         // 根据敌人属性调整威胁值
         threat *=
-            (processGameUnitQueryDao.getCurrentHealth(enemy) / (float) processGameUnitQueryDao.getMaxHealth(enemy));
-        threat *= (processGameUnitQueryDao.getPhysicalAttack(enemy) / 100.0f);
+            (processGameUnitQueryDao.queryCurrentHealth(enemy) / (float) processGameUnitQueryDao.queryMaxHealth(enemy));
+        threat *= (processGameUnitQueryDao.queryPhysicalAttack(enemy) / 100.0f);
 
         return threat;
     }
@@ -333,7 +333,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
 
             if (threat > highestThreat
                 && enemy != null
-                && !processGameUnitQueryDao.isDead(enemy)
+                && !processGameUnitQueryDao.queryDead(enemy)
                 && !shouldIgnoreEnemyForStrategy(enemy)
                 && (config.isCanChase() ? getDistance(owner, enemy) <= maxLockRange
                     : isInAttackRange(enemy, getDistance(owner, enemy)))) {
@@ -344,7 +344,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
 
         // 如果当前目标已死亡、超出范围或不符合策略过滤，清除目标
         if (currentTarget != null
-            && (processGameUnitQueryDao.isDead(currentTarget)
+            && (processGameUnitQueryDao.queryDead(currentTarget)
                 || (config.isCanChase() ? getDistance(owner, currentTarget) > maxLockRange
                     : !isInAttackRange(currentTarget, getDistance(owner, currentTarget)))
                 || shouldIgnoreEnemyForStrategy(currentTarget))) {
@@ -354,8 +354,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         // 设置新目标
         if (bestTarget != null && bestTarget != currentTarget) {
             currentTarget = bestTarget;
-            LOGGER.debug("AI id={} selected new target: targetId={}", processGameUnitQueryDao.getObjectId(owner),
-                processGameUnitQueryDao.getObjectId(currentTarget));
+            LOGGER.debug("AI id={} selected new target: targetId={}", processGameUnitQueryDao.queryObjectId(owner),
+                processGameUnitQueryDao.queryObjectId(currentTarget));
         }
     }
 
@@ -364,8 +364,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
             clearCombatIntent(true);
             return;
         }
-        BattleUnitSpaceLookup session = processGameUnitQueryDao.getBattleSession(owner);
-        long enemyGuid = processGameUnitQueryDao.getCurrentEnemyObjGuid(owner);
+        BattleUnitSpaceLookup session = processGameUnitQueryDao.queryBattleSession(owner);
+        long enemyGuid = processGameUnitQueryDao.queryCurrentEnemyObjGuid(owner);
         if (session == null || enemyGuid <= 0) {
             currentTarget = null;
             return;
@@ -373,9 +373,9 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
 
         GameUnit candidate = session.getUnit(enemyGuid);
         if (candidate == null
-            || processGameUnitQueryDao.isDead(candidate)
-            || !campRelationService.isEnemy(processGameUnitQueryDao.getCamp(owner),
-                processGameUnitQueryDao.getCamp(candidate))
+            || processGameUnitQueryDao.queryDead(candidate)
+            || !campRelationService.isEnemy(processGameUnitQueryDao.queryCamp(owner),
+                processGameUnitQueryDao.queryCamp(candidate))
             || !gameUnitQueryService.isHero(candidate)) {
             gameUnitWriteAccess.setCurrentEnemyObjGuid(owner, 0);
             currentTarget = null;
@@ -389,14 +389,14 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
      * 状态机处理
      */
     private void processStateMachine(long currentTime) {
-        if (processGameUnitQueryDao.isDead(owner)) {
+        if (processGameUnitQueryDao.queryDead(owner)) {
             if (currentState != AIState.DEAD) {
                 changeState(AIState.DEAD, currentTime);
             }
             return;
         }
 
-        if (processGameUnitQueryDao.isStunned(owner)) {
+        if (processGameUnitQueryDao.queryStunned(owner)) {
             if (currentState != AIState.STUNNED) {
                 changeState(AIState.STUNNED, currentTime);
             }
@@ -436,7 +436,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
                 newState = AIState.IDLE;
             }
         } else if (evaluateState == AIState.COMBAT) {
-            if (currentTarget == null || processGameUnitQueryDao.isDead(currentTarget)) {
+            if (currentTarget == null || processGameUnitQueryDao.queryDead(currentTarget)) {
                 newState = shouldReturnAfterCombat() ? AIState.RETURN : AIState.IDLE;
             } else if (shouldReturnFromCombat()) {
                 newState = AIState.RETURN;
@@ -449,7 +449,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
                 newState = AIState.IDLE;
             }
         } else if (evaluateState == AIState.CHASE) {
-            if (currentTarget == null || processGameUnitQueryDao.isDead(currentTarget)) {
+            if (currentTarget == null || processGameUnitQueryDao.queryDead(currentTarget)) {
                 newState = AIState.RETURN;
             } else if (getDistance(owner, currentTarget) <= config.getAttackRange()) {
                 newState = AIState.COMBAT;
@@ -480,7 +480,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         if (npcStrategyType == NpcStrategyType.BUILDING && enemy instanceof NPC npcEnemy) {
             boolean isWildEnemy =
                 gameUnitQueryService.getBehaviorAccess(npcEnemy).resolveAiKind(npcEnemy) == NpcAiKind.WILD;
-            boolean summonedBuilding = owner != null && processGameUnitQueryDao.getMasterGuid(owner) > 0;
+            boolean summonedBuilding = owner != null && processGameUnitQueryDao.queryMasterGuid(owner) > 0;
             return isWildEnemy && !summonedBuilding;
         }
 
@@ -517,8 +517,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
 
     private boolean isAtReturnAnchor() {
         if (npcStrategyType == NpcStrategyType.SOLDIER && soldierHasReturnTarget) {
-            return isNear((float) processGameUnitQueryDao.getPosX(owner),
-                (float) processGameUnitQueryDao.getPosZ(owner),
+            return isNear((float) processGameUnitQueryDao.queryPosX(owner),
+                (float) processGameUnitQueryDao.queryPosZ(owner),
                 soldierReturnTargetX, soldierReturnTargetZ, 10.0f);
         }
         return isAtPatrolCenter();
@@ -534,8 +534,9 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
             Position currentPoint = path.get(soldierPathIndex);
             // 对齐 C++ CSSAI_Soldier::HeartBeat：用 c_n32PathPointWatchDist=250 判定「已看到当前路径点」
             // （stdafx.h:250 / SSAI_Soldier.cpp:75）。写死成很小的 2 会让被阻挡/略微偏离的小兵永远推不动游标。
-            if (!isNear((float) processGameUnitQueryDao.getPosX(owner), (float) processGameUnitQueryDao.getPosZ(owner),
-                processPositionQueryDao.getX(currentPoint), processPositionQueryDao.getZ(currentPoint),
+            if (!isNear((float) processGameUnitQueryDao.queryPosX(owner),
+                (float) processGameUnitQueryDao.queryPosZ(owner),
+                processPositionQueryDao.queryX(currentPoint), processPositionQueryDao.queryZ(currentPoint),
                 AiBehaviorConsts.SOLDIER_PATH_POINT_WATCH_DIST)) {
                 break;
             }
@@ -543,7 +544,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         }
 
         Position target = path.get(Math.min(soldierPathIndex, path.size() - 1));
-        moveToPosition((float) processPositionQueryDao.getX(target), (float) processPositionQueryDao.getZ(target));
+        moveToPosition((float) processPositionQueryDao.queryX(target), (float) processPositionQueryDao.queryZ(target));
         return true;
     }
 
@@ -557,8 +558,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
             soldierHasReturnTarget = false;
             return;
         }
-        PathReturnTarget target = findNearestPathReturnTarget(path, (float) processGameUnitQueryDao.getPosX(owner),
-            (float) processGameUnitQueryDao.getPosZ(owner));
+        PathReturnTarget target = findNearestPathReturnTarget(path, (float) processGameUnitQueryDao.queryPosX(owner),
+            (float) processGameUnitQueryDao.queryPosZ(owner));
         if (target == null) {
             soldierHasReturnTarget = false;
             return;
@@ -575,8 +576,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         }
         if (path.size() == 1) {
             Position p = path.get(0);
-            return new PathReturnTarget((float) processPositionQueryDao.getX(p),
-                (float) processPositionQueryDao.getZ(p), 0);
+            return new PathReturnTarget((float) processPositionQueryDao.queryX(p),
+                (float) processPositionQueryDao.queryZ(p), 0);
         }
 
         PathReturnTarget best = null;
@@ -588,10 +589,10 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
                 continue;
             }
 
-            double ax = processPositionQueryDao.getX(a);
-            double az = processPositionQueryDao.getZ(a);
-            double bx = processPositionQueryDao.getX(b);
-            double bz = processPositionQueryDao.getZ(b);
+            double ax = processPositionQueryDao.queryX(a);
+            double az = processPositionQueryDao.queryZ(a);
+            double bx = processPositionQueryDao.queryX(b);
+            double bz = processPositionQueryDao.queryZ(b);
             double abx = bx - ax;
             double abz = bz - az;
             double ab2 = abx * abx + abz * abz;
@@ -621,8 +622,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
     }
 
     private float distanceTo(float x, float z) {
-        double dx = (float) processGameUnitQueryDao.getPosX(owner) - x;
-        double dz = (float) processGameUnitQueryDao.getPosZ(owner) - z;
+        double dx = (float) processGameUnitQueryDao.queryPosX(owner) - x;
+        double dz = (float) processGameUnitQueryDao.queryPosZ(owner) - z;
         return (float) Math.sqrt(dx * dx + dz * dz);
     }
 
@@ -634,7 +635,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
 
     private java.util.Random getBattleRandom() {
         BattleIdentityAccess session =
-            owner != null ? processGameUnitQueryDao.getBattleSession(owner) : null;
+            owner != null ? processGameUnitQueryDao.queryBattleSession(owner) : null;
         return (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
     }
 
@@ -644,7 +645,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
     private void changeState(AIState newState, long currentTime) {
         AIState oldState = currentState;
 
-        LOGGER.debug("AI id={} state changed: from={} to={}", processGameUnitQueryDao.getObjectId(owner), oldState,
+        LOGGER.debug("AI id={} state changed: from={} to={}", processGameUnitQueryDao.queryObjectId(owner), oldState,
             newState);
 
         // 退出当前状态
@@ -664,8 +665,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
             isPatrolling = true;
         } else if (state == AIState.COMBAT) {
             if (npcStrategyType == NpcStrategyType.SOLDIER) {
-                combatAnchorX = (float) processGameUnitQueryDao.getPosX(owner);
-                combatAnchorZ = (float) processGameUnitQueryDao.getPosZ(owner);
+                combatAnchorX = (float) processGameUnitQueryDao.queryPosX(owner);
+                combatAnchorZ = (float) processGameUnitQueryDao.queryPosZ(owner);
             }
         } else if (state == AIState.RETURN) {
             if (npcStrategyType == NpcStrategyType.SOLDIER) {
@@ -747,12 +748,12 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
      * 执行战斗行为
      */
     private void executeCombat(long currentTime) {
-        if (currentTarget == null || processGameUnitQueryDao.isDead(currentTarget)) {
+        if (currentTarget == null || processGameUnitQueryDao.queryDead(currentTarget)) {
             return;
         }
 
         // 对齐 C++：被控/眩晕时不执行主动行为。
-        if (gameUnitQueryService.isUnderControl(owner) || processGameUnitQueryDao.isStunned(owner)) {
+        if (gameUnitQueryService.isUnderControl(owner) || processGameUnitQueryDao.queryStunned(owner)) {
             return;
         }
 
@@ -766,7 +767,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
             if (!config.isCanChase()) {
                 return;
             }
-            if (processGameUnitQueryDao.isRooted(owner)) {
+            if (processGameUnitQueryDao.queryRooted(owner)) {
                 return;
             }
             if (currentTime - lastMoveTime >= config.getMoveInterval()) {
@@ -813,7 +814,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
      * 执行追击行为
      */
     private void executeChase(long currentTime) {
-        if (currentTarget == null || processGameUnitQueryDao.isDead(currentTarget)) {
+        if (currentTarget == null || processGameUnitQueryDao.queryDead(currentTarget)) {
             return;
         }
 
@@ -834,15 +835,17 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         if (currentTime - lastMoveTime >= config.getMoveInterval()) {
             // 计算逃跑方向（远离目标，战斗平面：X/Z）
             float dx =
-                (float) processGameUnitQueryDao.getPosX(owner) - (float) processGameUnitQueryDao.getPosX(currentTarget);
+                (float) processGameUnitQueryDao.queryPosX(owner)
+                    - (float) processGameUnitQueryDao.queryPosX(currentTarget);
             float dz =
-                (float) processGameUnitQueryDao.getPosZ(owner) - (float) processGameUnitQueryDao.getPosZ(currentTarget);
+                (float) processGameUnitQueryDao.queryPosZ(owner)
+                    - (float) processGameUnitQueryDao.queryPosZ(currentTarget);
             float distance = (float) Math.sqrt(dx * dx + dz * dz);
 
             if (distance > 0) {
                 float fleeDistance = 100.0f; // 逃跑距离
-                float targetX = (float) processGameUnitQueryDao.getPosX(owner) + (dx / distance) * fleeDistance;
-                float targetZ = (float) processGameUnitQueryDao.getPosZ(owner) + (dz / distance) * fleeDistance;
+                float targetX = (float) processGameUnitQueryDao.queryPosX(owner) + (dx / distance) * fleeDistance;
+                float targetZ = (float) processGameUnitQueryDao.queryPosZ(owner) + (dz / distance) * fleeDistance;
 
                 moveToPosition(targetX, targetZ);
                 lastMoveTime = currentTime;
@@ -855,8 +858,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
      * 尝试使用技能
      */
     private boolean tryUseSkill(long currentTime) {
-        if (owner == null || processGameUnitQueryDao.isDead(owner) || currentTarget == null
-            || processGameUnitQueryDao.isDead(currentTarget)) {
+        if (owner == null || processGameUnitQueryDao.queryDead(owner) || currentTarget == null
+            || processGameUnitQueryDao.queryDead(currentTarget)) {
             return false;
         }
         if (!config.isCanUseSkills()) {
@@ -864,7 +867,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         }
 
         // 对齐 C++：沉默时不能释放技能（但可能仍可普攻）。
-        if (processGameUnitQueryDao.isSilenced(owner)) {
+        if (processGameUnitQueryDao.querySilenced(owner)) {
             return false;
         }
 
@@ -872,9 +875,9 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         if (getBattleRandom().nextDouble() >= config.getSkillUseProbability()) {
             return false;
         }
-        BattleUnitSpaceLookup session = processGameUnitQueryDao.getBattleSession(owner);
+        BattleUnitSpaceLookup session = processGameUnitQueryDao.queryBattleSession(owner);
         UnitSkillManagerAccess sm =
-            (session != null) ? session.getSkillManager(processGameUnitQueryDao.getObjectId(owner)) : null;
+            (session != null) ? session.getSkillManager(processGameUnitQueryDao.queryObjectId(owner)) : null;
         if (sm == null) {
             return false;
         }
@@ -911,9 +914,10 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
 
             if (ok) {
                 if (LOGGER.isDebugEnabled()) {
-                    long targetGuid = request.target != null ? processGameUnitQueryDao.getObjectId(request.target) : 0L;
+                    long targetGuid =
+                        request.target != null ? processGameUnitQueryDao.queryObjectId(request.target) : 0L;
                     LOGGER.debug("AI {} cast skill={} target={} priorityBucket={}",
-                        processGameUnitQueryDao.getObjectId(owner), skill.getSkillId(), targetGuid,
+                        processGameUnitQueryDao.queryObjectId(owner), skill.getSkillId(), targetGuid,
                         resolveNpcSkillPriority(cfg));
                 }
                 return true;
@@ -981,27 +985,27 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
     }
 
     private SkillCastRequest buildSkillCastRequest(SkillConfig cfg) {
-        if (cfg == null || owner == null || processGameUnitQueryDao.isDead(owner)) {
+        if (cfg == null || owner == null || processGameUnitQueryDao.queryDead(owner)) {
             return null;
         }
 
-        if (currentTarget != null && !processGameUnitQueryDao.isDead(currentTarget)
+        if (currentTarget != null && !processGameUnitQueryDao.queryDead(currentTarget)
             && cfg.isTargetAllowed(owner, currentTarget)) {
             return new SkillCastRequest(currentTarget,
-                (float) processGameUnitQueryDao.getPosX(currentTarget),
-                (float) processGameUnitQueryDao.getPosY(currentTarget),
-                (float) processGameUnitQueryDao.getPosZ(currentTarget));
+                (float) processGameUnitQueryDao.queryPosX(currentTarget),
+                (float) processGameUnitQueryDao.queryPosY(currentTarget),
+                (float) processGameUnitQueryDao.queryPosZ(currentTarget));
         }
 
         SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
         if (targetCate == SkillTargetCate.SELF || cfg.isCanTargetSelf()) {
-            return new SkillCastRequest(owner, (float) processGameUnitQueryDao.getPosX(owner),
-                (float) processGameUnitQueryDao.getPosY(owner), (float) processGameUnitQueryDao.getPosZ(owner));
+            return new SkillCastRequest(owner, (float) processGameUnitQueryDao.queryPosX(owner),
+                (float) processGameUnitQueryDao.queryPosY(owner), (float) processGameUnitQueryDao.queryPosZ(owner));
         }
 
         if (!cfg.isRequiresTarget() || cfg.getReleaseWay() == ReleaseWay.NO_TARGET) {
-            return new SkillCastRequest(null, (float) processGameUnitQueryDao.getPosX(owner),
-                (float) processGameUnitQueryDao.getPosY(owner), (float) processGameUnitQueryDao.getPosZ(owner));
+            return new SkillCastRequest(null, (float) processGameUnitQueryDao.queryPosX(owner),
+                (float) processGameUnitQueryDao.queryPosY(owner), (float) processGameUnitQueryDao.queryPosZ(owner));
         }
 
         return null;
@@ -1011,23 +1015,23 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
      * 攻击目标
      */
     private void attack(GameUnit target, long currentTime) {
-        if (owner == null || processGameUnitQueryDao.isDead(owner) || target == null
-            || processGameUnitQueryDao.isDead(target)) {
+        if (owner == null || processGameUnitQueryDao.queryDead(owner) || target == null
+            || processGameUnitQueryDao.queryDead(target)) {
             return;
         }
 
         // 对齐 C++：缴械时不能普攻。
-        if (processGameUnitQueryDao.isDisarmed(owner)) {
+        if (processGameUnitQueryDao.queryDisarmed(owner)) {
             return;
         }
 
-        if (!campRelationService.isEnemy(processGameUnitQueryDao.getCamp(owner),
-            processGameUnitQueryDao.getCamp(target))) {
+        if (!campRelationService.isEnemy(processGameUnitQueryDao.queryCamp(owner),
+            processGameUnitQueryDao.queryCamp(target))) {
             return;
         }
-        BattleUnitSpaceLookup session = processGameUnitQueryDao.getBattleSession(owner);
+        BattleUnitSpaceLookup session = processGameUnitQueryDao.queryBattleSession(owner);
         UnitSkillManagerAccess sm =
-            (session != null) ? session.getSkillManager(processGameUnitQueryDao.getObjectId(owner)) : null;
+            (session != null) ? session.getSkillManager(processGameUnitQueryDao.queryObjectId(owner)) : null;
         if (sm == null) {
             return;
         }
@@ -1036,7 +1040,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         // 普攻技能 ID 按单位配置表解析（C++ LoadNPCCfg 取 aun32SkillList 里 bIfNomalAttack 的那条），
         // 不是全局常量 1001。
         int normalAttackSkillId = heroAutoAttackService.resolveNormalAttackSkillId(
-            processGameUnitQueryDao.getBattleSession(owner), owner);
+            processGameUnitQueryDao.queryBattleSession(owner), owner);
         if (normalAttackSkillId <= 0) {
             return;
         }
@@ -1046,9 +1050,9 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
             ok = sm.startCastSkill(
                 normalAttackSkillId,
                 target,
-                (float) processGameUnitQueryDao.getPosX(target),
-                (float) processGameUnitQueryDao.getPosY(target),
-                (float) processGameUnitQueryDao.getPosZ(target),
+                (float) processGameUnitQueryDao.queryPosX(target),
+                (float) processGameUnitQueryDao.queryPosY(target),
+                (float) processGameUnitQueryDao.queryPosZ(target),
                 currentTime > 0 ? currentTime : System.currentTimeMillis());
         } catch (Exception e) {
             ok = false;
@@ -1059,9 +1063,9 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         }
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("AI {} normalAttack(skill={}) target={}", processGameUnitQueryDao.getObjectId(owner),
+            LOGGER.debug("AI {} normalAttack(skill={}) target={}", processGameUnitQueryDao.queryObjectId(owner),
                 normalAttackSkillId,
-                processGameUnitQueryDao.getObjectId(target));
+                processGameUnitQueryDao.queryObjectId(target));
         }
 
         // 增加威胁值（被攻击的目标威胁值增加）
@@ -1073,7 +1077,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
      * 移动到指定位置
      */
     private void moveToPosition(float x, float z) {
-        if (owner == null || processGameUnitQueryDao.isDead(owner)) {
+        if (owner == null || processGameUnitQueryDao.queryDead(owner)) {
             return;
         }
 
@@ -1083,8 +1087,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         }
 
         // 对齐 C++：被控/眩晕/定身时不允许自主移动。
-        if (gameUnitQueryService.isUnderControl(owner) || processGameUnitQueryDao.isStunned(owner)
-            || processGameUnitQueryDao.isRooted(owner)) {
+        if (gameUnitQueryService.isUnderControl(owner) || processGameUnitQueryDao.queryStunned(owner)
+            || processGameUnitQueryDao.queryRooted(owner)) {
             return;
         }
 
@@ -1093,7 +1097,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         gameUnitQueryService.getMovementAccess(owner).moveToPosition(owner, x, z, speed);
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("AI {} MoveTar -> ({}, {}) speed={}", processGameUnitQueryDao.getObjectId(owner), x, z, speed);
+            LOGGER.debug("AI {} MoveTar -> ({}, {}) speed={}", processGameUnitQueryDao.queryObjectId(owner), x, z,
+                speed);
         }
     }
 
@@ -1106,16 +1111,16 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         }
 
         // 计算接近目标的位置（保持一定距离，战斗平面：X/Z）
-        float dx = (float) processGameUnitQueryDao.getPosX(target) - (float) processGameUnitQueryDao.getPosX(owner);
-        float dz = (float) processGameUnitQueryDao.getPosZ(target) - (float) processGameUnitQueryDao.getPosZ(owner);
+        float dx = (float) processGameUnitQueryDao.queryPosX(target) - (float) processGameUnitQueryDao.queryPosX(owner);
+        float dz = (float) processGameUnitQueryDao.queryPosZ(target) - (float) processGameUnitQueryDao.queryPosZ(owner);
         float distance = (float) Math.sqrt(dx * dx + dz * dz);
 
         if (distance > 0) {
             float targetDistance = config.getAttackRange() * 0.8f; // 保持80%攻击距离
             float ratio = targetDistance / distance;
 
-            float targetX = (float) processGameUnitQueryDao.getPosX(owner) + dx * ratio;
-            float targetZ = (float) processGameUnitQueryDao.getPosZ(owner) + dz * ratio;
+            float targetX = (float) processGameUnitQueryDao.queryPosX(owner) + dx * ratio;
+            float targetZ = (float) processGameUnitQueryDao.queryPosZ(owner) + dz * ratio;
 
             moveToPosition(targetX, targetZ);
         }
@@ -1144,7 +1149,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
             return null;
         }
 
-        BattleConfigLookup lookup = processGameUnitQueryDao.getBattleSession(owner);
+        BattleConfigLookup lookup = processGameUnitQueryDao.queryBattleSession(owner);
         if (lookup == null || lookup.getUnitConfig() == null) {
             return null;
         }
@@ -1159,8 +1164,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
             return Float.MAX_VALUE;
         }
 
-        double dx = (float) processGameUnitQueryDao.getPosX(unit1) - (float) processGameUnitQueryDao.getPosX(unit2);
-        double dz = (float) processGameUnitQueryDao.getPosZ(unit1) - (float) processGameUnitQueryDao.getPosZ(unit2);
+        double dx = (float) processGameUnitQueryDao.queryPosX(unit1) - (float) processGameUnitQueryDao.queryPosX(unit2);
+        double dz = (float) processGameUnitQueryDao.queryPosZ(unit1) - (float) processGameUnitQueryDao.queryPosZ(unit2);
         return (float) Math.sqrt(dx * dx + dz * dz);
 
     }
@@ -1170,8 +1175,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
      */
     private boolean isAtPatrolCenter() {
         float distance = (float) Math.sqrt(
-            Math.pow((float) processGameUnitQueryDao.getPosX(owner) - patrolCenterX, 2) +
-                Math.pow((float) processGameUnitQueryDao.getPosZ(owner) - patrolCenterZ, 2));
+            Math.pow((float) processGameUnitQueryDao.queryPosX(owner) - patrolCenterX, 2) +
+                Math.pow((float) processGameUnitQueryDao.queryPosZ(owner) - patrolCenterZ, 2));
         return distance <= 10.0f; // 10像素内认为到达
     }
 
@@ -1179,7 +1184,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
      * 添加威胁值
      */
     public void addThreat(GameUnit enemy, float threat) {
-        if (enemy != null && !processGameUnitQueryDao.isDead(enemy)) {
+        if (enemy != null && !processGameUnitQueryDao.queryDead(enemy)) {
             float currentThreat = threatTable.getOrDefault(enemy, 0f);
             threatTable.put(enemy, currentThreat + threat);
         }

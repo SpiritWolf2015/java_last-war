@@ -219,6 +219,12 @@ context: |
     classes SHALL NOT declare static methods; scoped instances SHALL be constructed by the
     compile-time Dagger graph and injected. Enforced by scripts/ci/check_static_layer_methods.py
     as step 19 of check_all.py as a no-baseline full hard gate and StaticLayerMethodContractTest.
+  - Process-level dao statement-style entry naming (change semanticize-process-query-daos):
+    dao classes under scene-server/.../process/dao/ that declare ProcessDao SHALL name
+    their public methods with query/update/insert/delete/create prefixes; constructors,
+    private helpers and interface declarations stay out of scope. Enforced by
+    scripts/ci/check_dao_statement_naming.py as step 20 of check_all.py as a no-baseline
+    full hard gate, with --self-test true-red cases and DaoStatementNamingContractTest.
   - Never git push; local commits only.
 
 # Per-artifact rules (optional)

@@ -22,10 +22,15 @@ import org.junit.jupiter.api.Test;
 class StaticLayerMethodContractTest {
 
     private static final String GATE = "scripts/ci/check_static_layer_methods.py";
+
     private static final String ALLOWLIST = "scripts/ci/static_layer_methods_allowlist.txt";
+
     private static final String CHECK_ALL = "scripts/ci/check_all.py";
+
     private static final String CONFIG = "openspec/config.yaml";
+
     private static final String REVIEW = ".codebuddy/workflows/change-review.js";
+
     private static final String RULE_DOC = ".codebuddy/rules/BattleSession拆分开发规则.md";
 
     /** S1：九类契约与 static 方法判据 SHALL 在脚本中逐项可判定。 */
@@ -56,9 +61,9 @@ class StaticLayerMethodContractTest {
             assertTrue(gate.contains(cases[i]), "真红 / 绿色用例 SHALL 保留：" + cases[i]);
         }
         String checkAll = readRepo(CHECK_ALL);
-        assertTrue(checkAll.contains("[19/19] static layer methods"),
+        assertTrue(checkAll.contains("[19/20] static layer methods"),
             "check_all.py SHALL 有第 19 步执行点");
-        assertEquals(1, countOf(checkAll, "[19/19]"), "第 19 步 SHALL 唯一");
+        assertEquals(1, countOf(checkAll, "[19/20]"), "第 19 步 SHALL 唯一");
     }
 
     /** S1：销项至零后 SHALL 为纯全量硬门禁（无基线文件、无基线读取、无销项分支）。 */

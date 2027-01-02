@@ -67,12 +67,12 @@ public final class HeroSkillChaseService implements ProcessService {
         if (skillManager.hasSameRunningSkill(skill.getSkillId())) {
             return false;
         }
-        return skill.canCast(nowMillis, processGameUnitQueryDao.getCurrentMana(attacker));
+        return skill.canCast(nowMillis, processGameUnitQueryDao.queryCurrentMana(attacker));
     }
 
     public boolean canStartSkillNow(Skill skill, GameUnit attacker, GameUnit target) {
-        if (skill == null || attacker == null || target == null || processGameUnitQueryDao.isDead(target)
-            || processGameUnitQueryDao.isReliving(target)) {
+        if (skill == null || attacker == null || target == null || processGameUnitQueryDao.queryDead(target)
+            || processGameUnitQueryDao.queryReliving(target)) {
             return false;
         }
         SkillConfig cfg = skill.getConfig();
@@ -83,8 +83,8 @@ public final class HeroSkillChaseService implements ProcessService {
     }
 
     public boolean shouldEnterWantUseSkill(Skill skill, GameUnit attacker, GameUnit target) {
-        if (skill == null || attacker == null || target == null || processGameUnitQueryDao.isDead(target)
-            || processGameUnitQueryDao.isReliving(target)) {
+        if (skill == null || attacker == null || target == null || processGameUnitQueryDao.queryDead(target)
+            || processGameUnitQueryDao.queryReliving(target)) {
             return false;
         }
         SkillConfig cfg = skill.getConfig();
@@ -116,8 +116,8 @@ public final class HeroSkillChaseService implements ProcessService {
         SkillConfig cfg = skill != null ? skill.getConfig() : null;
         float range = cfg != null ? cfg.getCastRange() : 0f;
         if (skill != null && skill.getSkillType() == SkillType.NORMAL_ATTACK
-            && processGameUnitQueryDao.getAttackDist(attacker) > 0) {
-            range = processGameUnitQueryDao.getAttackDist(attacker);
+            && processGameUnitQueryDao.queryAttackDist(attacker) > 0) {
+            range = processGameUnitQueryDao.queryAttackDist(attacker);
         }
         if (range <= 0f) {
             return false;
@@ -127,8 +127,8 @@ public final class HeroSkillChaseService implements ProcessService {
         if (cp == null || tp == null) {
             return false;
         }
-        double dx = processPositionQueryDao.getX(cp) - processPositionQueryDao.getX(tp);
-        double dz = processPositionQueryDao.getZ(cp) - processPositionQueryDao.getZ(tp);
+        double dx = processPositionQueryDao.queryX(cp) - processPositionQueryDao.queryX(tp);
+        double dz = processPositionQueryDao.queryZ(cp) - processPositionQueryDao.queryZ(tp);
         return dx * dx + dz * dz > (double) range * (double) range;
     }
 
@@ -145,8 +145,8 @@ public final class HeroSkillChaseService implements ProcessService {
         if (cp == null || tp == null) {
             return false;
         }
-        double dx = processPositionQueryDao.getX(cp) - processPositionQueryDao.getX(tp);
-        double dz = processPositionQueryDao.getZ(cp) - processPositionQueryDao.getZ(tp);
+        double dx = processPositionQueryDao.queryX(cp) - processPositionQueryDao.queryX(tp);
+        double dz = processPositionQueryDao.queryZ(cp) - processPositionQueryDao.queryZ(tp);
         return dx * dx + dz * dz > (double) castRange * (double) castRange;
     }
 }

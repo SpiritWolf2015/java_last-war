@@ -14,8 +14,8 @@ public final class ProcessAttributeTypeQueryDao implements ProcessDao {
     public ProcessAttributeTypeQueryDao() {
     }
 
-    /** getDisplayName 的具名入口。 */
-    public String getDisplayName(AttributeType pojo) {
+    /** queryDisplayName 的具名入口。 */
+    public String queryDisplayName(AttributeType pojo) {
         return pojo.getDisplayName();
     }
 }

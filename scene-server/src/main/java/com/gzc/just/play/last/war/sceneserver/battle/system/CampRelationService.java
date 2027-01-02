@@ -18,6 +18,7 @@ public final class CampRelationService implements InBattleService {
 
     /** 阵营编码查询 dao，由编译期图注入。 */
     private final ProcessGameObjectCampQueryDao processGameObjectCampQueryDao;
+
     @Inject
     public CampRelationService(ProcessGameObjectCampQueryDao processGameObjectCampQueryDao) {
         this.processGameObjectCampQueryDao = processGameObjectCampQueryDao;
@@ -34,8 +35,8 @@ public final class CampRelationService implements InBattleService {
         if (camp1 == null || camp2 == null) {
             return false;
         }
-        int left = processGameObjectCampQueryDao.getCode(camp1);
-        int right = processGameObjectCampQueryDao.getCode(camp2);
+        int left = processGameObjectCampQueryDao.queryCode(camp1);
+        int right = processGameObjectCampQueryDao.queryCode(camp2);
         // 对齐 C++：0（ALL_PEACE）为和平、相同阵营不敌对
         if (left == 0 || right == 0 || left == right) {
             return false;

@@ -43,6 +43,7 @@ class LayerHygieneContractTest {
 
     private static final String PROCESS_PKG =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/process/";
+
     private static final String WORLD_PKG =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/";
 
@@ -206,7 +207,7 @@ class LayerHygieneContractTest {
     @DisplayName("S4 规则文档与五类强制执行点 SHALL 同步 4.1.2")
     void s4_injectionPointsShallExist() throws IOException {
         String checkAll = readRepo("scripts/ci/check_all.py");
-        assertTrue(checkAll.contains("[11/19] layer hygiene"),
+        assertTrue(checkAll.contains("[11/20] layer hygiene"),
             "S4 check_all 第 11 步 SHALL 存在（真红：删掉 SHALL FAIL）");
         assertTrue(checkAll.contains("hygiene_script"),
             "S4 check_all SHALL 校验门禁脚本存在");

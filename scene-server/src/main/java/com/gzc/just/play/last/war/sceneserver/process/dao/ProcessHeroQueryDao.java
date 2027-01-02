@@ -16,323 +16,323 @@ public class ProcessHeroQueryDao implements ProcessDao {
     public ProcessHeroQueryDao() {
     }
 
-    /** getAssistCount 的具名入口。 */
-    public int getAssistCount(Hero pojo) {
+    /** queryAssistCount 的具名入口。 */
+    public int queryAssistCount(Hero pojo) {
         return pojo.getAssistCount();
     }
 
-    /** getAttack 的具名入口。 */
-    public double getAttack(Hero pojo) {
+    /** queryAttack 的具名入口。 */
+    public double queryAttack(Hero pojo) {
         return pojo.getAttack();
     }
 
-    /** getBattleSession 的具名入口。 */
-    public BattleCapabilityBundle getBattleSession(Hero pojo) {
+    /** queryBattleSession 的具名入口。 */
+    public BattleCapabilityBundle queryBattleSession(Hero pojo) {
         return pojo.getBattleSession();
     }
 
-    /** getBornX 的具名入口。 */
-    public double getBornX(Hero pojo) {
+    /** queryBornX 的具名入口。 */
+    public double queryBornX(Hero pojo) {
         return pojo.getBornX();
     }
 
-    /** getBornZ 的具名入口。 */
-    public double getBornZ(Hero pojo) {
+    /** queryBornZ 的具名入口。 */
+    public double queryBornZ(Hero pojo) {
         return pojo.getBornZ();
     }
 
-    /** getBuyRebornTimes 的具名入口。 */
-    public int getBuyRebornTimes(Hero pojo) {
+    /** queryBuyRebornTimes 的具名入口。 */
+    public int queryBuyRebornTimes(Hero pojo) {
         return pojo.getBuyRebornTimes();
     }
 
-    /** getDeathTime 的具名入口。 */
-    public long getDeathTime(Hero pojo) {
+    /** queryDeathTime 的具名入口。 */
+    public long queryDeathTime(Hero pojo) {
         return pojo.getDeathTime();
     }
 
-    /** getDefense 的具名入口。 */
-    public double getDefense(Hero pojo) {
+    /** queryDefense 的具名入口。 */
+    public double queryDefense(Hero pojo) {
         return pojo.getDefense();
     }
 
-    /** getDiamondUsed 的具名入口。 */
-    public int getDiamondUsed(Hero pojo) {
+    /** queryDiamondUsed 的具名入口。 */
+    public int queryDiamondUsed(Hero pojo) {
         return pojo.getDiamondUsed();
     }
 
-    /** getExperience 的具名入口。 */
-    public long getExperience(Hero pojo) {
+    /** queryExperience 的具名入口。 */
+    public long queryExperience(Hero pojo) {
         return pojo.getExperience();
     }
 
-    /** getGold 的具名入口。 */
-    public int getGold(Hero pojo) {
+    /** queryGold 的具名入口。 */
+    public int queryGold(Hero pojo) {
         return pojo.getGold();
     }
 
-    /** getGoldSpent 的具名入口。 */
-    public int getGoldSpent(Hero pojo) {
+    /** queryGoldSpent 的具名入口。 */
+    public int queryGoldSpent(Hero pojo) {
         return pojo.getGoldSpent();
     }
 
-    /** getGoodsComposedFlags 的具名入口。 */
-    public boolean[] getGoodsComposedFlags(Hero pojo) {
+    /** queryGoodsComposedFlags 的具名入口。 */
+    public boolean[] queryGoodsComposedFlags(Hero pojo) {
         return pojo.getGoodsComposedFlags();
     }
 
-    /** getGoodsCounts 的具名入口。 */
-    public int[] getGoodsCounts(Hero pojo) {
+    /** queryGoodsCounts 的具名入口。 */
+    public int[] queryGoodsCounts(Hero pojo) {
         return pojo.getGoodsCounts();
     }
 
-    /** getGoodsSkillIds 的具名入口。 */
-    public int[] getGoodsSkillIds(Hero pojo) {
+    /** queryGoodsSkillIds 的具名入口。 */
+    public int[] queryGoodsSkillIds(Hero pojo) {
         return pojo.getGoodsSkillIds();
     }
 
-    /** getGoodsSpecialFlags 的具名入口。 */
-    public int[] getGoodsSpecialFlags(Hero pojo) {
+    /** queryGoodsSpecialFlags 的具名入口。 */
+    public int[] queryGoodsSpecialFlags(Hero pojo) {
         return pojo.getGoodsSpecialFlags();
     }
 
-    /** getGoodsStateBeginTimeMillis 的具名入口。 */
-    public long[] getGoodsStateBeginTimeMillis(Hero pojo) {
+    /** queryGoodsStateBeginTimeMillis 的具名入口。 */
+    public long[] queryGoodsStateBeginTimeMillis(Hero pojo) {
         return pojo.getGoodsStateBeginTimeMillis();
     }
 
-    /** getGoodsStates 的具名入口。 */
-    public int[] getGoodsStates(Hero pojo) {
+    /** queryGoodsStates 的具名入口。 */
+    public int[] queryGoodsStates(Hero pojo) {
         return pojo.getGoodsStates();
     }
 
-    /** getGoodsTypeIds 的具名入口。 */
-    public int[] getGoodsTypeIds(Hero pojo) {
+    /** queryGoodsTypeIds 的具名入口。 */
+    public int[] queryGoodsTypeIds(Hero pojo) {
         return pojo.getGoodsTypeIds();
     }
 
-    /** getHeroName 的具名入口。 */
-    public String getHeroName(Hero pojo) {
+    /** queryHeroName 的具名入口。 */
+    public String queryHeroName(Hero pojo) {
         return pojo.getHeroName();
     }
 
-    /** getHeroRebornTimes 的具名入口。 */
-    public int getHeroRebornTimes(Hero pojo) {
+    /** queryHeroRebornTimes 的具名入口。 */
+    public int queryHeroRebornTimes(Hero pojo) {
         return pojo.getHeroRebornTimes();
     }
 
-    /** getHeroTypeId 的具名入口。 */
-    public int getHeroTypeId(Hero pojo) {
+    /** queryHeroTypeId 的具名入口。 */
+    public int queryHeroTypeId(Hero pojo) {
         return pojo.getHeroTypeId();
     }
 
-    /** getKillNPC 的具名入口。 */
-    public long getKillNPC(Hero pojo) {
+    /** queryKillNPC 的具名入口。 */
+    public long queryKillNPC(Hero pojo) {
         return pojo.getKillNPC();
     }
 
-    /** getKillStreak 的具名入口。 */
-    public int getKillStreak(Hero pojo) {
+    /** queryKillStreak 的具名入口。 */
+    public int queryKillStreak(Hero pojo) {
         return pojo.getKillStreak();
     }
 
-    /** getLevel 的具名入口。 */
-    public int getLevel(Hero pojo) {
+    /** queryLevel 的具名入口。 */
+    public int queryLevel(Hero pojo) {
         return pojo.getLevel();
     }
 
-    /** getMaxHealth 的具名入口。 */
-    public int getMaxHealth(Hero pojo) {
+    /** queryMaxHealth 的具名入口。 */
+    public int queryMaxHealth(Hero pojo) {
         return pojo.getMaxHealth();
     }
 
-    /** getMaxMana 的具名入口。 */
-    public int getMaxMana(Hero pojo) {
+    /** queryMaxMana 的具名入口。 */
+    public int queryMaxMana(Hero pojo) {
         return pojo.getMaxMana();
     }
 
-    /** getNextLevelExp 的具名入口。 */
-    public long getNextLevelExp(Hero pojo) {
+    /** queryNextLevelExp 的具名入口。 */
+    public long queryNextLevelExp(Hero pojo) {
         return pojo.getNextLevelExp();
     }
 
-    /** getNickname 的具名入口。 */
-    public String getNickname(Hero pojo) {
+    /** queryNickname 的具名入口。 */
+    public String queryNickname(Hero pojo) {
         return pojo.getNickname();
     }
 
-    /** getObjectId 的具名入口。 */
-    public long getObjectId(Hero pojo) {
+    /** queryObjectId 的具名入口。 */
+    public long queryObjectId(Hero pojo) {
         return pojo.getObjectId();
     }
 
-    /** getPersonalCp 的具名入口。 */
-    public int getPersonalCp(Hero pojo) {
+    /** queryPersonalCp 的具名入口。 */
+    public int queryPersonalCp(Hero pojo) {
         return pojo.getPersonalCp();
     }
 
-    /** getReliveTimeMillis 的具名入口。 */
-    public long getReliveTimeMillis(Hero pojo) {
+    /** queryReliveTimeMillis 的具名入口。 */
+    public long queryReliveTimeMillis(Hero pojo) {
         return pojo.getReliveTimeMillis();
     }
 
-    /** getTeamCp 的具名入口。 */
-    public int getTeamCp(Hero pojo) {
+    /** queryTeamCp 的具名入口。 */
+    public int queryTeamCp(Hero pojo) {
         return pojo.getTeamCp();
     }
 
-    /** getUserId 的具名入口。 */
-    public long getUserId(Hero pojo) {
+    /** queryUserId 的具名入口。 */
+    public long queryUserId(Hero pojo) {
         return pojo.getUserId();
     }
 
-    /** setAssistCount 的具名入口。 */
-    public void setAssistCount(Hero pojo, int arg0) {
+    /** updateAssistCount 的具名入口。 */
+    public void updateAssistCount(Hero pojo, int arg0) {
         pojo.setAssistCount(arg0);
     }
 
-    /** setBattlePower 的具名入口。 */
-    public void setBattlePower(Hero pojo, double arg0) {
+    /** updateBattlePower 的具名入口。 */
+    public void updateBattlePower(Hero pojo, double arg0) {
         pojo.setBattlePower(arg0);
     }
 
-    /** setBuyRebornTimes 的具名入口。 */
-    public void setBuyRebornTimes(Hero pojo, int arg0) {
+    /** updateBuyRebornTimes 的具名入口。 */
+    public void updateBuyRebornTimes(Hero pojo, int arg0) {
         pojo.setBuyRebornTimes(arg0);
     }
 
-    /** setDiamondUsed 的具名入口。 */
-    public void setDiamondUsed(Hero pojo, int arg0) {
+    /** updateDiamondUsed 的具名入口。 */
+    public void updateDiamondUsed(Hero pojo, int arg0) {
         pojo.setDiamondUsed(arg0);
     }
 
-    /** setExperience 的具名入口。 */
-    public void setExperience(Hero pojo, long arg0) {
+    /** updateExperience 的具名入口。 */
+    public void updateExperience(Hero pojo, long arg0) {
         pojo.setExperience(arg0);
     }
 
-    /** setFuryRunStartTimeMillis 的具名入口。 */
-    public void setFuryRunStartTimeMillis(Hero pojo, long arg0) {
+    /** updateFuryRunStartTimeMillis 的具名入口。 */
+    public void updateFuryRunStartTimeMillis(Hero pojo, long arg0) {
         pojo.setFuryRunStartTimeMillis(arg0);
     }
 
-    /** setFuryRuntimeInitialized 的具名入口。 */
-    public void setFuryRuntimeInitialized(Hero pojo, boolean arg0) {
+    /** updateFuryRuntimeInitialized 的具名入口。 */
+    public void updateFuryRuntimeInitialized(Hero pojo, boolean arg0) {
         pojo.setFuryRuntimeInitialized(arg0);
     }
 
-    /** setFuryValue 的具名入口。 */
-    public void setFuryValue(Hero pojo, int arg0) {
+    /** updateFuryValue 的具名入口。 */
+    public void updateFuryValue(Hero pojo, int arg0) {
         pojo.setFuryValue(arg0);
     }
 
-    /** setGold 的具名入口。 */
-    public void setGold(Hero pojo, int arg0) {
+    /** updateGold 的具名入口。 */
+    public void updateGold(Hero pojo, int arg0) {
         pojo.setGold(arg0);
     }
 
-    /** setGoldSpent 的具名入口。 */
-    public void setGoldSpent(Hero pojo, int arg0) {
+    /** updateGoldSpent 的具名入口。 */
+    public void updateGoldSpent(Hero pojo, int arg0) {
         pojo.setGoldSpent(arg0);
     }
 
-    /** setHeroAi 的具名入口。 */
-    public void setHeroAi(Hero pojo, HeroAiState arg0) {
+    /** updateHeroAi 的具名入口。 */
+    public void updateHeroAi(Hero pojo, HeroAiState arg0) {
         pojo.setHeroAi(arg0);
     }
 
-    /** setHeroChoosed 的具名入口。 */
-    public void setHeroChoosed(Hero pojo, boolean arg0) {
+    /** updateHeroChoosed 的具名入口。 */
+    public void updateHeroChoosed(Hero pojo, boolean arg0) {
         pojo.setHeroChoosed(arg0);
     }
 
-    /** setHeroRebornTimes 的具名入口。 */
-    public void setHeroRebornTimes(Hero pojo, int arg0) {
+    /** updateHeroRebornTimes 的具名入口。 */
+    public void updateHeroRebornTimes(Hero pojo, int arg0) {
         pojo.setHeroRebornTimes(arg0);
     }
 
-    /** setKillNPC 的具名入口。 */
-    public void setKillNPC(Hero pojo, long arg0) {
+    /** updateKillNPC 的具名入口。 */
+    public void updateKillNPC(Hero pojo, long arg0) {
         pojo.setKillNPC(arg0);
     }
 
-    /** setKillStreak 的具名入口。 */
-    public void setKillStreak(Hero pojo, int arg0) {
+    /** updateKillStreak 的具名入口。 */
+    public void updateKillStreak(Hero pojo, int arg0) {
         pojo.setKillStreak(arg0);
     }
 
-    /** setLevel 的具名入口。 */
-    public void setLevel(Hero pojo, int arg0) {
+    /** updateLevel 的具名入口。 */
+    public void updateLevel(Hero pojo, int arg0) {
         pojo.setLevel(arg0);
     }
 
-    /** setLoadComplete 的具名入口。 */
-    public void setLoadComplete(Hero pojo, boolean arg0) {
+    /** updateLoadComplete 的具名入口。 */
+    public void updateLoadComplete(Hero pojo, boolean arg0) {
         pojo.setLoadComplete(arg0);
     }
 
-    /** setMasterGuid 的具名入口。 */
-    public void setMasterGuid(Hero pojo, long arg0) {
+    /** updateMasterGuid 的具名入口。 */
+    public void updateMasterGuid(Hero pojo, long arg0) {
         pojo.setMasterGuid(arg0);
     }
 
-    /** setMaxKillStreak 的具名入口。 */
-    public void setMaxKillStreak(Hero pojo, int arg0) {
+    /** updateMaxKillStreak 的具名入口。 */
+    public void updateMaxKillStreak(Hero pojo, int arg0) {
         pojo.setMaxKillStreak(arg0);
     }
 
-    /** setNextLevelExp 的具名入口。 */
-    public void setNextLevelExp(Hero pojo, long arg0) {
+    /** updateNextLevelExp 的具名入口。 */
+    public void updateNextLevelExp(Hero pojo, long arg0) {
         pojo.setNextLevelExp(arg0);
     }
 
-    /** setPosX 的具名入口。 */
-    public void setPosX(Hero pojo, double arg0) {
+    /** updatePosX 的具名入口。 */
+    public void updatePosX(Hero pojo, double arg0) {
         pojo.setPosX(arg0);
     }
 
-    /** setPosY 的具名入口。 */
-    public void setPosY(Hero pojo, double arg0) {
+    /** updatePosY 的具名入口。 */
+    public void updatePosY(Hero pojo, double arg0) {
         pojo.setPosY(arg0);
     }
 
-    /** setPosZ 的具名入口。 */
-    public void setPosZ(Hero pojo, double arg0) {
+    /** updatePosZ 的具名入口。 */
+    public void updatePosZ(Hero pojo, double arg0) {
         pojo.setPosZ(arg0);
     }
 
-    /** getMaxKillStreak 的具名入口。 */
-    public int getMaxKillStreak(Hero pojo) {
+    /** queryMaxKillStreak 的具名入口。 */
+    public int queryMaxKillStreak(Hero pojo) {
         return pojo.getMaxKillStreak();
     }
 
-    /** getFuryRunStartTimeMillis 的具名入口。 */
-    public long getFuryRunStartTimeMillis(Hero pojo) {
+    /** queryFuryRunStartTimeMillis 的具名入口。 */
+    public long queryFuryRunStartTimeMillis(Hero pojo) {
         return pojo.getFuryRunStartTimeMillis();
     }
 
-    /** getCurrentHealth 的具名入口。 */
-    public int getCurrentHealth(Hero pojo) {
+    /** queryCurrentHealth 的具名入口。 */
+    public int queryCurrentHealth(Hero pojo) {
         return pojo.getCurrentHealth();
     }
 
-    /** getReliveEndTimeMillis 的具名入口。 */
-    public long getReliveEndTimeMillis(Hero pojo) {
+    /** queryReliveEndTimeMillis 的具名入口。 */
+    public long queryReliveEndTimeMillis(Hero pojo) {
         return pojo.getReliveEndTimeMillis();
     }
 
-    /** isDead 的具名入口。 */
-    public boolean isDead(Hero pojo) {
+    /** queryDead 的具名入口。 */
+    public boolean queryDead(Hero pojo) {
         return pojo.isDead();
     }
 
-    /** isOffline 的具名入口。 */
-    public boolean isOffline(Hero pojo) {
+    /** queryOffline 的具名入口。 */
+    public boolean queryOffline(Hero pojo) {
         return pojo.isOffline();
     }
 
-    /** isReliving 的具名入口。 */
-    public boolean isReliving(Hero pojo) {
+    /** queryReliving 的具名入口。 */
+    public boolean queryReliving(Hero pojo) {
         return pojo.isReliving();
     }
 }

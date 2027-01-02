@@ -22,9 +22,13 @@ import org.junit.jupiter.api.Test;
 class DiSingleTrackContractTest {
 
     private static final String GATE = "scripts/ci/check_di_single_track.py";
+
     private static final String CHECK_ALL = "scripts/ci/check_all.py";
+
     private static final String CONFIG = "openspec/config.yaml";
+
     private static final String REVIEW = ".codebuddy/workflows/change-review.js";
+
     private static final String RULE_DOC = ".codebuddy/rules/禁止手写进程级单例.md";
 
     /** S12：六类契约与构造边判据 SHALL 在脚本中逐项可判定。 */
@@ -56,9 +60,9 @@ class DiSingleTrackContractTest {
             assertTrue(gate.contains(cases[i]), "真红 / 绿色用例 SHALL 保留：" + cases[i]);
         }
         String checkAll = readRepo(CHECK_ALL);
-        assertTrue(checkAll.contains("[18/19] di single track"),
+        assertTrue(checkAll.contains("[18/20] di single track"),
             "check_all.py SHALL 有第 18 步执行点");
-        assertEquals(1, countOf(checkAll, "[18/19]"), "第 18 步 SHALL 唯一");
+        assertEquals(1, countOf(checkAll, "[18/20]"), "第 18 步 SHALL 唯一");
     }
 
     /** S12：门禁 SHALL 为无基线读取、无销项分支的纯全量硬门禁。 */

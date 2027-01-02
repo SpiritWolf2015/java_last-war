@@ -192,9 +192,9 @@ public class SightSystem implements InBattleService, SightNotifyTargetAccess {
     public SightSystem(BattleOutboundGateway outbound, BattleIdentityAccess identity,
         BattlePlayerLookup playerView, BattleConfigLookup configLookup,
         BattleEffectChainAccess effectChain, BattlePlayerLookup playerLookup,
-                UnitRegistry unitRegistry, GameUnitQueryService gameUnitQueryService,
-            CampRelationService campRelationService, GameObjectCampService gameObjectCampService,
-            CssSightMgr cssSightMgr, ProcessGameObjectCampQueryDao processGameObjectCampQueryDao) {
+        UnitRegistry unitRegistry, GameUnitQueryService gameUnitQueryService,
+        CampRelationService campRelationService, GameObjectCampService gameObjectCampService,
+        CssSightMgr cssSightMgr, ProcessGameObjectCampQueryDao processGameObjectCampQueryDao) {
         this.processGameObjectCampQueryDao = processGameObjectCampQueryDao;
         this.gameUnitQueryService = gameUnitQueryService;
         this.campRelationService = campRelationService;
@@ -661,8 +661,8 @@ public class SightSystem implements InBattleService, SightNotifyTargetAccess {
 
         // 使用类级 watcherSource/objectSource/legacySink/sourceAdapter 调用 tick
         // 对齐 C++：500ms 全量 diff，其余 tick 仅更新敏感对象。
-        boolean fullUpdate = (nowMillis - lastSightFullUpdateMillis)
-            >= BattleSystemConsts.SIGHT_FULL_UPDATE_INTERVAL_MS;
+        boolean fullUpdate =
+            (nowMillis - lastSightFullUpdateMillis) >= BattleSystemConsts.SIGHT_FULL_UPDATE_INTERVAL_MS;
         if (fullUpdate) {
             lastSightFullUpdateMillis = nowMillis;
         }
@@ -1676,7 +1676,7 @@ public class SightSystem implements InBattleService, SightNotifyTargetAccess {
             GameUnit caster = unitRegistry.getUnitsMap().get(casterGuid);
             GameObjectCamp camp = caster != null ? caster.getCamp() : null;
             if (camp != null && camp != GameObjectCamp.ALL_PEACE) {
-                campGroup = processGameObjectCampQueryDao.getCode(camp);
+                campGroup = processGameObjectCampQueryDao.queryCode(camp);
             }
         }
 
@@ -1982,7 +1982,7 @@ public class SightSystem implements InBattleService, SightNotifyTargetAccess {
             return null;
         }
 
-        Integer campCode = processGameObjectCampQueryDao.getCode(camp);
+        Integer campCode = processGameObjectCampQueryDao.queryCode(camp);
         CssSight sight = campToSight.get(campCode);
 
         if (sight != null) {
@@ -2024,7 +2024,7 @@ public class SightSystem implements InBattleService, SightNotifyTargetAccess {
             return;
         }
 
-        Integer campCode = processGameObjectCampQueryDao.getCode(camp);
+        Integer campCode = processGameObjectCampQueryDao.queryCode(camp);
         CssSight sight = campToSight.get(campCode);
 
         // 对齐 C++：如果视野不存在，直接返回（无操作）

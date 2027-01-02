@@ -210,6 +210,11 @@ How to apply：新增跨族依赖时先判定目标是否发布后只读；进�
 - **纯全量硬门禁**：存量曾由 `process_layer_access_allowlist.txt` 只减不增逐批销项，
   清零后基线文件已删除，脚本无基线读取 / 无销项分支，任何违规直接报 `VIOLATION` 阻断；
   该形态由 `ProcessLayerAccessContractTest` 与 `--self-test` 具名真红共同锁定。
+- **语句式命名（change `semanticize-process-query-daos`）**：`scene-server/.../process/dao/`
+  下声明 `ProcessDao` 的具名入口承载类，其 `public` 方法名 SHALL 以
+  `query` / `update` / `insert` / `delete` / `create` 开头；构造器、私有辅助方法与接口声明
+  不纳入判定面，判据 SHALL NOT 检查方法体或 `InBattleDao` / `TcpSessionDao` 的构造入口。
+  由 `scripts/ci/check_dao_statement_naming.py`（`check_all.py` 第 20 步）以纯全量硬门禁强制。
 - 执行点六处：`openspec/config.yaml` 的 context / design / tasks rules、
   `.codebuddy/workflows/change-review.js` 的 `process-layer-access` 维度、
   四个 agent 检查表、`check_all.py` 第 15 步与 `ProcessLayerAccessContractTest` 源码语义锁。

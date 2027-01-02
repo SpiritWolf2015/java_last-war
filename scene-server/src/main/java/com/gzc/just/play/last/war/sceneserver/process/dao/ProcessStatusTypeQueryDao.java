@@ -14,8 +14,8 @@ public final class ProcessStatusTypeQueryDao implements ProcessDao {
     public ProcessStatusTypeQueryDao() {
     }
 
-    /** getDisplayName 的具名入口。 */
-    public String getDisplayName(StatusType pojo) {
+    /** queryDisplayName 的具名入口。 */
+    public String queryDisplayName(StatusType pojo) {
         return pojo.getDisplayName();
     }
 

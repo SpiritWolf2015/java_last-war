@@ -49,9 +49,9 @@ public class GameObjectService implements InBattleService, GameObjectAccess {
      */
     public Position getPosition(GameObject obj) {
         return battleValueFactoryAccess.position(
-            processGameObjectQueryDao.getPosX(obj),
-            processGameObjectQueryDao.getPosY(obj),
-            processGameObjectQueryDao.getPosZ(obj));
+            processGameObjectQueryDao.queryPosX(obj),
+            processGameObjectQueryDao.queryPosY(obj),
+            processGameObjectQueryDao.queryPosZ(obj));
     }
 
     /**
@@ -74,9 +74,9 @@ public class GameObjectService implements InBattleService, GameObjectAccess {
      */
     public Vector3 getDirection(GameObject obj) {
         return battleValueFactoryAccess.vector3(
-            processGameObjectQueryDao.getDirectionX(obj),
-            processGameObjectQueryDao.getDirectionY(obj),
-            processGameObjectQueryDao.getDirectionZ(obj));
+            processGameObjectQueryDao.queryDirectionX(obj),
+            processGameObjectQueryDao.queryDirectionY(obj),
+            processGameObjectQueryDao.queryDirectionZ(obj));
     }
 
     /**
@@ -99,9 +99,9 @@ public class GameObjectService implements InBattleService, GameObjectAccess {
      * @return 两点距离
      */
     public double getDistance(GameObject self, GameObject other) {
-        double dx = processGameObjectQueryDao.getPosX(self) - processGameObjectQueryDao.getPosX(other);
-        double dy = processGameObjectQueryDao.getPosY(self) - processGameObjectQueryDao.getPosY(other);
-        double dz = processGameObjectQueryDao.getPosZ(self) - processGameObjectQueryDao.getPosZ(other);
+        double dx = processGameObjectQueryDao.queryPosX(self) - processGameObjectQueryDao.queryPosX(other);
+        double dy = processGameObjectQueryDao.queryPosY(self) - processGameObjectQueryDao.queryPosY(other);
+        double dz = processGameObjectQueryDao.queryPosZ(self) - processGameObjectQueryDao.queryPosZ(other);
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
@@ -113,13 +113,13 @@ public class GameObjectService implements InBattleService, GameObjectAccess {
      */
     public String getDebugString(GameObject obj) {
         return String.format("GameObject{id=%d, type=%s, camp=%s, pos=(%f,%f,%f), active=%b, destroyed=%b}",
-            processGameObjectQueryDao.getObjectId(obj),
-            processGameObjectQueryDao.getObjectType(obj),
-            processGameObjectQueryDao.getCamp(obj),
-            processGameObjectQueryDao.getPosX(obj),
-            processGameObjectQueryDao.getPosY(obj),
-            processGameObjectQueryDao.getPosZ(obj),
-            processGameObjectQueryDao.isActive(obj), processGameObjectQueryDao.isDestroyed(obj));
+            processGameObjectQueryDao.queryObjectId(obj),
+            processGameObjectQueryDao.queryObjectType(obj),
+            processGameObjectQueryDao.queryCamp(obj),
+            processGameObjectQueryDao.queryPosX(obj),
+            processGameObjectQueryDao.queryPosY(obj),
+            processGameObjectQueryDao.queryPosZ(obj),
+            processGameObjectQueryDao.queryActive(obj), processGameObjectQueryDao.queryDestroyed(obj));
     }
 
     /**
@@ -139,6 +139,6 @@ public class GameObjectService implements InBattleService, GameObjectAccess {
      * @return 活跃返回 true
      */
     public boolean isAlive(GameObject obj) {
-        return processGameObjectQueryDao.isActive(obj) && !processGameObjectQueryDao.isDestroyed(obj);
+        return processGameObjectQueryDao.queryActive(obj) && !processGameObjectQueryDao.queryDestroyed(obj);
     }
 }

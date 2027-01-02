@@ -14,18 +14,18 @@ public final class ProcessPassiveSkillConfigQueryDao implements ProcessDao {
     public ProcessPassiveSkillConfigQueryDao() {
     }
 
-    /** getPassiveSkillId 的具名入口。 */
-    public int getPassiveSkillId(PassiveSkillConfig pojo) {
+    /** queryPassiveSkillId 的具名入口。 */
+    public int queryPassiveSkillId(PassiveSkillConfig pojo) {
         return pojo.getPassiveSkillId();
     }
 
-    /** getRangeType 的具名入口。 */
-    public int getRangeType(PassiveSkillConfig pojo) {
+    /** queryRangeType 的具名入口。 */
+    public int queryRangeType(PassiveSkillConfig pojo) {
         return pojo.getRangeType();
     }
 
-    /** isHasStartEffect 的具名入口。 */
-    public boolean isHasStartEffect(PassiveSkillConfig pojo) {
+    /** queryHasStartEffect 的具名入口。 */
+    public boolean queryHasStartEffect(PassiveSkillConfig pojo) {
         return pojo.isHasStartEffect();
     }
 }

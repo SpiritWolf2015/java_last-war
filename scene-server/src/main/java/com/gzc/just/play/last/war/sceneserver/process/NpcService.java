@@ -61,16 +61,17 @@ public final class NpcService implements ProcessService, NpcAccess {
     /** 写野怪出生点（防御性拷贝，null 归零）。 */
     public void setWmBornPos(NPC npc, Position wmBornPos) {
         if (wmBornPos == null) {
-            processNpcQueryDao.setWmBornPos(npc, battleValueFactoryAccess.position(0, 0, 0));
+            processNpcQueryDao.updateWmBornPos(npc, battleValueFactoryAccess.position(0, 0, 0));
             return;
         }
-        processNpcQueryDao.setWmBornPos(npc, battleValueFactoryAccess.position(processPositionQueryDao.getX(wmBornPos),
-            processPositionQueryDao.getY(wmBornPos), processPositionQueryDao.getZ(wmBornPos)));
+        processNpcQueryDao.updateWmBornPos(npc,
+            battleValueFactoryAccess.position(processPositionQueryDao.queryX(wmBornPos),
+                processPositionQueryDao.queryY(wmBornPos), processPositionQueryDao.queryZ(wmBornPos)));
     }
 
     /** 取占位巡逻路径（防御性拷贝，不可变）。 */
     public List<Position> getOccupyPath(NPC npc) {
-        List<Position> path = processNpcQueryDao.getOccupyPath(npc);
+        List<Position> path = processNpcQueryDao.queryOccupyPath(npc);
         if (path == null || path.isEmpty()) {
             return Collections.emptyList();
         }
@@ -79,8 +80,9 @@ public final class NpcService implements ProcessService, NpcAccess {
             if (p == null) {
                 continue;
             }
-            copy.add(battleValueFactoryAccess.position(processPositionQueryDao.getX(p), processPositionQueryDao.getY(p),
-                processPositionQueryDao.getZ(p)));
+            copy.add(
+                battleValueFactoryAccess.position(processPositionQueryDao.queryX(p), processPositionQueryDao.queryY(p),
+                    processPositionQueryDao.queryZ(p)));
         }
         return Collections.unmodifiableList(copy);
     }
@@ -88,7 +90,7 @@ public final class NpcService implements ProcessService, NpcAccess {
     /** 写占位巡逻路径（防御性拷贝，null/空归零）。 */
     public void setOccupyPath(NPC npc, List<Position> path) {
         if (path == null || path.isEmpty()) {
-            processNpcQueryDao.setOccupyPath(npc, Collections.emptyList());
+            processNpcQueryDao.updateOccupyPath(npc, Collections.emptyList());
             return;
         }
         List<Position> copy = new ArrayList<>(path.size());
@@ -96,45 +98,46 @@ public final class NpcService implements ProcessService, NpcAccess {
             if (p == null) {
                 continue;
             }
-            copy.add(battleValueFactoryAccess.position(processPositionQueryDao.getX(p), processPositionQueryDao.getY(p),
-                processPositionQueryDao.getZ(p)));
+            copy.add(
+                battleValueFactoryAccess.position(processPositionQueryDao.queryX(p), processPositionQueryDao.queryY(p),
+                    processPositionQueryDao.queryZ(p)));
         }
-        processNpcQueryDao.setOccupyPath(npc,
+        processNpcQueryDao.updateOccupyPath(npc,
             copy.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(copy));
     }
 
     /** 记录祭坛建筑头顶 icon 状态。 */
     public void setHoldNpcState(NPC npc, boolean enabled, int objectType, long ownerGuid) {
         if (!enabled || objectType <= 0 || ownerGuid <= 0) {
-            processNpcQueryDao.setHoldNpcHeadIconState(npc, false);
-            processNpcQueryDao.setHoldNpcObjectType(npc, 0);
-            processNpcQueryDao.setHoldNpcOwnerGuid(npc, 0L);
+            processNpcQueryDao.updateHoldNpcHeadIconState(npc, false);
+            processNpcQueryDao.updateHoldNpcObjectType(npc, 0);
+            processNpcQueryDao.updateHoldNpcOwnerGuid(npc, 0L);
             return;
         }
-        processNpcQueryDao.setHoldNpcHeadIconState(npc, true);
-        processNpcQueryDao.setHoldNpcObjectType(npc, objectType);
-        processNpcQueryDao.setHoldNpcOwnerGuid(npc, ownerGuid);
+        processNpcQueryDao.updateHoldNpcHeadIconState(npc, true);
+        processNpcQueryDao.updateHoldNpcObjectType(npc, objectType);
+        processNpcQueryDao.updateHoldNpcOwnerGuid(npc, ownerGuid);
     }
 
     /** 是否持有有效的祭坛 icon 状态。 */
     public boolean hasHoldNpcState(NPC npc) {
-        return processNpcQueryDao.isHoldNpcHeadIconState(npc)
-            && processNpcQueryDao.getHoldNpcObjectType(npc) > 0
-            && processNpcQueryDao.getHoldNpcOwnerGuid(npc) > 0;
+        return processNpcQueryDao.queryHoldNpcHeadIconState(npc)
+            && processNpcQueryDao.queryHoldNpcObjectType(npc) > 0
+            && processNpcQueryDao.queryHoldNpcOwnerGuid(npc) > 0;
     }
 
     /** 读取 NPC 类型配置（只读查询，供建筑判定与 behavior service 使用）。 */
     public UnitConfig getNpcTypeConfig(NPC npc) {
-        BattleConfigLookup session = processNpcQueryDao.getBattleSession(npc);
+        BattleConfigLookup session = processNpcQueryDao.queryBattleSession(npc);
         if (session == null || session.getUnitConfig() == null) {
             return null;
         }
-        return session.getUnitConfig().getNpcConfigByTypeId(processNpcQueryDao.getNpcTypeId(npc));
+        return session.getUnitConfig().getNpcConfigByTypeId(processNpcQueryDao.queryNpcTypeId(npc));
     }
 
     /** 是否允许补发祭坛建筑头顶 icon。 */
     public boolean isAltarBuildingForIcon(NPC npc) {
-        if (processNpcQueryDao.getObjectType(npc) != GameObjectType.BUILDING) {
+        if (processNpcQueryDao.queryObjectType(npc) != GameObjectType.BUILDING) {
             return false;
         }
         UnitConfig cfg = getNpcTypeConfig(npc);
@@ -173,10 +176,10 @@ public final class NpcService implements ProcessService, NpcAccess {
     /** 调试展示串，格式与原 {@code NPC.toString()} 保持一致。 */
     public String toDebugString(NPC npc) {
         return String.format("NPC{id=%d, npcId=%d, npcName=%s, camp=%s, hp=%d/%d, hasAI=%b, alive=%b}",
-            processNpcQueryDao.getObjectId(npc), processNpcQueryDao.getNpcTypeId(npc),
-            processNpcQueryDao.getNpcName(npc), processNpcQueryDao.getCamp(npc),
-            processNpcQueryDao.getCurrentHealth(npc), processNpcQueryDao.getMaxHealth(npc),
-            processNpcQueryDao.isHasAI(npc),
-            !processNpcQueryDao.isDead(npc));
+            processNpcQueryDao.queryObjectId(npc), processNpcQueryDao.queryNpcTypeId(npc),
+            processNpcQueryDao.queryNpcName(npc), processNpcQueryDao.queryCamp(npc),
+            processNpcQueryDao.queryCurrentHealth(npc), processNpcQueryDao.queryMaxHealth(npc),
+            processNpcQueryDao.queryHasAI(npc),
+            !processNpcQueryDao.queryDead(npc));
     }
 }

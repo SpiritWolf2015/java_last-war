@@ -16,58 +16,58 @@ public final class ProcessGameObjectQueryDao implements ProcessDao {
     public ProcessGameObjectQueryDao() {
     }
 
-    /** getPosX 的具名入口。 */
-    public double getPosX(GameObject pojo) {
+    /** queryPosX 的具名入口。 */
+    public double queryPosX(GameObject pojo) {
         return pojo.getPosX();
     }
 
-    /** getPosY 的具名入口。 */
-    public double getPosY(GameObject pojo) {
+    /** queryPosY 的具名入口。 */
+    public double queryPosY(GameObject pojo) {
         return pojo.getPosY();
     }
 
-    /** getPosZ 的具名入口。 */
-    public double getPosZ(GameObject pojo) {
+    /** queryPosZ 的具名入口。 */
+    public double queryPosZ(GameObject pojo) {
         return pojo.getPosZ();
     }
 
-    /** getDirectionX 的具名入口。 */
-    public float getDirectionX(GameObject pojo) {
+    /** queryDirectionX 的具名入口。 */
+    public float queryDirectionX(GameObject pojo) {
         return pojo.getDirectionX();
     }
 
-    /** getDirectionY 的具名入口。 */
-    public float getDirectionY(GameObject pojo) {
+    /** queryDirectionY 的具名入口。 */
+    public float queryDirectionY(GameObject pojo) {
         return pojo.getDirectionY();
     }
 
-    /** getDirectionZ 的具名入口。 */
-    public float getDirectionZ(GameObject pojo) {
+    /** queryDirectionZ 的具名入口。 */
+    public float queryDirectionZ(GameObject pojo) {
         return pojo.getDirectionZ();
     }
 
-    /** getObjectId 的具名入口。 */
-    public long getObjectId(GameObject pojo) {
+    /** queryObjectId 的具名入口。 */
+    public long queryObjectId(GameObject pojo) {
         return pojo.getObjectId();
     }
 
-    /** getObjectType 的具名入口。 */
-    public GameObjectType getObjectType(GameObject pojo) {
+    /** queryObjectType 的具名入口。 */
+    public GameObjectType queryObjectType(GameObject pojo) {
         return pojo.getObjectType();
     }
 
-    /** getCamp 的具名入口。 */
-    public GameObjectCamp getCamp(GameObject pojo) {
+    /** queryCamp 的具名入口。 */
+    public GameObjectCamp queryCamp(GameObject pojo) {
         return pojo.getCamp();
     }
 
-    /** isActive 的具名入口。 */
-    public boolean isActive(GameObject pojo) {
+    /** queryActive 的具名入口。 */
+    public boolean queryActive(GameObject pojo) {
         return pojo.isActive();
     }
 
-    /** isDestroyed 的具名入口。 */
-    public boolean isDestroyed(GameObject pojo) {
+    /** queryDestroyed 的具名入口。 */
+    public boolean queryDestroyed(GameObject pojo) {
         return pojo.isDestroyed();
     }
 }

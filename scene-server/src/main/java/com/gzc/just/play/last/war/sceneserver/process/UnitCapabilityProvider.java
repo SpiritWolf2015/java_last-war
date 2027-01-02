@@ -29,6 +29,7 @@ public class UnitCapabilityProvider implements ProcessService, UnitCapabilityPro
 
     /** GameUnit 运行态查询 dao，由编译期图注入。 */
     private final ProcessGameUnitQueryDao processGameUnitQueryDao;
+
     @Inject
     public UnitCapabilityProvider(ProcessGameUnitQueryDao processGameUnitQueryDao) {
         this.processGameUnitQueryDao = processGameUnitQueryDao;
@@ -58,7 +59,7 @@ public class UnitCapabilityProvider implements ProcessService, UnitCapabilityPro
     /** 写入 FORCE 位移持有者回调，按单位 objGuid 归属本场战斗。 */
     public void setMoveHolder(GameUnit unit, MoveHolder holder) {
         if (unit != null) {
-            moveHolders.put(processGameUnitQueryDao.getObjectId(unit), holder);
+            moveHolders.put(processGameUnitQueryDao.queryObjectId(unit), holder);
         }
     }
 
@@ -67,42 +68,42 @@ public class UnitCapabilityProvider implements ProcessService, UnitCapabilityPro
         if (unit == null) {
             return null;
         }
-        BuffManagerAccess manager = buffManagers.get(processGameUnitQueryDao.getObjectId(unit));
+        BuffManagerAccess manager = buffManagers.get(processGameUnitQueryDao.queryObjectId(unit));
         if (manager == null) {
             if (buffManagerFactory == null) {
                 return null;
             }
             manager = buffManagerFactory.create(unit);
-            buffManagers.put(processGameUnitQueryDao.getObjectId(unit), manager);
+            buffManagers.put(processGameUnitQueryDao.queryObjectId(unit), manager);
         }
         return manager;
     }
 
     /** 读取通用 NPC AI 句柄。 */
     public AiBehaviorAccess getAiController(GameUnit unit) {
-        return unit == null ? null : aiControllers.get(processGameUnitQueryDao.getObjectId(unit));
+        return unit == null ? null : aiControllers.get(processGameUnitQueryDao.queryObjectId(unit));
     }
 
     /** 写入通用 NPC AI 句柄。 */
     public void setAiController(GameUnit unit, AiBehaviorAccess controller) {
         if (unit != null) {
-            aiControllers.put(processGameUnitQueryDao.getObjectId(unit), controller);
+            aiControllers.put(processGameUnitQueryDao.queryObjectId(unit), controller);
         }
     }
 
     /** 单位生命周期能力：由本场 bundle 承担，standalone 时返回 null。 */
     public BattleLifecycleAccess getLifecycle(GameUnit unit) {
-        return bundle != null ? bundle : (unit == null ? null : processGameUnitQueryDao.getBattleSession(unit));
+        return bundle != null ? bundle : (unit == null ? null : processGameUnitQueryDao.queryBattleSession(unit));
     }
 
     /** 出站广播能力：由本场 bundle 承担，standalone 时返回 null。 */
     public BattleOutboundGateway getOutbound(GameUnit unit) {
-        return bundle != null ? bundle : (unit == null ? null : processGameUnitQueryDao.getBattleSession(unit));
+        return bundle != null ? bundle : (unit == null ? null : processGameUnitQueryDao.queryBattleSession(unit));
     }
 
     /** 读取 FORCE 位移持有者回调；未设置时返回 null，与迁出前语义一致。 */
     public MoveHolder getMoveHolder(GameUnit unit) {
-        return unit == null ? null : moveHolders.get(processGameUnitQueryDao.getObjectId(unit));
+        return unit == null ? null : moveHolders.get(processGameUnitQueryDao.queryObjectId(unit));
     }
 
     /** 读取本场单位表（dao 层变更入口），standalone 单位回退到其战斗上下文。 */
@@ -110,7 +111,7 @@ public class UnitCapabilityProvider implements ProcessService, UnitCapabilityPro
         if (bundle != null) {
             return bundle.getUnitTable();
         }
-        return unit == null || processGameUnitQueryDao.getBattleSession(unit) == null ? null
-            : processGameUnitQueryDao.getBattleSession(unit).getUnitTable();
+        return unit == null || processGameUnitQueryDao.queryBattleSession(unit) == null ? null
+            : processGameUnitQueryDao.queryBattleSession(unit).getUnitTable();
     }
 }

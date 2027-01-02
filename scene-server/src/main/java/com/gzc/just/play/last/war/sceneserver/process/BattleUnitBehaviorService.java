@@ -131,14 +131,14 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
 
     @Override
     public void activate(GameUnit unit) {
-        processGameUnitQueryDao.setActive(unit, true);
-        processGameUnitQueryDao.setLastUpdateTime(unit, System.currentTimeMillis());
+        processGameUnitQueryDao.updateActive(unit, true);
+        processGameUnitQueryDao.updateLastUpdateTime(unit, System.currentTimeMillis());
     }
 
     @Override
     public void deactivate(GameUnit unit) {
-        processGameUnitQueryDao.setActive(unit, false);
-        processGameUnitQueryDao.setLastUpdateTime(unit, System.currentTimeMillis());
+        processGameUnitQueryDao.updateActive(unit, false);
+        processGameUnitQueryDao.updateLastUpdateTime(unit, System.currentTimeMillis());
     }
 
     @Override
@@ -150,22 +150,22 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
             nowMillis = System.currentTimeMillis();
         }
         int sourceType = classifyHurtSourceType(attacker);
-        long attackerGuid = (attacker != null) ? Math.max(0L, processGameUnitQueryDao.getObjectId(attacker)) : 0L;
-        int pos = processGameUnitQueryDao.getHurtRecordPos(unit);
+        long attackerGuid = (attacker != null) ? Math.max(0L, processGameUnitQueryDao.queryObjectId(attacker)) : 0L;
+        int pos = processGameUnitQueryDao.queryHurtRecordPos(unit);
         gameUnitTableAccess.updateHurtRecordPos(unit, pos + 1);
-        int idx = pos & (processGameUnitQueryDao.getHurtTimesMillis(unit).length - 1);
-        processGameUnitQueryDao.getHurtTimesMillis(unit)[idx] = nowMillis;
-        processGameUnitQueryDao.getHurtAmounts(unit)[idx] = actualDamage;
-        processGameUnitQueryDao.getHurtSourceTypes(unit)[idx] = sourceType;
-        processGameUnitQueryDao.getHurtAttackerObjGuids(unit)[idx] = attackerGuid;
+        int idx = pos & (processGameUnitQueryDao.queryHurtTimesMillis(unit).length - 1);
+        processGameUnitQueryDao.queryHurtTimesMillis(unit)[idx] = nowMillis;
+        processGameUnitQueryDao.queryHurtAmounts(unit)[idx] = actualDamage;
+        processGameUnitQueryDao.queryHurtSourceTypes(unit)[idx] = sourceType;
+        processGameUnitQueryDao.queryHurtAttackerObjGuids(unit)[idx] = attackerGuid;
     }
 
     @Override
     public void clearRecentDamageTakenRecords(GameUnit unit) {
-        Arrays.fill(processGameUnitQueryDao.getHurtTimesMillis(unit), 0L);
-        Arrays.fill(processGameUnitQueryDao.getHurtAmounts(unit), 0);
-        Arrays.fill(processGameUnitQueryDao.getHurtSourceTypes(unit), 0);
-        Arrays.fill(processGameUnitQueryDao.getHurtAttackerObjGuids(unit), 0L);
+        Arrays.fill(processGameUnitQueryDao.queryHurtTimesMillis(unit), 0L);
+        Arrays.fill(processGameUnitQueryDao.queryHurtAmounts(unit), 0);
+        Arrays.fill(processGameUnitQueryDao.queryHurtSourceTypes(unit), 0);
+        Arrays.fill(processGameUnitQueryDao.queryHurtAttackerObjGuids(unit), 0L);
         gameUnitTableAccess.updateHurtRecordPos(unit, 0);
     }
 
@@ -177,14 +177,14 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
     @Override
     public void gainExperience(GameUnit unit, long amount) {
         Hero hero = (Hero) unit;
-        if (processHeroQueryDao.isDead(hero) || processHeroQueryDao.isOffline(hero)) {
+        if (processHeroQueryDao.queryDead(hero) || processHeroQueryDao.queryOffline(hero)) {
             return;
         }
-        processHeroQueryDao.setExperience(hero, processHeroQueryDao.getExperience(hero) + amount);
+        processHeroQueryDao.updateExperience(hero, processHeroQueryDao.queryExperience(hero) + amount);
         LOGGER.debug("Hero {} gained {} exp, current exp {}/{}",
-            processHeroQueryDao.getUserId(hero), amount, processHeroQueryDao.getExperience(hero),
-            processHeroQueryDao.getNextLevelExp(hero));
-        while (processHeroQueryDao.getExperience(hero) >= processHeroQueryDao.getNextLevelExp(hero)) {
+            processHeroQueryDao.queryUserId(hero), amount, processHeroQueryDao.queryExperience(hero),
+            processHeroQueryDao.queryNextLevelExp(hero));
+        while (processHeroQueryDao.queryExperience(hero) >= processHeroQueryDao.queryNextLevelExp(hero)) {
             levelUp(unit);
         }
     }
@@ -192,27 +192,27 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
     @Override
     public void levelUp(GameUnit unit) {
         Hero hero = (Hero) unit;
-        processHeroQueryDao.setLevel(hero, processHeroQueryDao.getLevel(hero) + 1);
-        processHeroQueryDao.setExperience(hero,
-            processHeroQueryDao.getExperience(hero) - processHeroQueryDao.getNextLevelExp(hero));
-        processHeroQueryDao.setNextLevelExp(hero, (long) (processHeroQueryDao.getNextLevelExp(hero) * 1.2));
-        gameUnitTableAccess.updateMaxHealth(hero, (int) (processHeroQueryDao.getMaxHealth(hero) * 1.1));
-        gameUnitTableAccess.updateMaxMana(hero, (int) (processHeroQueryDao.getMaxMana(hero) * 1.1));
-        gameUnitTableAccess.updateAttack(hero, processHeroQueryDao.getAttack(hero) * 1.05);
-        gameUnitTableAccess.updateDefense(hero, processHeroQueryDao.getDefense(hero) * 1.05);
-        LOGGER.info("Hero {} leveled up to {}", processHeroQueryDao.getUserId(hero),
-            processHeroQueryDao.getLevel(hero));
+        processHeroQueryDao.updateLevel(hero, processHeroQueryDao.queryLevel(hero) + 1);
+        processHeroQueryDao.updateExperience(hero,
+            processHeroQueryDao.queryExperience(hero) - processHeroQueryDao.queryNextLevelExp(hero));
+        processHeroQueryDao.updateNextLevelExp(hero, (long) (processHeroQueryDao.queryNextLevelExp(hero) * 1.2));
+        gameUnitTableAccess.updateMaxHealth(hero, (int) (processHeroQueryDao.queryMaxHealth(hero) * 1.1));
+        gameUnitTableAccess.updateMaxMana(hero, (int) (processHeroQueryDao.queryMaxMana(hero) * 1.1));
+        gameUnitTableAccess.updateAttack(hero, processHeroQueryDao.queryAttack(hero) * 1.05);
+        gameUnitTableAccess.updateDefense(hero, processHeroQueryDao.queryDefense(hero) * 1.05);
+        LOGGER.info("Hero {} leveled up to {}", processHeroQueryDao.queryUserId(hero),
+            processHeroQueryDao.queryLevel(hero));
     }
 
     @Override
     public void gainGold(GameUnit unit, int amount) {
         Hero hero = (Hero) unit;
-        if (processHeroQueryDao.isDead(hero)) {
+        if (processHeroQueryDao.queryDead(hero)) {
             return;
         }
-        processHeroQueryDao.setGold(hero, processHeroQueryDao.getGold(hero) + amount);
-        LOGGER.debug("Hero {} gained {} gold, current gold {}", processHeroQueryDao.getUserId(hero), amount,
-            processHeroQueryDao.getGold(hero));
+        processHeroQueryDao.updateGold(hero, processHeroQueryDao.queryGold(hero) + amount);
+        LOGGER.debug("Hero {} gained {} gold, current gold {}", processHeroQueryDao.queryUserId(hero), amount,
+            processHeroQueryDao.queryGold(hero));
     }
 
     @Override
@@ -221,90 +221,91 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
         if (amount < 0) {
             return false;
         }
-        if (processHeroQueryDao.getGold(hero) < amount) {
-            LOGGER.warn("Hero {} gold insufficient: need {}, current {}", processHeroQueryDao.getUserId(hero), amount,
-                processHeroQueryDao.getGold(hero));
+        if (processHeroQueryDao.queryGold(hero) < amount) {
+            LOGGER.warn("Hero {} gold insufficient: need {}, current {}", processHeroQueryDao.queryUserId(hero), amount,
+                processHeroQueryDao.queryGold(hero));
             return false;
         }
-        processHeroQueryDao.setGold(hero, processHeroQueryDao.getGold(hero) - amount);
-        processHeroQueryDao.setGoldSpent(hero, processHeroQueryDao.getGoldSpent(hero) + amount);
-        LOGGER.debug("Hero {} spent {} gold, remaining {}", processHeroQueryDao.getUserId(hero), amount,
-            processHeroQueryDao.getGold(hero));
+        processHeroQueryDao.updateGold(hero, processHeroQueryDao.queryGold(hero) - amount);
+        processHeroQueryDao.updateGoldSpent(hero, processHeroQueryDao.queryGoldSpent(hero) + amount);
+        LOGGER.debug("Hero {} spent {} gold, remaining {}", processHeroQueryDao.queryUserId(hero), amount,
+            processHeroQueryDao.queryGold(hero));
         return true;
     }
 
     @Override
     public void applyBuyRebornSuccess(GameUnit unit, int cost) {
         Hero hero = (Hero) unit;
-        if (cost <= 0 || processHeroQueryDao.getHeroRebornTimes(hero) <= 0) {
+        if (cost <= 0 || processHeroQueryDao.queryHeroRebornTimes(hero) <= 0) {
             return;
         }
-        processHeroQueryDao.setDiamondUsed(hero, processHeroQueryDao.getDiamondUsed(hero) + cost);
-        processHeroQueryDao.setHeroRebornTimes(hero, Math.max(0, processHeroQueryDao.getHeroRebornTimes(hero) - 1));
-        processHeroQueryDao.setBuyRebornTimes(hero, processHeroQueryDao.getBuyRebornTimes(hero) + 1);
+        processHeroQueryDao.updateDiamondUsed(hero, processHeroQueryDao.queryDiamondUsed(hero) + cost);
+        processHeroQueryDao.updateHeroRebornTimes(hero,
+            Math.max(0, processHeroQueryDao.queryHeroRebornTimes(hero) - 1));
+        processHeroQueryDao.updateBuyRebornTimes(hero, processHeroQueryDao.queryBuyRebornTimes(hero) + 1);
     }
 
     @Override
     public void addKillNPC(GameUnit unit) {
         Hero hero = (Hero) unit;
-        processHeroQueryDao.setKillNPC(hero, processHeroQueryDao.getKillNPC(hero) + 1);
+        processHeroQueryDao.updateKillNPC(hero, processHeroQueryDao.queryKillNPC(hero) + 1);
     }
 
     @Override
     public void addKillStreak(GameUnit unit) {
         Hero hero = (Hero) unit;
-        processHeroQueryDao.setKillStreak(hero, processHeroQueryDao.getKillStreak(hero) + 1);
-        if (processHeroQueryDao.getKillStreak(hero) > processHeroQueryDao.getMaxKillStreak(hero)) {
-            processHeroQueryDao.setMaxKillStreak(hero, processHeroQueryDao.getKillStreak(hero));
+        processHeroQueryDao.updateKillStreak(hero, processHeroQueryDao.queryKillStreak(hero) + 1);
+        if (processHeroQueryDao.queryKillStreak(hero) > processHeroQueryDao.queryMaxKillStreak(hero)) {
+            processHeroQueryDao.updateMaxKillStreak(hero, processHeroQueryDao.queryKillStreak(hero));
         }
-        LOGGER.debug("Hero {} kill streak: {}", processHeroQueryDao.getUserId(hero),
-            processHeroQueryDao.getKillStreak(hero));
+        LOGGER.debug("Hero {} kill streak: {}", processHeroQueryDao.queryUserId(hero),
+            processHeroQueryDao.queryKillStreak(hero));
     }
 
     @Override
     public void resetKillStreak(GameUnit unit) {
         Hero hero = (Hero) unit;
-        if (processHeroQueryDao.getKillStreak(hero) > 0) {
-            LOGGER.debug("Hero {} kill streak reset, final streak: {}", processHeroQueryDao.getUserId(hero),
-                processHeroQueryDao.getKillStreak(hero));
+        if (processHeroQueryDao.queryKillStreak(hero) > 0) {
+            LOGGER.debug("Hero {} kill streak reset, final streak: {}", processHeroQueryDao.queryUserId(hero),
+                processHeroQueryDao.queryKillStreak(hero));
         }
-        processHeroQueryDao.setKillStreak(hero, 0);
+        processHeroQueryDao.updateKillStreak(hero, 0);
     }
 
     @Override
     public void addAssist(GameUnit unit) {
         Hero hero = (Hero) unit;
-        processHeroQueryDao.setAssistCount(hero, processHeroQueryDao.getAssistCount(hero) + 1);
-        LOGGER.debug("Hero {} assist count: {}", processHeroQueryDao.getUserId(hero),
-            processHeroQueryDao.getAssistCount(hero));
+        processHeroQueryDao.updateAssistCount(hero, processHeroQueryDao.queryAssistCount(hero) + 1);
+        LOGGER.debug("Hero {} assist count: {}", processHeroQueryDao.queryUserId(hero),
+            processHeroQueryDao.queryAssistCount(hero));
     }
 
     @Override
     public void selectHero(GameUnit unit) {
         Hero hero = (Hero) unit;
-        processHeroQueryDao.setHeroChoosed(hero, true);
-        LOGGER.info("Hero {} selected", processHeroQueryDao.getUserId(hero));
+        processHeroQueryDao.updateHeroChoosed(hero, true);
+        LOGGER.info("Hero {} selected", processHeroQueryDao.queryUserId(hero));
     }
 
     @Override
     public void completeLoading(GameUnit unit) {
         Hero hero = (Hero) unit;
-        processHeroQueryDao.setLoadComplete(hero, true);
-        LOGGER.info("Hero {} load complete", processHeroQueryDao.getUserId(hero));
+        processHeroQueryDao.updateLoadComplete(hero, true);
+        LOGGER.info("Hero {} load complete", processHeroQueryDao.queryUserId(hero));
     }
 
     @Override
     public double calculateBattlePower(GameUnit unit) {
         Hero hero = (Hero) unit;
         double power = 0;
-        power += processHeroQueryDao.getMaxHealth(hero) * 0.1;
-        power += processHeroQueryDao.getMaxMana(hero) * 0.05;
-        power += processHeroQueryDao.getAttack(hero) * 2.0;
-        power += processHeroQueryDao.getDefense(hero) * 1.5;
+        power += processHeroQueryDao.queryMaxHealth(hero) * 0.1;
+        power += processHeroQueryDao.queryMaxMana(hero) * 0.05;
+        power += processHeroQueryDao.queryAttack(hero) * 2.0;
+        power += processHeroQueryDao.queryDefense(hero) * 1.5;
         power += gameUnitQueryAccess.getSpeed(hero) * 1.0;
-        power += processHeroQueryDao.getLevel(hero) * 10;
-        power += processHeroQueryDao.getGoldSpent(hero) * 0.5;
-        processHeroQueryDao.setBattlePower(hero, power);
+        power += processHeroQueryDao.queryLevel(hero) * 10;
+        power += processHeroQueryDao.queryGoldSpent(hero) * 0.5;
+        processHeroQueryDao.updateBattlePower(hero, power);
         return power;
     }
 
@@ -312,22 +313,22 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
     public void reviveHero(GameUnit unit, int healthPercent) {
         Hero hero = (Hero) unit;
         BattleUnitAccessRouting.combatAccess(unit, combatService).revive(unit, healthPercent);
-        processHeroQueryDao.setKillStreak(hero, 0);
+        processHeroQueryDao.updateKillStreak(hero, 0);
     }
 
     @Override
     public void clearGoodsSlot(GameUnit unit, int pos) {
         Hero hero = (Hero) unit;
-        if (pos < 0 || pos >= processHeroQueryDao.getGoodsTypeIds(hero).length) {
+        if (pos < 0 || pos >= processHeroQueryDao.queryGoodsTypeIds(hero).length) {
             return;
         }
-        processHeroQueryDao.getGoodsTypeIds(hero)[pos] = 0;
-        processHeroQueryDao.getGoodsSkillIds(hero)[pos] = 0;
-        processHeroQueryDao.getGoodsCounts(hero)[pos] = 0;
-        processHeroQueryDao.getGoodsSpecialFlags(hero)[pos] = HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
-        processHeroQueryDao.getGoodsComposedFlags(hero)[pos] = false;
-        processHeroQueryDao.getGoodsStates(hero)[pos] = HeroConsts.GOODS_STATE_FREE;
-        processHeroQueryDao.getGoodsStateBeginTimeMillis(hero)[pos] = 0L;
+        processHeroQueryDao.queryGoodsTypeIds(hero)[pos] = 0;
+        processHeroQueryDao.queryGoodsSkillIds(hero)[pos] = 0;
+        processHeroQueryDao.queryGoodsCounts(hero)[pos] = 0;
+        processHeroQueryDao.queryGoodsSpecialFlags(hero)[pos] = HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
+        processHeroQueryDao.queryGoodsComposedFlags(hero)[pos] = false;
+        processHeroQueryDao.queryGoodsStates(hero)[pos] = HeroConsts.GOODS_STATE_FREE;
+        processHeroQueryDao.queryGoodsStateBeginTimeMillis(hero)[pos] = 0L;
     }
 
     @Override
@@ -355,35 +356,35 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
     @Override
     public void swapGoodsSlots(GameUnit unit, int fromPos, int toPos) {
         Hero hero = (Hero) unit;
-        if (fromPos < 0 || fromPos >= processHeroQueryDao.getGoodsTypeIds(hero).length
-            || toPos < 0 || toPos >= processHeroQueryDao.getGoodsTypeIds(hero).length || fromPos == toPos) {
+        if (fromPos < 0 || fromPos >= processHeroQueryDao.queryGoodsTypeIds(hero).length
+            || toPos < 0 || toPos >= processHeroQueryDao.queryGoodsTypeIds(hero).length || fromPos == toPos) {
             return;
         }
-        int[] typeIds = processHeroQueryDao.getGoodsTypeIds(hero);
+        int[] typeIds = processHeroQueryDao.queryGoodsTypeIds(hero);
         int tmpTypeId = typeIds[fromPos];
         typeIds[fromPos] = typeIds[toPos];
         typeIds[toPos] = tmpTypeId;
-        int[] skillIds = processHeroQueryDao.getGoodsSkillIds(hero);
+        int[] skillIds = processHeroQueryDao.queryGoodsSkillIds(hero);
         int tmpSkillId = skillIds[fromPos];
         skillIds[fromPos] = skillIds[toPos];
         skillIds[toPos] = tmpSkillId;
-        int[] counts = processHeroQueryDao.getGoodsCounts(hero);
+        int[] counts = processHeroQueryDao.queryGoodsCounts(hero);
         int tmpCount = counts[fromPos];
         counts[fromPos] = counts[toPos];
         counts[toPos] = tmpCount;
-        int[] specialFlags = processHeroQueryDao.getGoodsSpecialFlags(hero);
+        int[] specialFlags = processHeroQueryDao.queryGoodsSpecialFlags(hero);
         int tmpSpecialFlag = specialFlags[fromPos];
         specialFlags[fromPos] = specialFlags[toPos];
         specialFlags[toPos] = tmpSpecialFlag;
-        boolean[] composedFlags = processHeroQueryDao.getGoodsComposedFlags(hero);
+        boolean[] composedFlags = processHeroQueryDao.queryGoodsComposedFlags(hero);
         boolean tmpComposed = composedFlags[fromPos];
         composedFlags[fromPos] = composedFlags[toPos];
         composedFlags[toPos] = tmpComposed;
-        int[] states = processHeroQueryDao.getGoodsStates(hero);
+        int[] states = processHeroQueryDao.queryGoodsStates(hero);
         int tmpState = states[fromPos];
         states[fromPos] = states[toPos];
         states[toPos] = tmpState;
-        long[] beginTimes = processHeroQueryDao.getGoodsStateBeginTimeMillis(hero);
+        long[] beginTimes = processHeroQueryDao.queryGoodsStateBeginTimeMillis(hero);
         long tmpBegin = beginTimes[fromPos];
         beginTimes[fromPos] = beginTimes[toPos];
         beginTimes[toPos] = tmpBegin;
@@ -392,10 +393,10 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
     @Override
     public void resetFuryOnEnterBattle(GameUnit unit) {
         Hero hero = (Hero) unit;
-        processHeroQueryDao.setFuryRuntimeInitialized(hero, true);
-        processHeroQueryDao.setFuryValue(hero, 0);
+        processHeroQueryDao.updateFuryRuntimeInitialized(hero, true);
+        processHeroQueryDao.updateFuryValue(hero, 0);
         heroServiceAccess.setFuryState(hero, HeroConsts.FURY_STATE_NULL);
-        processHeroQueryDao.setFuryRunStartTimeMillis(hero, 0L);
+        processHeroQueryDao.updateFuryRunStartTimeMillis(hero, 0L);
         clearSkillSyncState(unit);
     }
 
@@ -407,14 +408,14 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
     @Override
     public boolean tryEnterFuryRunState(GameUnit unit, long currentTime) {
         Hero hero = (Hero) unit;
-        if (processHeroQueryDao.isDead(hero) || heroServiceAccess.isFuryRunState(hero)
+        if (processHeroQueryDao.queryDead(hero) || heroServiceAccess.isFuryRunState(hero)
             || !heroServiceAccess.hasFullFuryValue(hero)) {
             return false;
         }
-        processHeroQueryDao.setFuryRuntimeInitialized(hero, true);
+        processHeroQueryDao.updateFuryRuntimeInitialized(hero, true);
         heroServiceAccess.setFuryState(hero, HeroConsts.FURY_STATE_RUN);
-        processHeroQueryDao.setFuryValue(hero, 0);
-        processHeroQueryDao.setFuryRunStartTimeMillis(hero,
+        processHeroQueryDao.updateFuryValue(hero, 0);
+        processHeroQueryDao.updateFuryRunStartTimeMillis(hero,
             currentTime > 0L ? currentTime : System.currentTimeMillis());
         clearSkillSyncState(unit);
         return true;
@@ -427,28 +428,28 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
             return false;
         }
         long now = currentTime > 0L ? currentTime : System.currentTimeMillis();
-        if (processHeroQueryDao.getFuryRunStartTimeMillis(hero) <= 0L) {
-            processHeroQueryDao.setFuryRunStartTimeMillis(hero, now);
+        if (processHeroQueryDao.queryFuryRunStartTimeMillis(hero) <= 0L) {
+            processHeroQueryDao.updateFuryRunStartTimeMillis(hero, now);
             return false;
         }
-        if (now - processHeroQueryDao.getFuryRunStartTimeMillis(hero) < HeroConsts.FURY_RUN_DURATION_MS) {
+        if (now - processHeroQueryDao.queryFuryRunStartTimeMillis(hero) < HeroConsts.FURY_RUN_DURATION_MS) {
             return false;
         }
-        processHeroQueryDao.setFuryRuntimeInitialized(hero, true);
-        processHeroQueryDao.setFuryValue(hero, 0);
+        processHeroQueryDao.updateFuryRuntimeInitialized(hero, true);
+        processHeroQueryDao.updateFuryValue(hero, 0);
         heroServiceAccess.setFuryState(hero, HeroConsts.FURY_STATE_NULL);
-        processHeroQueryDao.setFuryRunStartTimeMillis(hero, 0L);
+        processHeroQueryDao.updateFuryRunStartTimeMillis(hero, 0L);
         resetSelfSkillCooldowns(unit);
         return true;
     }
 
     /** 重置自身技能冷却，对齐迁移前 Hero.resetSelfSkillCooldowns。 */
     private void resetSelfSkillCooldowns(GameUnit unit) {
-        BattleUnitSpaceLookup session = processGameUnitQueryDao.getBattleSession(unit);
+        BattleUnitSpaceLookup session = processGameUnitQueryDao.queryBattleSession(unit);
         if (session == null) {
             return;
         }
-        UnitSkillManagerAccess skillManager = session.getSkillManager(processGameUnitQueryDao.getObjectId(unit));
+        UnitSkillManagerAccess skillManager = session.getSkillManager(processGameUnitQueryDao.queryObjectId(unit));
         if (skillManager != null) {
             skillManager.resetAllCooldowns();
         }
@@ -458,7 +459,7 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
     public void demoteRobotAi(GameUnit unit) {
         Hero hero = (Hero) unit;
         if (battlePojoAccess.getHeroAi(hero) instanceof HeroRobotAiState) {
-            processHeroQueryDao.setHeroAi(hero, battleValueFactoryAccess.heroAiState(hero));
+            processHeroQueryDao.updateHeroAi(hero, battleValueFactoryAccess.heroAiState(hero));
         }
     }
 
@@ -466,7 +467,7 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
     public HeroRobotAiState ensureRobotAi(GameUnit unit) {
         Hero hero = (Hero) unit;
         if (!(battlePojoAccess.getHeroAi(hero) instanceof HeroRobotAiState)) {
-            processHeroQueryDao.setHeroAi(hero, new HeroRobotAiState(hero));
+            processHeroQueryDao.updateHeroAi(hero, new HeroRobotAiState(hero));
         }
         return (HeroRobotAiState) battlePojoAccess.getHeroAi(hero);
     }
@@ -494,7 +495,7 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
         }
         WorldPoint target = waypoints.get(waypoints.size() - 1);
         BattleUnitAccessRouting.movementAccess(unit, movementService).moveToPositionWithPath(unit, waypoints,
-            processWorldPointQueryDao.x(target), processWorldPointQueryDao.z(target),
+            processWorldPointQueryDao.queryX(target), processWorldPointQueryDao.queryZ(target),
             Math.max(0.1, gameUnitQueryAccess.getMoveSpeed(unit)));
     }
 
@@ -502,8 +503,8 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
     public void onDeath(GameUnit unit) {
         NPC npc = (NPC) unit;
         LOGGER.info("NPC {} died: npcId={}, npcName={}",
-            processGameUnitQueryDao.getObjectId(unit), processNpcQueryDao.getNpcTypeId(npc),
-            processNpcQueryDao.getNpcName(npc));
+            processGameUnitQueryDao.queryObjectId(unit), processNpcQueryDao.queryNpcTypeId(npc),
+            processNpcQueryDao.queryNpcName(npc));
     }
 
     @Override
@@ -514,13 +515,13 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
     @Override
     public void enableAI(GameUnit unit) {
         ((NPC) unit).setHasAI(true);
-        LOGGER.info("NPC {} AI enabled", processGameUnitQueryDao.getObjectId(unit));
+        LOGGER.info("NPC {} AI enabled", processGameUnitQueryDao.queryObjectId(unit));
     }
 
     @Override
     public void disableAI(GameUnit unit) {
         ((NPC) unit).setHasAI(false);
-        LOGGER.info("NPC {} AI disabled", processGameUnitQueryDao.getObjectId(unit));
+        LOGGER.info("NPC {} AI disabled", processGameUnitQueryDao.queryObjectId(unit));
     }
 
     @Override
@@ -534,7 +535,7 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
         if (gameUnitQueryAccess.isHero(attacker)) {
             return 3;
         }
-        if (processGameUnitQueryDao.getObjectType(attacker) == GameObjectType.BUILDING) {
+        if (processGameUnitQueryDao.queryObjectType(attacker) == GameObjectType.BUILDING) {
             return 4;
         }
         return 1;
@@ -550,16 +551,16 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
         }
         long from = nowMillis - windowMs;
         int sum = 0;
-        for (int i = 0; i < processGameUnitQueryDao.getHurtTimesMillis(unit).length; i++) {
-            long t = processGameUnitQueryDao.getHurtTimesMillis(unit)[i];
+        for (int i = 0; i < processGameUnitQueryDao.queryHurtTimesMillis(unit).length; i++) {
+            long t = processGameUnitQueryDao.queryHurtTimesMillis(unit)[i];
             if (t <= 0 || t < from || t > nowMillis) {
                 continue;
             }
-            int st = processGameUnitQueryDao.getHurtSourceTypes(unit)[i];
+            int st = processGameUnitQueryDao.queryHurtSourceTypes(unit)[i];
             if (sourceFilter != 1 && st != sourceFilter) {
                 continue;
             }
-            int v = processGameUnitQueryDao.getHurtAmounts(unit)[i];
+            int v = processGameUnitQueryDao.queryHurtAmounts(unit)[i];
             if (v > 0) {
                 sum += v;
             }
@@ -577,15 +578,15 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
         }
         long from = nowMillis - windowMs;
         Set<Long> result = new HashSet<>();
-        for (int i = 0; i < processGameUnitQueryDao.getHurtTimesMillis(unit).length; i++) {
-            long t = processGameUnitQueryDao.getHurtTimesMillis(unit)[i];
+        for (int i = 0; i < processGameUnitQueryDao.queryHurtTimesMillis(unit).length; i++) {
+            long t = processGameUnitQueryDao.queryHurtTimesMillis(unit)[i];
             if (t <= 0 || t < from || t > nowMillis) {
                 continue;
             }
-            if (processGameUnitQueryDao.getHurtSourceTypes(unit)[i] != 3) {
+            if (processGameUnitQueryDao.queryHurtSourceTypes(unit)[i] != 3) {
                 continue;
             }
-            long guid = processGameUnitQueryDao.getHurtAttackerObjGuids(unit)[i];
+            long guid = processGameUnitQueryDao.queryHurtAttackerObjGuids(unit)[i];
             if (guid > 0) {
                 result.add(guid);
             }
@@ -603,12 +604,12 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
         }
         long from = nowMillis - windowMs;
         Set<Long> result = new HashSet<>();
-        for (int i = 0; i < processGameUnitQueryDao.getHurtTimesMillis(unit).length; i++) {
-            long t = processGameUnitQueryDao.getHurtTimesMillis(unit)[i];
+        for (int i = 0; i < processGameUnitQueryDao.queryHurtTimesMillis(unit).length; i++) {
+            long t = processGameUnitQueryDao.queryHurtTimesMillis(unit)[i];
             if (t <= 0 || t < from || t > nowMillis) {
                 continue;
             }
-            long guid = processGameUnitQueryDao.getHurtAttackerObjGuids(unit)[i];
+            long guid = processGameUnitQueryDao.queryHurtAttackerObjGuids(unit)[i];
             if (guid > 0) {
                 result.add(guid);
             }

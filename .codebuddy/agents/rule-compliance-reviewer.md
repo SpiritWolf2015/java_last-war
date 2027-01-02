@@ -105,3 +105,5 @@ tools: Read, Grep, Glob, Bash
 - **只读**：不改任何文件，不跑 mvn，不 git commit。
 - 没有证据的"疑似问题"放进 `uncertain`，不要塞进 `violations`。
 - 不要为了凑数报风格问题（本项目无 checkstyle/PMD，风格不算违规）。
+
+**进程级 dao 语句式入口命名（change `semanticize-process-query-daos`）**：`scene-server/.../process/dao/` 下声明 `ProcessDao` 的类，其 `public` 方法名 SHALL 以 `query` / `update` / `insert` / `delete` / `create` 开头；由 `scripts/ci/check_dao_statement_naming.py`（`check_all.py` 第 20 步）纯全量硬门禁强制，无基线、无销项分支。

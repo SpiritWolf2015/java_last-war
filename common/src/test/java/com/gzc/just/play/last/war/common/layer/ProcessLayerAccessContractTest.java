@@ -23,9 +23,13 @@ import org.junit.jupiter.api.Test;
 class ProcessLayerAccessContractTest {
 
     private static final String GATE = "scripts/ci/check_process_layer_access.py";
+
     private static final String CHECK_ALL = "scripts/ci/check_all.py";
+
     private static final String CONFIG = "openspec/config.yaml";
+
     private static final String REVIEW = ".codebuddy/workflows/change-review.js";
+
     private static final String RULE_DOC = ".codebuddy/rules/BattleSession拆分开发规则.md";
 
     /** S6：四类判据与装配期例外 SHALL 在脚本中逐项可判定。 */
@@ -55,9 +59,9 @@ class ProcessLayerAccessContractTest {
             assertTrue(gate.contains(cases[i]), "真红 / 绿色用例 SHALL 保留：" + cases[i]);
         }
         String checkAll = readRepo(CHECK_ALL);
-        assertTrue(checkAll.contains("[15/19] process-layer access"),
+        assertTrue(checkAll.contains("[15/20] process-layer access"),
             "check_all.py SHALL 有第 15 步执行点");
-        assertEquals(1, countOf(checkAll, "[15/19]"), "第 15 步 SHALL 唯一");
+        assertEquals(1, countOf(checkAll, "[15/20]"), "第 15 步 SHALL 唯一");
     }
 
     /** S6：销项至零后 SHALL 为纯全量硬门禁（无基线文件、无基线读取、无销项分支）。 */

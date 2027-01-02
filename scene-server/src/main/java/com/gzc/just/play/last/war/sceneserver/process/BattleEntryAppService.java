@@ -155,9 +155,9 @@ public final class BattleEntryAppService implements ProcessService {
         long now = System.currentTimeMillis();
         battleInfoAccess.setStatus(battle, BattleState.SELECTING_HERO);
         battleInfoAccess.setStateStartTime(battle, now);
-        processBattleInfoQueryDao.setSelectHeroDeadline(battle, now + battlePhaseDurations.getSelectHeroMillis());
-        processBattleInfoQueryDao.setSelectRuneDeadline(battle, 0L);
+        processBattleInfoQueryDao.updateSelectHeroDeadline(battle, now + battlePhaseDurations.getSelectHeroMillis());
+        processBattleInfoQueryDao.updateSelectRuneDeadline(battle, 0L);
         LOGGER.info("Auto-switch battle {} status from SELECTING_HERO on player enter",
-            processBattleInfoQueryDao.getBattleId(battle));
+            processBattleInfoQueryDao.queryBattleId(battle));
     }
 }

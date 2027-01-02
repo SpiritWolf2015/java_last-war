@@ -16,83 +16,83 @@ public final class ProcessBattleInfoQueryDao implements ProcessDao {
     public ProcessBattleInfoQueryDao() {
     }
 
-    /** getBattleId 的具名入口。 */
-    public long getBattleId(BattleInfo pojo) {
+    /** queryBattleId 的具名入口。 */
+    public long queryBattleId(BattleInfo pojo) {
         return pojo.getBattleId();
     }
 
-    /** getEndTime 的具名入口。 */
-    public long getEndTime(BattleInfo pojo) {
+    /** queryEndTime 的具名入口。 */
+    public long queryEndTime(BattleInfo pojo) {
         return pojo.getEndTime();
     }
 
-    /** getLoadingDeadline 的具名入口。 */
-    public long getLoadingDeadline(BattleInfo pojo) {
+    /** queryLoadingDeadline 的具名入口。 */
+    public long queryLoadingDeadline(BattleInfo pojo) {
         return pojo.getLoadingDeadline();
     }
 
-    /** getMapId 的具名入口。 */
-    public int getMapId(BattleInfo pojo) {
+    /** queryMapId 的具名入口。 */
+    public int queryMapId(BattleInfo pojo) {
         return pojo.getMapId();
     }
 
-    /** getPlayerInfos 的具名入口。 */
-    public Map<Long, BattleUserInfo> getPlayerInfos(BattleInfo pojo) {
+    /** queryPlayerInfos 的具名入口。 */
+    public Map<Long, BattleUserInfo> queryPlayerInfos(BattleInfo pojo) {
         return pojo.getPlayerInfos();
     }
 
-    /** getSelectHeroDeadline 的具名入口。 */
-    public long getSelectHeroDeadline(BattleInfo pojo) {
+    /** querySelectHeroDeadline 的具名入口。 */
+    public long querySelectHeroDeadline(BattleInfo pojo) {
         return pojo.getSelectHeroDeadline();
     }
 
-    /** getSelectRuneDeadline 的具名入口。 */
-    public long getSelectRuneDeadline(BattleInfo pojo) {
+    /** querySelectRuneDeadline 的具名入口。 */
+    public long querySelectRuneDeadline(BattleInfo pojo) {
         return pojo.getSelectRuneDeadline();
     }
 
-    /** getStartTime 的具名入口。 */
-    public long getStartTime(BattleInfo pojo) {
+    /** queryStartTime 的具名入口。 */
+    public long queryStartTime(BattleInfo pojo) {
         return pojo.getStartTime();
     }
 
-    /** getWinnerTeamId 的具名入口。 */
-    public Integer getWinnerTeamId(BattleInfo pojo) {
+    /** queryWinnerTeamId 的具名入口。 */
+    public Integer queryWinnerTeamId(BattleInfo pojo) {
         return pojo.getWinnerTeamId();
     }
 
-    /** setEndTime 的具名入口。 */
-    public void setEndTime(BattleInfo pojo, long arg0) {
+    /** updateEndTime 的具名入口。 */
+    public void updateEndTime(BattleInfo pojo, long arg0) {
         pojo.setEndTime(arg0);
     }
 
-    /** setInProgressInitialized 的具名入口。 */
-    public void setInProgressInitialized(BattleInfo pojo, boolean arg0) {
+    /** updateInProgressInitialized 的具名入口。 */
+    public void updateInProgressInitialized(BattleInfo pojo, boolean arg0) {
         pojo.setInProgressInitialized(arg0);
     }
 
-    /** setSelectHeroDeadline 的具名入口。 */
-    public void setSelectHeroDeadline(BattleInfo pojo, long arg0) {
+    /** updateSelectHeroDeadline 的具名入口。 */
+    public void updateSelectHeroDeadline(BattleInfo pojo, long arg0) {
         pojo.setSelectHeroDeadline(arg0);
     }
 
-    /** setSelectRuneDeadline 的具名入口。 */
-    public void setSelectRuneDeadline(BattleInfo pojo, long arg0) {
+    /** updateSelectRuneDeadline 的具名入口。 */
+    public void updateSelectRuneDeadline(BattleInfo pojo, long arg0) {
         pojo.setSelectRuneDeadline(arg0);
     }
 
-    /** setStartTime 的具名入口。 */
-    public void setStartTime(BattleInfo pojo, long arg0) {
+    /** updateStartTime 的具名入口。 */
+    public void updateStartTime(BattleInfo pojo, long arg0) {
         pojo.setStartTime(arg0);
     }
 
-    /** setWinnerTeamId 的具名入口。 */
-    public void setWinnerTeamId(BattleInfo pojo, Integer arg0) {
+    /** updateWinnerTeamId 的具名入口。 */
+    public void updateWinnerTeamId(BattleInfo pojo, Integer arg0) {
         pojo.setWinnerTeamId(arg0);
     }
 
-    /** isInProgressInitialized 的具名入口。 */
-    public boolean isInProgressInitialized(BattleInfo pojo) {
+    /** queryInProgressInitialized 的具名入口。 */
+    public boolean queryInProgressInitialized(BattleInfo pojo) {
         return pojo.isInProgressInitialized();
     }
 }

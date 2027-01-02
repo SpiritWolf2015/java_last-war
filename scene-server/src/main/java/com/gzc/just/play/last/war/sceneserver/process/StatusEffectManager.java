@@ -58,7 +58,7 @@ public class StatusEffectManager implements ProcessService, UnitStatusEffectAcce
      * @param owner 效果的所有者
      */
     public StatusEffectManager(GameUnit owner,
-            ProcessStatusTypeQueryDao statusTypeQueryDao,
+        ProcessStatusTypeQueryDao statusTypeQueryDao,
         ProcessGameUnitQueryAccess processGameUnitQueryDao, StatusTypeService statusTypeService) {
         this.statusTypeService = statusTypeService;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
@@ -159,7 +159,7 @@ public class StatusEffectManager implements ProcessService, UnitStatusEffectAcce
         StatusEffect effect = lastEffectMap.get(statusType);
         if (effect != null) {
             effect.onRefresh();
-            LOGGER.debug("Refreshed effect: {}", statusTypeQueryDao.getDisplayName(statusType));
+            LOGGER.debug("Refreshed effect: {}", statusTypeQueryDao.queryDisplayName(statusType));
         }
     }
 
@@ -369,7 +369,7 @@ public class StatusEffectManager implements ProcessService, UnitStatusEffectAcce
      * 生成效果ID
      */
     protected String generateEffectId() {
-        return String.format("effect_%d_%d", processGameUnitQueryDao.getObjectId(owner), effectIdCounter++);
+        return String.format("effect_%d_%d", processGameUnitQueryDao.queryObjectId(owner), effectIdCounter++);
     }
 
     /**

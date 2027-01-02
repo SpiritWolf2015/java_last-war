@@ -134,7 +134,7 @@ public class PassiveSkillConfigManager implements ProcessService {
     }
 
     public void registerPassiveEffect(PassiveEffectConfig cfg) {
-        if (cfg == null || processPassiveEffectConfigQueryDao.getEffectId(cfg) <= 0) {
+        if (cfg == null || processPassiveEffectConfigQueryDao.queryEffectId(cfg) <= 0) {
             return;
         }
         Map<Integer, PassiveEffectConfig> next = new HashMap<>(store.passiveEffectConfigs());
@@ -144,7 +144,7 @@ public class PassiveSkillConfigManager implements ProcessService {
 
     /** 把被动效果配置写入本批局部快照。 */
     private void registerPassiveEffectTo(PassiveEffectConfig cfg, Map<Integer, PassiveEffectConfig> target) {
-        target.put(processPassiveEffectConfigQueryDao.getEffectId(cfg), cfg);
+        target.put(processPassiveEffectConfigQueryDao.queryEffectId(cfg), cfg);
     }
 
     public void loadPassitiveSkillCfgList(CSToSS.NotifyPassitiveSkillCfgList msg) {
@@ -370,9 +370,9 @@ public class PassiveSkillConfigManager implements ProcessService {
         }
 
         PassiveEffectConfig cfg = battleValueFactoryAccess.passiveEffectConfig();
-        processPassiveEffectConfigQueryDao.setEffectId(cfg, src.passitiveEffectID);
-        processPassiveEffectConfigQueryDao.setType(cfg, type);
-        processPassiveEffectConfigQueryDao.setBase(cfg, src.baseValue);
+        processPassiveEffectConfigQueryDao.updateEffectId(cfg, src.passitiveEffectID);
+        processPassiveEffectConfigQueryDao.updateType(cfg, type);
+        processPassiveEffectConfigQueryDao.updateBase(cfg, src.baseValue);
         // XML 键 n32HarmRate / n32TargetLifeRate / n32SelfLifeRate
         passiveEffectConfigAccess.setPercentPermille(cfg, src.percent);
         passiveEffectConfigAccess.setTargetMaxHpPercentPermille(cfg, src.targetHealthPercent);
@@ -387,8 +387,8 @@ public class PassiveSkillConfigManager implements ProcessService {
         }
 
         PassiveEffectConfig cfg = battleValueFactoryAccess.passiveEffectConfig();
-        processPassiveEffectConfigQueryDao.setEffectId(cfg, src.passitiveEffectID);
-        processPassiveEffectConfigQueryDao.setType(cfg, PassiveEffectType.RELIVE);
+        processPassiveEffectConfigQueryDao.updateEffectId(cfg, src.passitiveEffectID);
+        processPassiveEffectConfigQueryDao.updateType(cfg, PassiveEffectType.RELIVE);
         passiveEffectConfigAccess.setWaitMillis(cfg, src.waitMilSec);
         passiveEffectConfigAccess.setHpBase(cfg, src.baseHP);
         passiveEffectConfigAccess.setHpPercentPermille(cfg, src.percentHP);

@@ -24,6 +24,7 @@ public final class NpcAiKindService implements ProcessService {
 
     /** GameUnit 运行态查询 dao，由编译期图注入。 */
     private final ProcessGameUnitQueryDao processGameUnitQueryDao;
+
     @Inject
     public NpcAiKindService(NpcAccess npcService,
         ProcessNpcQueryDao processNpcQueryDao, ProcessGameUnitQueryDao processGameUnitQueryDao) {
@@ -44,14 +45,14 @@ public final class NpcAiKindService implements ProcessService {
      */
     public NpcAiKind resolveAiKind(GameUnit unit) {
         NPC npc = (NPC) unit;
-        if (processGameUnitQueryDao.getObjectType(unit) == GameObjectType.BUILDING) {
+        if (processGameUnitQueryDao.queryObjectType(unit) == GameObjectType.BUILDING) {
             return NpcAiKind.BUILDING;
         }
-        if (processGameUnitQueryDao.getObjectType(unit) == GameObjectType.SOLDIER) {
+        if (processGameUnitQueryDao.queryObjectType(unit) == GameObjectType.SOLDIER) {
             return NpcAiKind.SOLDIER;
         }
-        if (processGameUnitQueryDao.getObjectType(unit) == GameObjectType.MONSTER
-            && processNpcQueryDao.getBelongAltar(npc) <= 0) {
+        if (processGameUnitQueryDao.queryObjectType(unit) == GameObjectType.MONSTER
+            && processNpcQueryDao.queryBelongAltar(npc) <= 0) {
             return NpcAiKind.WILD;
         }
         UnitConfig cfg = npcService.getNpcTypeConfig((NPC) unit);
@@ -63,13 +64,13 @@ public final class NpcAiKindService implements ProcessService {
                 return NpcAiKind.SOLDIER;
             }
             if (cfg.npcCate == 1) {
-                return processNpcQueryDao.getBelongAltar(npc) > 0 ? NpcAiKind.SOLDIER : NpcAiKind.WILD;
+                return processNpcQueryDao.queryBelongAltar(npc) > 0 ? NpcAiKind.SOLDIER : NpcAiKind.WILD;
             }
         }
-        if (processNpcQueryDao.getBelongAltar(npc) > 0) {
+        if (processNpcQueryDao.queryBelongAltar(npc) > 0) {
             return NpcAiKind.SOLDIER;
         }
-        if (processGameUnitQueryDao.getObjectType(unit) == GameObjectType.MONSTER) {
+        if (processGameUnitQueryDao.queryObjectType(unit) == GameObjectType.MONSTER) {
             return NpcAiKind.WILD;
         }
         return NpcAiKind.DEFAULT;

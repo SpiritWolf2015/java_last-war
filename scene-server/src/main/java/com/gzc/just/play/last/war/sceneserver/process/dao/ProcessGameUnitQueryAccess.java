@@ -14,157 +14,157 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
  */
 public interface ProcessGameUnitQueryAccess {
 
-    int getArmorPenetration(GameUnit pojo);
+    int queryArmorPenetration(GameUnit pojo);
 
-    int getArmorPenetrationPercentPermille(GameUnit pojo);
+    int queryArmorPenetrationPercentPermille(GameUnit pojo);
 
-    double getAttack(GameUnit pojo);
+    double queryAttack(GameUnit pojo);
 
-    int getAttackDist(GameUnit pojo);
+    int queryAttackDist(GameUnit pojo);
 
-    int getAttackSpeed(GameUnit pojo);
+    int queryAttackSpeed(GameUnit pojo);
 
-    BattleCapabilityBundle getBattleSession(GameUnit pojo);
+    BattleCapabilityBundle queryBattleSession(GameUnit pojo);
 
-    GameObjectCamp getCamp(GameUnit pojo);
+    GameObjectCamp queryCamp(GameUnit pojo);
 
-    int getCritDamage(GameUnit pojo);
+    int queryCritDamage(GameUnit pojo);
 
-    int getCritRate(GameUnit pojo);
+    int queryCritRate(GameUnit pojo);
 
-    double getCriticalRate(GameUnit pojo);
+    double queryCriticalRate(GameUnit pojo);
 
-    long getCurrentEnemyObjGuid(GameUnit pojo);
+    long queryCurrentEnemyObjGuid(GameUnit pojo);
 
-    int getCurrentHealth(GameUnit pojo);
+    int queryCurrentHealth(GameUnit pojo);
 
-    int getCurrentMana(GameUnit pojo);
+    int queryCurrentMana(GameUnit pojo);
 
-    int getDamageReduceRate(GameUnit pojo);
+    int queryDamageReduceRate(GameUnit pojo);
 
-    int getDeathCount(GameUnit pojo);
+    int queryDeathCount(GameUnit pojo);
 
-    double getDefense(GameUnit pojo);
+    double queryDefense(GameUnit pojo);
 
-    int getDodgeRate(GameUnit pojo);
+    int queryDodgeRate(GameUnit pojo);
 
-    double getHealthRecoverAccumulator(GameUnit pojo);
+    double queryHealthRecoverAccumulator(GameUnit pojo);
 
-    long getHealthRecoverDelay(GameUnit pojo);
+    long queryHealthRecoverDelay(GameUnit pojo);
 
-    double getHealthRecoverRate(GameUnit pojo);
+    double queryHealthRecoverRate(GameUnit pojo);
 
-    int[] getHurtAmounts(GameUnit pojo);
+    int[] queryHurtAmounts(GameUnit pojo);
 
-    long[] getHurtAttackerObjGuids(GameUnit pojo);
+    long[] queryHurtAttackerObjGuids(GameUnit pojo);
 
-    int getHurtRecordPos(GameUnit pojo);
+    int queryHurtRecordPos(GameUnit pojo);
 
-    int[] getHurtSourceTypes(GameUnit pojo);
+    int[] queryHurtSourceTypes(GameUnit pojo);
 
-    long[] getHurtTimesMillis(GameUnit pojo);
+    long[] queryHurtTimesMillis(GameUnit pojo);
 
-    int getKillCount(GameUnit pojo);
+    int queryKillCount(GameUnit pojo);
 
-    long getLastDamageTakenTimeMillis(GameUnit pojo);
+    long queryLastDamageTakenTimeMillis(GameUnit pojo);
 
-    long getLastManaConsumeTimeMillis(GameUnit pojo);
+    long queryLastManaConsumeTimeMillis(GameUnit pojo);
 
-    float getLifeSteal(GameUnit pojo);
+    float queryLifeSteal(GameUnit pojo);
 
-    List<GameUnitListener> getListeners(GameUnit pojo);
+    List<GameUnitListener> queryListeners(GameUnit pojo);
 
-    int getMagicAttack(GameUnit pojo);
+    int queryMagicAttack(GameUnit pojo);
 
-    int getMagicDamageReduceNum(GameUnit pojo);
+    int queryMagicDamageReduceNum(GameUnit pojo);
 
-    int getMagicDamageReduceRate(GameUnit pojo);
+    int queryMagicDamageReduceRate(GameUnit pojo);
 
-    int getMagicDefense(GameUnit pojo);
+    int queryMagicDefense(GameUnit pojo);
 
-    int getMagicPenetration(GameUnit pojo);
+    int queryMagicPenetration(GameUnit pojo);
 
-    int getMagicPenetrationPercentPermille(GameUnit pojo);
+    int queryMagicPenetrationPercentPermille(GameUnit pojo);
 
-    double getManaRecoverAccumulator(GameUnit pojo);
+    double queryManaRecoverAccumulator(GameUnit pojo);
 
-    long getManaRecoverDelay(GameUnit pojo);
+    long queryManaRecoverDelay(GameUnit pojo);
 
-    double getManaRecoverRate(GameUnit pojo);
+    double queryManaRecoverRate(GameUnit pojo);
 
-    long getMasterGuid(GameUnit pojo);
+    long queryMasterGuid(GameUnit pojo);
 
-    int getMaxHealth(GameUnit pojo);
+    int queryMaxHealth(GameUnit pojo);
 
-    int getMaxMana(GameUnit pojo);
+    int queryMaxMana(GameUnit pojo);
 
-    long getObjectId(GameUnit pojo);
+    long queryObjectId(GameUnit pojo);
 
-    GameObjectType getObjectType(GameUnit pojo);
+    GameObjectType queryObjectType(GameUnit pojo);
 
-    int getPersonalCp(GameUnit pojo);
+    int queryPersonalCp(GameUnit pojo);
 
-    int getPhysicalAttack(GameUnit pojo);
+    int queryPhysicalAttack(GameUnit pojo);
 
-    int getPhysicalDamageReduceNum(GameUnit pojo);
+    int queryPhysicalDamageReduceNum(GameUnit pojo);
 
-    int getPhysicalDamageReduceRate(GameUnit pojo);
+    int queryPhysicalDamageReduceRate(GameUnit pojo);
 
-    int getPhysicalDefense(GameUnit pojo);
+    int queryPhysicalDefense(GameUnit pojo);
 
-    double getPosX(GameUnit pojo);
+    double queryPosX(GameUnit pojo);
 
-    double getPosY(GameUnit pojo);
+    double queryPosY(GameUnit pojo);
 
-    double getPosZ(GameUnit pojo);
+    double queryPosZ(GameUnit pojo);
 
-    long getShieldExpireTimeMillis(GameUnit pojo);
+    long queryShieldExpireTimeMillis(GameUnit pojo);
 
-    int getShieldValue(GameUnit pojo);
+    int queryShieldValue(GameUnit pojo);
 
-    float getSpellVamp(GameUnit pojo);
+    float querySpellVamp(GameUnit pojo);
 
-    int getTeamCp(GameUnit pojo);
+    int queryTeamCp(GameUnit pojo);
 
-    int getTotalDamageReceived(GameUnit pojo);
+    int queryTotalDamageReceived(GameUnit pojo);
 
-    int getTrueDamageReduceNum(GameUnit pojo);
+    int queryTrueDamageReduceNum(GameUnit pojo);
 
-    int getTrueDamageReduceRate(GameUnit pojo);
+    int queryTrueDamageReduceRate(GameUnit pojo);
 
-    boolean isDead(GameUnit pojo);
+    boolean queryDead(GameUnit pojo);
 
-    boolean isStunned(GameUnit pojo);
+    boolean queryStunned(GameUnit pojo);
 
-    void setActive(GameUnit pojo, boolean arg0);
+    void updateActive(GameUnit pojo, boolean arg0);
 
-    void setLastUpdateTime(GameUnit pojo, long arg0);
+    void updateLastUpdateTime(GameUnit pojo, long arg0);
 
-    void setPosX(GameUnit pojo, double arg0);
+    void updatePosX(GameUnit pojo, double arg0);
 
-    void setPosY(GameUnit pojo, double arg0);
+    void updatePosY(GameUnit pojo, double arg0);
 
-    void setPosZ(GameUnit pojo, double arg0);
+    void updatePosZ(GameUnit pojo, double arg0);
 
-    long getBlindEndTime(GameUnit pojo);
+    long queryBlindEndTime(GameUnit pojo);
 
-    long getDisarmEndTime(GameUnit pojo);
+    long queryDisarmEndTime(GameUnit pojo);
 
-    long getRootEndTime(GameUnit pojo);
+    long queryRootEndTime(GameUnit pojo);
 
-    long getSilenceEndTime(GameUnit pojo);
+    long querySilenceEndTime(GameUnit pojo);
 
-    long getStunEndTime(GameUnit pojo);
+    long queryStunEndTime(GameUnit pojo);
 
-    /** isBlinded 的具名入口。 */
-    boolean isBlinded(GameUnit pojo);
+    /** queryBlinded 的具名入口。 */
+    boolean queryBlinded(GameUnit pojo);
 
-    /** isDisarmed 的具名入口。 */
-    boolean isDisarmed(GameUnit pojo);
+    /** queryDisarmed 的具名入口。 */
+    boolean queryDisarmed(GameUnit pojo);
 
-    /** isRooted 的具名入口。 */
-    boolean isRooted(GameUnit pojo);
+    /** queryRooted 的具名入口。 */
+    boolean queryRooted(GameUnit pojo);
 
-    /** isSilenced 的具名入口。 */
-    boolean isSilenced(GameUnit pojo);
+    /** querySilenced 的具名入口。 */
+    boolean querySilenced(GameUnit pojo);
 }

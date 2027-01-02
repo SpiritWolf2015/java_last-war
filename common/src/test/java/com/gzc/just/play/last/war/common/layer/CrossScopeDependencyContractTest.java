@@ -161,7 +161,7 @@ class CrossScopeDependencyContractTest {
     void scenarioS9_gateIsWiredIntoEnforcementPoints() {
         String entry = read(ENTRY);
         assertTrue(entry.contains("check_cross_scope_dependency.py"), "gate script must be referenced");
-        assertTrue(entry.contains("[14/19] cross-scope dependency"), "gate must be step 14 of 18");
+        assertTrue(entry.contains("[14/20] cross-scope dependency"), "gate must be step 14 of 18");
         assertTrue(entry.contains("cross_scope_script"), "check_all SHALL 校验门禁脚本存在");
         String config = read("openspec/config.yaml");
         assertTrue(config.contains("check_cross_scope_dependency.py"),

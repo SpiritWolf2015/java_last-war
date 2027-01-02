@@ -14,8 +14,8 @@ public final class ProcessGameObjectCampQueryDao implements ProcessDao {
     public ProcessGameObjectCampQueryDao() {
     }
 
-    /** getCode 的具名入口。 */
-    public int getCode(GameObjectCamp pojo) {
+    /** queryCode 的具名入口。 */
+    public int queryCode(GameObjectCamp pojo) {
         return pojo.getCode();
     }
 }

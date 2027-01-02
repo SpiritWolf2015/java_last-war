@@ -176,7 +176,7 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
         }
 
         long currentTime = resolveNowMillis();
-        return skill.canCast(currentTime, processGameUnitQueryDao.getCurrentMana(owner));
+        return skill.canCast(currentTime, processGameUnitQueryDao.queryCurrentMana(owner));
 
     }
 
@@ -195,7 +195,7 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
 
         long currentTime = resolveNowMillis();
 
-        if (!skill.canCast(currentTime, processGameUnitQueryDao.getCurrentMana(owner))) {
+        if (!skill.canCast(currentTime, processGameUnitQueryDao.queryCurrentMana(owner))) {
 
             LOGGER.debug("Cannot cast skill skillId={} - conditions not met", skillId);
             return false;
@@ -321,9 +321,9 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
             int queuedSkillId = nextSkillId;
             clearNextSkill();
             startCastSkill(queuedSkillId, target,
-                target != null ? (float) processGameUnitQueryDao.getPosX(target) : (float) getOwnerPosX(),
-                target != null ? (float) processGameUnitQueryDao.getPosY(target) : 0f,
-                target != null ? (float) processGameUnitQueryDao.getPosZ(target) : (float) getOwnerPosZ(),
+                target != null ? (float) processGameUnitQueryDao.queryPosX(target) : (float) getOwnerPosX(),
+                target != null ? (float) processGameUnitQueryDao.queryPosY(target) : 0f,
+                target != null ? (float) processGameUnitQueryDao.queryPosZ(target) : (float) getOwnerPosZ(),
                 currentTime);
         }
     }
@@ -357,18 +357,18 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
     }
 
     private GameUnit resolveQueuedTarget() {
-        if (nextTargetObjGuid <= 0 || owner == null || processGameUnitQueryDao.getBattleSession(owner) == null) {
+        if (nextTargetObjGuid <= 0 || owner == null || processGameUnitQueryDao.queryBattleSession(owner) == null) {
             return null;
         }
-        return processGameUnitQueryDao.getBattleSession(owner).getUnit(nextTargetObjGuid);
+        return processGameUnitQueryDao.queryBattleSession(owner).getUnit(nextTargetObjGuid);
     }
 
     private double getOwnerPosX() {
-        return owner != null ? processGameUnitQueryDao.getPosX(owner) : 0.0;
+        return owner != null ? processGameUnitQueryDao.queryPosX(owner) : 0.0;
     }
 
     private double getOwnerPosZ() {
-        return owner != null ? processGameUnitQueryDao.getPosZ(owner) : 0.0;
+        return owner != null ? processGameUnitQueryDao.queryPosZ(owner) : 0.0;
     }
 
     /**
@@ -418,21 +418,21 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
         float targetZ,
         long currentTime) {
         Skill skill = ensureSkill(skillId);
-        if (skill == null || owner == null || processGameUnitQueryDao.isDead(owner)) {
+        if (skill == null || owner == null || processGameUnitQueryDao.queryDead(owner)) {
             return false;
         }
 
         // 控制类限制：眩晕禁止所有技能；沉默禁止非普攻；致盲禁止普攻；缴械禁止普攻
-        if (processGameUnitQueryDao.isStunned(owner)) {
+        if (processGameUnitQueryDao.queryStunned(owner)) {
             return false;
         }
-        if (processGameUnitQueryDao.isSilenced(owner) && skill.getSkillType() != SkillType.NORMAL_ATTACK) {
+        if (processGameUnitQueryDao.querySilenced(owner) && skill.getSkillType() != SkillType.NORMAL_ATTACK) {
             return false;
         }
-        if (processGameUnitQueryDao.isBlinded(owner) && skill.getSkillType() == SkillType.NORMAL_ATTACK) {
+        if (processGameUnitQueryDao.queryBlinded(owner) && skill.getSkillType() == SkillType.NORMAL_ATTACK) {
             return false;
         }
-        if (processGameUnitQueryDao.isDisarmed(owner) && skill.getSkillType() == SkillType.NORMAL_ATTACK) {
+        if (processGameUnitQueryDao.queryDisarmed(owner) && skill.getSkillType() == SkillType.NORMAL_ATTACK) {
             return false;
         }
 
@@ -444,7 +444,7 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
         }
 
         // 核心 canCast（冷却/蓝量/血量/死亡等）
-        if (!skill.canCast(currentTime, processGameUnitQueryDao.getCurrentMana(owner))) {
+        if (!skill.canCast(currentTime, processGameUnitQueryDao.queryCurrentMana(owner))) {
             return false;
         }
 
@@ -486,7 +486,7 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
     }
 
     private long resolveNowMillis() {
-        BattleIdentityAccess identity = owner != null ? processGameUnitQueryDao.getBattleSession(owner) : null;
+        BattleIdentityAccess identity = owner != null ? processGameUnitQueryDao.queryBattleSession(owner) : null;
         long battleNow = identity != null ? identity.getCurrentBattleTimeMillis() : 0L;
         return battleNow > 0L ? battleNow : System.currentTimeMillis();
     }
@@ -625,8 +625,8 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
         double centerZ;
         GameUnit primary = skill.getTarget();
         if (primary != null) {
-            centerX = processGameUnitQueryDao.getPosX(primary);
-            centerZ = processGameUnitQueryDao.getPosZ(primary);
+            centerX = processGameUnitQueryDao.queryPosX(primary);
+            centerZ = processGameUnitQueryDao.queryPosZ(primary);
         } else {
             centerX = skill.getTargetX();
             centerZ = skill.getTargetZ();
@@ -652,7 +652,7 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
 
         java.util.ArrayList<TargetWithDist> tmp = new java.util.ArrayList<>();
         for (GameUnit u : all) {
-            if (u == null || processGameUnitQueryDao.isDead(u)) {
+            if (u == null || processGameUnitQueryDao.queryDead(u)) {
                 continue;
             }
 
@@ -660,15 +660,15 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
                 continue;
             }
 
-            double dx = processGameUnitQueryDao.getPosX(u) - centerX;
-            double dz = processGameUnitQueryDao.getPosZ(u) - centerZ;
+            double dx = processGameUnitQueryDao.queryPosX(u) - centerX;
+            double dz = processGameUnitQueryDao.queryPosZ(u) - centerZ;
             double d2 = dx * dx + dz * dz;
 
             boolean in;
             if (shapeType == RangeShapeType.RECTANGLE) {
                 double length = Math.max(0.0, (double) shapePar1);
                 double width = Math.max(0.0, (double) shapePar2);
-                in = math.isInRect(processGameUnitQueryDao.getPosX(u), processGameUnitQueryDao.getPosZ(u), centerX,
+                in = math.isInRect(processGameUnitQueryDao.queryPosX(u), processGameUnitQueryDao.queryPosZ(u), centerX,
                     centerZ, length, width, shapeDir);
             } else if (shapeType == RangeShapeType.SECTOR) {
                 double r = Math.max(0.0, (shapePar1 > 0f) ? (double) shapePar1 : radius);
@@ -677,11 +677,12 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
                     fullAngle = Math.toRadians(fullAngle);
                 }
                 double halfTheta = fullAngle * 0.5;
-                in = math.isInCircularSector(processGameUnitQueryDao.getPosX(u), processGameUnitQueryDao.getPosZ(u),
+                in = math.isInCircularSector(processGameUnitQueryDao.queryPosX(u), processGameUnitQueryDao.queryPosZ(u),
                     centerX, centerZ, halfTheta, r,
                     shapeDir);
             } else {
-                in = math.isInCircle(processGameUnitQueryDao.getPosX(u), processGameUnitQueryDao.getPosZ(u), centerX,
+                in = math.isInCircle(processGameUnitQueryDao.queryPosX(u), processGameUnitQueryDao.queryPosZ(u),
+                    centerX,
                     centerZ, radius);
             }
 
@@ -697,7 +698,7 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
         java.util.ArrayList<GameUnit> result = new java.util.ArrayList<>(Math.min(max, tmp.size()));
 
         // 保证 primary 优先
-        if (primary != null && !processGameUnitQueryDao.isDead(primary)
+        if (primary != null && !processGameUnitQueryDao.queryDead(primary)
             && isTargetAllowedByConfig(cfg, caster, primary)) {
             result.add(primary);
         }
@@ -709,7 +710,7 @@ public class SkillManager implements ProcessService, UnitSkillManagerAccess {
             if (twd.unit == null) {
                 continue;
             }
-            if (primary != null && twd.unit.getObjectId() == processGameUnitQueryDao.getObjectId(primary)) {
+            if (primary != null && twd.unit.getObjectId() == processGameUnitQueryDao.queryObjectId(primary)) {
                 continue;
             }
             result.add(twd.unit);

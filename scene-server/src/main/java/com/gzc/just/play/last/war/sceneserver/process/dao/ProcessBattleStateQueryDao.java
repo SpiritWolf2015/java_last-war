@@ -14,8 +14,8 @@ public final class ProcessBattleStateQueryDao implements ProcessDao {
     public ProcessBattleStateQueryDao() {
     }
 
-    /** getCode 的具名入口。 */
-    public int getCode(BattleState pojo) {
+    /** queryCode 的具名入口。 */
+    public int queryCode(BattleState pojo) {
         return pojo.getCode();
     }
 

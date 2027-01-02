@@ -19,388 +19,388 @@ public class ProcessGameUnitQueryDao implements ProcessDao, ProcessGameUnitQuery
     public ProcessGameUnitQueryDao() {
     }
 
-    /** getArmorPenetration 的具名入口。 */
-    public int getArmorPenetration(GameUnit pojo) {
+    /** queryArmorPenetration 的具名入口。 */
+    public int queryArmorPenetration(GameUnit pojo) {
         return pojo.getArmorPenetration();
     }
 
-    /** getArmorPenetrationPercentPermille 的具名入口。 */
-    public int getArmorPenetrationPercentPermille(GameUnit pojo) {
+    /** queryArmorPenetrationPercentPermille 的具名入口。 */
+    public int queryArmorPenetrationPercentPermille(GameUnit pojo) {
         return pojo.getArmorPenetrationPercentPermille();
     }
 
-    /** getAttack 的具名入口。 */
-    public double getAttack(GameUnit pojo) {
+    /** queryAttack 的具名入口。 */
+    public double queryAttack(GameUnit pojo) {
         return pojo.getAttack();
     }
 
-    /** getAttackDist 的具名入口。 */
-    public int getAttackDist(GameUnit pojo) {
+    /** queryAttackDist 的具名入口。 */
+    public int queryAttackDist(GameUnit pojo) {
         return pojo.getAttackDist();
     }
 
-    /** getAttackSpeed 的具名入口。 */
-    public int getAttackSpeed(GameUnit pojo) {
+    /** queryAttackSpeed 的具名入口。 */
+    public int queryAttackSpeed(GameUnit pojo) {
         return pojo.getAttackSpeed();
     }
 
-    /** getBattleSession 的具名入口。 */
-    public BattleCapabilityBundle getBattleSession(GameUnit pojo) {
+    /** queryBattleSession 的具名入口。 */
+    public BattleCapabilityBundle queryBattleSession(GameUnit pojo) {
         return pojo.getBattleSession();
     }
 
-    /** getCamp 的具名入口。 */
-    public GameObjectCamp getCamp(GameUnit pojo) {
+    /** queryCamp 的具名入口。 */
+    public GameObjectCamp queryCamp(GameUnit pojo) {
         return pojo.getCamp();
     }
 
-    /** getCritDamage 的具名入口。 */
-    public int getCritDamage(GameUnit pojo) {
+    /** queryCritDamage 的具名入口。 */
+    public int queryCritDamage(GameUnit pojo) {
         return pojo.getCritDamage();
     }
 
-    /** getCritRate 的具名入口。 */
-    public int getCritRate(GameUnit pojo) {
+    /** queryCritRate 的具名入口。 */
+    public int queryCritRate(GameUnit pojo) {
         return pojo.getCritRate();
     }
 
-    /** getCriticalRate 的具名入口。 */
-    public double getCriticalRate(GameUnit pojo) {
+    /** queryCriticalRate 的具名入口。 */
+    public double queryCriticalRate(GameUnit pojo) {
         return pojo.getCriticalRate();
     }
 
-    /** getCurrentEnemyObjGuid 的具名入口。 */
-    public long getCurrentEnemyObjGuid(GameUnit pojo) {
+    /** queryCurrentEnemyObjGuid 的具名入口。 */
+    public long queryCurrentEnemyObjGuid(GameUnit pojo) {
         return pojo.getCurrentEnemyObjGuid();
     }
 
-    /** getCurrentHealth 的具名入口。 */
-    public int getCurrentHealth(GameUnit pojo) {
+    /** queryCurrentHealth 的具名入口。 */
+    public int queryCurrentHealth(GameUnit pojo) {
         return pojo.getCurrentHealth();
     }
 
-    /** getCurrentMana 的具名入口。 */
-    public int getCurrentMana(GameUnit pojo) {
+    /** queryCurrentMana 的具名入口。 */
+    public int queryCurrentMana(GameUnit pojo) {
         return pojo.getCurrentMana();
     }
 
-    /** getDamageReduceRate 的具名入口。 */
-    public int getDamageReduceRate(GameUnit pojo) {
+    /** queryDamageReduceRate 的具名入口。 */
+    public int queryDamageReduceRate(GameUnit pojo) {
         return pojo.getDamageReduceRate();
     }
 
-    /** getDeathCount 的具名入口。 */
-    public int getDeathCount(GameUnit pojo) {
+    /** queryDeathCount 的具名入口。 */
+    public int queryDeathCount(GameUnit pojo) {
         return pojo.getDeathCount();
     }
 
-    /** getDefense 的具名入口。 */
-    public double getDefense(GameUnit pojo) {
+    /** queryDefense 的具名入口。 */
+    public double queryDefense(GameUnit pojo) {
         return pojo.getDefense();
     }
 
-    /** getDodgeRate 的具名入口。 */
-    public int getDodgeRate(GameUnit pojo) {
+    /** queryDodgeRate 的具名入口。 */
+    public int queryDodgeRate(GameUnit pojo) {
         return pojo.getDodgeRate();
     }
 
-    /** getHealthRecoverAccumulator 的具名入口。 */
-    public double getHealthRecoverAccumulator(GameUnit pojo) {
+    /** queryHealthRecoverAccumulator 的具名入口。 */
+    public double queryHealthRecoverAccumulator(GameUnit pojo) {
         return pojo.getHealthRecoverAccumulator();
     }
 
-    /** getHealthRecoverDelay 的具名入口。 */
-    public long getHealthRecoverDelay(GameUnit pojo) {
+    /** queryHealthRecoverDelay 的具名入口。 */
+    public long queryHealthRecoverDelay(GameUnit pojo) {
         return pojo.getHealthRecoverDelay();
     }
 
-    /** getHealthRecoverRate 的具名入口。 */
-    public double getHealthRecoverRate(GameUnit pojo) {
+    /** queryHealthRecoverRate 的具名入口。 */
+    public double queryHealthRecoverRate(GameUnit pojo) {
         return pojo.getHealthRecoverRate();
     }
 
-    /** getHurtAmounts 的具名入口。 */
-    public int[] getHurtAmounts(GameUnit pojo) {
+    /** queryHurtAmounts 的具名入口。 */
+    public int[] queryHurtAmounts(GameUnit pojo) {
         return pojo.getHurtAmounts();
     }
 
-    /** getHurtAttackerObjGuids 的具名入口。 */
-    public long[] getHurtAttackerObjGuids(GameUnit pojo) {
+    /** queryHurtAttackerObjGuids 的具名入口。 */
+    public long[] queryHurtAttackerObjGuids(GameUnit pojo) {
         return pojo.getHurtAttackerObjGuids();
     }
 
-    /** getHurtRecordPos 的具名入口。 */
-    public int getHurtRecordPos(GameUnit pojo) {
+    /** queryHurtRecordPos 的具名入口。 */
+    public int queryHurtRecordPos(GameUnit pojo) {
         return pojo.getHurtRecordPos();
     }
 
-    /** getHurtSourceTypes 的具名入口。 */
-    public int[] getHurtSourceTypes(GameUnit pojo) {
+    /** queryHurtSourceTypes 的具名入口。 */
+    public int[] queryHurtSourceTypes(GameUnit pojo) {
         return pojo.getHurtSourceTypes();
     }
 
-    /** getHurtTimesMillis 的具名入口。 */
-    public long[] getHurtTimesMillis(GameUnit pojo) {
+    /** queryHurtTimesMillis 的具名入口。 */
+    public long[] queryHurtTimesMillis(GameUnit pojo) {
         return pojo.getHurtTimesMillis();
     }
 
-    /** getKillCount 的具名入口。 */
-    public int getKillCount(GameUnit pojo) {
+    /** queryKillCount 的具名入口。 */
+    public int queryKillCount(GameUnit pojo) {
         return pojo.getKillCount();
     }
 
-    /** getLastDamageTakenTimeMillis 的具名入口。 */
-    public long getLastDamageTakenTimeMillis(GameUnit pojo) {
+    /** queryLastDamageTakenTimeMillis 的具名入口。 */
+    public long queryLastDamageTakenTimeMillis(GameUnit pojo) {
         return pojo.getLastDamageTakenTimeMillis();
     }
 
-    /** getLastManaConsumeTimeMillis 的具名入口。 */
-    public long getLastManaConsumeTimeMillis(GameUnit pojo) {
+    /** queryLastManaConsumeTimeMillis 的具名入口。 */
+    public long queryLastManaConsumeTimeMillis(GameUnit pojo) {
         return pojo.getLastManaConsumeTimeMillis();
     }
 
-    /** getLifeSteal 的具名入口。 */
-    public float getLifeSteal(GameUnit pojo) {
+    /** queryLifeSteal 的具名入口。 */
+    public float queryLifeSteal(GameUnit pojo) {
         return pojo.getLifeSteal();
     }
 
-    /** getListeners 的具名入口。 */
-    public List<GameUnitListener> getListeners(GameUnit pojo) {
+    /** queryListeners 的具名入口。 */
+    public List<GameUnitListener> queryListeners(GameUnit pojo) {
         return pojo.getListeners();
     }
 
-    /** getMagicAttack 的具名入口。 */
-    public int getMagicAttack(GameUnit pojo) {
+    /** queryMagicAttack 的具名入口。 */
+    public int queryMagicAttack(GameUnit pojo) {
         return pojo.getMagicAttack();
     }
 
-    /** getMagicDamageReduceNum 的具名入口。 */
-    public int getMagicDamageReduceNum(GameUnit pojo) {
+    /** queryMagicDamageReduceNum 的具名入口。 */
+    public int queryMagicDamageReduceNum(GameUnit pojo) {
         return pojo.getMagicDamageReduceNum();
     }
 
-    /** getMagicDamageReduceRate 的具名入口。 */
-    public int getMagicDamageReduceRate(GameUnit pojo) {
+    /** queryMagicDamageReduceRate 的具名入口。 */
+    public int queryMagicDamageReduceRate(GameUnit pojo) {
         return pojo.getMagicDamageReduceRate();
     }
 
-    /** getMagicDefense 的具名入口。 */
-    public int getMagicDefense(GameUnit pojo) {
+    /** queryMagicDefense 的具名入口。 */
+    public int queryMagicDefense(GameUnit pojo) {
         return pojo.getMagicDefense();
     }
 
-    /** getMagicPenetration 的具名入口。 */
-    public int getMagicPenetration(GameUnit pojo) {
+    /** queryMagicPenetration 的具名入口。 */
+    public int queryMagicPenetration(GameUnit pojo) {
         return pojo.getMagicPenetration();
     }
 
-    /** getMagicPenetrationPercentPermille 的具名入口。 */
-    public int getMagicPenetrationPercentPermille(GameUnit pojo) {
+    /** queryMagicPenetrationPercentPermille 的具名入口。 */
+    public int queryMagicPenetrationPercentPermille(GameUnit pojo) {
         return pojo.getMagicPenetrationPercentPermille();
     }
 
-    /** getManaRecoverAccumulator 的具名入口。 */
-    public double getManaRecoverAccumulator(GameUnit pojo) {
+    /** queryManaRecoverAccumulator 的具名入口。 */
+    public double queryManaRecoverAccumulator(GameUnit pojo) {
         return pojo.getManaRecoverAccumulator();
     }
 
-    /** getManaRecoverDelay 的具名入口。 */
-    public long getManaRecoverDelay(GameUnit pojo) {
+    /** queryManaRecoverDelay 的具名入口。 */
+    public long queryManaRecoverDelay(GameUnit pojo) {
         return pojo.getManaRecoverDelay();
     }
 
-    /** getManaRecoverRate 的具名入口。 */
-    public double getManaRecoverRate(GameUnit pojo) {
+    /** queryManaRecoverRate 的具名入口。 */
+    public double queryManaRecoverRate(GameUnit pojo) {
         return pojo.getManaRecoverRate();
     }
 
-    /** getMasterGuid 的具名入口。 */
-    public long getMasterGuid(GameUnit pojo) {
+    /** queryMasterGuid 的具名入口。 */
+    public long queryMasterGuid(GameUnit pojo) {
         return pojo.getMasterGuid();
     }
 
-    /** getMaxHealth 的具名入口。 */
-    public int getMaxHealth(GameUnit pojo) {
+    /** queryMaxHealth 的具名入口。 */
+    public int queryMaxHealth(GameUnit pojo) {
         return pojo.getMaxHealth();
     }
 
-    /** getMaxMana 的具名入口。 */
-    public int getMaxMana(GameUnit pojo) {
+    /** queryMaxMana 的具名入口。 */
+    public int queryMaxMana(GameUnit pojo) {
         return pojo.getMaxMana();
     }
 
-    /** getObjectId 的具名入口。 */
-    public long getObjectId(GameUnit pojo) {
+    /** queryObjectId 的具名入口。 */
+    public long queryObjectId(GameUnit pojo) {
         return pojo.getObjectId();
     }
 
-    /** getObjectType 的具名入口。 */
-    public GameObjectType getObjectType(GameUnit pojo) {
+    /** queryObjectType 的具名入口。 */
+    public GameObjectType queryObjectType(GameUnit pojo) {
         return pojo.getObjectType();
     }
 
-    /** getPersonalCp 的具名入口。 */
-    public int getPersonalCp(GameUnit pojo) {
+    /** queryPersonalCp 的具名入口。 */
+    public int queryPersonalCp(GameUnit pojo) {
         return pojo.getPersonalCp();
     }
 
-    /** getPhysicalAttack 的具名入口。 */
-    public int getPhysicalAttack(GameUnit pojo) {
+    /** queryPhysicalAttack 的具名入口。 */
+    public int queryPhysicalAttack(GameUnit pojo) {
         return pojo.getPhysicalAttack();
     }
 
-    /** getPhysicalDamageReduceNum 的具名入口。 */
-    public int getPhysicalDamageReduceNum(GameUnit pojo) {
+    /** queryPhysicalDamageReduceNum 的具名入口。 */
+    public int queryPhysicalDamageReduceNum(GameUnit pojo) {
         return pojo.getPhysicalDamageReduceNum();
     }
 
-    /** getPhysicalDamageReduceRate 的具名入口。 */
-    public int getPhysicalDamageReduceRate(GameUnit pojo) {
+    /** queryPhysicalDamageReduceRate 的具名入口。 */
+    public int queryPhysicalDamageReduceRate(GameUnit pojo) {
         return pojo.getPhysicalDamageReduceRate();
     }
 
-    /** getPhysicalDefense 的具名入口。 */
-    public int getPhysicalDefense(GameUnit pojo) {
+    /** queryPhysicalDefense 的具名入口。 */
+    public int queryPhysicalDefense(GameUnit pojo) {
         return pojo.getPhysicalDefense();
     }
 
-    /** getPosX 的具名入口。 */
-    public double getPosX(GameUnit pojo) {
+    /** queryPosX 的具名入口。 */
+    public double queryPosX(GameUnit pojo) {
         return pojo.getPosX();
     }
 
-    /** getPosY 的具名入口。 */
-    public double getPosY(GameUnit pojo) {
+    /** queryPosY 的具名入口。 */
+    public double queryPosY(GameUnit pojo) {
         return pojo.getPosY();
     }
 
-    /** getPosZ 的具名入口。 */
-    public double getPosZ(GameUnit pojo) {
+    /** queryPosZ 的具名入口。 */
+    public double queryPosZ(GameUnit pojo) {
         return pojo.getPosZ();
     }
 
-    /** getShieldExpireTimeMillis 的具名入口。 */
-    public long getShieldExpireTimeMillis(GameUnit pojo) {
+    /** queryShieldExpireTimeMillis 的具名入口。 */
+    public long queryShieldExpireTimeMillis(GameUnit pojo) {
         return pojo.getShieldExpireTimeMillis();
     }
 
-    /** getShieldValue 的具名入口。 */
-    public int getShieldValue(GameUnit pojo) {
+    /** queryShieldValue 的具名入口。 */
+    public int queryShieldValue(GameUnit pojo) {
         return pojo.getShieldValue();
     }
 
-    /** getSpellVamp 的具名入口。 */
-    public float getSpellVamp(GameUnit pojo) {
+    /** querySpellVamp 的具名入口。 */
+    public float querySpellVamp(GameUnit pojo) {
         return pojo.getSpellVamp();
     }
 
-    /** getTeamCp 的具名入口。 */
-    public int getTeamCp(GameUnit pojo) {
+    /** queryTeamCp 的具名入口。 */
+    public int queryTeamCp(GameUnit pojo) {
         return pojo.getTeamCp();
     }
 
-    /** getTotalDamageReceived 的具名入口。 */
-    public int getTotalDamageReceived(GameUnit pojo) {
+    /** queryTotalDamageReceived 的具名入口。 */
+    public int queryTotalDamageReceived(GameUnit pojo) {
         return pojo.getTotalDamageReceived();
     }
 
-    /** getTrueDamageReduceNum 的具名入口。 */
-    public int getTrueDamageReduceNum(GameUnit pojo) {
+    /** queryTrueDamageReduceNum 的具名入口。 */
+    public int queryTrueDamageReduceNum(GameUnit pojo) {
         return pojo.getTrueDamageReduceNum();
     }
 
-    /** getTrueDamageReduceRate 的具名入口。 */
-    public int getTrueDamageReduceRate(GameUnit pojo) {
+    /** queryTrueDamageReduceRate 的具名入口。 */
+    public int queryTrueDamageReduceRate(GameUnit pojo) {
         return pojo.getTrueDamageReduceRate();
     }
 
-    /** isDead 的具名入口。 */
-    public boolean isDead(GameUnit pojo) {
+    /** queryDead 的具名入口。 */
+    public boolean queryDead(GameUnit pojo) {
         return pojo.isDead();
     }
 
-    /** isStunned 的具名入口。 */
-    public boolean isStunned(GameUnit pojo) {
+    /** queryStunned 的具名入口。 */
+    public boolean queryStunned(GameUnit pojo) {
         return pojo.isStunned();
     }
 
-    /** setActive 的具名入口。 */
-    public void setActive(GameUnit pojo, boolean arg0) {
+    /** updateActive 的具名入口。 */
+    public void updateActive(GameUnit pojo, boolean arg0) {
         pojo.setActive(arg0);
     }
 
-    /** setLastUpdateTime 的具名入口。 */
-    public void setLastUpdateTime(GameUnit pojo, long arg0) {
+    /** updateLastUpdateTime 的具名入口。 */
+    public void updateLastUpdateTime(GameUnit pojo, long arg0) {
         pojo.setLastUpdateTime(arg0);
     }
 
-    /** setPosX 的具名入口。 */
-    public void setPosX(GameUnit pojo, double arg0) {
+    /** updatePosX 的具名入口。 */
+    public void updatePosX(GameUnit pojo, double arg0) {
         pojo.setPosX(arg0);
     }
 
-    /** setPosY 的具名入口。 */
-    public void setPosY(GameUnit pojo, double arg0) {
+    /** updatePosY 的具名入口。 */
+    public void updatePosY(GameUnit pojo, double arg0) {
         pojo.setPosY(arg0);
     }
 
-    /** setPosZ 的具名入口。 */
-    public void setPosZ(GameUnit pojo, double arg0) {
+    /** updatePosZ 的具名入口。 */
+    public void updatePosZ(GameUnit pojo, double arg0) {
         pojo.setPosZ(arg0);
     }
 
-    /** getBlindEndTime 的具名入口。 */
-    public long getBlindEndTime(GameUnit pojo) {
+    /** queryBlindEndTime 的具名入口。 */
+    public long queryBlindEndTime(GameUnit pojo) {
         return pojo.getBlindEndTime();
     }
 
-    /** getDisarmEndTime 的具名入口。 */
-    public long getDisarmEndTime(GameUnit pojo) {
+    /** queryDisarmEndTime 的具名入口。 */
+    public long queryDisarmEndTime(GameUnit pojo) {
         return pojo.getDisarmEndTime();
     }
 
-    /** getRootEndTime 的具名入口。 */
-    public long getRootEndTime(GameUnit pojo) {
+    /** queryRootEndTime 的具名入口。 */
+    public long queryRootEndTime(GameUnit pojo) {
         return pojo.getRootEndTime();
     }
 
-    /** getSilenceEndTime 的具名入口。 */
-    public long getSilenceEndTime(GameUnit pojo) {
+    /** querySilenceEndTime 的具名入口。 */
+    public long querySilenceEndTime(GameUnit pojo) {
         return pojo.getSilenceEndTime();
     }
 
-    /** getStunEndTime 的具名入口。 */
-    public long getStunEndTime(GameUnit pojo) {
+    /** queryStunEndTime 的具名入口。 */
+    public long queryStunEndTime(GameUnit pojo) {
         return pojo.getStunEndTime();
     }
 
-    /** isBlinded 的具名入口。 */
-    public boolean isBlinded(GameUnit pojo) {
+    /** queryBlinded 的具名入口。 */
+    public boolean queryBlinded(GameUnit pojo) {
         return pojo.isBlinded();
     }
 
-    /** isDisarmed 的具名入口。 */
-    public boolean isDisarmed(GameUnit pojo) {
+    /** queryDisarmed 的具名入口。 */
+    public boolean queryDisarmed(GameUnit pojo) {
         return pojo.isDisarmed();
     }
 
-    /** isRooted 的具名入口。 */
-    public boolean isRooted(GameUnit pojo) {
+    /** queryRooted 的具名入口。 */
+    public boolean queryRooted(GameUnit pojo) {
         return pojo.isRooted();
     }
 
-    /** isSilenced 的具名入口。 */
-    public boolean isSilenced(GameUnit pojo) {
+    /** querySilenced 的具名入口。 */
+    public boolean querySilenced(GameUnit pojo) {
         return pojo.isSilenced();
     }
 
-    /** isAlive 的具名入口。 */
-    public boolean isAlive(GameUnit pojo) {
+    /** queryAlive 的具名入口。 */
+    public boolean queryAlive(GameUnit pojo) {
         return pojo.isAlive();
     }
 
-    /** isReliving 的具名入口。 */
-    public boolean isReliving(GameUnit pojo) {
+    /** queryReliving 的具名入口。 */
+    public boolean queryReliving(GameUnit pojo) {
         return pojo.isReliving();
     }
 }

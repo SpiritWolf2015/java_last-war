@@ -17,8 +17,8 @@ public class ProcessNavMapSnapshotQueryDao implements ProcessDao {
     public ProcessNavMapSnapshotQueryDao() {
     }
 
-    /** getByMapId 的具名入口。 */
-    public ImmutableMap<Integer, GridNavMap> getByMapId(NavMapSnapshot pojo) {
+    /** queryByMapId 的具名入口。 */
+    public ImmutableMap<Integer, GridNavMap> queryByMapId(NavMapSnapshot pojo) {
         return pojo.getByMapId();
     }
 

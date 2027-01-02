@@ -150,7 +150,7 @@ public class HeroAttribute implements InBattleService {
     public double getAttribute(AttributeType type) {
         AttributeValue value = attributes.get(type);
         if (value == null) {
-            LOGGER.warn("Attribute not found: name={}", processAttributeTypeQueryDao.getDisplayName(type));
+            LOGGER.warn("Attribute not found: name={}", processAttributeTypeQueryDao.queryDisplayName(type));
             return 0;
         }
         return attributeValueService.getFinalValue(value);
@@ -183,7 +183,7 @@ public class HeroAttribute implements InBattleService {
     public void modifyAttribute(AttributeType type, double delta) {
         AttributeValue value = attributes.get(type);
         if (value == null) {
-            LOGGER.warn("Attribute not found: name={}", processAttributeTypeQueryDao.getDisplayName(type));
+            LOGGER.warn("Attribute not found: name={}", processAttributeTypeQueryDao.queryDisplayName(type));
             return;
         }
 
@@ -206,7 +206,7 @@ public class HeroAttribute implements InBattleService {
         AttributeType type = modifier.getAttributeType();
         AttributeValue value = attributes.get(type);
         if (value == null) {
-            LOGGER.warn("Attribute not found: name={}", processAttributeTypeQueryDao.getDisplayName(type));
+            LOGGER.warn("Attribute not found: name={}", processAttributeTypeQueryDao.queryDisplayName(type));
             return;
         }
 
@@ -227,7 +227,7 @@ public class HeroAttribute implements InBattleService {
         }
 
         LOGGER.debug("Applied modifier '{}' to attribute '{}'", modifier.getName(),
-            processAttributeTypeQueryDao.getDisplayName(type));
+            processAttributeTypeQueryDao.queryDisplayName(type));
         notifyModifierApplied(modifier, true);
         notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(value));
     }
@@ -268,7 +268,7 @@ public class HeroAttribute implements InBattleService {
                 }
 
                 LOGGER.debug("Removed modifier '{}' from attribute '{}'", modifier.getName(),
-                    processAttributeTypeQueryDao.getDisplayName(type));
+                    processAttributeTypeQueryDao.queryDisplayName(type));
                 notifyModifierApplied(modifier, false);
                 notifyAttributeChanged(type, oldValue, attributeValueService.getFinalValue(value));
             }
