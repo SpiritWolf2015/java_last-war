@@ -40,19 +40,31 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  * 与 C++ 一致：按 pathId 升序取第一个命中。
  */
 @Singleton
-public class MapBaseConfigManager implements ProcessDao {
+public final class MapBaseConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MapBaseConfigManager.class);
 
-    /** mapId -> (pathId -> baseId)，按 pathId 升序（对齐 C++ 的 std::map 有序语义）。 */
-    private final Map<Integer, TreeMap<Integer, Integer>> baseIdByPathByMap = new HashMap<>();
+    /** mapId -> (pathId -> baseId) 的构造期只读快照。 */
+    private final Map<Integer, Map<Integer, Integer>> baseIdByPathByMap;
 
-    /** mapId -> (pathId -> 兵线出兵配置)，按 pathId 升序（对齐 C++ 的 std::map 有序语义）。 */
-    private final Map<Integer, TreeMap<Integer, SolderBornCfg>> solderBornCfgByPathByMap = new HashMap<>();
+    /** mapId -> (pathId -> 兵线出兵配置) 的构造期只读快照。 */
+    private final Map<Integer, Map<Integer, SolderBornCfg>> solderBornCfgByPathByMap;
 
     @Inject
     public MapBaseConfigManager() {
-        loadDefaults();
+        Map<Integer, TreeMap<Integer, Integer>> bases = new HashMap<>();
+        Map<Integer, TreeMap<Integer, SolderBornCfg>> solders = new HashMap<>();
+        loadDefaults(bases, solders);
+        Map<Integer, Map<Integer, Integer>> baseSnapshot = new HashMap<>();
+        for (Map.Entry<Integer, TreeMap<Integer, Integer>> entry : bases.entrySet()) {
+            baseSnapshot.put(entry.getKey(), Map.copyOf(entry.getValue()));
+        }
+        Map<Integer, Map<Integer, SolderBornCfg>> solderSnapshot = new HashMap<>();
+        for (Map.Entry<Integer, TreeMap<Integer, SolderBornCfg>> entry : solders.entrySet()) {
+            solderSnapshot.put(entry.getKey(), Map.copyOf(entry.getValue()));
+        }
+        this.baseIdByPathByMap = Map.copyOf(baseSnapshot);
+        this.solderBornCfgByPathByMap = Map.copyOf(solderSnapshot);
     }
 
     /**
@@ -66,21 +78,22 @@ public class MapBaseConfigManager implements ProcessDao {
         if (mapId <= 0 || objIdx <= 0) {
             return 0;
         }
-        TreeMap<Integer, Integer> baseIdByPath = baseIdByPathByMap.get(mapId);
+        Map<Integer, Integer> baseIdByPath = baseIdByPathByMap.get(mapId);
         if (baseIdByPath == null || baseIdByPath.isEmpty()) {
             return 0;
         }
+        int found = 0;
         for (Map.Entry<Integer, Integer> entry : baseIdByPath.entrySet()) {
-            if (entry.getValue() == objIdx) {
-                return entry.getKey();
+            if (entry.getValue() == objIdx && (found == 0 || entry.getKey() < found)) {
+                found = entry.getKey();
             }
         }
-        return 0;
+        return found;
     }
 
     /** 指定地图登记过的基地 objIdx 列表（供启动日志核对）。 */
     public List<Long> listBaseObjIdx(int mapId) {
-        TreeMap<Integer, Integer> baseIdByPath = baseIdByPathByMap.get(mapId);
+        Map<Integer, Integer> baseIdByPath = baseIdByPathByMap.get(mapId);
         if (baseIdByPath == null) {
             return Collections.emptyList();
         }
@@ -93,19 +106,6 @@ public class MapBaseConfigManager implements ProcessDao {
         return result;
     }
 
-    /** 运行时注册（供测试或动态加载使用）。 */
-    public void register(int mapId, int pathId, int baseId) {
-        if (mapId <= 0 || pathId <= 0 || baseId <= 0) {
-            return;
-        }
-        var byPath = baseIdByPathByMap.get(mapId);
-        if (byPath == null) {
-            byPath = new TreeMap<>();
-            baseIdByPathByMap.put(mapId, byPath);
-        }
-        byPath.put(pathId, baseId);
-    }
-
     // ------------------------------------------------------------------------
     // 兵线出兵配置（对齐 C++ SMapSolderInfoCfg，供 OnBornNPCFunc 使用）
     // ------------------------------------------------------------------------
@@ -115,7 +115,7 @@ public class MapBaseConfigManager implements ProcessDao {
         if (mapId <= 0 || pathId <= 0) {
             return null;
         }
-        TreeMap<Integer, SolderBornCfg> cfgByPath = solderBornCfgByPathByMap.get(mapId);
+        Map<Integer, SolderBornCfg> cfgByPath = solderBornCfgByPathByMap.get(mapId);
         return cfgByPath == null ? null : cfgByPath.get(pathId);
     }
 
@@ -124,31 +124,25 @@ public class MapBaseConfigManager implements ProcessDao {
         if (mapId <= 0) {
             return Collections.emptyList();
         }
-        TreeMap<Integer, SolderBornCfg> cfgByPath = solderBornCfgByPathByMap.get(mapId);
+        Map<Integer, SolderBornCfg> cfgByPath = solderBornCfgByPathByMap.get(mapId);
         if (cfgByPath == null || cfgByPath.isEmpty()) {
             return Collections.emptyList();
         }
-        return Collections.unmodifiableList(new ArrayList<>(cfgByPath.values()));
-    }
-
-    /** 运行时注册兵线出兵配置（供测试或动态加载使用）。 */
-    public void registerSolderBornCfg(int mapId, SolderBornCfg cfg) {
-        if (mapId <= 0 || cfg == null || cfg.pathId() <= 0) {
-            return;
+        List<Map.Entry<Integer, SolderBornCfg>> entries = new ArrayList<>(cfgByPath.entrySet());
+        entries.sort(Map.Entry.comparingByKey());
+        List<SolderBornCfg> result = new ArrayList<>();
+        for (Map.Entry<Integer, SolderBornCfg> entry : entries) {
+            result.add(entry.getValue());
         }
-        var byPath = solderBornCfgByPathByMap.get(mapId);
-        if (byPath == null) {
-            byPath = new TreeMap<>();
-            solderBornCfgByPathByMap.put(mapId, byPath);
-        }
-        byPath.put(cfg.pathId(), cfg);
+        return Collections.unmodifiableList(result);
     }
 
     // ------------------------------------------------------------------------
     // XML 加载
     // ------------------------------------------------------------------------
 
-    private void loadDefaults() {
+    private void loadDefaults(Map<Integer, TreeMap<Integer, Integer>> bases,
+        Map<Integer, TreeMap<Integer, SolderBornCfg>> solders) {
         try (InputStream in = Thread.currentThread().getContextClassLoader()
             .getResourceAsStream(MapBaseCfgConsts.RESOURCE)) {
             if (in == null) {
@@ -168,10 +162,10 @@ public class MapBaseConfigManager implements ProcessDao {
                     continue;
                 }
                 // 与 C++ 一致：重复 (mapId, pathId) 只保留第一条
-                var byPathBase = baseIdByPathByMap.get(mapId);
+                var byPathBase = bases.get(mapId);
                 if (byPathBase == null) {
                     byPathBase = new TreeMap<>();
-                    baseIdByPathByMap.put(mapId, byPathBase);
+                    bases.put(mapId, byPathBase);
                 }
                 byPathBase.putIfAbsent(pathId, baseId);
 
@@ -190,31 +184,31 @@ public class MapBaseConfigManager implements ProcessDao {
                     parsePosition(getTagValue(elem, "SoliderBornPoint")),
                     parseIntList(getTagValue(elem, "SuperBatmanAltar")),
                     parseInt(getTagValue(elem, "SuperBatmanWay")));
-                var byPathSolder = solderBornCfgByPathByMap.get(mapId);
+                var byPathSolder = solders.get(mapId);
                 if (byPathSolder == null) {
                     byPathSolder = new TreeMap<>();
-                    solderBornCfgByPathByMap.put(mapId, byPathSolder);
+                    solders.put(mapId, byPathSolder);
                 }
                 byPathSolder.putIfAbsent(pathId, solderCfg);
             }
             LOGGER.info("Loaded MapBaseConfig: {} maps, {} entries, solderWays={} ({})",
-                baseIdByPathByMap.size(), countTotal(), countSolderWays(), MapBaseCfgConsts.RESOURCE);
+                bases.size(), countTotal(bases), countSolderWays(solders), MapBaseCfgConsts.RESOURCE);
         } catch (Exception e) {
             LOGGER.warn("Failed to load MapBaseConfig from {}", MapBaseCfgConsts.RESOURCE, e);
         }
     }
 
-    private int countTotal() {
+    private int countTotal(Map<Integer, TreeMap<Integer, Integer>> bases) {
         int total = 0;
-        for (TreeMap<Integer, Integer> m : baseIdByPathByMap.values()) {
+        for (TreeMap<Integer, Integer> m : bases.values()) {
             total += m.size();
         }
         return total;
     }
 
-    private int countSolderWays() {
+    private int countSolderWays(Map<Integer, TreeMap<Integer, SolderBornCfg>> solders) {
         int total = 0;
-        for (TreeMap<Integer, SolderBornCfg> m : solderBornCfgByPathByMap.values()) {
+        for (TreeMap<Integer, SolderBornCfg> m : solders.values()) {
             total += m.size();
         }
         return total;

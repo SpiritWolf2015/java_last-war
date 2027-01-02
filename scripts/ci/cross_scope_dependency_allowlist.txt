@@ -6,12 +6,10 @@
 # 计数只减不增：实测超过登记报 REFS_INCREASE / ARRAY_FIELDS_INCREASE，
 # 实测低于登记报 STALE_COUNTS，已无引用报 STALE，只读化后报 READONLY_TARGET_REGISTERED。
 # SHALL NOT 新增条目或抬高计数放行新增违规。
-AltarBornNpcConfigManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
 BattleCapabilityBundle|3|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
 BattleInfo|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
 CommonWildMonsterConfigManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
 GameUnit|11|4|owner-thread-writable|owner 线程独占可写运行态，有生产写入点，不适用不可变化
-MapBaseConfigManager|4|0|process-shared|进程级共享目标，待逐批走 command 通道收口
 PassiveEffectConfig|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
 PassiveSkillConfig|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
 PassiveSkillConfigManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口

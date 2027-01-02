@@ -28,25 +28,51 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  * - 首次出兵延迟：`map/SS_DelayConfig.xml`
  */
 @Singleton
-public class AltarBornNpcConfigManager implements ProcessDao {
+public final class AltarBornNpcConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AltarBornNpcConfigManager.class);
 
-    private final Map<Integer, Map<Integer, AltarBornNpcCfg>> cfgByMapAndAltar = new HashMap<>();
+    private final Map<Integer, Map<Integer, AltarBornNpcCfg>> cfgByMapAndAltar;
 
-    private final Map<Integer, Map<Integer, List<Position>>> pathByMapAndWay = new HashMap<>();
+    private final Map<Integer, Map<Integer, List<Position>>> pathByMapAndWay;
 
     /** (mapId, wayId) -> 兵线阵营（对齐 C++ SSolderGoWayPointCfg::camp，源 SS_SoldierWaypoints.xml 的 Camp）。 */
-    private final Map<Integer, Map<Integer, Integer>> campByMapAndWay = new HashMap<>();
+    private final Map<Integer, Map<Integer, Integer>> campByMapAndWay;
 
-    private final Map<Integer, AltarDelayCfg> delayCfgByMap = new HashMap<>();
+    private final Map<Integer, AltarDelayCfg> delayCfgByMap;
 
     /** mapId -> 兵线首兵延迟（对齐 C++ eDelay_Solder，源 SS_DelayConfig.xml 的 BatmanDelay）。 */
-    private final Map<Integer, Long> solderDelayByMap = new HashMap<>();
+    private final Map<Integer, Long> solderDelayByMap;
 
     @Inject
     public AltarBornNpcConfigManager() {
-        loadDefaults();
+        Map<Integer, Map<Integer, AltarBornNpcCfg>> cfg = new HashMap<>();
+        Map<Integer, Map<Integer, List<Position>>> paths = new HashMap<>();
+        Map<Integer, Map<Integer, Integer>> camps = new HashMap<>();
+        Map<Integer, AltarDelayCfg> delays = new HashMap<>();
+        Map<Integer, Long> solderDelays = new HashMap<>();
+        loadDefaults(cfg, paths, camps, delays, solderDelays);
+        Map<Integer, Map<Integer, AltarBornNpcCfg>> cfgSnapshot = new HashMap<>();
+        for (Map.Entry<Integer, Map<Integer, AltarBornNpcCfg>> entry : cfg.entrySet()) {
+            cfgSnapshot.put(entry.getKey(), Map.copyOf(entry.getValue()));
+        }
+        Map<Integer, Map<Integer, List<Position>>> pathSnapshot = new HashMap<>();
+        for (Map.Entry<Integer, Map<Integer, List<Position>>> entry : paths.entrySet()) {
+            Map<Integer, List<Position>> byWay = new HashMap<>();
+            for (Map.Entry<Integer, List<Position>> way : entry.getValue().entrySet()) {
+                byWay.put(way.getKey(), List.copyOf(way.getValue()));
+            }
+            pathSnapshot.put(entry.getKey(), Map.copyOf(byWay));
+        }
+        Map<Integer, Map<Integer, Integer>> campSnapshot = new HashMap<>();
+        for (Map.Entry<Integer, Map<Integer, Integer>> entry : camps.entrySet()) {
+            campSnapshot.put(entry.getKey(), Map.copyOf(entry.getValue()));
+        }
+        this.cfgByMapAndAltar = Map.copyOf(cfgSnapshot);
+        this.pathByMapAndWay = Map.copyOf(pathSnapshot);
+        this.campByMapAndWay = Map.copyOf(campSnapshot);
+        this.delayCfgByMap = Map.copyOf(delays);
+        this.solderDelayByMap = Map.copyOf(solderDelays);
     }
 
     public AltarBornNpcCfg getConfig(int mapId, int altarId) {
@@ -107,28 +133,29 @@ public class AltarBornNpcConfigManager implements ProcessDao {
         return byWay.getOrDefault(wayId, 0);
     }
 
-    /** 运行时注册兵线阵营（供测试或动态加载使用）。 */
-    public void registerPathCamp(int mapId, int wayId, int camp) {
+    /** 构造期装载兵线阵营：只写构造期局部容器，发布后不可达。 */
+    private void registerPathCamp(Map<Integer, Map<Integer, Integer>> camps, int mapId, int wayId, int camp) {
         if (mapId <= 0 || wayId <= 0) {
             return;
         }
-        var byWay = campByMapAndWay.get(mapId);
+        var byWay = camps.get(mapId);
         if (byWay == null) {
             byWay = new HashMap<>();
-            campByMapAndWay.put(mapId, byWay);
+            camps.put(mapId, byWay);
         }
         byWay.put(wayId, camp);
     }
 
-    /** 运行时注册兵线首兵延迟（供测试或动态加载使用）。 */
-    public void registerSolderDelay(int mapId, long firstSolderBornDelayMillis) {
+    /** 构造期装载兵线首兵延迟：只写构造期局部容器，发布后不可达。 */
+    private void registerSolderDelay(Map<Integer, Long> solderDelays, int mapId, long firstSolderBornDelayMillis) {
         if (mapId <= 0) {
             return;
         }
-        solderDelayByMap.put(mapId, Math.max(0L, firstSolderBornDelayMillis));
+        solderDelays.put(mapId, Math.max(0L, firstSolderBornDelayMillis));
     }
 
-    public void registerPath(int mapId, int wayId, List<Position> pathPoints) {
+    private void registerPath(Map<Integer, Map<Integer, List<Position>>> paths,
+        int mapId, int wayId, List<Position> pathPoints) {
         if (mapId <= 0 || wayId <= 0 || pathPoints == null || pathPoints.isEmpty()) {
             return;
         }
@@ -142,20 +169,22 @@ public class AltarBornNpcConfigManager implements ProcessDao {
         if (copy.isEmpty()) {
             return;
         }
-        var byWay = pathByMapAndWay.get(mapId);
+        var byWay = paths.get(mapId);
         if (byWay == null) {
             byWay = new HashMap<>();
-            pathByMapAndWay.put(mapId, byWay);
+            paths.put(mapId, byWay);
         }
         byWay.put(wayId, Collections.unmodifiableList(copy));
     }
 
-    public void registerConfig(int mapId, int altarId, int pathId, long bornSpaceTimeMillis, int bornNum,
+    private void registerConfig(Map<Integer, Map<Integer, AltarBornNpcCfg>> configs,
+        Map<Integer, Map<Integer, List<Position>>> paths,
+        int mapId, int altarId, int pathId, long bornSpaceTimeMillis, int bornNum,
         int maxBornNum, Position bornPos, Vector3 bornDir) {
         if (mapId <= 0 || altarId <= 0 || pathId <= 0 || bornPos == null || bornDir == null) {
             return;
         }
-        List<Position> pathPoints = pathByMapAndWay.getOrDefault(mapId, Map.of()).get(pathId);
+        List<Position> pathPoints = paths.getOrDefault(mapId, Map.of()).get(pathId);
         if (pathPoints == null || pathPoints.isEmpty()) {
             pathPoints = List.of();
         }
@@ -168,31 +197,36 @@ public class AltarBornNpcConfigManager implements ProcessDao {
             new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()),
             new Vector3(bornDir.getX(), bornDir.getY(), bornDir.getZ()),
             Collections.unmodifiableList(new ArrayList<>(pathPoints)));
-        var byAltar = cfgByMapAndAltar.get(mapId);
+        var byAltar = configs.get(mapId);
         if (byAltar == null) {
             byAltar = new HashMap<>();
-            cfgByMapAndAltar.put(mapId, byAltar);
+            configs.put(mapId, byAltar);
         }
         byAltar.put(altarId, cfg);
     }
 
-    public void registerDelay(int mapId, long firstBornDelayMillis) {
+    private void registerDelay(Map<Integer, AltarDelayCfg> delays, int mapId, long firstBornDelayMillis) {
         if (mapId <= 0) {
             return;
         }
-        delayCfgByMap.put(mapId, new AltarDelayCfg(Math.max(0L, firstBornDelayMillis)));
+        delays.put(mapId, new AltarDelayCfg(Math.max(0L, firstBornDelayMillis)));
     }
 
-    private void loadDefaults() {
-        boolean pathLoaded = loadPathFromClasspathXml("map/SS_SoldierWaypoints.xml");
-        boolean cfgLoaded = loadConfigFromClasspathXml("map/SS_AltarConfig.xml");
-        boolean delayLoaded = loadDelayFromClasspathXml("map/SS_DelayConfig.xml");
+    private void loadDefaults(Map<Integer, Map<Integer, AltarBornNpcCfg>> cfg,
+        Map<Integer, Map<Integer, List<Position>>> paths,
+        Map<Integer, Map<Integer, Integer>> camps,
+        Map<Integer, AltarDelayCfg> delays, Map<Integer, Long> solderDelays) {
+        boolean pathLoaded = loadPathFromClasspathXml("map/SS_SoldierWaypoints.xml", paths, camps);
+        boolean cfgLoaded = loadConfigFromClasspathXml("map/SS_AltarConfig.xml", cfg, paths);
+        boolean delayLoaded = loadDelayFromClasspathXml("map/SS_DelayConfig.xml", delays, solderDelays);
         if (!pathLoaded || !cfgLoaded || !delayLoaded) {
-            loadFallbackDefaults();
+            loadFallbackDefaults(cfg, paths, camps, delays, solderDelays);
         }
     }
 
-    private boolean loadPathFromClasspathXml(String path) {
+    private boolean loadPathFromClasspathXml(String path,
+        Map<Integer, Map<Integer, List<Position>>> paths,
+        Map<Integer, Map<Integer, Integer>> camps) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
                 LOGGER.warn("Altar path config not found on classpath: {}", path);
@@ -207,11 +241,11 @@ public class AltarBornNpcConfigManager implements ProcessDao {
                 int mapId = parseInt(info.getAttribute("MapID"));
                 int wayId = parseInt(text(info, "WayID"));
                 List<Position> points = parsePositions(text(info, "Coordinate"), ";");
-                registerPath(mapId, wayId, points);
+                registerPath(paths, mapId, wayId, points);
                 // 兵线阵营（C++ LoadSSMapPathPointCfg 里与 Coordinate 同级解析，SSCfgMgrExt.cpp:132-134）
-                registerPathCamp(mapId, wayId, parseInt(text(info, "Camp")));
+                registerPathCamp(camps, mapId, wayId, parseInt(text(info, "Camp")));
             }
-            LOGGER.info("Loaded altar path config: mapCount={}", pathByMapAndWay.size());
+            LOGGER.info("Loaded altar path config: mapCount={}", paths.size());
             return true;
         } catch (Exception e) {
             LOGGER.error("Failed to load altar path config from {}", path, e);
@@ -219,7 +253,9 @@ public class AltarBornNpcConfigManager implements ProcessDao {
         }
     }
 
-    private boolean loadConfigFromClasspathXml(String path) {
+    private boolean loadConfigFromClasspathXml(String path,
+        Map<Integer, Map<Integer, AltarBornNpcCfg>> cfg,
+        Map<Integer, Map<Integer, List<Position>>> paths) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
                 LOGGER.warn("Altar born config not found on classpath: {}", path);
@@ -239,9 +275,10 @@ public class AltarBornNpcConfigManager implements ProcessDao {
                 int maxBornNum = parseInt(text(info, "batmanMaximum"));
                 Position bornPos = parsePosition(text(info, "BatmanBirthCoordinates"));
                 Vector3 bornDir = parseVector(text(info, "BatmanOrientation"), new Vector3(1, 0, -0.1));
-                registerConfig(mapId, altarId, pathId, bornSpace, bornNum, maxBornNum, bornPos, bornDir);
+                registerConfig(cfg, paths, mapId, altarId, pathId, bornSpace, bornNum, maxBornNum,
+                    bornPos, bornDir);
             }
-            LOGGER.info("Loaded altar born config: mapCount={}", cfgByMapAndAltar.size());
+            LOGGER.info("Loaded altar born config: mapCount={}", cfg.size());
             return true;
         } catch (Exception e) {
             LOGGER.error("Failed to load altar born config from {}", path, e);
@@ -249,7 +286,8 @@ public class AltarBornNpcConfigManager implements ProcessDao {
         }
     }
 
-    private boolean loadDelayFromClasspathXml(String path) {
+    private boolean loadDelayFromClasspathXml(String path,
+        Map<Integer, AltarDelayCfg> delays, Map<Integer, Long> solderDelays) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
                 LOGGER.warn("Altar delay config not found on classpath: {}", path);
@@ -262,12 +300,12 @@ public class AltarBornNpcConfigManager implements ProcessDao {
             for (int i = 0; i < infoList.getLength(); i++) {
                 Element info = (Element) infoList.item(i);
                 int mapId = parseInt(info.getAttribute("MapID"));
-                registerDelay(mapId, parseLong(text(info, "AltarDelay")));
+                registerDelay(delays, mapId, parseLong(text(info, "AltarDelay")));
                 // 兵线首兵延迟（C++ eDelay_Solder，SSBattle_Func.cpp:229-231）
-                registerSolderDelay(mapId, parseLong(text(info, "BatmanDelay")));
+                registerSolderDelay(solderDelays, mapId, parseLong(text(info, "BatmanDelay")));
             }
             LOGGER.info("Loaded altar delay config: mapCount={}, solderDelayMapCount={}",
-                delayCfgByMap.size(), solderDelayByMap.size());
+                delays.size(), solderDelays.size());
             return true;
         } catch (Exception e) {
             LOGGER.error("Failed to load altar delay config from {}", path, e);
@@ -353,8 +391,11 @@ public class AltarBornNpcConfigManager implements ProcessDao {
         }
     }
 
-    private void loadFallbackDefaults() {
-        registerPath(1000, 1, List.of(
+    private void loadFallbackDefaults(Map<Integer, Map<Integer, AltarBornNpcCfg>> cfg,
+        Map<Integer, Map<Integer, List<Position>>> paths,
+        Map<Integer, Map<Integer, Integer>> camps,
+        Map<Integer, AltarDelayCfg> delays, Map<Integer, Long> solderDelays) {
+        registerPath(paths, 1000, 1, List.of(
             new Position(10000, 6006, 10083),
             new Position(11184, 6006, 10383),
             new Position(12363, 6006, 10083),
@@ -367,7 +408,7 @@ public class AltarBornNpcConfigManager implements ProcessDao {
             new Position(20359, 6006, 10009),
             new Position(21759, 6006, 10009),
             new Position(22759, 6006, 10009)));
-        registerPath(1000, 2, List.of(
+        registerPath(paths, 1000, 2, List.of(
             new Position(21759, 6006, 10009),
             new Position(20359, 6006, 10009),
             new Position(19159, 6006, 10009),
@@ -381,19 +422,19 @@ public class AltarBornNpcConfigManager implements ProcessDao {
             new Position(10000, 6006, 10083),
             new Position(8500, 6006, 10083),
             new Position(7200, 6006, 10083)));
-        registerConfig(1000, 102, 1, 30000, 1, -1,
+        registerConfig(cfg, paths, 1000, 102, 1, 30000, 1, -1,
             new Position(8334, 6006, 9182), new Vector3(1, 0, -0.1));
-        registerConfig(1000, 103, 1, 30000, 1, -1,
+        registerConfig(cfg, paths, 1000, 103, 1, 30000, 1, -1,
             new Position(8334, 6006, 10955), new Vector3(1, 0, -0.1));
-        registerConfig(1000, 107, 2, 30000, 1, -1,
+        registerConfig(cfg, paths, 1000, 107, 2, 30000, 1, -1,
             new Position(21549, 6006, 11000), new Vector3(-1, 0, -0.1));
-        registerConfig(1000, 108, 2, 30000, 1, -1,
+        registerConfig(cfg, paths, 1000, 108, 2, 30000, 1, -1,
             new Position(21519, 6006, 9147), new Vector3(-1, 0, -0.1));
-        registerPathCamp(1000, 1, 1);
-        registerPathCamp(1000, 2, 2);
-        registerDelay(1000, 3000);
-        registerSolderDelay(1000, 0L);
-        LOGGER.warn("Altar born fallback defaults loaded: cfgMapCount={}, delayMapCount={}", cfgByMapAndAltar.size(),
-            delayCfgByMap.size());
+        registerPathCamp(camps, 1000, 1, 1);
+        registerPathCamp(camps, 1000, 2, 2);
+        registerDelay(delays, 1000, 3000);
+        registerSolderDelay(solderDelays, 1000, 0L);
+        LOGGER.warn("Altar born fallback defaults loaded: cfgMapCount={}, delayMapCount={}", cfg.size(),
+            delays.size());
     }
 }
