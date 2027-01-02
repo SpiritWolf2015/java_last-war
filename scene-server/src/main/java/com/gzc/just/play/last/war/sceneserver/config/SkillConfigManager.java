@@ -44,7 +44,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * @since 2025-01-07
  */
 @Singleton
-public class SkillConfigManager implements ProcessDao {
+public class SkillConfigManager implements ProcessDao, SkillConfigLookup {
 
     /** 技能类型查找服务，由编译期图注入。 */
     private final SkillTypeService skillTypeService;

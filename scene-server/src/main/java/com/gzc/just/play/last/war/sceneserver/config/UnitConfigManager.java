@@ -40,7 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * 说明：当前仅提供内存注册（供测试/增量接入使用）；后续可接入配置下行或文件加载。
  */
 @Singleton
-public class UnitConfigManager implements ProcessDao {
+public class UnitConfigManager implements ProcessDao, UnitConfigLookup {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitConfigManager.class);
 

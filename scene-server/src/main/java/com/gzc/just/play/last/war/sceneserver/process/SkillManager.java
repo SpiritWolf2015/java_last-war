@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
-import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAccess;
@@ -53,7 +53,7 @@ public class SkillManager implements ProcessService {
     private final GameUnit owner;
 
     /** 进程级单例：技能配置。SkillManager 是每单位一份（不是进程级单例），由构造时传入。 */
-    private final SkillConfigManager skillConfig;
+    private final SkillConfigLookup skillConfig;
 
     private final BattleSkillFactory skillFactory;
 
@@ -86,7 +86,7 @@ public class SkillManager implements ProcessService {
      */
     public SkillManager(GameUnit owner,
         java.util.function.Supplier<java.util.Collection<GameUnit>> worldUnitsSupplier,
-        SkillConfigManager skillConfig,
+        SkillConfigLookup skillConfig,
                 BattleSkillFactory skillFactory,
             ProcessGameUnitQueryAccess processGameUnitQueryDao, BattleValueFactoryAccess battleValueFactoryAccess) {
         this.battleValueFactoryAccess = battleValueFactoryAccess;

@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.StatusTypeService;
-import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
@@ -52,7 +52,7 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitRegistry.class);
 
-    private final SkillConfigManager skillConfig;
+    private final SkillConfigLookup skillConfig;
 
     private final LongSupplier battleIdSupplier;
     private final BattleSkillFactory skillFactory;
@@ -71,7 +71,7 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
      * @param unitTable 本场唯一持有单位实体引用的 dao 层内存表
      */
     @Inject
-    public UnitRegistry(SkillConfigManager skillConfig, LongSupplier battleIdSupplier,
+    public UnitRegistry(SkillConfigLookup skillConfig, LongSupplier battleIdSupplier,
                 BattleSkillFactory skillFactory, UnitTable unitTable,
             GameUnitQueryService gameUnitQueryService, GameUnitWriteDao gameUnitWriteDao,
             ProcessStatusTypeQueryDao statusTypeQueryDao, ProcessGameUnitQueryAccess processGameUnitQueryAccess,

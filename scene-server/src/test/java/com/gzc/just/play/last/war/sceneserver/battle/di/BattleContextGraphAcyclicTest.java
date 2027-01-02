@@ -92,7 +92,9 @@ class BattleContextGraphAcyclicTest {
     void l0UnitProviderDependsOnlyOnLeaves() throws IOException {
         String carrier = readSource("UnitRegistry");
         assertInjectOnly(carrier);
-        assertTrue(carrier.contains("SkillConfigManager"), "进程级配置应由图注入");
+        assertTrue(carrier.contains("SkillConfigLookup"), "进程级配置窄接口应由图注入");
+        assertFalse(carrier.contains("SkillConfigManager"),
+            "SHALL NOT 直接持有跨族配置管理器实现类型（真红：回添具体类型 SHALL FAIL）");
         assertTrue(carrier.contains("LongSupplier"), "战斗内 ID 序列应由图注入");
         assertTrue(carrier.contains("BattleSkillFactory"), "技能工厂应为无状态叶子");
     }

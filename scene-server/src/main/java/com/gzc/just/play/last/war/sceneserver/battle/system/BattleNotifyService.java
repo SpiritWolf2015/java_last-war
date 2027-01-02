@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -48,7 +48,7 @@ public class BattleNotifyService implements InBattleService {
 
     private final UnitRegistry unitRegistry;
 
-    private final UnitConfigManager unitConfig;
+    private final UnitConfigLookup unitConfig;
 
     private final BattlePlayerLookup playerLookup;
 
@@ -56,7 +56,7 @@ public class BattleNotifyService implements InBattleService {
     public BattleNotifyService(BattleOutboundGateway outbound,
         SightSystem sightSystem,
         UnitRegistry unitRegistry,
-        UnitConfigManager unitConfig,
+        UnitConfigLookup unitConfig,
                 BattlePlayerLookup playerLookup, GameUnitQueryService gameUnitQueryService,
             HeroService heroService, GameObjectService gameObjectService, NpcAccess npcService,
             BattleMathService battleMathService) {

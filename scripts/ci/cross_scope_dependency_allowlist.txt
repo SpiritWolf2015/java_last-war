@@ -12,8 +12,6 @@ GameUnit|11|4|owner-thread-writable|owner 线程独占可写运行态，有生�
 PassiveEffectConfig|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
 PassiveSkillConfig|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
 Position|1|0|battle-owned|战斗内契约作用域错位存量，待逐批对齐契约声明后销项
-SkillConfigManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口
 SkillManager|1|0|process-shared|进程级共享目标，待逐批走 command 通道收口
 StatusEffectManager|1|0|process-shared|进程级共享目标，待逐批走 command 通道收口
 UnitCapabilityProvider|4|0|process-shared|进程级共享目标，待逐批走 command 通道收口
-UnitConfigManager|2|0|process-shared|进程级共享目标，待逐批走 command 通道收口

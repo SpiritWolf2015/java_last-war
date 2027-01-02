@@ -14,7 +14,9 @@ import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerLookup;
@@ -187,6 +189,20 @@ public final class ProcessSingletonModule {
     @Provides
     @Singleton
     static SceneFunctionSwitchLookup provideSceneFunctionSwitchLookup(SceneFunctionSwitchManager manager) {
+        return manager;
+    }
+
+    /** 绑定技能配置查询窄接口到进程级管理器。 */
+    @Provides
+    @Singleton
+    static SkillConfigLookup provideSkillConfigLookup(SkillConfigManager manager) {
+        return manager;
+    }
+
+    /** 绑定单位配置查询窄接口到进程级管理器。 */
+    @Provides
+    @Singleton
+    static UnitConfigLookup provideUnitConfigLookup(UnitConfigManager manager) {
         return manager;
     }
 
