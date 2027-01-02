@@ -818,8 +818,7 @@ class BattleLayerContractTest {
     @DisplayName("C4a 档 2 个 DTO SHALL 零手写方法、未登记，逻辑由就近 service 承载")
     void batchC4aDtosShallBeCleanAndUnregistered() {
         List<String> batchC4a = List.of(
-            "com.gzc.just.play.last.war.sceneserver.damage.DamageResult",
-            "com.gzc.just.play.last.war.sceneserver.goods.GoodsConfig");
+            "com.gzc.just.play.last.war.sceneserver.damage.DamageResult");
         List<Class<?>> all = layerClasses(InBattlePojo.class);
         for (String fqn : batchC4a) {
             assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),
@@ -830,6 +829,14 @@ class BattleLayerContractTest {
             assertTrue(handwrittenMethodNames(pojo).isEmpty(),
                 fqn + " SHALL 零手写方法");
         }
+        // GoodsConfig 已按契约作用域对齐迁到 ProcessPojo（change align-goods-contract-scope）。
+        String goodsFqn = "com.gzc.just.play.last.war.sceneserver.goods.GoodsConfig";
+        assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(goodsFqn),
+            goodsFqn + " 已完成 Lombok 化与逻辑迁出，SHALL NOT 留在登记清单");
+        Class<?> goodsPojo = GoodsConfig.class;
+        assertTrue(ProcessPojo.class.isAssignableFrom(goodsPojo),
+            goodsFqn + " SHALL 声明 ProcessPojo 契约");
+        assertTrue(handwrittenMethodNames(goodsPojo).isEmpty(), goodsFqn + " SHALL 零手写方法");
         // 就近 service 的判定语义
         DamageResult damage = new DamageResult(11L, 22L, 100, DamageType.PHYSICAL);
         assertEquals(11L, new DamageResultService(new DamageResultWriteDao()).getAttackerId(damage));

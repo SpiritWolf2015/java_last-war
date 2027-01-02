@@ -11,5 +11,3 @@ scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/Vector3.java
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/unit/Hero.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/unit/NPC.java # declared=battle measured=process
-scene-server/com/gzc/just/play/last/war/sceneserver/goods/GoodsConfig.java # declared=battle measured=process
-scene-server/com/gzc/just/play/last/war/sceneserver/goods/GoodsManager.java # declared=battle measured=process

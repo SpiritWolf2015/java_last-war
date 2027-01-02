@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.goods;
 
 import lombok.Getter;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 
 /**
  * 物品配置 - 表示单个物品的配置。类型判定见 {@link GoodsTypeUtils}。
@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * @since 2025-11-22
  */
 @Getter
-public class GoodsConfig implements InBattlePojo {
+public class GoodsConfig implements ProcessPojo {
 
     private final int goodsId;           // 物品ID
 
