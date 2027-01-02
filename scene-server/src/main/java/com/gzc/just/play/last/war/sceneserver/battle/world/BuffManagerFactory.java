@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 单位增益状态载体的 service 层工厂（单轨化批 B 从 UnitCapabilityProvider 拆出）。
+ * 单位增益状态载体的 service 层工厂（单轨化批 B 从 UnitCapabilityProviderAccess 拆出）。
  *
  * <p>承接 getBuffManager 的懒创建分支：运行期状态载体 UnitBuffState 不是四层契约类，
  * 由本工厂以本场效果工厂构造。本类由 @BattleScope 编译期图构造，SHALL NOT 由 new 产生。

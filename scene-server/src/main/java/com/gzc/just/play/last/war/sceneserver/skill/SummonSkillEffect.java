@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 
 /** SummonSkillEffect：由 SkillEffectFactory 的匿名 SkillEffect 拆分出的顶层效果类。 */
 public class SummonSkillEffect extends SkillEffect {
@@ -32,10 +32,10 @@ public class SummonSkillEffect extends SkillEffect {
 
     private final long currentTime;
 
-    private final UnitCapabilityProvider capabilityProvider;
+    private final UnitCapabilityProviderAccess capabilityProvider;
 
     public SummonSkillEffect(SkillEffectFactory owner, EffectConfig config, GameUnit caster,
-        List<GameUnit> targets, long currentTime, UnitCapabilityProvider capabilityProvider) {
+        List<GameUnit> targets, long currentTime, UnitCapabilityProviderAccess capabilityProvider) {
         super(config, caster, targets, currentTime);
         this.owner = owner;
         this.config = config;

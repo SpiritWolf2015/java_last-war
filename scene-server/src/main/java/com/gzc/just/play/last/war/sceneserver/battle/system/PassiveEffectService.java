@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectRebound;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectRelive;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 
 /**
  * 被动效果对象工厂。
@@ -22,7 +22,7 @@ public final class PassiveEffectService implements InBattleService {
     public PassiveEffectService() {
     }
     public PassiveEffect create(PassiveEffectConfig cfg, GameUnit owner,
-        UnitCapabilityProvider capabilityProvider, BattleUnitAccessFallbackService accessFallback) {
+        UnitCapabilityProviderAccess capabilityProvider, BattleUnitAccessFallbackService accessFallback) {
         if (cfg == null || cfg.getType() == null) {
             return null;
         }

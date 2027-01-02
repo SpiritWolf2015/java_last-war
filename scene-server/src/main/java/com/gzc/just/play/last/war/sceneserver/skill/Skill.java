@@ -28,7 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 
 /**
  * 技能基础类
@@ -59,7 +59,7 @@ public class Skill {
     private GameUnit caster;            // 施法者
     private final BattleEffectFactory effectFactory;
 
-    private final UnitCapabilityProvider capabilityProvider;
+    private final UnitCapabilityProviderAccess capabilityProvider;
 
     private GameUnit target;            // 目标单位
 
@@ -145,7 +145,7 @@ public class Skill {
     }
 
     public Skill(SkillConfig config, GameUnit caster, BattleEffectFactory effectFactory,
-        UnitCapabilityProvider capabilityProvider, BattleUnitAccessFallbackService accessFallback,
+        UnitCapabilityProviderAccess capabilityProvider, BattleUnitAccessFallbackService accessFallback,
         GameObjectService gameObjectService, GameUnitWriteDao gameUnitWriteDao,
         HeroService heroService, SkillStateService skillStateService) {
         if (config == null) {

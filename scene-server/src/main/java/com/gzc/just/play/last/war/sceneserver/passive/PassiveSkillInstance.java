@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffect;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 
 /**
  * 被动技能运行时实例（对齐 C++ CSSPassiveSkill）。
@@ -37,7 +37,7 @@ public class PassiveSkillInstance {
 
     private final BattleNotifyGateway notifyGateway;
 
-    private final UnitCapabilityProvider capabilityProvider;
+    private final UnitCapabilityProviderAccess capabilityProvider;
 
     /** 本场单位能力域访问回退服务，由效果运行时工厂下传。 */
     private final BattleUnitAccessFallbackService accessFallback;
@@ -63,7 +63,7 @@ public class PassiveSkillInstance {
 
     public PassiveSkillInstance(PassiveSkillConfig cfg,
         BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway,
-        UnitCapabilityProvider capabilityProvider,
+        UnitCapabilityProviderAccess capabilityProvider,
                 BattleUnitAccessFallbackService accessFallback,
             GameUnitQueryAccess gameUnitQueryAccess, PassiveEffectService passiveEffectService,
         PassiveSkillConfigAccess passiveSkillConfigAccess) {

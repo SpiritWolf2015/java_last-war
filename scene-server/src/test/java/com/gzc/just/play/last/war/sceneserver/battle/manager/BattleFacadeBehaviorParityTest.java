@@ -122,7 +122,7 @@ class BattleFacadeBehaviorParityTest {
     void facadeBehaviorParity_contractInterfaceSetUnchanged() {
         assertEquals(0, BattleSession.class.getInterfaces().length,
             "v3 声明层断链：BattleSession SHALL NOT implements 任何能力接口");
-        assertEquals(17, BattleCapabilityBundle.class.getInterfaces().length,
+        assertEquals(18, BattleCapabilityBundle.class.getInterfaces().length,
             "B4：能力域集合 SHALL 组合 16 个能力域窄接口 + InBattleService");
         assertTrue(BattleGuideAccess.class.isAssignableFrom(BattleCapabilityBundle.class),
             "BattleCapabilityBundle SHALL 实现引导能力接口");

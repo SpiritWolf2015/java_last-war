@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
@@ -64,10 +64,10 @@ public class BattleEffectFactory implements InBattleService {
     private final PassiveSkillConfigAccess passiveSkillConfigAccess;
     private final SkillEffectFactory effectFactoryDelegate = new SkillEffectFactory();
 
-    private final UnitCapabilityProvider capabilityProvider;
+    private final UnitCapabilityProviderAccess capabilityProvider;
 
     @Inject
-    public BattleEffectFactory(UnitCapabilityProvider capabilityProvider,
+    public BattleEffectFactory(UnitCapabilityProviderAccess capabilityProvider,
             GameUnitQueryAccess gameUnitQueryAccess,
         AttributeService attributeService, GameUnitTableAccess gameUnitTableAccess,
             GameUnitWriteAccess gameUnitWriteAccess, PassiveEffectService passiveEffectService,
@@ -89,7 +89,7 @@ public class BattleEffectFactory implements InBattleService {
     private BattleUnitAccessFallbackService accessFallback;
 
     /** 装配期把本场战斗的能力域提供者转发给技能效果工厂（图构造时为同一实例）。 */
-    public void bindCapabilityProvider(UnitCapabilityProvider capabilityProvider) {
+    public void bindCapabilityProvider(UnitCapabilityProviderAccess capabilityProvider) {
         effectFactoryDelegate.bindCapabilityProvider(capabilityProvider);
     }
 
@@ -122,7 +122,7 @@ public class BattleEffectFactory implements InBattleService {
     }
 
     /** 读取本场能力域提供者，供运行时工厂传递。 */
-    public UnitCapabilityProvider capabilityProvider() {
+    public UnitCapabilityProviderAccess capabilityProvider() {
         return capabilityProvider;
     }
 

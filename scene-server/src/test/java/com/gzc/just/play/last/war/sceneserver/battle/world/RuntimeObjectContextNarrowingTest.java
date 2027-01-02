@@ -52,7 +52,8 @@ class RuntimeObjectContextNarrowingTest {
     @DisplayName("runtimeObjectNarrowed：BattleCapabilityBundle 组合 14 个窄接口且自身零方法")
     void runtimeObjectNarrowed_unitContextCombinesFourteenCapabilities() {
         Class<?>[] parents = BattleCapabilityBundle.class.getInterfaces();
-        assertEquals(17, parents.length, "B4：BattleCapabilityBundle SHALL 组合 16 个能力域窄接口 + InBattleService");
+        assertEquals(18, parents.length,
+            "B4：BattleCapabilityBundle SHALL 组合 16 个能力域窄接口 + BundleUnitContextAccess + InBattleService");
         assertTrue(BattleCapabilityBundle.class.getDeclaredMethods().length >= 213,
             "BattleCapabilityBundle SHALL NOT 声明任何方法，避免成为第二套方法定义来源");
         assertTrue(BattleUnitLookup.class.isAssignableFrom(BattleCapabilityBundle.class));
@@ -74,7 +75,7 @@ class RuntimeObjectContextNarrowingTest {
     @Test
     @DisplayName("runtimeObjectNarrowed：BattleCapabilityBundle 重组为 2 个父接口")
     void runtimeObjectNarrowed_contextViewReorganizedIntoTwoParents() {
-        assertEquals(17, BattleCapabilityBundle.class.getInterfaces().length,
+        assertEquals(18, BattleCapabilityBundle.class.getInterfaces().length,
             "B4：能力域集合 SHALL 组合 16 个能力域窄接口 + InBattleService");
         assertTrue(BattleGuideAccess.class.isAssignableFrom(BattleCapabilityBundle.class),
             "v3：引导能力 SHALL 由 BattleCapabilityBundle 实现");
@@ -85,7 +86,7 @@ class RuntimeObjectContextNarrowingTest {
     @Test
     @DisplayName("runtimeObjectNarrowed：BattleCapabilityBundle IS-A 全部窄接口，向上转型合法")
     void runtimeObjectNarrowed_unitContextCoversEveryCapability() {
-        assertEquals(17, BattleCapabilityBundle.class.getInterfaces().length,
+        assertEquals(18, BattleCapabilityBundle.class.getInterfaces().length,
             "B4：能力域集合 SHALL 组合 16 个能力域窄接口 + InBattleService");
         assertTrue(BattleMovementAccess.class.isAssignableFrom(BattleCapabilityBundle.class),
             "3 个 getXxxAccess fallback SHALL 仍能取到对应能力");

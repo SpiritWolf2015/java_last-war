@@ -9,7 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -52,14 +52,14 @@ public class LeadingEffect extends SkillEffect {
 
     private long casterGuid;
 
-    private final UnitCapabilityProvider capabilityProvider;
+    private final UnitCapabilityProviderAccess capabilityProvider;
 
     private int effectId;
 
     private long leadingTargetGuid;
 
     public LeadingEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime,
-        UnitCapabilityProvider capabilityProvider) {
+        UnitCapabilityProviderAccess capabilityProvider) {
         super(config, caster, targets, startTime);
         this.capabilityProvider = capabilityProvider;
         this.endAtMillis = startTime;

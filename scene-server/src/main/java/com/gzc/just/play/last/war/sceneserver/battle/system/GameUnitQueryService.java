@@ -31,7 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveMode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.UnitConsts;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 /**
@@ -295,18 +295,18 @@ public class GameUnitQueryService implements InBattleService, GameUnitQueryAcces
         return unit == null ? null : unit.getBattleSession();
     }
 /** 解析本场能力域提供者，供就近业务入口复用。 */
-    public UnitCapabilityProvider capabilityOf(GameUnit unit) {
+    public UnitCapabilityProviderAccess capabilityOf(GameUnit unit) {
         BattleEffectChainAccess chain = getEffectChain(unit);
         return chain == null ? null : chain.capabilityProvider();
     }
 /** 读取单位 BUFF 管理器。 */
     public BuffManagerAccess getBuffManager(GameUnit unit) {
-        UnitCapabilityProvider provider = capabilityOf(unit);
+        UnitCapabilityProviderAccess provider = capabilityOf(unit);
         return provider != null ? provider.getBuffManager(unit) : null;
     }
 /** 读取通用 NPC AI 句柄。 */
     public AiBehaviorAccess getAiController(GameUnit unit) {
-        UnitCapabilityProvider provider = capabilityOf(unit);
+        UnitCapabilityProviderAccess provider = capabilityOf(unit);
         return provider != null ? provider.getAiController(unit) : null;
     }
 /** 读取isHero，按迁出前语义委托 POJO 方法。 */
@@ -338,7 +338,7 @@ public class GameUnitQueryService implements InBattleService, GameUnitQueryAcces
     }
 /** 读取hasBuffType，按迁出前语义委托 POJO 方法。 */
     public boolean hasBuffType(GameUnit unit, BuffType buffType) {
-        UnitCapabilityProvider provider = capabilityOf(unit);
+        UnitCapabilityProviderAccess provider = capabilityOf(unit);
         return provider != null && provider.getBuffManager(unit).hasBuffType(buffType);
     }
 /** 读取canAttemptPathFind，按迁出前语义委托 POJO 方法。 */

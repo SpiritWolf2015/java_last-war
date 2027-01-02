@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.process.DamageService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultWriteDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessDamageResultQueryDao;
@@ -57,8 +58,8 @@ public final class QuerySupport {
     }
 
     /** 已绑定本场增益状态载体工厂的能力域提供者，供 standalone 夹具使用。 */
-    public static UnitCapabilityProvider provider() {
-        UnitCapabilityProvider provider = new UnitCapabilityProvider(new ProcessGameUnitQueryDao());
+    public static UnitCapabilityProviderAccess provider() {
+        UnitCapabilityProviderAccess provider = new UnitCapabilityProvider(new ProcessGameUnitQueryDao());
         provider.bindBuffManagerFactory(buffManagerFactory());
         return provider;
     }
@@ -128,7 +129,7 @@ public final class QuerySupport {
 
     /** 携带同族回退能力的战斗能力域 service，供 standalone 夹具使用。 */
     public static BattleUnitCombatService combatService() {
-        UnitCapabilityProvider provider = new UnitCapabilityProvider(new ProcessGameUnitQueryDao());
+        UnitCapabilityProviderAccess provider = new UnitCapabilityProvider(new ProcessGameUnitQueryDao());
         return new BattleUnitCombatService(provider,
             new BattleUnitBehaviorService(new NpcAiKindService(new NpcService(new BattlePojoQueryDao(),
                 new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
@@ -172,7 +173,7 @@ public final class QuerySupport {
     }
 
     public static BattleUnitAccessFallbackService access() {
-        UnitCapabilityProvider provider = new UnitCapabilityProvider(new ProcessGameUnitQueryDao());
+        UnitCapabilityProviderAccess provider = new UnitCapabilityProvider(new ProcessGameUnitQueryDao());
         BattleEffectFactory effectFactory = new BattleEffectFactory(provider,
             new GameUnitQueryService(new SkillStateService(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),

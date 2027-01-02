@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveMode;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 /**
@@ -314,7 +314,7 @@ public class GameUnitWriteDao implements InBattleDao, GameUnitWriteAccess {
 /** 写入通用 NPC AI 句柄。 */
     public void setAiController(GameUnit unit, AiBehaviorAccess controller) {
         BattleEffectChainAccess chain = unit == null ? null : unit.getBattleSession();
-        UnitCapabilityProvider provider = chain == null ? null : chain.capabilityProvider();
+        UnitCapabilityProviderAccess provider = chain == null ? null : chain.capabilityProvider();
         if (provider != null) {
             provider.setAiController(unit, controller);
         }

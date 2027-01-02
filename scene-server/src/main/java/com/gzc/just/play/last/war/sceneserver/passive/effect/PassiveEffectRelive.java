@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.passive.effect;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitAccessFallbackService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 
 /**
  * 复活/回生（对齐 C++ `SSPassitiveEffect_Relive`）。
@@ -20,7 +20,7 @@ public class PassiveEffectRelive implements PassiveEffect {
     /** owner 为 null 时，依然可以在 trigger 时从参数传入 owner。这里持有只是便于心跳时兜底。 */
     private final GameUnit ownerRef;
 
-    private final UnitCapabilityProvider capabilityProvider;
+    private final UnitCapabilityProviderAccess capabilityProvider;
 
     private boolean triggered;
 
@@ -29,7 +29,7 @@ public class PassiveEffectRelive implements PassiveEffect {
     private long reliveAtMillis;
 
     public PassiveEffectRelive(PassiveEffectConfig cfg, GameUnit ownerRef,
-        UnitCapabilityProvider capabilityProvider, BattleUnitAccessFallbackService accessFallback) {
+        UnitCapabilityProviderAccess capabilityProvider, BattleUnitAccessFallbackService accessFallback) {
         this.cfg = cfg;
         this.accessFallback = accessFallback;
         this.ownerRef = ownerRef;

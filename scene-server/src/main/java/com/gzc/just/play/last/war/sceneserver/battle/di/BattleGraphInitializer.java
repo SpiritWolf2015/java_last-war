@@ -89,7 +89,7 @@ import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.SightNotifyService;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
@@ -149,7 +149,7 @@ public class BattleGraphInitializer {
     public BattleMessageGatewayHandle messageHandle;
     public BattleCommandAccessImpl commandAccess;
     public BattleCapabilityBundle bundle;
-    public UnitCapabilityProvider capabilityProvider;
+    public UnitCapabilityProviderAccess capabilityProvider;
     public BattleThreadContext threadContext;
     public BattleLifecycleState lifecycleState;
 
@@ -202,7 +202,7 @@ public class BattleGraphInitializer {
         BattleGuideAccessImpl guideAccess, BattleCommandAccessImpl commandAccess,
         BattleLifecycleAccessImpl lifecycleAccess, BattlePlayerIntentLookupImpl playerIntentLookup,
         BattleNotifyGatewayHandle notifyHandle, BattleMessageGatewayHandle messageHandle,
-        BattleLookupGatewayImpl lookupGateway, UnitCapabilityProvider capabilityProvider,
+        BattleLookupGatewayImpl lookupGateway, UnitCapabilityProviderAccess capabilityProvider,
         BattleUnitCombatService combatService, BattleUnitMovementService movementService,
         BattleUnitBehaviorService behaviorService,
         BattleUnitCapabilityGatewayImpl unitCapabilityGateway, BattleCapabilityBundle bundle,

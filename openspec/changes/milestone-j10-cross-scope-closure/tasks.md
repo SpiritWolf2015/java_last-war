@@ -29,7 +29,8 @@
   J10-14 通用野怪配置只读快照化，第 14 步基线 14 → 13；
   J10-15 用无契约 `ProcessConfigSource` 收口 `BattleConfigLookupImpl`
   20 条跨族引用，第 14 步基线 13 → 11；J10-16 最小只读查询面收口
-  下发型配置管理器余项，第 14 步基线 11 → 9）。
+  下发型配置管理器余项，第 14 步基线 11 → 9；J10-17 换无契约窄接口收口
+  `UnitCapabilityProvider`，第 14 步基线 9 → 8）。
 - [ ] 1.3 基线收敛到只剩 `owner-thread-writable` 合法登记（或转纯全量硬门禁），
   同步 `cross-scope-di-immutability` 主 spec、归档本里程碑。
 

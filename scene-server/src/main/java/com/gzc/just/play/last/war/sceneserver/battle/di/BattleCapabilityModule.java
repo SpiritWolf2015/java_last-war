@@ -61,6 +61,8 @@ import com.gzc.just.play.last.war.sceneserver.process.ProcessUnitCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.process.ProcessUnitMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.process.SightNotifyAccess;
 import com.gzc.just.play.last.war.sceneserver.process.SightNotifyService;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
@@ -287,6 +289,13 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     ProcessUnitBehaviorAccess provideProcessUnitBehaviorAccess(BattleUnitBehaviorService impl) {
+        return impl;
+    }
+
+    /** 绑定单位能力域提供者的无契约全调用面窄接口到本场实现。 */
+    @Provides
+    @BattleScope
+    UnitCapabilityProviderAccess provideUnitCapabilityProviderAccess(UnitCapabilityProvider impl) {
         return impl;
     }
 }

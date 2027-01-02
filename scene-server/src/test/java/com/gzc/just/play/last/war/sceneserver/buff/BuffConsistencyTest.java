@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.config.ReplaceType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 
 /**
@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQ
  */
 public class BuffConsistencyTest {
 
-    private final UnitCapabilityProvider provider = QuerySupport.provider();
+    private final UnitCapabilityProviderAccess provider = QuerySupport.provider();
 
     private static class TestUnit extends GameUnit {
 

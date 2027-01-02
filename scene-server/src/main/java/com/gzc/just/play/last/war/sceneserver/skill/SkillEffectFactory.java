@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.HealEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.DamageService;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 
 /**
  * 技能效果工厂类
@@ -35,7 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 public class SkillEffectFactory {
     private static final Logger LOGGER = LoggerFactory.getLogger(SkillEffectFactory.class);
 
-    private UnitCapabilityProvider capabilityProvider;
+    private UnitCapabilityProviderAccess capabilityProvider;
 
     /** 本场战斗的单位能力域访问回退服务，由装配期绑定，供创建的技能效果取用。 */
     private BattleUnitAccessFallbackService accessFallback;
@@ -105,12 +105,12 @@ public class SkillEffectFactory {
             return accessFallback.getBuffManager(unit);
         }
         BattleCapabilityBundle session = unit == null ? null : unit.getBattleSession();
-        UnitCapabilityProvider provider = session == null ? null : session.capabilityProvider();
+        UnitCapabilityProviderAccess provider = session == null ? null : session.capabilityProvider();
         return provider != null ? provider.getBuffManager(unit) : null;
     }
 
     /** 装配期绑定本场战斗的能力域提供者。 */
-    public void bindCapabilityProvider(UnitCapabilityProvider capabilityProvider) {
+    public void bindCapabilityProvider(UnitCapabilityProviderAccess capabilityProvider) {
         this.capabilityProvider = capabilityProvider;
     }
 

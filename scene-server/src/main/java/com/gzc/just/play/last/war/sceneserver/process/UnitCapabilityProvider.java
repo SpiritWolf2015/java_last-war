@@ -7,10 +7,10 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BuffManagerFactory;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BundleUnitContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitTable;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDa
  * 原子类 / 并发容器。单位数据载体 SHALL NOT 保存本类实例或能力域窄接口字段。
  */
 @BattleScope
-public class UnitCapabilityProvider implements ProcessService {
+public class UnitCapabilityProvider implements ProcessService, UnitCapabilityProviderAccess {
 
     /** GameUnit 运行态查询 dao，由编译期图注入。 */
     private final ProcessGameUnitQueryDao processGameUnitQueryDao;
@@ -40,13 +40,13 @@ public class UnitCapabilityProvider implements ProcessService {
 
     private final Map<Long, AiBehaviorAccess> aiControllers = new HashMap<>();
 
-    private BattleCapabilityBundle bundle;
+    private BundleUnitContextAccess bundle;
 
     /** 本场增益状态载体工厂，由装配期绑定（晚于本提供者与效果工厂构造）。 */
     private BuffManagerFactory buffManagerFactory;
 
     /** 装配期绑定本场战斗的能力域集合（bundle 晚于本提供者构造）。 */
-    public void bindBundle(BattleCapabilityBundle bundle) {
+    public void bindBundle(BundleUnitContextAccess bundle) {
         this.bundle = bundle;
     }
 

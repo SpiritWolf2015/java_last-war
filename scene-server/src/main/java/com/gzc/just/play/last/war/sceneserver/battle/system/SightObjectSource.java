@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAcce
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
@@ -149,7 +149,7 @@ public class SightObjectSource implements ObjectSource {
             return true;
         }
         BattleEffectChainAccess chain = unit.getBattleSession();
-        UnitCapabilityProvider provider = chain == null ? null : chain.capabilityProvider();
+        UnitCapabilityProviderAccess provider = chain == null ? null : chain.capabilityProvider();
         return provider != null && provider.getBuffManager(unit).hasBuffType(BuffType.STEALTH);
     }
 

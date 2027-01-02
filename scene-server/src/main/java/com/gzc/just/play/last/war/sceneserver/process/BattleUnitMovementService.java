@@ -92,7 +92,7 @@ public class BattleUnitMovementService implements ProcessService, ProcessUnitMov
 
     private final Options aStarOptions = createAStarOptions();
 
-    private final UnitCapabilityProvider capabilityProvider;
+    private final UnitCapabilityProviderAccess capabilityProvider;
 
     private final ProcessAStarPathResultQueryDao pathResultQueryDao;
 
@@ -102,7 +102,7 @@ public class BattleUnitMovementService implements ProcessService, ProcessUnitMov
     private final AStarPathFinder pathFinder;
 
     @Inject
-    public BattleUnitMovementService(UnitCapabilityProvider capabilityProvider,
+    public BattleUnitMovementService(UnitCapabilityProviderAccess capabilityProvider,
             ProcessAStarPathResultQueryDao pathResultQueryDao,
             ProcessWorldPointWriteDao processWorldPointWriteDao,
             AStarPathFinder pathFinder,

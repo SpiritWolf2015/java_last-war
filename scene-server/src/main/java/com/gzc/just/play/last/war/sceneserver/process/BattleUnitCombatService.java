@@ -79,7 +79,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
 
     private final ProcessNpcQueryDao processNpcQueryDao;
 
-    private final UnitCapabilityProvider capabilityProvider;
+    private final UnitCapabilityProviderAccess capabilityProvider;
 
     /** 本场行为能力域 service，由图注入，供无 session 单位的同族路由回退。 */
     private final BattleUnitBehaviorService behaviorService;
@@ -88,7 +88,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
     private final BattleUnitMovementService movementService;
 
     @Inject
-    public BattleUnitCombatService(UnitCapabilityProvider capabilityProvider,
+    public BattleUnitCombatService(UnitCapabilityProviderAccess capabilityProvider,
         BattleUnitBehaviorService behaviorService, BattleUnitMovementService movementService,
         ProcessNpcQueryDao processNpcQueryDao,
                 GameUnitNotifyAccess gameUnitNotifyAccess,

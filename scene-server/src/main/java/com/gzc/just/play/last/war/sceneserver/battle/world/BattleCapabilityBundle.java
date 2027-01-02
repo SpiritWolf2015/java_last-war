@@ -51,7 +51,7 @@ import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.process.StatusEffectManager;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
@@ -67,10 +67,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovementAccess, BattleUnitBehaviorAccess,
     BattleUnitLookup, BattleUnitSpaceLookup, BattleMessageGateway, BattlePlayerIntentLookup, BattleIdentityAccess,
     BattleConfigLookup, BattleRobotSkillMemoryAccess, BattleEffectChainAccess, BattleLifecycleAccess,
-    BattleNotifyGateway, BattleOutboundGateway, BattleGuideAccess, BattleCommandAccess, InBattleService {
+    BattleNotifyGateway, BattleOutboundGateway, BattleGuideAccess, BattleCommandAccess, InBattleService,
+    BundleUnitContextAccess {
 
     @Getter(AccessLevel.NONE)
-    private final UnitCapabilityProvider capabilityProvider;
+    private final UnitCapabilityProviderAccess capabilityProvider;
 
     private BattleCombatAccess combatAccess;
     private BattleMovementAccess movementAccess;
@@ -110,7 +111,7 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
         BattleOutboundGateway outbound,
         BattleGuideAccess guideAccess,
         BattleCommandAccess commandAccess,
-        UnitCapabilityProvider capabilityProvider) {
+        UnitCapabilityProviderAccess capabilityProvider) {
         this.combatAccess = combatAccess;
         this.movementAccess = movementAccess;
         this.behaviorAccess = behaviorAccess;
@@ -946,7 +947,7 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
 
     /** 读取本场能力域提供者（图构造时注入）。 */
     @Override
-    public UnitCapabilityProvider capabilityProvider() {
+    public UnitCapabilityProviderAccess capabilityProvider() {
         return capabilityProvider;
     }
 

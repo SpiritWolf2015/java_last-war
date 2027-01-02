@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.ProcessUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.process.ProcessUnitCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.process.ProcessUnitMovementAccess;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 /**
@@ -93,7 +93,7 @@ public class BattleUnitAccessFallbackService implements InBattleService {
     }
 
     /** 读取本场能力域提供者，供技能运行期对象级联取用。 */
-    public UnitCapabilityProvider capabilityProvider() {
+    public UnitCapabilityProviderAccess capabilityProvider() {
         return effectFactory.capabilityProvider();
     }
 
@@ -197,23 +197,23 @@ public class BattleUnitAccessFallbackService implements InBattleService {
     private com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess getEffectChain(GameUnit unit) {
         return unit == null ? null : unit.getBattleSession();
     }
-    public UnitCapabilityProvider capabilityOf(GameUnit unit) {
+    public UnitCapabilityProviderAccess capabilityOf(GameUnit unit) {
         BattleEffectChainAccess chain = getEffectChain(unit);
         return chain == null ? null : chain.capabilityProvider();
     }
 
     public BuffManagerAccess getBuffManager(GameUnit unit) {
-        UnitCapabilityProvider provider = capabilityOf(unit);
+        UnitCapabilityProviderAccess provider = capabilityOf(unit);
         return provider != null ? provider.getBuffManager(unit) : null;
     }
 
     public AiBehaviorAccess getAiController(GameUnit unit) {
-        UnitCapabilityProvider provider = capabilityOf(unit);
+        UnitCapabilityProviderAccess provider = capabilityOf(unit);
         return provider != null ? provider.getAiController(unit) : null;
     }
 
     public boolean hasBuffType(GameUnit unit, BuffType buffType) {
-        UnitCapabilityProvider provider = capabilityOf(unit);
+        UnitCapabilityProviderAccess provider = capabilityOf(unit);
         return provider != null && provider.getBuffManager(unit).hasBuffType(buffType);
     }
     public boolean isInvisibleForSight(GameUnit unit) {

@@ -26,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 
 /** 增益效果在 standalone（未走装配期绑定）下的访问回退兜底回归。 */
@@ -64,7 +64,7 @@ class BuffManagerFallbackTest {
     @Test
     @DisplayName("未绑定 D 时按访问回退服务的等价语义回落到战斗上下文的能力域提供者")
     void unboundFactoryFallsBackToSessionCapabilityProvider() {
-        UnitCapabilityProvider provider = QuerySupport.provider();
+        UnitCapabilityProviderAccess provider = QuerySupport.provider();
         BattleCapabilityBundle session = mock(BattleCapabilityBundle.class);
         when(session.capabilityProvider()).thenReturn(provider);
         TestUnit unit = new TestUnit(2, session);
@@ -78,7 +78,7 @@ class BuffManagerFallbackTest {
     @Test
     @DisplayName("绑定 D 后与访问回退服务的读法一致")
     void boundFactoryUsesAccessFallback() {
-        UnitCapabilityProvider provider = QuerySupport.provider();
+        UnitCapabilityProviderAccess provider = QuerySupport.provider();
         BattleCapabilityBundle session = mock(BattleCapabilityBundle.class);
         when(session.capabilityProvider()).thenReturn(provider);
         TestUnit unit = new TestUnit(3, session);
@@ -91,7 +91,7 @@ class BuffManagerFallbackTest {
     @Test
     @DisplayName("BuffSkillEffect 在未绑定 D 时 begin 不抛 NPE 且能经兜底挂载 Buff")
     void buffSkillEffectBeginFallsBackToSession() {
-        UnitCapabilityProvider provider = QuerySupport.provider();
+        UnitCapabilityProviderAccess provider = QuerySupport.provider();
         BattleCapabilityBundle session = mock(BattleCapabilityBundle.class);
         when(session.capabilityProvider()).thenReturn(provider);
         when(session.getSightSystem()).thenReturn(mock(SightSystem.class));

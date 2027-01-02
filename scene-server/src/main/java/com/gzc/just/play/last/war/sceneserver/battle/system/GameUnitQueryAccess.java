@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveMode;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
-import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
+import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
 
 /**
  * 战斗单位运行态查询的只读窄接口：由本场 GameUnitQueryService 承接，
@@ -89,7 +89,7 @@ public interface GameUnitQueryAccess {
 
     BattleNotifyGateway getNotifyGateway(GameUnit unit);
 
-    UnitCapabilityProvider capabilityOf(GameUnit unit);
+    UnitCapabilityProviderAccess capabilityOf(GameUnit unit);
 
     BuffManagerAccess getBuffManager(GameUnit unit);
 

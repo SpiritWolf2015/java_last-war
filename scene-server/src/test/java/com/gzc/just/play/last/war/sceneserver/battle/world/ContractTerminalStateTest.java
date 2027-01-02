@@ -33,7 +33,7 @@ class ContractTerminalStateTest {
     void contractTerminal_onlyAggregateDirectly() {
         assertEquals(0, BattleSession.class.getInterfaces().length,
             "v3 终态：BattleSession SHALL NOT implements 任何能力接口");
-        assertEquals(17, BattleCapabilityBundle.class.getInterfaces().length,
+        assertEquals(18, BattleCapabilityBundle.class.getInterfaces().length,
             "B4：能力域集合 SHALL 组合 16 个能力域窄接口 + InBattleService");
     }
 
@@ -42,7 +42,7 @@ class ContractTerminalStateTest {
     void contractTerminal_aggregateKeepsAllMethods() {
         assertTrue(BattleCapabilityBundle.class.getMethods().length >= 188,
             "BattleCapabilityBundle SHALL 仍发布全量能力方法");
-        assertEquals(17, BattleCapabilityBundle.class.getInterfaces().length,
+        assertEquals(18, BattleCapabilityBundle.class.getInterfaces().length,
             "B4：能力域集合 SHALL 组合 16 个能力域窄接口 + InBattleService");
         assertFalse(BattleCapabilityBundle.class.isAssignableFrom(BattleSession.class),
             "BattleSession SHALL NOT 再是单位能力源接口的实现者");
