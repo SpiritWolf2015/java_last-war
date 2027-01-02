@@ -156,4 +156,15 @@ public interface ProcessGameUnitQueryAccess {
 
     long getStunEndTime(GameUnit pojo);
 
+    /** isBlinded 的具名入口。 */
+    boolean isBlinded(GameUnit pojo);
+
+    /** isDisarmed 的具名入口。 */
+    boolean isDisarmed(GameUnit pojo);
+
+    /** isRooted 的具名入口。 */
+    boolean isRooted(GameUnit pojo);
+
+    /** isSilenced 的具名入口。 */
+    boolean isSilenced(GameUnit pojo);
 }

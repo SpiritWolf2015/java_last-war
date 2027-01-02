@@ -373,4 +373,34 @@ public class ProcessGameUnitQueryDao implements ProcessDao, ProcessGameUnitQuery
     public long getStunEndTime(GameUnit pojo) {
         return pojo.getStunEndTime();
     }
+
+    /** isBlinded 的具名入口。 */
+    public boolean isBlinded(GameUnit pojo) {
+        return pojo.isBlinded();
+    }
+
+    /** isDisarmed 的具名入口。 */
+    public boolean isDisarmed(GameUnit pojo) {
+        return pojo.isDisarmed();
+    }
+
+    /** isRooted 的具名入口。 */
+    public boolean isRooted(GameUnit pojo) {
+        return pojo.isRooted();
+    }
+
+    /** isSilenced 的具名入口。 */
+    public boolean isSilenced(GameUnit pojo) {
+        return pojo.isSilenced();
+    }
+
+    /** isAlive 的具名入口。 */
+    public boolean isAlive(GameUnit pojo) {
+        return pojo.isAlive();
+    }
+
+    /** isReliving 的具名入口。 */
+    public boolean isReliving(GameUnit pojo) {
+        return pojo.isReliving();
+    }
 }

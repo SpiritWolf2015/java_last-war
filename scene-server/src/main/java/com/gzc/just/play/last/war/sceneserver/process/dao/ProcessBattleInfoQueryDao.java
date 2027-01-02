@@ -91,4 +91,8 @@ public final class ProcessBattleInfoQueryDao implements ProcessDao {
         pojo.setWinnerTeamId(arg0);
     }
 
+    /** isInProgressInitialized 的具名入口。 */
+    public boolean isInProgressInitialized(BattleInfo pojo) {
+        return pojo.isInProgressInitialized();
+    }
 }

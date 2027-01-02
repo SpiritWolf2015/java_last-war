@@ -56,4 +56,34 @@ public interface PassiveSkillConfigAccess {
 
     /** 设置触发后续效果编号列表。 */
     void setTriggerNextEffectIds(PassiveSkillConfig cfg, List<Integer> ids);
+
+    /** getPassiveSkillId 的具名入口。 */
+    int getPassiveSkillId(PassiveSkillConfig pojo);
+
+    /** setAffectBuilding 的具名入口。 */
+    void setAffectBuilding(PassiveSkillConfig pojo, boolean arg0);
+
+    /** setAffectHero 的具名入口。 */
+    void setAffectHero(PassiveSkillConfig pojo, boolean arg0);
+
+    /** setAffectMonster 的具名入口。 */
+    void setAffectMonster(PassiveSkillConfig pojo, boolean arg0);
+
+    /** setEffectWhenDead 的具名入口。 */
+    void setEffectWhenDead(PassiveSkillConfig pojo, boolean arg0);
+
+    /** setHasReleaseEffect 的具名入口。 */
+    void setHasReleaseEffect(PassiveSkillConfig pojo, boolean arg0);
+
+    /** setHasStartEffect 的具名入口。 */
+    void setHasStartEffect(PassiveSkillConfig pojo, boolean arg0);
+
+    /** setPassiveSkillId 的具名入口。 */
+    void setPassiveSkillId(PassiveSkillConfig pojo, int arg0);
+
+    /** setRangeType 的具名入口。 */
+    void setRangeType(PassiveSkillConfig pojo, int arg0);
+
+    /** setSendCooldown 的具名入口。 */
+    void setSendCooldown(PassiveSkillConfig pojo, boolean arg0);
 }

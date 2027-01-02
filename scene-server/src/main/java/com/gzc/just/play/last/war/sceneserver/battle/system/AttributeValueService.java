@@ -62,4 +62,9 @@ public class AttributeValueService implements InBattleService {
         double temp = value.getBaseValue() + value.getModificationValue();
         return temp * (1.0 + value.getPercentModification());
     }
+
+    /** setBaseValue 的具名入口。 */
+    public void setBaseValue(AttributeValue pojo, double arg0) {
+        attributeValueWriteDao.setBaseValue(pojo, arg0);
+    }
 }

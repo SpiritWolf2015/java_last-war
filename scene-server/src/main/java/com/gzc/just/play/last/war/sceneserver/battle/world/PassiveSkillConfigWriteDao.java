@@ -72,4 +72,48 @@ public final class PassiveSkillConfigWriteDao implements InBattleDao {
         pojo.setTriggerNextEffectIds(value);
     }
 
+    /** setSendCooldown 的具名入口。 */
+    public void setSendCooldown(PassiveSkillConfig pojo, boolean arg0) {
+        pojo.setSendCooldown(arg0);
+    }
+
+    /** setRangeType 的具名入口。 */
+    public void setRangeType(PassiveSkillConfig pojo, int arg0) {
+        pojo.setRangeType(arg0);
+    }
+
+    /** setPassiveSkillId 的具名入口。 */
+    public void setPassiveSkillId(PassiveSkillConfig pojo, int arg0) {
+        pojo.setPassiveSkillId(arg0);
+    }
+
+    /** setHasStartEffect 的具名入口。 */
+    public void setHasStartEffect(PassiveSkillConfig pojo, boolean arg0) {
+        pojo.setHasStartEffect(arg0);
+    }
+
+    /** setHasReleaseEffect 的具名入口。 */
+    public void setHasReleaseEffect(PassiveSkillConfig pojo, boolean arg0) {
+        pojo.setHasReleaseEffect(arg0);
+    }
+
+    /** setEffectWhenDead 的具名入口。 */
+    public void setEffectWhenDead(PassiveSkillConfig pojo, boolean arg0) {
+        pojo.setEffectWhenDead(arg0);
+    }
+
+    /** setAffectMonster 的具名入口。 */
+    public void setAffectMonster(PassiveSkillConfig pojo, boolean arg0) {
+        pojo.setAffectMonster(arg0);
+    }
+
+    /** setAffectHero 的具名入口。 */
+    public void setAffectHero(PassiveSkillConfig pojo, boolean arg0) {
+        pojo.setAffectHero(arg0);
+    }
+
+    /** setAffectBuilding 的具名入口。 */
+    public void setAffectBuilding(PassiveSkillConfig pojo, boolean arg0) {
+        pojo.setAffectBuilding(arg0);
+    }
 }

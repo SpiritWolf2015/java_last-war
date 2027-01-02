@@ -159,4 +159,9 @@ public final class BattleInfoService implements InBattleService, BattleInfoAcces
     public void setMapId(BattleInfo battle, Integer mapId) {
         battleInfoWriteDao.setMapId(battle, mapId != null ? mapId : 0);
     }
+
+    /** getBattleId 的具名入口。 */
+    public long getBattleId(BattleInfo pojo) {
+        return pojo.getBattleId();
+    }
 }

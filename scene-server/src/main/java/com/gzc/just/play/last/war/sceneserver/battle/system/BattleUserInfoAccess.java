@@ -43,4 +43,15 @@ public interface BattleUserInfoAccess {
     /** setPosition 的具名能力入口。 */
     void setPosition(BattleUserInfo info, Integer position);
 
+    /** setNickname 的具名入口。 */
+    void setNickname(BattleUserInfo pojo, String arg0);
+
+    /** setOffline 的具名入口。 */
+    void setOffline(BattleUserInfo pojo, boolean arg0);
+
+    /** setOfflineTime 的具名入口。 */
+    void setOfflineTime(BattleUserInfo pojo, Long arg0);
+
+    /** setReconnected 的具名入口。 */
+    void setReconnected(BattleUserInfo pojo, boolean arg0);
 }

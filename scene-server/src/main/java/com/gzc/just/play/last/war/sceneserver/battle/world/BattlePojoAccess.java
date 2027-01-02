@@ -18,4 +18,10 @@ public interface BattlePojoAccess {
     HeroAiState getHeroAi(Hero pojo);
 
     Position getWmBornPos(NPC pojo);
+
+    /** getX 的具名入口。 */
+    double getX(Position pojo);
+
+    /** getZ 的具名入口。 */
+    double getZ(Position pojo);
 }

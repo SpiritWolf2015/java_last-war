@@ -29,4 +29,29 @@ public final class ProcessDamageResultQueryDao implements ProcessDao {
     public boolean isDodged(DamageResult pojo) {
         return pojo.isDodged();
     }
+
+    /** setCritical 的具名入口。 */
+    public void setCritical(DamageResult pojo, boolean arg0) {
+        pojo.setCritical(arg0);
+    }
+
+    /** setDamageReason 的具名入口。 */
+    public void setDamageReason(DamageResult pojo, String arg0) {
+        pojo.setDamageReason(arg0);
+    }
+
+    /** setDamageType 的具名入口。 */
+    public void setDamageType(DamageResult pojo, DamageType arg0) {
+        pojo.setDamageType(arg0);
+    }
+
+    /** setDodged 的具名入口。 */
+    public void setDodged(DamageResult pojo, boolean arg0) {
+        pojo.setDodged(arg0);
+    }
+
+    /** setFinalDamage 的具名入口。 */
+    public void setFinalDamage(DamageResult pojo, int arg0) {
+        pojo.setFinalDamage(arg0);
+    }
 }

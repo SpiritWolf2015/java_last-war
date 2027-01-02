@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
@@ -85,4 +86,30 @@ public interface BattleValueFactoryAccess {
     Hero hero(long objectId, long userId, int heroTypeId, String heroName, String nickname, GameObjectCamp camp,
         int maxHealth, int maxMana, BattleCombatAccess battleSession);
 
+    /** setBattleStateChange 的具名入口。 */
+    void setBattleStateChange(EnterBattleResult pojo, GSToGC.BattleStateChange arg0);
+
+    /** setErrorCode 的具名入口。 */
+    void setErrorCode(EnterBattleResult pojo, int arg0);
+
+    /** setHeroList 的具名入口。 */
+    void setHeroList(EnterBattleResult pojo, GSToGC.HeroList arg0);
+
+    /** setReconnect 的具名入口。 */
+    void setReconnect(EnterBattleResult pojo, boolean arg0);
+
+    /** setReconnectInfo 的具名入口。 */
+    void setReconnectInfo(EnterBattleResult pojo, GSToGC.NotifyReconnectInfo arg0);
+
+    /** setErrorCode 的具名入口。 */
+    void setErrorCode(MoveDirResult pojo, int arg0);
+
+    /** setNormalizedDirX 的具名入口。 */
+    void setNormalizedDirX(MoveDirResult pojo, double arg0);
+
+    /** setNormalizedDirZ 的具名入口。 */
+    void setNormalizedDirZ(MoveDirResult pojo, double arg0);
+
+    /** setSpeed 的具名入口。 */
+    void setSpeed(MoveDirResult pojo, double arg0);
 }

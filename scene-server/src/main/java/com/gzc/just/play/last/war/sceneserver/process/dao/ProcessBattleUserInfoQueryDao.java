@@ -190,4 +190,8 @@ public final class ProcessBattleUserInfoQueryDao implements ProcessDao {
         pojo.setUserId(arg0);
     }
 
+    /** getJoinTime 的具名入口。 */
+    public long getJoinTime(BattleUserInfo pojo) {
+        return pojo.getJoinTime();
+    }
 }

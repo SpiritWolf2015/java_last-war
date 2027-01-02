@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import javax.inject.Inject;
 
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
@@ -130,5 +131,50 @@ public final class BattleValueFactoryDao implements InBattleDao, BattleValueFact
         GameObjectCamp camp, int maxHealth, int maxMana, BattleCombatAccess battleSession) {
         return new Hero(objectId, userId, heroTypeId, heroName, nickname, camp, maxHealth, maxMana,
             (BattleCapabilityBundle) battleSession);
+    }
+
+    /** setBattleStateChange 的具名入口。 */
+    public void setBattleStateChange(EnterBattleResult pojo, GSToGC.BattleStateChange arg0) {
+        pojo.setBattleStateChange(arg0);
+    }
+
+    /** setErrorCode 的具名入口。 */
+    public void setErrorCode(EnterBattleResult pojo, int arg0) {
+        pojo.setErrorCode(arg0);
+    }
+
+    /** setHeroList 的具名入口。 */
+    public void setHeroList(EnterBattleResult pojo, GSToGC.HeroList arg0) {
+        pojo.setHeroList(arg0);
+    }
+
+    /** setReconnect 的具名入口。 */
+    public void setReconnect(EnterBattleResult pojo, boolean arg0) {
+        pojo.setReconnect(arg0);
+    }
+
+    /** setReconnectInfo 的具名入口。 */
+    public void setReconnectInfo(EnterBattleResult pojo, GSToGC.NotifyReconnectInfo arg0) {
+        pojo.setReconnectInfo(arg0);
+    }
+
+    /** setErrorCode 的具名入口。 */
+    public void setErrorCode(MoveDirResult pojo, int arg0) {
+        pojo.setErrorCode(arg0);
+    }
+
+    /** setNormalizedDirX 的具名入口。 */
+    public void setNormalizedDirX(MoveDirResult pojo, double arg0) {
+        pojo.setNormalizedDirX(arg0);
+    }
+
+    /** setNormalizedDirZ 的具名入口。 */
+    public void setNormalizedDirZ(MoveDirResult pojo, double arg0) {
+        pojo.setNormalizedDirZ(arg0);
+    }
+
+    /** setSpeed 的具名入口。 */
+    public void setSpeed(MoveDirResult pojo, double arg0) {
+        pojo.setSpeed(arg0);
     }
 }

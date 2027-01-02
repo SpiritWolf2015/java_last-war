@@ -45,4 +45,6 @@ public interface BattleInfoAccess {
     /** setMapId 的具名能力入口。 */
     void setMapId(BattleInfo battle, Integer mapId);
 
+    /** getBattleId 的具名入口。 */
+    long getBattleId(BattleInfo pojo);
 }

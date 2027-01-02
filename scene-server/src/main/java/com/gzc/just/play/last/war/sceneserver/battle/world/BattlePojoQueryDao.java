@@ -36,4 +36,13 @@ public class BattlePojoQueryDao implements InBattleDao, BattlePojoAccess {
         return pojo.getWmBornPos();
     }
 
+    /** getX 的具名入口。 */
+    public double getX(Position pojo) {
+        return pojo.getX();
+    }
+
+    /** getZ 的具名入口。 */
+    public double getZ(Position pojo) {
+        return pojo.getZ();
+    }
 }

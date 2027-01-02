@@ -24,4 +24,8 @@ public final class ProcessPassiveSkillConfigQueryDao implements ProcessDao {
         return pojo.getRangeType();
     }
 
+    /** isHasStartEffect 的具名入口。 */
+    public boolean isHasStartEffect(PassiveSkillConfig pojo) {
+        return pojo.isHasStartEffect();
+    }
 }

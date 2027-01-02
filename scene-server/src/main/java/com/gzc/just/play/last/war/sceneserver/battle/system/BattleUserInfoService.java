@@ -143,4 +143,24 @@ public final class BattleUserInfoService implements InBattleService, BattleUserI
     public void setPosition(BattleUserInfo info, Integer position) {
         battleUserInfoWriteDao.setPosition(info, position != null ? position : 0);
     }
+
+    /** setNickname 的具名入口。 */
+    public void setNickname(BattleUserInfo pojo, String arg0) {
+        battleUserInfoWriteDao.setNickname(pojo, arg0);
+    }
+
+    /** setOffline 的具名入口。 */
+    public void setOffline(BattleUserInfo pojo, boolean arg0) {
+        battleUserInfoWriteDao.setOffline(pojo, arg0);
+    }
+
+    /** setOfflineTime 的具名入口。 */
+    public void setOfflineTime(BattleUserInfo pojo, Long arg0) {
+        battleUserInfoWriteDao.setOfflineTime(pojo, arg0);
+    }
+
+    /** setReconnected 的具名入口。 */
+    public void setReconnected(BattleUserInfo pojo, boolean arg0) {
+        battleUserInfoWriteDao.setReconnected(pojo, arg0);
+    }
 }

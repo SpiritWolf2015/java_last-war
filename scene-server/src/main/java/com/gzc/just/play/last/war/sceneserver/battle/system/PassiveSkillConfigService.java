@@ -189,4 +189,54 @@ public final class PassiveSkillConfigService implements InBattleService, Passive
     public void setTriggerNextEffectIds(PassiveSkillConfig cfg, List<Integer> ids) {
         passiveSkillConfigWriteDao.setTriggerNextEffectIds(cfg, ids != null ? ids : new ArrayList<>());
     }
+
+    /** getPassiveSkillId 的具名入口。 */
+    public int getPassiveSkillId(PassiveSkillConfig pojo) {
+        return pojo.getPassiveSkillId();
+    }
+
+    /** setAffectBuilding 的具名入口。 */
+    public void setAffectBuilding(PassiveSkillConfig pojo, boolean arg0) {
+        passiveSkillConfigWriteDao.setAffectBuilding(pojo, arg0);
+    }
+
+    /** setAffectHero 的具名入口。 */
+    public void setAffectHero(PassiveSkillConfig pojo, boolean arg0) {
+        passiveSkillConfigWriteDao.setAffectHero(pojo, arg0);
+    }
+
+    /** setAffectMonster 的具名入口。 */
+    public void setAffectMonster(PassiveSkillConfig pojo, boolean arg0) {
+        passiveSkillConfigWriteDao.setAffectMonster(pojo, arg0);
+    }
+
+    /** setEffectWhenDead 的具名入口。 */
+    public void setEffectWhenDead(PassiveSkillConfig pojo, boolean arg0) {
+        passiveSkillConfigWriteDao.setEffectWhenDead(pojo, arg0);
+    }
+
+    /** setHasReleaseEffect 的具名入口。 */
+    public void setHasReleaseEffect(PassiveSkillConfig pojo, boolean arg0) {
+        passiveSkillConfigWriteDao.setHasReleaseEffect(pojo, arg0);
+    }
+
+    /** setHasStartEffect 的具名入口。 */
+    public void setHasStartEffect(PassiveSkillConfig pojo, boolean arg0) {
+        passiveSkillConfigWriteDao.setHasStartEffect(pojo, arg0);
+    }
+
+    /** setPassiveSkillId 的具名入口。 */
+    public void setPassiveSkillId(PassiveSkillConfig pojo, int arg0) {
+        passiveSkillConfigWriteDao.setPassiveSkillId(pojo, arg0);
+    }
+
+    /** setRangeType 的具名入口。 */
+    public void setRangeType(PassiveSkillConfig pojo, int arg0) {
+        passiveSkillConfigWriteDao.setRangeType(pojo, arg0);
+    }
+
+    /** setSendCooldown 的具名入口。 */
+    public void setSendCooldown(PassiveSkillConfig pojo, boolean arg0) {
+        passiveSkillConfigWriteDao.setSendCooldown(pojo, arg0);
+    }
 }

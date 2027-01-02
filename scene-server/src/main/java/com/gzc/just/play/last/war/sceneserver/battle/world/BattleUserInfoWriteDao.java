@@ -89,4 +89,13 @@ public final class BattleUserInfoWriteDao implements InBattleDao {
         pojo.setHeroId(value);
     }
 
+    /** setOfflineTime 的具名入口。 */
+    public void setOfflineTime(BattleUserInfo pojo, Long arg0) {
+        pojo.setOfflineTime(arg0);
+    }
+
+    /** setNickname 的具名入口。 */
+    public void setNickname(BattleUserInfo pojo, String arg0) {
+        pojo.setNickname(arg0);
+    }
 }

@@ -26,4 +26,8 @@ public final class AttributeValueWriteDao implements InBattleDao {
         pojo.setPercentModification(value);
     }
 
+    /** setBaseValue 的具名入口。 */
+    public void setBaseValue(AttributeValue pojo, double arg0) {
+        pojo.setBaseValue(arg0);
+    }
 }

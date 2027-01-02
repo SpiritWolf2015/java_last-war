@@ -320,4 +320,19 @@ public class ProcessHeroQueryDao implements ProcessDao {
     public long getReliveEndTimeMillis(Hero pojo) {
         return pojo.getReliveEndTimeMillis();
     }
+
+    /** isDead 的具名入口。 */
+    public boolean isDead(Hero pojo) {
+        return pojo.isDead();
+    }
+
+    /** isOffline 的具名入口。 */
+    public boolean isOffline(Hero pojo) {
+        return pojo.isOffline();
+    }
+
+    /** isReliving 的具名入口。 */
+    public boolean isReliving(Hero pojo) {
+        return pojo.isReliving();
+    }
 }
