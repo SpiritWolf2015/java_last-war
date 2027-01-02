@@ -22,15 +22,26 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  * 结构：mapId -> stepId -> cfgList。
  */
 @Singleton
-public class GuideHurtBuildConfigManager implements ProcessDao {
+public final class GuideHurtBuildConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideHurtBuildConfigManager.class);
 
-    private final Map<Integer, Map<Integer, List<GuideHurtBuildCfg>>> cfgByMapAndStep = new HashMap<>();
+    /** 构造期一次性装载的只读快照：mapId -> stepId -> cfgList。 */
+    private final Map<Integer, Map<Integer, List<GuideHurtBuildCfg>>> cfgByMapAndStep;
 
     @Inject
     public GuideHurtBuildConfigManager() {
-        loadDefaults();
+        Map<Integer, Map<Integer, List<GuideHurtBuildCfg>>> loaded = new HashMap<>();
+        loadDefaults(loaded);
+        Map<Integer, Map<Integer, List<GuideHurtBuildCfg>>> snapshot = new HashMap<>();
+        for (Map.Entry<Integer, Map<Integer, List<GuideHurtBuildCfg>>> entry : loaded.entrySet()) {
+            Map<Integer, List<GuideHurtBuildCfg>> steps = new HashMap<>();
+            for (Map.Entry<Integer, List<GuideHurtBuildCfg>> step : entry.getValue().entrySet()) {
+                steps.put(step.getKey(), List.copyOf(step.getValue()));
+            }
+            snapshot.put(entry.getKey(), Map.copyOf(steps));
+        }
+        this.cfgByMapAndStep = Map.copyOf(snapshot);
     }
 
     public List<GuideHurtBuildCfg> getConfigs(int mapId, int stepId) {
@@ -45,14 +56,15 @@ public class GuideHurtBuildConfigManager implements ProcessDao {
         return cfgs;
     }
 
-    public void register(int mapId, int stepId, int objType, int objNpcTypeId, int atkType) {
+    private void register(Map<Integer, Map<Integer, List<GuideHurtBuildCfg>>> target,
+        int mapId, int stepId, int objType, int objNpcTypeId, int atkType) {
         if (mapId <= 0 || stepId <= 0 || objNpcTypeId <= 0) {
             return;
         }
-        Map<Integer, List<GuideHurtBuildCfg>> stepMap = cfgByMapAndStep.get(mapId);
+        Map<Integer, List<GuideHurtBuildCfg>> stepMap = target.get(mapId);
         if (stepMap == null) {
             stepMap = new HashMap<>();
-            var existing = cfgByMapAndStep.putIfAbsent(mapId, stepMap);
+            var existing = target.putIfAbsent(mapId, stepMap);
             if (existing != null) {
                 stepMap = existing;
             }
@@ -68,14 +80,15 @@ public class GuideHurtBuildConfigManager implements ProcessDao {
         list.add(new GuideHurtBuildCfg(objType, objNpcTypeId, atkType));
     }
 
-    private void loadDefaults() {
-        boolean loaded = loadFromClasspathXml("guide/SS_BuildBeHurt.xml");
+    private void loadDefaults(Map<Integer, Map<Integer, List<GuideHurtBuildCfg>>> target) {
+        boolean loaded = loadFromClasspathXml("guide/SS_BuildBeHurt.xml", target);
         if (!loaded) {
-            loadFallbackDefaults();
+            loadFallbackDefaults(target);
         }
     }
 
-    private boolean loadFromClasspathXml(String path) {
+    private boolean loadFromClasspathXml(String path,
+        Map<Integer, Map<Integer, List<GuideHurtBuildCfg>>> target) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
                 LOGGER.warn("Guide hurt build config not found on classpath: {}", path);
@@ -93,10 +106,10 @@ public class GuideHurtBuildConfigManager implements ProcessDao {
                 int objType = parseInt(text(info, "object"));
                 int objNpcTypeId = parseInt(text(info, "objectid"));
                 int atkType = parseInt(text(info, "typeid"));
-                register(mapId, stepId, objType, objNpcTypeId, atkType);
+                register(target, mapId, stepId, objType, objNpcTypeId, atkType);
             }
 
-            LOGGER.info("Loaded guide hurt build config from classpath xml: mapCount={}", cfgByMapAndStep.size());
+            LOGGER.info("Loaded guide hurt build config from classpath xml: mapCount={}", target.size());
             return true;
         } catch (Exception e) {
             LOGGER.error("Failed to load guide hurt build config from {}", path, e);
@@ -123,10 +136,10 @@ public class GuideHurtBuildConfigManager implements ProcessDao {
         return nodes.item(0).getTextContent();
     }
 
-    private void loadFallbackDefaults() {
-        register(1000, 90018, 1, 21019, 2);
-        register(1000, 90021, 2, 21023, 3);
-        register(1000, 90022, 3, 21021, 3);
-        LOGGER.warn("Guide hurt build config fallback defaults loaded: mapCount={}", cfgByMapAndStep.size());
+    private void loadFallbackDefaults(Map<Integer, Map<Integer, List<GuideHurtBuildCfg>>> target) {
+        register(target, 1000, 90018, 1, 21019, 2);
+        register(target, 1000, 90021, 2, 21023, 3);
+        register(target, 1000, 90022, 3, 21021, 3);
+        LOGGER.warn("Guide hurt build config fallback defaults loaded: mapCount={}", target.size());
     }
 }

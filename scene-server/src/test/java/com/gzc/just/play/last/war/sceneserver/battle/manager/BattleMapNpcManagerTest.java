@@ -20,6 +20,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -192,8 +193,9 @@ class BattleMapNpcManagerTest {
     void loadMapConfigNpc_withRegisteredConfig_createsNpc() {
         // 使用独立的 mapId=9999 避免与空配置测试（mapId=1000）冲突
         // 配置来源就是 session 持有的那一份（容器场景由 factory 注入）
-        MapObjConfigManager mgr = mockSession.getCapabilityBundle().getMapObjConfig();
-        mgr.register(9999, new MapStaticNpcCfg(
+        MapObjConfigManager mgr = mock(MapObjConfigManager.class);
+        when(mockSession.getCapabilityBundle().getMapObjConfig()).thenReturn(mgr);
+        when(mgr.getConfigs(9999)).thenReturn(List.of(new MapStaticNpcCfg(
             9999,      // mapId
             20101,     // objTypeId（对齐 C++ eObjTypeID）
             1,         // objIdx
@@ -202,7 +204,7 @@ class BattleMapNpcManagerTest {
             new Vector3(1, 0, 0),
             1000,      // visibility
             0          // attackMode
-        ));
+        )));
 
         manager.ensureNavMapLoaded(9999, new GridNavMapFactory().createDefaultBattleMap());
         when(mockSession.getCapabilityBundle().nextSummonObjGuid()).thenReturn(9001L);
@@ -590,8 +592,9 @@ class BattleMapNpcManagerTest {
     @Test
     @DisplayName("注册被拒（撞号）时：不计入创建数，也不登记静态配置与基地集合")
     void loadMapConfigNpc_registerRejected_shouldSkipRegistration() {
-        MapObjConfigManager mgr = mockSession.getCapabilityBundle().getMapObjConfig();
-        mgr.register(9998, new MapStaticNpcCfg(
+        MapObjConfigManager mgr = mock(MapObjConfigManager.class);
+        when(mockSession.getCapabilityBundle().getMapObjConfig()).thenReturn(mgr);
+        when(mgr.getConfigs(9998)).thenReturn(List.of(new MapStaticNpcCfg(
             9998,      // mapId
             21006,     // objTypeId（基地）
             1,         // objIdx
@@ -600,7 +603,7 @@ class BattleMapNpcManagerTest {
             new Vector3(1, 0, 0),
             1000,      // visibility
             0          // attackMode
-        ));
+        )));
         manager.ensureNavMapLoaded(9998, new GridNavMapFactory().createDefaultBattleMap());
         when(mockSession.getCapabilityBundle().resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(),
             anyInt()))

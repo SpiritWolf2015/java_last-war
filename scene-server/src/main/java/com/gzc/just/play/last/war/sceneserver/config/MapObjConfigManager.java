@@ -42,16 +42,22 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  * <p>Java 对应记录 {@link MapStaticNpcCfg}，从 {@code map/SS_MapObjConfig.xml} 加载。
  */
 @Singleton
-public class MapObjConfigManager implements ProcessDao {
+public final class MapObjConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MapObjConfigManager.class);
 
-    /** 按 mapId 索引的静态 NPC 配置列表。 */
-    private final Map<Integer, List<MapStaticNpcCfg>> cfgByMap = new HashMap<>();
+    /** 构造期一次性装载的只读快照：按 mapId 索引的静态 NPC 配置列表。 */
+    private final Map<Integer, List<MapStaticNpcCfg>> cfgByMap;
 
     @Inject
     public MapObjConfigManager() {
-        loadDefaults();
+        Map<Integer, List<MapStaticNpcCfg>> loaded = new HashMap<>();
+        loadDefaults(loaded);
+        Map<Integer, List<MapStaticNpcCfg>> snapshot = new HashMap<>();
+        for (Map.Entry<Integer, List<MapStaticNpcCfg>> entry : loaded.entrySet()) {
+            snapshot.put(entry.getKey(), List.copyOf(entry.getValue()));
+        }
+        this.cfgByMap = Map.copyOf(snapshot);
     }
 
     /**
@@ -88,17 +94,15 @@ public class MapObjConfigManager implements ProcessDao {
         return null;
     }
 
-    /**
-     * 运行时注册静态 NPC 配置（供测试或动态加载使用）。
-     */
-    public void register(int mapId, MapStaticNpcCfg cfg) {
+    /** 构造期装载入口：只写构造期局部容器，发布后不可达。 */
+    private void register(Map<Integer, List<MapStaticNpcCfg>> target, int mapId, MapStaticNpcCfg cfg) {
         if (mapId <= 0 || cfg == null) {
             return;
         }
-        var list = cfgByMap.get(mapId);
+        var list = target.get(mapId);
         if (list == null) {
             list = new ArrayList<>();
-            cfgByMap.put(mapId, list);
+            target.put(mapId, list);
         }
         list.add(cfg);
     }
@@ -107,15 +111,16 @@ public class MapObjConfigManager implements ProcessDao {
     // XML 加载
     // ------------------------------------------------------------------------
 
-    private void loadDefaults() {
-        boolean loaded = loadFromClasspathXml("map/SS_MapObjConfig.xml");
+    private void loadDefaults(Map<Integer, List<MapStaticNpcCfg>> target) {
+        boolean loaded = loadFromClasspathXml("map/SS_MapObjConfig.xml", target);
         if (!loaded) {
             LOGGER.info("MapObjConfig not found on classpath, static NPC loading will be skipped");
         }
     }
 
     @SuppressWarnings("java:S2755")
-    private boolean loadFromClasspathXml(String path) {
+    private boolean loadFromClasspathXml(String path,
+        Map<Integer, List<MapStaticNpcCfg>> target) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
                 LOGGER.debug("MapObjConfig XML not found: {}", path);
@@ -143,15 +148,15 @@ public class MapObjConfigManager implements ProcessDao {
                             + "later one would overwrite the earlier unit", cfg.objIdx(), cfg.mapId(), path);
                         continue;
                     }
-                    var list = cfgByMap.get(cfg.mapId());
+                    var list = target.get(cfg.mapId());
                     if (list == null) {
                         list = new ArrayList<>();
-                        cfgByMap.put(cfg.mapId(), list);
+                        target.put(cfg.mapId(), list);
                     }
                     list.add(cfg);
                 }
             }
-            LOGGER.info("Loaded MapObjConfig: {} configs across {} maps", countTotal(), cfgByMap.size());
+            LOGGER.info("Loaded MapObjConfig: {} configs across {} maps", countTotal(target), target.size());
             return true;
         } catch (Exception e) {
             LOGGER.warn("Failed to load MapObjConfig from {}", path, e);
@@ -159,9 +164,9 @@ public class MapObjConfigManager implements ProcessDao {
         }
     }
 
-    private int countTotal() {
+    private int countTotal(Map<Integer, List<MapStaticNpcCfg>> target) {
         int total = 0;
-        for (var list : cfgByMap.values()) {
+        for (var list : target.values()) {
             total += list.size();
         }
         return total;

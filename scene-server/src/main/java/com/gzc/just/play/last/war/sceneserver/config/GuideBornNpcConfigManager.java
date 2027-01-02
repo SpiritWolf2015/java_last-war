@@ -26,15 +26,22 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  * 结构：mapId -> stepId -> cfg。
  */
 @Singleton
-public class GuideBornNpcConfigManager implements ProcessDao {
+public final class GuideBornNpcConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideBornNpcConfigManager.class);
 
-    private final Map<Integer, Map<Integer, GuideBornNpcCfg>> cfgByMapAndStep = new HashMap<>();
+    /** 构造期一次性装载的只读快照：mapId -> stepId -> cfg。 */
+    private final Map<Integer, Map<Integer, GuideBornNpcCfg>> cfgByMapAndStep;
 
     @Inject
     public GuideBornNpcConfigManager() {
-        loadDefaults();
+        Map<Integer, Map<Integer, GuideBornNpcCfg>> loaded = new HashMap<>();
+        loadDefaults(loaded);
+        Map<Integer, Map<Integer, GuideBornNpcCfg>> snapshot = new HashMap<>();
+        for (Map.Entry<Integer, Map<Integer, GuideBornNpcCfg>> entry : loaded.entrySet()) {
+            snapshot.put(entry.getKey(), Map.copyOf(entry.getValue()));
+        }
+        this.cfgByMapAndStep = Map.copyOf(snapshot);
     }
 
     public GuideBornNpcCfg getConfig(int mapId, int stepId) {
@@ -45,14 +52,15 @@ public class GuideBornNpcConfigManager implements ProcessDao {
         return stepMap.get(stepId);
     }
 
-    public void register(int mapId, int stepId, GuideBornNpcCfg cfg) {
+    private void register(Map<Integer, Map<Integer, GuideBornNpcCfg>> target,
+        int mapId, int stepId, GuideBornNpcCfg cfg) {
         if (mapId <= 0 || stepId <= 0 || cfg == null || cfg.npcTypeIds() == null || cfg.npcTypeIds().isEmpty()) {
             return;
         }
-        Map<Integer, GuideBornNpcCfg> stepMap = cfgByMapAndStep.get(mapId);
+        Map<Integer, GuideBornNpcCfg> stepMap = target.get(mapId);
         if (stepMap == null) {
             stepMap = new HashMap<>();
-            var existing = cfgByMapAndStep.putIfAbsent(mapId, stepMap);
+            var existing = target.putIfAbsent(mapId, stepMap);
             if (existing != null) {
                 stepMap = existing;
             }
@@ -60,14 +68,15 @@ public class GuideBornNpcConfigManager implements ProcessDao {
         stepMap.put(stepId, cfg);
     }
 
-    private void loadDefaults() {
-        boolean loaded = loadFromClasspathXml("guide/SS_bornnpc.xml");
+    private void loadDefaults(Map<Integer, Map<Integer, GuideBornNpcCfg>> target) {
+        boolean loaded = loadFromClasspathXml("guide/SS_bornnpc.xml", target);
         if (!loaded) {
-            loadFallbackDefaults();
+            loadFallbackDefaults(target);
         }
     }
 
-    private boolean loadFromClasspathXml(String path) {
+    private boolean loadFromClasspathXml(String path,
+        Map<Integer, Map<Integer, GuideBornNpcCfg>> target) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
                 LOGGER.warn("Guide born npc config not found on classpath: {}", path);
@@ -104,10 +113,10 @@ public class GuideBornNpcConfigManager implements ProcessDao {
                     altarIds,
                     Collections.unmodifiableList(npcTypeIds),
                     Collections.unmodifiableList(pathPoints));
-                register(mapId, stepId, cfg);
+                register(target, mapId, stepId, cfg);
             }
 
-            LOGGER.info("Loaded guide born npc config from classpath xml: mapCount={}", cfgByMapAndStep.size());
+            LOGGER.info("Loaded guide born npc config from classpath xml: mapCount={}", target.size());
             return true;
         } catch (Exception e) {
             LOGGER.error("Failed to load guide born npc config from {}", path, e);
@@ -197,8 +206,8 @@ public class GuideBornNpcConfigManager implements ProcessDao {
         }
     }
 
-    private void loadFallbackDefaults() {
-        register(1000, 15002, new GuideBornNpcCfg(
+    private void loadFallbackDefaults(Map<Integer, Map<Integer, GuideBornNpcCfg>> target) {
+        register(target, 1000, 15002, new GuideBornNpcCfg(
             new Position(7026, 6006, 10083),
             new Vector3(1, 0, -0.1),
             2000,
@@ -208,6 +217,6 @@ public class GuideBornNpcConfigManager implements ProcessDao {
             "102,103",
             List.of(20012, 20012, 20012, 20012, 20013),
             List.of()));
-        LOGGER.warn("Guide born npc config fallback defaults loaded: mapCount={}", cfgByMapAndStep.size());
+        LOGGER.warn("Guide born npc config fallback defaults loaded: mapCount={}", target.size());
     }
 }

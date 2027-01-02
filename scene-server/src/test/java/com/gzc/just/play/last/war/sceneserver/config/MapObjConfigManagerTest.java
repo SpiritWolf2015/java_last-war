@@ -3,14 +3,13 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -21,18 +20,14 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
  */
 class MapObjConfigManagerTest {
 
-    @AfterEach
-    void tearDown() throws Exception {
-        // 重置单例状态，确保测试隔离
+    @Test
+    void snapshotShallBeImmutableAfterConstruction() throws Exception {
         MapObjConfigManager instance = new MapObjConfigManager();
         Field cfgByMapField = MapObjConfigManager.class.getDeclaredField("cfgByMap");
         cfgByMapField.setAccessible(true);
         Map<?, ?> map = (Map<?, ?>) cfgByMapField.get(instance);
-        map.clear();
-        // 重新加载
-        Method loadDefaults = MapObjConfigManager.class.getDeclaredMethod("loadDefaults");
-        loadDefaults.setAccessible(true);
-        loadDefaults.invoke(instance);
+        assertThrows(UnsupportedOperationException.class, () -> map.clear(),
+            "只读快照 SHALL NOT 被清空（真红：回退为可变 HashMap SHALL FAIL）");
     }
 
     @Test
