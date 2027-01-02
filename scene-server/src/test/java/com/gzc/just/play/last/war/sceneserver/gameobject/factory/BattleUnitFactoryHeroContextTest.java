@@ -41,11 +41,11 @@ public class BattleUnitFactoryHeroContextTest {
     @DisplayName("工厂创建的 Hero SHALL 与 createNpc 一样绑定 BattleCapabilityBundle")
     void createdHeroIsBoundToBattleContext() {
         BattleCapabilityBundle bundle = mock(BattleCapabilityBundle.class);
-        BattleUnitFactory factory = new BattleUnitFactory(bundle, BattleValueFactoryServices.DAO);
+        BattleUnitFactory factory = new BattleUnitFactory(BattleValueFactoryServices.DAO);
 
         Hero hero = factory.createHero(113L, 900000002L, 10001, "Hero_10001", "ai2",
-            GameObjectCamp.CAMP_1, 1000, 100);
-        NPC npc = factory.createNpc(129L, 1, "npc", GameObjectCamp.CAMP_1, 100, 0, 10, 5, 590);
+            GameObjectCamp.CAMP_1, 1000, 100, bundle);
+        NPC npc = factory.createNpc(129L, 1, "npc", GameObjectCamp.CAMP_1, 100, 0, 10, 5, 590, bundle);
 
         assertSame(bundle, hero.getBattleSession(), "Hero 必须携带本场战斗上下文");
         assertSame(bundle, npc.getBattleSession(), "NPC 绑定行为保持不变");
@@ -66,9 +66,9 @@ public class BattleUnitFactoryHeroContextTest {
         BattleCapabilityBundle bundle = mock(BattleCapabilityBundle.class);
         when(bundle.getRobotAiConfig()).thenReturn(config);
 
-        Hero hero = new BattleUnitFactory(bundle, BattleValueFactoryServices.DAO).createHero(114L, 900000003L,
+        Hero hero = new BattleUnitFactory(BattleValueFactoryServices.DAO).createHero(114L, 900000003L,
             10001, "Hero_10001", "ai3",
-            GameObjectCamp.CAMP_1, 1000, 100);
+            GameObjectCamp.CAMP_1, 1000, 100, bundle);
         hero.setHeroAi(new HeroRobotAiState(hero));
 
                 BehaviorTree tree = new RobotHeroBehaviorTreeService(QuerySupport.unitQuery(),

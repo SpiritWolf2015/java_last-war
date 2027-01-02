@@ -936,6 +936,11 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
     }
 
     @Override
+    public BattleCapabilityBundle capabilityBundle() {
+        return this;
+    }
+
+    @Override
     public BattleAiFactory getAiFactory() {
         return effectChain.getAiFactory();
     }

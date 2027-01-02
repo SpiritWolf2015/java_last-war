@@ -1,11 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.factory;
 
-import java.util.Objects;
 import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * 单位运行时工厂：承接 Hero / 小兵 / 野怪 / 召唤物 / 静态建筑 NPC 的创建。
  *
  * <p>对齐 design D4：单位带运行时参数（objGuid、类型、坐标、属性）创建，构造器注入不适用；
- * 由本工厂在装配期注入战斗级依赖 {@link BattleCapabilityBundle}，对外只暴露带运行时参数的创建方法。
+ * 本工厂只持有值对象构造能力，战斗级上下文由创建方法按运行时参数传入。
  * 调用方 SHALL NOT 再直接 new 单位并把战斗根对象传入。
  *
  * <p>per-battle 实例：每场战斗一份，由 BattleSession 持有，后续阶段迁入 BattleComponent 图。
@@ -26,14 +26,9 @@ public final class BattleUnitFactory implements ProcessService {
     /** 战斗内值对象构造能力，由编译期图注入。 */
     private final BattleValueFactoryAccess battleValueFactoryAccess;
 
-    private final BattleCapabilityBundle battleContext;
-
     @Inject
-
-    public BattleUnitFactory(BattleCapabilityBundle battleContext, BattleValueFactoryAccess battleValueFactoryAccess) {
+    public BattleUnitFactory(BattleValueFactoryAccess battleValueFactoryAccess) {
         this.battleValueFactoryAccess = battleValueFactoryAccess;
-
-        this.battleContext = Objects.requireNonNull(battleContext, "battleContext");
     }
 
     /**
@@ -50,9 +45,9 @@ public final class BattleUnitFactory implements ProcessService {
      * @return 已绑定本场战斗上下文的英雄
      */
     public Hero createHero(long objectId, long userId, int heroTypeId, String heroName, String nickname,
-        GameObjectCamp camp, int maxHealth, int maxMana) {
+        GameObjectCamp camp, int maxHealth, int maxMana, BattleCombatAccess battleSession) {
         return battleValueFactoryAccess.hero(objectId, userId, heroTypeId, heroName, nickname, camp, maxHealth, maxMana,
-            battleContext);
+            battleSession);
     }
 
     /**
@@ -70,7 +65,8 @@ public final class BattleUnitFactory implements ProcessService {
      * @return 已绑定本场战斗上下文的 NPC
      */
     public NPC createNpc(long objectId, int npcTypeId, String npcName, GameObjectCamp camp,
-        int maxHealth, int maxMana, double attack, double defense, double speed) {
+        int maxHealth, int maxMana, double attack, double defense, double speed,
+        BattleCapabilityBundle battleContext) {
         return new BattleNpc(objectId, npcTypeId, npcName, camp, maxHealth, maxMana, attack, defense, speed,
             battleContext);
     }

@@ -127,7 +127,8 @@ public class SummonSkillEffect extends SkillEffect {
                     0,
                     20,
                     5,
-                    4);
+                    4,
+                    effectChain.capabilityBundle());
 
                 npc.setMasterGuid(caster.getObjectId());
                 if (cdir != null) {

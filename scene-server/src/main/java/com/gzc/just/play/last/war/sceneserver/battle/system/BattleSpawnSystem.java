@@ -551,7 +551,8 @@ public class BattleSpawnSystem implements InBattleService {
             0,
             30,
             10,
-            4);
+            4,
+            effectChain.capabilityBundle());
         npcService.setOccupyPath(npc, pathPoints);
 
         Position fixed =
@@ -857,7 +858,8 @@ public class BattleSpawnSystem implements InBattleService {
             0,
             30,
             10,
-            4);
+            4,
+            effectChain.capabilityBundle());
         npcWriteDao.setBelongAltar(npc, state.altarId);
         npcService.setOccupyPath(npc, state.cfg.pathPoints());
 
@@ -905,7 +907,8 @@ public class BattleSpawnSystem implements InBattleService {
             0,
             30,
             10,
-            4);
+            4,
+            effectChain.capabilityBundle());
         npcService.setOccupyPath(npc, state.cfg.pathPoints());
 
         Position fixed =
@@ -942,7 +945,8 @@ public class BattleSpawnSystem implements InBattleService {
             0,
             30,
             10,
-            4);
+            4,
+            effectChain.capabilityBundle());
         npcWriteDao.setObjectType(npc, GameObjectType.MONSTER);
 
         Position fixed = space.resetPos(

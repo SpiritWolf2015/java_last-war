@@ -1121,7 +1121,8 @@ public class BattleService implements ProcessService, BattlePhaseTickSink, Battl
                                 : ("Player_" + playerGuid),
                             campEnum,
                             maxHp,
-                            maxMp);
+                            maxMp,
+                            context.capabilityBundle());
                     // 对齐 C++ CSSHero 构造参数 sMasterGUID（SSGameObject.cpp:24 唯一赋值点）：
                     // 英雄的 masterGuid 就是所属玩家 userGuid，SightNotifyService 的 GOAppear 直接用它
                     processHeroQueryDao.setMasterGuid(heroUnit, playerGuid);

@@ -20,6 +20,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public interface BattleEffectChainAccess {
 
+    /** 返回本场能力域集合。 */
+    BattleCapabilityBundle capabilityBundle();
+
     PassiveSkillManager getPassiveSkillManager();
 
     SightSystem getSightSystem();

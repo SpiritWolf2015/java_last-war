@@ -271,7 +271,7 @@ class BattleServiceHeroVarietyBootstrapTest {
         BattleSession session = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         BattleCapabilityBundle bundle = session.getCapabilityBundle();
         lenient().when(bundle.getUnitFactory())
-            .thenReturn(new BattleUnitFactory(bundle, BattleValueFactoryServices.DAO));
+            .thenReturn(new BattleUnitFactory(BattleValueFactoryServices.DAO));
         when(session.getRandomSeed()).thenReturn(SESSION_SEED);
         return session;
     }

@@ -204,4 +204,9 @@ public class BattleEffectChainAccessImpl implements BattleEffectChainAccess, InB
     public UnitCapabilityProviderAccess capabilityProvider() {
         return capabilityBundle.capabilityProvider();
     }
+
+    @Override
+    public BattleCapabilityBundle capabilityBundle() {
+        return capabilityBundle;
+    }
 }

@@ -87,7 +87,7 @@ class BattleMapNpcManagerTest {
         mockSession = mock(BattleSession.class, RETURNS_DEEP_STUBS);
         BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
         lenient().when(bundle.getUnitFactory())
-            .thenReturn(new BattleUnitFactory(bundle, BattleValueFactoryServices.DAO));
+            .thenReturn(new BattleUnitFactory(BattleValueFactoryServices.DAO));
         mockWorldLifecycleService = mock(BattleWorldLifecycleService.class);
         mockSpawnSystem = mock(BattleSpawnSystem.class);
         mockNotifyService = mock(BattleNotifyService.class);

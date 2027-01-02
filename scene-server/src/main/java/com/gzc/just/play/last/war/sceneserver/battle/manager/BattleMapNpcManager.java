@@ -357,7 +357,8 @@ public class BattleMapNpcManager implements InBattleService {
             0,
             30,
             10,
-            4);
+            4,
+            effectChain.capabilityBundle());
     }
 
     // ------------------------------------------------------------------------
