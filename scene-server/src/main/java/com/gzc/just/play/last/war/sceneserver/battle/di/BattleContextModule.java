@@ -77,6 +77,13 @@ public final class BattleContextModule {
         return impl;
     }
 
+    /** 绑定本场具名配置源，由图按场构造同一实例供 L0 承载者委托。 */
+    @Provides
+    @BattleScope
+    ProcessConfigSource provideConfigSource(ProcessSingletonSeed seed) {
+        return new ProcessConfigSourceImpl(seed);
+    }
+
     /** 把身份与 ID 窄接口绑定到由图构造的 L0 承载者。 */
     @Provides
     @BattleScope

@@ -2,10 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import javax.inject.Inject;
 
-import lombok.Getter;
-import lombok.Setter;
-
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
+import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessConfigSource;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -19,71 +17,119 @@ import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
 
 /**
- * 配置查询能力的 L0 承载者：只读持有进程级配置管理器，不持有任何战斗运行态。
+ * 配置查询能力的 L0 承载者：只持有本场具名配置源，不持有任何战斗运行态。
  *
  * <p>阶段 A 第三批：{@link BattleConfigLookup} 的 10 个方法全部是进程级配置的只读访问，
  * 这些配置管理器已由 {@code ProcessSingletonModule} 在编译期图里提供，因此本类
- * SHALL NOT 依赖战斗根对象或任何战斗级 service。Lombok {@code @Getter} 生成与接口
- * 一一对应的访问器，源码零手写方法。
+ * SHALL NOT 依赖战斗根对象或任何战斗级 service。
  *
- * <p>与 {@code BattleSession} 取到的是同一批进程级单例实例，行为逐字等价，
- * 不产生状态分裂。
+ * <p>收官批：10 个具体配置管理器字段 / 构造参数收敛为 1 个无契约
+ * {@link ProcessConfigSource}，getter 与装配期 setter 逐字等价地委托，
+ * 调用面与测试回填语义不变；配置源由 {@code @BattleScope} 图按场提供同一实例。
  */
-@Getter
-@Setter
 @BattleScope
 public class BattleConfigLookupImpl implements BattleConfigLookup, InBattleService {
 
-    private UnitConfigManager unitConfig;
-
-    private SkillConfigManager skillConfig;
-
-    private RobotAiConfigManager robotAiConfig;
-
-    private PassiveSkillConfigManager passiveSkillConfig;
-
-    private MapObjConfigManager mapObjConfig;
-
-    private AltarBornNpcConfigManager altarBornNpcConfig;
-
-    private CommonWildMonsterConfigManager commonWildMonsterConfig;
-
-    private GuideHurtBuildConfigManager guideHurtBuildConfig;
-
-    private GuideBornNpcConfigManager guideBornNpcConfig;
-
-    private MapBaseConfigManager mapBaseConfig;
+    /** 本场唯一的具名配置源，由编译期图注入。 */
+    private final ProcessConfigSource source;
 
     /**
-     * 由编译期图一次性注入全部进程级配置管理器。
+     * 由编译期图一次性注入本场配置源。
      *
-     * @param unitConfig 单位配置
-     * @param skillConfig 技能配置
-     * @param robotAiConfig 机器人 AI 配置
-     * @param passiveSkillConfig 被动技能配置
-     * @param mapObjConfig 地图物件配置
-     * @param altarBornNpcConfig 祭坛出生 NPC 配置
-     * @param commonWildMonsterConfig 通用野怪配置
-     * @param guideHurtBuildConfig 引导战受击建筑配置
-     * @param guideBornNpcConfig 引导战出生 NPC 配置
-     * @param mapBaseConfig 地图基础配置
+     * @param source 本场具名配置源
      */
     @Inject
-    public BattleConfigLookupImpl(UnitConfigManager unitConfig, SkillConfigManager skillConfig,
-        RobotAiConfigManager robotAiConfig, PassiveSkillConfigManager passiveSkillConfig,
-        MapObjConfigManager mapObjConfig, AltarBornNpcConfigManager altarBornNpcConfig,
-        CommonWildMonsterConfigManager commonWildMonsterConfig,
-        GuideHurtBuildConfigManager guideHurtBuildConfig, GuideBornNpcConfigManager guideBornNpcConfig,
-        MapBaseConfigManager mapBaseConfig) {
-        this.unitConfig = unitConfig;
-        this.skillConfig = skillConfig;
-        this.robotAiConfig = robotAiConfig;
-        this.passiveSkillConfig = passiveSkillConfig;
-        this.mapObjConfig = mapObjConfig;
-        this.altarBornNpcConfig = altarBornNpcConfig;
-        this.commonWildMonsterConfig = commonWildMonsterConfig;
-        this.guideHurtBuildConfig = guideHurtBuildConfig;
-        this.guideBornNpcConfig = guideBornNpcConfig;
-        this.mapBaseConfig = mapBaseConfig;
+    public BattleConfigLookupImpl(ProcessConfigSource source) {
+        this.source = source;
+    }
+
+    @Override
+    public UnitConfigManager getUnitConfig() {
+        return source.getUnitConfig();
+    }
+
+    public void setUnitConfig(UnitConfigManager unitConfig) {
+        source.setUnitConfig(unitConfig);
+    }
+
+    @Override
+    public SkillConfigManager getSkillConfig() {
+        return source.getSkillConfig();
+    }
+
+    public void setSkillConfig(SkillConfigManager skillConfig) {
+        source.setSkillConfig(skillConfig);
+    }
+
+    @Override
+    public RobotAiConfigManager getRobotAiConfig() {
+        return source.getRobotAiConfig();
+    }
+
+    public void setRobotAiConfig(RobotAiConfigManager robotAiConfig) {
+        source.setRobotAiConfig(robotAiConfig);
+    }
+
+    @Override
+    public PassiveSkillConfigManager getPassiveSkillConfig() {
+        return source.getPassiveSkillConfig();
+    }
+
+    public void setPassiveSkillConfig(PassiveSkillConfigManager passiveSkillConfig) {
+        source.setPassiveSkillConfig(passiveSkillConfig);
+    }
+
+    @Override
+    public MapObjConfigManager getMapObjConfig() {
+        return source.getMapObjConfig();
+    }
+
+    public void setMapObjConfig(MapObjConfigManager mapObjConfig) {
+        source.setMapObjConfig(mapObjConfig);
+    }
+
+    @Override
+    public AltarBornNpcConfigManager getAltarBornNpcConfig() {
+        return source.getAltarBornNpcConfig();
+    }
+
+    public void setAltarBornNpcConfig(AltarBornNpcConfigManager altarBornNpcConfig) {
+        source.setAltarBornNpcConfig(altarBornNpcConfig);
+    }
+
+    @Override
+    public CommonWildMonsterConfigManager getCommonWildMonsterConfig() {
+        return source.getCommonWildMonsterConfig();
+    }
+
+    public void setCommonWildMonsterConfig(CommonWildMonsterConfigManager commonWildMonsterConfig) {
+        source.setCommonWildMonsterConfig(commonWildMonsterConfig);
+    }
+
+    @Override
+    public GuideHurtBuildConfigManager getGuideHurtBuildConfig() {
+        return source.getGuideHurtBuildConfig();
+    }
+
+    public void setGuideHurtBuildConfig(GuideHurtBuildConfigManager guideHurtBuildConfig) {
+        source.setGuideHurtBuildConfig(guideHurtBuildConfig);
+    }
+
+    @Override
+    public GuideBornNpcConfigManager getGuideBornNpcConfig() {
+        return source.getGuideBornNpcConfig();
+    }
+
+    public void setGuideBornNpcConfig(GuideBornNpcConfigManager guideBornNpcConfig) {
+        source.setGuideBornNpcConfig(guideBornNpcConfig);
+    }
+
+    @Override
+    public MapBaseConfigManager getMapBaseConfig() {
+        return source.getMapBaseConfig();
+    }
+
+    public void setMapBaseConfig(MapBaseConfigManager mapBaseConfig) {
+        source.setMapBaseConfig(mapBaseConfig);
     }
 }
