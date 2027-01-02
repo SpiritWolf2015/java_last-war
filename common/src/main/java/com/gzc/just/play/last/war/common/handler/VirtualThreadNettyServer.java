@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
+import com.gzc.just.play.last.war.common.tcpsession.VirtualThreadServerFramework;
 
 /**
  * 虚拟线程Netty服务器基类

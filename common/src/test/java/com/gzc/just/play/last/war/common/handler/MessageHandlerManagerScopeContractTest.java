@@ -23,7 +23,7 @@ class MessageHandlerManagerScopeContractTest {
     private static final String MAIN = "common/src/main/java/com/gzc/just/play/last/war/common/";
     private static final String MANAGER = MAIN + "handler/MessageHandlerManager.java";
     private static final String SESSION = MAIN + "handler/ServerSession.java";
-    private static final String FRAMEWORK = MAIN + "handler/VirtualThreadServerFramework.java";
+    private static final String FRAMEWORK = MAIN + "tcpsession/VirtualThreadServerFramework.java";
     private static final String LOOKUP = MAIN + "handler/InboundHandlerLookup.java";
     private static final String REGISTRY = MAIN + "handler/InboundHandlerRegistry.java";
     private static final String LAYER_TEST = "common/src/test/java/com/gzc/just/play/last/war/common/layer/CommonLayerContractTest.java";
@@ -53,7 +53,7 @@ class MessageHandlerManagerScopeContractTest {
         String cs = readRepo(CS_ALLOWLIST);
         assertFalse(cs.contains("MessageHandlerManager.java"),
             "契约作用域基线条目 SHALL 销项");
-        assertTrue(countLines(cs) == 9, "契约作用域基线 SHALL 为 9 条（goods 两条已销项），实测 " + countLines(cs));
+        assertTrue(countLines(cs) == 8, "契约作用域基线 SHALL 为 8 条（framework 一条已销项），实测 " + countLines(cs));
         assertTrue(readRepo(LAYER_TEST).contains("四个会话链类"),
             "CommonLayerContractTest 会话链清单 SHALL 收敛为 4 个类");
     }
@@ -80,9 +80,8 @@ class MessageHandlerManagerScopeContractTest {
                 || source.contains("InBattleDao"),
                 interfaces[i] + " SHALL NOT 声明三套作用域契约");
         }
-        assertTrue(readRepo(CS_ALLOWLIST).contains("VirtualThreadServerFramework.java")
-            && readRepo(CS_ALLOWLIST).contains("adapter:"),
-            "VirtualThreadServerFramework 条目 SHALL 带 3.1 调用方适配期标记且不销项");
+        assertFalse(readRepo(CS_ALLOWLIST).contains("VirtualThreadServerFramework.java"),
+            "VirtualThreadServerFramework 已移包到 tcpsession 作用域，基线条目 SHALL 已销项");
     }
 
     @Test

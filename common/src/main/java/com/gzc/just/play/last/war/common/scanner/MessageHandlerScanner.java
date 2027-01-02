@@ -8,8 +8,8 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.common.registry.MessageHandlerRegistry;
+import com.gzc.just.play.last.war.common.tcpsession.VirtualThreadServerFramework;
 
 /**
  * 消息处理器注册入口：把显式注册表里的处理器注册到各服框架。

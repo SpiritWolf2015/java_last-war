@@ -26,7 +26,6 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.common.handler.ClientSession;
 import com.gzc.just.play.last.war.common.handler.ServerSession;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadPerClientHandler;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.common.layer.process.ProcessController;
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
@@ -35,6 +34,7 @@ import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionController;
 import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionDao;
 import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionPojo;
 import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionService;
+import com.gzc.just.play.last.war.common.tcpsession.VirtualThreadServerFramework;
 
 /**
  * common 包进程级 / TCP 会话四层契约静态门禁（与 scene-server 的 ProcessLayerContractTest 同构）。
