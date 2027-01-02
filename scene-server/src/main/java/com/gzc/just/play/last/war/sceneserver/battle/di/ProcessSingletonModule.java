@@ -30,6 +30,8 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.BattleServiceAccess;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigStore;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigStoreImpl;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.UserNetSnapshotLookup;
 
@@ -92,6 +94,13 @@ public final class ProcessSingletonModule {
     @Singleton
     static PassiveSkillConfigManager providePassiveSkillConfig(ProcessSingletonSeed seed) {
         return seed.getPassiveSkillConfig();
+    }
+
+    /** 绑定被动技能 / 被动效果配置表存储，供管理器按 copy-on-write 访问。 */
+    @Provides
+    @Singleton
+    static PassiveSkillConfigStore providePassiveSkillConfigStore() {
+        return new PassiveSkillConfigStoreImpl();
     }
 
     @Provides

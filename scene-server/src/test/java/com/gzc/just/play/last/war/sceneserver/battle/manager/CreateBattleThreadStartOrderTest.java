@@ -47,6 +47,7 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleSessionRegistry;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.ImmediateGlobalActorCommandSink;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigStoreImpl;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.UserNetRegistry;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleInfoQueryDao;
@@ -74,7 +75,7 @@ class CreateBattleThreadStartOrderTest {
             new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(), new RobotAiConfigManager(),
             new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
                 new PassiveSkillTriggerTypeService(), PassiveConfigServices.EFFECT, PassiveConfigServices.SKILL,
-                    BattleValueFactoryServices.DAO),
+                    BattleValueFactoryServices.DAO, new PassiveSkillConfigStoreImpl()),
             new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new BattleUnitImpactService(), new SkillTypeService()),
                 new UnitConfigManager(),

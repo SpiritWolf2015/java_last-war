@@ -49,8 +49,17 @@ class SceneConfigRegistryDemotionContractTest {
             String path = MAIN + CS_PUSHED[i];
             String source = readRepo(path);
             assertNoConcurrentProtection(source, CS_PUSHED[i]);
-            assertTrue(source.contains("private Map<") && source.contains("new HashMap<>()"),
-                CS_PUSHED[i] + " CS 下发表字段 SHALL 去掉 final 且为普通 HashMap");
+            if (CS_PUSHED[i].contains("PassiveSkillConfigManager")) {
+                assertTrue(source.contains("private final PassiveSkillConfigStore store;"),
+                    "被动技能配置表 SHALL 经无契约存储承接（真红：回添具体 Map 字段 SHALL FAIL）");
+                String storeImpl = readRepo(PROCESS + "PassiveSkillConfigStoreImpl.java");
+                assertNoConcurrentProtection(storeImpl, "PassiveSkillConfigStoreImpl");
+                assertTrue(storeImpl.contains("private Map<") && storeImpl.contains("new HashMap<>()"),
+                    "被动技能配置存储 SHALL 由普通 HashMap 持有且零并发保护");
+            } else {
+                assertTrue(source.contains("private Map<") && source.contains("new HashMap<>()"),
+                    CS_PUSHED[i] + " CS 下发表字段 SHALL 去掉 final 且为普通 HashMap");
+            }
         }
         String skill = readRepo(CONFIG + "SkillConfigManager.java");
         String robot = readRepo(PROCESS + "RobotAiConfigManager.java");
@@ -82,10 +91,10 @@ class SceneConfigRegistryDemotionContractTest {
             "技能配置写 SHALL 落到局部快照辅助");
         assertTrue(robot.contains("cfgByAiType = local;") && robot.contains("pathByMapIdAndCamp = local;"),
             "机器人 AI 配置 load SHALL 以局部快照整体替换字段");
-        assertTrue(passive.contains("nextConfigs = new HashMap<>(configs)")
-            && passive.contains("configs = nextConfigs;")
-            && passive.contains("passiveEffectConfigs = nextEffects;"),
-            "被动技能配置 load SHALL 以局部快照整体替换字段");
+        assertTrue(passive.contains("nextConfigs = new HashMap<>(store.configs())")
+            && passive.contains("store.replaceConfigs(nextConfigs);")
+            && passive.contains("store.replacePassiveEffectConfigs(nextEffects);"),
+            "被动技能配置 load SHALL 以局部快照整体替换无契约存储");
         String allowlist = readRepo(OWNERSHIP_ALLOWLIST);
         String[] all = {"AltarBornNpcConfigManager.java", "CommonWildMonsterConfigManager.java",
             "GuideBornNpcConfigManager.java", "GuideHurtBuildConfigManager.java",

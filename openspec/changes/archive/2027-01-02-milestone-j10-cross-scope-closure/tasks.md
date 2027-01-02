@@ -13,7 +13,7 @@
 
 - [x] 1.1 J10-1 `readonly-cross-scope-final-targets`：11 个只差 `final` 的目标只读化，
   基线 45 → 34。
-- [ ] 1.2 J10-2+ 契约作用域对齐 / 只读快照化 / command 通道收口，按类分批销项
+- [x] 1.2 J10-2+ 契约作用域对齐 / 只读快照化 / command 通道收口，按类分批销项
   （进度：J10-2 销 5 条、J10-3 销 1 条、J10-4 销 3 条、J10-5 销 1 条，
   第 3 步基线 22 → 12；32 处异族调用已收口到 dao 具名入口，
   剩余 12 条多为需先收口调用方的大 pojo。
@@ -34,15 +34,17 @@
   第 14 步基线 8 → 6；J10-19 工厂上下文方法参数化收口
   BattleCapabilityBundle，第 14 步基线 6 → 5；J10-20 无契约坐标视图隔离 Position，
   第 14 步基线 5 → 4；J10-21 状态视图收口 BattleInfo，
-  第 14 步基线 4 → 3）。
-- [ ] 1.3 基线收敛到只剩 `owner-thread-writable` 合法登记（或转纯全量硬门禁），
+  第 14 步基线 4 → 3；J10-22 无契约存储收口 Passive 配置表，
+  第 14 步基线 3 → 1，仅剩 `GameUnit|11|4|owner-thread-writable` 合法登记）。
+- [x] 1.3 基线收敛到只剩 `owner-thread-writable` 合法登记（或转纯全量硬门禁），
   同步 `cross-scope-di-immutability` 主 spec、归档本里程碑。
 
 ## 2. 验收判据
 
-- [ ] 2.1 第 14 步 `violations=0`，基线只减不增，`refs` / `targets` 不高于起批值。
-- [ ] 2.2 `check_all.py` 全 19 步 exit=0、`./mvnw -q test` 全库通过、
+- [x] 2.1 第 14 步 `violations=0`，基线 45 → 1（仅 `GameUnit|11|4|owner-thread-writable`），
+  `refs=129 targets=39`，均低于起批 `159 / 55`。
+- [x] 2.2 `check_all.py` 全 19 步 exit=0、`mvnw.cmd -q test` 全库测试通过、
   `openspec validate --changes --strict` 与 `--specs` 通过。
-- [ ] 2.3 5 个 `.proto` 与只读外部源码零改动；第 3 步 16 条 / 第 13 步 8 条 /
-  第 15、16、17、18 步保持绿。
-- [ ] 2.4 本里程碑 change 目录移至 `openspec/changes/archive/` 并本地提交（未 push）。
+- [x] 2.3 5 个 `.proto` 与只读外部源码零改动；第 3 步 11 条（自 16 只减不增）/ 第 13 步 8 条 /
+  第 15、16、17、18、19 步保持绿。
+- [x] 2.4 本里程碑 change 目录移至 `openspec/changes/archive/` 并本地提交（未 push）。

@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigStoreImpl;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectConfigQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillConfigQueryDao;
@@ -61,7 +62,7 @@ class PassiveSkillRangeTypeFilterTest {
         PassiveSkillConfigManager passive =
             new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
                 new PassiveSkillTriggerTypeService(), PassiveConfigServices.EFFECT, PassiveConfigServices.SKILL,
-                    BattleValueFactoryServices.DAO);
+                    BattleValueFactoryServices.DAO, new PassiveSkillConfigStoreImpl());
         ReflectionTestUtils.setField(passive, "codec", CODEC);
 
         SPassiveSkillCfg skill = new SPassiveSkillCfg();
@@ -180,7 +181,7 @@ class PassiveSkillRangeTypeFilterTest {
         PassiveSkillConfigManager cfgMgr =
             new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
                 new PassiveSkillTriggerTypeService(), PassiveConfigServices.EFFECT, PassiveConfigServices.SKILL,
-                    BattleValueFactoryServices.DAO);
+                    BattleValueFactoryServices.DAO, new PassiveSkillConfigStoreImpl());
         cfgMgr.register(cfg);
         return cfgMgr;
     }

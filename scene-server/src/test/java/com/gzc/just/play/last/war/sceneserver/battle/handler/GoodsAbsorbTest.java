@@ -56,6 +56,7 @@ import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManag
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigStoreImpl;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectConfigQueryDao;
@@ -127,7 +128,7 @@ class GoodsAbsorbTest {
             .getPassiveSkillConfig()).thenReturn(
                 new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
                     new PassiveSkillTriggerTypeService(), PassiveConfigServices.EFFECT, PassiveConfigServices.SKILL,
-                        BattleValueFactoryServices.DAO));
+                        BattleValueFactoryServices.DAO, new PassiveSkillConfigStoreImpl()));
         lenient().when(battleSession.getCapabilityBundle().getUnitConfig()).thenReturn(unitCfg);
 
         battleSession.getCapabilityBundle().getPassiveSkillConfig().clearAll();

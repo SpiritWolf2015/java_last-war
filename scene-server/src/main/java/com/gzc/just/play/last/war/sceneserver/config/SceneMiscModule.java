@@ -15,6 +15,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigAc
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigStore;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigStoreImpl;
 
 /**
  * 进程级杂项子图的窄接口绑定：把无状态纯函数承载者绑定到跨族调用方持有的窄接口。
@@ -23,6 +25,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryDao
 public final class SceneMiscModule {
 
     private SceneMiscModule() {
+    }
+
+    /** 绑定被动技能 / 被动效果配置表存储，供管理器按 copy-on-write 访问。 */
+    @Provides
+    @javax.inject.Singleton
+    static PassiveSkillConfigStore providePassiveSkillConfigStore() {
+        return new PassiveSkillConfigStoreImpl();
     }
 
     /** 绑定被动效果配置约束窄接口。 */

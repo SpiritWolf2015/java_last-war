@@ -66,3 +66,14 @@ SHALL NOT 在可达路径未就绪时先删跨族字段。
 A2 / A4 / A5 / A10 满足：依赖单向、只读目标结构上不可变、
 command 通道不改变线程归属、不新增文件主体。
 不新增 Spring 注解、不改消息 ID / 线格式、不动只读外部源码与 5 个 `.proto`。
+
+## 收官结论（2027-01-02，实测）
+
+- 第 14 步基线由 45 收敛到 **1**（仅 `GameUnit|11|4|owner-thread-writable`），
+  `refs=129 targets=39 allowlist=1 violations=0`，均低于起批 `159 / 55`；
+  J10-1 ~ J10-22 共 22 个子批逐批实证、逐批归档。
+- 第 3 步契约作用域基线 22 → 11，第 13 步 8 条，第 15 / 16 / 17 / 18 / 19 步全绿。
+- 主 spec `cross-scope-di-immutability` 同步 S14 ~ S31；
+  `check_all.py` 全 19 步 exit=0、`mvnw.cmd -q test` exit=0、
+  `openspec validate --changes --strict` / `--specs` 通过；
+  5 个 `.proto` 与只读外部源码零改动。

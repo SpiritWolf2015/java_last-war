@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillTriggerT
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveConfigServices;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigStoreImpl;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveEffectConfigQueryDao;
 
 /**
@@ -116,7 +117,7 @@ class SkillModelAndPassiveCfgParseTest {
         PassiveSkillConfigManager passive =
             new PassiveSkillConfigManager(new ProcessPassiveEffectConfigQueryDao(),
                 new PassiveSkillTriggerTypeService(), PassiveConfigServices.EFFECT, PassiveConfigServices.SKILL,
-                    BattleValueFactoryServices.DAO);
+                    BattleValueFactoryServices.DAO, new PassiveSkillConfigStoreImpl());
         ReflectionTestUtils.setField(passive, "codec", CODEC);
 
         SPassiveSkillCfg skill = new SPassiveSkillCfg();
