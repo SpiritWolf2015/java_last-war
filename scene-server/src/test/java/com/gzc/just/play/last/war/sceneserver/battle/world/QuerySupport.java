@@ -32,7 +32,6 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQuery
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWriteDao;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
@@ -132,11 +131,11 @@ public final class QuerySupport {
         UnitCapabilityProviderAccess provider = new UnitCapabilityProvider(new ProcessGameUnitQueryDao());
         return new BattleUnitCombatService(provider,
             new BattleUnitBehaviorService(new NpcAiKindService(new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
                 new ProcessNpcQueryDao(), new ProcessGameUnitQueryDao()),
                 new ProcessNpcQueryDao(), new ProcessWorldPointQueryDao(),
                 new ProcessWorldPointWriteDao(), new BattlePojoQueryDao(), new NpcService(new BattlePojoQueryDao(),
-                    new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                    new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
                     new ProcessGameUnitQueryDao(), new ProcessHeroQueryDao(),
                         new GameUnitQueryService(new SkillStateService(),
                             new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
@@ -157,7 +156,7 @@ public final class QuerySupport {
                         new GameUnitWriteDao(new SkillStateAccessImpl()),
                             new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                                 BattleValueFactoryServices.DAO),
-                                new ProcessPositionQueryDao(), new BattleUnitImpactService(),
+                                new PositionQueryDao(), new BattleUnitImpactService(),
                                     BattleValueFactoryServices.DAO),
             new ProcessNpcQueryDao(), new GameUnitNotifyService(), new BattlePojoQueryDao(),
                 new ProcessGameUnitQueryDao(), new ProcessHeroQueryDao(),
@@ -188,12 +187,12 @@ public final class QuerySupport {
         BattleUnitCombatService combat = combatService();
         BattleUnitBehaviorService behavior = new BattleUnitBehaviorService(
             new NpcAiKindService(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new PositionQueryDao(), BattleValueFactoryServices.DAO),
                     new ProcessNpcQueryDao(), new ProcessGameUnitQueryDao()),
                 new ProcessNpcQueryDao(),
             new ProcessWorldPointQueryDao(), new ProcessWorldPointWriteDao(), new BattlePojoQueryDao(),
                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                            new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
                         new ProcessGameUnitQueryDao(),
                     new ProcessHeroQueryDao(), new GameUnitQueryService(new SkillStateService(),
                         new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
@@ -215,7 +214,7 @@ public final class QuerySupport {
                             new GameUnitWriteDao(new SkillStateAccessImpl()),
                                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                                     BattleValueFactoryServices.DAO),
-                                    new ProcessPositionQueryDao(), new BattleUnitImpactService(),
+                                    new PositionQueryDao(), new BattleUnitImpactService(),
                                         BattleValueFactoryServices.DAO);
         BattleUnitAccessFallbackService access = new BattleUnitAccessFallbackService(
             combat, behavior, movement,

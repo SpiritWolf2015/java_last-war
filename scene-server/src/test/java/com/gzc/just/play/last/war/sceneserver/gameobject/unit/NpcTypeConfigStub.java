@@ -17,14 +17,14 @@ public final class NpcTypeConfigStub {
     }
 
     /** 让 new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-        new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).isAltarBuildingForIcon(npc) 返回 true。 */
+        new PositionQueryDao(), BattleValueFactoryServices.DAO).isAltarBuildingForIcon(npc) 返回 true。 */
     public static void stubAltarBuilding(NPC npc) {
         stubConfig(npc, UnitCfgConsts.NPC_CATE_CHILD_ALTAR);
         when(npc.getObjectType()).thenReturn(GameObjectType.BUILDING);
     }
 
     /** 让 new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-        new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).isBaseBuilding(npc) 返回 true。 */
+        new PositionQueryDao(), BattleValueFactoryServices.DAO).isBaseBuilding(npc) 返回 true。 */
     public static void stubBaseBuilding(NPC npc) {
         stubConfig(npc, UnitCfgConsts.NPC_CATE_CHILD_BASE);
     }

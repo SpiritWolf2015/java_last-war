@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
@@ -35,7 +36,6 @@ import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 @DisplayName("兵线小兵出兵（对齐 C++ OnBornNPCFunc / SSSolderSev）")
 class SolderWaveSpawnTest {
@@ -91,7 +91,7 @@ class SolderWaveSpawnTest {
                 QuerySupport.unitQuery(), new GameUnitTableDao()),
             new CampRelationService(new ProcessGameObjectCampQueryDao()),
             new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
             new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
             new NpcWriteDao(), BattleValueFactoryServices.DAO);
 
@@ -126,7 +126,7 @@ class SolderWaveSpawnTest {
         // 出兵后应挂上兵线路径并沿路巡线
         for (NPC npc : born) {
             assertFalse(new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(),
+                new ProcessNpcQueryDao(), new PositionQueryDao(),
                 BattleValueFactoryServices.DAO).getOccupyPath(npc).isEmpty(), "小兵出生后应挂上兵线路径");
         }
 
@@ -153,7 +153,7 @@ class SolderWaveSpawnTest {
                 QuerySupport.unitQuery(), new GameUnitTableDao()),
             new CampRelationService(new ProcessGameObjectCampQueryDao()),
             new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
             new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
             new NpcWriteDao(), BattleValueFactoryServices.DAO);
         system.initSolderBorn(MAP_ID);
@@ -205,7 +205,7 @@ class SolderWaveSpawnTest {
                 QuerySupport.unitQuery(), new GameUnitTableDao()),
             new CampRelationService(new ProcessGameObjectCampQueryDao()),
             new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
             new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
             new NpcWriteDao(), BattleValueFactoryServices.DAO);
         system.initSolderBorn(MAP_ID);
@@ -252,7 +252,7 @@ class SolderWaveSpawnTest {
                 QuerySupport.unitQuery(), new GameUnitTableDao()),
             new CampRelationService(new ProcessGameObjectCampQueryDao()),
             new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
             new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
             new NpcWriteDao(), BattleValueFactoryServices.DAO);
         system.initSolderBorn(MAP_ID);
@@ -291,7 +291,7 @@ class SolderWaveSpawnTest {
                 QuerySupport.unitQuery(), new GameUnitTableDao()),
             new CampRelationService(new ProcessGameObjectCampQueryDao()),
             new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
             new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
             new NpcWriteDao(), BattleValueFactoryServices.DAO);
 
@@ -327,7 +327,7 @@ class SolderWaveSpawnTest {
                 QuerySupport.unitQuery(), new GameUnitTableDao()),
             new CampRelationService(new ProcessGameObjectCampQueryDao()),
             new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
             new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
             new NpcWriteDao(), BattleValueFactoryServices.DAO);
         system.initSolderBorn(MAP_ID);

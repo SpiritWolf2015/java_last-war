@@ -42,6 +42,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactorySer
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
@@ -62,7 +63,6 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /**
  * {@link BattleMapNpcManager} 单元测试。
@@ -117,7 +117,7 @@ class BattleMapNpcManagerTest {
             new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                 BattleValueFactoryServices.DAO),
             new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
             new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
             new GridNavMapFactory(), BattleValueFactoryServices.DAO);
     }
@@ -536,7 +536,7 @@ class BattleMapNpcManagerTest {
             new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                 BattleValueFactoryServices.DAO),
             new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new PositionQueryDao(), BattleValueFactoryServices.DAO),
             new BattleMathService(BattleValueFactoryServices.DAO));
 
         // mock sendMsgToAllWatcher 以捕获发送的消息
@@ -571,7 +571,7 @@ class BattleMapNpcManagerTest {
             new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                 BattleValueFactoryServices.DAO),
             new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new PositionQueryDao(), BattleValueFactoryServices.DAO),
             new BattleMathService(BattleValueFactoryServices.DAO));
 
         BattleCapabilityBundle bundle = mockSession.getCapabilityBundle();
@@ -638,7 +638,7 @@ class BattleMapNpcManagerTest {
             new GameObjectService(new ProcessGameObjectQueryDao(),
                 new GameObjectWriteDao(), BattleValueFactoryServices.DAO),
             new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(),
+                new ProcessNpcQueryDao(), new PositionQueryDao(),
                 BattleValueFactoryServices.DAO),
             new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
             new GridNavMapFactory(), BattleValueFactoryServices.DAO);

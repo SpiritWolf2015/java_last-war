@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -23,7 +24,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 @DisplayName("AI管理器测试")
 class AIManagerTest {
@@ -60,7 +60,7 @@ class AIManagerTest {
 
         AiBehaviorService controller = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(),
             new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new ProcessPositionQueryDao());
+                new PositionQueryDao());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(owner, controller);
 
         session.getCapabilityBundle().registerUnit(owner);

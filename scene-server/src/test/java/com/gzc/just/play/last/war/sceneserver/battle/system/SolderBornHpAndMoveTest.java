@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
@@ -34,7 +35,6 @@ import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /**
  * 小兵「血量可见」与「沿兵线推进」的定向回归。
@@ -109,7 +109,7 @@ class SolderBornHpAndMoveTest {
                 QuerySupport.unitQuery(), new GameUnitTableDao()),
             new CampRelationService(new ProcessGameObjectCampQueryDao()),
             new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
             new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
             new NpcWriteDao(), BattleValueFactoryServices.DAO);
         system.initSolderBorn(MAP_ID);
@@ -194,7 +194,7 @@ class SolderBornHpAndMoveTest {
             .findFirst()
             .orElseThrow(() -> new AssertionError("Expected 20010 soldiers"));
         List<Position> path = new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).getOccupyPath(npc);
+            new PositionQueryDao(), BattleValueFactoryServices.DAO).getOccupyPath(npc);
         assertFalse(path.isEmpty(), "小兵应挂上兵线路径");
 
         Position startPos = new Position(npc.getPosX(), npc.getPosY(), npc.getPosZ());

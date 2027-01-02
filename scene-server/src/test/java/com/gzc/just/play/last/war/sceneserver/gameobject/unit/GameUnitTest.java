@@ -29,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAcce
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
@@ -49,7 +50,6 @@ import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillConfigQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -688,7 +688,7 @@ class GameUnitTest {
 
         AiBehaviorService controller = new AiBehaviorService(ai, cfg, RobotNodeDeps.create(),
             new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new ProcessPositionQueryDao());
+                new PositionQueryDao());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(ai, controller);
 
         UnitSkillManagerAccess sm = session.getCapabilityBundle().getSkillManager(ai.getObjectId());

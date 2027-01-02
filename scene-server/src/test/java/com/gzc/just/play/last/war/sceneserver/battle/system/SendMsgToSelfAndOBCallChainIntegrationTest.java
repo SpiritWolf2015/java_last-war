@@ -18,13 +18,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /**
  * 集成测试：SendMsgToSelfAndOB 调用链
@@ -103,7 +103,7 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                         BattleValueFactoryServices.DAO),
                                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                            new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
                         new BattleMathService(BattleValueFactoryServices.DAO));
 
         // 模拟完整的私有状态消息发送流程
@@ -144,7 +144,7 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                         BattleValueFactoryServices.DAO),
                                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                            new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
                         new BattleMathService(BattleValueFactoryServices.DAO));
 
         // 收集消息
@@ -176,7 +176,7 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                         BattleValueFactoryServices.DAO),
                                 new NpcService(new BattlePojoQueryDao(),
-                            new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                            new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
                         new BattleMathService(BattleValueFactoryServices.DAO));
 
         // 创建一个NPC（非Hero单位）

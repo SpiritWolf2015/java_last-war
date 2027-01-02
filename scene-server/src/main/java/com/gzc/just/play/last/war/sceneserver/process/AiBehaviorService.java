@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
@@ -37,7 +38,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAccess;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -57,7 +57,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
 
     /** 纯函数服务 / dao，由构造期传入。 */
-    private final ProcessPositionQueryDao processPositionQueryDao;
+    private final PositionQueryDao positionQueryDao;
 
     /** 单位运行态具名写入窄接口，由构造期传入。 */
     private final GameUnitWriteAccess gameUnitWriteAccess;
@@ -123,8 +123,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         AIConfig config,
         BattleAiNodeDeps deps,
         ProcessGameUnitQueryAccess processGameUnitQueryDao, GameUnitWriteAccess gameUnitWriteAccess,
-        ProcessPositionQueryDao processPositionQueryDao) {
-        this.processPositionQueryDao = processPositionQueryDao;
+        PositionQueryDao positionQueryDao) {
+        this.positionQueryDao = positionQueryDao;
         this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.gameUnitQueryService = deps.getGameUnitQueryService();
@@ -536,7 +536,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
             // （stdafx.h:250 / SSAI_Soldier.cpp:75）。写死成很小的 2 会让被阻挡/略微偏离的小兵永远推不动游标。
             if (!isNear((float) processGameUnitQueryDao.queryPosX(owner),
                 (float) processGameUnitQueryDao.queryPosZ(owner),
-                processPositionQueryDao.queryX(currentPoint), processPositionQueryDao.queryZ(currentPoint),
+                positionQueryDao.queryX(currentPoint), positionQueryDao.queryZ(currentPoint),
                 AiBehaviorConsts.SOLDIER_PATH_POINT_WATCH_DIST)) {
                 break;
             }
@@ -544,7 +544,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         }
 
         Position target = path.get(Math.min(soldierPathIndex, path.size() - 1));
-        moveToPosition((float) processPositionQueryDao.queryX(target), (float) processPositionQueryDao.queryZ(target));
+        moveToPosition((float) positionQueryDao.queryX(target), (float) positionQueryDao.queryZ(target));
         return true;
     }
 
@@ -576,8 +576,8 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         }
         if (path.size() == 1) {
             Position p = path.get(0);
-            return new PathReturnTarget((float) processPositionQueryDao.queryX(p),
-                (float) processPositionQueryDao.queryZ(p), 0);
+            return new PathReturnTarget((float) positionQueryDao.queryX(p),
+                (float) positionQueryDao.queryZ(p), 0);
         }
 
         PathReturnTarget best = null;
@@ -589,10 +589,10 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
                 continue;
             }
 
-            double ax = processPositionQueryDao.queryX(a);
-            double az = processPositionQueryDao.queryZ(a);
-            double bx = processPositionQueryDao.queryX(b);
-            double bz = processPositionQueryDao.queryZ(b);
+            double ax = positionQueryDao.queryX(a);
+            double az = positionQueryDao.queryZ(a);
+            double bx = positionQueryDao.queryX(b);
+            double bz = positionQueryDao.queryZ(b);
             double abx = bx - ax;
             double abz = bz - az;
             double ab2 = abx * abx + abz * abz;

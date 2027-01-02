@@ -6,11 +6,11 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -23,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 public final class HeroSkillChaseService implements ProcessService {
 
     /** 纯函数服务 / dao，由编译期图注入。 */
-    private final ProcessPositionQueryDao processPositionQueryDao;
+    private final PositionQueryDao positionQueryDao;
 
     /** 场景对象读写窄接口，由编译期图注入。 */
     private final GameObjectAccess gameObjectAccess;
@@ -36,8 +36,8 @@ public final class HeroSkillChaseService implements ProcessService {
 
     @Inject
     public HeroSkillChaseService(BattlePojoAccess battlePojoAccess, ProcessGameUnitQueryDao processGameUnitQueryDao,
-        GameObjectAccess gameObjectAccess, ProcessPositionQueryDao processPositionQueryDao) {
-        this.processPositionQueryDao = processPositionQueryDao;
+        GameObjectAccess gameObjectAccess, PositionQueryDao positionQueryDao) {
+        this.positionQueryDao = positionQueryDao;
         this.gameObjectAccess = gameObjectAccess;
         this.processGameUnitQueryDao = processGameUnitQueryDao;
         this.battlePojoAccess = battlePojoAccess;
@@ -127,8 +127,8 @@ public final class HeroSkillChaseService implements ProcessService {
         if (cp == null || tp == null) {
             return false;
         }
-        double dx = processPositionQueryDao.queryX(cp) - processPositionQueryDao.queryX(tp);
-        double dz = processPositionQueryDao.queryZ(cp) - processPositionQueryDao.queryZ(tp);
+        double dx = positionQueryDao.queryX(cp) - positionQueryDao.queryX(tp);
+        double dz = positionQueryDao.queryZ(cp) - positionQueryDao.queryZ(tp);
         return dx * dx + dz * dz > (double) range * (double) range;
     }
 
@@ -145,8 +145,8 @@ public final class HeroSkillChaseService implements ProcessService {
         if (cp == null || tp == null) {
             return false;
         }
-        double dx = processPositionQueryDao.queryX(cp) - processPositionQueryDao.queryX(tp);
-        double dz = processPositionQueryDao.queryZ(cp) - processPositionQueryDao.queryZ(tp);
+        double dx = positionQueryDao.queryX(cp) - positionQueryDao.queryX(tp);
+        double dz = positionQueryDao.queryZ(cp) - positionQueryDao.queryZ(tp);
         return dx * dx + dz * dz > (double) castRange * (double) castRange;
     }
 }

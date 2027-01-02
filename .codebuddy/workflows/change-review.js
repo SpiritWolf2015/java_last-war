@@ -238,7 +238,7 @@ const DIMENSIONS = [
 ' +
       'SHALL 以 query/update/insert/delete/create 开头；判据 SHALL NOT 检查方法体与 InBattleDao 工厂入口；
 ' +
-      '核对 scripts/ci/check_dao_statement_naming.py（check_all.py 第 20 步）纯全量硬门禁是否受影响；
+      '核对 scripts/ci/check_dao_statement_naming.py（check_all.py 第 20 步）纯全量硬门禁与 MIGRATED_QUERY_DAOS 有限具名集合是否受影响；
 ' +
       '每条 finding 带真实 文件:行号 证据并在 why 写明违反的判据编号；已核对项写进 checked_and_clean.',
   },

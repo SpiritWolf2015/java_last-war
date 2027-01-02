@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundl
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -29,7 +30,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /**
  * NPC类的单元测试
@@ -197,7 +197,7 @@ class NPCTest {
     @DisplayName("测试NPC toString方法")
     void testNPCToString() {
         String npcString = new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).toDebugString(npc);
+            new PositionQueryDao(), BattleValueFactoryServices.DAO).toDebugString(npc);
 
         // 验证字符串包含关键信息
         assertTrue(npcString.contains("id=54321"));
@@ -211,7 +211,7 @@ class NPCTest {
         // 启用AI后再测试
         QuerySupport.unitQuery().getBehaviorAccess(npc).enableAI(npc);
         npcString = new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).toDebugString(npc);
+            new PositionQueryDao(), BattleValueFactoryServices.DAO).toDebugString(npc);
         assertTrue(npcString.contains("hasAI=true"));
     }
 

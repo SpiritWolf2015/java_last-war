@@ -36,6 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
@@ -51,7 +52,6 @@ import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -388,7 +388,7 @@ class BattleCombatAppServiceTargetingTest {
                 new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                     BattleValueFactoryServices.DAO),
-                new ProcessPositionQueryDao()),
+                new PositionQueryDao()),
                 QuerySupport.unitQuery(),
                 new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao()),
                 new GameUnitQueryService(new SkillStateService(),
@@ -400,7 +400,7 @@ class BattleCombatAppServiceTargetingTest {
                 new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                     BattleValueFactoryServices.DAO),
-                new ProcessPositionQueryDao()),
+                new PositionQueryDao()),
             new TargetSelectionService(new DefaultHatePolicy(),
                 new CampRelationService(new ProcessGameObjectCampQueryDao())));
         return session;

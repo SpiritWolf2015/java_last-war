@@ -44,9 +44,12 @@ class DaoStatementNamingContractTest {
             "判据面 SHALL 限定为 process/dao 下声明 ProcessDao 的具名入口承载者");
         assertTrue(gate.contains("PREFIXES") && gate.contains("METHOD_RE"),
             "语句式前缀与方法声明判据 SHALL 齐备");
+        assertTrue(gate.contains("MIGRATED_QUERY_DAOS = frozenset((\"PositionQueryDao\",))"),
+            "S30 已迁移承载者 SHALL 由有限具名集合登记，封版后只减不增");
         String[] cases = {"STATEMENT_NAMING_TRUE_RED", "STATEMENT_NAMING_GREEN", "MULTI_PREFIX_GREEN",
-            "NON_PROCESS_DAO_GREEN", "PRIVATE_HELPER_GREEN", "FULL_GATE_TRUE_RED",
-            "FULL_GATE_GREEN", "FULL_GATE_NO_BASELINE_GREEN", "FULL_GATE_MODE_FULL_GREEN"};
+            "NON_PROCESS_DAO_GREEN", "MIGRATED_TRUE_RED", "MIGRATED_GREEN",
+            "PRIVATE_HELPER_GREEN", "FULL_GATE_TRUE_RED", "FULL_GATE_GREEN",
+            "FULL_GATE_NO_BASELINE_GREEN", "FULL_GATE_MODE_FULL_GREEN"};
         for (int i = 0; i < cases.length; i++) {
             assertTrue(gate.contains(cases[i]), "真红 / 绿色用例 SHALL 保留：" + cases[i]);
         }

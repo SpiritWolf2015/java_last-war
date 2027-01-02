@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchTestSupport;
@@ -24,7 +25,6 @@ import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /**
  * BattleSpawnSystem 构造依赖的回归守卫：构造 SHALL NOT 回调战斗上下文取 registry 句柄。
@@ -53,7 +53,7 @@ class BattleSpawnSystemDependencyTest {
                 new GameUnitTableDao()),
             new CampRelationService(new ProcessGameObjectCampQueryDao()),
             new NpcService(new BattlePojoQueryDao(),
-                new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
             new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
             new NpcWriteDao(), BattleValueFactoryServices.DAO);
         verify(session, never()).getPlayerRegistry();

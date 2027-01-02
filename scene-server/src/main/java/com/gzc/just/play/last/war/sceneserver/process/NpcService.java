@@ -11,13 +11,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /**
  * NPC 贫血化迁出的就近业务工具：承载野怪出生点、占位路径、祭坛持有态与建筑判定逻辑。
@@ -33,7 +33,7 @@ public final class NpcService implements ProcessService, NpcAccess {
     private final BattleValueFactoryAccess battleValueFactoryAccess;
 
     /** 纯函数服务 / dao，由编译期图注入。 */
-    private final ProcessPositionQueryDao processPositionQueryDao;
+    private final PositionQueryDao positionQueryDao;
 
     /** NPC pojo 的 dao 具名查询入口，由编译期图注入。 */
     private final ProcessNpcQueryDao processNpcQueryDao;
@@ -43,10 +43,10 @@ public final class NpcService implements ProcessService, NpcAccess {
 
     @Inject
     public NpcService(BattlePojoAccess battlePojoAccess, ProcessNpcQueryDao processNpcQueryDao,
-        ProcessPositionQueryDao processPositionQueryDao, BattleValueFactoryAccess battleValueFactoryAccess) {
+        PositionQueryDao positionQueryDao, BattleValueFactoryAccess battleValueFactoryAccess) {
         this.battleValueFactoryAccess = battleValueFactoryAccess;
 
-        this.processPositionQueryDao = processPositionQueryDao;
+        this.positionQueryDao = positionQueryDao;
         this.processNpcQueryDao = processNpcQueryDao;
         this.battlePojoAccess = battlePojoAccess;
     }
@@ -65,8 +65,8 @@ public final class NpcService implements ProcessService, NpcAccess {
             return;
         }
         processNpcQueryDao.updateWmBornPos(npc,
-            battleValueFactoryAccess.position(processPositionQueryDao.queryX(wmBornPos),
-                processPositionQueryDao.queryY(wmBornPos), processPositionQueryDao.queryZ(wmBornPos)));
+            battleValueFactoryAccess.position(positionQueryDao.queryX(wmBornPos),
+                positionQueryDao.queryY(wmBornPos), positionQueryDao.queryZ(wmBornPos)));
     }
 
     /** 取占位巡逻路径（防御性拷贝，不可变）。 */
@@ -81,8 +81,8 @@ public final class NpcService implements ProcessService, NpcAccess {
                 continue;
             }
             copy.add(
-                battleValueFactoryAccess.position(processPositionQueryDao.queryX(p), processPositionQueryDao.queryY(p),
-                    processPositionQueryDao.queryZ(p)));
+                battleValueFactoryAccess.position(positionQueryDao.queryX(p), positionQueryDao.queryY(p),
+                    positionQueryDao.queryZ(p)));
         }
         return Collections.unmodifiableList(copy);
     }
@@ -99,8 +99,8 @@ public final class NpcService implements ProcessService, NpcAccess {
                 continue;
             }
             copy.add(
-                battleValueFactoryAccess.position(processPositionQueryDao.queryX(p), processPositionQueryDao.queryY(p),
-                    processPositionQueryDao.queryZ(p)));
+                battleValueFactoryAccess.position(positionQueryDao.queryX(p), positionQueryDao.queryY(p),
+                    positionQueryDao.queryZ(p)));
         }
         processNpcQueryDao.updateOccupyPath(npc,
             copy.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(copy));

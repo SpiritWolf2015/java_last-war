@@ -21,11 +21,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /** 开局英雄信息广播与击杀/死亡战绩同步的门禁。 */
 @DisplayName("开局英雄信息广播与战绩同步验收")
@@ -58,7 +58,7 @@ class BattleHeroInfoBroadcastTest {
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                     BattleValueFactoryServices.DAO),
                             new NpcService(new BattlePojoQueryDao(),
-                        new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                        new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
                     new BattleMathService(BattleValueFactoryServices.DAO));
     }
 

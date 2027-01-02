@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAcc
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitNotifyAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3Access;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -45,7 +46,6 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessAStarPathResultQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWriteDao;
 
 /**
@@ -66,7 +66,7 @@ public class BattleUnitMovementService implements ProcessService, ProcessUnitMov
     private final BattleUnitImpactService battleUnitImpactService;
 
     /** 纯函数服务 / dao，由编译期图注入。 */
-    private final ProcessPositionQueryDao processPositionQueryDao;
+    private final PositionQueryDao positionQueryDao;
 
     /** 场景对象读写窄接口，由编译期图注入。 */
     private final GameObjectAccess gameObjectAccess;
@@ -112,13 +112,13 @@ public class BattleUnitMovementService implements ProcessService, ProcessUnitMov
         BattlePojoAccess battlePojoAccess,
         ProcessGameUnitQueryDao processGameUnitQueryDao,
         GameUnitQueryAccess gameUnitQueryAccess, GameUnitWriteAccess gameUnitWriteAccess,
-        GameObjectAccess gameObjectAccess, ProcessPositionQueryDao processPositionQueryDao,
+        GameObjectAccess gameObjectAccess, PositionQueryDao positionQueryDao,
         BattleUnitImpactService battleUnitImpactService,
         BattleValueFactoryAccess battleValueFactoryAccess) {
         this.battleValueFactoryAccess = battleValueFactoryAccess;
 
         this.battleUnitImpactService = battleUnitImpactService;
-        this.processPositionQueryDao = processPositionQueryDao;
+        this.positionQueryDao = positionQueryDao;
         this.gameObjectAccess = gameObjectAccess;
         this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.gameUnitQueryAccess = gameUnitQueryAccess;
@@ -178,9 +178,9 @@ public class BattleUnitMovementService implements ProcessService, ProcessUnitMov
                 Position fixed =
                     session.resetPos(desired, processGameUnitQueryDao.queryObjectId(unit), true, checkDynamic, 8);
                 if (fixed != null) {
-                    processGameUnitQueryDao.updatePosX(unit, processPositionQueryDao.queryX(fixed));
-                    processGameUnitQueryDao.updatePosY(unit, processPositionQueryDao.queryY(fixed));
-                    processGameUnitQueryDao.updatePosZ(unit, processPositionQueryDao.queryZ(fixed));
+                    processGameUnitQueryDao.updatePosX(unit, positionQueryDao.queryX(fixed));
+                    processGameUnitQueryDao.updatePosY(unit, positionQueryDao.queryY(fixed));
+                    processGameUnitQueryDao.updatePosZ(unit, positionQueryDao.queryZ(fixed));
                 }
             }
         }

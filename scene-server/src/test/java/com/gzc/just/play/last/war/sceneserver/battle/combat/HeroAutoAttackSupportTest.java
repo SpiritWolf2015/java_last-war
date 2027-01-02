@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -25,7 +26,6 @@ import com.gzc.just.play.last.war.sceneserver.process.HeroSkillChaseService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 /**
@@ -47,7 +47,7 @@ class HeroAutoAttackSupportTest {
             new ProcessGameUnitQueryDao(),
             new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                 BattleValueFactoryServices.DAO),
-            new ProcessPositionQueryDao()),
+            new PositionQueryDao()),
             QuerySupport.unitQuery(),
             new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao()),
             new GameUnitQueryService(new SkillStateService(),
@@ -74,7 +74,7 @@ class HeroAutoAttackSupportTest {
             new ProcessGameUnitQueryDao(),
             new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                 BattleValueFactoryServices.DAO),
-            new ProcessPositionQueryDao()),
+            new PositionQueryDao()),
             QuerySupport.unitQuery(),
             new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao()),
             new GameUnitQueryService(new SkillStateService(),
@@ -95,7 +95,7 @@ class HeroAutoAttackSupportTest {
             new ProcessGameUnitQueryDao(),
             new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                 BattleValueFactoryServices.DAO),
-            new ProcessPositionQueryDao()),
+            new PositionQueryDao()),
             QuerySupport.unitQuery(),
             new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao()),
             new GameUnitQueryService(new SkillStateService(),

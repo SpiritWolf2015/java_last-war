@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactorySer
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
@@ -41,7 +42,6 @@ import com.gzc.just.play.last.war.sceneserver.process.HeroSkillChaseService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
 @DisplayName("BattleUnitTickSystem tick 编排拆分回归")
@@ -164,7 +164,7 @@ class BattleUnitTickSystemTickTest {
                 new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                     BattleValueFactoryServices.DAO),
-                new ProcessPositionQueryDao()),
+                new PositionQueryDao()),
                 QuerySupport.unitQuery(),
                 new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao()),
                 new GameUnitQueryService(new SkillStateService(),
@@ -177,7 +177,7 @@ class BattleUnitTickSystemTickTest {
             new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                     BattleValueFactoryServices.DAO),
-                new ProcessPositionQueryDao()));
+                new PositionQueryDao()));
 
         long playerGuid = 901L;
         long heroGuid = 902L;
@@ -313,7 +313,7 @@ class BattleUnitTickSystemTickTest {
                 new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                     BattleValueFactoryServices.DAO),
-                new ProcessPositionQueryDao()),
+                new PositionQueryDao()),
                 QuerySupport.unitQuery(),
                 new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao()),
                 new GameUnitQueryService(new SkillStateService(),
@@ -326,7 +326,7 @@ class BattleUnitTickSystemTickTest {
             new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                     BattleValueFactoryServices.DAO),
-                new ProcessPositionQueryDao()));
+                new PositionQueryDao()));
 
         long playerGuid = 981L;
         long heroGuid = 982L;
@@ -529,7 +529,7 @@ class BattleUnitTickSystemTickTest {
                 new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                     BattleValueFactoryServices.DAO),
-                new ProcessPositionQueryDao()),
+                new PositionQueryDao()),
                 QuerySupport.unitQuery(),
                 new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao()),
                 new GameUnitQueryService(new SkillStateService(),
@@ -542,7 +542,7 @@ class BattleUnitTickSystemTickTest {
             new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                     BattleValueFactoryServices.DAO),
-                new ProcessPositionQueryDao()));
+                new PositionQueryDao()));
 
         NPC summon = new NPC(303L, 21023, "summon", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4) {
             // 匿名内部类
@@ -610,7 +610,7 @@ class BattleUnitTickSystemTickTest {
                 new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                     BattleValueFactoryServices.DAO),
-                new ProcessPositionQueryDao()),
+                new PositionQueryDao()),
                 QuerySupport.unitQuery(),
                 new HeroAiStateService(new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao()),
                 new GameUnitQueryService(new SkillStateService(),
@@ -623,7 +623,7 @@ class BattleUnitTickSystemTickTest {
             new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao(),
                 new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                     BattleValueFactoryServices.DAO),
-                new ProcessPositionQueryDao()));
+                new PositionQueryDao()));
     }
 
     private static void registerSkillConfig(BattleSession session, int skillId, int cooldownMs) {
@@ -680,7 +680,7 @@ class BattleUnitTickSystemTickTest {
                     new ProcessGameUnitQueryDao(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                         BattleValueFactoryServices.DAO),
-                    new ProcessPositionQueryDao()),
+                    new PositionQueryDao()),
                     QuerySupport.unitQuery(),
                     new HeroAiStateService(
                         new com.gzc.just.play.last.war.sceneserver.battle.world.HeroAiStateWriteDao()),
@@ -693,7 +693,7 @@ class BattleUnitTickSystemTickTest {
                 new HeroSkillChaseService(new BattlePojoQueryDao(), new ProcessGameUnitQueryDao(),
                     new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                         BattleValueFactoryServices.DAO),
-                    new ProcessPositionQueryDao()));
+                    new PositionQueryDao()));
             this.autoRemoveObjGuid = autoRemoveObjGuid;
             this.failFirstUnitSkill = failFirstUnitSkill;
         }

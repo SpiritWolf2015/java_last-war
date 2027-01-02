@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -17,7 +18,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAccess;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /**
  * AI 运行时工厂：承接 {@link AiBehaviorService} 的创建。
@@ -32,7 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDa
 public class BattleAiFactory implements InBattleService {
 
     /** 纯函数服务 / dao，由编译期图注入。 */
-    private final ProcessPositionQueryDao processPositionQueryDao;
+    private final PositionQueryDao positionQueryDao;
 
     /** 单位运行态具名写入窄接口，由编译期图注入。 */
     private final GameUnitWriteAccess gameUnitWriteAccess;
@@ -41,8 +41,8 @@ public class BattleAiFactory implements InBattleService {
     private final ProcessGameUnitQueryAccess processGameUnitQueryAccess;
     @Inject
     public BattleAiFactory(BattleAiNodeDeps deps, ProcessGameUnitQueryAccess processGameUnitQueryAccess,
-        GameUnitWriteAccess gameUnitWriteAccess, ProcessPositionQueryDao processPositionQueryDao) {
-        this.processPositionQueryDao = processPositionQueryDao;
+        GameUnitWriteAccess gameUnitWriteAccess, PositionQueryDao positionQueryDao) {
+        this.positionQueryDao = positionQueryDao;
         this.gameUnitWriteAccess = gameUnitWriteAccess;
         this.processGameUnitQueryAccess = processGameUnitQueryAccess;
         this.gameUnitQueryService = deps.getGameUnitQueryService();
@@ -64,10 +64,10 @@ public class BattleAiFactory implements InBattleService {
     public AiBehaviorService createForUnit(GameUnit owner) {
         if (owner instanceof NPC npc) {
             return new AiBehaviorService(owner, buildNpcConfig(npc), nodeDeps, processGameUnitQueryAccess,
-                gameUnitWriteAccess, processPositionQueryDao);
+                gameUnitWriteAccess, positionQueryDao);
         }
         return new AiBehaviorService(owner, aiConfigFactory.createDefault(), nodeDeps, processGameUnitQueryAccess,
-            gameUnitWriteAccess, processPositionQueryDao);
+            gameUnitWriteAccess, positionQueryDao);
     }
 
     private AIConfig buildNpcConfig(NPC npc) {

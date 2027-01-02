@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -40,7 +41,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcTypeConfigStub;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("BattleUnitEventBridgeService 统一收口单位事件副作用")
@@ -69,7 +69,7 @@ class BattleUnitEventBridgeServiceTest {
             session.getCapabilityBundle(), session.getCapabilityBundle(),
                 session.getCapabilityBundle(), notifyService, guideKillNotify, spawnSystem,
                 QuerySupport.access(), new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                    new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO), BattleUserInfoServices.DAO);
+                    new PositionQueryDao(), BattleValueFactoryServices.DAO), BattleUserInfoServices.DAO);
         statsByUserId = new HashMap<>();
         service.setPlayerBattleStatsProvider(statsByUserId::get);
     }

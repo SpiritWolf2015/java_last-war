@@ -172,3 +172,5 @@ GUID 与线格式、JVM 热更友好结构）。
 - 证据必须来自本批改动或它直接依赖的代码；不要评审范围外的文件。
 
 **进程级 dao 语句式入口命名（change `semanticize-process-query-daos`）**：`scene-server/.../process/dao/` 下声明 `ProcessDao` 的类，其 `public` 方法名 SHALL 以 `query` / `update` / `insert` / `delete` / `create` 开头；由 `scripts/ci/check_dao_statement_naming.py`（`check_all.py` 第 20 步）纯全量硬门禁强制，无基线、无销项分支。
+
+已迁移到 `battle/world/` 的具名入口承载者由 `MIGRATED_QUERY_DAOS` 有限具名集合登记（封版后只减不增）。

@@ -41,6 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
@@ -54,7 +55,6 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessBattleUserInfoQ
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /**
  * 战斗结束规则在 BattleService 侧的行为：C++ 只有推基地 / 全员离线 / GM 三类结束条件，
@@ -107,7 +107,7 @@ class BattleServiceFinishRulesTest {
                         new BattleFinishRulesService(new MapBaseConfigManager(),
                 new BattleFinishProtectConfig(), BattleUserInfoServices.SERVICE,
                     new NpcService(new BattlePojoQueryDao(),
-                    new ProcessNpcQueryDao(), new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                    new ProcessNpcQueryDao(), new PositionQueryDao(), BattleValueFactoryServices.DAO),
                         new ProcessGameObjectCampQueryDao());
         lenient().when(session.getFinishRules()).thenReturn(finishRules);
     }

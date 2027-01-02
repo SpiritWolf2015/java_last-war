@@ -18,6 +18,8 @@ from pathlib import Path
 MODULES = ("common", "scene-server", "gate-server", "login-server",
            "central-server", "balance-server", "robot-client", "all-in-one")
 PREFIXES = ("query", "update", "insert", "delete", "create")
+# 已迁移到战斗作用域的具名入口承载者（有限具名登记，封版后只减不增）。
+MIGRATED_QUERY_DAOS = frozenset(("PositionQueryDao",))
 IMPL_RE = re.compile(r"\bimplements\s+([^{;]+)")
 CLASS_RE = re.compile(r"\b(?:public\s+|final\s+|abstract\s+)*(class|enum|record|interface)\s+(\w+)")
 METHOD_RE = re.compile(r"^\s*public\s+(?:static\s+|final\s+|abstract\s+|synchronized\s+)*"
@@ -54,10 +56,12 @@ def analyze(sources: dict[str, str]) -> dict[str, list[str]]:
             if re.search(r"\bProcessDao\b", mm.group(1)):
                 matched = True
                 break
-        if not matched or "/process/dao/" not in rel:
-            continue
         cm = CLASS_RE.search(clean)
         cls_name = cm.group(2) if cm else ""
+        in_scope = ("/process/dao/" in rel and matched) or (
+            "/battle/world/" in rel and cls_name in MIGRATED_QUERY_DAOS)
+        if not in_scope:
+            continue
         bad = []
         for line in clean.splitlines():
             md = METHOD_RE.match(line)
@@ -111,6 +115,12 @@ def self_test() -> int:
     check("NON_PROCESS_DAO_GREEN", {"a/OtherDao.java":
           "package a;\npublic class OtherDao implements InBattleDao {\n"
           "    public int getX(Pojo p) {\n        return 0;\n    }\n}\n"}, False)
+    check("MIGRATED_TRUE_RED", {"a/battle/world/PositionQueryDao.java":
+          "package a.battle.world;\npublic class PositionQueryDao implements InBattleDao {\n"
+          "    public double getX(Pojo p) {\n        return 0;\n    }\n}\n"}, True)
+    check("MIGRATED_GREEN", {"a/battle/world/PositionQueryDao.java":
+          "package a.battle.world;\npublic class PositionQueryDao implements InBattleDao {\n"
+          "    public double queryX(Pojo p) {\n        return 0;\n    }\n}\n"}, False)
     check("PRIVATE_HELPER_GREEN", {"a/ThingDao.java":
           "package a;\npublic class ThingDao implements ProcessDao {\n"
           "    private int parseX(Pojo p) {\n        return 0;\n    }\n}\n"}, False)

@@ -1,17 +1,19 @@
-package com.gzc.just.play.last.war.sceneserver.process.dao;
+package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import javax.inject.Inject;
 
-import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 
 /**
- * Position 跨族 pojo 访问的 dao 具名入口（pojo 由 dao 独占）。
+ * Position 具名查询入口（dao 独占 pojo 所有权），战斗作用域。
  */
-public final class ProcessPositionQueryDao implements ProcessDao {
+@BattleScope
+public final class PositionQueryDao implements InBattleDao {
 
     @Inject
-    public ProcessPositionQueryDao() {
+    public PositionQueryDao() {
     }
 
     /** queryX 的具名入口。 */
@@ -28,5 +30,4 @@ public final class ProcessPositionQueryDao implements ProcessDao {
     public double queryZ(Position pojo) {
         return pojo.getZ();
     }
-
 }

@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryServices;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.QuerySupport;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -41,7 +42,6 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQ
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -130,7 +130,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         assertEquals(GameObjectType.MONSTER, altarWild.getObjectType(), "祭坛归属野怪仍保留 MONSTER 类型");
         assertTrue(new NpcAiKindService(new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+            new PositionQueryDao(), BattleValueFactoryServices.DAO),
             new ProcessNpcQueryDao(), new ProcessGameUnitQueryDao()).isSoldier(altarWild),
             "祭坛归属野怪应按 Soldier 语义处理");
         assertEquals(NpcStrategyType.SOLDIER,
@@ -148,7 +148,7 @@ class AiBehaviorServiceNpcStrategyTest {
             BattleValueFactoryServices.DAO).setPosition(soldier,
             new Position(0, 0, 0));
         new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).setOccupyPath(soldier, List.of(
+            new PositionQueryDao(), BattleValueFactoryServices.DAO).setOccupyPath(soldier, List.of(
             new Position(20, 0, 0),
             new Position(40, 0, 0)));
 
@@ -159,7 +159,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         AiBehaviorService controller = new AiBehaviorService(soldier, cfg, RobotNodeDeps.create(),
             new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new ProcessPositionQueryDao());
+                new PositionQueryDao());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(soldier, controller);
         session.getCapabilityBundle().registerUnit(soldier);
 
@@ -184,7 +184,7 @@ class AiBehaviorServiceNpcStrategyTest {
             BattleValueFactoryServices.DAO).setPosition(wild,
             new Position(0, 0, 0));
         new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-            new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO).setWmBornPos(wild, new Position(0, 0, 0));
+            new PositionQueryDao(), BattleValueFactoryServices.DAO).setWmBornPos(wild, new Position(0, 0, 0));
 
         Hero enemy = new Hero(53002L, 2L, 901, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500,
             session.getCapabilityBundle());
@@ -202,7 +202,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         AiBehaviorService controller = new AiBehaviorService(wild, cfg, RobotNodeDeps.create(),
             new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new ProcessPositionQueryDao());
+                new PositionQueryDao());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(wild, controller);
 
         session.getCapabilityBundle().registerUnit(wild);
@@ -256,7 +256,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         AiBehaviorService controller = new AiBehaviorService(wild, cfg, RobotNodeDeps.create(),
             new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new ProcessPositionQueryDao());
+                new PositionQueryDao());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(wild, controller);
 
         session.getCapabilityBundle().registerUnit(wild);
@@ -300,7 +300,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         AiBehaviorService controller = new AiBehaviorService(building, cfg, RobotNodeDeps.create(),
             new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new ProcessPositionQueryDao());
+                new PositionQueryDao());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(building, controller);
 
         session.getCapabilityBundle().registerUnit(building);
@@ -339,7 +339,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         AiBehaviorService controller = new AiBehaviorService(building, cfg, RobotNodeDeps.create(),
             new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new ProcessPositionQueryDao());
+                new PositionQueryDao());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(building, controller);
 
         session.getCapabilityBundle().registerUnit(building);
@@ -382,7 +382,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         AiBehaviorService controller = new AiBehaviorService(summonedBuilding, cfg, RobotNodeDeps.create(),
             new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new ProcessPositionQueryDao());
+                new PositionQueryDao());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(summonedBuilding,
             controller);
 
@@ -421,7 +421,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         AiBehaviorService controller = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(),
             new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new ProcessPositionQueryDao());
+                new PositionQueryDao());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(owner, controller);
 
         session.getCapabilityBundle().registerUnit(owner);
@@ -472,7 +472,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         AiBehaviorService controller = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(),
             new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new ProcessPositionQueryDao());
+                new PositionQueryDao());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(owner, controller);
 
         session.getCapabilityBundle().registerUnit(owner);
@@ -516,7 +516,7 @@ class AiBehaviorServiceNpcStrategyTest {
 
         AiBehaviorService controller = new AiBehaviorService(owner, cfg, RobotNodeDeps.create(),
             new ProcessGameUnitQueryDao(), new GameUnitWriteDao(new SkillStateAccessImpl()),
-                new ProcessPositionQueryDao());
+                new PositionQueryDao());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(owner, controller);
 
         session.getCapabilityBundle().registerUnit(owner);

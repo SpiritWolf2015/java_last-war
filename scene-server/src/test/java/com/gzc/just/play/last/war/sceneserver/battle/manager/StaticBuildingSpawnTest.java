@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactorySer
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectWriteDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitWriteDao;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PositionQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
@@ -29,7 +30,6 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessNpcQueryDao;
-import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPositionQueryDao;
 
 /**
  * 静态建筑创建（对齐 C++ LoadMapConfigNpc）与基地集合登记（C++ m_BuildingBaseSet）。
@@ -66,7 +66,7 @@ class StaticBuildingSpawnTest {
             new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                 BattleValueFactoryServices.DAO),
             new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new PositionQueryDao(), BattleValueFactoryServices.DAO),
             new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
             new GridNavMapFactory(), BattleValueFactoryServices.DAO);
 
@@ -105,7 +105,7 @@ class StaticBuildingSpawnTest {
             new GameObjectService(new ProcessGameObjectQueryDao(), new GameObjectWriteDao(),
                 BattleValueFactoryServices.DAO),
             new NpcService(new BattlePojoQueryDao(), new ProcessNpcQueryDao(),
-                new ProcessPositionQueryDao(), BattleValueFactoryServices.DAO),
+                new PositionQueryDao(), BattleValueFactoryServices.DAO),
             new GameObjectCampService(new com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectCampQueryDao()),
             new GridNavMapFactory(), BattleValueFactoryServices.DAO);
         manager.loadMapConfigNpc();

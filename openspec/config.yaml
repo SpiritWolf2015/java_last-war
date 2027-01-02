@@ -225,6 +225,7 @@ context: |
     private helpers and interface declarations stay out of scope. Enforced by
     scripts/ci/check_dao_statement_naming.py as step 20 of check_all.py as a no-baseline
     full hard gate, with --self-test true-red cases and DaoStatementNamingContractTest.
+    已迁移到 battle/world/ 的具名入口承载者由 MIGRATED_QUERY_DAOS 有限具名集合登记（封版后只减不增）。
   - Never git push; local commits only.
 
 # Per-artifact rules (optional)
