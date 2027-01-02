@@ -31,7 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcCfg;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcCfg;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
+import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SolderBornCfg;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -87,7 +87,7 @@ public class BattleSpawnSystem implements InBattleService {
     private final BattlePlayerLookup playerLookup;
 
     /** 进程级功能开关（对齐 C++ SSFuncSwitch 三路 born switch）。 */
-    private final SceneFunctionSwitchManager functionSwitch;
+    private final SceneFunctionSwitchLookup functionSwitch;
 
     /** Guide 出兵状态（对齐 C++ `m_CurtBornSolder`）。key=stepId。 */
     private final Map<Integer, GuideBornSoldierState> guideBornSoldierStates = new HashMap<>();
@@ -138,7 +138,7 @@ public class BattleSpawnSystem implements InBattleService {
         BattleUnitSpaceLookup space, BattleEffectChainAccess effectChain,
         BattleOutboundGateway outbound, BattleGuideAccess guide,
         BattlePlayerLookup playerLookup, BattleUnitLookup unitLookup,
-                SceneFunctionSwitchManager functionSwitch, GameUnitQueryService gameUnitQueryService,
+                SceneFunctionSwitchLookup functionSwitch, GameUnitQueryService gameUnitQueryService,
             HeroService heroService, GameObjectService gameObjectService,
             AbsorbFpChangeService absorbFpChangeService, CampRelationService campRelationService,
             NpcAccess npcService, GameObjectCampService gameObjectCampService, NpcWriteDao npcWriteDao,

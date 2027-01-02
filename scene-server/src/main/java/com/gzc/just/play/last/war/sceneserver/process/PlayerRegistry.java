@@ -6,13 +6,14 @@ import javax.inject.Inject;
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingAccess;
 
 /**
  * 玩家与英雄/锁定目标等索引管理。
  *
- * <p>本类 SHALL NOT 再持有状态容器：玩家级运行态统一由 {@link PlayerBindingTable}（dao 层内
- * 存表）持有，本类只做既有窄接口 {@link BattlePlayerLookup} 的薄转发。
+ * <p>本类 SHALL NOT 再持有状态容器：玩家级运行态统一由 dao 层内存表持有
+ * （经 {@link PlayerBindingAccess} 窄接口访问），本类只做既有窄接口
+ * {@link BattlePlayerLookup} 的薄转发。
  *
  * <p>容器为普通 HashMap（对齐 C++ battle 逻辑层无锁），所有读写 SHALL 发生在 battle 线程；
  * 外部线程写入 SHALL 经 battle command 通道，不得依赖并发容器兜底。
@@ -21,13 +22,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 public class PlayerRegistry implements BattlePlayerLookup, ProcessDao {
 
     /** 本场唯一的玩家级状态表，装配期注入。 */
-    private final PlayerBindingTable table;
+    private final PlayerBindingAccess table;
 
     /**
      * @param table 由图提供的本场玩家绑定表
      */
     @Inject
-    public PlayerRegistry(PlayerBindingTable table) {
+    public PlayerRegistry(PlayerBindingAccess table) {
         this.table = table;
     }
 

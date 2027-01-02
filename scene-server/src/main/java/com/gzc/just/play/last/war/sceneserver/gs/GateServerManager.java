@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.sceneserver.process.GlobalActorCommandSink;
 
 @Singleton
-public class GateServerManager implements ProcessService, GateRegistryOwnerSink {
+public class GateServerManager implements ProcessService, GateRegistryOwnerSink, GateServerLookup {
 
     /** 由图构造的默认实例。 */
     @Inject

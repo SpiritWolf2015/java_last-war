@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
-import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerLookup;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 
 /**
@@ -28,11 +28,11 @@ public final class BattleMessageOutbound implements InBattleController {
 
     private final EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    private final GateServerManager gateServerManager;
+    private final GateServerLookup gateServerManager;
 
     @Inject
     public BattleMessageOutbound(EnhancedBattleSessionManager enhancedBattleSessionManager,
-        GateServerManager gateServerManager, UserNetInfoService userNetInfoService) {
+        GateServerLookup gateServerManager, UserNetInfoService userNetInfoService) {
         this.userNetInfoService = userNetInfoService;
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
         this.gateServerManager = gateServerManager;

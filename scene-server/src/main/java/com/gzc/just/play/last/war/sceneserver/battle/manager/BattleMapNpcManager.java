@@ -37,7 +37,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
-import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
+import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapLookup;
 
 /**
  * 地图与 NPC 管理器：覆盖 C++ `CSSBattle` 5.9 节中未实现的 5 个函数。
@@ -94,7 +94,7 @@ public class BattleMapNpcManager implements InBattleService {
     private final BattleSpawnSystem spawnSystem;
 
     /** 进程级导航网格管理器（8.2d-3 起由构造器注入，SHALL NOT 反查 Spring 容器）。 */
-    private final NavMapManager navMapManager;
+    private final NavMapLookup navMapManager;
 
     /** 默认导航网格工厂，由编译期图注入。 */
     private final GridNavMapFactory gridNavMapFactory;
@@ -126,7 +126,7 @@ public class BattleMapNpcManager implements InBattleService {
         BattleNotifyGateway notifyGateway,
         BattleLifecycleAccess lifecycle,
         BattleWorldLifecycleService worldLifecycleService,
-                BattleSpawnSystem spawnSystem, NavMapManager navMapManager, GameUnitWriteDao gameUnitWriteDao,
+                BattleSpawnSystem spawnSystem, NavMapLookup navMapManager, GameUnitWriteDao gameUnitWriteDao,
             GameObjectService gameObjectService, NpcAccess npcService,
             GameObjectCampService gameObjectCampService, GridNavMapFactory gridNavMapFactory,
                 BattleValueFactoryAccess battleValueFactoryAccess) {

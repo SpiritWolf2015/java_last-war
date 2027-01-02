@@ -18,6 +18,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerBindingTable;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.process.PlayerRegistry;
@@ -93,6 +95,13 @@ public final class BattleContextModule {
     @BattleScope
     BattlePlayerLookup providePlayerLookup(PlayerRegistry registry) {
         return registry;
+    }
+
+    /** 把玩家绑定表具名读写窄接口绑定到本场 dao，供进程级薄转发层持有。 */
+    @Provides
+    @BattleScope
+    PlayerBindingAccess providePlayerBindingAccess(PlayerBindingTable table) {
+        return table;
     }
 
     /** 运行态共享容器由图提供，根对象与后续 L0 承载者 SHALL 持有同一实例。 */

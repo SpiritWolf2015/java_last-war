@@ -26,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
  * - `UseSkill`：进入普攻距离后停移，并在普攻技能可起手时交给 `SkillManager.startCastSkill(...)`。
  */
 @BattleScope
-public class HeroAutoAttackService implements InBattleService {
+public class HeroAutoAttackService implements InBattleService, HeroAutoAttackAccess {
 
     /** 阵营关系判定服务，由编译期图注入。 */
     private final CampRelationService campRelationService;

@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
  * 以主键定位的具名更新方法，SHALL NOT 交出可写容器视图。
  */
 @BattleScope
-public class PlayerBindingTable implements InBattleDao {
+public class PlayerBindingTable implements InBattleDao, PlayerBindingAccess {
     @Inject
     public PlayerBindingTable() {
     }

@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
  * 以 {@link NavMapSnapshot} 的不可变映射在启动期一次性发布后共享给各战斗线程。
  */
 @Singleton
-public class NavMapManager implements ProcessService {
+public class NavMapManager implements ProcessService, NavMapLookup {
 
         private static final Logger LOGGER = LoggerFactory.getLogger(NavMapManager.class);
 

@@ -12,11 +12,14 @@ import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerLookup;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapLookup;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.process.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.process.BattlePhaseTickSink;
@@ -154,5 +157,26 @@ public final class ProcessSingletonModule {
     @Singleton
     static SceneFunctionSwitchManager provideFunctionSwitch(ProcessSingletonSeed seed) {
         return seed.getFunctionSwitch();
+    }
+
+    /** 绑定导航地图只读查询窄接口到进程级管理器，避免战斗内持有者跨族引用实现类型。 */
+    @Provides
+    @Singleton
+    static NavMapLookup provideNavMapLookup(NavMapManager manager) {
+        return manager;
+    }
+
+    /** 绑定 Gate 索引只读查询窄接口到进程级管理器。 */
+    @Provides
+    @Singleton
+    static GateServerLookup provideGateServerLookup(GateServerManager manager) {
+        return manager;
+    }
+
+    /** 绑定场景功能开关只读查询窄接口到进程级管理器。 */
+    @Provides
+    @Singleton
+    static SceneFunctionSwitchLookup provideSceneFunctionSwitchLookup(SceneFunctionSwitchManager manager) {
+        return manager;
     }
 }

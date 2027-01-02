@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
  * SHALL NOT 用 {@code @Component} / {@code getInstance()} / 容器反查。</p>
  */
 @Singleton
-public class SceneFunctionSwitchManager implements ProcessDao {
+public class SceneFunctionSwitchManager implements ProcessDao, SceneFunctionSwitchLookup {
 
     /** 由图构造的默认实例。 */
     @Inject

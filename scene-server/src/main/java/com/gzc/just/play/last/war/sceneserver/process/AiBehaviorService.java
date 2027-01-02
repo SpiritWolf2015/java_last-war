@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -73,7 +73,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
 
     private final NpcAccess npcService;
 
-    private final HeroAutoAttackService heroAutoAttackService;
+    private final HeroAutoAttackAccess heroAutoAttackService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AiBehaviorService.class);
 

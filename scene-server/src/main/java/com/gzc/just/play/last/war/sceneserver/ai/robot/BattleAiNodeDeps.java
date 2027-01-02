@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.AiConfigFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroAutoAttackService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotPathRuntimeService;
@@ -30,7 +31,7 @@ public final class BattleAiNodeDeps implements InBattleService {
 
     private final AiConfigFactory aiConfigFactory;
 
-    private final HeroAutoAttackService heroAutoAttackService;
+    private final HeroAutoAttackAccess heroAutoAttackService;
 
     private final CampRelationService campRelationService;
 
