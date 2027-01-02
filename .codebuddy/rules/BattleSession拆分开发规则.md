@@ -263,8 +263,9 @@ TCP 会话级（`TcpSessionController` / `TcpSessionService` / `TcpSessionDao` /
 - **判据精确化（里程碑 `milestone-cross-family-pojo-semantic-closure`）**：
   `declared_vars` SHALL 按方法 / 作用域逐行建立变量类型映射（控制语句与 for-each 变量正确解析），
   `return existing;` 型语句 SHALL NOT 被解析为字段声明；Lombok 访问器推导 SHALL 覆盖
-  带空白的泛型字段（`Map<Long, X>`）与 boolean `isXxx` 字段。修复期内临时回添只减不增基线
-  登记判据精确化后暴露的真实存量，收官后 SHALL 删除基线并转纯全量硬门禁。
+  带空白的泛型字段（`Map<Long, X>`）与 boolean `isXxx` 字段。修复期曾临时回添只减不增基线
+  登记判据精确化后暴露的 19 文件 / 224 处真实存量，已逐批收口到 dao 具名入口、基线删除，
+  第 17 步现为纯全量硬门禁（无基线读取、无销项分支）。
 - 执行点六处：`openspec/config.yaml`、`.codebuddy/workflows/change-review.js` 维度、
   四个 agent 检查表、`check_all.py` 第 17 步与 `CrossFamilyPojoAccessContractTest` 源码语义锁。
 
