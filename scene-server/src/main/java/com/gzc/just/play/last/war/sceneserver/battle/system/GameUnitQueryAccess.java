@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.Vector3;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
@@ -15,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveMode;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;

@@ -61,6 +61,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.Vector3;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
@@ -104,7 +105,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveMode;
@@ -961,7 +961,7 @@ class BattleLayerContractTest {
     void batchC3ValueObjectsShallBeCleanAndUnregistered() {
         List<String> batchC3 = List.of(
             "com.gzc.just.play.last.war.sceneserver.gameobject.base.Position",
-            "com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3");
+            "com.gzc.just.play.last.war.sceneserver.battle.model.Vector3");
         List<Class<?>> all = layerClasses(InBattlePojo.class);
         // AttributeValue 已按契约作用域对齐迁到 ProcessPojo（属性簇整簇同族化）。
         assertProcessPojoClean(AttributeValue.class, "AttributeValue");

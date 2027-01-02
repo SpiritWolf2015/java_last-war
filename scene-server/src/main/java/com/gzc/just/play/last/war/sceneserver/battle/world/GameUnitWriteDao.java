@@ -9,7 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.battle.model.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;

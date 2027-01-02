@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import com.gzc.just.play.last.war.sceneserver.battle.model.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 /**
  * 静态 NPC 配置（对齐 C++ `SMapObjCfg`）。

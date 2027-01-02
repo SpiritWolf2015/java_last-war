@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.model;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveMode;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;

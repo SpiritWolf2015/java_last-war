@@ -17,8 +17,8 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
+import com.gzc.just.play.last.war.sceneserver.battle.model.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 /**
  * Guide 出兵配置（对齐 C++ `SS_bornnpc.xml` / `SGuideSolderCfg`）。

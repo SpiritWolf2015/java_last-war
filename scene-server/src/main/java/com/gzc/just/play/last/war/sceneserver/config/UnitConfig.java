@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.battle.model.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 

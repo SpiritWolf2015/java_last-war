@@ -3,8 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.Vector3;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 public final class BattleMathService implements InBattleService {
 

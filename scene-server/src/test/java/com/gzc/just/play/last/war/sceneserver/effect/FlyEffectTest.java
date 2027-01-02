@@ -610,7 +610,7 @@ class FlyEffectTest {
 
         GameUnit caster = mockUnit(92101L, 0, 0);
         when(caster.getEmitPosOffsetOverride()).thenReturn(
-            new com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3(9, 0, 0));
+            new com.gzc.just.play.last.war.sceneserver.battle.model.Vector3(9, 0, 0));
         when(caster.getDirectionX()).thenReturn((float) (1));
         when(caster.getDirectionY()).thenReturn((float) (0));
         when(caster.getDirectionZ()).thenReturn((float) (0));

@@ -14,7 +14,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.battle.model.Vector3;
 
 /**
  * 英雄出生点配置（对齐 C++ {@code CSSCfgMgr::loadHeroBornCfg} + {@code getHeroBornCfg}）。

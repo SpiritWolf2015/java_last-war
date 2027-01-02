@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
+import com.gzc.just.play.last.war.sceneserver.battle.model.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 /**
  * 场景对象坐标与方向的只读窄接口：由本场 GameObjectService 承接，

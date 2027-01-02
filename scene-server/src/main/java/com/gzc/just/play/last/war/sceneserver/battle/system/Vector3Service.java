@@ -4,10 +4,10 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.Vector3;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3Access;
 import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3WriteDao;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 /**
  * 三维向量的运算与调试展示服务。

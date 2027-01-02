@@ -2,8 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.config;
 
 import java.util.List;
 
+import com.gzc.just.play.last.war.sceneserver.battle.model.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 /**
  * 兵线出兵配置（对齐 C++ {@code SMapSolderInfoCfg}，{@code FBAll_Const.h:3270-3305}）。

@@ -130,7 +130,7 @@ class SightGameUnitAdapterTest {
             heroGuid,
             95001,
             1,
-            new com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3(1, 0, 0),
+            new com.gzc.just.play.last.war.sceneserver.battle.model.Vector3(1, 0, 0),
             new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(5, 0, 5));
 
         // 注册一个 Trap 对象（owner = heroGuid）

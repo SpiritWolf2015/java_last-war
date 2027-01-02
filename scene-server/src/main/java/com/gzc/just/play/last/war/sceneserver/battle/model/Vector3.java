@@ -1,4 +1,4 @@
-package com.gzc.just.play.last.war.sceneserver.gameobject.base;
+package com.gzc.just.play.last.war.sceneserver.battle.model;
 
 import lombok.Data;
 

@@ -3,7 +3,6 @@
 # 仅登记存量「契约族作用域与包路径判定作用域错位」；条目只减不增，STALE 强制销项。
 # 相对 origin/main 有变更的文件一律 CHANGED 阻断，SHALL 对齐契约声明后销项。
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/Position.java # declared=battle measured=process
-scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/base/Vector3.java # declared=battle measured=process | adapter: 3.2 调用方适配期，后续批次销项
-scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java # declared=battle measured=process
+scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java # declared=battle measured=process | adapter: Vector3 移包 import 适配，后续批次销项时一并移除
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/unit/Hero.java # declared=battle measured=process
 scene-server/com/gzc/just/play/last/war/sceneserver/gameobject/unit/NPC.java # declared=battle measured=process
