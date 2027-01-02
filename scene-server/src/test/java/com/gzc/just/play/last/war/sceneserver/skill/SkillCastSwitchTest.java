@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
@@ -42,7 +43,7 @@ class SkillCastSwitchTest {
     @Mock
     private GameUnit owner;
 
-    private SkillManager skillManager;
+    private UnitSkillManagerAccess skillManager;
 
     private Skill runningSkill;
 

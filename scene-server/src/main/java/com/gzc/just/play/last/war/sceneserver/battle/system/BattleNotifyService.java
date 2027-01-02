@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 
 /**
  * 战斗协议通知服务。
@@ -1098,7 +1098,7 @@ public class BattleNotifyService implements InBattleService {
         if (objGuid <= 0 || skillId <= 0) {
             return 0;
         }
-        SkillManager skillManager = unitRegistry.getSkillManager(objGuid);
+        UnitSkillManagerAccess skillManager = unitRegistry.getSkillManager(objGuid);
         if (skillManager == null) {
             return 0;
         }

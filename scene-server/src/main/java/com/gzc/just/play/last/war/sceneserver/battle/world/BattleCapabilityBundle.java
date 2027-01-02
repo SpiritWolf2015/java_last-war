@@ -49,9 +49,9 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
-import com.gzc.just.play.last.war.sceneserver.process.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProviderAccess;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
+import com.gzc.just.play.last.war.sceneserver.process.UnitStatusEffectAccess;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
@@ -619,12 +619,12 @@ public class BattleCapabilityBundle implements BattleCombatAccess, BattleMovemen
     }
 
     @Override
-    public SkillManager getSkillManager(long objGuid) {
+    public UnitSkillManagerAccess getSkillManager(long objGuid) {
         return unitLookup.getSkillManager(objGuid);
     }
 
     @Override
-    public StatusEffectManager getStatusEffectManager(long objGuid) {
+    public UnitStatusEffectAccess getStatusEffectManager(long objGuid) {
         return unitLookup.getStatusEffectManager(objGuid);
     }
 

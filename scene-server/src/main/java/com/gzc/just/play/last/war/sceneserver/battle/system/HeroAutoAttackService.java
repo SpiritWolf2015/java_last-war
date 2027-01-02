@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.HeroSkillChaseService;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
 /**
@@ -23,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
  * <p>
  * 在 Java 侧以 battle tick 方式承接 C++ `AskStartAutoAttack + AttackHeartBeat` 的最小闭环：
  * - `Pursue`：超距时以 500ms 节流刷新追击目标点；
- * - `UseSkill`：进入普攻距离后停移，并在普攻技能可起手时交给 `SkillManager.startCastSkill(...)`。
+ * - `UseSkill`：进入普攻距离后停移，并在普攻技能可起手时交给 `UnitSkillManagerAccess.startCastSkill(...)`。
  */
 @BattleScope
 public class HeroAutoAttackService implements InBattleService, HeroAutoAttackAccess {
@@ -124,7 +124,7 @@ public class HeroAutoAttackService implements InBattleService, HeroAutoAttackAcc
 
     public void processAutoAttack(BattleUnitLookup unitLookup, BattleConfigLookup config,
         GameUnit attacker,
-        SkillManager skillManager,
+        UnitSkillManagerAccess skillManager,
         Skill normalAttackSkill,
         long nowMillis) {
         if (unitLookup == null || attacker == null) {
@@ -137,7 +137,7 @@ public class HeroAutoAttackService implements InBattleService, HeroAutoAttackAcc
             return;
         }
 
-        SkillManager effectiveSkillManager =
+        UnitSkillManagerAccess effectiveSkillManager =
             skillManager != null ? skillManager : unitLookup.getSkillManager(attacker.getObjectId());
         int normalAttackSkillId = resolveNormalAttackSkillId(config, attacker);
         Skill effectiveNormalAttackSkill = normalAttackSkill != null
@@ -185,7 +185,7 @@ public class HeroAutoAttackService implements InBattleService, HeroAutoAttackAcc
     }
 
     private boolean isAutoAttackAllowed(GameUnit attacker,
-        SkillManager skillManager,
+        UnitSkillManagerAccess skillManager,
         Skill normalAttackSkill) {
         if (attacker == null || skillManager == null || normalAttackSkill == null || attacker.isDead()) {
             return false;

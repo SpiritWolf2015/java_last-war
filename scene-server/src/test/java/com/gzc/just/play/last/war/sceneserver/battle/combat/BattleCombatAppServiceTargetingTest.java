@@ -47,7 +47,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.HeroSkillChaseService;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
@@ -430,8 +430,8 @@ class BattleCombatAppServiceTargetingTest {
     }
 
     private Skill mustGetSkill(BattleSession session, long heroGuid, int skillId) {
-        SkillManager skillManager = session.getCapabilityBundle().getSkillManager(heroGuid);
-        assertNotNull(skillManager, "Hero 应存在 SkillManager");
+        UnitSkillManagerAccess skillManager = session.getCapabilityBundle().getSkillManager(heroGuid);
+        assertNotNull(skillManager, "Hero 应存在 UnitSkillManagerAccess");
         Skill skill = skillManager.getSkill(skillId);
         assertNotNull(skill, "skill 应已被 battle 入口加载");
         return skill;

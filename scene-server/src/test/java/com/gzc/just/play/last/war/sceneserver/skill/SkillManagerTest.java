@@ -62,6 +62,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
@@ -80,7 +81,7 @@ class SkillManagerTest {
     @Mock
     private BattleCapabilityBundle mockCombatAccess;
 
-    private SkillManager skillManager;
+    private UnitSkillManagerAccess skillManager;
 
     private Skill testSkill1;
 
@@ -319,7 +320,7 @@ class SkillManagerTest {
         when(lowManaOwner.getBattleSession()).thenReturn(session.getCapabilityBundle());
         when(lowManaOwner.getCurrentMana()).thenReturn(10);
         when(lowManaOwner.getCurrentHealth()).thenReturn(1000);
-        SkillManager lowManaSkillManager = new SkillManager(lowManaOwner, null,
+        UnitSkillManagerAccess lowManaSkillManager = new SkillManager(lowManaOwner, null,
             new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new BattleUnitImpactService(), new SkillTypeService()),
                 QuerySupport.skillFactory(), new ProcessGameUnitQueryDao(), BattleValueFactoryServices.DAO);
@@ -1212,7 +1213,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setEffects(List.of());
 
-        SkillManager manager = new SkillManager(hero, null,
+        UnitSkillManagerAccess manager = new SkillManager(hero, null,
             new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new BattleUnitImpactService(), new SkillTypeService()),
                 QuerySupport.skillFactory(),
@@ -1293,7 +1294,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setEffects(List.of());
 
-        SkillManager manager = session.getCapabilityBundle().getSkillManager(hero.getObjectId());
+        UnitSkillManagerAccess manager = session.getCapabilityBundle().getSkillManager(hero.getObjectId());
         Skill skill = new Skill(cfg, hero, QuerySupport.access());
         manager.learnSkill(skill);
 
@@ -1340,7 +1341,7 @@ class SkillManagerTest {
         cfg.setLastingDuration(0);
         cfg.setEffects(List.of());
 
-        SkillManager manager = new SkillManager(hero, null,
+        UnitSkillManagerAccess manager = new SkillManager(hero, null,
             new SkillConfigManager(new CampRelationService(new ProcessGameObjectCampQueryDao()),
                 new BattleUnitImpactService(), new SkillTypeService()),
                 QuerySupport.skillFactory(),

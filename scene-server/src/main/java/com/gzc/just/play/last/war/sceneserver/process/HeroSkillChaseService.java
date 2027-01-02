@@ -43,7 +43,7 @@ public final class HeroSkillChaseService implements ProcessService {
         this.battlePojoAccess = battlePojoAccess;
     }
 
-    public boolean isSkillRequestAllowed(GameUnit attacker, Skill skill, SkillManager skillManager,
+    public boolean isSkillRequestAllowed(GameUnit attacker, Skill skill, UnitSkillManagerAccess skillManager,
         long nowMillis) {
         if (attacker == null || skill == null || skillManager == null || attacker.isDead()) {
             return false;

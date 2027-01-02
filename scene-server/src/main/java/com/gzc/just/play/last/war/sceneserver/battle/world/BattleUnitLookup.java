@@ -3,8 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 import java.util.Collection;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
-import com.gzc.just.play.last.war.sceneserver.process.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
+import com.gzc.just.play.last.war.sceneserver.process.UnitStatusEffectAccess;
 
 /**
  * 战斗单位查询（只读）：面向「只需要按 objguid 找单位 / 取单位组件」的调用方。
@@ -43,7 +43,7 @@ public interface BattleUnitLookup {
      * @param objGuid 单位 objguid
      * @return 技能管理器；不存在时返回 null
      */
-    SkillManager getSkillManager(long objGuid);
+    UnitSkillManagerAccess getSkillManager(long objGuid);
 
     /**
      * 取单位的状态效果管理器。
@@ -51,5 +51,5 @@ public interface BattleUnitLookup {
      * @param objGuid 单位 objguid
      * @return 状态效果管理器；不存在时返回 null
      */
-    StatusEffectManager getStatusEffectManager(long objGuid);
+    UnitStatusEffectAccess getStatusEffectManager(long objGuid);
 }

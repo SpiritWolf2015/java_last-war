@@ -99,7 +99,7 @@ public class Skill {
 
     private float targetX, targetY, targetZ;
 
-    /** 目标解析器：由 SkillManager 注入，用于 AOE/范围技能的单位扫描。 */
+    /** 目标解析器：由 UnitSkillManagerAccess 注入，用于 AOE/范围技能的单位扫描。 */
     private TargetResolver targetResolver;
 
     public void setTargetResolver(TargetResolver targetResolver) {

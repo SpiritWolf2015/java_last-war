@@ -10,8 +10,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
-import com.gzc.just.play.last.war.sceneserver.process.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
+import com.gzc.just.play.last.war.sceneserver.process.UnitStatusEffectAccess;
 
 /**
  * 单位与空间落点能力承载者。
@@ -145,12 +145,12 @@ public class BattleUnitSpaceLookupImpl implements BattleUnitSpaceLookup, InBattl
     }
 
     @Override
-    public SkillManager getSkillManager(long objGuid) {
+    public UnitSkillManagerAccess getSkillManager(long objGuid) {
         return unitLookup.getSkillManager(objGuid);
     }
 
     @Override
-    public StatusEffectManager getStatusEffectManager(long objGuid) {
+    public UnitStatusEffectAccess getStatusEffectManager(long objGuid) {
         return unitLookup.getStatusEffectManager(objGuid);
     }
 }

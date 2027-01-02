@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillMountAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 
 /**
  * 英雄道具槽位与道具运行时副作用的状态仓储：以单位主键定位实体，集中承载槽位读写、
@@ -255,7 +255,7 @@ public class GoodsSlotTable implements InBattleDao {
         if (hero == null || skillId <= 0 || unitSpace == null) {
             return false;
         }
-        SkillManager skillManager = unitSpace.getSkillManager(heroId);
+        UnitSkillManagerAccess skillManager = unitSpace.getSkillManager(heroId);
         if (skillManager == null) {
             return false;
         }

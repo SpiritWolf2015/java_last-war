@@ -446,7 +446,7 @@ public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBeh
         if (session == null) {
             return;
         }
-        SkillManager skillManager = session.getSkillManager(processGameUnitQueryDao.getObjectId(unit));
+        UnitSkillManagerAccess skillManager = session.getSkillManager(processGameUnitQueryDao.getObjectId(unit));
         if (skillManager != null) {
             skillManager.resetAllCooldowns();
         }

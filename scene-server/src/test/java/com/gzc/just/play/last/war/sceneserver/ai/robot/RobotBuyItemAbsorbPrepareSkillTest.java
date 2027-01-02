@@ -531,7 +531,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
     }
 
     @Test
-    @DisplayName("PrepareSkill(80034)：SkillManager 非空时仍应合并 HeroCfg/物品/吸附候选并按 skillId 去重")
+    @DisplayName("PrepareSkill(80034)：UnitSkillManagerAccess 非空时仍应合并 HeroCfg/物品/吸附候选并按 skillId 去重")
     void prepareSkillShouldMergeRuntimeHeroGoodsAndAbsorbCandidates() {
         BattleComponent component =
             BattleSessions.createComponent(20007L, "prepare-skill-merged", SceneBattleType.MATCH);
@@ -570,7 +570,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.getCapabilityBundle().registerUnit(hero);
 
         var skillManager = session.getCapabilityBundle().getSkillManager(heroGuid);
-        assertNotNull(skillManager, "注册 Hero 后应初始化 SkillManager");
+        assertNotNull(skillManager, "注册 Hero 后应初始化 UnitSkillManagerAccess");
         skillManager.learnSkill(
             new com.gzc.just.play.last.war.sceneserver.skill.Skill(cfgMgr.getSkillConfig(runtimeSkillId), hero,
                 QuerySupport.access()));
@@ -588,7 +588,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         assertEquals(4, mem.getCandidates().size(), "重复 skillId 应在候选集中去重");
 
         assertEquals(1L, mem.getCandidates().stream().filter(id -> id == runtimeSkillId).count(),
-            "SkillManager 与 HeroCfg 的重复技能只应保留一份");
+            "UnitSkillManagerAccess 与 HeroCfg 的重复技能只应保留一份");
 
         session.getCapabilityBundle().unregisterUnit(heroGuid, "end");
     }

@@ -479,7 +479,7 @@ class AiBehaviorServiceNpcStrategyTest {
         session.getCapabilityBundle().registerUnit(enemy);
 
         var skillManager = session.getCapabilityBundle().getSkillManager(owner.getObjectId());
-        assertNotNull(skillManager, "注册 NPC 后应初始化 SkillManager");
+        assertNotNull(skillManager, "注册 NPC 后应初始化 UnitSkillManagerAccess");
         skillManager.learnSkill(new Skill(enemySkill(99101), owner, QuerySupport.access()));
         skillManager.learnSkill(new Skill(selfSpecialSkill(99102), owner, QuerySupport.access()));
 

@@ -8,7 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
 /**
@@ -43,7 +43,7 @@ public class RobotSkillNotCdCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        SkillManager sm = session != null ? session.getSkillManager(unit.getObjectId()) : null;
+        UnitSkillManagerAccess sm = session != null ? session.getSkillManager(unit.getObjectId()) : null;
         if (sm == null) {
             mem.clearSelected();
             return Result.FAILURE;

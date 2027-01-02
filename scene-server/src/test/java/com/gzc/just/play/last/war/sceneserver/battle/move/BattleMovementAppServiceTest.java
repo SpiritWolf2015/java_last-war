@@ -42,7 +42,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("BattleMovementAppService 编排")
@@ -83,7 +83,7 @@ class BattleMovementAppServiceTest {
     private HeroAiState heroAi;
 
     @Mock
-    private SkillManager skillManager;
+    private UnitSkillManagerAccess skillManager;
 
     @Mock
     private NavigationService navigationService;

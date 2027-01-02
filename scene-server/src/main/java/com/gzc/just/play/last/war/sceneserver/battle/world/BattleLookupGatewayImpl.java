@@ -11,8 +11,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
-import com.gzc.just.play.last.war.sceneserver.process.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
+import com.gzc.just.play.last.war.sceneserver.process.UnitStatusEffectAccess;
 
 /**
  * 只读查询 / 身份 / 机器人技能态能力承载者：把 {@link BattleUnitLookup}、
@@ -85,12 +85,12 @@ public class BattleLookupGatewayImpl implements BattleUnitLookup, BattlePlayerLo
     }
 
     @Override
-    public SkillManager getSkillManager(long objGuid) {
+    public UnitSkillManagerAccess getSkillManager(long objGuid) {
         return unitRegistry.getSkillManager(objGuid);
     }
 
     @Override
-    public StatusEffectManager getStatusEffectManager(long objGuid) {
+    public UnitStatusEffectAccess getStatusEffectManager(long objGuid) {
         return unitRegistry.getStatusEffectManager(objGuid);
     }
 

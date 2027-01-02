@@ -31,7 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
@@ -236,7 +236,7 @@ class BattleNotifyServiceTest {
         session.getCapabilityBundle().setPlayerObserver(observerPlayerGuid, true);
         session.getCapabilityBundle().registerUnit(hero);
 
-        SkillManager skillManager = session.getCapabilityBundle().getSkillManager(ownerHeroGuid);
+        UnitSkillManagerAccess skillManager = session.getCapabilityBundle().getSkillManager(ownerHeroGuid);
         assertNotNull(skillManager);
         assertNotNull(skillManager.ensureSkill(92001));
         assertTrue(skillManager.castSkill(92001));

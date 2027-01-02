@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -56,7 +56,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        SkillManager sm = session.getSkillManager(unit.getObjectId());
+        UnitSkillManagerAccess sm = session.getSkillManager(unit.getObjectId());
 
         SkillConfigManager cfgMgr = RobotBtUtil.skillConfigOf(unit, configLookup);
         LinkedHashMap<Integer, SkillConfig> candidateBySkillId = new LinkedHashMap<>();
@@ -89,7 +89,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
             && campRelationService.isEnemy(unit.getCamp(),
                 lockedCamp);
 
-        // 0) 运行时技能：优先纳入 SkillManager 已加载技能（对齐 Java battle 运行态口径）
+        // 0) 运行时技能：优先纳入 UnitSkillManagerAccess 已加载技能（对齐 Java battle 运行态口径）
         if (sm != null) {
             for (Skill s : sm.getAllSkills()) {
                 addCandidate(candidateBySkillId, s != null ? s.getConfig() : null);

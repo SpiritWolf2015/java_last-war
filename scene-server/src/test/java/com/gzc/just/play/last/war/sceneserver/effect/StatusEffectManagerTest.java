@@ -19,11 +19,12 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.process.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitStatusEffectAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessStatusTypeQueryDao;
 
 /**
- * StatusEffectManager 单元测试 - 测试状态效果管理器的核心功能
+ * UnitStatusEffectAccess 单元测试 - 测试状态效果管理器的核心功能
  * 覆盖效果的应用、移除、更新、过期和查询功能
  */
 @DisplayName("状态效果管理器单元测试")
@@ -32,7 +33,7 @@ class StatusEffectManagerTest {
     @Mock
     private GameUnit mockOwner;
 
-    private StatusEffectManager effectManager;
+    private UnitStatusEffectAccess effectManager;
 
     private StatusEffect testEffect;
 

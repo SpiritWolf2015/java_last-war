@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 
 /**
  * battle movement 应用服务：负责 MoveDir/MoveTar/StopMove 的业务编排，
@@ -177,7 +177,7 @@ public class BattleMovementAppService implements InBattleService {
             return;
         }
 
-        SkillManager skillManager = unitLookup.getSkillManager(heroObjGuid);
+        UnitSkillManagerAccess skillManager = unitLookup.getSkillManager(heroObjGuid);
         if (skillManager != null && !skillManager.tryPrepareForMove()) {
             accessFallback.getMovementAccess(unit).stopMove(unit, false);
             syncRejectedMoveState(userId, heroObjGuid, unit);
@@ -261,7 +261,7 @@ public class BattleMovementAppService implements InBattleService {
             return;
         }
 
-        SkillManager skillManager = unitLookup.getSkillManager(heroObjGuid);
+        UnitSkillManagerAccess skillManager = unitLookup.getSkillManager(heroObjGuid);
         if (skillManager != null && !skillManager.tryPrepareForMove()) {
             accessFallback.getMovementAccess(unit).stopMove(unit, false);
             syncRejectedMoveState(userId, heroObjGuid, unit);

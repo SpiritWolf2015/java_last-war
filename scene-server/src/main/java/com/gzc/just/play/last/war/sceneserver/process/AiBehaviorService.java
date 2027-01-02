@@ -869,7 +869,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
             return false;
         }
         BattleUnitSpaceLookup session = processGameUnitQueryDao.getBattleSession(owner);
-        SkillManager sm =
+        UnitSkillManagerAccess sm =
             (session != null) ? session.getSkillManager(processGameUnitQueryDao.getObjectId(owner)) : null;
         if (sm == null) {
             return false;
@@ -884,7 +884,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
         }
         candidates.sort(new NpcSkillComparator(this));
 
-        // 对齐 C++：技能释放走 SkillManager/startCastSkill，避免旁路写战斗状态；同时不再依赖 HashMap 枚举顺序。
+        // 对齐 C++：技能释放走 UnitSkillManagerAccess/startCastSkill，避免旁路写战斗状态；同时不再依赖 HashMap 枚举顺序。
         for (Skill skill : candidates) {
             SkillConfig cfg = skill.getConfig();
             SkillCastRequest request = buildSkillCastRequest(cfg);
@@ -1019,7 +1019,7 @@ public class AiBehaviorService implements ProcessService, AiBehaviorAccess {
             return;
         }
         BattleUnitSpaceLookup session = processGameUnitQueryDao.getBattleSession(owner);
-        SkillManager sm =
+        UnitSkillManagerAccess sm =
             (session != null) ? session.getSkillManager(processGameUnitQueryDao.getObjectId(owner)) : null;
         if (sm == null) {
             return;

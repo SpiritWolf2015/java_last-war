@@ -45,7 +45,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveConfigServices;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.process.AiBehaviorService;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessPassiveSkillConfigQueryDao;
@@ -691,8 +691,8 @@ class GameUnitTest {
                 new ProcessPositionQueryDao());
         new GameUnitWriteDao(new SkillStateAccessImpl()).setAiController(ai, controller);
 
-        SkillManager sm = session.getCapabilityBundle().getSkillManager(ai.getObjectId());
-        assertNotNull(sm, "战斗内注册 unit 后应创建 SkillManager");
+        UnitSkillManagerAccess sm = session.getCapabilityBundle().getSkillManager(ai.getObjectId());
+        assertNotNull(sm, "战斗内注册 unit 后应创建 UnitSkillManagerAccess");
         sm.learnSkill(createDeterministicNormalAttackSkill(ai));
 
         int before = target.getCurrentHealth();
@@ -722,7 +722,7 @@ class GameUnitTest {
     }
 
     @Test
-    @DisplayName("攻速属性入口：setAttackSpeed 应派发到 SkillManager 并回写普攻 release/CD")
+    @DisplayName("攻速属性入口：setAttackSpeed 应派发到 UnitSkillManagerAccess 并回写普攻 release/CD")
     void testSetAttackSpeedShouldRewriteNormalAttackTimingThroughSkillManager() {
         BattleSession session = BattleSessions.create(1002L, "attack-speed-dispatch");
         TestGameUnit unit =
@@ -731,7 +731,7 @@ class GameUnitTest {
         QuerySupport.unitQuery().getCombatAccess(unit).addAttackSpeed(unit, 100 - unit.getAttackSpeed());
         session.getCapabilityBundle().registerUnit(unit);
 
-        SkillManager skillManager = session.getCapabilityBundle().getSkillManager(unit.getObjectId());
+        UnitSkillManagerAccess skillManager = session.getCapabilityBundle().getSkillManager(unit.getObjectId());
         assertNotNull(skillManager);
 
         SkillConfig cfg = new SkillConfig(93001, "normal-attack-dispatch",

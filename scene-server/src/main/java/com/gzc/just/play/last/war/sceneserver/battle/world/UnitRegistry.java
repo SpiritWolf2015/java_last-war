@@ -19,6 +19,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.process.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
+import com.gzc.just.play.last.war.sceneserver.process.UnitStatusEffectAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessStatusTypeQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
@@ -61,9 +63,9 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
 
     private final ProcessStatusTypeQueryDao statusTypeQueryDao;
 
-    private final Map<Long, SkillManager> unitSkillManagers = new HashMap<>();
+    private final Map<Long, UnitSkillManagerAccess> unitSkillManagers = new HashMap<>();
 
-    private final Map<Long, StatusEffectManager> unitStatusEffectManagers = new HashMap<>();
+    private final Map<Long, UnitStatusEffectAccess> unitStatusEffectManagers = new HashMap<>();
 
     /**
      * @param skillConfig 技能配置（进程级单例，装配期注入）
@@ -111,11 +113,11 @@ public class UnitRegistry implements BattleUnitLookup, InBattleService {
         return unitTable.snapshotIds();
     }
 
-    public SkillManager getSkillManager(long objGuid) {
+    public UnitSkillManagerAccess getSkillManager(long objGuid) {
         return unitSkillManagers.get(objGuid);
     }
 
-    public StatusEffectManager getStatusEffectManager(long objGuid) {
+    public UnitStatusEffectAccess getStatusEffectManager(long objGuid) {
         return unitStatusEffectManagers.get(objGuid);
     }
 

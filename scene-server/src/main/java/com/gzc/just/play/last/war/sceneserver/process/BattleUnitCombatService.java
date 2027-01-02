@@ -900,7 +900,7 @@ public class BattleUnitCombatService implements ProcessService, ProcessUnitComba
         if (lookup == null || identity == null) {
             return;
         }
-        com.gzc.just.play.last.war.sceneserver.process.SkillManager skillManager =
+        UnitSkillManagerAccess skillManager =
             lookup.getSkillManager(processGameUnitQueryDao.getObjectId(unit));
         if (skillManager == null) {
             return;

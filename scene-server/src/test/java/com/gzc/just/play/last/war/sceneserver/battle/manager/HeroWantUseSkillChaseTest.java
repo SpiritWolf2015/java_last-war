@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectQueryDao;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -62,8 +62,8 @@ class HeroWantUseSkillChaseTest {
         session.getCapabilityBundle().registerUnit(enemy);
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
 
-        SkillManager skillManager = session.getCapabilityBundle().getSkillManager(heroGuid);
-        assertNotNull(skillManager, "Hero 应存在 SkillManager");
+        UnitSkillManagerAccess skillManager = session.getCapabilityBundle().getSkillManager(heroGuid);
+        assertNotNull(skillManager, "Hero 应存在 UnitSkillManagerAccess");
         skillManager.ensureSkill(cfg.getSkillId());
 
         session.getCapabilityBundle().setWantUseSkill(playerGuid, cfg.getSkillId(), enemyGuid,

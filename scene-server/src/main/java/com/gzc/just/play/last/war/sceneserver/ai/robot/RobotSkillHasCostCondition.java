@@ -9,7 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryService
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
 /**
@@ -48,7 +48,7 @@ public class RobotSkillHasCostCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        SkillManager sm = session.getSkillManager(unit.getObjectId());
+        UnitSkillManagerAccess sm = session.getSkillManager(unit.getObjectId());
         if (sm == null) {
             mem.clearSelected();
             return Result.FAILURE;

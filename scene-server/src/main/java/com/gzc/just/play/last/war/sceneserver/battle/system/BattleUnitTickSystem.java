@@ -31,8 +31,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.process.HeroSkillChaseService;
-import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
-import com.gzc.just.play.last.war.sceneserver.process.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.process.UnitSkillManagerAccess;
+import com.gzc.just.play.last.war.sceneserver.process.UnitStatusEffectAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
 /**
@@ -170,7 +170,7 @@ public class BattleUnitTickSystem implements InBattleService {
 
         gameUnitQueryService.getCombatAccess(unit).heartBeat(unit, nowMillis, (int) deltaMillis);
 
-        StatusEffectManager effects = unitRegistry.getStatusEffectManager(unit.getObjectId());
+        UnitStatusEffectAccess effects = unitRegistry.getStatusEffectManager(unit.getObjectId());
         if (effects != null) {
             effects.updateEffects(nowMillis, deltaMillis);
         }
@@ -186,7 +186,7 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        SkillManager skillManager = unitRegistry.getSkillManager(hero.getObjectId());
+        UnitSkillManagerAccess skillManager = unitRegistry.getSkillManager(hero.getObjectId());
         Skill skill = skillManager != null ? skillManager.ensureSkill(heroAi.getChaseSkillId()) : null;
         if (!heroSkillChaseService.isSkillRequestAllowed(hero, skill, skillManager, nowMillis)) {
             heroAiStateService.stopSkillChase(heroAi);
@@ -276,7 +276,7 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        SkillManager skillManager = unitRegistry.getSkillManager(hero.getObjectId());
+        UnitSkillManagerAccess skillManager = unitRegistry.getSkillManager(hero.getObjectId());
         int normalAttackSkillId = heroAutoAttackService.resolveNormalAttackSkillId(config, hero);
         Skill normalAttackSkill = (skillManager != null && normalAttackSkillId > 0)
             ? skillManager.ensureSkill(normalAttackSkillId)
@@ -431,7 +431,7 @@ public class BattleUnitTickSystem implements InBattleService {
     }
 
     protected void processUnitSkill(GameUnit unit, long nowMillis, long deltaMillis) {
-        SkillManager skillManager = unitRegistry.getSkillManager(unit.getObjectId());
+        UnitSkillManagerAccess skillManager = unitRegistry.getSkillManager(unit.getObjectId());
         if (skillManager != null) {
             skillManager.heartBeat(nowMillis, (int) deltaMillis);
         }
@@ -454,7 +454,7 @@ public class BattleUnitTickSystem implements InBattleService {
     /**
      * 返回 true 表示本次 tick 内有技能的剩余 CD 从 &gt;0 变为 0。
      */
-    private boolean hasSkillCooldownJustExpired(long objGuid, SkillManager skillManager, long nowMillis) {
+    private boolean hasSkillCooldownJustExpired(long objGuid, UnitSkillManagerAccess skillManager, long nowMillis) {
         if (skillManager == null) {
             return false;
         }

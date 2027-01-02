@@ -31,7 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessStatusTypeQuery
  * @version 1.0
  * @since 2025-11-22
  */
-public class StatusEffectManager implements ProcessService {
+public class StatusEffectManager implements ProcessService, UnitStatusEffectAccess {
 
     /** 纯函数判定服务，由构造期传入。 */
     private final StatusTypeService statusTypeService;
@@ -40,7 +40,7 @@ public class StatusEffectManager implements ProcessService {
     private final ProcessGameUnitQueryAccess processGameUnitQueryDao;
 
     /** 无状态判定服务，构造期创建，SHALL NOT 用静态工具调用。 */
-    private static final Logger LOGGER = LoggerFactory.getLogger(StatusEffectManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(UnitStatusEffectAccess.class);
 
     private final GameUnit owner;
 

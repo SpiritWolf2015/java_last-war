@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.process;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
-/** TargetWithDist（自 SkillManager 拆分出的顶层类型）。 */
+/** TargetWithDist（自 UnitSkillManagerAccess 拆分出的顶层类型）。 */
 public class TargetWithDist {
     final GameUnit unit;
 

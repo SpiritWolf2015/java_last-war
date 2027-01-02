@@ -41,18 +41,18 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  * @version 1.0
  * @since 2025-11-22
  */
-public class SkillManager implements ProcessService {
+public class SkillManager implements ProcessService, UnitSkillManagerAccess {
 
     /** 战斗内值对象构造能力，由编译期图注入。 */
     private final BattleValueFactoryAccess battleValueFactoryAccess;
 
     /** GameUnit 运行态查询窄接口，由构造期传入。 */
     private final ProcessGameUnitQueryAccess processGameUnitQueryDao;
-    private static final Logger LOGGER = LoggerFactory.getLogger(SkillManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(UnitSkillManagerAccess.class);
 
     private final GameUnit owner;
 
-    /** 进程级单例：技能配置。SkillManager 是每单位一份（不是进程级单例），由构造时传入。 */
+    /** 进程级单例：技能配置。UnitSkillManagerAccess 是每单位一份（不是进程级单例），由构造时传入。 */
     private final SkillConfigLookup skillConfig;
 
     private final BattleSkillFactory skillFactory;

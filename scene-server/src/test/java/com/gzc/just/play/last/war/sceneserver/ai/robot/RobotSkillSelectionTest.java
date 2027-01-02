@@ -123,7 +123,7 @@ class RobotSkillSelectionTest {
         session.getCapabilityBundle().registerUnit(hero);
         session.getCapabilityBundle().registerUnit(enemy);
 
-        // 为英雄注入一个“可对敌释放且距离足够”的技能，保证 PrepareSkill 的候选表来自 SkillManager（对齐 C++）。
+        // 为英雄注入一个“可对敌释放且距离足够”的技能，保证 PrepareSkill 的候选表来自 UnitSkillManagerAccess（对齐 C++）。
         var cfgMgr = session.getCapabilityBundle().getSkillConfig();
         var all = cfgMgr.getAllSkillConfigs();
         assertTrue(all != null && !all.isEmpty(), "测试前置：SkillConfigManager 应已加载技能配置");
@@ -140,7 +140,7 @@ class RobotSkillSelectionTest {
                         .orElseThrow(() -> new IllegalStateException("No skill config available for test (requires enemy-castable, castRange>=10 or unlimited)"));
 
         var sm = session.getCapabilityBundle().getSkillManager(heroGuid);
-        assertTrue(sm != null, "SkillManager 应存在");
+        assertTrue(sm != null, "UnitSkillManagerAccess 应存在");
         sm.ensureSkill(injectedSkillId);
 
         session.getCapabilityBundle().setLockedTarget(playerGuid, enemyGuid);
@@ -364,7 +364,7 @@ class RobotSkillSelectionTest {
         session.getCapabilityBundle().getSkillConfig().addSkillConfig(cfg);
 
         var sm = session.getCapabilityBundle().getSkillManager(heroGuid);
-        assertNotNull(sm, "SkillManager 应存在");
+        assertNotNull(sm, "UnitSkillManagerAccess 应存在");
         sm.ensureSkill(skillId);
     }
 

@@ -140,7 +140,7 @@ class RobotConfigDrivenBehaviorTreeTest {
             .orElseThrow(() -> new IllegalStateException("No skill config available for test"));
 
         var sm = session.getCapabilityBundle().getSkillManager(heroGuid);
-        assertTrue(sm != null, "SkillManager 应存在");
+        assertTrue(sm != null, "UnitSkillManagerAccess 应存在");
         sm.ensureSkill(injectedSkillId);
 
         // 测试环境不消费 LockTar 输入消息，因此直接设置锁定目标
