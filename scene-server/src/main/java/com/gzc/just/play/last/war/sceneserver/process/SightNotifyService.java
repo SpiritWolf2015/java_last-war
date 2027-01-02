@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleMathService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SightNotifyTargetAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameObjectAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
@@ -39,7 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
  * 让对象出口与 `SightSystem` 共用同一套通知实现。
  */
 @BattleScope
-public final class SightNotifyService implements ProcessService {
+public final class SightNotifyService implements ProcessService, SightNotifyAccess {
 
     /** 纯函数服务 / dao，由编译期图注入。 */
     private final BattleMathService battleMathService;
@@ -65,10 +65,10 @@ public final class SightNotifyService implements ProcessService {
 
     private final BattleOutboundGateway outbound;
 
-    private final SightSystem sightSystem;
+    private final SightNotifyTargetAccess sightSystem;
 
     @Inject
-    public SightNotifyService(BattleOutboundGateway outbound, SightSystem sightSystem,
+    public SightNotifyService(BattleOutboundGateway outbound, SightNotifyTargetAccess sightSystem,
         ProcessNpcQueryDao processNpcQueryDao,
         ProcessPassiveSkillConfigQueryDao processPassiveSkillConfigQueryDao,
                 NpcAccess npcAccess,

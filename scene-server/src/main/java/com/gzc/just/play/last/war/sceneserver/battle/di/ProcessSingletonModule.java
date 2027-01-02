@@ -21,12 +21,14 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerLookup;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapLookup;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
+import com.gzc.just.play.last.war.sceneserver.process.BattleBroadcastAccess;
 import com.gzc.just.play.last.war.sceneserver.process.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.process.BattlePhaseTickSink;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.process.UserNetSnapshotLookup;
 
 /**
  * 进程级单例的编译期转发模块：把 {@link ProcessSingletonSeed} 的具名字段逐条暴露给 DI 图。
@@ -177,6 +179,20 @@ public final class ProcessSingletonModule {
     @Provides
     @Singleton
     static SceneFunctionSwitchLookup provideSceneFunctionSwitchLookup(SceneFunctionSwitchManager manager) {
+        return manager;
+    }
+
+    /** 绑定用户网络快照查询窄接口到进程级会话管理器。 */
+    @Provides
+    @Singleton
+    static UserNetSnapshotLookup provideUserNetSnapshotLookup(EnhancedBattleSessionManager manager) {
+        return manager;
+    }
+
+    /** 绑定战斗广播出口窄接口到进程级会话管理器。 */
+    @Provides
+    @Singleton
+    static BattleBroadcastAccess provideBattleBroadcastAccess(EnhancedBattleSessionManager manager) {
         return manager;
     }
 }

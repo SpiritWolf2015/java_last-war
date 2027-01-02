@@ -49,7 +49,9 @@ public class EnhancedBattleSessionManager
         InboundMessageRouteSink,
         BattleMappingsClearSink,
         UserNetInfoOwnerSink,
-        BattleOutboundOwnerSink {
+        BattleOutboundOwnerSink,
+        UserNetSnapshotLookup,
+        BattleBroadcastAccess {
 
     /** 战斗中用户信息别名与兜底写入能力，由编译期图注入。 */
     private final BattleUserInfoAccess battleUserInfoAccess;

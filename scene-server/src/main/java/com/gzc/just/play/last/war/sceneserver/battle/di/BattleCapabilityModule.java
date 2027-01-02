@@ -17,6 +17,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigA
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SightNotifyTargetAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -51,6 +53,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3Access;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.SightNotifyAccess;
+import com.gzc.just.play.last.war.sceneserver.process.SightNotifyService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryDao;
 
@@ -242,6 +246,20 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     HeroServiceAccess provideHeroServiceAccess(HeroService impl) {
+        return impl;
+    }
+
+    /** 绑定视野通知窄接口到本场通知 service，供视野系统与 SightContext 持有。 */
+    @Provides
+    @BattleScope
+    SightNotifyAccess provideSightNotifyAccess(SightNotifyService impl) {
+        return impl;
+    }
+
+    /** 绑定绑定子对象补发入口窄接口到本场视野系统。 */
+    @Provides
+    @BattleScope
+    SightNotifyTargetAccess provideSightNotifyTargetAccess(SightSystem impl) {
         return impl;
     }
 }

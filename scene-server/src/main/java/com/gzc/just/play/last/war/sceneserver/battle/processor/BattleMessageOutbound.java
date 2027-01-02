@@ -12,7 +12,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.system.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerLookup;
-import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.UserNetSnapshotLookup;
 
 /**
  * 战斗内消息回包工具（controller 层出站协议适配）。
@@ -26,12 +26,12 @@ public final class BattleMessageOutbound implements InBattleController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageOutbound.class);
 
-    private final EnhancedBattleSessionManager enhancedBattleSessionManager;
+    private final UserNetSnapshotLookup enhancedBattleSessionManager;
 
     private final GateServerLookup gateServerManager;
 
     @Inject
-    public BattleMessageOutbound(EnhancedBattleSessionManager enhancedBattleSessionManager,
+    public BattleMessageOutbound(UserNetSnapshotLookup enhancedBattleSessionManager,
         GateServerLookup gateServerManager, UserNetInfoService userNetInfoService) {
         this.userNetInfoService = userNetInfoService;
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;

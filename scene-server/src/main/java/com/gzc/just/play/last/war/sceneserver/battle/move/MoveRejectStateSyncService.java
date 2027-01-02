@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCapabilityBundle;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitQueryDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.process.BattleBroadcastAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 /**
@@ -34,14 +34,14 @@ public class MoveRejectStateSyncService implements InBattleService {
 
     private final Map<String, Long> moveRejectStateSyncAt = new HashMap<>();
 
-    private final EnhancedBattleSessionManager enhancedBattleSessionManager;
+    private final BattleBroadcastAccess enhancedBattleSessionManager;
 
     /** 本场能力发布承载者：读视野系统、战斗 ID 与广播出口。 */
     private final BattleCapabilityBundle capabilityBundle;
 
     @Inject
 
-    public MoveRejectStateSyncService(EnhancedBattleSessionManager enhancedBattleSessionManager,
+    public MoveRejectStateSyncService(BattleBroadcastAccess enhancedBattleSessionManager,
         BattleCapabilityBundle capabilityBundle, GameUnitQueryDao queryDao,
         BattleUnitAccessFallbackService accessFallback, SkillStateService skillStateService) {
         this.skillStateService = skillStateService;

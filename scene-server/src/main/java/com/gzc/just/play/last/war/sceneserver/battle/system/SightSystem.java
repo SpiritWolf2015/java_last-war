@@ -30,7 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
-import com.gzc.just.play.last.war.sceneserver.process.SightNotifyService;
+import com.gzc.just.play.last.war.sceneserver.process.SightNotifyAccess;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameObjectCampQueryDao;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
@@ -55,7 +55,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
  * AOI/视野系统：负责可见集合增量 diff，输出 Appear/Disappear 事件，以及按"可见 watcher"定向发送。
  */
 @BattleScope
-public class SightSystem implements InBattleService {
+public class SightSystem implements InBattleService, SightNotifyTargetAccess {
 
     /** 阵营编码查询 dao，由编译期图注入。 */
     private final ProcessGameObjectCampQueryDao processGameObjectCampQueryDao;
@@ -168,7 +168,7 @@ public class SightSystem implements InBattleService {
     final com.gzc.just.play.last.war.sceneserver.sight.api.SightContext sightContext;
 
     /** 第四阶段开始收口的通知服务：统一承接 Unit/Range/Link 的视野协议发送。 */
-    private SightNotifyService sightNotifyService;
+    private SightNotifyAccess sightNotifyService;
 
     // 用于立即检查：存储当前的 watcher/object 快照（对齐 C++ AddWatcherAndCheck 的立即检查）
     final List<Long> currentWatcherGuids = new ArrayList<>();
@@ -1095,11 +1095,11 @@ public class SightSystem implements InBattleService {
     }
 
     /** 装配期绑定由图构造的视野通知服务，避免手写 new 与图环。 */
-    public void bindSightNotifyService(SightNotifyService sightNotifyService) {
+    public void bindSightNotifyService(SightNotifyAccess sightNotifyService) {
         this.sightNotifyService = sightNotifyService;
     }
 
-    public SightNotifyService getSightNotifyService() {
+    public SightNotifyAccess getSightNotifyService() {
         return sightNotifyService;
     }
 
