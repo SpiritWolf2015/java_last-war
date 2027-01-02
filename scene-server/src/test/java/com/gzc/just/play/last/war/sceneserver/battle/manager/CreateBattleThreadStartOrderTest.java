@@ -89,7 +89,7 @@ class CreateBattleThreadStartOrderTest {
             BattleInfoServices.SERVICE);
         factory.initialize(componentFactory, seed);
         EnhancedBattleSessionManager manager =
-            new EnhancedBattleSessionManager(new BattleSessionRegistry(BattleInfoServices.SERVICE),
+            new EnhancedBattleSessionManager(new BattleSessionRegistry(),
                 factory, new UserNetRegistry(),
                 mock(GateServerManager.class), new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(),
                 new UserNetInfoService(), BattleInfoServices.SERVICE, BattleUserInfoServices.SERVICE);

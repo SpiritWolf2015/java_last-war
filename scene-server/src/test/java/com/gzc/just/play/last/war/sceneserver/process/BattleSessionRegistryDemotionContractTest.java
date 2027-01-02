@@ -32,7 +32,7 @@ class BattleSessionRegistryDemotionContractTest {
     void s1_containersShallBePlainHashMapsAndBaselineShrunk() throws IOException {
         String registry = readRepo(REGISTRY);
         String[] fields = {"private final HashMap<Long, BattleSession> battleSessions = new HashMap<>();",
-            "private final HashMap<Long, BattleInfo> battleInfos = new HashMap<>();",
+            "private final HashMap<Long, BattleInfoView> battleInfos = new HashMap<>();",
             "private final HashMap<Long, Long> userToBattle = new HashMap<>();"};
         for (int i = 0; i < fields.length; i++) {
             assertTrue(registry.contains(fields[i]), "三字段 SHALL 为普通 HashMap：" + fields[i]);

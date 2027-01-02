@@ -49,7 +49,7 @@ class EnhancedBattleSessionManagerDuplicateBattleTest {
             .thenReturn(runtime);
 
         EnhancedBattleSessionManager manager =
-            new EnhancedBattleSessionManager(new BattleSessionRegistry(BattleInfoServices.SERVICE),
+            new EnhancedBattleSessionManager(new BattleSessionRegistry(),
                 runtimeFactory, new UserNetRegistry(),
                 mock(GateServerManager.class), new ProcessBattleUserInfoQueryDao(), new ProcessBattleInfoQueryDao(),
                 new UserNetInfoService(), BattleInfoServices.SERVICE, BattleUserInfoServices.SERVICE);

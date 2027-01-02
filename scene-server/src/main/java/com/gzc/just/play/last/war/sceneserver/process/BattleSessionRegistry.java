@@ -10,8 +10,8 @@ import javax.inject.Singleton;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoView;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 
 /**
  * battle/session/user 三张核心索引表。
@@ -21,21 +21,16 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleInfoAccess;
 @Singleton
 public class BattleSessionRegistry implements ProcessService, BattleUnregisterSink {
 
-    /** 战斗信息状态与派生计算能力，由编译期图注入。 */
-    private final BattleInfoAccess battleInfoAccess;
-
     /** 由图构造的默认实例。 */
     @Inject
-    public BattleSessionRegistry(BattleInfoAccess battleInfoAccess) {
-        this.battleInfoAccess = battleInfoAccess;
-
+    public BattleSessionRegistry() {
     }
 
         /** 战斗ID到 BattleSession 的映射。 */
     private final HashMap<Long, BattleSession> battleSessions = new HashMap<>();
 
     /** 战斗ID到 BattleInfo 的映射。 */
-    private final HashMap<Long, BattleInfo> battleInfos = new HashMap<>();
+    private final HashMap<Long, BattleInfoView> battleInfos = new HashMap<>();
 
     /** 用户ID(=guid，稳定ID)到 battleId 的映射。 */
     private final HashMap<Long, Long> userToBattle = new HashMap<>();
@@ -55,7 +50,7 @@ public class BattleSessionRegistry implements ProcessService, BattleUnregisterSi
     }
 
     public BattleInfo getBattleInfo(Long battleId) {
-        return battleId == null ? null : battleInfos.get(battleId);
+        return battleId == null ? null : (BattleInfo) battleInfos.get(battleId);
     }
 
     public void bindUserToBattle(long userId, long battleId) {
@@ -85,7 +80,11 @@ public class BattleSessionRegistry implements ProcessService, BattleUnregisterSi
     }
 
     public List<BattleInfo> getAllBattleInfos() {
-        return new ArrayList<>(battleInfos.values());
+        List<BattleInfo> result = new ArrayList<>(battleInfos.size());
+        for (BattleInfoView info : battleInfos.values()) {
+            result.add((BattleInfo) info);
+        }
+        return result;
     }
 
     public int getTotalBattleCount() {
@@ -98,8 +97,8 @@ public class BattleSessionRegistry implements ProcessService, BattleUnregisterSi
 
     public int getActiveBattleCount() {
         int count = 0;
-        for (BattleInfo info : battleInfos.values()) {
-            if (battleInfoAccess.getStatus(info) == BattleState.IN_PROGRESS) {
+        for (BattleInfoView info : battleInfos.values()) {
+            if (info.getBattleStatus() == BattleState.IN_PROGRESS) {
                 count++;
             }
         }

@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  */
 @Getter
 @Setter
-public class BattleInfo implements InBattlePojo {
+public class BattleInfo implements InBattlePojo, BattleInfoView {
 
     private long battleId;
 

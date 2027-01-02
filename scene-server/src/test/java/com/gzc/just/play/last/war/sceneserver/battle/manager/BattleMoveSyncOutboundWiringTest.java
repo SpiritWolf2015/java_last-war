@@ -75,7 +75,7 @@ class BattleMoveSyncOutboundWiringTest {
     }
 
     private EnhancedBattleSessionManager newManager(GateServerManager gate, UserNetRegistry netRegistry) {
-        return runtimeConfig.enhancedBattleSessionManager(new BattleSessionRegistry(BattleInfoServices.SERVICE),
+        return runtimeConfig.enhancedBattleSessionManager(new BattleSessionRegistry(),
             new BattleSessionRuntimeFactory(new SceneProcessConfig(), BattleInfoServices.SERVICE), netRegistry, gate);
     }
 }
