@@ -24,7 +24,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.process.BattleService;
 import com.gzc.just.play.last.war.sceneserver.process.HeroSkillChaseService;
 import com.gzc.just.play.last.war.sceneserver.process.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -53,8 +52,6 @@ public class BattleCombatAppService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleCombatAppService.class);
 
-    private final BattleService battleService;
-
     /** 单位能力发布承载者：由 provideCapabilityBundle 桥接注入。 */
     private final BattleCapabilityBundle capabilityBundle;
 
@@ -62,12 +59,11 @@ public class BattleCombatAppService implements InBattleService {
 
     /** 由每场战斗对象图构造注入进程级服务、本场能力承载者与子域 service / dao。 */
     @Inject
-    public BattleCombatAppService(BattleService battleService, BattleCapabilityBundle capabilityBundle,
+    public BattleCombatAppService(BattleCapabilityBundle capabilityBundle,
         GameUnitQueryService gameUnitQueryService, GameUnitWriteDao gameUnitWriteDao,
         HeroAiStateService heroAiStateService, BattleInfoService battleInfoService,
         CampRelationService campRelationService, HeroAutoAttackService heroAutoAttackService,
         HeroSkillChaseService heroSkillChaseService, TargetSelectionService targetSelectionService) {
-        this.battleService = battleService;
         this.capabilityBundle = capabilityBundle;
         this.gameUnitQueryService = gameUnitQueryService;
         this.gameUnitWriteDao = gameUnitWriteDao;

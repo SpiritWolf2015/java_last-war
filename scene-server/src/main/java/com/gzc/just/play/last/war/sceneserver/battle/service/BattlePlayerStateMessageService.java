@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAcc
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRuntimeStateDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUserInfoWriteDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.process.BattleService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleServiceAccess;
 
 /**
  * 玩家状态类入站消息编排服务（service 层）。
@@ -45,7 +45,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePlayerStateMessageService.class);
 
     /** 玩家战斗状态服务：读战斗信息、选英雄 / 符文页、断线清理与结束流程。 */
-    private final BattleService battleService;
+    private final BattleServiceAccess battleService;
 
     /** 单位能力发布承载者：读玩家英雄映射与单位、补发重连快照。 */
     private final BattleCapabilityBundle capabilityBundle;
@@ -72,7 +72,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
      * @param guideEventService 引导 battle 事件服务
      */
     @Inject
-    public BattlePlayerStateMessageService(BattleService battleService,
+    public BattlePlayerStateMessageService(BattleServiceAccess battleService,
         BattleCapabilityBundle capabilityBundle, BattleRuntimeStateDao stateDao,
         BattleSpawnSystem spawnSystem, BattleGuideEventService guideEventService,
         BattleInfoService battleInfoService, BattleUserInfoService battleUserInfoService,

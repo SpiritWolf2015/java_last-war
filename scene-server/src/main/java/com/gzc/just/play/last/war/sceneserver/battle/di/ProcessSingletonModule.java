@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleBroadcastAccess;
 import com.gzc.just.play.last.war.sceneserver.process.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.process.BattlePhaseTickSink;
 import com.gzc.just.play.last.war.sceneserver.process.BattleService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleServiceAccess;
 import com.gzc.just.play.last.war.sceneserver.process.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.process.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.process.RobotAiConfigManager;
@@ -130,6 +131,13 @@ public final class ProcessSingletonModule {
     @Provides
     @Singleton
     static BattlePhaseTickSink provideBattlePhaseTickSink(BattleService battleService) {
+        return battleService;
+    }
+
+    /** 绑定战斗编排入口窄接口到进程级 service，供战斗内持有者消除跨族引用。 */
+    @Provides
+    @Singleton
+    static BattleServiceAccess provideBattleServiceAccess(BattleService battleService) {
         return battleService;
     }
     @Provides

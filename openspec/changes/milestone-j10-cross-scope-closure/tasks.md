@@ -22,7 +22,8 @@
   J10-8 对齐 PassiveSkillManager 契约并复用既有窄接口，第 14 步基线 26 → 24、
   第 3 步基线 12 → 11；J10-9 复用 / 拆分窄接口收口 PlayerRegistry，
   第 14 步基线 24 → 23；J10-10 用 3 个派生具名窄接口收口三个单位逻辑 service，
-  第 14 步基线 23 → 20）。
+  第 14 步基线 23 → 20；J10-11 收口 BattleService 编排入口并删死字段，
+  第 14 步基线 20 → 19）。
 - [ ] 1.3 基线收敛到只剩 `owner-thread-writable` 合法登记（或转纯全量硬门禁），
   同步 `cross-scope-di-immutability` 主 spec、归档本里程碑。
 

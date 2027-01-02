@@ -97,8 +97,8 @@ class BattleStartLifecycleOwnershipContractTest {
         assertTrue(gate.contains("UNDECLARED_DISPATCH"), "未登记投递点 SHALL 被拦下");
         assertTrue(gate.contains("CALLS_INCREASE"), "计数抬高 SHALL 被拦下");
         assertTrue(gate.contains("MAX_KNOWN_IN_BATTLE_ENTRIES = 0"), "in-battle 上限 SHALL 为零");
-        assertTrue(readRepo(SCOPE_ALLOWLIST).contains("BattleService|6|0|"),
-            "J10 计数 SHALL 保持 6");
+        assertFalse(readRepo(SCOPE_ALLOWLIST).contains("BattleService|"),
+            "BattleService 基线条目 SHALL 销项（真红：回添条目 SHALL FAIL）");
         assertEqualsCount(readRepo(DISPATCH_ALLOWLIST), 8, "投递基线",
             "|cross-thread|", "|framework|");
         assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 16, "线程归属基线",

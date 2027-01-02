@@ -380,7 +380,7 @@ class BattleCombatAppServiceTargetingTest {
         battleInfo.setBattleId(battleId);
         BattleInfoServices.SERVICE.setStatus(battleInfo, BattleState.IN_PROGRESS);
         session.runtimeState().setBattleInfo(battleInfo);
-        battleCombatAppService = new BattleCombatAppService(battleService, session.getCapabilityBundle(),
+        battleCombatAppService = new BattleCombatAppService(session.getCapabilityBundle(),
             QuerySupport.unitQuery(), new GameUnitWriteDao(new SkillStateAccessImpl()),
                 new HeroAiStateService(),
             BattleInfoServices.SERVICE, new CampRelationService(new ProcessGameObjectCampQueryDao()),

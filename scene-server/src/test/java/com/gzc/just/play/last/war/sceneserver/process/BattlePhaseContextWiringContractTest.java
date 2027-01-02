@@ -64,7 +64,8 @@ class BattlePhaseContextWiringContractTest {
         String ownership = readRepo(OWNERSHIP_ALLOWLIST);
         String scope = readRepo(SCOPE_ALLOWLIST);
         assertTrue(dispatch.contains("只减不增"), "投递基线 SHALL 声明只减不增");
-        assertTrue(scope.contains("BattleService|6|0|"), "J10 计数 SHALL 保持 6");
+        assertFalse(scope.contains("BattleService|"),
+            "BattleService 基线条目 SHALL 销项（真红：回添条目 SHALL FAIL）");
         assertEqualsCount(dispatch, 8, "投递基线",
             "|cross-thread|", "|framework|");
         assertEqualsCount(ownership, 16, "线程归属基线",

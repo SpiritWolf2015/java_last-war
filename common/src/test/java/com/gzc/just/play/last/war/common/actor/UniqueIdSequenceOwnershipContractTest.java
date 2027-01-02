@@ -104,8 +104,8 @@ class UniqueIdSequenceOwnershipContractTest {
         assertTrue(gate.contains("UNDECLARED_API"), "未登记并发 API SHALL 被拦下");
         assertTrue(gate.contains("\"STALE "), "STALE 强制销项判据 SHALL 保留");
         assertTrue(gate.contains("CONTRACT_SCOPE_CHANGED"), "契约作用域变更判据 SHALL 保留");
-        assertTrue(readRepo(SCOPE_ALLOWLIST).contains("BattleService|6|0|"),
-            "J10 计数 SHALL 保持 6");
+        assertFalse(readRepo(SCOPE_ALLOWLIST).contains("BattleService|"),
+            "BattleService 基线条目 SHALL 销项（真红：回添条目 SHALL FAIL）");
         assertEqualsCount(readRepo(DISPATCH_ALLOWLIST), 8, "投递基线",
             "|cross-thread|", "|framework|");
         assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 16, "线程归属基线",

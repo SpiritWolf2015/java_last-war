@@ -47,7 +47,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessHeroQueryDao;
  * 重构版本：使用EnhancedBattleSessionManager管理战斗会话
  * 处理战斗相关的业务逻辑
  */
-public class BattleService implements ProcessService, BattlePhaseTickSink {
+public class BattleService implements ProcessService, BattlePhaseTickSink, BattleServiceAccess {
 
     /** 英雄贫血化业务能力，由编译期图注入。 */
     private final HeroServiceAccess heroServiceAccess;

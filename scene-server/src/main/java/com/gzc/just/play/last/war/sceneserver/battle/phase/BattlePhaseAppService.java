@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCommandAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePhaseContextAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRuntimeStateDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUserInfoWriteDao;
-import com.gzc.just.play.last.war.sceneserver.process.BattleService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleServiceAccess;
 
 /**
  * battle phase 应用服务：由每场战斗对象图持有，统一承接选英雄、符文页、加载完成等战前 phase 编排。
@@ -33,7 +33,7 @@ public class BattlePhaseAppService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePhaseAppService.class);
 
-    private final BattleService battleService;
+    private final BattleServiceAccess battleService;
 
     /** 战斗命令入口窄接口。 */
     private final BattleCommandAccess commandAccess;
@@ -46,7 +46,7 @@ public class BattlePhaseAppService implements InBattleService {
 
     /** 由每场战斗对象图构造注入进程级服务与本场窄接口。 */
     @Inject
-    public BattlePhaseAppService(BattleService battleService, BattleCommandAccess commandAccess,
+    public BattlePhaseAppService(BattleServiceAccess battleService, BattleCommandAccess commandAccess,
         BattleRuntimeStateDao stateDao, BattlePhaseContextAccess context,
         BattleInfoService battleInfoService, BattleUserInfoService battleUserInfoService,
             BattleUserInfoWriteDao battleUserInfoWriteDao) {

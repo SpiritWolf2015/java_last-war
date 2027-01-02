@@ -133,8 +133,8 @@ class CentralRegistryContainerDemotionContractTest {
             "DI 覆盖率门禁判据 SHALL 保留");
         assertTrue(readRepo(CROSS_SCOPE_GATE).contains("UNDECLARED_CROSS_SCOPE_TARGET"),
             "跨作用域依赖门禁判据 SHALL 保留");
-        assertTrue(readRepo(SCOPE_ALLOWLIST).contains("BattleService|6|0|"),
-            "J10 计数 SHALL 保持 6");
+        assertFalse(readRepo(SCOPE_ALLOWLIST).contains("BattleService|"),
+            "BattleService 基线条目 SHALL 销项（真红：回添条目 SHALL FAIL）");
         assertEqualsCount(readRepo(DISPATCH_ALLOWLIST), 8, "投递基线",
             "|cross-thread|", "|framework|");
         assertEqualsCount(readRepo(OWNERSHIP_ALLOWLIST), 16, "线程归属基线",
