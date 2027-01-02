@@ -28,26 +28,37 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  * - 等级延迟配置：`map/SS_DelayConfig.xml`（eDelay_PrimaryMonster / eDelay_HightMonster）
  */
 @Singleton
-public class CommonWildMonsterConfigManager implements ProcessDao {
+public final class CommonWildMonsterConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CommonWildMonsterConfigManager.class);
 
-    private final Map<Integer, Map<Integer, CommonWildMonsterSpawnCfg>> spawnCfgByMap = new HashMap<>();
+    /** 构造期一次性装载的只读快照：mapId -> pointId -> 野怪刷新点。 */
+    private final Map<Integer, Map<Integer, CommonWildMonsterSpawnCfg>> spawnCfgByMap;
 
-    private final Map<Integer, WildMonsterDelayCfg> delayCfgByMap = new HashMap<>();
+    /** 构造期一次性装载的只读快照：mapId -> 野怪等级延迟。 */
+    private final Map<Integer, WildMonsterDelayCfg> delayCfgByMap;
 
     @Inject
     public CommonWildMonsterConfigManager() {
-        loadDefaults();
+        Map<Integer, Map<Integer, CommonWildMonsterSpawnCfg>> spawns = new HashMap<>();
+        Map<Integer, WildMonsterDelayCfg> delays = new HashMap<>();
+        loadDefaults(spawns, delays);
+        Map<Integer, Map<Integer, CommonWildMonsterSpawnCfg>> spawnSnapshot = new HashMap<>();
+        for (Map.Entry<Integer, Map<Integer, CommonWildMonsterSpawnCfg>> entry : spawns.entrySet()) {
+            spawnSnapshot.put(entry.getKey(), Map.copyOf(entry.getValue()));
+        }
+        this.spawnCfgByMap = Map.copyOf(spawnSnapshot);
+        this.delayCfgByMap = Map.copyOf(delays);
     }
 
     /**
      * 把指定 map 的通用野怪配置应用到 battle（对齐 C++ InitBattleParamCfg + DoWildMonsterBorn 查表）。
      */
-    public void applyToSession(int mapId, BattleLifecycleAccess session) {
+    public int applyToSession(int mapId, BattleLifecycleAccess session) {
         if (mapId <= 0 || session == null) {
-            return;
+            return 0;
         }
+        int applied = 0;
         for (CommonWildMonsterSpawnCfg cfg : getSpawnConfigs(mapId)) {
             session.registerCommonWildMonsterSpawnPoint(
                 cfg.pointId(),
@@ -58,6 +69,7 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
                 cfg.bornPos(),
                 cfg.bornDir(),
                 cfg.refreshTimeMillis());
+            applied++;
         }
 
         WildMonsterDelayCfg delayCfg = getDelayConfig(mapId);
@@ -67,7 +79,7 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
             session.setCommonWildMonsterLevelDelay(2, delayCfg.highMonsterDelayMillis());
             session.setBattleRushDelayMillis(delayCfg.batmanDelayMillis());
         }
-
+        return applied;
     }
 
     public List<CommonWildMonsterSpawnCfg> getSpawnConfigs(int mapId) {
@@ -84,14 +96,15 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
         return delayCfgByMap.get(mapId);
     }
 
-    public void registerSpawn(int mapId, CommonWildMonsterSpawnCfg cfg) {
+    private void registerSpawn(Map<Integer, Map<Integer, CommonWildMonsterSpawnCfg>> spawns,
+        int mapId, CommonWildMonsterSpawnCfg cfg) {
         if (mapId <= 0 || cfg == null || cfg.pointId() <= 0 || cfg.npcTypeIds() == null || cfg.npcTypeIds().isEmpty()) {
             return;
         }
-        Map<Integer, CommonWildMonsterSpawnCfg> pointMap = spawnCfgByMap.get(mapId);
+        Map<Integer, CommonWildMonsterSpawnCfg> pointMap = spawns.get(mapId);
         if (pointMap == null) {
             pointMap = new HashMap<>();
-            var existing = spawnCfgByMap.putIfAbsent(mapId, pointMap);
+            var existing = spawns.putIfAbsent(mapId, pointMap);
             if (existing != null) {
                 pointMap = existing;
             }
@@ -99,32 +112,35 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
         pointMap.put(cfg.pointId(), cfg);
     }
 
-    public void registerDelay(int mapId, long primaryMonsterDelayMillis, long highMonsterDelayMillis) {
-        registerDelay(mapId, primaryMonsterDelayMillis, highMonsterDelayMillis, 0L);
+    private void registerDelay(Map<Integer, WildMonsterDelayCfg> delays,
+        int mapId, long primaryMonsterDelayMillis, long highMonsterDelayMillis) {
+        registerDelay(delays, mapId, primaryMonsterDelayMillis, highMonsterDelayMillis, 0L);
     }
 
-    public void registerDelay(int mapId,
+    private void registerDelay(Map<Integer, WildMonsterDelayCfg> delays, int mapId,
         long primaryMonsterDelayMillis,
         long highMonsterDelayMillis,
         long batmanDelayMillis) {
         if (mapId <= 0) {
             return;
         }
-        delayCfgByMap.put(mapId, new WildMonsterDelayCfg(
+        delays.put(mapId, new WildMonsterDelayCfg(
             Math.max(0, primaryMonsterDelayMillis),
             Math.max(0, highMonsterDelayMillis),
             Math.max(0, batmanDelayMillis)));
     }
 
-    private void loadDefaults() {
-        boolean spawnLoaded = loadSpawnFromClasspathXml("map/SS_CreepsConfig.xml");
-        boolean delayLoaded = loadDelayFromClasspathXml("map/SS_DelayConfig.xml");
+    private void loadDefaults(Map<Integer, Map<Integer, CommonWildMonsterSpawnCfg>> spawns,
+        Map<Integer, WildMonsterDelayCfg> delays) {
+        boolean spawnLoaded = loadSpawnFromClasspathXml("map/SS_CreepsConfig.xml", spawns);
+        boolean delayLoaded = loadDelayFromClasspathXml("map/SS_DelayConfig.xml", delays);
         if (!spawnLoaded || !delayLoaded) {
-            loadFallbackDefaults();
+            loadFallbackDefaults(spawns, delays);
         }
     }
 
-    private boolean loadSpawnFromClasspathXml(String path) {
+    private boolean loadSpawnFromClasspathXml(String path,
+        Map<Integer, Map<Integer, CommonWildMonsterSpawnCfg>> spawns) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
                 LOGGER.warn("Common wild monster spawn config not found on classpath: {}", path);
@@ -146,7 +162,7 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
                 boolean random = parseInt(text(info, "Random")) > 0;
                 Vector3 bornDir = parseVector(text(info, "Orientation"), new Vector3(1, 0, 0));
 
-                registerSpawn(mapId, new CommonWildMonsterSpawnCfg(
+                registerSpawn(spawns, mapId, new CommonWildMonsterSpawnCfg(
                     pointId,
                     Math.max(1, level),
                     Collections.unmodifiableList(npcTypeIds),
@@ -156,7 +172,7 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
                     bornDir,
                     refreshTimeMillis));
             }
-            LOGGER.info("Loaded common wild monster spawn config: mapCount={}", spawnCfgByMap.size());
+            LOGGER.info("Loaded common wild monster spawn config: mapCount={}", spawns.size());
             return true;
         } catch (Exception e) {
             LOGGER.error("Failed to load common wild monster spawn config from {}", path, e);
@@ -164,7 +180,8 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
         }
     }
 
-    private boolean loadDelayFromClasspathXml(String path) {
+    private boolean loadDelayFromClasspathXml(String path,
+        Map<Integer, WildMonsterDelayCfg> delays) {
         try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(path)) {
             if (in == null) {
                 LOGGER.warn("Common wild monster delay config not found on classpath: {}", path);
@@ -180,10 +197,10 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
                 long primaryDelay = parseLong(text(info, "MonsterDelay"));
                 long highDelay = parseLong(text(info, "AdvancedmonsterDelay"));
                 long batmanDelay = parseLong(text(info, "BatmanDelay"));
-                registerDelay(mapId, primaryDelay, highDelay, batmanDelay);
+                registerDelay(delays, mapId, primaryDelay, highDelay, batmanDelay);
 
             }
-            LOGGER.info("Loaded common wild monster delay config: mapCount={}", delayCfgByMap.size());
+            LOGGER.info("Loaded common wild monster delay config: mapCount={}", delays.size());
             return true;
         } catch (Exception e) {
             LOGGER.error("Failed to load common wild monster delay config from {}", path, e);
@@ -269,8 +286,9 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
         }
     }
 
-    private void loadFallbackDefaults() {
-        registerSpawn(1000, new CommonWildMonsterSpawnCfg(
+    private void loadFallbackDefaults(Map<Integer, Map<Integer, CommonWildMonsterSpawnCfg>> spawns,
+        Map<Integer, WildMonsterDelayCfg> delays) {
+        registerSpawn(spawns, 1000, new CommonWildMonsterSpawnCfg(
             100,
             1,
             List.of(20001, 20002, 20003, 20004, 20005, 20006),
@@ -279,7 +297,7 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
             new Position(9109, 6006, 7355),
             new Vector3(0.6, 0, 0.8),
             30000));
-        registerSpawn(1000, new CommonWildMonsterSpawnCfg(
+        registerSpawn(spawns, 1000, new CommonWildMonsterSpawnCfg(
             105,
             2,
             List.of(20007, 20008, 20009),
@@ -288,9 +306,9 @@ public class CommonWildMonsterConfigManager implements ProcessDao {
             new Position(10860, 6006, 15323),
             new Vector3(0.4, 0, -0.9),
             60000));
-        registerDelay(1000, 0, 60000, 0);
+        registerDelay(delays, 1000, 0, 60000, 0);
 
         LOGGER.warn("Common wild monster fallback defaults loaded: spawnMapCount={}, delayMapCount={}",
-            spawnCfgByMap.size(), delayCfgByMap.size());
+            spawns.size(), delays.size());
     }
 }
