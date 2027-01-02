@@ -15,9 +15,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveHolder;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
-import com.gzc.just.play.last.war.sceneserver.process.BattleUnitBehaviorService;
-import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
-import com.gzc.just.play.last.war.sceneserver.process.BattleUnitMovementService;
+import com.gzc.just.play.last.war.sceneserver.process.ProcessUnitBehaviorAccess;
+import com.gzc.just.play.last.war.sceneserver.process.ProcessUnitCombatAccess;
+import com.gzc.just.play.last.war.sceneserver.process.ProcessUnitMovementAccess;
 
 /**
  * 单位战斗 / 移动 / 行为能力承载者：把 {@link BattleCombatAccess}、
@@ -33,11 +33,11 @@ import com.gzc.just.play.last.war.sceneserver.process.BattleUnitMovementService;
 public class BattleUnitCapabilityGatewayImpl implements BattleCombatAccess, BattleMovementAccess,
     BattleUnitBehaviorAccess, InBattleController {
 
-    private final BattleUnitCombatService combatService;
+    private final ProcessUnitCombatAccess combatService;
 
-    private final BattleUnitMovementService movementService;
+    private final ProcessUnitMovementAccess movementService;
 
-    private final BattleUnitBehaviorService behaviorService;
+    private final ProcessUnitBehaviorAccess behaviorService;
 
     /**
      * 由装配器注入本场战斗唯一的三个单位逻辑服务。
@@ -47,8 +47,8 @@ public class BattleUnitCapabilityGatewayImpl implements BattleCombatAccess, Batt
      * @param behaviorService 单位行为逻辑服务
      */
     @Inject
-    public BattleUnitCapabilityGatewayImpl(BattleUnitCombatService combatService,
-        BattleUnitMovementService movementService, BattleUnitBehaviorService behaviorService) {
+    public BattleUnitCapabilityGatewayImpl(ProcessUnitCombatAccess combatService,
+        ProcessUnitMovementAccess movementService, ProcessUnitBehaviorAccess behaviorService) {
         this.combatService = combatService;
         this.movementService = movementService;
         this.behaviorService = behaviorService;

@@ -17,9 +17,9 @@ import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.process.BattleUnitBehaviorService;
-import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
-import com.gzc.just.play.last.war.sceneserver.process.BattleUnitMovementService;
+import com.gzc.just.play.last.war.sceneserver.process.ProcessUnitBehaviorAccess;
+import com.gzc.just.play.last.war.sceneserver.process.ProcessUnitCombatAccess;
+import com.gzc.just.play.last.war.sceneserver.process.ProcessUnitMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.process.UnitCapabilityProvider;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
@@ -35,11 +35,11 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  */
 @BattleScope
 public class BattleUnitAccessFallbackService implements InBattleService {
-    private final BattleUnitCombatService combatService;
+    private final ProcessUnitCombatAccess combatService;
 
-    private final BattleUnitBehaviorService behaviorService;
+    private final ProcessUnitBehaviorAccess behaviorService;
 
-    private final BattleUnitMovementService movementService;
+    private final ProcessUnitMovementAccess movementService;
 
     private final GameObjectService gameObjectService;
 
@@ -64,8 +64,8 @@ public class BattleUnitAccessFallbackService implements InBattleService {
     private final HeroService heroService;
 
     @Inject
-    public BattleUnitAccessFallbackService(BattleUnitCombatService combatService,
-        BattleUnitBehaviorService behaviorService, BattleUnitMovementService movementService,
+    public BattleUnitAccessFallbackService(ProcessUnitCombatAccess combatService,
+        ProcessUnitBehaviorAccess behaviorService, ProcessUnitMovementAccess movementService,
         GameObjectService gameObjectService, SkillStateService skillStateService,
         BattleMathService battleMathService, GameUnitQueryDao queryDao,
         BattleEffectFactory effectFactory, Vector3Service vector3Service,

@@ -50,9 +50,15 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.NpcAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.SkillStateAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.Vector3Access;
+import com.gzc.just.play.last.war.sceneserver.process.BattleUnitBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.process.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotAccess;
 import com.gzc.just.play.last.war.sceneserver.process.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.process.NpcService;
+import com.gzc.just.play.last.war.sceneserver.process.ProcessUnitBehaviorAccess;
+import com.gzc.just.play.last.war.sceneserver.process.ProcessUnitCombatAccess;
+import com.gzc.just.play.last.war.sceneserver.process.ProcessUnitMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.process.SightNotifyAccess;
 import com.gzc.just.play.last.war.sceneserver.process.SightNotifyService;
 import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessGameUnitQueryAccess;
@@ -260,6 +266,27 @@ public final class BattleCapabilityModule {
     @Provides
     @BattleScope
     SightNotifyTargetAccess provideSightNotifyTargetAccess(SightSystem impl) {
+        return impl;
+    }
+
+    /** 绑定进程级战斗 service 具名窄接口，供战斗内承载者消除跨族字段引用。 */
+    @Provides
+    @BattleScope
+    ProcessUnitCombatAccess provideProcessUnitCombatAccess(BattleUnitCombatService impl) {
+        return impl;
+    }
+
+    /** 绑定进程级移动 service 具名窄接口。 */
+    @Provides
+    @BattleScope
+    ProcessUnitMovementAccess provideProcessUnitMovementAccess(BattleUnitMovementService impl) {
+        return impl;
+    }
+
+    /** 绑定进程级行为 service 具名窄接口。 */
+    @Provides
+    @BattleScope
+    ProcessUnitBehaviorAccess provideProcessUnitBehaviorAccess(BattleUnitBehaviorService impl) {
         return impl;
     }
 }

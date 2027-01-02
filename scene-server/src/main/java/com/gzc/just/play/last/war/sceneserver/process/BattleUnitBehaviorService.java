@@ -16,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.system.HeroServiceAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleValueFactoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.GameUnitTableAccess;
@@ -46,7 +45,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  * 首参统一为 GameUnit，Hero / NPC 专属逻辑在方法内按类型强转。
  */
 @BattleScope
-public class BattleUnitBehaviorService implements ProcessService, BattleUnitBehaviorAccess {
+public class BattleUnitBehaviorService implements ProcessService, ProcessUnitBehaviorAccess {
 
     /** 英雄贫血化业务能力，由编译期图注入。 */
     private final HeroServiceAccess heroServiceAccess;

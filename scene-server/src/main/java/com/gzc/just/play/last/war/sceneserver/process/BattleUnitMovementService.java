@@ -15,7 +15,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMoveConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GameUnitQueryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePojoAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
@@ -58,7 +57,7 @@ import com.gzc.just.play.last.war.sceneserver.process.dao.ProcessWorldPointWrite
  * 调用方经 BattleMovementAccess 窄接口访问，不提供跨战斗的全局反查入口。
  */
 @BattleScope
-public class BattleUnitMovementService implements ProcessService, BattleMovementAccess {
+public class BattleUnitMovementService implements ProcessService, ProcessUnitMovementAccess {
 
     /** 战斗内值对象构造能力，由编译期图注入。 */
     private final BattleValueFactoryAccess battleValueFactoryAccess;

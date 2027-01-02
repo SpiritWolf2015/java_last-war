@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.process.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.process.ProcessUnitCombatAccess;
 
 /**
  * 五接口部分能力委托者：把 space / intent / effectChain / guide / lifecycle 五个窄接口里
@@ -47,7 +47,7 @@ public class BattlePartialCapabilityGatewayImpl implements InBattleController,
 
     private final BattleEffectFactory effectFactory;
 
-    private final BattleUnitCombatService combatService;
+    private final ProcessUnitCombatAccess combatService;
 
     /**
      * 由装配器注入本场战斗唯一的委托目标。
@@ -67,7 +67,7 @@ public class BattlePartialCapabilityGatewayImpl implements InBattleController,
         BattleHurtRuleService hurtRuleService, BattleEffectChainFacade effectChainFacade,
         BattleRuntimeContext runtimeContext, BattlePlayerRuntimeService playerRuntimeService,
         SightSystem sightSystem, BattleUnitFactory unitFactory, BattleAiFactory aiFactory,
-        BattleEffectFactory effectFactory, BattleUnitCombatService combatService) {
+        BattleEffectFactory effectFactory, ProcessUnitCombatAccess combatService) {
         this.spaceService = spaceService;
         this.hurtRuleService = hurtRuleService;
         this.effectChainFacade = effectChainFacade;
